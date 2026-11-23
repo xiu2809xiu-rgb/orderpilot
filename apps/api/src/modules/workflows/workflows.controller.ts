@@ -47,6 +47,7 @@ import {
   type PiReissueInput,
   type SalesApprovalInput,
   type RemindersQuery,
+  type Role,
   type SprDecisionInput,
   type TasksQuery,
 } from "@orderpilot/shared";
@@ -163,7 +164,7 @@ export class WorkflowsController {
     @Auth() auth: AuthContext,
     @Query(new ZodValidationPipe(tasksQuerySchema)) query: TasksQuery,
   ) {
-    return this.tasksOf(InboxScope.own(auth.user.role), query);
+    return this.tasksOf(InboxScope.own(auth.user.role), query, auth.user.role);
   }
 
   @Get("tasks/handed-to-me")
@@ -234,8 +235,10 @@ export class WorkflowsController {
     @Param(new ZodValidationPipe(inboxParamsSchema))
     params: { role: InboxRole },
     @Query(new ZodValidationPipe(tasksQuerySchema)) query: TasksQuery,
+    @Auth() auth: AuthContext,
   ) {
-    return this.tasksOf(params.role, query);
+    // Masked for the person reading, not for the role whose inbox it is (#275).
+    return this.tasksOf(params.role, query, auth.user.role);
   }
 
   @Get("reminders")
@@ -578,8 +581,8 @@ export class WorkflowsController {
     return { data: await this.workflows.openRules(), meta: MOCK };
   }
 
-  private async tasksOf(role: InboxRole, query: TasksQuery) {
-    const page = await this.workflows.tasks(role, query);
+  private async tasksOf(role: InboxRole, query: TasksQuery, viewer: Role) {
+    const page = await this.workflows.tasks(role, query, viewer);
     return { data: page.items, meta: { ...page.meta, ...MOCK } };
   }
 

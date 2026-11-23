@@ -9,7 +9,7 @@ import {
   type PaymentResult,
   type PaymentUndoResult,
   type TaskActionResult,
-  type WorkflowTask,
+  type UnmaskedWorkflowTask,
 } from "@orderpilot/shared";
 import { AuditService } from "../../../audit/audit.service.js";
 import type { AuthContext } from "../../../auth/auth-context.js";
@@ -32,7 +32,7 @@ export interface ActionInfo {
 const COMPLETABLE: ReadonlySet<string> = new Set(COMPLETABLE_TASK_KINDS);
 
 /** Only a task the general routes close may be reopened by them. */
-function assertCompletable(task: WorkflowTask): void {
+function assertCompletable(task: UnmaskedWorkflowTask): void {
   if (!COMPLETABLE.has(task.kind)) {
     throw new ConflictError(
       "This task is finished on its own screen, not by marking it done.",
@@ -231,7 +231,7 @@ export class MockWorkflowActions {
     taskId: string,
     auth: AuthContext,
     info: ActionInfo,
-  ): Promise<WorkflowTask> {
+  ): Promise<UnmaskedWorkflowTask> {
     const task = await this.model.taskById(taskId);
     if (!task) throw new NotFoundError("Task");
     if (task.assigneeRole === auth.user.role) return task;

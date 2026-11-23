@@ -3,7 +3,7 @@ import {
   orderFlowSchema,
   sprDetailSchema,
   workflowReminderSchema,
-  workflowTaskSchema,
+  unmaskedWorkflowTaskSchema,
 } from "@orderpilot/shared";
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
@@ -26,7 +26,10 @@ describe("the mock read model", () => {
       const tasks = await model.tasksFor(role);
       expect(tasks.length, role).toBeGreaterThanOrEqual(8);
       for (const task of tasks) {
-        expect(workflowTaskSchema.safeParse(task).success, task.id).toBe(true);
+        expect(
+          unmaskedWorkflowTaskSchema.safeParse(task).success,
+          task.id,
+        ).toBe(true);
         expect(task.assigneeRole).toBe(role);
         expect(task.customerName).toBeTruthy();
         expect(task.priority).toBeTruthy();
@@ -241,41 +244,65 @@ describe("the service over the mock", () => {
   });
 
   it("puts overdue tasks first, then high priority", async () => {
-    const page = await service.tasks("LOGISTICS", { page: 1, pageSize: 25 });
+    const page = await service.tasks(
+      "LOGISTICS",
+      { page: 1, pageSize: 25 },
+      "LOGISTICS",
+    );
     expect(page.items[0]?.overdue).toBe(true);
     const overdue = page.items.filter((t) => t.overdue);
     expect(page.items.slice(0, overdue.length)).toEqual(overdue);
   });
 
   it("pages, and filters by kind, priority and overdue, on the server", async () => {
-    const all = await service.tasks("FINANCE", { page: 1, pageSize: 5 });
+    const all = await service.tasks(
+      "FINANCE",
+      { page: 1, pageSize: 5 },
+      "FINANCE",
+    );
     expect(all.items).toHaveLength(5);
     expect(all.meta.total).toBe(
       dataset.tasks.filter((t) => t.assigneeRole === "FINANCE").length,
     );
-    const second = await service.tasks("FINANCE", { page: 2, pageSize: 5 });
+    const second = await service.tasks(
+      "FINANCE",
+      { page: 2, pageSize: 5 },
+      "FINANCE",
+    );
     expect(second.items[0]?.id).not.toBe(all.items[0]?.id);
 
-    const high = await service.tasks("FINANCE", {
-      page: 1,
-      pageSize: 25,
-      priority: "high",
-    });
+    const high = await service.tasks(
+      "FINANCE",
+      {
+        page: 1,
+        pageSize: 25,
+        priority: "high",
+      },
+      "FINANCE",
+    );
     expect(high.items.every((t) => t.priority === "high")).toBe(true);
     expect(high.meta.total).toBeGreaterThan(0);
 
-    const late = await service.tasks("FINANCE", {
-      page: 1,
-      pageSize: 25,
-      overdue: "true",
-    });
+    const late = await service.tasks(
+      "FINANCE",
+      {
+        page: 1,
+        pageSize: 25,
+        overdue: "true",
+      },
+      "FINANCE",
+    );
     expect(late.items.every((t) => t.overdue)).toBe(true);
 
-    const kind = await service.tasks("FINANCE", {
-      page: 1,
-      pageSize: 25,
-      kind: "PACK_ORDER",
-    });
+    const kind = await service.tasks(
+      "FINANCE",
+      {
+        page: 1,
+        pageSize: 25,
+        kind: "PACK_ORDER",
+      },
+      "FINANCE",
+    );
     expect(kind.meta.total).toBe(0);
   });
 

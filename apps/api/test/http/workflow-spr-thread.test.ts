@@ -116,7 +116,7 @@ describe("the SPR thread (#251, #290): raised, sent to the approvers, decided an
     expect(approval).toMatchObject({
       assigneeRole: "APPROVER",
       ref: { recordNo: spr.recordNo },
-      amount: spr.amount,
+      amount: { masked: false, value: spr.amount },
       spr: { quantity: spr.quantity },
       overdue: false,
     });
