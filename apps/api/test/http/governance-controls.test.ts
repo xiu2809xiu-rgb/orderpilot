@@ -14,6 +14,7 @@ import {
   auditEventViewSchema,
   decimalStringSchema,
   errorEnvelopeSchema,
+  maskedFieldSchema,
   sessionResponseSchema,
   type Role,
 } from "@orderpilot/shared";
@@ -2323,6 +2324,236 @@ describe("masking for each role (F-1 onwards)", () => {
   it.todo(
     "applies the data scope, so a Product Manager sees only their brands",
   );
+});
+
+/**
+ * #275: a task's amount and an order's payments follow the selling price's
+ * rule, as the Orders page does, masked with the role of the person asking.
+ * The answers are read as the contract will be once they are masked, so a
+ * plain figure fails to parse: that failure is the leak.
+ */
+describe("task and flow amounts, masked by the caller's role (#275)", () => {
+  let t: TestApp;
+  const sessions = new Map<Role, Browser>();
+  const as = (role: Role): Browser => {
+    const found = sessions.get(role);
+    if (!found) throw new Error(`no session for ${role}`);
+    return found;
+  };
+  const NO_PRICES = ["WAREHOUSE", "LOGISTICS"] as const;
+  const TASKS = `${API}/workflows/tasks?pageSize=200`;
+
+  const taskPageSchema = z.object({
+    data: z.array(
+      z.object({
+        id: z.string(),
+        orderNo: z.string().nullable(),
+        amount: maskedFieldSchema.optional(),
+        expectedPayment: z.object({ amount: maskedFieldSchema }).optional(),
+      }),
+    ),
+  });
+  const orderListSchema = z.object({
+    data: z.array(z.object({ amount: maskedFieldSchema })),
+  });
+  const orderSchema = z.object({
+    data: z.object({ amount: maskedFieldSchema }),
+  });
+  const flowSchema = z.object({
+    data: z.object({
+      payment: z.object({
+        amountDue: maskedFieldSchema.nullable(),
+        confirmations: z.array(z.object({ amount: maskedFieldSchema })),
+      }),
+      timeline: z.array(z.object({ summary: z.string() })),
+    }),
+  });
+
+  /** "8600.36" as the screens write it too, "8,600.36". */
+  const grouped = (value: string): string => {
+    const [whole = "", cents = ""] = value.split(".");
+    return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${cents}`;
+  };
+  /** The figures found in a text, as a figure on its own, never inside a longer number. */
+  const figuresIn = (text: string, figures: readonly string[]): string[] =>
+    figures.filter((figure) =>
+      [figure, grouped(figure)].some((form) =>
+        new RegExp(`(?<![\\d.,])${form.replace(/[.,]/g, "\\$&")}(?!\\d)`).test(
+          text,
+        ),
+      ),
+    );
+
+  /** Every order total Support is shown, the figures a task's amount is made of. */
+  async function orderTotals(): Promise<string[]> {
+    const totals: string[] = [];
+    for (const page of [1, 2]) {
+      const res = await call(
+        t,
+        as("SUPPORT"),
+        "get",
+        `${API}/orders?pageSize=200&page=${String(page)}`,
+      );
+      expect(res.status).toBe(200);
+      for (const row of orderListSchema.parse(res.body).data) {
+        if (row.amount.value !== null) totals.push(row.amount.value);
+      }
+    }
+    return totals;
+  }
+
+  async function tasksOf(role: Role, path = TASKS) {
+    const res = await call(t, as(role), "get", path);
+    expect(res.status, `${role} ${path}`).toBe(200);
+    return { text: res.text, rows: taskPageSchema.parse(res.body).data };
+  }
+
+  beforeAll(async () => {
+    await resetTestData();
+    t = await createTestApp();
+    for (const role of [
+      "SUPPORT",
+      "FINANCE",
+      "MANAGEMENT",
+      ...NO_PRICES,
+    ] as const) {
+      sessions.set(role, await demoSignIn(t, role));
+    }
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+
+  for (const role of NO_PRICES) {
+    it(`gives ${role} every task amount masked with the reason, and no price anywhere in the answer`, async () => {
+      const totals = await orderTotals();
+      expect(totals.length).toBeGreaterThan(10);
+      const { text, rows } = await tasksOf(role);
+      const priced = rows.filter((row) => row.amount !== undefined);
+      expect(priced.length, `${role} has tasks with an amount`).toBeGreaterThan(
+        0,
+      );
+      for (const row of priced) {
+        expect(row.amount, row.id).toMatchObject({
+          masked: true,
+          value: null,
+          reason: "price",
+        });
+      }
+      expect(figuresIn(text, totals)).toEqual([]);
+    });
+  }
+
+  it("shows an order's amount on a task exactly as the Orders page shows it, hidden or not", async () => {
+    for (const role of ["WAREHOUSE", "SUPPORT"] as const) {
+      const row = (await tasksOf(role)).rows.find(
+        (task) => task.orderNo !== null && task.amount !== undefined,
+      );
+      expect(row, `${role} has a task about an order`).toBeDefined();
+      const order = await call(
+        t,
+        as(role),
+        "get",
+        `${API}/orders/${row?.orderNo ?? "none"}`,
+      );
+      expect(order.status).toBe(200);
+      expect(row?.amount, role).toEqual(
+        orderSchema.parse(order.body).data.amount,
+      );
+    }
+  });
+
+  it("still shows the figures to the roles that work with pricing", async () => {
+    const support = (await tasksOf("SUPPORT")).rows.filter(
+      (row) => row.amount !== undefined,
+    );
+    expect(support.length).toBeGreaterThan(0);
+    for (const row of support) {
+      expect(row.amount?.masked, row.id).toBe(false);
+      expect(row.amount?.value, row.id).toMatch(/^\d+\.\d{2}$/);
+    }
+    const paying = (await tasksOf("FINANCE")).rows.filter(
+      (row) => row.expectedPayment !== undefined,
+    );
+    expect(paying.length, "Finance has a payment to confirm").toBeGreaterThan(
+      0,
+    );
+    for (const row of paying) {
+      expect(row.expectedPayment?.amount.masked, row.id).toBe(false);
+    }
+  });
+
+  it("masks with the role of the person asking, not the role whose inbox is read", async () => {
+    const { rows } = await tasksOf(
+      "MANAGEMENT",
+      `${API}/workflows/inboxes/WAREHOUSE/tasks?pageSize=200`,
+    );
+    const priced = rows.filter((row) => row.amount !== undefined);
+    expect(priced.length).toBeGreaterThan(0);
+    for (const row of priced) {
+      expect(row.amount?.masked, row.id).toBe(false);
+    }
+  });
+
+  it("masks a payment's amounts in an order's flow for Warehouse and Logistics, and no timeline line carries a figure for anyone", async () => {
+    const flowOf = (role: Role, orderNo: string) =>
+      call(t, as(role), "get", `${API}/workflows/orders/${orderNo}/flow`);
+    // An order with a confirmed payment, as Finance's own answer shows it.
+    const paid = syntheticDataset().payments.filter(
+      (payment) => payment.status === "confirmed",
+    );
+    let orderNo: string | null = null;
+    for (const payment of paid) {
+      const res = await flowOf("FINANCE", payment.orderNo);
+      const counted = z
+        .object({
+          data: z.object({
+            payment: z.object({ confirmations: z.array(z.unknown()) }),
+          }),
+        })
+        .safeParse(res.body);
+      if (res.status === 200 && counted.success) {
+        if (counted.data.data.payment.confirmations.length > 0) {
+          orderNo = payment.orderNo;
+          break;
+        }
+      }
+    }
+    expect(
+      orderNo,
+      "an order in the workflow with a confirmed payment",
+    ).not.toBe(null);
+    const no = orderNo ?? "none";
+
+    const finance = await flowOf("FINANCE", no);
+    const shown = flowSchema.parse(finance.body).data;
+    const figures = [
+      ...shown.payment.confirmations.map((paidOne) => paidOne.amount.value),
+      shown.payment.amountDue?.value ?? null,
+    ].filter((value): value is string => value !== null);
+    expect(figures.length).toBeGreaterThan(0);
+    expect(
+      shown.payment.confirmations.every((paidOne) => !paidOne.amount.masked),
+    ).toBe(true);
+    expect(figuresIn(JSON.stringify(shown.timeline), figures)).toEqual([]);
+
+    for (const role of NO_PRICES) {
+      const res = await flowOf(role, no);
+      expect(res.status, role).toBe(200);
+      const flow = flowSchema.parse(res.body).data;
+      for (const paidOne of flow.payment.confirmations) {
+        expect(paidOne.amount, role).toMatchObject({
+          masked: true,
+          value: null,
+          reason: "price",
+        });
+      }
+      if (flow.payment.amountDue !== null) {
+        expect(flow.payment.amountDue.masked, role).toBe(true);
+      }
+      expect(figuresIn(res.text, figures), role).toEqual([]);
+    }
+  });
 });
 
 describe("a direct API call being refused (E2E #3)", () => {

@@ -137,6 +137,17 @@ export const SAMPLE_RULES: readonly MaskingRule[] = [
   accountRule("vendor.balanceLcy", "Vendor balance"),
 ];
 
+/**
+ * An amount built from the selling price: an order's total, a task's value, a
+ * payment. It follows the selling price's rule, the one the Orders page uses,
+ * so a role sees the same thing on every page that shows the figure (#275).
+ * Mask with the role of the person asking, never the role whose inbox or page
+ * is being read. One function for every area, so the rule changes in one place.
+ */
+export function maskAmount(role: Role, value: string): MaskedField {
+  return mask(SAMPLE_RULES, role, "item.unitPrice", value);
+}
+
 const bankHoldRule = (field: string, label: string): MaskingRule => ({
   field,
   label,
