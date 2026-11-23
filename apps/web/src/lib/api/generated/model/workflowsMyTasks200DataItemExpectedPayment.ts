@@ -5,12 +5,12 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { WorkflowsMyTasks200DataItemExpectedPaymentAmount } from './workflowsMyTasks200DataItemExpectedPaymentAmount.ts';
 import type { WorkflowsMyTasks200DataItemExpectedPaymentPaymentType } from './workflowsMyTasks200DataItemExpectedPaymentPaymentType.ts';
 
 export type WorkflowsMyTasks200DataItemExpectedPayment = {
   paymentType: WorkflowsMyTasks200DataItemExpectedPaymentPaymentType;
-  /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
-  amount: string;
+  amount: WorkflowsMyTasks200DataItemExpectedPaymentAmount;
   /**
      * @minLength 3
      * @maxLength 3

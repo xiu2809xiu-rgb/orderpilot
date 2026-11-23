@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { WorkflowsInboxTasks200DataItemAmount } from './workflowsInboxTasks200DataItemAmount.ts';
 import type { WorkflowsInboxTasks200DataItemAssigneeRole } from './workflowsInboxTasks200DataItemAssigneeRole.ts';
 import type { WorkflowsInboxTasks200DataItemExpectedPayment } from './workflowsInboxTasks200DataItemExpectedPayment.ts';
 import type { WorkflowsInboxTasks200DataItemKind } from './workflowsInboxTasks200DataItemKind.ts';
@@ -37,8 +38,7 @@ export type WorkflowsInboxTasks200DataItem = {
   customerNo?: string;
   /** @minLength 1 */
   customerName?: string;
-  /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
-  amount?: string;
+  amount?: WorkflowsInboxTasks200DataItemAmount;
   /**
      * @minLength 3
      * @maxLength 3
