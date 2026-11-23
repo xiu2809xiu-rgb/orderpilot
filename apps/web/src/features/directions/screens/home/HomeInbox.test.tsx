@@ -7,8 +7,10 @@ import { server } from "@/test/server";
 import { HttpResponse, delay, http } from "msw";
 import { axeViolations } from "@/test/axe";
 import {
+  HIDDEN_PRICE,
   loadHomeNamespaces,
   makeTask,
+  price,
   renderHome,
   serveHome,
 } from "./homeTestKit";
@@ -19,7 +21,8 @@ import {
  * with its Undo, where focus goes when a row leaves, the touch sizes, the
  * money on a payment shown whole, and the link to the whole inbox.
  */
-const PACK = makeTask({ orderNo: "SO-0100", amount: "12340.00" });
+// Warehouse receives its tasks with the prices masked (#275).
+const PACK = makeTask({ orderNo: "SO-0100", amount: HIDDEN_PRICE });
 const SECOND = makeTask({ orderNo: "SO-0101" });
 
 function needs() {
@@ -220,14 +223,14 @@ describe("the home page of a role with an inbox", () => {
       kind: "CONFIRM_PAYMENT",
       assigneeRole: "FINANCE",
       orderNo: "SO-0300",
-      amount: "10607.54",
+      amount: price("10607.54"),
       expectedPayment: {
         paymentType: "prepayment",
-        amount: "5303.77",
+        amount: price("5303.77"),
         currencyCode: "USD",
       },
     });
-    const served = serveHome({ tasks: [payment], prices: true });
+    const served = serveHome({ tasks: [payment] });
     renderHome("FINANCE");
     const row = (
       await within(needs()).findByText("Confirm the payment")

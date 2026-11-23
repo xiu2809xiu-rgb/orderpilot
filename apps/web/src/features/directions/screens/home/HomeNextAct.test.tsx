@@ -7,6 +7,7 @@ import { useSessionStore } from "@/stores/session";
 import {
   loadHomeNamespaces,
   makeTask,
+  price,
   renderHome,
   serveHome,
 } from "./homeTestKit";
@@ -167,7 +168,7 @@ describe("the row of the payment task", () => {
     orderNo: "SO-0086",
     expectedPayment: {
       paymentType: "prepayment",
-      amount: "100.00",
+      amount: price("100.00"),
       currencyCode: "USD",
     },
   });
