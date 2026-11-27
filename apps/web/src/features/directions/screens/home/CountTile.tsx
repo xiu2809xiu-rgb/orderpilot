@@ -75,6 +75,7 @@ export function CountTile({ cue }: { cue: FeatureCue }) {
   // inside the edge because the card clips what lies outside it.
   return (
     <SpotlightCard
+      press
       intensity={0.1}
       size={200}
       className="dx-card h-full min-h-24"
