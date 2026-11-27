@@ -81,7 +81,7 @@ export function SpotlightCard({
   };
   const leave = (event: PointerEvent<HTMLDivElement>) => {
     onPointerLeave?.(event);
-    tilt.release();
+    if (!tilt.release(event)) return;
     ref.current?.style.setProperty("--kit-spot-on", "0");
   };
   // The shrunk face leaves a sliver at its edge where a press that began on
@@ -147,11 +147,11 @@ export function SpotlightCard({
       onPointerMove={move}
       onPointerUp={(event) => {
         onPointerUp?.(event);
-        tilt.release();
+        tilt.release(event);
       }}
       onPointerCancel={(event) => {
         onPointerCancel?.(event);
-        tilt.release();
+        tilt.release(event);
       }}
       onPointerLeave={leave}
     >

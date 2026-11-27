@@ -125,9 +125,9 @@ describe("a card that is one target, pressed", () => {
   it("keeps a mouse light on release, because the mouse is still over the card", () => {
     const { face, wrapper } = tile();
     down(wrapper, { pointerType: "mouse" });
-    fireEvent.pointerUp(wrapper, { pointerType: "mouse" });
+    fireEvent.pointerUp(wrapper, { pointerId: 1, pointerType: "mouse" });
     expect(spotOn(face)).toBe("1");
-    fireEvent.pointerLeave(wrapper, { pointerType: "mouse" });
+    fireEvent.pointerLeave(wrapper, { pointerId: 1, pointerType: "mouse" });
     expect(spotOn(face)).toBe("0");
   });
 
@@ -157,6 +157,21 @@ describe("a card that is one target, pressed", () => {
     down(wrapper);
     expect(face).toHaveAttribute("data-press", "down");
   });
+
+  it.each(["pointerUp", "pointerCancel", "pointerLeave"] as const)(
+    "keeps the first finger's press when a second pointer sends %s",
+    (name) => {
+      const { face, wrapper } = tile();
+      down(wrapper);
+      fireEvent[name](wrapper, { pointerId: 2, pointerType: "touch" });
+      expect(face).toHaveAttribute("data-press", "down");
+      expect(scale(face)).toBe("0.98");
+      expect(spotOn(face)).toBe("1");
+      fireEvent[name](wrapper, { pointerId: 1, pointerType: "touch" });
+      expect(face).toHaveAttribute("data-press", "release");
+      expect(scale(face)).toBe("");
+    },
+  );
 
   it("sets nothing for a person who asked for less motion", () => {
     reduceMotion(true);

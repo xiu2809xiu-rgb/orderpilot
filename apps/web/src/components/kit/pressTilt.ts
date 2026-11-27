@@ -75,11 +75,15 @@ export function usePressTilt(
     };
   };
 
-  const release = () => {
+  // Returns false when the event is another pointer's and the press goes on.
+  const release = (event?: PointerEvent<HTMLElement>): boolean => {
     const node = face.current;
     const start = down.current;
+    // A second finger lifting, or a mouse leaving on a hybrid device, is not
+    // the end of the press that is held.
+    if (event && start && event.pointerId !== start.id) return false;
     down.current = null;
-    if (!node || !start) return;
+    if (!node || !start) return true;
     for (const name of ["--press-rx", "--press-ry", "--press-scale"]) {
       node.style.removeProperty(name);
     }
@@ -95,6 +99,7 @@ export function usePressTilt(
     timer.current = window.setTimeout(() => {
       delete node.dataset.press;
     }, spring.ms + LINGER_MS);
+    return true;
   };
 
   const move = (event: PointerEvent<HTMLElement>) => {
