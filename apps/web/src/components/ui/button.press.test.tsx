@@ -20,7 +20,8 @@ describe("a pressed button", () => {
   it("takes its time from the motion tokens", () => {
     const classes = buttonVariants().split(" ");
     expect(classes).toContain("duration-(--motion-fast)");
-    expect(classes).toContain("ease-(--ease-out)");
+    // The curve is the page's default, set in index.css, so none is named here.
+    expect(classes.filter((name) => name.startsWith("ease-"))).toEqual([]);
   });
 
   it.each(["default", "destructive", "outline", "secondary", "ghost"] as const)(
