@@ -1,5 +1,6 @@
 // Kit: React Bits / SpotlightCard. Licence: MIT with the Commons Clause. Adapted to OrderPilot's tokens.
 import {
+  useEffect,
   useRef,
   type CSSProperties,
   type HTMLAttributes,
@@ -7,6 +8,8 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { useStill } from "./env";
+import { usePressTilt } from "./pressTilt";
+import "./kit.css";
 
 type SpotlightCardProps = HTMLAttributes<HTMLDivElement> & {
   /** CSS colour of the light: the accent by default. */
@@ -15,7 +18,17 @@ type SpotlightCardProps = HTMLAttributes<HTMLDivElement> & {
   intensity?: number;
   /** Radius of the light, in pixels. */
   size?: number;
+  /**
+   * The card is one target (its whole face is one link) and answers a press:
+   * it tilts toward the press point, shrinks a little, gathers its light under
+   * the finger and springs back. Only for a card that does something when
+   * pressed, never for a tile that holds controls or a figure to read.
+   */
+  press?: boolean;
 };
+
+/** The first thing in a card that a press should open. */
+const TARGET = "a[href], button";
 
 /**
  * A card with a soft light that follows the pointer, lighting the surface and
@@ -24,23 +37,35 @@ type SpotlightCardProps = HTMLAttributes<HTMLDivElement> & {
  * so there is nothing to pause, and under reduced motion it is switched off.
  * It sets only a surface and an overlay; the design's card look
  * (`dx-card`) stays underneath.
+ *
+ * With `press`, the card sits in a wrapper that never moves, and the face
+ * inside it is what tilts (see `usePressTilt`), so the link's hit box stays
+ * where the finger found it. The wrapper takes the pointer handlers and the
+ * face keeps the rest of the props.
  */
 export function SpotlightCard({
   spotlightColor = "var(--ring)",
   intensity = 0.16,
   size = 220,
+  press = false,
   className,
   style,
   children,
   onPointerMove,
   onPointerLeave,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
   ...props
 }: SpotlightCardProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
   const still = useStill();
+  const tilt = usePressTilt(ref, press);
 
   const move = (event: PointerEvent<HTMLDivElement>) => {
     onPointerMove?.(event);
+    tilt.move(event);
     const node = ref.current;
     if (!node || still || event.pointerType === "touch") return;
     const box = node.getBoundingClientRect();
@@ -56,13 +81,34 @@ export function SpotlightCard({
   };
   const leave = (event: PointerEvent<HTMLDivElement>) => {
     onPointerLeave?.(event);
+    tilt.release();
     ref.current?.style.setProperty("--kit-spot-on", "0");
   };
+  // The shrunk face leaves a sliver at its edge where a press that began on
+  // the link ends on the wrapper, and a click on the wrapper would open nothing.
+  // A listener, not a prop: the wrapper is not a control, it only hands the click on.
+  useEffect(() => {
+    const node = wrapper.current;
+    if (!press || !node) return;
+    const forward = (event: Event) => {
+      if (event.target === node)
+        node.querySelector<HTMLElement>(TARGET)?.click();
+    };
+    node.addEventListener("click", forward);
+    return () => {
+      node.removeEventListener("click", forward);
+    };
+  }, [press]);
 
-  return (
+  const handlers = press ? {} : { onPointerDown, onPointerUp, onPointerCancel };
+  const face = (
     <div
       ref={ref}
-      className={cn("relative isolate overflow-hidden", className)}
+      className={cn(
+        "relative isolate overflow-hidden",
+        press && "kit-press-face",
+        className,
+      )}
       style={
         {
           "--kit-spot-color": spotlightColor,
@@ -72,8 +118,9 @@ export function SpotlightCard({
           ...style,
         } as CSSProperties
       }
-      onPointerMove={move}
-      onPointerLeave={leave}
+      onPointerMove={press ? undefined : move}
+      onPointerLeave={press ? undefined : leave}
+      {...handlers}
       {...props}
     >
       <span
@@ -85,6 +132,30 @@ export function SpotlightCard({
         }}
       />
       {children}
+    </div>
+  );
+  if (!press) return face;
+  return (
+    <div
+      ref={wrapper}
+      className="kit-press h-full"
+      data-pulse="off"
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        tilt.press(event);
+      }}
+      onPointerMove={move}
+      onPointerUp={(event) => {
+        onPointerUp?.(event);
+        tilt.release();
+      }}
+      onPointerCancel={(event) => {
+        onPointerCancel?.(event);
+        tilt.release();
+      }}
+      onPointerLeave={leave}
+    >
+      {face}
     </div>
   );
 }
