@@ -192,6 +192,12 @@ describe("a card that is one target, pressed", () => {
     expect(onClick).toHaveBeenCalledTimes(2);
   });
 
+  it("opens the link when a click lands on the face's own border", () => {
+    const { face, onClick } = tile();
+    fireEvent.click(face);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the wrapper still and tells the click ring to stay out", () => {
     const { face, wrapper } = tile();
     expect(wrapper).toHaveAttribute("data-pulse", "off");

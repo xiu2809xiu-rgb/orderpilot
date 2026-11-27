@@ -85,13 +85,14 @@ export function SpotlightCard({
     ref.current?.style.setProperty("--kit-spot-on", "0");
   };
   // The shrunk face leaves a sliver at its edge where a press that began on
-  // the link ends on the wrapper, and a click on the wrapper would open nothing.
+  // the link ends on the wrapper or on the face's own 1 px border (a touch in
+  // Edge lands there), and a click on either would open nothing.
   // A listener, not a prop: the wrapper is not a control, it only hands the click on.
   useEffect(() => {
     const node = wrapper.current;
     if (!press || !node) return;
     const forward = (event: Event) => {
-      if (event.target === node)
+      if (event.target === node || event.target === ref.current)
         node.querySelector<HTMLElement>(TARGET)?.click();
     };
     node.addEventListener("click", forward);
