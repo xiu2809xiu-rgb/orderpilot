@@ -211,18 +211,22 @@
    pointer is down, and data-press: "down", then "release" while the face
    springs back. Only transform moves: the wrapper (.kit-press) never does, so
    the link's hit box stays put. The tint is the pressed state that needs no
-   motion, so it stays when motion is off. At rest the face has no transform
+   motion, so it stays when motion is off. It is an inset shadow over the
+   card's own fill and sheen, not a new background colour, which would make
+   the glass see-through while pressed. At rest the face has no transform
    at all, which keeps its text sharp. */
 .kit-press {
   perspective: 600px;
 }
 
 .kit-press-face {
-  transition: background-color var(--motion-fast) var(--ease-out);
+  transition: box-shadow var(--motion-fast) var(--ease-out);
 }
 
 .kit-press-face:active {
-  background-color: var(--dx-hover-bg);
+  box-shadow:
+    var(--dx-card-shadow),
+    inset 0 0 0 100vmax var(--dx-hover-bg);
 }
 
 .kit-press-face[data-press] {
@@ -233,13 +237,13 @@
 .kit-press-face[data-press="down"] {
   transition:
     transform var(--motion-fast) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
 .kit-press-face[data-press="release"] {
   transition:
     transform var(--motion-base) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
 /* The spring: pressTilt.ts works its curve out from --spring-stiffness and
@@ -248,13 +252,13 @@
   .kit-press-face[data-press="release"] {
     transition:
       transform var(--press-ms) var(--press-ease),
-      background-color var(--motion-fast) var(--ease-out);
+      box-shadow var(--motion-fast) var(--ease-out);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kit-press-face[data-press] {
     transform: none;
-    transition: background-color var(--motion-fast) var(--ease-out);
+    transition: box-shadow var(--motion-fast) var(--ease-out);
   }
 }
