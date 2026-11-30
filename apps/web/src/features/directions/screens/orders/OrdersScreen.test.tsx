@@ -56,7 +56,7 @@ describe("the Orders workspace", () => {
       "Held at",
       "Ship date",
       "Value",
-      "Documents",
+      "Alerts & next action",
     ]) {
       expect(heads).toContain(name);
     }

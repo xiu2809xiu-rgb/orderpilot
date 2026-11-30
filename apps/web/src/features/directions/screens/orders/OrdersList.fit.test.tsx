@@ -194,17 +194,17 @@ describe("a narrow window", () => {
     },
   );
 
-  it("at 820 px keeps the Documents column, and at 390 px folds it too", async () => {
+  it("at 820 px keeps the Alerts & next action column, and at 390 px folds it too", async () => {
     stubWindow(820, true);
     stubApi();
     const wide = open();
     await bodyRows();
-    expect(heads()).toContain("Documents");
+    expect(heads()).toContain("Alerts & next action");
     wide.unmount();
     stubWindow(390, true);
     open();
     await bodyRows();
-    expect(heads()).not.toContain("Documents");
+    expect(heads()).not.toContain("Alerts & next action");
   });
 
   it("can reach all four tabs at 390 px", async () => {
@@ -242,7 +242,7 @@ describe("a narrow window", () => {
         "Held at",
         "Ship date",
         "Value",
-        "Documents",
+        "Alerts & next action",
       ]),
     );
   });

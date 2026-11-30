@@ -5,6 +5,7 @@ import { SALES_STEP_IDS } from "../../data/estimates";
 import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
 import { AppliedFilters } from "./AppliedFilters";
 import { BoardState } from "./BoardState";
+import { BulkActionBar } from "./BulkActionBar";
 import { OrderOperationLog } from "./OrderOperationLog";
 import { OrdersBoard } from "./OrdersBoard";
 import { OrdersFilters } from "./OrdersFilters";
@@ -39,6 +40,12 @@ export function OrdersWorkspace({
     : w.filtered;
   return (
     <div className="od-work">
+      <BulkActionBar
+        count={w.selection.selected.length}
+        rows={w.selection.selected}
+        columns={w.table.shown}
+        onClear={w.selection.clear}
+      />
       <div className="od-top">
         <OrdersViews
           view={view}

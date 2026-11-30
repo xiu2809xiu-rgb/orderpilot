@@ -25,17 +25,17 @@ describe("why a held order is held", () => {
   // would say what is not true.
   it("says nothing about a payment, whatever step the order is at", () => {
     expect(heldReasons(makeRow({ step: 4 }), t())).toEqual([]);
-    expect(heldReasons(makeRow({ step: 4, openExceptions: 1 }), t())).toEqual([
-      "1 open exception",
-    ]);
   });
 
-  it("says the open exceptions as a count, never as a kind the row cannot know", () => {
+  // The open exceptions are the far right column's job (Alerts & next action),
+  // so a held order with no shortage says nothing here: its count is said
+  // once, not twice.
+  it("says nothing of the open exceptions: that is the Alerts column's job", () => {
     const row = makeRow({ step: 9, openExceptions: 2 });
-    expect(heldReasons(row, t())).toEqual(["2 open exceptions"]);
+    expect(heldReasons(row, t())).toEqual([]);
   });
 
-  it("lists the reasons in the order a person would fix them", () => {
+  it("says only the shortage, even when the row also has open exceptions", () => {
     const row = makeRow({
       step: 4,
       shortage: SHORT,
@@ -43,8 +43,8 @@ describe("why a held order is held", () => {
       openExceptions: 1,
     });
     const reasons = heldReasons(row, t());
-    expect(reasons).toEqual(["707 short", "1 open exception"]);
-    expect(heldLine(reasons, t())).toBe("707 short and 1 more");
+    expect(reasons).toEqual(["707 short"]);
+    expect(heldLine(reasons, t())).toBe("707 short");
   });
 
   it("says nothing for an order that is not held up, even when it is short", () => {

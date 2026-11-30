@@ -91,14 +91,14 @@ describe("the workspace's columns", () => {
     ]);
   });
 
-  it("exports the documents as the screen says them: an open exception, never a difference", () => {
+  it("exports the documents as the screen says them: an exception count, never a difference", () => {
     const docs = columns().find((column) => column.id === "docs");
     expect(docs?.exportValue?.({ ...base, openExceptions: 1 })).toBe(
-      "1 open exception",
+      "1 exception",
     );
     expect(
       docs?.exportValue?.({ ...base, openExceptions: 2, toConfirm: true }),
-    ).toBe("To confirm; 2 open exceptions");
+    ).toBe("To confirm; 2 exceptions");
     expect(docs?.exportValue?.(base)).toBe("");
   });
 

@@ -1,7 +1,14 @@
 {
   "title": "Orders",
-  "intro_one": "{{count}} order, {{late}} past due.",
-  "intro_other": "{{count}} orders, {{late}} past due.",
+  "intro_one": "{{count}} order.",
+  "intro_other": "{{count}} orders.",
+  "pastDue": "{{count}} past due",
+  "bulk": {
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "exportCsv": "Export CSV",
+    "clear": "Clear"
+  },
   "actions": {
     "newOrder": "New order",
     "upload": "Upload a PO"
@@ -77,7 +84,7 @@
     "age": "Order age",
     "shipDate": "Ship date",
     "value": "Value",
-    "documents": "Documents",
+    "documents": "Alerts & next action",
     "stock": "Stock",
     "po": "PO number",
     "orderDate": "Order date",
@@ -85,8 +92,8 @@
     "source": "Source"
   },
   "cells": {
-    "exceptions_one": "{{count}} open exception",
-    "exceptions_other": "{{count}} open exceptions",
+    "exceptions_one": "{{count}} exception",
+    "exceptions_other": "{{count}} exceptions",
     "days": "{{count}} d",
     "late": "{{count}} d late",
     "done": "Done",
@@ -102,7 +109,7 @@
     "shortItems_one": "{{itemNo}} and {{count}} more",
     "shortItems_other": "{{itemNo}} and {{count}} more",
     "toConfirm": "To confirm",
-    "docsNone": "No document needs attention",
+    "noIssues": "No issues",
     "whyShort": "{{quantity}} short",
     "whyMore": "{{reason}} and {{count}} more",
     "heldAtFact": "Held at {{team}}",

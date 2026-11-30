@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useTablePrefs } from "@/components/common/data-table/useTablePrefs";
 import { useRowSelection } from "@/components/list-page/useRowSelection";
 import { todayInSingapore } from "@/lib/format";
 import { clampPage } from "@/lib/paging";
@@ -17,7 +18,7 @@ import {
   type SortId,
 } from "./ordersQuery";
 import { useAppliedChips } from "./useAppliedChips";
-import { useOrderColumns } from "./useOrderColumns";
+import { TABLE_ID, useOrderColumns } from "./useOrderColumns";
 import { useOrderRows } from "./useOrderRows";
 import { useOrdersQuery } from "./useOrdersQuery";
 
@@ -43,6 +44,14 @@ export function useOrdersWorkspace() {
 
   const valueHidden = data.rows[0]?.amount.masked ?? false;
   const fit = useFit();
+  // Read once, so the Stage cell and the table's own column settings share
+  // the one set of hidden columns: the Stage cell leaves its shortage pill
+  // out while the Stock column is already on screen, by the filter or by the
+  // viewer's own choice, so a figure is never said twice.
+  const columnPrefs = useTablePrefs(TABLE_ID);
+  const stockColumnShown = columnPrefs.hidden
+    ? !columnPrefs.hidden.includes("stock")
+    : query.stock;
   const columns = useMemo(
     () =>
       orderColumns({
@@ -51,11 +60,12 @@ export function useOrdersWorkspace() {
         today,
         valueHidden,
         showStock: query.stock,
+        stockColumnShown,
         fit,
       }),
-    [t, tc, today, valueHidden, query.stock, fit],
+    [t, tc, today, valueHidden, query.stock, stockColumnShown, fit],
   );
-  const table = useOrderColumns(columns);
+  const table = useOrderColumns(columns, columnPrefs);
   // What the window has room for. The Columns control and the export still
   // work from the viewer's own choice, so a file does not depend on the window.
   const fitted = useMemo(

@@ -25,6 +25,12 @@ interface ColumnContext {
    * should say what each is short of.
    */
   showStock?: boolean;
+  /**
+   * The Stock column is on screen right now, by the filter above or the
+   * viewer's own choice of columns. The Stage cell leaves its own shortage
+   * pill out while it is, so a figure is never said twice.
+   */
+  stockColumnShown?: boolean;
   /** How much of the table the window fits; wide when not said. */
   fit?: Fit;
 }
@@ -43,6 +49,7 @@ export function orderColumns({
   today,
   valueHidden,
   showStock = false,
+  stockColumnShown = showStock,
   fit = "dots",
 }: ColumnContext): DataTableColumn<OrderRow>[] {
   const day = (value: string | null) =>
@@ -101,7 +108,12 @@ export function orderColumns({
       id: "step",
       header: t("columns.stage"),
       cell: (row) => (
-        <StageCell row={row} today={today} dots={fit === "dots"} />
+        <StageCell
+          row={row}
+          today={today}
+          dots={fit === "dots"}
+          hideShortage={stockColumnShown}
+        />
       ),
       exportValue: (row) => row.status?.label ?? row.workflowStatus ?? "",
       sortable: true,
@@ -116,7 +128,7 @@ export function orderColumns({
         ) : row.step === ALL_DONE ? (
           <span className="text-muted-foreground">{t("cells.done")}</span>
         ) : (
-          // A long role name takes two lines rather than widen the column.
+          // The column is wide enough for the longest role name on one line.
           <span className="od-held">{roleLabel(row.ownerRole)}</span>
         ),
       exportValue: (row) => (row.ownerRole ? roleLabel(row.ownerRole) : ""),
@@ -144,7 +156,13 @@ export function orderColumns({
     {
       id: "amount",
       header: t("columns.value"),
-      cell: (row) => <ValueCell row={row} />,
+      // The right padding keeps the figure clear of the alerts column next
+      // to it, which has its own left padding: neither crowds the other.
+      cell: (row) => (
+        <span className="block pr-5">
+          <ValueCell row={row} />
+        </span>
+      ),
       // A file carries the currency, which the screen shows beside each figure.
       exportValue: (row) =>
         row.amount.value === null
@@ -156,7 +174,13 @@ export function orderColumns({
     {
       id: "docs",
       header: t("columns.documents"),
-      cell: (row) => <DocsCell row={row} />,
+      // The left padding keeps the alerts clear of the value column before
+      // it; see the amount column's own padding on its other side.
+      cell: (row) => (
+        <span className="block pl-4">
+          <DocsCell row={row} />
+        </span>
+      ),
       exportValue: (row) =>
         [
           row.toConfirm ? t("cells.toConfirm") : "",

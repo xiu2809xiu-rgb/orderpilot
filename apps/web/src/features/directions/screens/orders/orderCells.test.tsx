@@ -17,33 +17,58 @@ afterEach(() => {
 const TODAY = new Date().toISOString().slice(0, 10);
 
 describe("the Documents cell", () => {
-  it("says an open exception, not a difference, when the row only has a count", () => {
+  it("says an exception count, not a difference, when the row only has a count", () => {
     render(<DocsCell row={makeRow({ openExceptions: 1 })} />);
-    expect(screen.getByText("1 open exception")).toBeVisible();
+    expect(screen.getByText("1 exception")).toBeVisible();
     expect(screen.queryByText("Differs")).toBeNull();
   });
 
   it("says a document to confirm in its own words, beside the exceptions", () => {
     render(<DocsCell row={makeRow({ openExceptions: 2, toConfirm: true })} />);
     expect(screen.getByText("To confirm")).toBeVisible();
-    expect(screen.getByText("2 open exceptions")).toBeVisible();
+    expect(screen.getByText("2 exceptions")).toBeVisible();
   });
 
-  it("is a dash with a spoken reason when nothing needs attention", () => {
+  it("says No issues, in muted words rather than a green pill, when nothing needs attention", () => {
     render(<DocsCell row={makeRow()} />);
-    expect(screen.getByText("No document needs attention")).toBeInTheDocument();
+    const text = screen.getByText("No issues");
+    expect(text).toBeVisible();
+    expect(text.className).toContain("text-muted-foreground");
+    expect(screen.queryByText("No document needs attention")).toBeNull();
+    expect(screen.queryByText("Docs clear")).toBeNull();
   });
 });
 
 describe("the Stage cell", () => {
-  it("puts the age beside the late flag under the stage's words", () => {
+  it("puts the day count beside the stage's words, and the late flag under both", () => {
     render(<StageCell row={makeRow()} today={TODAY} dots={false} />);
     expect(screen.getByText("Waiting for payment")).toBeVisible();
     expect(screen.getByText("14 d")).toBeVisible();
     expect(screen.getByText("3 d late")).toBeVisible();
   });
 
-  it("says why a held order is held, from the row", () => {
+  it("puts the shortage as a pill of its own under the stage, not the open exceptions", () => {
+    render(
+      <StageCell
+        row={makeRow({
+          openExceptions: 2,
+          shortage: {
+            itemNo: "I-0190",
+            ordered: "100.00",
+            availableStock: "80.00",
+            shortBy: "20.00",
+          },
+        })}
+        today={TODAY}
+        dots={false}
+      />,
+    );
+    expect(screen.getByText("Short 20")).toBeVisible();
+    // The exceptions are the Alerts & next action column's job, said once.
+    expect(screen.queryByText(/exception/)).toBeNull();
+  });
+
+  it("says nothing of the open exceptions on their own, with no shortage to show", () => {
     render(
       <StageCell
         row={makeRow({ openExceptions: 2 })}
@@ -51,7 +76,7 @@ describe("the Stage cell", () => {
         dots={false}
       />,
     );
-    expect(screen.getByText("2 open exceptions")).toBeVisible();
+    expect(screen.queryByText(/exception/)).toBeNull();
   });
 
   // The row has the step its status belongs to, not the payment: Finance may
@@ -150,7 +175,7 @@ describe("what a narrow window leaves out", () => {
     expect(screen.getByText("Held at Finance")).toBeVisible();
     expect(screen.getByText("Ships 27 Nov 2026")).toBeVisible();
     expect(screen.getByText("7,960.80")).toBeVisible();
-    expect(screen.getByText("1 open exception")).toBeVisible();
+    expect(screen.getByText("1 exception")).toBeVisible();
   });
 
   it("keeps a masked value masked under the number, with its reason", () => {

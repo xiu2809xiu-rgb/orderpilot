@@ -9,6 +9,7 @@ import { OrderPeek } from "./OrderPeek";
 import { OrdersActions } from "./OrdersActions";
 import { OrdersWorkspace } from "./OrdersWorkspace";
 import "./orders.css";
+import { PastDueBadge } from "./PastDueBadge";
 import { useOrdersWorkspace } from "./useOrdersWorkspace";
 
 /**
@@ -39,9 +40,17 @@ export default function OrdersScreen() {
       <PageHeader
         title={t("title")}
         intro={
-          status === "ready"
-            ? t("intro", { count: w.data.total, late: w.late })
-            : undefined
+          status === "ready" ? t("intro", { count: w.data.total }) : undefined
+        }
+        meta={
+          status === "ready" ? (
+            <PastDueBadge
+              count={w.late}
+              onFilter={() => {
+                w.change({ overdue: true });
+              }}
+            />
+          ) : null
         }
         actions={status === "forbidden" ? undefined : <OrdersActions />}
       />
