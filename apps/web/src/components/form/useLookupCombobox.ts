@@ -10,6 +10,7 @@ import {
 import { optionId } from "./LookupList";
 import { resolveTyped } from "./lookupResolve";
 import { useLookupSearch } from "./useLookupSearch";
+import { useLookupWait } from "./useLookupWait";
 
 export interface LookupBehaviour {
   value: LookupValue | null;
@@ -38,15 +39,16 @@ export function useLookupCombobox({
   onPick,
 }: LookupBehaviour) {
   const { t } = useTranslation("form");
-  const { setError, getFieldState, trigger } = useFormContext();
+  const { setError, getFieldState, trigger, control } = useFormContext();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
   const before = useRef(value);
   const ownChange = useRef(false);
-  // Enter or Tab came before the search answered: pick when it does.
-  const waiting = useRef(false);
+  // Enter or Tab came before the search answered: pick when it does. The form
+  // is told too, so that a save pressed meanwhile waits for the answer.
+  const wait = useLookupWait(control);
   // The down arrow came before the search answered: highlight the first row
   // when it does. The key is not lost, and nothing is picked unseen.
   const armed = useRef(false);
@@ -87,8 +89,8 @@ export function useLookupCombobox({
   }
 
   function pick(option: LookupOption) {
-    waiting.current = false;
     change({ number: option.number, name: option.name });
+    wait.end();
     setQuery(null);
     setOpen(false);
     stop();
@@ -96,12 +98,14 @@ export function useLookupCombobox({
   }
 
   /** Text that names no record: say so, unless the schema already has. */
-  function flagUnmatched() {
+  function flagUnmatched(done?: () => void) {
     // After the field's own validation, which would otherwise clear this.
     setTimeout(() => {
       if (getFieldState(name).error === undefined) {
         setError(name, { type: "lookup", message: t("lookup.notChosen") });
       }
+      // A waiting save runs once the text is flagged, never before it.
+      done?.();
     }, 0);
   }
 
@@ -116,8 +120,7 @@ export function useLookupCombobox({
     const wasArmed = armed.current;
     armed.current = false;
     const showFirst = wasArmed && state.options.length > 0;
-    if (waiting.current) {
-      waiting.current = false;
+    if (wait.active()) {
       const hit = resolveTyped(state, query ?? "");
       if (hit) {
         latest.current.pick(hit);
@@ -126,12 +129,13 @@ export function useLookupCombobox({
       // A person who pressed the down arrow asked for the list, not for a verdict
       // on the typed text: show them the first row to press Enter on.
       if (!showFirst && query?.trim()) {
-        latest.current.flagUnmatched();
+        latest.current.flagUnmatched(wait.end);
         return;
       }
+      wait.end();
     }
     if (showFirst) setActive(0);
-  }, [state, query]);
+  }, [state, query, wait]);
 
   function openList(text: string, byArrow = false) {
     armed.current = byArrow;
@@ -162,7 +166,7 @@ export function useLookupCombobox({
         open && options[current] ? options[current] : resolveTyped(state, text);
       if (hit) pick(hit);
       else if (text.trim() !== "" && state.status === "loading") {
-        waiting.current = true;
+        wait.begin();
       } else if (text.trim() !== "" && state.status === "done") {
         // Nothing is chosen, so say so now, in the field's own words, as leaving
         // the field would: the form's rule runs first, and the generic line is
@@ -171,7 +175,9 @@ export function useLookupCombobox({
         // for it (a grid saying no item has that number) is not replaced.
         setTimeout(() => {
           if (getFieldState(name).error === undefined) {
-            void trigger(name).then(flagUnmatched);
+            void trigger(name).then(() => {
+              flagUnmatched();
+            });
           }
         }, 0);
       }
@@ -184,6 +190,7 @@ export function useLookupCombobox({
         stop();
       } else if (query !== null) {
         event.preventDefault();
+        wait.end();
         setQuery(null);
         change(before.current);
       }
@@ -192,7 +199,7 @@ export function useLookupCombobox({
 
   function onType(text: string) {
     if (query === null) before.current = value;
-    waiting.current = false;
+    wait.end();
     armed.current = false;
     setQuery(text);
     setOpen(true);
@@ -211,7 +218,7 @@ export function useLookupCombobox({
     } else {
       const hit = resolveTyped(state, typed);
       if (hit) pick(hit);
-      else if (state.status === "loading") waiting.current = true;
+      else if (state.status === "loading") wait.begin();
       else {
         stop();
         flagUnmatched();
