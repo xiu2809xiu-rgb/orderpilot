@@ -74,9 +74,10 @@ export function useFormSave<T extends FieldValues, O = T, R = unknown>(
     if (pending.count === 0) {
       // The common path stays synchronous: nothing may slip in before submit.
       sent.current = structuredClone(form.getValues());
-      const running = submit();
-      void running.then(release, release);
-      return running;
+      // finally, not then(release, release): a handler on the promise itself
+      // would mark a throwing onSaved as handled, and a `void save()` caller
+      // would stop hearing about it.
+      return submit().finally(release);
     }
     pending.setSaveWaiting(true);
     return pending

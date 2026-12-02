@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
@@ -111,6 +111,10 @@ describe("a save pressed while a lookup is still answering", () => {
       expect(saveButton()).toHaveTextContent("Save");
     });
     expect(onSave).toHaveBeenCalledTimes(1);
+    // The sent values, record included, are the form's clean state: a snapshot
+    // taken before the wait would leave the form dirty.
+    expect(saveButton()).toHaveAttribute("aria-disabled", "true");
+    expect(saveButton()).toHaveAccessibleDescription("No changes to save.");
   });
 
   it("after leaving the field with the mouse and no Enter: the same", async () => {
@@ -169,7 +173,7 @@ describe("a save pressed while a lookup is still answering", () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it("a person who types in the lookup again does not leave the save hanging: it runs on what is there, and the field says so", async () => {
+  it("a person who types in the lookup again ends the wait: the save then runs on what is there and focus goes to the field", async () => {
     const { user, onSave, box } = await typedCustomer("dune");
     await user.keyboard("{Enter}");
     await user.click(saveButton());
@@ -177,7 +181,12 @@ describe("a save pressed while a lookup is still answering", () => {
     // Held, not run: the button says it is saving.
     expect(saveButton()).toHaveTextContent("Saving...");
 
-    await user.type(box, "x");
+    // Not user.type: that clicks the box first and would put focus there
+    // whether or not the save ran. Focus is on Save until a save fails.
+    act(() => {
+      fireEvent.change(box, { target: { value: "dunex" } });
+    });
+    expect(saveButton()).toHaveFocus();
     // Well inside the four-second limit: typing ended the wait, not the clock.
     await waitFor(
       () => {
@@ -186,8 +195,9 @@ describe("a save pressed while a lookup is still answering", () => {
       { timeout: 1500 },
     );
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText(NOT_CHOSEN)).toBeVisible();
+    // Only a save that ran and failed validation moves focus off the button.
     expect(box).toHaveFocus();
+    expect(box).toHaveAttribute("aria-invalid", "true");
   });
 
   it("a lookup that never answers stops holding the save after four seconds, and the error shows", async () => {
@@ -213,8 +223,11 @@ describe("a save pressed while a lookup is still answering", () => {
   });
 });
 
+// That a save with no lookup resolving starts in the same tick is held by the
+// older suites (saveFlow, DocumentForm, DocumentActions): a waitFor cannot see
+// one added microtask.
 describe("a form with no lookup answering", () => {
-  it("saves in the same tick as it always did", async () => {
+  it("a form with no lookup resolving saves, and sends once", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn(() => Promise.resolve());
     renderInRouter(<KitForm defaults={VALID} onSave={onSave} />);
@@ -228,6 +241,76 @@ describe("a form with no lookup answering", () => {
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+const nameSchema = z.object({ name: z.string() });
+type NameInput = z.input<typeof nameSchema>;
+
+function SavedThenFails({ onCaught }: { onCaught?: (error: unknown) => void }) {
+  const form = useZodForm<NameInput>({
+    schema: nameSchema,
+    defaultValues: { name: "a" },
+  });
+  const save = useFormSave(form, {
+    onSave: () => Promise.resolve(),
+    onSaved: () => {
+      throw new Error("after save failed");
+    },
+  });
+  return (
+    <FormShell form={form} aria-label="Fails after save">
+      <button
+        type="button"
+        onClick={() => {
+          if (onCaught) save().catch(onCaught);
+          else void save();
+        }}
+      >
+        Save it
+      </button>
+    </FormShell>
+  );
+}
+
+/** What Node reports as unhandled while `run` goes, in place of the test runner's own listeners. */
+async function unhandledDuring(run: () => Promise<void>): Promise<unknown[]> {
+  const seen: unknown[] = [];
+  const record = (reason: unknown) => {
+    seen.push(reason);
+  };
+  const others = process.listeners("unhandledRejection");
+  process.removeAllListeners("unhandledRejection");
+  process.on("unhandledRejection", record);
+  try {
+    await run();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  } finally {
+    process.off("unhandledRejection", record);
+    others.forEach((listener) => process.on("unhandledRejection", listener));
+  }
+  return seen;
+}
+
+describe("a save whose onSaved throws, with no lookup resolving", () => {
+  it("reaches a caller that does not catch it, as an unhandled rejection", async () => {
+    const user = userEvent.setup();
+    renderInRouter(<SavedThenFails />);
+    const seen = await unhandledDuring(async () => {
+      await user.click(await screen.findByRole("button", { name: "Save it" }));
+    });
+    expect(seen).toEqual([new Error("after save failed")]);
+  });
+
+  it("is caught once by a caller that catches it, and reports nothing else", async () => {
+    const user = userEvent.setup();
+    const onCaught = vi.fn();
+    renderInRouter(<SavedThenFails onCaught={onCaught} />);
+    const seen = await unhandledDuring(async () => {
+      await user.click(await screen.findByRole("button", { name: "Save it" }));
+    });
+    expect(seen).toEqual([]);
+    expect(onCaught).toHaveBeenCalledTimes(1);
   });
 });
 
