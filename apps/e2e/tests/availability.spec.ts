@@ -152,6 +152,32 @@ async function expectInsideViewport(page: Page, spare = 8): Promise<void> {
   expect(box.y + box.height).toBeLessThanOrEqual(view.height - spare + 0.5);
 }
 
+/**
+ * Taps the middle of a target once it is in view and has stopped moving. A
+ * menu or a panel that has just been opened may not have drawn its parts yet,
+ * and `boundingBox()` answers null for a part that is not visible: on a slow
+ * runner a box read at once was null (issue #455), or the place of a part
+ * that was still sliding in.
+ */
+async function tapAtRest(
+  page: Page,
+  target: Locator,
+  what: string,
+): Promise<void> {
+  await expect(target, `${what} is in view`).toBeVisible();
+  let box = await target.boundingBox();
+  for (let tries = 0; tries < 20; tries += 1) {
+    await page.waitForTimeout(100);
+    const next = await target.boundingBox();
+    const same = JSON.stringify(next) === JSON.stringify(box);
+    box = next;
+    if (same) break;
+  }
+  expect(box, `${what} has a box`).not.toBeNull();
+  if (!box) return;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 test("a person sets their availability from the avatar and it survives a reload", async ({
   page,
 }) => {
@@ -435,8 +461,19 @@ test("a double click on the ring at gaps of 60, 200, 320 and 400 ms, and a tripl
     await page.mouse.up();
     await expect(pill(page)).toBeVisible();
     await page.waitForTimeout(700);
+    // The page's own change, answered. The list of requests is filled by an
+    // event from the browser, and the question to the API below goes another
+    // way: on a slow runner the API said Available before the event had
+    // arrived, and the list was read empty (issue #455).
+    const answered = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" &&
+        response.url().includes("/availability"),
+      { timeout: 10_000 },
+    );
     await page.mouse.down();
     await page.mouse.up();
+    expect((await answered).status(), "the change is saved").toBe(200);
     await expect
       .poll(mine, { message: "Available is picked" })
       .toBe("AVAILABLE");
@@ -782,20 +819,9 @@ test.describe("on a phone with a touch screen", () => {
         puts.push(request.url());
       }
     });
-    const tapCentre = async (target: Locator): Promise<void> => {
-      // The phone menu slides in: tap where the control has come to rest.
-      let box = await target.boundingBox();
-      for (let tries = 0; tries < 20; tries += 1) {
-        await page.waitForTimeout(100);
-        const next = await target.boundingBox();
-        const same = JSON.stringify(next) === JSON.stringify(box);
-        box = next;
-        if (same) break;
-      }
-      expect(box, "the control has a box").not.toBeNull();
-      if (!box) return;
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    };
+    // The phone menu slides in: tap where the control has come to rest.
+    const tapCentre = (target: Locator): Promise<void> =>
+      tapAtRest(page, target, "the control");
     try {
       await page.goto("/");
       await page.getByRole("button", { name: "Open navigation menu" }).click();
@@ -838,10 +864,7 @@ test.describe("on a phone with a touch screen", () => {
     const avatar = page
       .getByRole("button", { name: /^Account menu/ })
       .locator('[data-slot="avatar"]');
-    const box = await avatar.boundingBox();
-    expect(box, "the avatar has a box").not.toBeNull();
-    if (!box) return;
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await tapAtRest(page, avatar, "the avatar");
     await expect(
       page.getByRole("menuitem", { name: "Sign out" }),
     ).toBeVisible();
@@ -896,10 +919,7 @@ test.describe("on a tablet with a touch screen", () => {
       .getByRole("button", { name: /^Account menu/ })
       .locator('[data-slot="avatar"]');
     const tapAvatar = async (where: string): Promise<void> => {
-      const box = await avatar.boundingBox();
-      expect(box, `the avatar has a box ${where}`).not.toBeNull();
-      if (!box) return;
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await tapAtRest(page, avatar, `the avatar ${where}`);
       await expect(
         page.getByRole("menuitem", { name: "Sign out" }),
         `the account menu opens ${where}`,
