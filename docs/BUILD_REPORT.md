@@ -422,6 +422,11 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #381  | Profile pictures a person approves                    | `feat/area1-profile-pictures`    | This pull request. Upload, review and show a picture; the AI check waits for area 4 |
 | #385  | Availability on the avatar                            | `feat/area1-availability`        | This pull request. Set it on your avatar; the Demo role menu shows it               |
 | #427  | Quieter labels on cards, one filled button            | `feat/area1-quieter-labels`      | This pull request. The faint class, quieter explanations, one filled Upload button  |
+| #426  | Shimmer skeletons and a shared progress bar           | `feat/area1-loading-shimmer`     | Built, not merged. Cards and tiles shimmer, table rows stay still, one real bar     |
+| #428  | Filter chips that answer a press, several statuses    | `feat/area1-filter-chips`        | This pull request. One chip look, a bumped count, a pill fade, several statuses     |
+| #430  | Settings: one row each, and actions that undo apart   | `feat/area1-settings-rows`       | This pull request. Part 1: rows, group gaps and a last group (Account waits)        |
+| #429  | The press tilt on Home's count tiles                  | `feat/area1-press-tilt`          | This pull request. A pressed Button and Home tile answer under the finger           |
+| #404  | The PO version contract                               | `feat/area1-po-version-contract` | This pull request. A name and a port with a stand-in, no caller, no table, no route |
 | #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`      | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
 | P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`          | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
 | P-13  | Docker images and the IaC scan                        | `ci/docker`                      | Merged, [#172](https://github.com/xiu2809xiu-rgb/orderpilot/pull/172)               |
