@@ -39,7 +39,7 @@ function isDrawn(element: Element): boolean {
  * button, an input that is not hidden, a select, a textarea, a summary, an
  * editable element or anything with a `tabindex` of 0 or more, that is not
  * disabled (also through a disabled fieldset), not inside an `inert` branch
- * and is drawn. It stops at the first one it finds.
+ * and is drawn. It returns at the first drawn stop it meets.
  *
  * The page's scroller takes a tab stop of its own only while it holds none, so
  * this has to agree with what axe counts for `scrollable-region-focusable`. A
