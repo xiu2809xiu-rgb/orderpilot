@@ -336,7 +336,6 @@ describe("the PO version a check ran on", () => {
     render(
       <ChecksTab
         checks={checks}
-        matches={[]}
         priceMask={null}
         typedHere={false}
         currentPoVersionNo={currentPoVersionNo}
@@ -368,7 +367,6 @@ describe("the PO version a check ran on", () => {
     const view = render(
       <ChecksTab
         checks={[]}
-        matches={[]}
         priceMask={null}
         typedHere
         currentPoVersionNo={2}
@@ -382,7 +380,6 @@ describe("the PO version a check ran on", () => {
     view.rerender(
       <ChecksTab
         checks={[]}
-        matches={[]}
         priceMask={null}
         typedHere
         currentPoVersionNo={1}

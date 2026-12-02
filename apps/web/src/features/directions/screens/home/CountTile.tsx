@@ -41,7 +41,7 @@ export function CountTile({ cue }: { cue: FeatureCue }) {
       <div className={TILE} aria-busy="true">
         <span className={`${LABEL} text-trim-start`}>{label}</span>
         <Skeleton
-          className="h-9 w-16 animate-none"
+          className="h-9 w-16"
           role="status"
           aria-label={t("tiles.loading", { label })}
         />
@@ -75,6 +75,7 @@ export function CountTile({ cue }: { cue: FeatureCue }) {
   // inside the edge because the card clips what lies outside it.
   return (
     <SpotlightCard
+      press
       intensity={0.1}
       size={200}
       className="dx-card h-full min-h-24"
