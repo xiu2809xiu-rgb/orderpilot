@@ -30,7 +30,8 @@ import "./order.css";
  * that holds it), why when the data gives a reason (a shortage, or a failed
  * check), and the latest act a person made, with the person's own task as
  * the one primary button; then the facts, the journey as one row of nine
- * steps, and the tabs Lines (open first), Documents, Checks and Activity.
+ * steps, and the tabs Lines (open first), Documents, Checks, Activity and
+ * Versions.
  * The tracker gives the events and the checks; the Orders API gives the
  * lines and the masked prices; the workflow's record gives the latest act
  * and the documents.
