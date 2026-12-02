@@ -15,7 +15,7 @@ import { loadNamespaces, stubApi } from "../orders/ordersTestKit";
 import { ChecksTab } from "./ChecksTab";
 import { OrderPage } from "./OrderPage";
 import { renderWithToasts, stubTimeline } from "./orderPageTestKit";
-import { isPriceCheck } from "./priceChecks";
+import { isPriceCheck, printsMoney } from "./priceChecks";
 
 /**
  * The Checks tab for a role whose prices are masked. The tracker sends every
@@ -390,5 +390,308 @@ describe("the PO version a check ran on", () => {
         "Orders typed in here are not checked. Checks run on documents that have been read.",
       ),
     ).toBeVisible();
+  });
+});
+
+/**
+ * The cards of the Checks tab (#441) carry money in more places than the one
+ * row they replaced: the line under a card's title, the line of a single
+ * mismatch and a cell of a field table (#457). These checks are shaped as the
+ * sample data sends them.
+ */
+const poAgainstPi: Check = {
+  ...price,
+  id: "po-pi",
+  ruleId: "mock.doc.po-pi",
+  ruleLabel: "Customer PO against Proforma Invoice (sample result)",
+  outcome: "pass",
+  expected: "5800.78",
+  actual: "5800.78",
+  evidence: [
+    { ...unitPricePlace, location: "header: total", value: "5800.78" },
+  ],
+  group: "document-cross-check",
+  pair: {
+    from: {
+      type: "CUSTOMER_PO",
+      number: "PO-LK-4100",
+      label: "Customer PO",
+      shortLabel: "PO",
+    },
+    to: {
+      type: "PROFORMA_INVOICE",
+      number: "PI-20261007-0001",
+      label: "Proforma Invoice",
+      shortLabel: "PI",
+    },
+  },
+  summary: "USD 5800.78 · 3 Items",
+  lines: [
+    {
+      fromItemNo: "I-0035",
+      fromDescription: "Lenovo Notebook 14-inch",
+      fromQuantity: "10",
+      fromPrice: "377.43",
+      toItemNo: "I-0035",
+      toDescription: "Lenovo Notebook 14-inch",
+      toQuantity: "10",
+      toPrice: "377.43",
+      matched: true,
+      action: null,
+    },
+  ],
+};
+
+const poAgainstPl: Check = {
+  ...quantity,
+  id: "po-pl",
+  ruleId: "mock.doc.po-pl",
+  ruleLabel: "Customer PO against Packing List (sample result)",
+  outcome: "pass",
+  expected: "62",
+  actual: "62",
+  evidence: [
+    {
+      documentId: "po",
+      documentType: "CUSTOMER_PO",
+      location: "lines: total quantity",
+      value: "62",
+    },
+  ],
+  group: "document-cross-check",
+  pair: {
+    from: {
+      type: "CUSTOMER_PO",
+      number: "PO-LK-4100",
+      label: "Customer PO",
+      shortLabel: "PO",
+    },
+    to: {
+      type: "PACKING_LIST",
+      number: "PL-0001",
+      label: "Packing List",
+      shortLabel: "PL",
+    },
+  },
+  summary: "62 units · 3 Items",
+  lines: [
+    {
+      fromItemNo: "I-0035",
+      fromDescription: "Lenovo Notebook 14-inch",
+      fromQuantity: "10",
+      fromPrice: null,
+      toItemNo: "I-0035",
+      toDescription: "Lenovo Notebook 14-inch",
+      toQuantity: "10",
+      toPrice: null,
+      matched: true,
+      action: null,
+    },
+  ],
+};
+
+const businessCentral = {
+  type: "BUSINESS_CENTRAL",
+  label: "Business Central",
+  shortLabel: "BC",
+  number: null,
+} as const;
+
+const customerRecord: Check = {
+  ...quantity,
+  id: "customer",
+  ruleId: "mock.bc.customer-record",
+  ruleLabel: "Customer Record against Business Central (sample result)",
+  outcome: "pass",
+  expected: "Galvera Office Systems (Pvt) Ltd",
+  actual: "GALVERA OFFICE SYSTEMS (PVT) LTD",
+  tolerance: { label: "Exact match on the number", value: "0" },
+  evidence: [
+    {
+      documentId: "po",
+      documentType: "CUSTOMER_PO",
+      location: "header: sell-to customer",
+      value: "C-0022",
+    },
+  ],
+  group: "business-central-verification",
+  pair: {
+    from: {
+      type: "BUSINESS_CENTRAL",
+      label: "Customer Record",
+      shortLabel: "PO",
+      number: "C-0022",
+    },
+    to: businessCentral,
+  },
+  summary: "Galvera Office Systems (Pvt) Ltd · 30 DAYS",
+  fields: [
+    {
+      label: "Account & Credit Standing",
+      fromValue: "C-0022 · USD 5800.78",
+      toValue: "C-0022 · Active (Within limit)",
+      matched: true,
+      action: null,
+    },
+    {
+      label: "Payment Terms",
+      fromValue: "30 DAYS",
+      toValue: "30 DAYS",
+      matched: true,
+      action: null,
+    },
+  ],
+  fieldColumns: {
+    label: "Field",
+    from: "On PO-LK-4100",
+    to: "In Business Central",
+  },
+};
+
+const oneMismatch: Check = {
+  ...price,
+  id: "catalog",
+  ruleId: "mock.bc.item-catalog",
+  ruleLabel:
+    "Item Catalog and Unit Pricing against Business Central (sample result)",
+  outcome: "fail",
+  expected: "1592.90",
+  actual: "1592.90",
+  evidence: [
+    { ...unitPricePlace, location: "item I-0017: unit price", value: "159.29" },
+  ],
+  group: "business-central-verification",
+  statusLabel: "1 mismatch",
+  chipKind: "warning",
+  pair: {
+    from: {
+      type: "BUSINESS_CENTRAL",
+      label: "Item Catalog & Unit Pricing",
+      shortLabel: "PO",
+      number: null,
+    },
+    to: businessCentral,
+  },
+  mismatches: [
+    {
+      fromLabel: "PO",
+      fromValue: "159.29",
+      toLabel: "BC",
+      toValue: "160.15",
+      note: "I-0017 unit price variance",
+      unit: "money",
+    },
+  ],
+  lineValue: "price",
+  lines: [
+    {
+      fromItemNo: "I-0017",
+      fromDescription: "Dell Monitor 24-inch Plus",
+      fromQuantity: null,
+      fromPrice: "159.29",
+      toItemNo: "I-0017",
+      toDescription: "Dell Monitor 24-inch Plus",
+      toQuantity: null,
+      toPrice: "160.15",
+      matched: false,
+      action: "Apply BC Price",
+    },
+  ],
+};
+
+/** A figure with two decimals anywhere in a card, drawn or folded away. */
+const A_FIGURE = /\d\.\d{2}/;
+
+describe("the cover on the check cards, for a role whose prices are masked", () => {
+  it("covers the line under a price check's title, with the mask and its reason", async () => {
+    const { byRule } = await checksWith("WAREHOUSE", [poAgainstPi], {
+      masked: true,
+    });
+    const card = byRule(/Proforma Invoice/);
+    expect(card.textContent).not.toMatch(A_FIGURE);
+    expect(card).not.toHaveTextContent("3 Items");
+    expect(
+      within(card).getAllByText(
+        /Hidden: prices are for roles that work with pricing/,
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("covers both values of a single mismatch, and keeps its count and its note", async () => {
+    const { byRule } = await checksWith("WAREHOUSE", [oneMismatch], {
+      masked: true,
+    });
+    const card = byRule(/Item Catalog/);
+    expect(card.textContent).not.toMatch(A_FIGURE);
+    expect(card).toHaveTextContent("1 mismatch: I-0017 unit price variance");
+  });
+
+  it("covers the one cell that prints money in a check that is not about money", async () => {
+    const { byRule } = await checksWith("WAREHOUSE", [customerRecord], {
+      masked: true,
+    });
+    const card = byRule(/Customer Record/);
+    expect(card.textContent).not.toMatch(A_FIGURE);
+    // The cell beside it, and the rows that hold no money, are still read.
+    expect(card).toHaveTextContent("C-0022 · Active (Within limit)");
+    expect(card).toHaveTextContent("30 DAYS");
+    expect(card).toHaveTextContent(
+      "Galvera Office Systems (Pvt) Ltd · 30 DAYS",
+    );
+    expect(within(card).getAllByText("Hidden")).toHaveLength(1);
+  });
+
+  it("leaves a check that counts as it is", async () => {
+    const { byRule } = await checksWith("WAREHOUSE", [poAgainstPl], {
+      masked: true,
+    });
+    const card = byRule(/Packing List/);
+    expect(card).toHaveTextContent("62 units · 3 Items");
+    expect(within(card).queryByText("Hidden")).toBeNull();
+  });
+
+  it("shows a role that works with pricing every one of those figures", async () => {
+    const { byRule } = await checksWith(
+      "SUPPORT",
+      [poAgainstPi, oneMismatch, customerRecord],
+      { masked: false },
+    );
+    expect(byRule(/Proforma Invoice/)).toHaveTextContent(
+      "USD 5800.78 · 3 Items",
+    );
+    const catalog = byRule(/Item Catalog/);
+    expect(catalog).toHaveTextContent("159.29");
+    expect(catalog).toHaveTextContent("160.15");
+    expect(byRule(/Customer Record/)).toHaveTextContent("C-0022 · USD 5800.78");
+  });
+});
+
+describe("what makes a text one that prints money", () => {
+  it("reads a figure with two decimals, or a figure after a currency code", () => {
+    for (const text of [
+      "USD 5800.78 · 3 Items",
+      "C-0022 · USD 5800.78",
+      "159.29",
+      "5,800.78",
+      "USD 5800",
+      "SGD12",
+    ]) {
+      expect(printsMoney(text), text).toBe(true);
+    }
+    for (const text of [
+      "62 units · 3 Items",
+      "30 DAYS",
+      "PO-LK-4100",
+      "PI-20261007-0001",
+      "AWB-DEMO-000100",
+      "C-0022 · Active (Within limit)",
+      "Galvera Office Systems (Pvt) Ltd",
+      "I-0017 unit price variance",
+      "",
+    ]) {
+      expect(printsMoney(text), text).toBe(false);
+    }
+    expect(printsMoney(null)).toBe(false);
+    expect(printsMoney(undefined)).toBe(false);
   });
 });

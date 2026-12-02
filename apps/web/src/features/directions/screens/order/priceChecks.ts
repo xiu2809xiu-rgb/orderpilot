@@ -33,3 +33,21 @@ export function isPriceCheck(check: CheckResult): boolean {
     ...check.evidence.map((place) => place.location),
   ].some(aboutMoney);
 }
+
+/** A figure with two decimals, as money prints: "5800.78", "5,800.78". */
+const DECIMAL_FIGURE = /\d\.\d{2}(?!\d)/;
+/** A currency code before a figure: "USD 5800", "SGD12". */
+const CURRENCY_FIGURE = /\b[A-Z]{3}\s?\d/;
+
+/**
+ * Whether a text a check carries prints a money figure, whatever the check
+ * is about: a customer check's row can read "C-0022 · USD 5800.78". What is
+ * counted prints whole in a check's texts ("62 units"), so a figure with two
+ * decimals, or one after a currency code, is read as money. It fails closed,
+ * as the words above do: a measure that happens to print two decimals costs a
+ * masked figure, not a price shown to a role that may not see it.
+ */
+export function printsMoney(text: string | null | undefined): boolean {
+  if (typeof text !== "string") return false;
+  return DECIMAL_FIGURE.test(text) || CURRENCY_FIGURE.test(text);
+}
