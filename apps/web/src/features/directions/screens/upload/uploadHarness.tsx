@@ -1,5 +1,5 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
@@ -24,6 +24,18 @@ export function stubDemo() {
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+/**
+ * The button of a field in the list of fields read, found by the words it
+ * shows (the field's label, then its value, which jsdom runs together with no space), as a person finds it. The page's
+ * boxes are named "Label: value", so the list is searched alone.
+ */
+export function pick(label: string): HTMLElement {
+  return within(screen.getByRole("group", { name: "Fields read" })).getByRole(
+    "button",
+    { name: (name) => name.replace(/^Line \d+: /, "").startsWith(label) },
+  );
 }
 
 /** Reduced motion: the reading is short and its steps are all there at once. */
