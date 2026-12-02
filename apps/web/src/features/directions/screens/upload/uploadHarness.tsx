@@ -28,8 +28,10 @@ export function stubDemo() {
 
 /**
  * The button of a field in the list of fields read, found by the words it
- * shows (the field's label, then its value, which jsdom runs together with no space), as a person finds it. The page's
- * boxes are named "Label: value", so the list is searched alone.
+ * shows, as a person finds it: the field's label, then its value. jsdom runs
+ * the two together with no space, so the search is for a name that starts with
+ * the label. The page's boxes are named "Label: value", so the list is
+ * searched alone.
  */
 export function pick(label: string): HTMLElement {
   return within(screen.getByRole("group", { name: "Fields read" })).getByRole(
