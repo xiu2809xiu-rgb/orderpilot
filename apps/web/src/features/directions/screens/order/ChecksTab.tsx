@@ -105,7 +105,9 @@ function LineRow({
   };
   const price = (value: string | null, differs: boolean) => {
     if (value === null) return null;
-    if (hidden) return <MaskedValue masked reason={priceMask} />;
+    // A price cell is money whatever the check is called, so a masked role
+    // never reads one: the cover does not wait for the check to say "price".
+    if (priceMask !== null) return <MaskedValue masked reason={priceMask} />;
     return (
       <span className={differs ? "text-warning font-semibold" : undefined}>
         <Money value={value} />
@@ -355,7 +357,7 @@ function LegacyTable({
   const { t } = useTranslation("order-tracker");
   const hidden = priceMask !== null && isPriceCheck(check);
   const figure = (value: string) =>
-    hidden ? (
+    hidden || (priceMask !== null && printsMoney(value)) ? (
       <MaskedValue masked reason={priceMask} />
     ) : (
       <span className="numeral">{value}</span>
