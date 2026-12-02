@@ -22,8 +22,12 @@ export function useLookupWait(control: object) {
   return useMemo(
     () => ({
       active: () => end.current !== null,
-      begin: () => {
-        end.current ??= store.begin();
+      /** `giveUp` runs if a save stops waiting for this lookup at the limit. */
+      begin: (giveUp?: () => void) => {
+        end.current ??= store.begin(() => {
+          end.current = null;
+          giveUp?.();
+        });
       },
       end: () => {
         end.current?.();

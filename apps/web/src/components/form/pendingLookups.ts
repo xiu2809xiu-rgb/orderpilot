@@ -1,11 +1,28 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * How long a save holds back for a lookup that has not answered. A search that
- * is stuck must not freeze the Save button for good: past this, the save runs
- * and validation says what is missing.
+ * The most a save holds back for lookups that are still resolving. It is a
+ * backstop, not a patience: a lookup ends by itself when its search answers or
+ * fails (the API client ends each request at 15 seconds), is stopped, the person
+ * types again or presses Escape, or the field leaves the page. A search can be
+ * several requests in a row, and on a slow connection that is well past a few
+ * seconds, so the limit is longer than a lookup's own worst case is likely to
+ * be. It exists so that a fault in that bookkeeping, or a search that crawls,
+ * cannot hold Save for good.
+ *
+ * When it passes, the save runs without the lookups still resolving, and each
+ * of them is told it was given up on. The rule: a save runs only when no lookup
+ * of its form is resolving, and a lookup never picks by itself after a save has
+ * run without it. Otherwise a late answer would fill the field and clear the
+ * error of a save that had already failed, and the press would be lost again.
  */
-export const LOOKUP_WAIT_LIMIT_MS = 4000;
+export const LOOKUP_WAIT_LIMIT_MS = 30_000;
+
+interface Resolving {
+  giveUp: () => void;
+}
+
+const nothing = () => undefined;
 
 /**
  * The lookups of one form that are resolving (their text was committed and the
@@ -14,37 +31,46 @@ export const LOOKUP_WAIT_LIMIT_MS = 4000;
  * the field holds no record until the answer is applied.
  */
 export class PendingLookups {
-  private resolving = 0;
+  private readonly resolving = new Set<Resolving>();
   private saveWaiting = false;
   private readonly listeners = new Set<() => void>();
   private readonly waiters = new Set<() => void>();
 
   get count(): number {
-    return this.resolving;
+    return this.resolving.size;
   }
 
-  /** Starts one lookup's wait. The function it returns ends it, and only once. */
-  begin(): () => void {
-    this.resolving += 1;
-    let ended = false;
+  /**
+   * Starts one lookup's wait. The function it returns ends it, and only once.
+   * `giveUp` is called when a save stops waiting for this lookup at the limit,
+   * and the wait is over from then on.
+   */
+  begin(giveUp: () => void = nothing): () => void {
+    const entry: Resolving = { giveUp };
+    this.resolving.add(entry);
     return () => {
-      if (ended) return;
-      ended = true;
-      this.resolving -= 1;
-      if (this.resolving === 0) this.release();
+      if (this.resolving.delete(entry) && this.resolving.size === 0) {
+        this.release();
+      }
     };
   }
 
-  /** Resolves when no lookup is resolving, or after `limitMs`, whichever is first. */
+  /**
+   * Resolves when no lookup is resolving, or at `limitMs`, whichever is first.
+   * At the limit every lookup still resolving is told once, and no longer counts.
+   */
   settled(limitMs: number = LOOKUP_WAIT_LIMIT_MS): Promise<void> {
-    if (this.resolving === 0) return Promise.resolve();
+    if (this.resolving.size === 0) return Promise.resolve();
     return new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timer);
         this.waiters.delete(done);
         resolve();
       };
-      const timer = setTimeout(done, limitMs);
+      const timer = setTimeout(() => {
+        done();
+        this.giveUpOnAll();
+      }, limitMs);
       this.waiters.add(done);
     });
   }
@@ -69,6 +95,16 @@ export class PendingLookups {
   private release(): void {
     [...this.waiters].forEach((done) => {
       done();
+    });
+  }
+
+  private giveUpOnAll(): void {
+    const given = [...this.resolving];
+    // Out of the count first, so a lookup told here cannot be told again by a
+    // later save, and is not seen as resolving by anything it triggers.
+    this.resolving.clear();
+    given.forEach((entry) => {
+      entry.giveUp();
     });
   }
 }

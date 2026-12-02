@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -47,7 +54,10 @@ export function useLookupCombobox({
   const before = useRef(value);
   const ownChange = useRef(false);
   // Enter or Tab came before the search answered: pick when it does. The form
-  // is told too, so that a save pressed meanwhile waits for the answer.
+  // is told too, so that a save pressed meanwhile waits for the answer. If the
+  // save gives up at the limit, the field is flagged as naming nothing and the
+  // late answer only fills the list: it must not clear the error of a save that
+  // has already failed.
   const wait = useLookupWait(control);
   // The down arrow came before the search answered: highlight the first row
   // when it does. The key is not lost, and nothing is picked unseen.
@@ -114,6 +124,11 @@ export function useLookupCombobox({
   useEffect(() => {
     latest.current = { pick, flagUnmatched };
   });
+  const beginWait = useCallback(() => {
+    wait.begin(() => {
+      latest.current.flagUnmatched();
+    });
+  }, [wait]);
 
   useEffect(() => {
     if (state.status === "loading") return;
@@ -166,7 +181,7 @@ export function useLookupCombobox({
         open && options[current] ? options[current] : resolveTyped(state, text);
       if (hit) pick(hit);
       else if (text.trim() !== "" && state.status === "loading") {
-        wait.begin();
+        beginWait();
       } else if (text.trim() !== "" && state.status === "done") {
         // Nothing is chosen, so say so now, in the field's own words, as leaving
         // the field would: the form's rule runs first, and the generic line is
@@ -218,7 +233,7 @@ export function useLookupCombobox({
     } else {
       const hit = resolveTyped(state, typed);
       if (hit) pick(hit);
-      else if (state.status === "loading") wait.begin();
+      else if (state.status === "loading") beginWait();
       else {
         stop();
         flagUnmatched();

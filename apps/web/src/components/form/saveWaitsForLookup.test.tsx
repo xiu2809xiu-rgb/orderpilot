@@ -187,7 +187,7 @@ describe("a save pressed while a lookup is still answering", () => {
       fireEvent.change(box, { target: { value: "dunex" } });
     });
     expect(saveButton()).toHaveFocus();
-    // Well inside the four-second limit: typing ended the wait, not the clock.
+    // Well inside the limit: typing ended the wait, not the clock.
     await waitFor(
       () => {
         expect(saveButton()).toHaveTextContent("Save");
@@ -200,7 +200,7 @@ describe("a save pressed while a lookup is still answering", () => {
     expect(box).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("a lookup that never answers stops holding the save after four seconds, and the error shows", async () => {
+  it("at the limit, a lookup that never answers stops holding the save, and the error shows", async () => {
     const { user, onSave } = await typedCustomer("dune");
     await user.keyboard("{Enter}");
     vi.useFakeTimers({ shouldAdvanceTime: false });
@@ -220,6 +220,172 @@ describe("a save pressed while a lookup is still answering", () => {
     }
     expect(onSave).not.toHaveBeenCalled();
     expect(await screen.findByText(NOT_CHOSEN)).toBeVisible();
+  });
+});
+
+/** Runs `run` on fake timers, which are always put back. */
+async function onFakeTimers(run: () => Promise<void>) {
+  vi.useFakeTimers({ shouldAdvanceTime: false });
+  try {
+    await run();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+const advance = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+
+describe("a search that answers after the limit", () => {
+  it("fills the list but picks nothing: the field keeps its text, the error stays and nothing is sent", async () => {
+    const { user, onSave, box, live } = await typedCustomer("dune");
+    await user.keyboard("{Enter}");
+    await onFakeTimers(async () => {
+      await act(async () => {
+        saveButton().click();
+        await vi.advanceTimersByTimeAsync(LOOKUP_WAIT_LIMIT_MS + 100);
+      });
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText(NOT_CHOSEN)).toBeVisible();
+      expect(box).toHaveFocus();
+
+      await act(async () => {
+        live("dune")?.answer([DUNEFALL]);
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(box).toHaveValue("dune");
+      expect(screen.getByText(NOT_CHOSEN)).toBeVisible();
+      expect(box).toHaveAttribute("aria-invalid", "true");
+      expect(onSave).not.toHaveBeenCalled();
+    });
+  });
+
+  it("leaves the person able to choose: the row picks, the error goes, and a second Save sends once", async () => {
+    const { user, onSave, box, live } = await typedCustomer("dune");
+    await user.keyboard("{Enter}");
+    await onFakeTimers(async () => {
+      await act(async () => {
+        saveButton().click();
+        await vi.advanceTimersByTimeAsync(LOOKUP_WAIT_LIMIT_MS + 100);
+      });
+      await act(async () => {
+        live("dune")?.answer([DUNEFALL]);
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(
+        screen.getByRole("option", { name: /Dunefall General Trading/ }),
+      ).toBeVisible();
+
+      act(() => {
+        fireEvent.keyDown(box, { key: "ArrowDown" });
+      });
+      act(() => {
+        fireEvent.keyDown(box, { key: "Enter" });
+      });
+      await advance(50);
+      expect(box).toHaveValue("C-0010  Dunefall General Trading LLC");
+      expect(screen.queryByText(NOT_CHOSEN)).toBeNull();
+      expect(onSave).not.toHaveBeenCalled();
+
+      await act(async () => {
+        saveButton().click();
+        await vi.advanceTimersByTimeAsync(50);
+      });
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(onSave.mock.calls[0]).toEqual(DUNEFALL_SENT);
+    });
+  });
+});
+
+const twoSchema = z.object({
+  customer: requiredLookup("Choose a customer."),
+  vendor: requiredLookup("Choose a vendor."),
+});
+type TwoInput = z.input<typeof twoSchema>;
+
+function TwoLookups({
+  customers,
+  vendors,
+  onSave,
+}: {
+  customers: LookupSearch;
+  vendors: LookupSearch;
+  onSave: (values: TwoInput) => Promise<unknown>;
+}) {
+  const form = useZodForm<TwoInput>({
+    schema: twoSchema,
+    defaultValues: { customer: null, vendor: null },
+  });
+  const save = useFormSave(form, { onSave });
+  return (
+    <FormShell form={form} aria-label="Two lookups">
+      <LookupField
+        control={form.control}
+        name="customer"
+        label="Customer"
+        search={customers}
+        debounceMs={0}
+      />
+      <LookupField
+        control={form.control}
+        name="vendor"
+        label="Vendor"
+        search={vendors}
+        debounceMs={0}
+      />
+      <button type="button" onClick={() => void save()}>
+        Save both
+      </button>
+    </FormShell>
+  );
+}
+
+describe("two lookups resolving, one of which never answers", () => {
+  it("at the limit the save runs: the answered field holds its record and the other is flagged", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    const customers = controlledSearch();
+    const vendors = controlledSearch();
+    renderInRouter(
+      <TwoLookups
+        customers={customers.search}
+        vendors={vendors.search}
+        onSave={onSave}
+      />,
+    );
+    const customer = await screen.findByRole("combobox", { name: "Customer" });
+    const vendor = screen.getByRole("combobox", { name: "Vendor" });
+    await user.type(customer, "dune");
+    await waitFor(() => {
+      expect(customers.live("dune")).toBeDefined();
+    });
+    await user.keyboard("{Enter}");
+    await user.type(vendor, "zed");
+    await waitFor(() => {
+      expect(vendors.live("zed")).toBeDefined();
+    });
+    await user.keyboard("{Enter}");
+    await onFakeTimers(async () => {
+      await act(async () => {
+        screen.getByRole("button", { name: "Save both" }).click();
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      await act(async () => {
+        customers.live("dune")?.answer([DUNEFALL]);
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      // The customer's answer is not enough: the vendor's lookup still holds it.
+      expect(onSave).not.toHaveBeenCalled();
+      await advance(LOOKUP_WAIT_LIMIT_MS + 100);
+      expect(onSave).not.toHaveBeenCalled();
+      expect(customer).toHaveValue("C-0010  Dunefall General Trading LLC");
+      expect(customer).not.toHaveAttribute("aria-invalid", "true");
+      expect(vendor).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByText("Choose a vendor.")).toBeVisible();
+      expect(screen.queryByText("Choose a customer.")).toBeNull();
+    });
   });
 });
 

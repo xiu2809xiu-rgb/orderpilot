@@ -74,16 +74,73 @@ describe("the lookups of a form that are resolving", () => {
     expect(asked.done).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(asked.done).toBe(true);
-    expect(store.count).toBe(1);
+    expect(store.count).toBe(0);
   });
 
-  it("the limit is four seconds, and a shorter one can be given", async () => {
-    expect(LOOKUP_WAIT_LIMIT_MS).toBe(4000);
+  it("a shorter limit can be given than the default one", async () => {
     const store = new PendingLookups();
     store.begin();
     const asked = watch(store.settled(50));
     await vi.advanceTimersByTimeAsync(50);
     expect(asked.done).toBe(true);
+  });
+
+  it("the default limit is a backstop of 30 seconds, past the 15 the client gives a request", async () => {
+    expect(LOOKUP_WAIT_LIMIT_MS).toBe(30_000);
+    const store = new PendingLookups();
+    store.begin();
+    const asked = watch(store.settled());
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(asked.done).toBe(false);
+  });
+
+  it("at the limit every lookup still resolving is told once, and no longer counts", async () => {
+    const store = new PendingLookups();
+    const first = vi.fn();
+    const second = vi.fn();
+    store.begin(first);
+    store.begin(second);
+    const asked = watch(store.settled(1000));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(first).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(asked.done).toBe(true);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(store.count).toBe(0);
+    // A later save at its own limit finds nothing resolving to tell again.
+    await store.settled(1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(first).toHaveBeenCalledTimes(1);
+  });
+
+  it("a lookup that ended before the limit is not told, and the end that comes after is harmless", async () => {
+    const store = new PendingLookups();
+    const early = vi.fn();
+    const late = vi.fn();
+    const endEarly = store.begin(early);
+    const endLate = store.begin(late);
+    const asked = watch(store.settled(1000));
+    endEarly();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(asked.done).toBe(true);
+    expect(early).not.toHaveBeenCalled();
+    expect(late).toHaveBeenCalledTimes(1);
+    endLate();
+    expect(store.count).toBe(0);
+  });
+
+  it("nothing is told when the wait ends in time", async () => {
+    const store = new PendingLookups();
+    const told = vi.fn();
+    const end = store.begin(told);
+    const asked = watch(store.settled(1000));
+    await vi.advanceTimersByTimeAsync(500);
+    end();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked.done).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(told).not.toHaveBeenCalled();
   });
 
   it("tells a listener when a save starts and stops waiting, once per change", () => {
