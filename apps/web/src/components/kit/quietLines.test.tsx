@@ -32,7 +32,7 @@ describe("the quiet thought line", () => {
       label="Reading the question"
       doneLabel="Read the question"
       timer="1.5 s"
-      toggleLabel="Show what Spark did"
+      toggleHint="Show what Spark did"
       quiet={quiet}
     />
   );
