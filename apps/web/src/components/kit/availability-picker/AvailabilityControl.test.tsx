@@ -1,5 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { dropdownMenuModule } from "@/app/shell/overlays/dropdown-menu";
 import { must } from "@/test/must";
@@ -22,14 +21,21 @@ describe("the availability control before its chunks have arrived", () => {
   });
 
   it("opens the menu when the chunk has loaded after a click that came early", async () => {
-    const user = userEvent.setup();
     renderPicker();
-    await user.click(screen.getByRole("button", { name: NAME }));
+    const standIn = screen.getByRole("button", { name: NAME });
+    // Radix gives its trigger an id; the stand-in has none.
+    expect(standIn.id).toBe("");
+    // One click, sent at once, and not userEvent: it hovers first, which asks
+    // for the chunk, and waits a task before it presses. On CI the chunk
+    // arrived in that task, and the press went to a stand-in that had already
+    // left the page, so no menu opened. A person's press lands on what is
+    // under the pointer by then, the real trigger: only the test lost it.
+    fireEvent.click(standIn);
     expect(
       // The chunks are fetched cold here, and nothing in the app gives up on
-      // a slow load, so the test waits as long as a slow machine needs: CI's
-      // two processors running the whole suite took more than 8 s once, and
-      // so did 6 of 30 cold copies run side by side on 26 Nov.
+      // a slow load, so the test waits far longer than a slow machine needs:
+      // with 30 cold copies run side by side on a laptop, the slowest opening
+      // took 4.8 s on 26 Nov.
       await screen.findByRole(
         "menu",
         { name: "Your availability" },
