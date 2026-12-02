@@ -11,6 +11,9 @@
 # The base image is pinned by digest. Dependabot proposes new digests.
 
 FROM node:24.22.2-alpine@sha256:8a32c8cf649a49915a66e81e7a609223c708d0adabf288ee3f4077d765542f85 AS base
+# Upstream rebuilds its images days after Alpine ships a fix, so the packages are
+# brought up to date here. The "Docker images" job fails on what this misses.
+RUN apk upgrade --no-cache
 ENV CHECKPOINT_DISABLE=1 \
     PRISMA_HIDE_UPDATE_MESSAGE=1 \
     PNPM_HOME=/pnpm \
@@ -53,6 +56,9 @@ RUN pnpm --filter @orderpilot/api deploy --prod --legacy /out
 RUN rm -rf /out/node_modules/.pnpm/typescript@* /out/node_modules/.pnpm/prisma@*
 
 FROM node:24.22.2-alpine@sha256:8a32c8cf649a49915a66e81e7a609223c708d0adabf288ee3f4077d765542f85 AS runtime
+# Upstream rebuilds its images days after Alpine ships a fix, so the packages are
+# brought up to date here. The "Docker images" job fails on what this misses.
+RUN apk upgrade --no-cache
 ARG GIT_SHA=unknown
 ENV NODE_ENV=production \
     CHECKPOINT_DISABLE=1 \
