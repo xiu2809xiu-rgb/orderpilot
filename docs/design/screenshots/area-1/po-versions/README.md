@@ -31,5 +31,5 @@ Each picture is one screen of the page, not the whole page, and is scrolled to t
 
 ## Not shown, and why
 
-- A Checks result that holds a PO version, or none ("Ran on PO version N", "PO version not recorded"): no stored order has a check result on this data, because orders typed in on the form are not checked. The wording was seen on a seeded sample order whose order answer was changed in the browser to say PO version 2, which is a staged state and not a picture of the product.
+- A Checks result that holds a PO version, or none ("Ran on PO version N", "PO version not recorded"): no stored order has a check result on this data, because orders typed in on the form are not checked. The wording was seen on a seeded sample order whose order answer was changed in the browser to say PO version 2, which is a staged state and not a picture of the product. On 2 Dec, after the Checks tab had become area 3's cards (#441), the same staging was run again on a Docker build of `7e930b25`: the line sits under each card's title, "Ran on PO version 2" on the one card whose result was given the number and "PO version not recorded" on the other five.
 - A role that may create an order but not read it: no such role exists, so the duplicate notice's "could not be read" sentence was seen with the read answered 403 in the browser, and no picture was kept of it.
