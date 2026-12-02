@@ -1,0 +1,315 @@
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import i18n from "@/i18n";
+import { z } from "zod";
+import { FormShell } from "./FormShell";
+import { LookupField } from "./LookupField";
+import { LOOKUP_WAIT_LIMIT_MS } from "./pendingLookups";
+import { requiredLookup } from "./lookup";
+import { useFormSave } from "./useFormSave";
+import { useZodForm } from "./useZodForm";
+import { KitForm, LABELS, renderInRouter, signInAs, VALID } from "./kitHarness";
+import type { LookupOption, LookupSearch } from "./lookup";
+
+beforeAll(async () => {
+  await i18n.loadNamespaces("form");
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  signInAs("SUPPORT");
+});
+
+const DUNEFALL: LookupOption = {
+  number: "C-0010",
+  name: "Dunefall General Trading LLC",
+};
+const NOT_CHOSEN = "Choose a customer from the list.";
+
+interface HeldCall {
+  query: string;
+  signal: AbortSignal;
+  answer: (options: readonly LookupOption[]) => void;
+}
+
+/** A search whose answers the test hands out, one call at a time. */
+function controlledSearch() {
+  const calls: HeldCall[] = [];
+  const search: LookupSearch = (query, signal) =>
+    new Promise((resolve) => {
+      calls.push({ query, signal, answer: resolve });
+    });
+  /** The search still wanted for this text: the one an answer is applied to. */
+  const live = (query: string) =>
+    calls.find((call) => call.query === query && !call.signal.aborted);
+  return { search, calls, live };
+}
+
+const pause = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+
+/**
+ * A form with a remark typed, so that Save may run, and the customer typed but
+ * not chosen, its search still out. Nothing is committed yet.
+ */
+async function typedCustomer(text: string) {
+  const user = userEvent.setup();
+  const onSave = vi.fn(() => Promise.resolve());
+  const held = controlledSearch();
+  renderInRouter(
+    <KitForm
+      search={held.search}
+      onSave={onSave}
+      defaults={{ ...VALID, customer: null }}
+    />,
+  );
+  await user.type(
+    await screen.findByRole("textbox", { name: LABELS.remarks }),
+    "A",
+  );
+  const box = screen.getByRole("combobox", { name: LABELS.customer });
+  await user.type(box, text);
+  await waitFor(() => {
+    expect(held.live(text)).toBeDefined();
+  });
+  return { user, onSave, box, ...held };
+}
+
+const saveButton = () => screen.getByRole("button", { name: /^Sav/ });
+
+const answer = (call: HeldCall | undefined, options: readonly LookupOption[]) =>
+  act(async () => {
+    call?.answer(options);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+const DUNEFALL_SENT = [
+  expect.objectContaining({
+    customer: { number: "C-0010", name: "Dunefall General Trading LLC" },
+  }),
+];
+
+describe("a save pressed while a lookup is still answering", () => {
+  it("after Enter on typed text: waits, then sends once with the record picked", async () => {
+    const { user, onSave, live } = await typedCustomer("dune");
+    await user.keyboard("{Enter}");
+    await user.click(saveButton());
+    await pause(20);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(saveButton()).toHaveTextContent("Saving...");
+    expect(saveButton()).toHaveAttribute("aria-disabled", "true");
+
+    await answer(live("dune"), [DUNEFALL]);
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    expect(onSave.mock.calls[0]).toEqual(DUNEFALL_SENT);
+    await waitFor(() => {
+      expect(saveButton()).toHaveTextContent("Save");
+    });
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("after leaving the field with the mouse and no Enter: the same", async () => {
+    const { user, onSave, live } = await typedCustomer("dune");
+    await user.click(saveButton());
+    expect(onSave).not.toHaveBeenCalled();
+
+    await answer(live("dune"), [DUNEFALL]);
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    expect(onSave.mock.calls[0]).toEqual(DUNEFALL_SENT);
+  });
+
+  it("by Ctrl+S, with the lookup list still open: the same", async () => {
+    const { user, onSave, live } = await typedCustomer("dune");
+    await user.keyboard("{Control>}s{/Control}");
+    expect(onSave).not.toHaveBeenCalled();
+
+    await answer(live("dune"), [DUNEFALL]);
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    expect(onSave.mock.calls[0]).toEqual(DUNEFALL_SENT);
+  });
+
+  it("when the text names nothing: nothing is sent, the error stays on the field, and focus is there", async () => {
+    const { user, onSave, box, live } = await typedCustomer("zzz");
+    await user.keyboard("{Enter}");
+    await user.click(saveButton());
+    expect(onSave).not.toHaveBeenCalled();
+
+    await answer(live("zzz"), []);
+    expect(await screen.findByText(NOT_CHOSEN)).toBeVisible();
+    await pause(60);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(NOT_CHOSEN)).toBeVisible();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveFocus();
+    expect(saveButton()).toHaveTextContent("Save");
+  });
+
+  it("two presses while it waits make one save", async () => {
+    const { user, onSave, live } = await typedCustomer("dune");
+    await user.keyboard("{Enter}");
+    await user.click(saveButton());
+    // The button says it is saving, so a second press does nothing; the
+    // shortcut is the other way in, and it is held off the same way.
+    await user.click(saveButton());
+    await user.keyboard("{Control>}s{/Control}");
+    await answer(live("dune"), [DUNEFALL]);
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    await pause(60);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("a person who types in the lookup again does not leave the save hanging: it runs on what is there, and the field says so", async () => {
+    const { user, onSave, box } = await typedCustomer("dune");
+    await user.keyboard("{Enter}");
+    await user.click(saveButton());
+    expect(onSave).not.toHaveBeenCalled();
+    // Held, not run: the button says it is saving.
+    expect(saveButton()).toHaveTextContent("Saving...");
+
+    await user.type(box, "x");
+    // Well inside the four-second limit: typing ended the wait, not the clock.
+    await waitFor(
+      () => {
+        expect(saveButton()).toHaveTextContent("Save");
+      },
+      { timeout: 1500 },
+    );
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByText(NOT_CHOSEN)).toBeVisible();
+    expect(box).toHaveFocus();
+  });
+
+  it("a lookup that never answers stops holding the save after four seconds, and the error shows", async () => {
+    const { user, onSave } = await typedCustomer("dune");
+    await user.keyboard("{Enter}");
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    try {
+      await act(async () => {
+        saveButton().click();
+        await vi.advanceTimersByTimeAsync(LOOKUP_WAIT_LIMIT_MS - 100);
+      });
+      expect(onSave).not.toHaveBeenCalled();
+      expect(saveButton()).toHaveTextContent("Saving...");
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(saveButton()).toHaveTextContent("Save");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(onSave).not.toHaveBeenCalled();
+    expect(await screen.findByText(NOT_CHOSEN)).toBeVisible();
+  });
+});
+
+describe("a form with no lookup answering", () => {
+  it("saves in the same tick as it always did", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    renderInRouter(<KitForm defaults={VALID} onSave={onSave} />);
+    await user.type(
+      await screen.findByRole("textbox", { name: LABELS.remarks }),
+      "A",
+    );
+    act(() => {
+      saveButton().click();
+    });
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+const pairSchema = z.object({ customer: requiredLookup("Choose one.") });
+type PairInput = z.input<typeof pairSchema>;
+
+// Both presses come inside one event, before React has rendered: only a ref
+// can tell the second that the first is already waiting.
+function PressedTwice({
+  search,
+  onSave,
+}: {
+  search: LookupSearch;
+  onSave: (values: PairInput) => Promise<unknown>;
+}) {
+  const form = useZodForm<PairInput>({
+    schema: pairSchema,
+    defaultValues: { customer: null },
+  });
+  const save = useFormSave(form, { onSave });
+  return (
+    <FormShell form={form} aria-label="Pair">
+      <LookupField
+        control={form.control}
+        name="customer"
+        label="Customer"
+        search={search}
+        debounceMs={0}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          void save();
+          void save();
+        }}
+      >
+        Press twice
+      </button>
+    </FormShell>
+  );
+}
+
+describe("two presses before a render", () => {
+  it("make one save, even when both come inside one event", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    const held = controlledSearch();
+    renderInRouter(<PressedTwice search={held.search} onSave={onSave} />);
+    await user.type(
+      await screen.findByRole("combobox", { name: "Customer" }),
+      "dune",
+    );
+    await waitFor(() => {
+      expect(held.live("dune")).toBeDefined();
+    });
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Press twice" }));
+    await answer(held.live("dune"), [DUNEFALL]);
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    await pause(60);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("also with no lookup resolving: one press, one save", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    const held = controlledSearch();
+    renderInRouter(<PressedTwice search={held.search} onSave={onSave} />);
+    const box = await screen.findByRole("combobox", { name: "Customer" });
+    await user.type(box, "dune");
+    await waitFor(() => {
+      expect(held.live("dune")).toBeDefined();
+    });
+    await answer(held.live("dune"), [DUNEFALL]);
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "Press twice" }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    await pause(60);
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+});
