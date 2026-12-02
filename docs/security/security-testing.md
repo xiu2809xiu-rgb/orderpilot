@@ -83,9 +83,9 @@ Where to record an accepted or dismissed finding:
 
 ### Accepted and dismissed findings
 
-| Finding                                               | Tool              | Outcome  | Reason                                                                                                                                                                                                                                                                                                 | Recorded                                              | Review     |
-| ----------------------------------------------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ---------- |
-| GHSA-g3hv-75wg-m249, minimatch below 11.0.1, moderate | OSV, `pnpm audit` | Accepted | Denial of service through an attacker-supplied glob pattern. Only dev tools reach it (ESLint, Prettier and others), and they match patterns we write; nothing ships. The fix is a new major, published 2026-10-27, inside our 7-day release-age window, and the tools still ask for minimatch 3 and 10 | `osv-scanner.toml`, `pnpm-workspace.yaml`, 2026-10-31 | 2026-11-28 |
+None today. The last accepted finding, GHSA-g3hv-75wg-m249 (minimatch below 11.0.1, moderate), was accepted on 2026-10-31, renewed once, and left `osv-scanner.toml` and the `audit.ignore` list of `pnpm-workspace.yaml` on 2026-12-02: a forced version now moves the ESLint tools from minimatch 10 to 11.0.9, and the whole lint run passes on it.
+
+When a finding is accepted or dismissed, record it here in a table with these columns: Finding, Tool, Outcome, Reason, Recorded, Review.
 
 ## Since the repository went private
 
