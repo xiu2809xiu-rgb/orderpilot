@@ -267,9 +267,11 @@ Ticked means it exists on `main` and I found it with a command. Planned means th
 | 2026-11-03 | glob 14.0.2 passes the 7-day release-age window, so an override to glob 14 becomes possible. Done in P-28 with glob 14.0.3                                                                                                                                                                                                |
 | 2026-11-06 | `GHSA-3g3m-2fjr-6pw4` would stop being accepted in `osv-scanner.toml`. P-28 removes the entry, because glob 14.0.3 replaces the affected glob 13.0.6                                                                                                                                                                      |
 | 2026-11-14 | Review of `GHSA-g3hv-75wg-m249` (minimatch) in `osv-scanner.toml` and in the `audit.ignore` list of `pnpm-workspace.yaml`, and of the five forced versions there (multer, undici, uuid, mysql2, deepmerge-ts). Done: minimatch was renewed on 14 Nov to 28 Nov, and the forced versions were rechecked on 20 Nov and kept |
-| 2026-11-28 | Review of `GHSA-g3hv-75wg-m249` (minimatch) in `osv-scanner.toml` and in the `audit.ignore` list of `pnpm-workspace.yaml`. The scan fails on it again after this date                                                                                                                                                     |
-| 2026-12-01 | Review of the ESLint plugin peer dependency in `pnpm-workspace.yaml`                                                                                                                                                                                                                                                      |
-| 2026-12-04 | Review of the seven forced versions in `pnpm-workspace.yaml` (multer, undici, uuid, mysql2, deepmerge-ts, effect, glob): drop each one whose parent package now asks for the fixed version                                                                                                                                |
+| 2026-11-28 | Review of `GHSA-g3hv-75wg-m249` (minimatch). Done on 2 Dec, four days late: fixed, not renewed. A forced version moves minimatch 10 to 11.0.9, and the entry left `osv-scanner.toml` and `audit.ignore`                                                                                                                   |
+| 2026-12-01 | Review of the ESLint plugin peer dependency in `pnpm-workspace.yaml`. Done on 2 Dec: the plugin still declares ESLint up to 9, so the rule stays                                                                                                                                                                          |
+| 2026-12-04 | Review of the seven forced versions in `pnpm-workspace.yaml`. Done on 2 Dec: every parent package is at the version its entry names, so all seven stay, and glob moves from 14.0.3 to 14.0.6 for `GHSA-qxr8-q827-836c`                                                                                                    |
+| 2026-12-06 | cross-spawn 7.1.2 is 7 days old from 03:57 UTC (11:57 in Singapore). Take `cross-spawn@7.1.2` out of `minimumReleaseAgeExclude` and its forced version out of `overrides` (their review date is 2026-12-09)                                                                                                               |
+| 2026-12-16 | Review of the eight forced versions left, the ESLint plugin peer rule and the TypeScript ignore rule in `.github/dependabot.yml`. multer and glob can go once `@nestjs/platform-express` 12.6.3 and `@sentry/node` 11.22.0 are in                                                                                         |
 
 ### 9. What only Richie can do by hand
 
@@ -417,6 +419,9 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #364  | Visual hierarchy and breathing room                   | `feat/area1-visual-hierarchy`    | This pull request. One rhythm in four tokens, one page stack, card padding of 24 px |
 | #384  | Scroll areas show which side has more                 | `feat/area1-scroll-edge-hint`    | This pull request. A quiet mark on each side of a scroll area that has more         |
 | #416  | The orders list test counts its days from today       | `test/web-date-range-days`       | This pull request. The date-range test holds a sample order on any day              |
+| #381  | Profile pictures a person approves                    | `feat/area1-profile-pictures`    | This pull request. Upload, review and show a picture; the AI check waits for area 4 |
+| #385  | Availability on the avatar                            | `feat/area1-availability`        | This pull request. Set it on your avatar; the Demo role menu shows it               |
+| #427  | Quieter labels on cards, one filled button            | `feat/area1-quieter-labels`      | This pull request. The faint class, quieter explanations, one filled Upload button  |
 | #426  | Shimmer skeletons and a shared progress bar           | `feat/area1-loading-shimmer`     | Built, not merged. Cards and tiles shimmer, table rows stay still, one real bar     |
 | #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`      | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
 | P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`          | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
@@ -465,6 +470,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | P-78  | Room in the entry bundle                              | `perf/entry-bundle-room`         | Merged, [#183](https://github.com/xiu2809xiu-rgb/orderpilot/pull/183)               |
 | #32   | The AI gateway, with a person in the loop             | `feat/area1-ai-gateway`          | This pull request. One gateway, the mock by default, and a destination check        |
 | #349  | The settings page: sections, rows a user needs        | `feat/area1-settings-page`       | This pull request. A list of sections, one at a time, each a card of plain rows     |
+| #380  | Two-step sign-in with an authenticator app            | `feat/area1-two-step-sign-in`    | This pull request. A second step at sign-in, a recovery path, an admin reset        |
 
 ## Prompt 003: the product pass
 

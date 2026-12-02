@@ -74,6 +74,13 @@ One set of levels and one rhythm, set in the tokens and the shared parts, so tha
 
 The faint tier is for text on a card or a panel only. On the bare ground it measures 2.6:1 in light and 3.5:1 in dark, below 4.5:1, so a page head, the date line and a hint that sits on the ground stay in the body colour. `tokens.test.ts` measures every faint pair on `--card`, `--panel-strong`, `--popover` and `--secondary`, and the body colour on the ground.
 
+The class is `text-faint-foreground` (Tailwind reads `--faint-foreground` through `--color-faint-foreground` in `styles/index.css`), for a label above a value, a setting's description, a timer and an empty line. Four rules:
+
+- **Cards, panels and popovers only.** Never on the bare ground: a page intro, a date line or a count beside a title stays in the body colour.
+- **Not under a strong pointer light or a hover fill.** The shared KPI tile and the count tile are lit with the ring colour, and a count tile takes the hover fill over its card. Under both the faint tier falls below 4.5:1 (dark: 3.81 and 3.92), so their labels stay in the body colour. `tokens.test.ts` measures the body colour on each, and the faint tier on the work panel under the 8% light of a home section, where it passes. The small print of an Insights tile (`dx-meta`) was faint before this rule and is not changed by it.
+- **Never the only sign of a status.** A late order, a failure or a hold also has its words, its icon or its chip.
+- **Label quiet, value loud.** On a card the value is ink (or the 600 numeral) and the label is quieter than it: faint where the card allows it, the body colour on a lit or hovered tile. A blurred card then still shows where the answer is.
+
 The rhythm is four tokens, all multiples of 8 px, declared in `tokens.css`. A fifth, `--dx-measure` (72 characters, class `.dx-measure`), is the longest line of prose or small print.
 
 | Token           | Value | Where it applies                                                                                             |
@@ -147,7 +154,7 @@ No control changed size. Fixed heights stay, a padding-sized part has its paddin
 
 ## Motion
 
-- **Durations:** `--motion-fast` 160 ms, `--motion-base` 220 ms and `--motion-slow` 250 ms, with the `--ease-out` curve. Spatial movement uses springs (`--spring-stiffness` 260, `--spring-damping` 28).
+- **Durations:** `--motion-fast` 160 ms, `--motion-base` 220 ms and `--motion-slow` 250 ms, with the `--ease-out` curve. Spatial movement uses springs (`--spring-stiffness` 260, `--spring-damping` 28; a surface that grows out of its trigger and settles a little past its size uses `--spring-pop-stiffness` 400, `--spring-pop-damping` 28).
 - **A page change** fades the page region alone ([`app/shell/PageRegion.tsx`](../../apps/web/src/app/shell/PageRegion.tsx)). It is a view transition named `dx-page`, keyed by the path alone, so a filter, a tab, a sort or the side peek (all in the query string) never moves it. The old page leaves in 140 ms and the new one arrives in 220 ms, scaling up from 0.985 with a blur that clears (`styles/motion.css`). The panel and the top bar stand still. Browser Back and Forward change the page at once, because React skips view transitions there.
 - **The page's name glides across** on the same page change, with the same key ([`app/shell/PageWipe.tsx`](../../apps/web/src/app/shell/PageWipe.tsx), `styles/page-wipe.css`, [ADR 0055](../adr/0055-the-page-name-glides-on-a-page-change.md)). The new page's name, or a record's number, in large teal capitals and led in by one slanted teal stripe, glides through the clear strip under the top bar, right of the title, in 850 ms: above the aurora, behind every card, panel and word, so it never covers anything or takes a click. Home and Back glide right to left. Nothing waits for it: the page has changed before the name arrives.
 - **A theme switch** opens the new theme as a circle from the control used, with a soft edge, over 420 ms (`lib/themeSwitch.ts`, `styles/theme-switch.css`). That is longer than a control's 150 to 250 ms because it crosses the whole window. A change that comes from the device (the choice is "system") cross-fades in 250 ms.
