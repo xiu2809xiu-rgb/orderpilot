@@ -26,7 +26,7 @@ import { MaskedValue } from "@/components/parts/MaskedValue";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { formatMoney } from "@/lib/format";
 import { CheckPoVersion } from "./CheckPoVersion";
-import { isPriceCheck } from "./priceChecks";
+import { isPriceCheck, printsMoney } from "./priceChecks";
 
 /** "USD 90.48": the currency a small muted prefix, as every money figure prints. */
 function Money({ value }: { value: string }) {
@@ -105,7 +105,9 @@ function LineRow({
   };
   const price = (value: string | null, differs: boolean) => {
     if (value === null) return null;
-    if (hidden) return <MaskedValue masked reason={priceMask} />;
+    // A price cell is money whatever the check is called, so a masked role
+    // never reads one: the cover does not wait for the check to say "price".
+    if (priceMask !== null) return <MaskedValue masked reason={priceMask} />;
     return (
       <span className={differs ? "text-warning font-semibold" : undefined}>
         <Money value={value} />
@@ -255,9 +257,24 @@ function LineTable({
  * shows. `fieldColumns` overrides the three headings, for a check whose
  * rows are not "Field" at all, such as live inventory's "SKU & Item".
  */
-function FieldTable({ check }: { check: CheckResult }) {
+function FieldTable({
+  check,
+  priceMask,
+}: {
+  check: CheckResult;
+  priceMask: string | null;
+}) {
   const { t } = useTranslation("order-tracker");
   const fields = check.fields ?? [];
+  // For a role whose prices are masked: every value of a price check, and any
+  // value that prints money in another check (see `Result`).
+  const covered = priceMask !== null && isPriceCheck(check);
+  const value = (text: string) =>
+    priceMask !== null && (covered || printsMoney(text)) ? (
+      <MaskedValue masked reason={priceMask} />
+    ) : (
+      text
+    );
   const pair = check.pair;
   const columns = check.fieldColumns;
   const labelHeader = columns?.label ?? t("detail.checks.field");
@@ -302,13 +319,13 @@ function FieldTable({ check }: { check: CheckResult }) {
                   field.label
                 )}
               </TableCell>
-              <TableCell>{field.fromValue}</TableCell>
+              <TableCell>{value(field.fromValue)}</TableCell>
               <TableCell
                 className={
                   field.matched ? undefined : "text-warning font-semibold"
                 }
               >
-                {field.toValue}
+                {value(field.toValue)}
               </TableCell>
               <TableCell
                 className={
@@ -340,7 +357,7 @@ function LegacyTable({
   const { t } = useTranslation("order-tracker");
   const hidden = priceMask !== null && isPriceCheck(check);
   const figure = (value: string) =>
-    hidden ? (
+    hidden || (priceMask !== null && printsMoney(value)) ? (
       <MaskedValue masked reason={priceMask} />
     ) : (
       <span className="numeral">{value}</span>
@@ -436,11 +453,14 @@ const MISMATCH_NOTES_SHOWN = 3;
  */
 function MismatchLines({
   mismatches,
+  hideFigures,
 }: {
   mismatches: NonNullable<CheckResult["mismatches"]>;
+  /** The line of a single mismatch prints both values: for a role that may not see them it becomes the count and the note. */
+  hideFigures: boolean;
 }) {
   const { t } = useTranslation("order-tracker");
-  if (mismatches.length === 1) {
+  if (mismatches.length === 1 && !hideFigures) {
     const [only] = mismatches;
     return only ? <MismatchLine mismatch={only} /> : null;
   }
@@ -491,6 +511,23 @@ function Result({
   const [open, setOpen] = useState(check.outcome !== "pass");
   const Icon = OUTCOME_ICON[check.outcome];
   const kind = check.chipKind ?? OUTCOME_KIND[check.outcome];
+  // The cover of a role whose prices are masked (#457). It is a cover on this
+  // page and not the control: the tracker sends every figure to every role
+  // (#291), and until the server masks them this page does not draw what its
+  // own Value card hides. A price check loses every figure; any other check
+  // loses the texts that print money.
+  const masked = priceMask !== null;
+  const covered = masked && isPriceCheck(check);
+  const summaryHidden = masked && (covered || printsMoney(check.summary));
+  const mismatchFiguresHidden =
+    masked &&
+    (covered ||
+      (check.mismatches ?? []).some(
+        (mismatch) =>
+          mismatch.unit === "money" ||
+          printsMoney(mismatch.fromValue) ||
+          printsMoney(mismatch.toValue),
+      ));
   const label = check.statusLabel ?? t(`detail.checks.${check.outcome}`);
   const panelId = `od-check-panel-${check.id}`;
   const summaryTone =
@@ -507,10 +544,17 @@ function Result({
             {check.pair ? <PairTitle pair={check.pair} /> : check.ruleLabel}
           </h3>
           {check.mismatches && check.mismatches.length > 0 ? (
-            <MismatchLines mismatches={check.mismatches} />
+            <MismatchLines
+              mismatches={check.mismatches}
+              hideFigures={mismatchFiguresHidden}
+            />
           ) : check.summary ? (
             <p className="fs-14 od-check-summary" data-tone={summaryTone}>
-              {check.summary}
+              {summaryHidden ? (
+                <MaskedValue masked reason={priceMask} />
+              ) : (
+                check.summary
+              )}
             </p>
           ) : null}
           <CheckPoVersion
@@ -559,7 +603,7 @@ function Result({
         >
           <div className="od-check-body-inner">
             {check.fields && check.fields.length > 0 ? (
-              <FieldTable check={check} />
+              <FieldTable check={check} priceMask={priceMask} />
             ) : check.lines && check.lines.length > 0 ? (
               <LineTable check={check} priceMask={priceMask} />
             ) : (
