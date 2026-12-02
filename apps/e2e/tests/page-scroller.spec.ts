@@ -117,6 +117,9 @@ test.describe("The page's scroller is reachable by keyboard", () => {
           main(page).evaluate((el) => el.scrollHeight - el.clientHeight),
         )
         .toBeGreaterThan(0);
+      // The hook writes in the frame after it sees the overflow: axe must not
+      // look in between, or it would report the page's own fix as the fault.
+      await expect(main(page)).toHaveAttribute("tabindex", "0");
 
       const { violations } = await new AxeBuilder({ page })
         .withRules(["scrollable-region-focusable"])
@@ -127,7 +130,6 @@ test.describe("The page's scroller is reachable by keyboard", () => {
           targets: nodes.map((node) => node.target.join(" ")),
         })),
       ).toEqual([]);
-      await expect(main(page)).toHaveAttribute("tabindex", "0");
     } finally {
       release();
     }
