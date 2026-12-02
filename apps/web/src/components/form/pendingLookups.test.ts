@@ -139,8 +139,22 @@ describe("the lookups of a form that are resolving", () => {
     end();
     await vi.advanceTimersByTimeAsync(0);
     expect(asked.done).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(5000);
     expect(told).not.toHaveBeenCalled();
+  });
+
+  it("the limit of a wait that ended in time does not give up a lookup that began after it", async () => {
+    const store = new PendingLookups();
+    const end = store.begin();
+    void store.settled(1000);
+    await vi.advanceTimersByTimeAsync(500);
+    end();
+    const later = vi.fn();
+    store.begin(later);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(later).not.toHaveBeenCalled();
+    expect(store.count).toBe(1);
   });
 
   it("tells a listener when a save starts and stops waiting, once per change", () => {
