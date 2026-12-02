@@ -418,23 +418,39 @@ test.describe("Save pressed before a lookup answers", () => {
     await page.getByRole("combobox", { name: /^Customer$/ }).fill("C-0001");
     await page.getByRole("option").first().click();
     await page.getByRole("textbox", { name: /Customer PO number/ }).fill(po);
-    // Unlike fillNewOrder, nothing here waits for the item to resolve: the
-    // item is typed, Enter is pressed, and the quantity, the price and Save
-    // follow at once.
-    await page.getByRole("combobox", { name: "Item, line 1" }).fill("I-0001");
-    await page.keyboard.press("Enter");
-    await page.getByRole("textbox", { name: "Quantity, line 1" }).fill("2");
-    await page
-      .getByRole("textbox", { name: "Unit price, line 1" })
-      .fill("857.00");
-    await saveButton(page).click();
+    // The item search is held until Save has been pressed. Without that hold
+    // the press would only meet the state under test if the five steps below
+    // beat the real search, which a slow runner can lose.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/v1/master-data/items*", async (route) => {
+      await held;
+      await route.continue();
+    });
+    try {
+      // Unlike fillNewOrder, nothing here waits for the item to resolve: the
+      // item is typed, Enter is pressed, and the quantity, the price and Save
+      // follow at once.
+      await page.getByRole("combobox", { name: "Item, line 1" }).fill("I-0001");
+      await page.keyboard.press("Enter");
+      await page.getByRole("textbox", { name: "Quantity, line 1" }).fill("2");
+      await page
+        .getByRole("textbox", { name: "Unit price, line 1" })
+        .fill("857.00");
+      await saveButton(page).click();
+    } finally {
+      release();
+    }
 
     await expect(page).toHaveURL(/\/orders\/SO-\d{8}-\d{4}$/);
     const orderNo = new URL(page.url()).pathname.split("/").pop() ?? "";
     await expect(
       page.getByRole("heading", { name: `Sales order ${orderNo}` }),
     ).toBeVisible();
-    // The form refuses a line with no item, so reaching this page means the press was kept.
+    // The form refuses a line with no item, and the item answer was held until
+    // after the press, so reaching this page means the press was kept.
     await voidDraft(page, orderNo);
   });
 });
