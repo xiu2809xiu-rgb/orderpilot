@@ -21,17 +21,38 @@ const TAB_ORDER_ATTRIBUTES = [
  * change it would match the script's focus too. A press of any other key or
  * of a pointer before the focus, or the release of a key, means it was not a
  * Tab.
+ *
+ * Two arrivals show no Tab keydown to the page: a Tab or Shift+Tab pressed in
+ * the browser's own chrome, and a return to the window with focus already on
+ * `main`. In both, the window gets its `focus` event just before the element
+ * gets its own, in the same task, so a focus in that same task counts as a
+ * person's. A script's focus at a page change comes in a later task, while the
+ * window already has focus, and stays without a ring. This order is that of
+ * Chromium's focus controller; it has not been seen in a browser here, and if
+ * an engine splits the two into separate tasks the ring is simply missing in
+ * those two cases, which is the safe side.
  */
 function followTab(main: HTMLElement): () => void {
   let afterTab = false;
+  let entering = false;
+  let enteringTimer = 0;
   const onKeyDown = (event: KeyboardEvent) => {
     afterTab = event.key === "Tab";
   };
   const forget = () => {
     afterTab = false;
   };
+  const onWindowFocus = () => {
+    entering = true;
+    window.clearTimeout(enteringTimer);
+    enteringTimer = window.setTimeout(() => {
+      entering = false;
+    }, 0);
+  };
+  // A Tab whose keyup went elsewhere, with the window gone, must not linger.
+  const onWindowBlur = forget;
   const onFocus = () => {
-    if (afterTab) main.setAttribute(TAB_FOCUS_MARK, "");
+    if (afterTab || entering) main.setAttribute(TAB_FOCUS_MARK, "");
   };
   const onBlur = () => {
     main.removeAttribute(TAB_FOCUS_MARK);
@@ -39,12 +60,17 @@ function followTab(main: HTMLElement): () => void {
   document.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("keyup", forget, true);
   document.addEventListener("pointerdown", forget, true);
+  window.addEventListener("focus", onWindowFocus);
+  window.addEventListener("blur", onWindowBlur);
   main.addEventListener("focus", onFocus);
   main.addEventListener("blur", onBlur);
   return () => {
     document.removeEventListener("keydown", onKeyDown, true);
     document.removeEventListener("keyup", forget, true);
     document.removeEventListener("pointerdown", forget, true);
+    window.removeEventListener("focus", onWindowFocus);
+    window.removeEventListener("blur", onWindowBlur);
+    window.clearTimeout(enteringTimer);
     main.removeEventListener("focus", onFocus);
     main.removeEventListener("blur", onBlur);
     main.removeAttribute(TAB_FOCUS_MARK);

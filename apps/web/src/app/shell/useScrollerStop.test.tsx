@@ -378,6 +378,33 @@ describe("the page's scroller as a tab stop", () => {
       expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
     });
 
+    it("is set by a focus that arrives with the window, whatever key brought it", () => {
+      overflowing(true);
+      render(<Shell />);
+      // From the address bar or after Alt+Tab the page sees no Tab keydown.
+      window.dispatchEvent(new Event("focus"));
+      mainOf().focus();
+      expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
+    });
+
+    it("is not set by a script's focus after the window has had focus a while", async () => {
+      overflowing(true);
+      render(<Shell />);
+      window.dispatchEvent(new Event("focus"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      mainOf().focus();
+      expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
+    });
+
+    it("is not set by a script's focus after a Tab keydown and the window losing focus", () => {
+      overflowing(true);
+      render(<Shell />);
+      fireEvent.keyDown(document.body, { key: "Tab" });
+      window.dispatchEvent(new Event("blur"));
+      mainOf().focus();
+      expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
+    });
+
     it("goes when focus leaves main", () => {
       overflowing(true);
       render(<Shell />);
