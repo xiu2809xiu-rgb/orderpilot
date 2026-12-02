@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,7 +44,18 @@ async function settle() {
   flushFrame();
 }
 
-function Shell({ children }: { children?: ReactNode }) {
+/**
+ * `page` is called on each render of the shell, as AppShell writes
+ * `<PageRegion />` inline: a render of the shell then makes a new element and
+ * so renders the page. A `children` element made once would be skipped by React.
+ */
+function Shell({
+  children,
+  page,
+}: {
+  children?: ReactNode;
+  page?: () => ReactNode;
+}) {
   const main = useRef<HTMLElement>(null);
   const [wide, setWide] = useState(false);
   useScrollerStop(main);
@@ -59,6 +70,7 @@ function Shell({ children }: { children?: ReactNode }) {
       </button>
       <main ref={main} id="main" tabIndex={-1}>
         {children}
+        {page?.()}
       </main>
     </div>
   );
@@ -254,25 +266,28 @@ describe("the page's scroller as a tab stop", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
-  it("does not re-render the page when the stop flips", () => {
+  it("does not re-render the page when the stop flips", async () => {
+    const user = userEvent.setup();
     overflowing(true);
     let renders = 0;
     const Page = () => {
       renders += 1;
       return <p>Page</p>;
     };
-    render(
-      <Shell>
-        <Page />
-      </Shell>,
-    );
+    render(<Shell page={() => <Page />} />);
     const before = renders;
     expect(mainOf()).toHaveAttribute("tabindex", "0");
-    overflowing(false);
-    resized();
-    flushFrame();
+    // In act, so that a state update made by a flip would be rendered at once.
+    act(() => {
+      overflowing(false);
+      resized();
+      flushFrame();
+    });
     expect(mainOf()).toHaveAttribute("tabindex", "-1");
     expect(renders).toBe(before);
+    // The count sees a render of the shell: this is what a flip would cause.
+    await user.click(screen.getByRole("button", { name: "Collapse" }));
+    expect(renders).toBeGreaterThan(before);
   });
 
   it("keeps the attribute when the shell renders again", async () => {
@@ -286,9 +301,41 @@ describe("the page's scroller as a tab stop", () => {
 
   it("stops watching when the shell goes", () => {
     overflowing(true);
+    const documentRemoved = vi.spyOn(document, "removeEventListener");
+    const windowRemoved = vi.spyOn(window, "removeEventListener");
     const { unmount } = render(<Shell />);
+    const main = mainOf();
+    const mainRemoved = vi.spyOn(main, "removeEventListener");
+    // A frame is waiting when the shell goes: it must not run on a gone node.
+    resized();
+    expect(frames).toHaveLength(1);
     unmount();
+
     expect(watched.size).toBe(0);
+    expect(frames).toHaveLength(0);
+    const typesOf = (spy: { mock: { calls: unknown[][] } }) =>
+      spy.mock.calls.map(([type]) => type);
+    expect(typesOf(documentRemoved)).toEqual(
+      expect.arrayContaining(["keydown", "keyup", "pointerdown"]),
+    );
+    expect(typesOf(windowRemoved)).toEqual(
+      expect.arrayContaining(["focus", "blur"]),
+    );
+    expect(typesOf(mainRemoved)).toEqual(
+      expect.arrayContaining(["focus", "blur"]),
+    );
+  });
+
+  it("sees no change of the page once the shell has gone", async () => {
+    overflowing(true);
+    const { unmount } = render(<Shell />);
+    const main = mainOf();
+    // No frame is waiting here, so a change that is seen would queue one.
+    expect(frames).toHaveLength(0);
+    unmount();
+    main.appendChild(document.createElement("div"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(frames).toHaveLength(0);
   });
 
   describe("focus", () => {
