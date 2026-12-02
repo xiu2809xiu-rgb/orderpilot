@@ -92,7 +92,10 @@ function followTab(main: HTMLElement): () => void {
  * `main` has focus leaves it there.
  *
  * It is worked out again when `main` or the page inside it changes size, and
- * when the content changes. Changes in one frame make one working-out.
+ * when the content changes. Changes in one frame make one working-out. A change
+ * of drawing through `class`, `style` or `open`, with no change of size or of
+ * children, is not seen: no page does that, and watching those attributes would
+ * cost a working-out on every hover and transition.
  */
 export function useScrollerStop(main: RefObject<HTMLElement | null>): void {
   useEffect(() => {

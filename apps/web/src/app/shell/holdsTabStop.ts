@@ -5,6 +5,8 @@ const NATIVE = [
   "input",
   "select",
   "textarea",
+  // Generous on purpose: a browser focuses only a details' first summary, and
+  // no page in the app has a second one.
   "summary",
   '[contenteditable]:not([contenteditable="false"])',
 ].join(",");
