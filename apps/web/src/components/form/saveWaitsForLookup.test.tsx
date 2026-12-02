@@ -6,7 +6,7 @@ import { z } from "zod";
 import { FormShell } from "./FormShell";
 import { LookupField } from "./LookupField";
 import { LOOKUP_WAIT_LIMIT_MS } from "./pendingLookups";
-import { requiredLookup } from "./lookup";
+import { lookupValueSchema, requiredLookup } from "./lookup";
 import { useFormSave } from "./useFormSave";
 import { useZodForm } from "./useZodForm";
 import { KitForm, LABELS, renderInRouter, signInAs, VALID } from "./kitHarness";
@@ -26,6 +26,7 @@ const DUNEFALL: LookupOption = {
   name: "Dunefall General Trading LLC",
 };
 const NOT_CHOSEN = "Choose a customer from the list.";
+const VENDOR: LookupOption = { number: "V-0001", name: "Zed Supplies" };
 
 interface HeldCall {
   query: string;
@@ -378,6 +379,8 @@ describe("two lookups resolving, one of which never answers", () => {
       });
       // The customer's answer is not enough: the vendor's lookup still holds it.
       expect(onSave).not.toHaveBeenCalled();
+      // A save that ran at the press would have flagged the vendor by now.
+      expect(vendor).not.toHaveAttribute("aria-invalid", "true");
       await advance(LOOKUP_WAIT_LIMIT_MS + 100);
       expect(onSave).not.toHaveBeenCalled();
       expect(customer).toHaveValue("C-0010  Dunefall General Trading LLC");
@@ -385,6 +388,87 @@ describe("two lookups resolving, one of which never answers", () => {
       expect(vendor).toHaveAttribute("aria-invalid", "true");
       expect(screen.getByText("Choose a vendor.")).toBeVisible();
       expect(screen.queryByText("Choose a customer.")).toBeNull();
+
+      // Given up on, the vendor's late answer fills its list and picks nothing.
+      await act(async () => {
+        vendors.live("zed")?.answer([VENDOR]);
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(vendor).toHaveValue("zed");
+      expect(vendor).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByText("Choose a vendor.")).toBeVisible();
+      expect(customer).toHaveValue("C-0010  Dunefall General Trading LLC");
+      expect(onSave).not.toHaveBeenCalled();
+    });
+  });
+});
+
+const optionalSchema = z.object({ customer: lookupValueSchema.nullable() });
+type OptionalInput = z.input<typeof optionalSchema>;
+
+function OptionalLookup({
+  search,
+  onSave,
+}: {
+  search: LookupSearch;
+  onSave: (values: OptionalInput) => Promise<unknown>;
+}) {
+  const form = useZodForm<OptionalInput>({
+    schema: optionalSchema,
+    defaultValues: { customer: null },
+  });
+  const save = useFormSave(form, { onSave });
+  return (
+    <FormShell form={form} aria-label="Optional lookup">
+      <LookupField
+        control={form.control}
+        name="customer"
+        label="Customer"
+        search={search}
+        debounceMs={0}
+      />
+      <button type="button" onClick={() => void save()}>
+        Save it
+      </button>
+    </FormShell>
+  );
+}
+
+describe("a lookup that the form lets stay empty", () => {
+  it("given up on at the limit, it flags its own text, and its late answer picks nothing", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    const held = controlledSearch();
+    renderInRouter(<OptionalLookup search={held.search} onSave={onSave} />);
+    const box = await screen.findByRole("combobox", { name: "Customer" });
+    await user.type(box, "dune");
+    await waitFor(() => {
+      expect(held.live("dune")).toBeDefined();
+    });
+    await user.keyboard("{Enter}");
+    await onFakeTimers(async () => {
+      await act(async () => {
+        screen.getByRole("button", { name: "Save it" }).click();
+        await vi.advanceTimersByTimeAsync(LOOKUP_WAIT_LIMIT_MS + 100);
+      });
+      // Validation accepts an empty field, so the save runs with no record and
+      // only the give-up says the typed text names nothing.
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(onSave.mock.calls[0]).toEqual([{ customer: null }]);
+      expect(box).toHaveAttribute("aria-invalid", "true");
+      expect(
+        screen.getByText("Choose one of the records in the list."),
+      ).toBeVisible();
+
+      await act(async () => {
+        held.live("dune")?.answer([DUNEFALL]);
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(box).toHaveValue("dune");
+      expect(box).toHaveAttribute("aria-invalid", "true");
+      expect(
+        screen.getByText("Choose one of the records in the list."),
+      ).toBeVisible();
     });
   });
 });
