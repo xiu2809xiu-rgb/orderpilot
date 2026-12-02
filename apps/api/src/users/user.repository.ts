@@ -81,6 +81,22 @@ export class UserRepository extends BaseRepository<UserRecord, string> {
   }
 
   /**
+   * The ids of the enabled accounts with these addresses, by address, in one
+   * query that reads two columns. An unknown or disabled address is left out.
+   */
+  async idsByEmails(emails: readonly string[]): Promise<Map<string, string>> {
+    if (emails.length === 0) return new Map();
+    const rows = await this.database.client.user.findMany({
+      where: {
+        email: { in: emails.map((email) => email.toLowerCase()) },
+        disabledAt: null,
+      },
+      select: { id: true, email: true },
+    });
+    return new Map(rows.map((row) => [row.email, row.id]));
+  }
+
+  /**
    * People by id as references: id, display name, email and role, and nothing
    * else. It selects those four columns only, because a UserRecord carries the
    * password hash and no hash may leave the auth layer for another module.
