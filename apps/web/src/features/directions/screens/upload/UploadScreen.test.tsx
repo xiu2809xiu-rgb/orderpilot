@@ -18,6 +18,7 @@ import {
   demo,
   endAnimation,
   pdf,
+  pick,
   reduceMotion,
   signInAsSupport,
   stubDemo,
@@ -172,9 +173,7 @@ describe("the upload screen", () => {
     const box = within(
       screen.getByRole("group", { name: "Fields on this page" }),
     ).getByRole("button", { name: `${field.label}: ${field.text}` });
-    const show = within(fields).getByRole("button", {
-      name: `Show ${field.label} on the page`,
-    });
+    const show = pick(field.label);
     const row = must(show.closest("li"));
     expect(box.style.getPropertyValue("--read-at")).toBe(at);
     expect(row.style.getPropertyValue("--read-at")).toBe(at);
@@ -239,9 +238,7 @@ describe("the upload screen", () => {
         screen.getByRole("group", { name: "Fields on this page" }),
       ).getByRole("button", { name: /^Ship to:/ });
     expect(box()).toHaveAttribute("data-selected", "false");
-    await user.click(
-      screen.getByRole("button", { name: "Show Ship to on the page" }),
-    );
+    await user.click(pick("Ship to"));
     expect(box()).toHaveAttribute("data-selected", "true");
     // The other way round: a box chosen on the page presses its row.
     await user.click(
@@ -249,20 +246,14 @@ describe("the upload screen", () => {
         screen.getByRole("group", { name: "Fields on this page" }),
       ).getByRole("button", { name: /^Buyer:/ }),
     );
-    expect(
-      screen.getByRole("button", { name: "Show Buyer on the page" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      screen.getByRole("button", { name: "Show Ship to on the page" }),
-    ).toHaveAttribute("aria-pressed", "false");
+    expect(pick("Buyer")).toHaveAttribute("aria-pressed", "true");
+    expect(pick("Ship to")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("switches page for a field that is on page 2", async () => {
     const user = userEvent.setup();
     await toReview(user);
-    await user.click(
-      screen.getByRole("button", { name: "Show Payment terms on the page" }),
-    );
+    await user.click(pick("Payment terms"));
     expect(
       screen.getByRole("img", { name: /Page 2 of purchase order/ }),
     ).toBeVisible();
@@ -278,17 +269,13 @@ describe("the upload screen", () => {
     const next = screen.getByRole("button", { name: "Next to approve" });
     await user.click(next);
     // The first waiting field is Ship to, on page 1.
-    expect(
-      screen.getByRole("button", { name: "Show Ship to on the page" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(pick("Ship to")).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Confirm Ship to" }));
     // Confirming takes the person on: the next field to approve is chosen, on its page.
     expect(
       screen.getByRole("img", { name: /Page 2 of purchase order/ }),
     ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Show Payment terms on the page" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(pick("Payment terms")).toHaveAttribute("aria-pressed", "true");
     await user.click(
       screen.getByRole("button", { name: "Confirm Payment terms" }),
     );
