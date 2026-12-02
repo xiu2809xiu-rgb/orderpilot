@@ -210,6 +210,11 @@ export const checkResultSchema = z.object({
   fieldColumns: checkFieldColumnsSchema.optional(),
   /** Shown instead of a result table while a document this check needs has not come. */
   upload: checkUploadSchema.optional(),
+  /**
+   * The PO version this result ran on. Null or missing means it was not
+   * recorded: no check has run on a stored order, and sample results leave it null.
+   */
+  poVersionNo: z.int().min(1).nullable().optional(),
 });
 export type CheckResult = z.infer<typeof checkResultSchema>;
 

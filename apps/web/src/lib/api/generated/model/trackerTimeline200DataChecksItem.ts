@@ -44,4 +44,10 @@ export type TrackerTimeline200DataChecksItem = {
   fields?: TrackerTimeline200DataChecksItemFieldsItem[];
   fieldColumns?: TrackerTimeline200DataChecksItemFieldColumns;
   upload?: TrackerTimeline200DataChecksItemUpload;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  poVersionNo?: number | null;
 };

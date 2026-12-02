@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/parts/EmptyState";
 import { MaskedValue } from "@/components/parts/MaskedValue";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { formatMoney } from "@/lib/format";
+import { CheckPoVersion } from "./CheckPoVersion";
 import { isPriceCheck } from "./priceChecks";
 
 /** "USD 90.48": the currency a small muted prefix, as every money figure prints. */
@@ -478,9 +479,12 @@ function MismatchLines({
 function Result({
   check,
   priceMask,
+  currentPoVersionNo,
 }: {
   check: CheckResult;
   priceMask: string | null;
+  /** The PO version the order is at now, for the line that says which one a check ran on. */
+  currentPoVersionNo: number | null;
 }) {
   const { t } = useTranslation("order-tracker");
   const canUpload = useUploadEntry();
@@ -509,6 +513,10 @@ function Result({
               {check.summary}
             </p>
           ) : null}
+          <CheckPoVersion
+            check={check}
+            currentPoVersionNo={currentPoVersionNo}
+          />
         </div>
         <div className="od-check-actions">
           <StatusChip kind={kind} icon={Icon}>
@@ -579,12 +587,21 @@ function Result({
 export function ChecksTab({
   checks,
   priceMask,
+  typedHere,
+  currentPoVersionNo,
 }: {
   checks: readonly CheckResult[];
   /** Why the order's amount is masked for this role, or null when it may see prices. */
   priceMask: string | null;
+  /** The order was typed in here: no document of it is read, so no check runs. */
+  typedHere: boolean;
+  /** The PO version the order is at now, or null when it has none (a sample, a draft). */
+  currentPoVersionNo: number | null;
 }) {
   const { t } = useTranslation("directions-orders");
+  // No check has run on any PO version of an order typed in here, so the empty
+  // state says that and not only the order, once it has more than one.
+  const versioned = currentPoVersionNo !== null && currentPoVersionNo > 1;
   const businessCentralChecks = checks.filter(
     (check) => check.group === "business-central-verification",
   );
@@ -601,15 +618,30 @@ export function ChecksTab({
       {checks.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
-          title={t("order.checks.emptyTitle")}
-          description={t("order.checks.emptyBody")}
+          title={t(
+            `order.checks.${typedHere ? "typedHereTitle" : "emptyTitle"}`,
+          )}
+          description={t(
+            `order.checks.${
+              typedHere
+                ? versioned
+                  ? "typedHereVersionsBody"
+                  : "typedHereBody"
+                : "emptyBody"
+            }`,
+          )}
         />
       ) : (
         <>
           {otherChecks.length > 0 ? (
             <ul className="od-check-list">
               {otherChecks.map((check) => (
-                <Result key={check.id} check={check} priceMask={priceMask} />
+                <Result
+                  key={check.id}
+                  check={check}
+                  priceMask={priceMask}
+                  currentPoVersionNo={currentPoVersionNo}
+                />
               ))}
             </ul>
           ) : null}
@@ -623,7 +655,12 @@ export function ChecksTab({
               </h3>
               <ul className="od-check-list">
                 {documentCrossChecks.map((check) => (
-                  <Result key={check.id} check={check} priceMask={priceMask} />
+                  <Result
+                    key={check.id}
+                    check={check}
+                    priceMask={priceMask}
+                    currentPoVersionNo={currentPoVersionNo}
+                  />
                 ))}
               </ul>
             </section>
@@ -638,7 +675,12 @@ export function ChecksTab({
               </h3>
               <ul className="od-check-list">
                 {businessCentralChecks.map((check) => (
-                  <Result key={check.id} check={check} priceMask={priceMask} />
+                  <Result
+                    key={check.id}
+                    check={check}
+                    priceMask={priceMask}
+                    currentPoVersionNo={currentPoVersionNo}
+                  />
                 ))}
               </ul>
             </section>
