@@ -19,12 +19,14 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   # cross-spawn 7.0.6 has a critical advisory (GHSA-ghv9-86vm-4v8m, published
   # 2026-12-01: on Windows a crafted argument to a spawned batch file runs other
-  # commands). The advisory names 7.1.0 as the fix. 7.1.0 was published on
-  # 2026-11-28, so it is inside the 7-day window until 2026-12-05, and until
-  # then the scan fails every pull request. Our Windows machines run the tools
-  # that use it (ESLint, orval, the Prisma CLI). Take this entry out once 7.1.0
-  # is 7 days old. Review: 2026-12-09.
-  - cross-spawn@7.1.0
+  # commands). 7.1.0 fixed it, 7.1.1 fixed a second way in (GHSA-w3gc-668g-rf8f,
+  # high, in its release notes) and 7.1.2 a fault of 7.1.0 that broke batch
+  # files run by name on Windows. All three came out on 2026-11-28 and 29, so
+  # 7.1.2 is inside the 7-day window until 2026-12-06 03:57 UTC, and until then
+  # the scan fails every pull request. Our Windows machines run the tools that
+  # use it (ESLint, orval, the Prisma CLI). Take this entry out, with the forced
+  # version below, once 7.1.2 is 7 days old. Review: 2026-12-09.
+  - cross-spawn@7.1.2
 
 # Fail when a new version of a package has weaker publish evidence (such as
 # lost provenance) than the versions before it, a common sign of a takeover.
@@ -78,7 +80,7 @@ overrides:
   # this when orval depends on undici 7.30.1 or later. Review: 2026-12-16.
   "undici@<7.30.1": 7.30.1
   # exceljs 4.4.0 (the data table's Excel export, ADR 0023) depends on uuid 8.3.2,
-  # which has a high-severity advisory (GHSA-w5hq-g745-h8pq: no bounds check when
+  # which has an advisory rated 7.5 (GHSA-w5hq-g745-h8pq: no bounds check when
   # a caller passes its own buffer to v3, v5 or v6; fixed in 11.1.1). exceljs only
   # calls v4 without a buffer, so it was not exposed, and its browser file is
   # prebuilt, but the scan is right to refuse it. Drop this when exceljs moves to
@@ -103,27 +105,27 @@ overrides:
   # is right to refuse it. Drop this when @prisma/config depends on effect
   # 3.22.1 or later. Review: 2026-12-16.
   "effect@<3.22.1": 3.22.1
-  # @sentry/node 11.9.0 depends on @sentry/bundler-plugins, which pulls glob
-  # 13.0.6. Two advisories reach it: GHSA-3g3m-2fjr-6pw4 (a walk cancelled with
-  # an AbortSignal keeps reading directories; affects 9.0.0 up to 14.0.2) and
-  # GHSA-qxr8-q827-836c, published 2026-12-01 (ignore patterns miss the limit on
-  # brace expansion, so one can exhaust the CPU; affects 13.0.5 up to 14.0.6).
-  # Only Sentry's build-time source-map plugins call it, through entry points
-  # the API never imports, with patterns it writes itself, and we never pass
-  # glob an AbortSignal. glob 14 keeps the same CommonJS and ESM entry points;
-  # its breaking changes are in matching internals. exceljs's glob 7 is outside
-  # both affected ranges and stays. Drop this when @sentry/bundler-plugins
-  # depends on glob 14.0.6 or later. Review: 2026-12-16.
+  # @sentry/node 11.9.0 depends on @sentry/bundler-plugins, which asks for glob
+  # ^13.0.6. Two advisories reach it: GHSA-3g3m-2fjr-6pw4 (a walk cancelled with
+  # an AbortSignal keeps reading directories; affects 9.0.0 up to 13.0.7 and
+  # 14.0.0 up to 14.0.2) and GHSA-qxr8-q827-836c, published 2026-12-01 (ignore
+  # patterns miss the limit on brace expansion, so one can exhaust the CPU;
+  # affects 13.0.5 up to 14.0.6). Only Sentry's build-time source-map plugins
+  # call it, through entry points the API never imports, with patterns it
+  # writes itself, and we never pass glob an AbortSignal. glob 14 keeps the same
+  # CommonJS and ESM entry points; its breaking changes are in matching
+  # internals. exceljs's glob 7 is outside both affected ranges and stays. Drop
+  # this when @sentry/bundler-plugins asks for glob 14.0.6 or later (11.22.0
+  # does). Review: 2026-12-16.
   "glob@>=9.0.0 <14.0.6": 14.0.6
   # ESLint 10.13.0, execa 9.6.1 (under orval) and foreground-child 3.3.1 (under
   # the Prisma CLI) resolve cross-spawn 7.0.6, which has a critical advisory
-  # (GHSA-ghv9-86vm-4v8m, published 2026-12-01: on Windows a crafted argument to
-  # a spawned batch file runs other commands; fixed in 7.1.0). All three ask for
-  # cross-spawn 7 with a caret, so 7.1.0 is inside their ranges, and this entry
-  # only moves the lockfile now. Only dev tools reach it, with arguments we
-  # write. Drop this once a fresh resolution picks 7.1.0 or later by itself.
-  # Review: 2026-12-16.
-  "cross-spawn@<7.1.0": 7.1.0
+  # (GHSA-ghv9-86vm-4v8m, see the exclusion above). All three ask for
+  # cross-spawn ^7.0.6, so 7.1.2, the newest release of the 7 line, is inside
+  # their ranges, and this entry only moves the lockfile now. Only dev tools
+  # reach it, with arguments we write. Drop this with the exclusion above, once
+  # 7.1.2 is 7 days old: the lockfile keeps 7.1.2 by itself. Review: 2026-12-09.
+  "cross-spawn@<7.1.2": 7.1.2
   # ESLint 10.13.0, @eslint/config-array 0.23.5 and
   # @typescript-eslint/typescript-estree 8.72.0 ask for minimatch 10, which has
   # two moderate advisories: GHSA-g3hv-75wg-m249 (CPU and memory exhaustion from
@@ -135,10 +137,11 @@ overrides:
   # high advisory of 11.0.0 to 11.0.6 (GHSA-cf2h-pxjq-68xw). It keeps the same
   # entry points and needs Node 20, or 22 and later (we run 24). glob 14.0.6
   # resolves to it too, and the whole lint run and the lint configuration's own
-  # tests pass with it. The minimatch 3 and 5 that eslint-plugin-jsx-a11y, glob 7
-  # and readdir-glob use are outside the affected ranges and stay. Drop this
-  # when those three packages ask for minimatch 11.0.8 or later.
-  # Review: 2026-12-16.
+  # tests pass with it: that run is the evidence, since the three ask for
+  # minimatch 10. The minimatch 3 and 5 that eslint-plugin-jsx-a11y, glob 7 and
+  # readdir-glob use are outside the affected ranges and stay. Drop this when
+  # ESLint, @eslint/config-array and @typescript-eslint/typescript-estree ask
+  # for minimatch 11.0.8 or later. Review: 2026-12-16.
   "minimatch@>=7.0.0 <11.0.8": 11.0.9
 
 # `pnpm audit` in the verify job fails on high or critical advisories. An
