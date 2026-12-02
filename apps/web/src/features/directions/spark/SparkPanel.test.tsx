@@ -158,11 +158,12 @@ describe("the Spark panel", () => {
     expect(within(table).getByRole("rowheader").textContent).toContain(
       item?.partNumber ?? "",
     );
-    expect(
-      within(dialog).getByRole("link", {
-        name: "Open item I-0025 in master data",
-      }),
-    ).toHaveAttribute("href", "/master-data/items/I-0025");
+    // Named by the words it shows; where it goes is its description.
+    const source = within(dialog).getByRole("link", { name: /^I-0025/ });
+    expect(source).toHaveAttribute("href", "/master-data/items/I-0025");
+    expect(source).toHaveAccessibleDescription(
+      "Open item I-0025 in master data",
+    );
     expect(within(dialog).getByText(/1,020 are available/)).toBeVisible();
     // The draft is two real fields, and Copy is the only action: Spark never sends.
     const subject = within(dialog).getByRole("textbox", { name: "Subject" });
