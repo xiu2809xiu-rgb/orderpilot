@@ -20,13 +20,17 @@ import {
 /** A field with no rule is shown. Add a rule to hide it. */
 export function mask(
   rules: readonly MaskingRule[],
-  role: Role,
+  role: Role | null | undefined,
   field: string,
   value: string,
   fallback: Classification = "internal",
 ): MaskedField {
   const rule = rules.find((candidate) => candidate.field === field);
-  if (!rule || rule.visibleTo.includes(role)) {
+  // A missing role is nobody, so a field with a rule is hidden from it.
+  if (
+    !rule ||
+    (role !== null && role !== undefined && rule.visibleTo.includes(role))
+  ) {
     return {
       field,
       classification: rule?.classification ?? fallback,
@@ -144,7 +148,10 @@ export const SAMPLE_RULES: readonly MaskingRule[] = [
  * Mask with the role of the person asking, never the role whose inbox or page
  * is being read. One function for every area, so the rule changes in one place.
  */
-export function maskAmount(role: Role, value: string): MaskedField {
+export function maskAmount(
+  role: Role | null | undefined,
+  value: string,
+): MaskedField {
   return mask(SAMPLE_RULES, role, "item.unitPrice", value);
 }
 
