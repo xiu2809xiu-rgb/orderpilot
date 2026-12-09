@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type {
   PageQuery,
   Role,
@@ -71,6 +71,9 @@ function fingerprintOf(text: string): { length: number; sha256: string } {
   };
 }
 
+/** What a person tried to do with a conversation, as a refusal row names it. */
+type Attempt = "read" | "archive" | "ask";
+
 /** What a question's tools did, as it is stored beside the answer. */
 interface Trail {
   readonly sources: readonly SparkSource[];
@@ -109,6 +112,8 @@ const REFUSED_TOOL: SparkFailure = {
  */
 @Injectable()
 export class SparkService {
+  private readonly logger = new Logger(SparkService.name);
+
   constructor(
     @Inject(SparkConversationRepository)
     private readonly conversations: SparkConversationRepository,
@@ -150,7 +155,7 @@ export class SparkService {
     caller: SparkCaller,
     id: string,
   ): Promise<SparkConversationDetail> {
-    const stored = await this.own(caller, id);
+    const stored = await this.own(caller, id, "read");
     const messages = await this.conversations.messages(stored.id);
     return {
       conversation: conversationOf(stored),
@@ -159,18 +164,22 @@ export class SparkService {
   }
 
   async archive(caller: SparkCaller, id: string): Promise<void> {
-    await this.database.transaction(async () => {
-      const archived = await this.conversations.archive(
+    const archived = await this.database.transaction(async () => {
+      const done = await this.conversations.archive(
         caller.scope,
         id,
         this.now(),
       );
-      if (!archived) throw new NotFoundError("Conversation");
+      if (!done) return false;
       await this.record(caller, "spark.conversation.archived", id, {
         summary: "A Spark conversation was archived.",
         changes: {},
       });
+      return true;
     });
+    // Outside the transaction: the refusal's row must not be rolled back with
+    // the transaction's own work.
+    if (!archived) await this.notFound(caller, id, "archive");
   }
 
   async ask(
@@ -178,7 +187,7 @@ export class SparkService {
     conversationId: string,
     question: string,
   ): Promise<SparkAskResult> {
-    const conversation = await this.own(caller, conversationId);
+    const conversation = await this.own(caller, conversationId, "ask");
     await this.refuseOverDailyCap(caller);
 
     const asked = await this.storeQuestion(
@@ -203,10 +212,50 @@ export class SparkService {
   }
 
   /** The caller's own conversation. Unknown, someone else's and archived all read as not found. */
-  private async own(caller: SparkCaller, id: string) {
+  private async own(caller: SparkCaller, id: string, attempt: Attempt) {
     const stored = await this.conversations.find(caller.scope, id);
-    if (stored === null) throw new NotFoundError("Conversation");
+    if (stored === null) return this.notFound(caller, id, attempt);
     return stored;
+  }
+
+  /**
+   * The one answer for a conversation the caller has no claim on, whether it
+   * is unknown, someone else's or archived: the same 404 in every case, so
+   * nobody can probe for another person's ids. The attempt is audited all the
+   * same, outside any transaction because a refusal changes nothing. Like the
+   * auth refusals, an audit outage is logged and does not change the answer.
+   */
+  private async notFound(
+    caller: SparkCaller,
+    id: string,
+    attempt: Attempt,
+  ): Promise<never> {
+    await this.recordRefusal(caller, "spark.conversation.refused", id, {
+      summary:
+        "A Spark conversation was asked for that the person has no claim on.",
+      changes: { reason: "no-conversation-for-caller", attempt },
+    });
+    throw new NotFoundError("Conversation");
+  }
+
+  private async recordRefusal(
+    caller: SparkCaller,
+    action: string,
+    conversationId: string,
+    event: { summary: string; changes: Record<string, unknown> },
+  ): Promise<void> {
+    try {
+      await this.record(caller, action, conversationId, event);
+    } catch (error) {
+      this.logger.error(
+        {
+          traceId: caller.requestId,
+          action,
+          errorName: error instanceof Error ? error.name : "NonError",
+        },
+        "Could not audit a Spark refusal",
+      );
+    }
   }
 
   /**

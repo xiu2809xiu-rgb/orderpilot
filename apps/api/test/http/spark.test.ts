@@ -291,6 +291,67 @@ describe("Spark's conversation routes over HTTP", () => {
       ).toBe("Mine");
     });
 
+    it("audits each refused attempt, for another person's conversation and for an unknown id alike, and answers both byte for byte the same", async () => {
+      const mine = await create(t, browser("FINANCE"), { title: "Mine" });
+      const theirs = browser("LOGISTICS");
+      const attempts = [
+        ["get", "", "read"],
+        ["delete", "", "archive"],
+        ["post", "/messages", "ask"],
+      ] as const;
+      for (const [method, suffix, attempt] of attempts) {
+        // One request id for both calls, so the two bodies can be compared whole.
+        const requestId = nextId("refused");
+        const askFor = (id: string) =>
+          call(t, theirs, method, `${CONVERSATIONS}/${id}${suffix}`, {
+            csrf: true,
+            body: { question: "Hello" },
+          }).set("X-Request-Id", requestId);
+        const other = await askFor(mine);
+        const unknown = await askFor(UNKNOWN_ID);
+        expect(other.status, method).toBe(404);
+        expect(unknown.status, method).toBe(404);
+        expect(other.text, method).toBe(unknown.text);
+
+        const rows = (await auditEvents(t)).filter(
+          (e) =>
+            e.action === "spark.conversation.refused" &&
+            e.traceId === requestId,
+        );
+        expect(rows.map((row) => row.entityId).sort(), method).toEqual(
+          [mine, UNKNOWN_ID].sort(),
+        );
+        for (const row of rows) {
+          expect(row.actor).toEqual({
+            kind: "user",
+            userId: theirs.session.user.id,
+            role: "LOGISTICS",
+          });
+          expect(row.entityType).toBe("SparkConversation");
+          expect(row.changes).toEqual({
+            reason: "no-conversation-for-caller",
+            attempt,
+          });
+        }
+      }
+    });
+
+    it("writes no refusal row when the owner reads and then archives their own conversation", async () => {
+      const own = await create(t, browser("WAREHOUSE"));
+      const requestId = nextId("owner");
+      await call(t, browser("WAREHOUSE"), "get", `${CONVERSATIONS}/${own}`).set(
+        "X-Request-Id",
+        requestId,
+      );
+      await call(t, browser("WAREHOUSE"), "delete", `${CONVERSATIONS}/${own}`, {
+        csrf: true,
+      }).set("X-Request-Id", requestId);
+      const refusals = (await auditEvents(t)).filter(
+        (e) => e.action === "spark.conversation.refused" && e.entityId === own,
+      );
+      expect(refusals).toHaveLength(0);
+    });
+
     it("lists only the caller's own conversations", async () => {
       const a = await create(t, browser("WAREHOUSE"));
       const b = await create(t, browser("AUDITOR"));
