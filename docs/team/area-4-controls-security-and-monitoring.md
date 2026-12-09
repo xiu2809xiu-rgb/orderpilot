@@ -502,6 +502,17 @@ The system admin can change its own role, and from ADR 0058's step 6 it is the o
 - **Code:** `governance-notice.repository.ts`, `governance-notice.service.ts`, `governance-notice.controller.ts`, and `tellApprovers` in `matrix.service.ts`. The contract is `packages/shared/src/governance/notices.ts`.
 - **Tests:** `test/http/governance-admin-notices.test.ts` (ten cases, including a grant that does not commit and leaves no notice, and a copy refused by each new lock), `governance-controls.test.ts` (the two locks at the guard and the policy), `governance-domain.test.ts` (the lock repairs), `AdminNotices.test.tsx` and `Notifications.test.tsx`.
 
+## Task and flow amounts (#275)
+
+Warehouse and Logistics could read an order's amount on a task and in an order's flow while the Orders page hid it. The rule is one: an amount built from the selling price follows `item.unitPrice`'s rule, whichever page shows it.
+
+- **One function:** `maskAmount(role, value)` in `masking.ts`. A missing role is nobody, so a field with a rule is hidden from it.
+- **Tasks:** `toTaskView` in area 2 masks a task's amount and expected payment with the role of the person asking, never the role whose inbox is read.
+- **Flow:** `maskFlow` in `workflows/domain/flow-view.ts` is pure: a new object, the input untouched, a missing or unknown role masked. The route passes the role of the person asking. The amount due and each confirmed amount are masked fields.
+- **Timeline text:** a payment's line says it was confirmed and not how much, since the line reaches every role.
+- **Finance's confirm route** returns the plain record the caller just entered. Only `payments.confirm` opens it: Finance by default, and never the system admin.
+- **Not done here:** the audit row for a confirmed payment keeps `changes.amount` in plain form, and the trail's masking has no rule for it. It is area 4's own gap and is tracked apart from #275.
+
 ## Options to consider, not built
 
 Tools that may suit this area. None is installed, pinned or built ([ADR 0020](../adr/0020-options-left-to-the-owners.md)). If you adopt one, bring its ADR, an exact pinned version and a row in the traceability matrix with that story.
