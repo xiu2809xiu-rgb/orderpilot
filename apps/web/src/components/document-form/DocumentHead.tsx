@@ -11,6 +11,8 @@ import type { DocumentStatus } from "./types";
 
 interface DocumentHeadProps {
   title: string;
+  /** The document's number, kept whole when the title says it. */
+  number?: string | undefined;
   description?: string | undefined;
   back?: { to: string; label: string } | undefined;
   demo?: DemoBadgeKind | undefined;
@@ -27,6 +29,7 @@ interface DocumentHeadProps {
  */
 export function DocumentHead({
   title,
+  number,
   description,
   back,
   demo,
@@ -59,6 +62,7 @@ export function DocumentHead({
       ) : null}
       <PageHeader
         title={title}
+        {...(number ? { keepWhole: number } : {})}
         {...(description ? { description } : {})}
         headingLevel={headingLevel ?? 1}
         meta={meta}

@@ -153,6 +153,7 @@ function LoadedDocument<T extends FieldValues, O, R>(
     <div className={sheetClass(props.headingLevel)}>
       <DocumentHead
         title={title}
+        number={number}
         description={props.description}
         back={props.back}
         demo={props.demo}
