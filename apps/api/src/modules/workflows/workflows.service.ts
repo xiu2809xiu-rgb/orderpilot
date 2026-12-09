@@ -5,6 +5,7 @@ import type {
   InboxRole,
   OpenRule,
   OrderFlow,
+  UnmaskedOrderFlow,
   PageMeta,
   PageQuery,
   PolicyRequest,
@@ -24,6 +25,7 @@ import { mockOpenRules } from "./mock/mock-open-rules.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
 import { PiRecordRepository } from "./pi-record.repository.js";
+import { maskFlow } from "./domain/flow-view.js";
 import { runningFlowOf } from "./running-flow.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService, type SprHandover } from "./spr-routing.service.js";
@@ -241,8 +243,16 @@ export class WorkflowsService {
     return Boolean(await this.orders?.statusOf(orderNo));
   }
 
+  /**
+   * An order's flow for the role of the person asking (#275): the payment
+   * figures are masked as the Orders page masks an order's amount.
+   */
+  async flow(orderNo: string, viewer: Role): Promise<OrderFlow> {
+    return maskFlow(await this.unmaskedFlow(orderNo), viewer);
+  }
+
   /** On an order the state machine runs, the machine says where it stands and whose move it is. */
-  async flow(orderNo: string): Promise<OrderFlow> {
+  private async unmaskedFlow(orderNo: string): Promise<UnmaskedOrderFlow> {
     const flow = await this.model.flowOf(orderNo);
     if (!flow) throw new NotFoundError(`Order ${orderNo}`);
     const view = await this.orders?.statusOf(orderNo);

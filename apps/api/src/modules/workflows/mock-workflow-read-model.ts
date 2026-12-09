@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import type {
   InboxRole,
-  OrderFlow,
+  UnmaskedOrderFlow,
   TaskKind,
   WorkflowReminder,
   UnmaskedWorkflowTask,
@@ -128,7 +128,7 @@ export class MockWorkflowReadModel extends WorkflowReadModel {
     );
   }
 
-  flowOf(orderNo: string): Promise<OrderFlow | null> {
+  flowOf(orderNo: string): Promise<UnmaskedOrderFlow | null> {
     const { dataset, orders, customers } = this.view();
     const order = orders.get(orderNo);
     if (!order) return Promise.resolve(null);

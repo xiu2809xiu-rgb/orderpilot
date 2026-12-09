@@ -326,8 +326,9 @@ export class WorkflowsController {
     params: {
       orderNo: string;
     },
+    @Auth() auth: AuthContext,
   ) {
-    const data = await this.workflows.flow(params.orderNo);
+    const data = await this.workflows.flow(params.orderNo, auth.user.role);
     return {
       data,
       meta: { mock: !(await this.workflows.runsOnMachine(params.orderNo)) },
@@ -352,7 +353,7 @@ export class WorkflowsController {
     @Auth() auth: AuthContext,
     @Req() req: Request,
   ) {
-    await this.workflows.flow(params.orderNo);
+    await this.workflows.flow(params.orderNo, auth.user.role);
     return {
       data: await this.actions.confirmPayment(
         params.orderNo,

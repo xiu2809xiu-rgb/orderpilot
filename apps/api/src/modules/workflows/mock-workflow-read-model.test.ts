@@ -1,6 +1,6 @@
 import {
   INBOX_ROLES,
-  orderFlowSchema,
+  unmaskedOrderFlowSchema,
   sprDetailSchema,
   workflowReminderSchema,
   unmaskedWorkflowTaskSchema,
@@ -40,9 +40,10 @@ describe("the mock read model", () => {
   it("builds a valid flow for every sample order, with one current step at most", async () => {
     for (const order of orders) {
       const flow = await model.flowOf(order.header.no);
-      expect(orderFlowSchema.safeParse(flow).success, order.header.no).toBe(
-        true,
-      );
+      expect(
+        unmaskedOrderFlowSchema.safeParse(flow).success,
+        order.header.no,
+      ).toBe(true);
       const current = flow?.steps.filter((step) => step.state === "current");
       expect(current?.length).toBeLessThanOrEqual(1);
     }
@@ -308,6 +309,6 @@ describe("the service over the mock", () => {
 
   it("refuses an unknown SPR or order", async () => {
     await expect(service.spr("SPR-20261102-9999")).rejects.toThrow();
-    await expect(service.flow("SO-9999")).rejects.toThrow();
+    await expect(service.flow("SO-9999", "FINANCE")).rejects.toThrow();
   });
 });

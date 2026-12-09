@@ -2,7 +2,7 @@ import {
   ROLE_LABELS,
   compareDecimal,
   subtractDecimal,
-  type OrderFlow,
+  type UnmaskedOrderFlow,
   type OrderPi,
   type OrderStep,
   type OrderTimelineEvent,
@@ -30,14 +30,14 @@ const PAYMENT_WORDS: Record<PaymentRecord["paymentType"], string> = {
  * what changed since the sample was drawn.
  */
 export function runningFlowOf(
-  sample: OrderFlow,
+  sample: UnmaskedOrderFlow,
   view: OrderStatusView,
   payments: readonly PaymentRecord[],
   /** The prepayment the machine's gate waits for, or null when none is due. */
   prepaymentDue: string | null,
   /** The PI once it has been sent, without whether it may be reissued. */
   pi: Omit<OrderPi, "reissuable"> | null = null,
-): OrderFlow {
+): UnmaskedOrderFlow {
   const since = view.since.toISOString();
   const currentIndex =
     view.currentStep === null
@@ -98,7 +98,7 @@ function stillDue(
  * since finished, each payment it counted, and the task the order waits on now.
  */
 function timelineOf(
-  sample: OrderFlow,
+  sample: UnmaskedOrderFlow,
   steps: readonly OrderStep[],
   current: OrderStep | undefined,
   payments: readonly PaymentRecord[],
@@ -131,7 +131,8 @@ function timelineOf(
     at: payment.confirmedAt,
     kind: "payment.confirmed" as const,
     actor: { kind: "user" as const, name: payment.confirmedBy },
-    summary: `${PAYMENT_WORDS[payment.paymentType]} of ${payment.currencyCode} ${payment.amount} confirmed`,
+    // No figure here: this line reaches every role, and the amount is a masked field (#275).
+    summary: `${PAYMENT_WORDS[payment.paymentType]} confirmed`,
   }));
   const waiting = current
     ? [

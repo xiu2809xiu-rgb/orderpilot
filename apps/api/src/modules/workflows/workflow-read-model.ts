@@ -1,6 +1,6 @@
 import type {
   InboxRole,
-  OrderFlow,
+  UnmaskedOrderFlow,
   WorkflowReminder,
   UnmaskedWorkflowTask,
 } from "@orderpilot/shared";
@@ -19,7 +19,7 @@ export abstract class WorkflowReadModel {
   abstract tasksFor(role: InboxRole): Promise<UnmaskedWorkflowTask[]>;
   /** One task, open or not: an Undo has to find a closed one. */
   abstract taskById(id: string): Promise<UnmaskedWorkflowTask | null>;
-  abstract flowOf(orderNo: string): Promise<OrderFlow | null>;
+  abstract flowOf(orderNo: string): Promise<UnmaskedOrderFlow | null>;
   abstract sprByRecordNo(recordNo: string): Promise<SprRecord | null>;
   /** An order's SPR. The order's number never changes; a sample SPR's number moves with the day. */
   abstract sprByOrder(orderNo: string): Promise<SprRecord | null>;
