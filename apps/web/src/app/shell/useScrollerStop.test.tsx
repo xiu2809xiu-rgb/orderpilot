@@ -301,11 +301,21 @@ describe("the page's scroller as a tab stop", () => {
 
   it("stops watching when the shell goes", () => {
     overflowing(true);
-    const documentRemoved = vi.spyOn(document, "removeEventListener");
-    const windowRemoved = vi.spyOn(window, "removeEventListener");
+    // The prototype sees main's calls, and each call knows its target
+    // (`mock.contexts`). jsdom's window has its own methods, so it is spied on
+    // beside it. Only the hook's own types and targets are compared: React and
+    // testing-library add listeners on the document that the hook never removes.
+    const proto = EventTarget.prototype;
+    const added = [
+      vi.spyOn(proto, "addEventListener"),
+      vi.spyOn(window, "addEventListener"),
+    ];
+    const removed = [
+      vi.spyOn(proto, "removeEventListener"),
+      vi.spyOn(window, "removeEventListener"),
+    ];
     const { unmount } = render(<Shell />);
     const main = mainOf();
-    const mainRemoved = vi.spyOn(main, "removeEventListener");
     // A frame is waiting when the shell goes: it must not run on a gone node.
     resized();
     expect(frames).toHaveLength(1);
@@ -313,17 +323,45 @@ describe("the page's scroller as a tab stop", () => {
 
     expect(watched.size).toBe(0);
     expect(frames).toHaveLength(0);
-    const typesOf = (spy: { mock: { calls: unknown[][] } }) =>
-      spy.mock.calls.map(([type]) => type);
-    expect(typesOf(documentRemoved)).toEqual(
-      expect.arrayContaining(["keydown", "keyup", "pointerdown"]),
+    const hookTypes = ["keydown", "keyup", "pointerdown", "blur", "focus"];
+    // A name, not the node: toEqual would call two look-alike elements equal.
+    const nameOf = (target: unknown) =>
+      target === document
+        ? "document"
+        : target === window
+          ? "window"
+          : target === main
+            ? "main"
+            : null;
+    const kept = (spies: typeof added) =>
+      spies.flatMap((spy) =>
+        spy.mock.calls.flatMap(([type, handler, options], index) => {
+          const target = nameOf(spy.mock.contexts[index]);
+          return target && hookTypes.includes(type)
+            ? [{ target, type, handler, capture: Boolean(options) }]
+            : [];
+        }),
+      );
+    const attached = kept(added);
+    const detached = kept(removed);
+    expect(
+      attached.map(({ target, type }) => `${target} ${type}`).sort(),
+    ).toEqual(
+      [
+        "document keydown",
+        "document keyup",
+        "document pointerdown",
+        "main blur",
+        "main focus",
+        // Only the window's blur is watched now: the window's focus is not.
+        "window blur",
+      ].sort(),
     );
-    // Only the window's blur is watched now: the window's focus is not.
-    expect(typesOf(windowRemoved)).toEqual(expect.arrayContaining(["blur"]));
-    expect(typesOf(windowRemoved)).not.toContain("focus");
-    expect(typesOf(mainRemoved)).toEqual(
-      expect.arrayContaining(["focus", "blur"]),
-    );
+    // Each one is removed with the same function, from the same target, with
+    // the same capture flag: a removal that differs would leave it attached.
+    for (const listener of attached) {
+      expect(detached).toContainEqual(listener);
+    }
   });
 
   it("sees no change of the page once the shell has gone", async () => {
