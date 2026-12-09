@@ -447,7 +447,10 @@ describe("a question and its answer, with a provider the test controls", () => {
         errorCode: "provider-error",
         provider: null,
       });
-      expect(res.text).not.toContain("503");
+      // The status as a whole number, not as three digits: a random id in the
+      // body can hold "503" by chance.
+      expect(res.text).not.toMatch(/\b503\b/);
+      expect(res.text).not.toContain("provider-http");
 
       const failed = (await auditEvents(t)).filter(
         (e) => e.traceId === requestId && e.action === "spark.answer.failed",
