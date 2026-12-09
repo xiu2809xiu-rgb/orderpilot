@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import {
@@ -158,11 +158,12 @@ describe("the Spark panel", () => {
     expect(within(table).getByRole("rowheader").textContent).toContain(
       item?.partNumber ?? "",
     );
-    expect(
-      within(dialog).getByRole("link", {
-        name: "Open item I-0025 in master data",
-      }),
-    ).toHaveAttribute("href", "/master-data/items/I-0025");
+    // Named by the words it shows; where it goes is its description.
+    const source = within(dialog).getByRole("link", { name: /^I-0025/ });
+    expect(source).toHaveAttribute("href", "/master-data/items/I-0025");
+    expect(source).toHaveAccessibleDescription(
+      "Open item I-0025 in master data",
+    );
     expect(within(dialog).getByText(/1,020 are available/)).toBeVisible();
     // The draft is two real fields, and Copy is the only action: Spark never sends.
     const subject = within(dialog).getByRole("textbox", { name: "Subject" });
@@ -236,6 +237,35 @@ describe("the Spark panel", () => {
       suggestion.compareDocumentPosition(why) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("gives each stock answer's source chip a description id of its own", async () => {
+    const user = userEvent.setup();
+    panel();
+    const dialog = await screen.findByRole("dialog", { name: "Spark" });
+    const field = within(dialog).getByRole("textbox", { name: "Ask Spark" });
+    await user.type(field, "Is there any stock of HP monitors?{Enter}");
+    await user.type(field, "Is there any stock of HP monitors?{Enter}");
+    await waitFor(() => {
+      expect(
+        within(dialog).getAllByRole("table", { name: "HP monitors in stock" }),
+      ).toHaveLength(2);
+    });
+    // Both answers show the same chips, so a bare item number as the id would
+    // be on the page twice and the second chip would read the first's span.
+    const chips = within(dialog).getAllByRole("link", { name: /^I-0025/ });
+    expect(chips).toHaveLength(2);
+    const ids = chips.map((chip) => chip.getAttribute("aria-describedby"));
+    expect(ids[0]).toBeTruthy();
+    expect(ids[0]).not.toBe(ids[1]);
+    chips.forEach((chip, index) => {
+      expect(
+        dialog.querySelectorAll(`[id="${ids[index] ?? ""}"]`),
+      ).toHaveLength(1);
+      expect(chip).toHaveAccessibleDescription(
+        "Open item I-0025 in master data",
+      );
+    });
   });
 
   it("answers the sales question for a role that may read sales, with a chart and its table", async () => {
