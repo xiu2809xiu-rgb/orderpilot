@@ -34,10 +34,11 @@ Which folders belong to each of the four areas:
 
 ## Status
 
-**The base is being built. There is no app to run yet.** This repository holds documents, configuration and the GitHub scripts, and the `pnpm` tooling, but no app and no `docker compose` stack so far.
+**The base is built and runs.** `pnpm local:setup` and then `pnpm dev` start the API and the web app, and `docker compose up --build` starts the whole stack in Docker. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. Document intake and AI extraction, the mock Business Central service, the event bus and deployment are still to come.
 
 ### What works today
 
+- **The app:** the NestJS API with sign-in, roles, orders, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; the web app for every role; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data and the mock Business Central adapter inside the API.
 - **The ground rules:** this README, [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the ADRs and the agile docs.
 - **The problem and the areas:** [the problem statement](docs/problem-statement.md), research, client questions, design thinking, GRS, and [who owns what](docs/team/module-ownership.md), with a guide for each area.
 - **Repository files:** LF line endings, ignore rules for secrets, samples and AI tool folders, and the Node version.
@@ -46,16 +47,14 @@ Which folders belong to each of the four areas:
 - **CI and security scans:** the verify job, Semgrep, gitleaks and OSV run on every pull request and are required. See [security testing](docs/security/security-testing.md).
 - **GitHub protection on `main`:** the `Protect main` ruleset, and Dependabot alerts and security updates. The repository is private, so GitHub's secret scanning and private vulnerability reporting are off; [SECURITY.md](SECURITY.md) says what covers them.
 
-### What later stories bring
+### What is still to come
 
-| Stories                 | What they bring                                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| P-2                     | Issue forms, the pull request template, labels, the backlog and board as code, and the wiki pages           |
-| P-3, P-4                | The problem statement, research, client questions, and a guide for each area                                |
-| P-7 to P-16             | The app: shared contracts, API, database, sign-in, web shell, Docker images, events and diagrams            |
-| P-17 to P-21            | The core of area 1: the AI gateway, document intake, mock Business Central, connectors, synthetic documents |
-| C-1, D-1, F-1, F-2, G-1 | A head start for areas 2, 3 and 4                                                                           |
-| P-22 to P-25            | The design system once the repository is private, the 3D scene, deployment and the slides                   |
+| Stories      | What they bring                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| P-15, P-16   | The domain event bus with its outbox and live updates, and the diagrams rendered from Mermaid                      |
+| P-18 to P-21 | Document intake and PDF reading, the mock Business Central service, the connectors, the rest of the demo documents |
+| P-22         | The Pro UI kits, set up as the design system                                                                       |
+| P-23 to P-25 | The 3D scene, deployment, and the slides                                                                           |
 
 [The build report](docs/BUILD_REPORT.md) tracks each story as it lands.
 
