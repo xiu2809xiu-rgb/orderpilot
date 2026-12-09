@@ -14,6 +14,7 @@ import { anyFormDirty } from "@/lib/dirty-forms";
 import { must } from "@/test/must";
 import {
   demo,
+  pick,
   reduceMotion,
   signInAsSupport,
   stubDemo,
@@ -37,12 +38,7 @@ afterEach(() => {
 });
 
 const list = () => screen.getByRole("group", { name: "Fields read" });
-const rowOf = (label: string) =>
-  must(
-    within(list())
-      .getByRole("button", { name: `Show ${label} on the page` })
-      .closest("li"),
-  );
+const rowOf = (label: string) => must(pick(label).closest("li"));
 
 describe("the progress card", () => {
   it("holds the count and Finish review, sticky, from the start to the end of the review", async () => {
@@ -259,13 +255,9 @@ describe("where focus goes", () => {
       expect(heading).toHaveFocus();
     });
     await user.click(screen.getByRole("button", { name: "Next to approve" }));
-    expect(
-      screen.getByRole("button", { name: "Show Ship to on the page" }),
-    ).toHaveFocus();
+    expect(pick("Ship to")).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Confirm Ship to" }));
-    expect(
-      screen.getByRole("button", { name: "Show Payment terms on the page" }),
-    ).toHaveFocus();
+    expect(pick("Payment terms")).toHaveFocus();
     await user.click(
       screen.getByRole("button", { name: "Confirm Payment terms" }),
     );
@@ -289,14 +281,30 @@ describe("where focus goes", () => {
   });
 });
 
+describe("the name of a field's button", () => {
+  it("is the words it shows, and what a press does is its description (WCAG 2.5.3)", async () => {
+    const user = userEvent.setup();
+    await toReview(user);
+    const shipTo = must(demo.fields.find((field) => field.label === "Ship to"));
+    const button = pick("Ship to");
+    expect(button).not.toHaveAttribute("aria-label");
+    // The label and the value come first, then the confidence that is not drawn
+    // in words. (jsdom runs the spans together; a browser puts a space between.)
+    expect(button).toHaveAccessibleName(/^Ship to.*\d+ percent sure, /s);
+    expect(button).toHaveTextContent(shipTo.text.split("\n")[0] ?? "");
+    expect(button).toHaveAccessibleDescription("Show Ship to on the page");
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
 describe("bringing a field into view", () => {
   it("brings the box on the page into view when its row in the list is chosen", async () => {
     const user = userEvent.setup();
     await toReview(user);
     const scroll = vi.spyOn(window.HTMLElement.prototype, "scrollIntoView");
-    await user.click(
-      screen.getByRole("button", { name: "Show Buyer on the page" }),
-    );
+    await user.click(pick("Buyer"));
     await vi.waitFor(() => {
       expect(scroll).toHaveBeenCalled();
     });
@@ -323,6 +331,36 @@ describe("the finish button says why it is off", () => {
     expect(finish).toHaveAccessibleDescription(
       "1 field left to approve before you can finish",
     );
+  });
+});
+
+describe("the one filled button of the progress card", () => {
+  // The live control is the filled one: a disabled button is never the primary.
+  const filled = (card: HTMLElement) =>
+    within(card)
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("data-variant") === "default")
+      .map((button) => button.textContent);
+
+  it("is Next to approve while a field waits, and Finish review once the last one is approved", async () => {
+    const user = userEvent.setup();
+    await toReview(user);
+    const finish = screen.getByRole("button", { name: "Finish review" });
+    const card = must(finish.closest<HTMLElement>(".sticky"));
+    expect(finish).toBeDisabled();
+    expect(finish).toHaveAttribute("data-variant", "outline");
+    expect(filled(card)).toEqual(["Next to approve"]);
+    await user.click(screen.getByRole("button", { name: "Confirm Ship to" }));
+    expect(filled(card)).toEqual(["Next to approve"]);
+    await user.click(
+      screen.getByRole("button", { name: "Confirm Payment terms" }),
+    );
+    expect(finish).toBeEnabled();
+    expect(finish).toHaveAttribute("data-variant", "default");
+    expect(filled(card)).toEqual(["Finish review"]);
+    expect(
+      within(card).queryByRole("button", { name: "Next to approve" }),
+    ).toBeNull();
   });
 });
 

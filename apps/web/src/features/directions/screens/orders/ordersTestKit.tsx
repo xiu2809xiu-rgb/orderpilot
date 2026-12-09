@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { vi } from "vitest";
+import type { CheckOutcome } from "@orderpilot/shared";
 import { Toaster } from "@/components/common/Toaster";
 import i18n from "@/i18n";
 import { createQueryClient } from "@/lib/query";
@@ -29,6 +30,13 @@ const NOW = Date.now();
 const day = (daysFromNow: number) =>
   new Date(NOW + daysFromNow * 86_400_000).toISOString();
 const dateOnly = (daysFromNow: number) => day(daysFromNow).slice(0, 10);
+
+/**
+ * The calendar day so many days before today, as the sample orders are dated.
+ * A test that filters by date counts its range with this. A range of fixed
+ * calendar days holds a sample order only until the date moves on.
+ */
+export const daysAgo = (days: number) => dateOnly(-days);
 
 /** Singapore keeps one offset all year: eight hours ahead of UTC. */
 const SINGAPORE_AHEAD_MS = 8 * 3_600_000;
@@ -76,6 +84,10 @@ export interface OrderSpec {
   shipInDays: number | null;
   /** An order entered here: the tracker does not know it, and it has an entry state. */
   entered?: "draft" | "submitted" | "void";
+  /** The label area 2 reports for an entered order, when a team holds it. */
+  workflowLabel?: string;
+  /** The PO version a submitted order is at; 1 when it is not said. */
+  poVersionNo?: number;
   /** How many items are short, when `shortBy` is set. The first is I-0190. */
   shortItems?: number;
 }
@@ -154,7 +166,9 @@ function ordersRow(spec: OrderSpec, masked: boolean) {
     externalDocumentNo: `PO-${spec.orderNo}`,
     orderDate: dateOnly(-spec.orderedDaysAgo),
     shipmentDate: spec.shipInDays === null ? null : dateOnly(spec.shipInDays),
-    workflowStatus: spec.entered ? null : spec.status.label,
+    workflowStatus: spec.entered
+      ? (spec.workflowLabel ?? null)
+      : spec.status.label,
     amount: amount(spec.value, masked),
     currencyCode: "USD",
     shortage: spec.shortBy
@@ -208,7 +222,7 @@ export function timelineOf(spec: OrderSpec) {
     effect: `Effect of ${String(title)}`,
     current: index === all.length - 1,
   }));
-  const check = (id: string, outcome: "pass" | "fail", types: string[]) => ({
+  const check = (id: string, outcome: CheckOutcome, types: string[]) => ({
     id,
     ruleId: `mock.${id}`,
     ruleLabel: `Rule ${id}`,
@@ -267,6 +281,8 @@ function detailOf(spec: OrderSpec, masked: boolean) {
     prepaymentPercent: "30",
     navisionNo: spec.orderNo,
     version: null,
+    // Only a submitted order has a PO version, as the API says.
+    poVersionNo: spec.entered === "submitted" ? (spec.poVersionNo ?? 1) : null,
     lines: [line(1, "169.19", "83"), line(2, "553.93", "20")],
   };
 }

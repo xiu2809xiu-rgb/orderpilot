@@ -4,6 +4,8 @@ import { prefersReducedMotion } from "@/components/kit/env";
 
 /** The most rings alive at once: a burst of presses never piles up elements. */
 const MOST = 6;
+/** What a press inside is answered by, so the ring stays out of it. */
+const QUIET = '[data-pulse="off"]';
 /** A ring that never hears its animation end (a hidden tab) still leaves. */
 const LEAVE_MS = 900;
 
@@ -25,6 +27,10 @@ export function ClickPulse() {
     const press = (event: PointerEvent) => {
       if (!event.isPrimary || event.button !== 0) return;
       if (prefersReducedMotion()) return;
+      // A card that tilts under the press answers it itself (SpotlightCard with
+      // press), and a ring over its light would say the same thing twice.
+      if (event.target instanceof Element && event.target.closest(QUIET))
+        return;
       while (node.childElementCount >= MOST) node.firstElementChild?.remove();
       const ring = document.createElement("span");
       ring.className = "click-pulse";
