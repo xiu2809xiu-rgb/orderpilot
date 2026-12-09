@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maskedFieldSchema } from "../governance/masking.js";
 import { decimalStringSchema } from "../money.js";
 import { documentTypeSchema } from "../order.js";
 import { roleSchema } from "../roles.js";
@@ -46,11 +47,32 @@ export const orderTimelineEventSchema = z.object({
 });
 export type OrderTimelineEvent = z.infer<typeof orderTimelineEventSchema>;
 
-/** What Finance needs beside the steps: the prepayment asked for and what was confirmed. */
-export const orderPaymentSchema = z.object({
+/**
+ * What Finance needs beside the steps: the prepayment asked for and what was
+ * confirmed. This is the plain figure, which only the read model and the
+ * machine hold; a route sends `orderPaymentSchema` below (#275).
+ */
+export const unmaskedOrderPaymentSchema = z.object({
   prepaymentPercent: decimalStringSchema,
   amountDue: decimalStringSchema.nullable(),
   confirmations: z.array(paymentRecordSchema),
+});
+export type UnmaskedOrderPayment = z.infer<typeof unmaskedOrderPaymentSchema>;
+
+/**
+ * What the flow route sends: the amount due and each confirmed amount are
+ * masked fields, masked for the role of the person asking, as an order's
+ * amount is on the Orders page. The rest of a confirmation is unchanged. It
+ * keeps the plain name because it is what every screen reads.
+ */
+export const orderPaymentSchema = z.object({
+  prepaymentPercent: decimalStringSchema,
+  amountDue: maskedFieldSchema.nullable(),
+  confirmations: z.array(
+    paymentRecordSchema.omit({ amount: true }).extend({
+      amount: maskedFieldSchema,
+    }),
+  ),
 });
 export type OrderPayment = z.infer<typeof orderPaymentSchema>;
 
@@ -74,7 +96,7 @@ export const orderFlowDocumentSchema = z.object({
 });
 export type OrderFlowDocument = z.infer<typeof orderFlowDocumentSchema>;
 
-export const orderFlowSchema = z.object({
+const orderFlowShape = {
   order: z.object({
     no: orderNoSchema,
     sellToCustomerNo: z.string().min(1),
@@ -85,10 +107,22 @@ export const orderFlowSchema = z.object({
   }),
   steps: z.array(orderStepSchema),
   timeline: z.array(orderTimelineEventSchema),
-  payment: orderPaymentSchema,
   documents: z.array(orderFlowDocumentSchema),
   /** The PI once it has been sent, on an order the state machine runs. */
   pi: orderPiSchema.nullable().optional(),
+};
+
+/** The flow with its payment figures in full. Never leaves the server: the name says so. */
+export const unmaskedOrderFlowSchema = z.object({
+  ...orderFlowShape,
+  payment: unmaskedOrderPaymentSchema,
+});
+export type UnmaskedOrderFlow = z.infer<typeof unmaskedOrderFlowSchema>;
+
+/** What the flow route sends. */
+export const orderFlowSchema = z.object({
+  ...orderFlowShape,
+  payment: orderPaymentSchema,
 });
 export type OrderFlow = z.infer<typeof orderFlowSchema>;
 
