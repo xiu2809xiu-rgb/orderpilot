@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { z } from "zod";
@@ -469,6 +470,75 @@ describe("a lookup that the form lets stay empty", () => {
       expect(
         screen.getByText("Choose one of the records in the list."),
       ).toBeVisible();
+    });
+  });
+});
+
+const removableSchema = z.object({ vendor: lookupValueSchema.nullable() });
+type RemovableInput = z.input<typeof removableSchema>;
+
+/** A lookup that a person can take off the page, as a line is taken out of a grid. */
+function RemovableLookup({
+  vendors,
+  onSave,
+}: {
+  vendors: LookupSearch;
+  onSave: (values: RemovableInput) => Promise<unknown>;
+}) {
+  const form = useZodForm<RemovableInput>({
+    schema: removableSchema,
+    defaultValues: { vendor: null },
+  });
+  const save = useFormSave(form, { onSave });
+  const [shown, setShown] = useState(true);
+  return (
+    <FormShell form={form} aria-label="Removable lookup">
+      {shown ? (
+        <LookupField
+          control={form.control}
+          name="vendor"
+          label="Vendor"
+          search={vendors}
+          debounceMs={0}
+        />
+      ) : null}
+      <button
+        type="button"
+        onClick={() => {
+          setShown(false);
+        }}
+      >
+        Take the vendor away
+      </button>
+      <button type="button" onClick={() => void save()}>
+        Save it
+      </button>
+    </FormShell>
+  );
+}
+
+describe("a lookup that leaves the page while it is resolving", () => {
+  it("no longer holds a save: one pressed after it went runs at once", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    const vendors = controlledSearch();
+    renderInRouter(
+      <RemovableLookup vendors={vendors.search} onSave={onSave} />,
+    );
+    const vendor = await screen.findByRole("combobox", { name: "Vendor" });
+    await user.type(vendor, "zed");
+    await waitFor(() => {
+      expect(vendors.live("zed")).toBeDefined();
+    });
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", { name: "Take the vendor away" }),
+    );
+    expect(screen.queryByRole("combobox", { name: "Vendor" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save it" }));
+    // A wait left behind by the field would hold this save for the whole limit.
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
     });
   });
 });
