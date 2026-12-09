@@ -2,7 +2,7 @@
 
 The story the demo tells, and the four end-to-end tests that prove it. Each area presents the part it built, because each member is marked on their own work.
 
-Nothing here runs yet. Each step names the story that brings it, and the end-to-end tests run in Playwright with axe from P-14 on.
+Part of this runs today, on the synthetic data. Steps 4 to 6, 8 and 9 below have working screens, and step 7's mismatch is shown from seeded data, but the rule that finds it is not built (D-1 left it as `it.todo`). Steps 1 to 3 wait for P-18 to P-20. Each step names the story that brings it. The end-to-end tests run in Playwright with axe: E2E #3 is built (`apps/e2e/tests/governance.spec.ts`), and E2E #1, #2 and #4 are not.
 
 ## The story
 

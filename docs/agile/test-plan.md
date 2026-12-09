@@ -10,10 +10,10 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 | --------------- | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- | ----------------------------------- |
 | Repository      | The guards, the Git hooks and the shared ESLint config                     | `node --test`               | `scripts/**/*.test.mjs`, `packages/*/test/` | Today (P-5)                         |
 | Unit            | Domain classes and rules, at 80% or more coverage of domain logic          | Vitest                      | Next to the code, as `*.test.ts`            | Today (P-8)                         |
-| API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9 harness), P-10 adds more |
-| Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Planned: P-11                       |
+| API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9, P-10)                   |
+| Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Today (P-11)                        |
 | Contract        | Each connector against the mock of Microsoft Dynamics 365 Business Central | Vitest                      | Next to the connector                       | Planned: P-20                       |
-| End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): the smoke test        |
+| End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): 16 specs; E2E #3 only |
 | Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story         |
 | Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                         |
 | Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, Trivy P-13); ZAP P-24   |
@@ -84,45 +84,45 @@ Each row is a case some test must cover. The story is the one that brings the te
 
 ### Order workflows and approvals (area 2)
 
-| #   | Case                                                                                      | Expected                                                                        | Level             | Status                |
-| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------- | --------------------- |
-| C1  | The same PO arrives twice (same Sell-to Customer No. and External Document No.)           | Flagged as a duplicate; no second order                                         | Unit, integration | Planned: P-18, C-1    |
-| C2  | The same request is sent twice with one idempotency key                                   | One effect, and the same response both times                                    | Integration       | Partly: SPR commands  |
-| C3  | A state change that the state machine does not allow (such as packing before payment)     | Refused with a clear error, and audited                                         | Unit              | Today (C-2)           |
-| C4  | Stock is short: inventory minus quantity on sales orders plus quantity on purchase orders | An SPR is suggested and pre-filled, never raised by the AI alone                | Unit              | Planned: C-1, P-19    |
-| C5  | An SPR is exactly at, just below and just above the approver's limit                      | At or below: the approver may approve. Above: it escalates                      | Unit              | Planned: C-1 (area 2) |
-| C6  | The person who raised an SPR tries to approve it                                          | Refused (no self-approval), and audited                                         | Unit, integration | Planned: C-1, F-1     |
-| C7  | An approval or payment is overdue                                                         | A reminder, then an escalation, and the overdue flag in the tracker             | Unit              | Partly: C-4 (area 2)  |
-| C8  | Finance has not confirmed payment (the payment gate)                                      | Packing stays blocked                                                           | Unit, integration | Today (C-2)           |
-| C9  | The sales pilot end to end (E2E #1)                                                       | Upload, two fields confirmed, stock, SPR, a reminder, the mismatch, the tracker | End-to-end        | Planned: P-14         |
+| #   | Case                                                                                      | Expected                                                                        | Level             | Status                     |
+| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------- | -------------------------- |
+| C1  | The same PO arrives twice (same Sell-to Customer No. and External Document No.)           | Flagged as a duplicate; no second order                                         | Unit, integration | Partly: entry; P-18 intake |
+| C2  | The same request is sent twice with one idempotency key                                   | One effect, and the same response both times                                    | Integration       | Partly: SPR commands       |
+| C3  | A state change that the state machine does not allow (such as packing before payment)     | Refused with a clear error, and audited                                         | Unit              | Today (C-2)                |
+| C4  | Stock is short: inventory minus quantity on sales orders plus quantity on purchase orders | An SPR is suggested and pre-filled, never raised by the AI alone                | Unit              | Today (C-1)                |
+| C5  | An SPR is exactly at, just below and just above the approver's limit                      | At or below: the approver may approve. Above: it escalates                      | Unit              | Today (C-1)                |
+| C6  | The person who raised an SPR tries to approve it                                          | Refused (no self-approval), and audited                                         | Unit, integration | Today (C-1, F-1)           |
+| C7  | An approval or payment is overdue                                                         | A reminder, then an escalation, and the overdue flag in the tracker             | Unit              | Partly: C-4 (area 2)       |
+| C8  | Finance has not confirmed payment (the payment gate)                                      | Packing stays blocked                                                           | Unit, integration | Today (C-2)                |
+| C9  | The sales pilot end to end (E2E #1)                                                       | Upload, two fields confirmed, stock, SPR, a reminder, the mismatch, the tracker | End-to-end        | Planned: P-14              |
 
 ### Checks, tracker and insights (area 3)
 
-| #   | Case                                                                | Expected                                                          | Level           | Status                |
-| --- | ------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------- | --------------------- |
-| D1  | A packing list's quantity differs from the PO                       | Flagged, with an entry in the exceptions queue                    | Unit            | Planned: D-1 (area 3) |
-| D2  | A difference exactly at, just inside and just outside the tolerance | Inside or at: passes. Outside: flagged                            | Unit            | Planned: D-1 (area 3) |
-| D3  | A price or PO reference differs between documents                   | Flagged with both values and their sources                        | Unit            | Planned: D-1 (area 3) |
-| D4  | A line is missing from one document, or appears twice               | Flagged, never silently matched                                   | Unit            | Planned: D-1 (area 3) |
-| D5  | The AWB/BL or import permit is not in by its due date               | The order shows overdue in the tracker, with its owner            | Unit, component | Planned: D-1 (area 3) |
-| D6  | Every seeded mismatch in the synthetic documents                    | Every one flagged                                                 | Unit            | Planned: D-1, P-21    |
-| D7  | The checks report to area 2                                         | Pass or fail only; order status changes only in the state machine | Unit            | Planned: D-1, C-1     |
+| #   | Case                                                                | Expected                                                          | Level           | Status                    |
+| --- | ------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------- | ------------------------- |
+| D1  | A packing list's quantity differs from the PO                       | Flagged, with an entry in the exceptions queue                    | Unit            | D-1: it.todo (area 3)     |
+| D2  | A difference exactly at, just inside and just outside the tolerance | Inside or at: passes. Outside: flagged                            | Unit            | D-1: it.todo (area 3)     |
+| D3  | A price or PO reference differs between documents                   | Flagged with both values and their sources                        | Unit            | D-1: no rule yet (area 3) |
+| D4  | A line is missing from one document, or appears twice               | Flagged, never silently matched                                   | Unit            | D-1: no rule yet (area 3) |
+| D5  | The AWB/BL or import permit is not in by its due date               | The order shows overdue in the tracker, with its owner            | Unit, component | D-1: no rule yet (area 3) |
+| D6  | Every seeded mismatch in the synthetic documents                    | Every one flagged                                                 | Unit            | D-1: it.todo, P-21        |
+| D7  | The checks report to area 2                                         | Pass or fail only; order status changes only in the state machine | Unit            | D-1: it.todo (area 3)     |
 
 ### Controls, security and monitoring (area 4)
 
-| #   | Case                                                                         | Expected                                                                         | Level             | Status                |
-| --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------- | --------------------- |
-| F1  | A request with no session, or an expired one                                 | 401 in the error envelope, with a `traceId`                                      | API integration   | Planned: P-10         |
-| F2  | A signed-in user calls an endpoint their role may not use, directly (E2E #3) | 403, and the refusal is audited                                                  | API integration   | Planned: P-10, F-1    |
-| F3  | A refresh token is used twice                                                | The session family is revoked                                                    | API integration   | Planned: P-10         |
-| F4  | A state-changing request has no CSRF token                                   | Refused                                                                          | API integration   | Planned: P-10         |
-| F5  | Too many sign-in attempts                                                    | Rate limited with 429                                                            | API integration   | Planned: P-8, P-10    |
-| F6  | A role without the right views bank details or prices                        | Masked, with the reason shown                                                    | Unit, component   | Planned: F-1 (area 4) |
-| F7  | A vendor PI's bank details differ from the vendor's record (E2E #4)          | The payment is held until a second approver clears it                            | Unit, end-to-end  | Planned: F-1, P-14    |
-| F8  | Someone updates or deletes an audit event, directly in the database          | The trigger refuses it                                                           | Integration       | Today (P-9)           |
-| F9  | An audit event is altered outside the app                                    | Verifying the hash chain shows exactly where it breaks                           | Unit, integration | Today (P-9), F-2      |
-| F10 | Segregation of duties: one person in two conflicting steps of one order      | Refused, and audited                                                             | Unit              | Planned: F-1 (area 4) |
-| F11 | Every request                                                                | One JSON log line, cookies redacted, the caller's `X-Request-Id` as the trace id | Integration       | Today (P-8), G-1      |
+| #   | Case                                                                         | Expected                                                                         | Level             | Status                 |
+| --- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------- | ---------------------- |
+| F1  | A request with no session, or an expired one                                 | 401 in the error envelope, with a `traceId`                                      | API integration   | Today (P-10)           |
+| F2  | A signed-in user calls an endpoint their role may not use, directly (E2E #3) | 403, and the refusal is audited                                                  | API integration   | Today (P-10, F-1)      |
+| F3  | A refresh token is used twice                                                | The session family is revoked                                                    | API integration   | Today (P-10)           |
+| F4  | A state-changing request has no CSRF token                                   | Refused                                                                          | API integration   | Today (P-10)           |
+| F5  | Too many sign-in attempts                                                    | Rate limited with 429                                                            | API integration   | Today (P-8, P-10)      |
+| F6  | A role without the right views bank details or prices                        | Masked, with the reason shown                                                    | Unit, component   | Today (F-1)            |
+| F7  | A vendor PI's bank details differ from the vendor's record (E2E #4)          | The payment is held until a second approver clears it                            | Unit, end-to-end  | Partly: E2E #4 is P-14 |
+| F8  | Someone updates or deletes an audit event, directly in the database          | The trigger refuses it                                                           | Integration       | Today (P-9)            |
+| F9  | An audit event is altered outside the app                                    | Verifying the hash chain shows exactly where it breaks                           | Unit, integration | Today (P-9), F-2       |
+| F10 | Segregation of duties: one person in two conflicting steps of one order      | Refused, and audited                                                             | Unit              | Today (F-1)            |
+| F11 | Every request                                                                | One JSON log line, cookies redacted, the caller's `X-Request-Id` as the trace id | Integration       | Today (P-8), G-1       |
 
 ### Platform and UI
 
@@ -131,10 +131,10 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P1  | A required environment variable is missing                                    | Start-up fails with a message that names the file to create         | Unit        | Today (P-8)                 |
 | P2  | Any error from the API                                                        | One envelope: `{ error: { code, message, details, traceId } }`      | Integration | Today (P-8)                 |
 | P3  | A database write succeeds but the process stops before its event is published | The outbox publishes it exactly once after restart                  | Integration | Planned: P-15               |
-| P4  | A page is loading, empty, partial, failed, or not permitted                   | Each state is shown; a failure offers retry and shows the `traceId` | Component   | Planned: P-12               |
+| P4  | A page is loading, empty, partial, failed, or not permitted                   | Each state is shown; a failure offers retry and shows the `traceId` | Component   | Partly: P-12                |
 | P5  | Every page, in light and dark                                                 | No axe violations at WCAG 2.2 AA, and full keyboard use             | End-to-end  | Partly: P-14 (light only)   |
-| P6  | The session ends while a form has unsaved input                               | The input is kept, and the user signs back in                       | Component   | Planned: P-11               |
-| P7  | The initial JavaScript bundle                                                 | 250 KB gzip or less, 3D excluded                                    | CI check    | Planned: P-11               |
+| P6  | The session ends while a form has unsaved input                               | The input is kept, and the user signs back in                       | Component   | Today (P-11)                |
+| P7  | The initial JavaScript bundle                                                 | 250 KB gzip or less, 3D excluded                                    | CI check    | Today (P-11)                |
 | P8  | The extraction queue and the order endpoints under a smoke load               | No errors, and response times recorded                              | Load        | Planned, not yet in a story |
 
 ## 5. Entry and exit
