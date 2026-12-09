@@ -16,17 +16,7 @@ minimumReleaseAge: 10080
 # A fix that cannot wait 7 days goes here by exact version, with a reason and a
 # review date, and comes out once it is old enough:
 #   - <package>@<version> # <reason>. Review: <date>
-minimumReleaseAgeExclude:
-  # cross-spawn 7.0.6 has a critical advisory (GHSA-ghv9-86vm-4v8m, published
-  # 2026-12-01: on Windows a crafted argument to a spawned batch file runs other
-  # commands). 7.1.0 fixed it, 7.1.1 fixed a second way in (GHSA-w3gc-668g-rf8f,
-  # high, in its release notes) and 7.1.2 a fault of 7.1.0 that broke batch
-  # files run by name on Windows. All three came out on 2026-11-28 and 29, so
-  # 7.1.2 is inside the 7-day window until 2026-12-06 03:57 UTC, and until then
-  # the scan fails every pull request. Our Windows machines run the tools that
-  # use it (ESLint, orval, the Prisma CLI). Take this entry out, with the forced
-  # version below, once 7.1.2 is 7 days old. Review: 2026-12-09.
-  - cross-spawn@7.1.2
+minimumReleaseAgeExclude: []
 
 # Fail when a new version of a package has weaker publish evidence (such as
 # lost provenance) than the versions before it, a common sign of a takeover.
@@ -114,18 +104,16 @@ overrides:
   # call it, through entry points the API never imports, with patterns it
   # writes itself, and we never pass glob an AbortSignal. glob 14 keeps the same
   # CommonJS and ESM entry points; its breaking changes are in matching
-  # internals. exceljs's glob 7 is outside both affected ranges and stays. Drop
-  # this when @sentry/bundler-plugins asks for glob 14.0.6 or later (11.22.0
-  # does). Review: 2026-12-16.
-  "glob@>=9.0.0 <14.0.6": 14.0.6
-  # ESLint 10.13.0, execa 9.6.1 (under orval) and foreground-child 3.3.1 (under
-  # the Prisma CLI) resolve cross-spawn 7.0.6, which has a critical advisory
-  # (GHSA-ghv9-86vm-4v8m, see the exclusion above). All three ask for
-  # cross-spawn ^7.0.6, so 7.1.2, the newest release of the 7 line, is inside
-  # their ranges, and this entry only moves the lockfile now. Only dev tools
-  # reach it, with arguments we write. Drop this with the exclusion above, once
-  # 7.1.2 is 7 days old: the lockfile keeps 7.1.2 by itself. Review: 2026-12-09.
-  "cross-spawn@<7.1.2": 7.1.2
+  # internals. A third, GHSA-c6wh-w8c3-cv3g, published 2026-12-04 (an absolute
+  # ignore pattern is silently bypassed when the root or cwd path holds braces;
+  # affects every version up to 14.0.5), also reaches the glob 7.2.3 under
+  # exceljs: archiver-utils 2.1.0 and 3.0.4 load it, and call it only to expand
+  # file patterns, which ExcelJS never asks them to do, and the browser runs
+  # ExcelJS's own prebuilt bundle (its browser field), so that copy loads only
+  # in Node, in tests. So the forced version now covers glob 7 too. Drop this
+  # when @sentry/bundler-plugins and archiver-utils ask for glob 14.0.6 or
+  # later. Review: 2026-12-16.
+  "glob@<14.0.6": 14.0.6
   # ESLint 10.13.0, @eslint/config-array 0.23.5 and
   # @typescript-eslint/typescript-estree 8.72.0 ask for minimatch 10, which has
   # two moderate advisories: GHSA-g3hv-75wg-m249 (CPU and memory exhaustion from
@@ -138,11 +126,26 @@ overrides:
   # entry points and needs Node 20, or 22 and later (we run 24). glob 14.0.6
   # resolves to it too, and the whole lint run and the lint configuration's own
   # tests pass with it: that run is the evidence, since the three ask for
-  # minimatch 10. The minimatch 3 and 5 that eslint-plugin-jsx-a11y, glob 7 and
-  # readdir-glob use are outside the affected ranges and stay. Drop this when
-  # ESLint, @eslint/config-array and @typescript-eslint/typescript-estree ask
-  # for minimatch 11.0.8 or later. Review: 2026-12-16.
-  "minimatch@>=7.0.0 <11.0.8": 11.0.9
+  # minimatch 10. GHSA-3924-r96c-gp9w, published 2026-12-04 (a key named after
+  # an object's prototype gets past the size weighting of the shared matcher
+  # cache; low; affects 11.0.6 up to 11.0.9), moves the forced version to
+  # 11.0.10, published 2026-11-30 and so past the 7-day window. The minimatch
+  # 3 and 5 that eslint-plugin-jsx-a11y and readdir-glob use are outside the
+  # affected ranges and stay. Drop this when ESLint, @eslint/config-array and
+  # @typescript-eslint/typescript-estree ask for minimatch 11.0.10 or later.
+  # Review: 2026-12-16.
+  "minimatch@>=7.0.0 <11.0.10": 11.0.10
+  # exceljs 4.4.0, its newest release, asks for unzipper ^0.10.11, and every
+  # unzipper up to 0.12.3 has a high advisory: GHSA-2756-j7rr-9464, published
+  # 2026-12-07 (Zip Slip: a crafted archive writes outside the target folder
+  # through a path that shares its prefix). ExcelJS calls unzipper only in its
+  # streaming reader, to read an .xlsx, which the app never does: it only
+  # writes exports, with writeBuffer(). The browser runs ExcelJS's own prebuilt
+  # bundle, so this copy loads only in Node, in tests. 0.12.5 (2026-06-21) is
+  # outside the range exceljs asks for, and keeps the Parse() the reader
+  # calls; it also drops the fstream and rimraf 2 that brought a glob 7. Drop
+  # this when exceljs asks for unzipper 0.12.4 or later. Review: 2026-12-16.
+  "unzipper@<0.12.4": 0.12.5
 
 # `pnpm audit` in the verify job fails on high or critical advisories. An
 # accepted advisory goes under `ignore` by its GHSA id, with a reason and a
