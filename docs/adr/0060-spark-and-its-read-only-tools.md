@@ -50,3 +50,4 @@ A design for P-95 was written and then read against the code by a second reader.
 - **The demo stack's database may lack the new permission.** Its reset copies an old template, and a permission reaches an existing database by the seed. The step that turns Spark on in the web gates it by demo or by permission, or re-seeds that stack.
 - **The sources are "looked at".** They show what a tool returned. A model's sentence can still state a figure that is wrong beside a correct source, and nothing here checks prose against numbers.
 - **Cost is counted from the usage record.** The prices default to 0, so the cost column is not a figure until the `AI_PRICE_*` settings are filled in.
+- **Retention must settle the stored answers.** If a role later loses price access, answers stored earlier still show the prices it could see when it asked, so the retention decision has to say whether old answers are kept, masked again when they are read, or removed.
