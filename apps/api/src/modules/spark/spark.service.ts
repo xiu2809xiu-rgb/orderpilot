@@ -188,7 +188,7 @@ export class SparkService {
     question: string,
   ): Promise<SparkAskResult> {
     const conversation = await this.own(caller, conversationId, "ask");
-    await this.refuseOverDailyCap(caller);
+    await this.refuseOverDailyCap(caller, conversation.id);
 
     const asked = await this.storeQuestion(
       caller,
@@ -263,10 +263,26 @@ export class SparkService {
    * their conversations. Two questions that arrive together can both pass the
    * count: the cap bounds the cost, it is not an exact meter.
    */
-  private async refuseOverDailyCap(caller: SparkCaller): Promise<void> {
+  private async refuseOverDailyCap(
+    caller: SparkCaller,
+    conversationId: string,
+  ): Promise<void> {
     const since = new Date(this.now().getTime() - DAY_MS);
     const asked = await this.conversations.countQuestions(caller.userId, since);
-    if (asked >= this.config.spark.questionsPerDay) {
+    const limit = this.config.spark.questionsPerDay;
+    if (asked >= limit) {
+      // A per-user business rule, so the refusal is audited (issue 378). The
+      // question's own words are not: a count and the limit say enough.
+      await this.recordRefusal(
+        caller,
+        "spark.question.refused",
+        conversationId,
+        {
+          summary:
+            "A question to Spark was refused: the daily limit was reached.",
+          changes: { reason: "daily-cap", limit, asked },
+        },
+      );
       throw new DomainError(
         "RATE_LIMITED",
         "The daily limit of questions to Spark has been reached.",

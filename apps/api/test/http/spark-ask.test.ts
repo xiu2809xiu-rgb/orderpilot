@@ -615,6 +615,72 @@ describe("the cost limits", () => {
     });
   });
 
+  describe("the daily cap, audited", () => {
+    let t: TestApp;
+    let finance: Browser;
+    beforeAll(async () => {
+      await resetTestData();
+      t = await createTestApp({
+        SPARK_QUESTIONS_PER_MINUTE: "1000",
+        SPARK_QUESTIONS_PER_DAY: "1",
+      });
+      finance = await demoSignIn(t, "FINANCE");
+    });
+    afterAll(async () => {
+      await t.close();
+    });
+
+    it("writes one refusal row for a question over the cap, with the person, the conversation and the limit, and no text of the question", async () => {
+      const id = await start(t, finance);
+      expect((await ask(t, finance, id, "First")).status).toBe(201);
+      const requestId = nextId("over-cap");
+      const over = await ask(
+        t,
+        finance,
+        id,
+        "A secret second question",
+        requestId,
+      );
+      expect(over.status).toBe(429);
+
+      const rows = (await auditEvents(t)).filter(
+        (e) => e.action === "spark.question.refused",
+      );
+      expect(rows).toHaveLength(1);
+      const [row] = rows;
+      expect(row).toMatchObject({
+        entityType: "SparkConversation",
+        entityId: id,
+        traceId: requestId,
+        actor: { kind: "user", role: "FINANCE" },
+      });
+      expect(row?.actor).toMatchObject({
+        userId: finance.session.user.id,
+      });
+      expect(row?.changes).toEqual({
+        reason: "daily-cap",
+        limit: 1,
+        asked: 1,
+      });
+      expect(JSON.stringify(row)).not.toContain("secret");
+      // Nothing was stored for the refused question.
+      expect(await messagesOf(t, finance, id)).toHaveLength(2);
+    });
+
+    it("writes no refusal row for a question that is let through", async () => {
+      const other = await demoSignIn(t, "LOGISTICS");
+      const id = await start(t, other);
+      expect((await ask(t, other, id, "Within the cap")).status).toBe(201);
+      const rows = (await auditEvents(t)).filter(
+        (e) =>
+          e.action === "spark.question.refused" &&
+          e.actor.kind === "user" &&
+          e.actor.role === "LOGISTICS",
+      );
+      expect(rows).toHaveLength(0);
+    });
+  });
+
   describe("the daily cap", () => {
     let t: TestApp;
     let support: Browser;
