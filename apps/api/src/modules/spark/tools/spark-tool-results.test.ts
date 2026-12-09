@@ -80,6 +80,7 @@ function orderDetail(lines: number, description = "Monitor"): SalesOrderDetail {
     prepaymentPercent: "30.00",
     navisionNo: "NAV-SECRET-REF",
     version: 4,
+    poVersionNo: null,
     lines: Array.from({ length: lines }, (_, index) => ({
       lineNo: index + 1,
       itemNo: "I-0025",

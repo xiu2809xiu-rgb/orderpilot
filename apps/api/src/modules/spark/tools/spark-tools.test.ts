@@ -190,6 +190,7 @@ describe("get_order", () => {
     prepaymentPercent: "0.00",
     navisionNo: null,
     version: null,
+    poVersionNo: null,
     lines: [],
   });
 
@@ -272,6 +273,7 @@ function detailFor(orderNo: string): SalesOrderDetail {
     prepaymentPercent: "0.00",
     navisionNo: null,
     version: null,
+    poVersionNo: null,
     lines: [],
   };
 }
