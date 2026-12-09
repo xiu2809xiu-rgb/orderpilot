@@ -12,7 +12,8 @@ import {
   workflowsConfirmPayment,
   workflowsUndoPayment,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
-import { formatAmount, formatDate } from "./format";
+import { formatDate } from "./format";
+import { PaymentAmount } from "./PaymentAmount";
 
 /** What Finance asked for and has confirmed, and the form that confirms a payment with its type. */
 export function PaymentPanel({
@@ -77,9 +78,11 @@ export function PaymentPanel({
             {t("payment.amountDue")}
           </dt>
           <dd data-numeric className="text-lg font-semibold">
-            {payment.amountDue
-              ? `${formatAmount(payment.amountDue)} USD`
-              : t("payment.noneDue")}
+            {payment.amountDue ? (
+              <PaymentAmount amount={payment.amountDue} currency="USD" />
+            ) : (
+              t("payment.noneDue")
+            )}
           </dd>
         </div>
       </dl>
@@ -100,7 +103,10 @@ export function PaymentPanel({
                   {t(`payment.types.${paid.paymentType}`)}
                 </span>{" "}
                 <span data-numeric>
-                  {formatAmount(paid.amount)} {paid.currencyCode}
+                  <PaymentAmount
+                    amount={paid.amount}
+                    currency={paid.currencyCode}
+                  />
                 </span>
                 {" · "}
                 {paid.reference}
