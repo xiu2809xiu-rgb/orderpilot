@@ -318,9 +318,9 @@ describe("the page's scroller as a tab stop", () => {
     expect(typesOf(documentRemoved)).toEqual(
       expect.arrayContaining(["keydown", "keyup", "pointerdown"]),
     );
-    expect(typesOf(windowRemoved)).toEqual(
-      expect.arrayContaining(["focus", "blur"]),
-    );
+    // Only the window's blur is watched now: the window's focus is not.
+    expect(typesOf(windowRemoved)).toEqual(expect.arrayContaining(["blur"]));
+    expect(typesOf(windowRemoved)).not.toContain("focus");
     expect(typesOf(mainRemoved)).toEqual(
       expect.arrayContaining(["focus", "blur"]),
     );
@@ -425,29 +425,52 @@ describe("the page's scroller as a tab stop", () => {
       expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
     });
 
-    it("is set by a focus that arrives with the window, whatever key brought it", () => {
-      overflowing(true);
-      render(<Shell />);
-      // From the address bar or after Alt+Tab the page sees no Tab keydown.
-      window.dispatchEvent(new Event("focus"));
-      mainOf().focus();
-      expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
-    });
-
-    it("is not set by a script's focus after the window has had focus a while", async () => {
-      overflowing(true);
-      render(<Shell />);
-      window.dispatchEvent(new Event("focus"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      mainOf().focus();
-      expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
-    });
-
     it("is not set by a script's focus after a Tab keydown and the window losing focus", () => {
       overflowing(true);
       render(<Shell />);
       fireEvent.keyDown(document.body, { key: "Tab" });
       window.dispatchEvent(new Event("blur"));
+      mainOf().focus();
+      expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
+    });
+
+    it("stays through a switch to another window and back", () => {
+      overflowing(true);
+      render(<Shell />);
+      fireEvent.keyDown(document.body, { key: "Tab" });
+      mainOf().focus();
+      expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
+      // The window goes: main gets its blur but is still the active element.
+      expect(mainOf()).toHaveFocus();
+      fireEvent.blur(mainOf());
+      fireEvent.blur(window);
+      expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
+      // The window comes back, and main gets its focus event again.
+      fireEvent.focus(window);
+      fireEvent.focus(mainOf());
+      expect(mainOf()).toHaveAttribute(TAB_FOCUS_MARK);
+    });
+
+    it("is not set by a script's focus that comes back with the window", () => {
+      overflowing(true);
+      render(<Shell />);
+      mainOf().focus();
+      expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
+      fireEvent.blur(mainOf());
+      fireEvent.blur(window);
+      fireEvent.focus(window);
+      fireEvent.focus(mainOf());
+      expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
+    });
+
+    it("is not set by a script's focus after Alt+Tab away and back", () => {
+      overflowing(true);
+      render(<Shell />);
+      // Alt+Tab is a Tab keydown, and its keyup goes to another window.
+      fireEvent.keyDown(document.body, { key: "Alt" });
+      fireEvent.keyDown(document.body, { key: "Tab" });
+      fireEvent.blur(window);
+      fireEvent.focus(window);
       mainOf().focus();
       expect(mainOf()).not.toHaveAttribute(TAB_FOCUS_MARK);
     });

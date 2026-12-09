@@ -22,45 +22,39 @@ const TAB_ORDER_ATTRIBUTES = [
  * of a pointer before the focus, or the release of a key, means it was not a
  * Tab.
  *
- * Two arrivals show no Tab keydown to the page: a Tab or Shift+Tab pressed in
- * the browser's own chrome, and a return to the window with focus already on
- * `main`. In both, the window gets its `focus` event just before the element
- * gets its own, in the same task, so a focus in that same task counts as a
- * person's. A script's focus at a page change comes in a later task, while the
- * window already has focus, and stays without a ring. This order is that of
- * Chromium's focus controller; it has not been seen in a browser here, and if
- * an engine splits the two into separate tasks the ring is simply missing in
- * those two cases, which is the safe side.
+ * The mark survives a switch to another window and back. When the window
+ * loses focus the browser fires `blur` on `main`, but `main` stays the
+ * document's active element; when focus moves to another element of the page
+ * it does not. So a blur with `main` still active means the window went, not
+ * the focus, and the mark stays: on the return the ring is still there. A
+ * focus that merely arrives with the window sets no mark, because a script's
+ * focus after a page change by keyboard arrives the same way and would draw a
+ * ring round the whole page at every return to the window. One case is left
+ * out on purpose: a Tab pressed in the browser's own chrome that lands on
+ * `main` shows the page no keydown, so there is no ring there, which is the
+ * safe side.
  */
 function followTab(main: HTMLElement): () => void {
   let afterTab = false;
-  let entering = false;
-  let enteringTimer = 0;
   const onKeyDown = (event: KeyboardEvent) => {
     afterTab = event.key === "Tab";
   };
   const forget = () => {
     afterTab = false;
   };
-  const onWindowFocus = () => {
-    entering = true;
-    window.clearTimeout(enteringTimer);
-    enteringTimer = window.setTimeout(() => {
-      entering = false;
-    }, 0);
-  };
-  // A Tab whose keyup went elsewhere, with the window gone, must not linger.
+  // Alt+Tab is a Tab keydown whose keyup the page never sees: it must not
+  // linger and turn a script's focus on the return into a person's.
   const onWindowBlur = forget;
   const onFocus = () => {
-    if (afterTab || entering) main.setAttribute(TAB_FOCUS_MARK, "");
+    if (afterTab) main.setAttribute(TAB_FOCUS_MARK, "");
   };
   const onBlur = () => {
+    if (document.activeElement === main) return;
     main.removeAttribute(TAB_FOCUS_MARK);
   };
   document.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("keyup", forget, true);
   document.addEventListener("pointerdown", forget, true);
-  window.addEventListener("focus", onWindowFocus);
   window.addEventListener("blur", onWindowBlur);
   main.addEventListener("focus", onFocus);
   main.addEventListener("blur", onBlur);
@@ -68,9 +62,7 @@ function followTab(main: HTMLElement): () => void {
     document.removeEventListener("keydown", onKeyDown, true);
     document.removeEventListener("keyup", forget, true);
     document.removeEventListener("pointerdown", forget, true);
-    window.removeEventListener("focus", onWindowFocus);
     window.removeEventListener("blur", onWindowBlur);
-    window.clearTimeout(enteringTimer);
     main.removeEventListener("focus", onFocus);
     main.removeEventListener("blur", onBlur);
     main.removeAttribute(TAB_FOCUS_MARK);
