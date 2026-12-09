@@ -10,6 +10,7 @@ import { syntheticDataset } from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Database } from "../../src/database/database.js";
 import { PermissionPolicy } from "../../src/auth/permission-policy.js";
+import { RolePermissionRepository } from "../../src/auth/role-permission.repository.js";
 import { LlmProvider } from "../../src/modules/ai/domain/llm-provider.js";
 import { SAMPLE_RULES } from "../../src/modules/governance/domain/masking.js";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
@@ -655,6 +656,93 @@ describe("a tool the person may not use", () => {
     });
     expect(usage).toHaveLength(1);
     expect(usage[0]?.status).toBe("ok");
+  });
+});
+
+describe("a tool the permission matrix refuses, with the real policy", () => {
+  let t: TestApp;
+  let manager: Browser;
+  let support: Browser;
+  /** The cell taken out for these tests, put back when they are done. */
+  const matrix = () => t.app.get(RolePermissionRepository, { strict: false });
+
+  beforeAll(async () => {
+    await resetTestData();
+    const provider = new ScriptedProvider((request) => {
+      if (toolResultsIn([request]).length === 0) {
+        return {
+          toolCalls: [
+            { id: "c1", name: "check_stock", input: { search: "HP" } },
+          ],
+        };
+      }
+      return { text: "I have no data, but there are 999 of them." };
+    });
+    // No stand-in for the policy: the matrix in the database decides.
+    t = await createTestApp({ SPARK_QUESTIONS_PER_MINUTE: "1000" }, [], (b) =>
+      b.overrideProvider(LlmProvider).useValue(provider),
+    );
+    manager = await demoSignIn(t, "PRODUCT_MANAGER");
+    support = await demoSignIn(t, "SUPPORT");
+    await matrix().revoke("PRODUCT_MANAGER", "orders.read");
+  });
+  afterAll(async () => {
+    await matrix().grant("PRODUCT_MANAGER", "orders.read");
+    await t.close();
+  });
+
+  it("keeps spark.use, so the person asks, and refuses the tool that needs orders.read: a failed answer, with the step and an audit row", async () => {
+    const id = await startConversation(t, manager);
+    const requestId = nextRequestId("matrix-refused");
+    const { answer } = await askOk(
+      t,
+      manager,
+      id,
+      "How many HP monitors do we have?",
+      requestId,
+    );
+    expect(answer).toMatchObject({
+      status: "FAILED",
+      text: "",
+      errorCode: "refused",
+      steps: [{ tool: "check_stock", status: "refused" }],
+      sources: [],
+    });
+    expect(JSON.stringify(answer)).not.toContain("999");
+
+    const events = (await auditEvents(t)).filter(
+      (e) => e.traceId === requestId || e.traceId.startsWith(`${requestId}:`),
+    );
+    const refusal = events.find((e) => e.action === "ai.tool.refused");
+    expect(refusal).toMatchObject({
+      entityId: "check_stock",
+      actor: {
+        kind: "user",
+        userId: manager.session.user.id,
+        role: "PRODUCT_MANAGER",
+      },
+      changes: {
+        kind: "permission-denied",
+        permission: "orders.read",
+        reason: "the role does not hold the permission",
+        feature: "spark",
+      },
+    });
+    expect(
+      events.find((e) => e.action === "spark.answer.failed")?.changes,
+    ).toMatchObject({ errorCode: "refused", refusedTools: ["check_stock"] });
+  });
+
+  it("runs the same tool for a role that still holds orders.read, so the refusal came from the matrix cell", async () => {
+    const id = await startConversation(t, support);
+    const { answer } = await askOk(
+      t,
+      support,
+      id,
+      "How many HP monitors do we have?",
+    );
+    expect(answer.steps).toEqual([{ tool: "check_stock", status: "ran" }]);
+    expect(answer.status).toBe("OK");
   });
 });
 
