@@ -2,7 +2,7 @@
 
 The story the demo tells, and the four end-to-end tests that prove it. Each area presents the part it built, because each member is marked on their own work.
 
-Part of this runs today, on the synthetic data. Steps 4 to 6, 8 and 9 below have working screens, and step 7's mismatch is shown from seeded data, but the rule that finds it is not built (D-1 left it as `it.todo`). Steps 1 to 3 wait for P-18 to P-20. Each step names the story that brings it. The end-to-end tests run in Playwright with axe: E2E #3 is built (`apps/e2e/tests/governance.spec.ts`), and E2E #1, #2 and #4 are not.
+Part of this runs today, on the synthetic data. Steps 3 to 6, 8 and 9 below have working screens, and step 7's mismatch is shown from seeded data, but the rule that finds it is not built (D-1 left it as `it.todo`). Steps 1 and 2 wait for P-18 and the AI extraction. Step 3 works today from mock Business Central data inside the API; P-19 and P-20 bring the separate mock service and the connector. Each step names the story that brings it. The end-to-end tests run in Playwright with axe: E2E #3 is built in part (`apps/e2e/tests/governance.spec.ts`: the direct call and its audit row; self-approval is tested in the API only, and masked bank details in `session-boundary.spec.ts`), and E2E #1, #2 and #4 are not.
 
 ## The story
 

@@ -34,7 +34,7 @@ Which folders belong to each of the four areas:
 
 ## Status
 
-**The base is built and runs.** `pnpm local:setup` and then `pnpm dev` start the API and the web app, and `docker compose up --build` starts the whole stack in Docker. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. Document intake and AI extraction, the mock Business Central service, the event bus and deployment are still to come.
+**The base is built and runs.** Run `pnpm install`, then `pnpm local:setup` (Docker Desktop must be running), then `pnpm dev`, and open http://localhost:5173 to choose a role; or run `docker compose up --build` and open http://localhost:8080. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. Document intake and AI extraction, the mock Business Central service, the event bus and deployment are still to come.
 
 ### What works today
 
