@@ -69,6 +69,23 @@ async function waitFor(
   );
 }
 
+/**
+ * Waits for a refused document's stored copy to be gone. The refusal commits
+ * first and the copy is deleted just after it, outside that transaction, so a
+ * view taken between the two says REFUSED with the deletion still to come.
+ */
+async function waitForObjectDeleted(t: TestApp, browser: Browser, id: string) {
+  return vi.waitFor(
+    async () => {
+      const current = view((await getDocument(t, browser, id)).body);
+      expect(current.status).toBe("REFUSED");
+      expect(current.objectDeleted).toBe(true);
+      return current;
+    },
+    { timeout: 25_000, interval: 150 },
+  );
+}
+
 /** Uploads a file that its uploader states is synthetic demo data. */
 async function uploadAttested(t: TestApp, browser: Browser, bytes: Uint8Array) {
   const res = await postDocument(t, browser, Buffer.from(bytes), {
@@ -157,11 +174,11 @@ describe("reading a stored document, through the queue", () => {
     const before = await listObjectKeys();
     const bytes = await activePdf("link-launch");
     const id = await uploadAttested(t, support, bytes);
-    const refused = await waitFor(t, support, id, ["REFUSED"]);
+    await waitFor(t, support, id, ["REFUSED"]);
+    const refused = await waitForObjectDeleted(t, support, id);
     expect(refused.reasonCode).toBe("active_content");
     expect(refused.counts).toBeNull();
     expect(refused.steps[1]?.state).toBe("stopped");
-    expect(refused.objectDeleted).toBe(true);
 
     const [row] = (await documentRows(t)).filter((r) => r.id === id);
     expect(row?.status).toBe("REFUSED");
@@ -480,7 +497,8 @@ describe("a file that crashes the reader twice", () => {
       { csrf: true },
     );
     expect(retry.status).toBe(202);
-    const refused = await waitFor(t, support, id, ["REFUSED"]);
+    await waitFor(t, support, id, ["REFUSED"]);
+    const refused = await waitForObjectDeleted(t, support, id);
     expect(refused.reasonCode).toBe("unreadable");
     expect(refused.canRetry).toBe(false);
     const [after] = (await documentRows(t)).filter((r) => r.id === id);
