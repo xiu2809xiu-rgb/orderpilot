@@ -29,6 +29,8 @@ export interface RouteLike<
   response: Res;
   /** Set when the body is raw bytes, such as a picture: the one content type the route takes. */
   rawContentType?: string;
+  /** Waits longer than the client's default for this one call (an answer from a model). */
+  timeoutMs?: number;
 }
 
 export interface ApiClientOptions {
@@ -156,12 +158,14 @@ export class ApiClient {
     url: string;
     body?: unknown;
     signal?: AbortSignal;
+    timeoutMs?: number;
   }): Promise<T> {
     const route = {
       method: options.method,
       path: options.url,
       absolute: true,
       signal: options.signal,
+      timeoutMs: options.timeoutMs,
       csrf: options.method !== "GET",
       request: options.body === undefined ? null : z.unknown(),
       response: z.unknown(),
@@ -244,7 +248,9 @@ export class ApiClient {
           body: payload,
           credentials: "same-origin",
           signal: AbortSignal.any([
-            AbortSignal.timeout(this.#options.timeoutMs ?? 15_000),
+            AbortSignal.timeout(
+              route.timeoutMs ?? this.#options.timeoutMs ?? 15_000,
+            ),
             ...(route.signal ? [route.signal] : []),
           ]),
         },
