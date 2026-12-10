@@ -287,22 +287,60 @@ describe("refusing a file", () => {
     expect(await listObjectKeys()).toEqual([]);
   });
 
+  it("refuses a body cut off before the length it declared: 'interrupted' in the trail, no row and no object", async () => {
+    const userId = support.session.user.id;
+    const before = (await reasonCodes(t, userId)).filter(
+      (c) => c === "interrupted",
+    ).length;
+    await rawPostDocument(t, support, {
+      declaredLength: 5_000,
+      body: makePdf("cut off by the client"),
+      endAfterBody: true,
+    });
+    await vi.waitFor(async () => {
+      const added = (await reasonCodes(t, userId)).filter(
+        (c) => c === "interrupted",
+      ).length;
+      expect(added).toBe(before + 1);
+    });
+    expect(await documentRows(t)).toHaveLength(0);
+    expect(await listObjectKeys()).toEqual([]);
+  });
+
+  it("stores a PDF of exactly 10 MiB that arrives in 1 KiB chunks, as a slow link may deliver it", async () => {
+    const head = makePdf("");
+    const whole = makePdf("x".repeat(DOCUMENT_LIMITS.maxBytes - head.length));
+    expect(whole.length).toBe(DOCUMENT_LIMITS.maxBytes);
+    const chunks: Buffer[] = [];
+    for (let at = 0; at < whole.length; at += 1024) {
+      chunks.push(whole.subarray(at, at + 1024));
+    }
+    const res = await rawPostDocument(t, support, { chunks });
+    expect(res?.status).toBe(202);
+    const [row] = await documentRows(t);
+    expect(row?.byteSize).toBe(DOCUMENT_LIMITS.maxBytes);
+    expect(row?.objectKey).toMatch(
+      /^documents\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.pdf$/,
+    );
+    expect(await listObjectKeys()).toEqual([row?.objectKey]);
+  });
+
   it("writes each security refusal every time, and a cheap content refusal once a minute", async () => {
     const userId = support.session.user.id;
+    // The test sends its own first not_pdf file, so it does not lean on an earlier test.
+    const notPdf = (): Promise<unknown> =>
+      postDocument(t, support, Buffer.from("not a pdf at all ".repeat(10)));
+    await notPdf();
     const before = await reasonCodes(t, userId);
     for (let i = 0; i < 3; i += 1) {
       await postDocument(t, support, makePdf(`<< /Launch ${String(i)} >>`));
       await postDocument(t, support, makePdf(`<< /Encrypt ${String(i)} >>`));
-      await postDocument(
-        t,
-        support,
-        Buffer.from("not a pdf at all ".repeat(10)),
-      );
+      await notPdf();
     }
     const added = (await reasonCodes(t, userId)).slice(before.length);
     expect(added.filter((c) => c === "active_content")).toHaveLength(3);
     expect(added.filter((c) => c === "encrypted")).toHaveLength(3);
-    // The first test already sent a not_pdf file inside the same minute: the three here add no row.
+    // The send above wrote the one row of this minute: the three here add none.
     expect(added.filter((c) => c === "not_pdf")).toHaveLength(0);
     expect(
       (await reasonCodes(t, userId)).filter((c) => c === "not_pdf"),
@@ -352,6 +390,13 @@ describe("the same file twice", () => {
     expect(await listObjectKeys()).toHaveLength(1);
     const audit = (await rowsOf(t, "document.duplicate-returned")).at(-1);
     expect(audit).toMatchObject({ entityId: firstId });
+    // The same file sent again inside the minute is answered but not written a second time.
+    expect((await postDocument(t, support, bytes)).status).toBe(200);
+    expect(
+      (await rowsOf(t, "document.duplicate-returned")).filter(
+        (e) => e.entityId === firstId,
+      ),
+    ).toHaveLength(1);
 
     // What a later step does when a document is done.
     await prismaOf(t).document.update({
@@ -487,6 +532,56 @@ describe("the upload limits", () => {
       reasonCode: "rate_limited",
       window: "day",
     });
+  });
+
+  it("refuses under the uploader's lock when the first check saw room: nothing stays in the bucket, and the refusal is audited", async () => {
+    const support = await demoSignIn(t, "SUPPORT");
+    for (let i = 0; i < 3; i += 1) {
+      const ok = await postDocument(t, support, makePdf(`lock ${String(i)}`));
+      expect(ok.status).toBe(202);
+    }
+    const keysBefore = await listObjectKeys();
+    const rowsBefore = await documentRows(t);
+    // The first check (hour and day) is told the scope is empty, as if a request of the same
+    // person had not committed yet. Only the check under the lock sees the truth.
+    const spy = vi
+      .spyOn(t.app.get(DocumentRepository), "countSince")
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(0);
+    let res: Awaited<ReturnType<typeof postDocument>>;
+    try {
+      res = await postDocument(t, support, makePdf("lock refused"));
+    } finally {
+      spy.mockRestore();
+    }
+    expect(res.status).toBe(429);
+    expect(errorEnvelopeSchema.parse(res.body).error.code).toBe("RATE_LIMITED");
+    expect(refusalOf(res.body)).toBe("rate_limited");
+    expect(Number(res.headers["retry-after"])).toBeGreaterThan(0);
+    expect(await documentRows(t)).toHaveLength(rowsBefore.length);
+    expect(await listObjectKeys()).toEqual(keysBefore);
+    const audit = (await rowsOf(t, "document.upload-refused")).at(-1);
+    expect(audit?.changes).toMatchObject({
+      reasonCode: "rate_limited",
+      window: "hour",
+    });
+  });
+
+  it("lets only one of two uploads of one person through when one place is left in the hour", async () => {
+    const support = await demoSignIn(t, "SUPPORT");
+    for (let i = 0; i < 2; i += 1) {
+      const ok = await postDocument(t, support, makePdf(`race ${String(i)}`));
+      expect(ok.status).toBe(202);
+    }
+    const keysBefore = await listObjectKeys();
+    const rowsBefore = await documentRows(t);
+    const both = await Promise.all([
+      postDocument(t, support, makePdf("race a")),
+      postDocument(t, support, makePdf("race b")),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([202, 429]);
+    expect(await documentRows(t)).toHaveLength(rowsBefore.length + 1);
+    expect(await listObjectKeys()).toHaveLength(keysBefore.length + 1);
   });
 });
 

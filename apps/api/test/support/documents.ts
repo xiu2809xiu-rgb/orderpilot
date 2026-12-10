@@ -104,6 +104,8 @@ export async function rawPostDocument(
     readonly body?: Buffer;
     /** Sent in chunks with no Content-Length, then the closing chunk. */
     readonly chunks?: Buffer[];
+    /** Close the socket after the body, so the server sees a body shorter than the length declared. */
+    readonly endAfterBody?: boolean;
   },
 ): Promise<{ status: number; text: string } | null> {
   const server: Server = t.app.getHttpServer();
@@ -159,6 +161,7 @@ export async function rawPostDocument(
     } else if (options.body) {
       socket.write(options.body);
     }
+    if (options.endAfterBody) socket.end();
   });
 }
 
