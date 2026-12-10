@@ -26,6 +26,17 @@ export function todayInSingapore(now: Date = new Date()): string {
     .slice(0, 10);
 }
 
+/**
+ * The day a moment falls on in Singapore, which is the day the business
+ * counts it on. Most moments here sit between 01:00 and 10:00 UTC, where it is
+ * the UTC date, but a moment at the start of a Singapore day (see
+ * `pastMomentOn`) is 16:00 UTC the day before: cutting its UTC text would
+ * date it a day early.
+ */
+export function dateInSingapore(moment: string): string {
+  return todayInSingapore(new Date(moment));
+}
+
 /** A moment on `date`, at `hour` UTC (1 to 10 UTC is 9 to 18 in Singapore). */
 export function atHour(date: string, hour: number): string {
   return `${date}T${String(hour).padStart(2, "0")}:00:00.000Z`;
