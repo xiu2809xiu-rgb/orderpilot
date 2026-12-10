@@ -51,6 +51,14 @@
   gap: var(--space-2);
 }
 
+/* While a row is ticked, the floating bar (.od-bulk-float below) sits over
+   the bottom of the page: this keeps the pagination and the last rows' own
+   row-menu buttons clear of it, rather than let the bar cover them. 3.5rem
+   is the bar's own height (padding and a line of buttons) plus its inset. */
+.od-work[data-ticked] {
+  padding-bottom: 3.5rem;
+}
+
 .od-foot {
   display: flex;
   flex-wrap: wrap;
@@ -70,11 +78,12 @@
   gap: var(--space-1);
 }
 
-/* The bulk-action bar floats over the bottom right corner, the way a toast
-   does, so it stays in view at any scroll position rather than sit in the
-   page's own flow. It spans the width of a narrow screen, inset from both
-   edges, and sits right-anchored from a tablet up, matching the Toaster's
-   own breakpoint. */
+/* The bulk-action bar floats over the bottom centre of the screen, the way
+   a toast does, so it stays in view at any scroll position rather than sit
+   in the page's own flow. Centred, not right-anchored like the Toaster
+   (Toaster.tsx, the same bottom inset): the two never share the one corner,
+   so a toast arriving (a failed Print, a row menu's "copied") never covers
+   Export, Print or Clear, or is covered by them in turn. */
 .od-bulk-float {
   position: fixed;
   z-index: 40;
@@ -82,13 +91,7 @@
   bottom: var(--space-2);
   left: var(--space-2);
   display: flex;
-  justify-content: flex-end;
-}
-
-@media (min-width: 40rem) {
-  .od-bulk-float {
-    left: auto;
-  }
+  justify-content: center;
 }
 
 .od-bulk {
@@ -1469,21 +1472,9 @@
     min-width: 0;
   }
 
-  .od-toolbar button:not(.od-toolbar > span:first-child button) {
+  .od-toolbar button {
     width: 100%;
     justify-content: center;
-  }
-
-  /* The count of ticked rows is a live region that is always there: with nothing ticked it
-     keeps its place for a screen reader but takes no row. */
-  .od-toolbar > span:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .od-toolbar > span:first-child:has([role="status"]:empty) {
-    height: 0;
-    margin-top: -0.5rem;
-    overflow: hidden;
   }
 }
 /* Focus stays visible. The strips and scroll boxes above set their own box

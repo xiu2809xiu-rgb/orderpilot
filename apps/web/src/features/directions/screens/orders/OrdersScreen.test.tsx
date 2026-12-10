@@ -72,6 +72,25 @@ describe("the Orders workspace", () => {
     ).toHaveAttribute("href", "/orders/SO-0001");
   });
 
+  it("draws the floating bulk-action bar after the table, so a tab walk reaches it last", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    const rows = await bodyRows();
+    await user.click(
+      within(nth(rows, 0)).getByRole("checkbox", { name: /^Select SO-/ }),
+    );
+    const table = nth(screen.getAllByRole("table"), 0);
+    const bar = screen.getByText(/ticked$/).closest(".od-bulk-float");
+    expect(bar).not.toBeNull();
+    // It is fixed in place regardless, over the bottom of the page: this is
+    // about where it sits in the DOM, for the keyboard, not on the screen.
+    expect(
+      table.compareDocumentPosition(bar as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("puts the journey rail in each row, at the step the status belongs to", async () => {
     stubApi();
     open();
