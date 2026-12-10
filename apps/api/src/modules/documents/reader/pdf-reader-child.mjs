@@ -54,7 +54,6 @@ async function read(bytes, caps) {
   // A plain copy: pdf.js takes ownership of the array it is given.
   const task = pdfjs.getDocument({
     data: new Uint8Array(bytes),
-    isEvalSupported: false,
     disableFontFace: true,
     useSystemFonts: false,
     verbosity: 0,
