@@ -87,6 +87,15 @@ export class DocumentAuditor {
     document: DocumentRecord,
     request: DocumentRequest,
   ): Promise<void> {
+    // A duplicate is not counted by the upload limit, so a loop of one file would write a row each time: one a minute.
+    if (
+      !this.sampler.shouldWrite(
+        `${actor.userId}|duplicate|${document.id}`,
+        this.clock.now(),
+      )
+    ) {
+      return;
+    }
     await this.writeQuietly(actor, request, {
       action: "document.duplicate-returned",
       entityType: "Document",
