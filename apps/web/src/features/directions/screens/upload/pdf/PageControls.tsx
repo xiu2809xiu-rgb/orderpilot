@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
  * "Page 1 of 3", and Previous and Next for a document of more than one page.
  * At either end the button is aria-disabled and does nothing, instead of
  * disabled: a disabled button drops focus, and a person pressing Next with the
- * keyboard on the last page would lose their place.
+ * keyboard on the last page would lose their place. On a narrow screen the two
+ * buttons show their arrows only (their words stay for screen readers), so the
+ * row holds the buttons and the page status on one line.
  */
 export function PageControls({
   page,
@@ -31,10 +33,10 @@ export function PageControls({
           onClick={() => {
             if (!atStart) onPage(page - 1);
           }}
-          className="pointer-coarse:h-11 aria-disabled:opacity-50"
+          className="pointer-coarse:h-11 aria-disabled:opacity-50 max-sm:pointer-coarse:w-11"
         >
           <ChevronLeft aria-hidden="true" />
-          {t("pageView.previous")}
+          <span className="max-sm:sr-only">{t("pageView.previous")}</span>
         </Button>
       ) : null}
       <p role="status" className="fs-14 numeral text-muted-foreground">
@@ -49,9 +51,9 @@ export function PageControls({
           onClick={() => {
             if (!atEnd) onPage(page + 1);
           }}
-          className="pointer-coarse:h-11 aria-disabled:opacity-50"
+          className="pointer-coarse:h-11 aria-disabled:opacity-50 max-sm:pointer-coarse:w-11"
         >
-          {t("pageView.next")}
+          <span className="max-sm:sr-only">{t("pageView.next")}</span>
           <ChevronRight aria-hidden="true" />
         </Button>
       ) : null}
