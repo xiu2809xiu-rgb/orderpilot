@@ -42,6 +42,14 @@ import { cleanFileName } from "./domain/file-name.js";
 /** A 10 MiB body over a slow link: longer than a picture, and still a bound. */
 const BODY_TIMEOUT_MS = 60_000;
 
+/**
+ * An average chunk of 256 bytes at least. A slow link delivers small socket reads:
+ * 10 MiB sent as 1 KiB chunks reaches the handler as about 10,400 pieces, so the
+ * picture default (4,096) refused files under the limit. Forty thousand small
+ * chunks still cost only some tens of MB of heap.
+ */
+const MAX_BODY_CHUNKS = Math.ceil(DOCUMENT_LIMITS.maxBytes / 256);
+
 /** What is read and thrown away after a 413, so the answer can be read: a megabyte, for five seconds. */
 const DISCARD_MAX_BYTES = 1_048_576;
 const DISCARD_TIMEOUT_MS = 5000;
@@ -109,6 +117,7 @@ export class DocumentsController {
       bytes = await readBoundedBody(req, {
         maxBytes: DOCUMENT_LIMITS.maxBytes,
         timeoutMs: BODY_TIMEOUT_MS,
+        maxChunks: MAX_BODY_CHUNKS,
         declaredLength: declaredLengthOf(req.headers["content-length"]),
       });
     } catch (error) {
