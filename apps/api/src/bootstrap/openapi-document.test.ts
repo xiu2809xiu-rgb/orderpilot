@@ -38,6 +38,14 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/auth/me",
       "/api/v1/auth/options",
       "/api/v1/auth/refresh",
+      "/api/v1/auth/two-step",
+      "/api/v1/auth/two-step/disable",
+      "/api/v1/auth/two-step/enable",
+      "/api/v1/auth/two-step/recovery-codes",
+      "/api/v1/auth/two-step/setup",
+      "/api/v1/auth/two-step/verify",
+      "/api/v1/availability",
+      "/api/v1/availability/mine",
       "/api/v1/exceptions",
       "/api/v1/governance/ai-destinations",
       "/api/v1/governance/ai-destinations/check",
@@ -68,7 +76,18 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/operation-log/{entityType}/{entityId}",
       "/api/v1/orders",
       "/api/v1/orders/{orderNo}",
+      "/api/v1/orders/{orderNo}/po-versions",
+      "/api/v1/orders/{orderNo}/po-versions/diff",
+      "/api/v1/orders/{orderNo}/po-versions/preview",
+      "/api/v1/orders/{orderNo}/po-versions/{poVersionNo}",
+      "/api/v1/orders/{orderNo}/submit",
       "/api/v1/orders/{orderNo}/void",
+      "/api/v1/profile-pictures",
+      "/api/v1/profile-pictures/mine",
+      "/api/v1/profile-pictures/{id}/approve",
+      "/api/v1/profile-pictures/{id}/reject",
+      "/api/v1/profile-pictures/{id}/take-down",
+      "/api/v1/profile-pictures/{id}/withdraw",
       "/api/v1/system/checks",
       "/api/v1/system/checks/status",
       "/api/v1/tracker/flow",
@@ -78,6 +97,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/users/{id}",
       "/api/v1/users/{id}/disable",
       "/api/v1/users/{id}/enable",
+      "/api/v1/users/{id}/two-step/reset",
       "/api/v1/workflows/document-config",
       "/api/v1/workflows/inboxes/{role}/reminders",
       "/api/v1/workflows/inboxes/{role}/tasks",
@@ -131,5 +151,18 @@ describe("the OpenAPI document (what orval reads)", () => {
     expect(JSON.stringify(checks?.responses["200"])).toContain(
       '"required":["data","meta"]',
     );
+  });
+
+  it("keeps the largest value of the PO version path parameter", async () => {
+    const { paths } = await documentOf();
+    const one =
+      paths["/api/v1/orders/{orderNo}/po-versions/{poVersionNo}"]?.get;
+    const parameter = one?.parameters?.find(
+      (p) => "name" in p && p.name === "poVersionNo",
+    );
+    expect(parameter).toMatchObject({
+      in: "path",
+      schema: { type: "integer", minimum: 1, maximum: 2147483647 },
+    });
   });
 });
