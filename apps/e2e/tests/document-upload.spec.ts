@@ -48,7 +48,9 @@ test("Support stores a demo PDF sent under another name and sees Stored", async 
     ),
   ).toBeVisible();
   await expect(
-    page.getByText("Reading your own document comes in the next step."),
+    page.getByText("Reading your own document comes in the next step.", {
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Review what Spark read" }),

@@ -225,11 +225,7 @@ describe("the upload screen", () => {
       pdf("customer-po.pdf"),
     );
     await screen.findByText("Ready");
-    expect(
-      screen.getByText(
-        "To be stored. Reading your own document comes in the next step.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText("To be stored.")).toBeVisible();
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
     expect(await screen.findByText("Stored")).toBeVisible();
