@@ -89,6 +89,12 @@ export default defineConfig(
               allowTypeImports: true,
             },
             {
+              group: ["pdfjs-dist", "pdfjs-dist/**"],
+              message:
+                "pdf.js and its worker load only when a page of a document is drawn (the upload screen's pdf/pdfjsModule). A static import puts about 150 KB gzip in the entry chunk.",
+              allowTypeImports: true,
+            },
+            {
               // The availability picker's lazy files, by the name an entry
               // file in the same folder would import them by, and by its path.
               group: lazyPickerFiles.flatMap((file) => [
