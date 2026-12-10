@@ -1587,6 +1587,18 @@
   border-left: none;
 }
 
+/* The checkbox and row menu columns are pinned (`sticky`, cells.ts), so a
+   column sliding under them on a narrow screen must never show through: the
+   shared bg-card they paint has an alpha channel in both themes (tokens.css),
+   so without a layer under it, a little of whatever is scrolling past still
+   shows. --background has no alpha, as the opaque base under the same
+   --panel-strong the rest of the card reads, so a pinned cell stays the
+   card's own colour, in light and in dark, rather than a patch of its own. */
+.od-table [class~="sticky"] {
+  background-color: var(--background);
+  background-image: linear-gradient(var(--panel-strong), var(--panel-strong));
+}
+
 /* The row and header checkboxes, smaller than the shared table's usual 24
    px box, since a mouse does not need the 44 px touch target a finger does.
    Scoped to everything but a touch screen (the same query the rest of this
