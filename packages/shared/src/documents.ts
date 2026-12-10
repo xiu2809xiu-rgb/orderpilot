@@ -191,6 +191,17 @@ export function documentPath(documentId: string): string {
   return apiPath(`/documents/${documentId}`);
 }
 
+/** The path of a document's stored file, for drawing: /api/v1/documents/<id>/file. */
+export function documentFilePath(documentId: string): string {
+  return apiPath(`/documents/${documentId}/file`);
+}
+
+/**
+ * The one media type the file route answers with, and the one the web accepts.
+ * Both sides read this constant, so a proxy's page can never pass for the file.
+ */
+export const DOCUMENT_FILE_MEDIA_TYPE = "application/pdf";
+
 /** What the web needs to call the upload, which is not generated (the body is raw bytes). */
 export const documentRoutes = {
   upload: {
