@@ -91,7 +91,9 @@ export function makeSprs(
               outcome: "approved",
               by: order.owners.approver,
               comment: COMMENTS[index % COMMENTS.length] ?? "",
-              // Same day: some hours later. Next day: early the morning after.
+              // Same day: some hours later, except on the reference date, where
+              // the request and the decision both land on the start of that day.
+              // Next day: early the morning after.
               at: pastMomentOn(
                 decidedOn,
                 decidedOn === requestedOn ? 7 + (index % 3) : 2 + (index % 4),
