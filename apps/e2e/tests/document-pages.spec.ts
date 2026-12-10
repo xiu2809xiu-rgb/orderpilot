@@ -44,8 +44,13 @@ interface Measured {
 /** Reads the drawn canvas in the page itself: its size, its ink, and what lies under each outline. */
 async function measure(page: Page): Promise<Measured> {
   return page.evaluate(() => {
-    const canvas = document.querySelector("canvas");
-    const layer = document.querySelector('[data-slot="page-outlines"]');
+    // The page's own canvas: the shell draws on canvases of its own (WebGL among them).
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-slot="page-sheet"] canvas',
+    );
+    const layer = document.querySelector(
+      '[data-slot="page-sheet"] [data-slot="page-outlines"]',
+    );
     if (!canvas || !layer) throw new Error("no drawn page");
     const context = canvas.getContext("2d");
     if (!context) throw new Error("no 2d context");
