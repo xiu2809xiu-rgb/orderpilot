@@ -30,6 +30,9 @@ export function SparkRecent({ onOpen }: SparkRecentProps) {
     sparkRead(id).then(
       ({ data }) => {
         onOpen(data.conversation.id, data.messages);
+        // A conversation with no messages leaves this list on screen, so it
+        // must not stay locked; when the thread takes over this is a no-op.
+        setOpening(null);
       },
       () => {
         setOpening(null);

@@ -222,6 +222,32 @@ describe("the recent conversations", () => {
     expect(calls.created).toBe(0);
   });
 
+  it("frees the list again when the conversation it opens holds no messages", async () => {
+    serveSpark({
+      list: stored,
+      read: () =>
+        HttpResponse.json({
+          data: { conversation: stored[1], messages: [] },
+        }),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    const row = await within(dialog).findByRole("button", {
+      name: "Open the conversation: Untitled conversation",
+    });
+    await user.click(row);
+    await waitFor(() => {
+      expect(within(dialog).queryByText(/Opening the conversation/)).toBeNull();
+    });
+    expect(row).toBeEnabled();
+    expect(
+      within(dialog).getByRole("button", {
+        name: "Open the conversation: HP monitors",
+      }),
+    ).toBeEnabled();
+  });
+
   it("shows a question that has no answer yet as waiting, not as failed", async () => {
     const id = conversationIdOf(7);
     serveSpark({
