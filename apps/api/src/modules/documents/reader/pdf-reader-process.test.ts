@@ -1,0 +1,355 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  activePdf,
+  flateBombPdf,
+  hiddenTextPdf,
+  manyItemsPdf,
+  manyPagesPdf,
+  plainPdf,
+} from "../../../../test/support/pdf-fixtures.js";
+import { TextLayerIndexer } from "../domain/text-layer-indexer.js";
+import {
+  PdfReaderProcess,
+  ReaderFailedError,
+  type ReaderSettings,
+} from "./pdf-reader-process.js";
+
+const SETTINGS: ReaderSettings = {
+  maxPages: 20,
+  maxChars: 200_000,
+  maxItemsPerPage: 5_000,
+  maxStreamBytes: 8 * 1_048_576,
+  maxUnpackedBytes: 32 * 1_048_576,
+  timeoutMs: 20_000,
+  heapMb: 256,
+};
+
+const reader = (over: Partial<ReaderSettings> = {}) =>
+  new PdfReaderProcess({ ...SETTINGS, ...over });
+
+const demoDir = resolve(
+  import.meta.dirname,
+  "../../../../../web/public/demo-documents",
+);
+const demo = (name: string): Uint8Array =>
+  new Uint8Array(readFileSync(resolve(demoDir, name)));
+
+async function readOk(bytes: Uint8Array, over: Partial<ReaderSettings> = {}) {
+  const result = await reader(over).read(bytes);
+  if (result.kind !== "read") {
+    throw new Error(`refused: ${result.code} ${result.findings.join(",")}`);
+  }
+  return result.pages;
+}
+
+describe("the PDF reader process: text", () => {
+  it("reads the text of a PDF with the position of every item", async () => {
+    const pages = await readOk(await plainPdf());
+    expect(pages).toHaveLength(1);
+    const [page] = pages;
+    expect(page?.width).toBe(595);
+    expect(page?.height).toBe(842);
+    expect(page?.items.map((i) => i.text)).toEqual([
+      "Purchase order PO-1234",
+      "Quantity 10 pcs",
+    ]);
+    expect(page?.items[0]?.transform.slice(4)).toEqual([50, 780]);
+    expect(page?.items[0]?.fill).toBe("#000000");
+  });
+}, 60_000);
+
+describe("the PDF reader process: text a person cannot see", () => {
+  it("reports the fill colour and the render mode, so that the rules can flag white, tiny, off-page and invisible text", async () => {
+    const pages = await readOk(await hiddenTextPdf());
+    const indexed = new TextLayerIndexer().index(pages);
+    const flags = Object.fromEntries(
+      (indexed[0]?.segments ?? []).map((s) => [
+        s.text,
+        s.flags.map((f) => (f.flag === "hidden" ? f.reason : f.flag)),
+      ]),
+    );
+    expect(flags["Purchase order PO-1234"]).toEqual([]);
+    expect(flags["Seen black"]).toEqual([]);
+    expect(flags["White PO-999"]).toEqual(["white_text"]);
+    expect(flags["Pale 0.99"]).toEqual(["white_text"]);
+    expect(flags["Tiny PO-777"]).toEqual(["tiny_text"]);
+    // pdf.js drops the glyphs that start outside the page, so text placed off
+    // the page never reaches the layer; the rule in the indexer is the backstop.
+    const texts = Object.keys(flags).join("|");
+    expect(texts).not.toContain("the page to the right");
+    expect(flags["Invisible mode"]).toEqual(["invisible_mode"]);
+  });
+}, 60_000);
+
+describe("the PDF reader process: the demo documents", () => {
+  const groundTruth = (name: string) =>
+    JSON.parse(
+      readFileSync(resolve(demoDir, name.replace(/\.pdf$/, ".json")), "utf8"),
+    ) as {
+      readable: string;
+      pageCount: number;
+      fields: {
+        key: string;
+        page: number;
+        text: string;
+        box: [number, number, number, number];
+      }[];
+    };
+  const textDemos = [
+    "invoice-so-0001.pdf",
+    "pi-so-0051.pdf",
+    "pi-so-0063.pdf",
+    "pi-so-0075.pdf",
+    "pl-so-0026.pdf",
+    "pl-so-0041-mismatch.pdf",
+    "po-boxed-so-0102.pdf",
+    "po-branded-so-0101.pdf",
+    "po-letter-so-0119.pdf",
+    "po-table-so-0041.pdf",
+    "po-table-so-0115.pdf",
+  ];
+
+  it.each(textDemos)(
+    "reads %s, and the centre of every field box lies inside a segment box on the same page",
+    async (name) => {
+      const truth = groundTruth(name);
+      expect(truth.readable).toBe("text");
+      const indexed = new TextLayerIndexer().index(await readOk(demo(name)));
+      expect(indexed).toHaveLength(truth.pageCount);
+      const missed: string[] = [];
+      for (const field of truth.fields) {
+        const segments = indexed[field.page - 1]?.segments ?? [];
+        const [x, y, w, h] = field.box;
+        // The centre of an address of several lines can lie in the blank beside
+        // its shortest line, so a value with line breaks is held to each of its
+        // lines instead: a segment of that text whose own centre is in the box.
+        const lines = field.text.split("\n");
+        const found =
+          lines.length === 1
+            ? segments.some(({ box: [sx, sy, sw, sh] }) => {
+                const cx = x + w / 2;
+                const cy = y + h / 2;
+                return cx >= sx && cx <= sx + sw && cy >= sy && cy <= sy + sh;
+              })
+            : lines.every((line) =>
+                segments.some(
+                  ({ text, box: [sx, sy, sw, sh] }) =>
+                    text.includes(line) &&
+                    sx + sw / 2 >= x &&
+                    sx + sw / 2 <= x + w &&
+                    sy + sh / 2 >= y &&
+                    sy + sh / 2 <= y + h,
+                ),
+              );
+        if (!found) missed.push(`${field.key} p${String(field.page)}`);
+      }
+      expect(missed).toEqual([]);
+    },
+    60_000,
+  );
+
+  it("finds no text in the scanned demo PDF", async () => {
+    const indexed = new TextLayerIndexer().index(
+      await readOk(demo("po-letter-so-0120-scanned.pdf")),
+    );
+    expect(indexed.reduce((n, p) => n + p.characters, 0)).toBeLessThan(20);
+  }, 60_000);
+});
+
+async function refusedBy(
+  bytes: Uint8Array,
+  over: Partial<ReaderSettings> = {},
+) {
+  const result = await reader(over).read(bytes);
+  if (result.kind !== "refused") throw new Error("it was read");
+  return result;
+}
+
+describe("the PDF reader process: active content is refused by parsing", () => {
+  // What each file holds, and the findings that name it. pdf.js reports a
+  // script in the catalog or a page's additional actions as a script, and the
+  // byte scan names the additional actions: either is the right answer. A
+  // Launch, a SubmitForm and an XFA form are not reported by pdf.js 6.5.438,
+  // so only the scan of the decompressed structure can find them.
+  const cases: [string, Parameters<typeof activePdf>[0], string[]][] = [
+    ["a script in the names tree", "names-javascript", ["javascript"]],
+    ["a script in /OpenAction", "open-action-javascript", ["javascript"]],
+    ["a Launch /OpenAction", "open-action-launch", ["launch"]],
+    [
+      "the catalog's additional actions",
+      "catalog-additional-actions",
+      ["javascript", "additional_actions"],
+    ],
+    [
+      "a page's additional actions",
+      "page-additional-actions",
+      ["javascript", "additional_actions"],
+    ],
+    ["a script on a form field", "widget-javascript", ["javascript"]],
+    ["a Launch link", "link-launch", ["launch"]],
+    ["a SubmitForm link", "link-submit-form", ["submit_form"]],
+    ["an attached file", "attachment", ["embedded_file"]],
+    [
+      "a file attachment annotation",
+      "file-attachment-annotation",
+      ["embedded_file"],
+    ],
+    ["an XFA form", "xfa", ["xfa"]],
+  ];
+
+  it.each(cases)(
+    "%s, written into a compressed object stream, ends as active_content",
+    async (_label, kind, findings) => {
+      const result = await refusedBy(await activePdf(kind));
+      expect(result.code).toBe("active_content");
+      expect(result.findings.some((f) => findings.includes(f))).toBe(true);
+    },
+    60_000,
+  );
+
+  it("reads a script written plainly the same way, so the two writings agree", async () => {
+    const plain = await refusedBy(
+      await activePdf("names-javascript", { useObjectStreams: false }),
+    );
+    expect(plain.findings).toContain("javascript");
+  }, 60_000);
+
+  it("finds the name of a Launch action written with a hex escape, which the upload filter does not", async () => {
+    const bytes = await activePdf("link-launch", { useObjectStreams: false });
+    const text = Buffer.from(bytes).toString("latin1");
+    expect(text).toContain("/Launch");
+    const hidden = Buffer.from(text.replace("/Launch", "/L#61unch"), "latin1");
+    const result = await refusedBy(new Uint8Array(hidden));
+    expect(result.findings).toContain("launch");
+  }, 60_000);
+});
+
+describe("the PDF reader process: encryption", () => {
+  // Built by hand for this test (a standard security handler, V 1 R 2, RC4 with
+  // a 40 bit key, a user password that is not empty), because pdf-lib cannot
+  // write an encrypted file. No page content, so no string or stream needed
+  // encrypting: only the /O and /U entries of the encryption dictionary.
+  const encrypted = new Uint8Array(
+    readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../test/fixtures/encrypted-rc4-40.pdf",
+      ),
+    ),
+  );
+
+  it("refuses a PDF that asks for a password as encrypted", async () => {
+    const result = await refusedBy(encrypted);
+    expect(result.code).toBe("encrypted");
+    expect(result.findings).toContain("encrypted");
+  }, 60_000);
+
+  it("refuses the same file with /Encrypt written as /Encr#79pt, which the upload filter cannot see", async () => {
+    const text = Buffer.from(encrypted).toString("latin1");
+    expect(text).toContain("/Encrypt 4 0 R");
+    const hidden = Buffer.from(
+      text.replace("/Encrypt 4 0 R", "/Encr#79pt 4 0 R"),
+      "latin1",
+    );
+    const result = await refusedBy(new Uint8Array(hidden));
+    expect(result.code).toBe("encrypted");
+  }, 60_000);
+});
+
+describe("the PDF reader process: caps", () => {
+  it("refuses a PDF of 21 pages as too_many_pages, and reads one of 20", async () => {
+    const result = await refusedBy(await manyPagesPdf(21));
+    expect(result.code).toBe("too_many_pages");
+    expect(await readOk(await manyPagesPdf(20))).toHaveLength(20);
+  }, 60_000);
+
+  it("refuses a page with more items than the cap as too_much_text", async () => {
+    const result = await refusedBy(await manyItemsPdf(300), {
+      maxItemsPerPage: 100,
+    });
+    expect(result.code).toBe("too_much_text");
+  }, 60_000);
+
+  it("refuses a document with more characters than the cap as too_much_text", async () => {
+    const result = await refusedBy(await plainPdf(), { maxChars: 10 });
+    expect(result.code).toBe("too_much_text");
+  }, 60_000);
+
+  it("refuses a small stream that unpacks over the cap, before pdf.js opens it, and the test process is untouched", async () => {
+    const before = process.memoryUsage().rss;
+    const bomb = await flateBombPdf(40 * 1_048_576);
+    expect(bomb.length).toBeLessThan(200_000);
+    const result = await refusedBy(bomb, {
+      maxStreamBytes: 8 * 1_048_576,
+      maxUnpackedBytes: 1_024 * 1_048_576,
+    });
+    expect(result.code).toBe("too_large_unpacked");
+    expect(process.memoryUsage().rss - before).toBeLessThan(400 * 1_048_576);
+  }, 60_000);
+
+  it("refuses streams that are each under the cap and together over the total", async () => {
+    const result = await refusedBy(await flateBombPdf(6 * 1_048_576, 3), {
+      maxStreamBytes: 8 * 1_048_576,
+      maxUnpackedBytes: 10 * 1_048_576,
+    });
+    expect(result.code).toBe("too_large_unpacked");
+  }, 60_000);
+});
+
+describe("the PDF reader process: a file that is not a PDF", () => {
+  it("is refused as unreadable", async () => {
+    const result = await refusedBy(
+      new TextEncoder().encode("%PDF-1.4\nthis is not a pdf at all\n%%EOF\n"),
+    );
+    expect(result.code).toBe("unreadable");
+  }, 60_000);
+});
+
+describe("the PDF reader process: a child that goes wrong", () => {
+  const fixture = (name: string) =>
+    new URL(`./fixtures/${name}`, import.meta.url);
+  const wrong = (name: string, over: Partial<ReaderSettings> = {}) =>
+    new PdfReaderProcess({ ...SETTINGS, ...over }, fixture(name));
+
+  it("is killed at the deadline, and the next read still works", async () => {
+    const started = Date.now();
+    await expect(
+      wrong("child-never-answers.mjs", { timeoutMs: 700 }).read(
+        await plainPdf(),
+      ),
+    ).rejects.toMatchObject({ name: "ReaderFailedError", code: "timed_out" });
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(await readOk(await plainPdf())).toHaveLength(1);
+  }, 60_000);
+
+  it("ends as crashed when the process runs out of memory, and the test process survives", async () => {
+    await expect(
+      wrong("child-eats-memory.mjs", { heapMb: 32 }).read(await plainPdf()),
+    ).rejects.toMatchObject({ code: "crashed" });
+  }, 60_000);
+
+  it("ends as crashed when the process exits without an answer", async () => {
+    await expect(
+      wrong("child-exits.mjs").read(await plainPdf()),
+    ).rejects.toMatchObject({ code: "crashed" });
+  }, 60_000);
+
+  it("is killed for a message that is not a result", async () => {
+    await expect(
+      wrong("child-sends-garbage.mjs").read(await plainPdf()),
+    ).rejects.toMatchObject({ code: "bad_output" });
+  }, 60_000);
+
+  it("reads one at a time: a second read waits for the first process to be gone", async () => {
+    const one = reader();
+    const bytes = await plainPdf();
+    const results = await Promise.all([one.read(bytes), one.read(bytes)]);
+    expect(results.map((r) => r.kind)).toEqual(["read", "read"]);
+  }, 60_000);
+
+  it("names its failure in an error that can be told apart", () => {
+    expect(new ReaderFailedError("timed_out", "x")).toBeInstanceOf(Error);
+  });
+});

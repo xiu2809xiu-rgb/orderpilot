@@ -23,7 +23,11 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 import { changedFiles, snapshot } from "./dist-snapshot.mjs";
-import { ensurePrismaClient, ensureWorkspaceBuilt } from "./prepare.mjs";
+import {
+  ensurePrismaClient,
+  ensureReaderFiles,
+  ensureWorkspaceBuilt,
+} from "./prepare.mjs";
 
 const require = createRequire(import.meta.url);
 const tsc = require.resolve("typescript/bin/tsc");
@@ -40,6 +44,7 @@ const SETTLE_MS = 400;
 
 ensurePrismaClient();
 ensureWorkspaceBuilt();
+ensureReaderFiles();
 
 // dist/dev.tsbuildinfo lets tsc --watch find its first pass up to date instead
 // of rewriting every file. It lives in dist, so deleting dist resets it.
