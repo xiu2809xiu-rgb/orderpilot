@@ -31,6 +31,22 @@ export interface RouteLike<
   rawContentType?: string;
 }
 
+/** The headers the client sets itself, in lower case: a caller's version of them is dropped. */
+const FIXED_HEADERS: ReadonlySet<string> = new Set([
+  "accept",
+  "content-type",
+  HEADERS.requestId.toLowerCase(),
+  HEADERS.csrf.toLowerCase(),
+]);
+
+/** What one call may set for itself. */
+export interface CallOptions {
+  /** Extra request headers, such as a file name. They never replace the accept, content type, CSRF or request id headers, whatever their case. */
+  headers?: Readonly<Record<string, string>>;
+  /** For this call only: a large upload needs longer than the client's default. */
+  timeoutMs?: number;
+}
+
 export interface ApiClientOptions {
   fetch?: typeof fetch;
   readCookie?: (name: string) => string | undefined;
@@ -124,25 +140,28 @@ export class ApiClient {
 
   /**
    * Sends raw bytes as the body, with the content type the route names. It
-   * takes the same road as `call`: the same blob goes again after a refresh.
+   * takes the same road as `call`: the same blob goes again after a refresh,
+   * with the same options.
    */
   upload<Res extends z.ZodType>(
     route: RouteLike<null, Res> & { rawContentType: string },
     body: Blob,
+    options: CallOptions = {},
   ): Promise<z.output<Res>> {
-    return this.#callWith(route, body);
+    return this.#callWith(route, body, options);
   }
 
   async #callWith<Req extends z.ZodType | null, Res extends z.ZodType>(
     route: RouteLike<Req, Res>,
     body: unknown,
+    options: CallOptions = {},
   ): Promise<z.output<Res>> {
     try {
-      return await this.#send(route, body);
+      return await this.#send(route, body, options);
     } catch (error) {
       if (!this.#shouldRefresh(route, error)) throw error;
       if (!(await this.refresh())) throw error;
-      return this.#send(route, body);
+      return this.#send(route, body, options);
     }
   }
 
@@ -207,9 +226,16 @@ export class ApiClient {
   async #send<Req extends z.ZodType | null, Res extends z.ZodType>(
     route: RouteLike<Req, Res>,
     body: unknown,
+    options: CallOptions = {},
   ): Promise<z.output<Res>> {
     const requestId = this.#newRequestId();
     const headers: Record<string, string> = {
+      // Fetch joins two names that differ only in case, so a caller's own copy of a fixed name is dropped, in any case.
+      ...Object.fromEntries(
+        Object.entries(options.headers ?? {}).filter(
+          ([name]) => !FIXED_HEADERS.has(name.toLowerCase()),
+        ),
+      ),
       Accept: "application/json",
       [HEADERS.requestId]: requestId,
     };
@@ -244,7 +270,9 @@ export class ApiClient {
           body: payload,
           credentials: "same-origin",
           signal: AbortSignal.any([
-            AbortSignal.timeout(this.#options.timeoutMs ?? 15_000),
+            AbortSignal.timeout(
+              options.timeoutMs ?? this.#options.timeoutMs ?? 15_000,
+            ),
             ...(route.signal ? [route.signal] : []),
           ]),
         },

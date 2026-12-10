@@ -41,6 +41,12 @@ export interface BoundedBodyOptions {
   readonly timeoutMs: number;
   /** The Content-Length the caller sent, when it sent one. Over the limit is refused before a byte is read. */
   readonly declaredLength?: number;
+  /**
+   * Most chunks kept. The default is sized for a picture; a route that takes a
+   * larger body sets its own, so a slow client whose socket reads are small
+   * is not refused for a body that is under the byte limit.
+   */
+  readonly maxChunks?: number;
 }
 
 /**
@@ -59,6 +65,7 @@ export async function readBoundedBody(
   options: BoundedBodyOptions,
 ): Promise<Buffer> {
   const { maxBytes, timeoutMs, declaredLength } = options;
+  const maxChunks = options.maxChunks ?? MAX_BODY_CHUNKS;
   if (declaredLength !== undefined && declaredLength > maxBytes) {
     throw new BodyTooLargeError();
   }
@@ -89,7 +96,7 @@ export async function readBoundedBody(
       if (!(chunk instanceof Uint8Array)) throw new BodyCutOffError();
       total += chunk.length;
       if (total > maxBytes) throw new BodyTooLargeError();
-      if (chunks.length >= MAX_BODY_CHUNKS) throw new BodyTooLargeError();
+      if (chunks.length >= maxChunks) throw new BodyTooLargeError();
       chunks.push(chunk);
     }
   } finally {

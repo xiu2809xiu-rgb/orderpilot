@@ -122,3 +122,60 @@ model SparkMessage {
 
   @@unique([conversationId, seq])
 }
+
+/// Where a document is in its life. Only UPLOADED is written today (P-18, step
+/// 1); the rest are named now so that adding them later is not a migration.
+/// The first five are "unfinished": the same file sent again by the same scope
+/// returns the document (DOCUMENT_UNFINISHED_STATUSES in @orderpilot/shared,
+/// and the partial unique index in the migration, which must name the same).
+enum DocumentStatus {
+  UPLOADED
+  READING
+  CLASSIFYING
+  EXTRACTING
+  NEEDS_REVIEW
+  CONFIRMED
+  FAILED
+  REFUSED
+  BLOCKED_BY_POLICY
+  UNSUPPORTED
+}
+
+/// A document a person uploaded (P-18, ADR 0075). The bytes live in the object
+/// store under objectKey; the file name is a label for people and is never part
+/// of a key. Nothing reads or decides on the document yet. One unfinished
+/// document per file and scope is held by a partial unique index in the
+/// migration, which Prisma cannot express.
+model Document {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  /// The cleaned name the person's file had: at most 120 characters, display only.
+  fileName        String
+  /// Bytes received, exactly as stored.
+  byteSize        Int
+  /// SHA-256 of the exact bytes received, 64 lower case hex characters.
+  sha256          String
+  /// documents/<yyyy>/<mm>/<uuid>.pdf, made by the server.
+  objectKey       String         @unique
+  status          DocumentStatus @default(UPLOADED)
+  /// The person stated the file is synthetic demo data. Only a statement: nothing
+  /// decides a data origin from it in this step.
+  attested        Boolean
+  /// Who made the statement. Set exactly when attested is true.
+  attestedById    String?        @db.Uuid
+  /// No relation, as with decidedById on a picture: users are switched off, never deleted.
+  uploadedById    String         @db.Uuid
+  /// Set only for an upload from a demo session: that sign-in's family
+  /// (AuthContext.sessionId), because every visitor of a role shares one account.
+  sessionFamilyId String?        @db.Uuid
+  /// "user:<id>" or "family:<id>": whose duplicate check, upload limits and reads
+  /// this row belongs to.
+  dedupeScope     String
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+  /// For the edits of later steps: a stale write is refused, not merged.
+  version         Int            @default(1)
+
+  @@index([dedupeScope, createdAt])
+  @@index([uploadedById, createdAt])
+  @@index([status, createdAt])
+}

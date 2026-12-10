@@ -15,6 +15,8 @@ export const REDACTED_PATHS = [
   "req.headers.cookie",
   "req.headers.authorization",
   'req.headers["x-csrf-token"]',
+  // The display name of an uploaded file is the person's own words (a customer's PO name): it stays on its row.
+  'req.headers["x-file-name"]',
   'res.headers["set-cookie"]',
 ];
 

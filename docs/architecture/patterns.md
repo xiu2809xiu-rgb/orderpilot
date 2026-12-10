@@ -343,6 +343,7 @@ The decision is recorded in [ADR 0058](../adr/0058-seven-roles-six-teams-and-an-
 | ------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Parallel change (expand, migrate, contract) | `packages/shared/src/roles.ts`, and the seven steps of ADR 0058 | The retired values get a wider stored type first, references move off them while they still work, and only then does the role list shrink, so `main` stays green at every step                        |
 | Read wide, write narrow                     | `packages/shared/src/audit.ts`, `apps/api/src/audit/`           | An event read back may name a retired role for ever, because its hash covers the role. A new event names a current one, so once the list shrinks the type checker refuses a write with a retired role |
+| Marker for the audit trail                  | `MigrationMarker`, `migration-marker.auditor.ts`                | A migration cannot write an audit event, so it leaves a marker. The seed writes the event once and stamps the marker in the same transaction, so a second run adds none                               |
 
 ## Two-step sign-in (#380)
 
@@ -370,6 +371,19 @@ The decision is recorded in [ADR 0069](../adr/0069-profile-pictures-a-person-app
 | A deadline race around a call that cannot be cancelled | `domain/deadline.ts`                                                | A slow check never holds an upload for more than five seconds, and its late answer is thrown away                                 |
 | Delete after commit, with a sweep                      | `picture-store.ts`                                                  | A rollback never destroys a live picture, and a failed delete is retried and audited                                              |
 | A one-in-flight guard kept in Redis                    | `picture-upload-guard.ts`                                           | A second upload of one person is refused before any AI call or storage write, and a Redis outage lets the upload go on            |
+
+## Document upload (#487)
+
+The decision is recorded in [ADR 0075](../adr/0075-uploading-a-persons-own-pdf.md). The API is under `apps/api/src/modules/documents/`.
+
+| Pattern                                                  | Where                                                           | Why                                                                                                                                                                       |
+| -------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A table of allowed types, one sniffer each               | `domain/allowed-types.ts`, `domain/pdf-sniffer.ts`              | PNG, JPEG, XLSX and CSV become rows with a sniffer of their own, and the upload does not change. The sniffer looks at the bytes and never at the name or the claimed type |
+| A whole-name match on a byte scan                        | `domain/pdf-sniffer.ts`                                         | `/JSON` is not `/JS`, and random bytes in a compressed image do not set it off. It is a first filter: the reader of the next step is the real check                       |
+| One scope string for three rules                         | `domain/document-scope.ts`                                      | The duplicate check, the upload limits and who may read a document cannot disagree, and two demo visitors of one account never share a scope                              |
+| A partial unique index over the unfinished statuses      | `migrations/20261210090000_documents`, `document.repository.ts` | Two uploads of one file at the same moment cannot both be stored: the loser deletes its object and returns the winner's row                                               |
+| Object first, row second, delete on any path with no row | `document-upload.service.ts`, `document-store.ts`               | A refused or failed upload leaves no object behind, and a row never points at nothing                                                                                     |
+| Per-call options on the API client                       | `apps/web/src/lib/api/client.ts`                                | A call may name its headers and its timeout, and can never replace the content type, the CSRF header or the request id                                                    |
 
 ## Availability (#385)
 

@@ -154,7 +154,12 @@
   color: var(--foreground);
 }
 
-.od-view-count[data-alert] {
+/* The Checks count: amber when every difference is a warning, red when one is a failure. */
+.od-view-count[data-alert="warning"] {
+  color: var(--warning);
+}
+
+.od-view-count[data-alert="destructive"] {
   color: var(--destructive);
 }
 
@@ -878,9 +883,16 @@
   color: var(--muted-foreground);
 }
 
-.od-doc-rules li[data-outcome="fail"] {
-  color: var(--destructive);
+.od-doc-rules li[data-tone] {
   font-weight: 500;
+}
+
+.od-doc-rules li[data-tone="warning"] {
+  color: var(--warning);
+}
+
+.od-doc-rules li[data-tone="destructive"] {
+  color: var(--destructive);
 }
 
 .od-checks {
