@@ -111,6 +111,14 @@ function expectDrawnWell(measured: Measured, label: string) {
     ),
     `${label}: canvas width`,
   ).toBeLessThanOrEqual(1);
+  // The height too: a stretched buffer would still have the right width.
+  expect(
+    Math.abs(
+      measured.canvasPx.height -
+        Math.floor(measured.cssBox.height * measured.ratio),
+    ),
+    `${label}: canvas height`,
+  ).toBeLessThanOrEqual(1);
   // The outline layer covers the same box as the canvas.
   expect(
     Math.abs(measured.outlineBox.width - measured.cssBox.width),
