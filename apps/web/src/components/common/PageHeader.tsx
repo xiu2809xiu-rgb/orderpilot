@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { formatLongDay } from "@/lib/format";
 import { opticalStyle } from "@/lib/opticalEdge";
 import { usePrimaryAction, type PrimaryAction } from "./primaryAction";
+import { WholeInTitle } from "./WholeInTitle";
 import "./page-header.css";
 
 interface PageHeaderProps {
   title: string;
+  /** A part of the title that never breaks across lines, such as a document number. */
+  keepWhole?: string;
   /** The one line under the title. */
   description?: string;
   /** The same line, under the name the parts head gave it. `description` wins. */
@@ -38,6 +41,7 @@ interface PageHeaderProps {
  */
 export function PageHeader({
   title,
+  keepWhole,
   description,
   intro,
   meta,
@@ -63,7 +67,7 @@ export function PageHeader({
           }
           style={opticalStyle(title)}
         >
-          {title}
+          <WholeInTitle title={title} whole={keepWhole} />
         </Heading>
         {total !== undefined ? (
           <span className="ph-count">

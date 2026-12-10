@@ -4,6 +4,7 @@ import {
   type UseFormReturn,
 } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { useSaveWaiting } from "./pendingLookups";
 import { useViewerChanged } from "./useViewerChanged";
 
 export interface SaveOptions {
@@ -26,7 +27,12 @@ export function useSaveReason<T extends FieldValues, O = T>(
   { blockedReason, allowClean = false }: SaveOptions = {},
 ): { reason: string | undefined; ready: boolean; isSubmitting: boolean } {
   const { t } = useTranslation("form");
-  const { isDirty, isSubmitting } = useFormState({ control: form.control });
+  const { isDirty, isSubmitting: submitting } = useFormState({
+    control: form.control,
+  });
+  // A save that waits for a lookup is a save already: same button, same bar.
+  const waitingForLookup = useSaveWaiting(form.control);
+  const isSubmitting = submitting || waitingForLookup;
   const otherViewer = useViewerChanged();
   const reason = otherViewer
     ? t("viewer.saveBlocked")
