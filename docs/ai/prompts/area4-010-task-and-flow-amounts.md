@@ -1,8 +1,20 @@
 # Prompt area4-010: task and flow amounts
 
-Angelyn's prompts for issue [#275](https://github.com/xiu2809xiu-rgb/orderpilot/issues/275), as written. This file holds the prompt that approved the flow part. The prompts for the task part, of 15 to 24 Nov, were sent in an earlier session and are not copied here: Angelyn adds them before the pull request is opened. The result is in the [area 4 guide](../../team/area-4-controls-security-and-monitoring.md#task-and-flow-amounts-275).
+Angelyn's prompts for issue [#275](https://github.com/xiu2809xiu-rgb/orderpilot/issues/275). The flow part's prompt is as written. The task part's prompts, of 15 to 24 Nov, were not kept, so section 1 is a summary rebuilt from the commits and the session notes, not her wording. The result is in the [area 4 guide](../../team/area-4-controls-security-and-monitoring.md#task-and-flow-amounts-275).
 
-## 1. The flow part's plan, approved
+## 1. The task part
+
+**Summarised: the original prompts were not kept.**
+
+- Mask a task's amount and expected payment on the server, with area 4's amount rule, the one the Orders page uses, so a role sees the same thing on every page. Never hide them in the web app alone.
+- Mask with the role of the person asking, never the role whose inbox is read.
+- Write the tests first, reading the routes as the contract once the amounts are masked, including the order's flow, whose test may fail until the flow part.
+- Keep the names `WorkflowTask` and `HandedTask` for what the task routes send, and name the plain task `UnmaskedWorkflowTask`, so the files that only use the type need no change.
+- Say in the pull request that Home's `usePriceAccess` is removed, and why.
+- Tidy the branch into one commit per owner, with the shared contract and the generated client each in their own commit, and keep `backup/275-before-tidy` until #275 merges. Ask before any change to history.
+- Start the flow part only after #346 is on `main`.
+
+## 2. The flow part's plan, approved
 
 ```text
 #275 flow plan: approved, including the shared change in order-flow.ts,
