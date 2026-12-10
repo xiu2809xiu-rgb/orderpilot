@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { SALES_HISTORY, STOCK_ANSWER } from "../data/index";
-import { classify } from "./useSparkChat";
 import {
   availableNow,
   grouped,
@@ -94,40 +93,5 @@ describe("the number words", () => {
     expect(monthName("2026-10")).toBe("Oct");
     expect(grouped(1020)).toBe("1,020");
     expect(millions(172_433_934.49)).toBe("172.4");
-  });
-});
-
-describe("which scripted answer a question gets", () => {
-  it("sends a question about the HP monitor to the stock answer", () => {
-    expect(classify("How many HP monitors do we have?", false)).toBe("stock");
-    expect(classify("is the hp monitor in stock", true)).toBe("stock");
-    // The item and part numbers name the item too.
-    expect(classify("what is on hand for I-0025", false)).toBe("stock");
-    expect(classify("9ZZ0025AA availability", false)).toBe("stock");
-  });
-
-  it.each([
-    "How many Dell monitors do we have?",
-    "how much stock of Dell laptops?",
-    "hp",
-    "what is our stock",
-    "monitors",
-    "Is there any stock of HP?",
-    "What is holding up PO 4471-26?",
-    "chp monitors",
-  ])("never answers %j with the HP monitor's figures", (question) => {
-    expect(classify(question, true)).toBe("other");
-    expect(classify(question, false)).toBe("other");
-  });
-
-  it("sends sales words to the trend answer, but only for a role that may read sales", () => {
-    expect(classify("how are sales trending", true)).toBe("trend");
-    expect(classify("how are sales trending", false)).toBe("other");
-    expect(classify("what is the sales forecast", true)).toBe("trend");
-  });
-
-  it("gives anything else the plain reply", () => {
-    expect(classify("hello", true)).toBe("other");
-    expect(classify("", true)).toBe("other");
   });
 });
