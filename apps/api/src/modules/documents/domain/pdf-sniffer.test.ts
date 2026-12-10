@@ -28,10 +28,8 @@ function noise(length: number): Buffer {
 
 const ACTIVE = [
   "/JavaScript",
-  "/JS",
   "/Launch",
   "/OpenAction",
-  "/AA",
   "/EmbeddedFile",
   "/RichMedia",
   "/SubmitForm",
@@ -93,27 +91,31 @@ describe("PdfSniffer", () => {
   });
 
   it.each([
-    ["(", "/JS(x)"],
-    [")", "/JS)"],
-    ["<", "/JS<41>"],
-    [">", "/JS>>"],
-    ["[", "/JS[ 1 ]"],
-    ["]", "/JS]"],
-    ["{", "/JS{"],
-    ["}", "/JS}"],
-    ["/", "/JS/Next"],
-    ["%", "/JS%comment"],
-    ["space", "/JS 7 0 R"],
-    ["tab", "/JS\t7 0 R"],
-    ["CR", "/JS\r7 0 R"],
-    ["LF", "/JS\n7 0 R"],
-    ["FF", "/JS\f7 0 R"],
-    ["NUL", "/JS\u00007 0 R"],
+    ["(", "/Launch(x)"],
+    [")", "/Launch)"],
+    ["<", "/Launch<41>"],
+    [">", "/Launch>>"],
+    ["[", "/Launch[ 1 ]"],
+    ["]", "/Launch]"],
+    ["{", "/Launch{"],
+    ["}", "/Launch}"],
+    ["/", "/Launch/Next"],
+    ["%", "/Launch%comment"],
+    ["space", "/Launch 7 0 R"],
+    ["tab", "/Launch\t7 0 R"],
+    ["CR", "/Launch\r7 0 R"],
+    ["LF", "/Launch\n7 0 R"],
+    ["FF", "/Launch\f7 0 R"],
+    ["NUL", "/Launch\u00007 0 R"],
   ])("refuses a name followed by %s", (_label, text) => {
     expect(sniffer.sniff(pdf(text))).toMatchObject({
       ok: false,
       code: "active_content",
     });
+  });
+
+  it("leaves the three-letter names /JS and /AA to the reader, so chance bytes cannot refuse a file", () => {
+    expect(sniffer.sniff(pdf("/AA 7 0 R /JS (x)"))).toEqual({ ok: true });
   });
 
   it("does not take one fixed run of noise for a name, though the letters are inside it (this shows the whole-name rule, not the chance rate)", () => {

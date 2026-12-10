@@ -19,14 +19,16 @@ const TRAILER_WINDOW = 1024;
 
 /**
  * Names that start something on their own when the file is opened, or hide
- * the file from a reader. Matched as whole PDF names, in this order.
+ * the file from a reader. Matched as whole PDF names, in this order. The
+ * three-letter names `/JS` and `/AA` are left out: as whole names they turn
+ * up by chance in about 8% of 10 MiB compressed bodies, and a real script or
+ * action names `/JavaScript`, `/Launch` or `/SubmitForm` too when it is not
+ * compressed. The reader of the next step checks the structure itself.
  */
 const ACTIVE_NAMES = [
   "/JavaScript",
-  "/JS",
   "/Launch",
   "/OpenAction",
-  "/AA",
   "/EmbeddedFile",
   "/RichMedia",
   "/SubmitForm",
@@ -52,11 +54,9 @@ const NAME_END = new Set<number>([
  *
  * The whole-name rule cuts that chance but does not remove it: a three-letter
  * token followed by one of 16 name-ending bytes is about 2^-28 a position in
- * random bytes. In an image-heavy body that is about 4% each for `/AA` and
- * `/JS` (about 8% together) at 10 MiB, and about 0.8% together at 1 MiB. Such a
- * file is refused as active content, with a message that is wrong for it. The
- * rate is accepted for a first filter. Skipping stream...endstream ranges would
- * remove almost all of it, and is left to the reader of the next step.
+ * random bytes, about 4% for each such name in a 10 MiB image-heavy body. That
+ * is why no three-letter name is in the list. The shortest name in it,
+ * `/XFA`, is about 2^-36 a position, under one in four thousand at 10 MiB.
  */
 function hasWholeName(bytes: Buffer, name: string): boolean {
   const token = Buffer.from(name, "latin1");
