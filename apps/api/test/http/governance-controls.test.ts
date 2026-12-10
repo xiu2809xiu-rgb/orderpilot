@@ -2363,7 +2363,12 @@ describe("task and flow amounts, masked by the caller's role (#275)", () => {
     data: z.object({
       payment: z.object({
         amountDue: maskedFieldSchema.nullable(),
-        confirmations: z.array(z.object({ amount: maskedFieldSchema })),
+        confirmations: z.array(
+          z.object({
+            amount: maskedFieldSchema,
+            reference: maskedFieldSchema,
+          }),
+        ),
       }),
       timeline: z.array(z.object({ summary: z.string() })),
     }),
@@ -2536,17 +2541,27 @@ describe("task and flow amounts, masked by the caller's role (#275)", () => {
       shown.payment.confirmations.every((paidOne) => !paidOne.amount.masked),
     ).toBe(true);
     expect(figuresIn(JSON.stringify(shown.timeline), figures)).toEqual([]);
+    // The bank reference is typed by a person and can hold a figure.
+    const references = shown.payment.confirmations
+      .map((paidOne) => paidOne.reference.value)
+      .filter((value): value is string => value !== null);
+    expect(references).toHaveLength(shown.payment.confirmations.length);
 
     for (const role of NO_PRICES) {
       const res = await flowOf(role, no);
       expect(res.status, role).toBe(200);
       const flow = flowSchema.parse(res.body).data;
       for (const paidOne of flow.payment.confirmations) {
-        expect(paidOne.amount, role).toMatchObject({
-          masked: true,
-          value: null,
-          reason: "price",
-        });
+        for (const field of [paidOne.amount, paidOne.reference]) {
+          expect(field, role).toMatchObject({
+            masked: true,
+            value: null,
+            reason: "price",
+          });
+        }
+      }
+      for (const reference of references) {
+        expect(res.text, role).not.toContain(reference);
       }
       if (flow.payment.amountDue !== null) {
         expect(flow.payment.amountDue.masked, role).toBe(true);
