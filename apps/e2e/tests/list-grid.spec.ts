@@ -110,7 +110,9 @@ test.describe("The same grid on the Orders workspace", () => {
     await expect(page.getByText("1 ticked")).toBeVisible();
     await expect(page.getByText(/^Operation log: SO-/)).toBeVisible();
 
-    await page.getByRole("button", { name: "Clear" }).click();
+    // ?source=sample is also the "source" filter, so AppliedFilters draws
+    // its own "Clear all": exact, or it also matches the bulk bar's Clear.
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
     await expect(page.getByText("1 ticked")).toHaveCount(0);
   });
 
