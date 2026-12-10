@@ -184,6 +184,12 @@ export const envSchema = z
     // How often the workflow sweep sends what has come due. 0 switches it off.
     WORKFLOW_SWEEP_SECONDS: z.coerce.number().int().min(0).default(60),
 
+    // How many documents one person (in a demo, one sign-in) may upload in a
+    // rolling hour and a rolling day. A duplicate and a refused file are not
+    // counted. Beyond either the upload is refused with RATE_LIMITED.
+    DOCUMENT_UPLOADS_PER_HOUR: boundedInt(1, 10_000, 10),
+    DOCUMENT_UPLOADS_PER_DAY: boundedInt(1, 100_000, 50),
+
     // Redis, with the database number at the end (redis://host:6379/0).
     REDIS_URL: z
       .string()

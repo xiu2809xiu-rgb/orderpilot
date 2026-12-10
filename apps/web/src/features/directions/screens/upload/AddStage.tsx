@@ -1,28 +1,32 @@
-import { Info, ScanText } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { Section } from "@/components/parts/Section";
 import { SAMPLE_SHOWN, sampleFor, type PreviewName } from "./demoDocument";
 import { DropZone } from "./DropZone";
 import { FileRow, type SampleNote } from "./FileRow";
+import { OriginQuestion, type Origin } from "./OriginQuestion";
+import { ReadBar } from "./ReadBar";
 import { RefusedNotes } from "./RefusedNotes";
-import type { useUploads } from "./useUploads";
+import { UploadOutcome } from "./UploadOutcome";
+import type { DocumentSender } from "./useDocumentUpload";
+import type { UploadRow, useUploads } from "./useUploads";
 
 /**
  * The first step: the drop zone with its limits, a row for every file that was
- * taken with its progress, a message for every file that was not, and the one
- * primary button, Read with Spark.
- * The preview reads a sample, not the file: each row says before anything
- * starts whether its file has a sample, and the button reads the first file
- * that has one. With no file to hand, the demo purchase order starts the same
- * reading. The line that nothing is saved stands beside the button.
+ * taken with its progress, a message for every file that was not, the question
+ * whether the file is synthetic demo data, and the one primary button, Read.
+ * Read sends the first file to be stored, once the question is answered; the
+ * other files say they are not sent. A file with a sample goes on to the
+ * scripted reading once it is stored, and any other file stops at "Stored".
+ * With no file to hand, the demo purchase order starts the same reading.
  */
 export function AddStage({
   uploads,
+  sender,
   onRead,
 }: {
   uploads: ReturnType<typeof useUploads>;
+  sender: DocumentSender;
   /** The sample Spark will read. */
   onRead: (sample: PreviewName) => void;
 }) {
@@ -32,6 +36,8 @@ export function AddStage({
   const zone = useRef<HTMLDivElement>(null);
   // Where focus goes once a removed row is gone: its successor in the list.
   const [after, setAfter] = useState<{ index: number } | null>(null);
+  // No default: Read stays off until the person has chosen.
+  const [origin, setOrigin] = useState<Origin | null>(null);
   useEffect(() => {
     if (!after) return;
     const buttons =
@@ -41,35 +47,50 @@ export function AddStage({
   }, [after]);
 
   const checking = rows.some((row) => row.status === "reading");
-  // The button stays off while any file is being checked, so the first sample
-  // in the list is also the first one that is ready.
-  const sampled = rows.flatMap((row) => {
+  // Only a PDF is stored in this version: the web does not send a file the server would refuse by type.
+  const first = rows.find(
+    (row) => row.status === "ready" && row.kind === "pdf",
+  );
+  const sending = sender.state.phase === "sending";
+  const note = (row: UploadRow): SampleNote | null => {
+    if (row.status !== "ready") return null;
+    if (row.kind !== "pdf") return { kind: "notPdf" };
+    if (row.id !== first?.id) return { kind: "later" };
     const sample = sampleFor(row.name);
-    return sample ? [{ id: row.id, sample }] : [];
-  });
-  const first = sampled[0];
-  const ready = rows.some((row) => row.status === "ready");
-  const note = (id: number, name: string): SampleNote => {
-    const sample = sampleFor(name);
-    if (!sample) return { kind: "none" };
-    return id === first?.id
+    return sample
       ? { kind: "sample", document: SAMPLE_SHOWN[sample] }
-      : { kind: "later" };
+      : { kind: "none" };
   };
   const hint = checking
     ? t("startChecking")
-    : ready && !first
-      ? t("startNoSample")
-      : first
-        ? null
-        : t("startNeeds");
+    : !first
+      ? t(
+          rows.some((row) => row.status === "ready")
+            ? "startNoPdf"
+            : "startNeeds",
+        )
+      : origin === null
+        ? t("startOrigin")
+        : null;
+
+  async function read() {
+    if (!first || origin === null) return;
+    const file = uploads.fileOf(first.id);
+    if (!file) return;
+    const stored = await sender.send(file, origin === "synthetic");
+    const sample = sampleFor(first.name);
+    if (stored && sample) onRead(sample);
+  }
 
   return (
     <Section title={t("add.title")} intro={t("add.intro")} work>
       <div className="flex flex-col gap-4">
         <div ref={zone} data-dropzone="">
           <DropZone
-            onFiles={add}
+            onFiles={(files) => {
+              sender.reset();
+              add(files);
+            }}
             onDemo={() => {
               onRead("po-boxed-so-0102");
             }}
@@ -93,39 +114,36 @@ export function AddStage({
               <FileRow
                 key={row.id}
                 row={row}
-                sample={note(row.id, row.name)}
+                sample={note(row)}
                 onRemove={(id) => {
                   setAfter({ index: rows.findIndex((item) => item.id === id) });
+                  sender.reset();
                   remove(id);
                 }}
               />
             ))}
           </ul>
         ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="fs-14 flex items-start gap-2 text-muted-foreground">
-              <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              {t("saves")}
-            </p>
-            {hint ? (
-              <p className="fs-14 text-muted-foreground" role="status">
-                {hint}
-              </p>
-            ) : null}
-          </div>
-          <Button
-            type="button"
-            disabled={checking || !first}
-            onClick={() => {
-              if (first) onRead(first.sample);
-            }}
-            className="pointer-coarse:h-11"
-          >
-            <ScanText aria-hidden="true" />
-            {t("start")}
-          </Button>
-        </div>
+        {rows.length > 0 ? (
+          <OriginQuestion
+            value={origin}
+            onChange={setOrigin}
+            disabled={sending}
+          />
+        ) : null}
+        <UploadOutcome
+          state={sender.state}
+          onRetry={() => {
+            void read();
+          }}
+        />
+        <ReadBar
+          hint={hint}
+          disabled={checking || !first || origin === null || sending}
+          onRead={() => {
+            void read();
+          }}
+        />
       </div>
     </Section>
   );

@@ -3,6 +3,7 @@ export * from './analytics/analytics.ts';
 export * from './audit/audit.ts';
 export * from './auth/auth.ts';
 export * from './availability/availability.ts';
+export * from './documents/documents.ts';
 export * from './exceptions/exceptions.ts';
 export * from './governance/governance.ts';
 export * from './health/health.ts';

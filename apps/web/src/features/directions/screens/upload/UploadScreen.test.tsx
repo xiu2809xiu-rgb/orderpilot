@@ -15,11 +15,13 @@ import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
 import {
+  answer,
   demo,
   endAnimation,
   pdf,
   pick,
   reduceMotion,
+  serveStore,
   signInAsSupport,
   stubDemo,
   toReview,
@@ -56,7 +58,7 @@ describe("the upload screen", () => {
     // The line says it is a demo on synthetic documents (ADR 0054 decision 6).
     expect(
       screen.getByText(
-        "Demo: a file you add stays in your browser and is not stored. Spark reads synthetic sample documents only, and no AI model is connected.",
+        "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
       ),
     ).toBeVisible();
     // Nothing to read yet: the primary button is off and says what to do.
@@ -110,7 +112,7 @@ describe("the upload screen", () => {
       ),
     ).toBeVisible();
     expect(within(notes).getByText("empty.csv is empty.")).toBeVisible();
-    // po.pdf is a real PDF but has no sample: nothing here can be read yet.
+    // po.pdf is a real PDF, but Read stays off until the question about it is answered.
     expect(
       screen.getByRole("button", { name: "Read with Spark" }),
     ).toBeDisabled();
@@ -190,12 +192,14 @@ describe("the upload screen", () => {
   it("opens the preview document that the added file is named after", async () => {
     const user = userEvent.setup();
     const fetchMock = stubDemo();
+    serveStore();
     upload();
     await user.upload(
       await screen.findByLabelText("Documents to upload"),
       pdf("PO-4471-26.PDF"),
     );
     await screen.findByText("Ready");
+    await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
     await screen.findByRole("heading", { name: "Review what Spark read" });
     expect(fetchMock).toHaveBeenCalledWith("/directions/po-4471-26.json");
@@ -211,23 +215,27 @@ describe("the upload screen", () => {
     ).toHaveAttribute("src", "/directions/po-4471-26-p1.png");
   });
 
-  it("does not read a file that has no sample, and says so before and instead", async () => {
+  it("stores a file that has no sample and stops there: no reading starts", async () => {
     const user = userEvent.setup();
     const fetchMock = stubDemo();
+    serveStore();
     upload();
     await user.upload(
       await screen.findByLabelText("Documents to upload"),
       pdf("customer-po.pdf"),
     );
     await screen.findByText("Ready");
-    expect(screen.getByText("Not read in this preview")).toBeVisible();
+    expect(screen.getByText("To be stored.")).toBeVisible();
+    await answer(user, "synthetic");
+    await user.click(screen.getByRole("button", { name: "Read with Spark" }));
+    expect(await screen.findByText("Stored")).toBeVisible();
     expect(
-      screen.getByText(/No file added has a sample in this preview/),
-    ).toBeVisible();
+      screen.queryByRole("heading", { name: "Review what Spark read" }),
+    ).toBeNull();
+    // Only the API was called: no preview document was fetched.
     expect(
-      screen.getByRole("button", { name: "Read with Spark" }),
-    ).toBeDisabled();
-    expect(fetchMock).not.toHaveBeenCalled();
+      fetchMock.mock.calls.filter(([url]) => url.endsWith(".json")),
+    ).toEqual([]);
   });
 
   it("lights a field's box when its row is chosen, and the row when its box is", async () => {
@@ -316,7 +324,7 @@ describe("the upload screen", () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Nothing was saved and no order was made. This sample belongs to order SO-0102 in the sample data.",
+        "Your review was not saved and no order was made. This sample belongs to order SO-0102 in the sample data.",
       ),
     ).toBeVisible();
     expect(

@@ -18,6 +18,7 @@ import { ReviewLeaveDialog } from "./ReviewLeaveDialog";
 import { ReviewLeaveGuard } from "./ReviewLeaveGuard";
 import { ReviewStage } from "./ReviewStage";
 import { UploadDenied } from "./UploadDenied";
+import { useDocumentUpload } from "./useDocumentUpload";
 import { useStopStrayDrops } from "./useStopStrayDrops";
 import { useUploads } from "./useUploads";
 
@@ -27,8 +28,9 @@ type Stage = "add" | "read" | "review";
  * Upload and review, the entry point for a document: add files (checked in the
  * browser, with their limits written first), let Spark read the demo purchase
  * order, then review what it read against the page. Only a role that may upload
- * documents sees it; any other role gets the reason. A file added here is not
- * sent anywhere, and the screen says so. A reading that has started and a
+ * documents sees it; any other role gets the reason. Read sends the first file
+ * to be stored (nothing reads it yet), and the two sample files go on to a
+ * scripted reading once they are stored. A reading that has started and a
  * review that is not finished are guarded against leaving, and a file dropped
  * outside the drop zone is stopped.
  */
@@ -39,6 +41,7 @@ export default function UploadScreen() {
   );
   const [stage, setStage] = useState<Stage>("add");
   const uploads = useUploads();
+  const sender = useDocumentUpload();
   // Which preview document Spark reads is chosen by the file added, when Read with Spark is pressed.
   const [preview, setPreview] = useState<PreviewName>(DEMO_NAME);
   const [finished, setFinished] = useState(false);
@@ -48,6 +51,7 @@ export default function UploadScreen() {
   const startAgain = () => {
     setAskingAgain(false);
     setFinished(false);
+    sender.reset();
     setStage("add");
   };
   const reading = useCallback(() => {
@@ -67,6 +71,7 @@ export default function UploadScreen() {
       {stage === "add" ? (
         <AddStage
           uploads={uploads}
+          sender={sender}
           onRead={(sample) => {
             setPreview(sample);
             setStage("read");

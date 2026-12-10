@@ -1,0 +1,35 @@
+### Area 1: a person's own documents, uploaded and stored (P-18, step 1, ADR 0075).
+### Sign in first (requests/auth.http, as a Support user), then paste the
+### op_csrf cookie value below. Nothing reads or sends the document anywhere yet.
+@baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+@documentId = paste a document id from the answer to the upload
+
+### Upload a PDF (documents.upload: Support). The body is the file itself, a
+### demo document made by pnpm docs:generate. Checks, cheapest first, and nothing
+### is stored until all pass: Content-Type exactly application/pdf, at most
+### 10 MiB, at least 100 bytes, %PDF- at the start, %%EOF in the last 1,024
+### bytes, and no /JavaScript, /JS, /Launch, /OpenAction, /AA, /EmbeddedFile,
+### /RichMedia, /SubmitForm, /XFA or /Encrypt as a whole PDF name. A refusal
+### carries its code in details[0].message (wrong_type, empty, not_pdf, cut_off,
+### active_content, encrypted, interrupted, rate_limited); a file over 10 MiB is a
+### 413. Answers 202 with the document, or 200 and "duplicate": true when the
+### same file is already stored and still being worked on. At most 10 uploads an
+### hour and 50 a day (DOCUMENT_UPLOADS_PER_HOUR, DOCUMENT_UPLOADS_PER_DAY): over
+### either is 429 RATE_LIMITED with a Retry-After header.
+### X-File-Name is the display name, percent-encoded. X-Synthetic-Attested: true
+### is your statement that the file is synthetic demo data: it is recorded with
+### your name and decides nothing yet. A field named origin is never read.
+POST {{baseUrl}}/api/v1/documents
+Content-Type: application/pdf
+X-CSRF-Token: {{csrf}}
+X-File-Name: PO%204501%20%E2%80%93%20Acme.pdf
+X-Synthetic-Attested: true
+
+< ../../web/public/demo-documents/po-table-so-0041.pdf
+
+### One of your own documents (documents.read): name, size, a short fingerprint
+### of the file, its state and whether you stated it is synthetic. In a demo,
+### only the sign-in that sent it can read it. Anyone else gets 404, as for an
+### unknown id.
+GET {{baseUrl}}/api/v1/documents/{{documentId}}
