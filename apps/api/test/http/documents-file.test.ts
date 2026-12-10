@@ -5,6 +5,7 @@ import {
   type DocumentStatus,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { AuditService } from "../../src/audit/audit.service.js";
 import { DocumentRepository } from "../../src/modules/documents/document.repository.js";
 import { ObjectStorage } from "../../src/storage/object-storage.js";
 import {
@@ -170,6 +171,11 @@ describe("the stored file of a document, for drawing", () => {
     expect((await getDocumentFile(t, support, blocked.id)).status).toBe(409);
   });
 
+  it("answers 409 for a read document with no counts, whatever its status", async () => {
+    const { id } = await stored({ counts: false });
+    expect((await getDocumentFile(t, support, id)).status).toBe(409);
+  });
+
   it("answers 409 for a read document whose stored copy was deleted", async () => {
     const { id } = await stored();
     await prismaOf(t).document.update({
@@ -236,6 +242,31 @@ describe("the stored file of a document, for drawing", () => {
     });
     expect(JSON.stringify(rows)).not.toContain(".pdf");
     expect(rows.some((row) => row.entityId === id)).toBe(true);
+  });
+
+  it("still sends the 403 and logs one line that names the event when the audit write fails", async () => {
+    const { id } = await stored({ fileName: "secret-customer-po.pdf" });
+    const warehouse = await demoSignIn(t, "WAREHOUSE");
+    const record = vi
+      .spyOn(t.app.get(AuditService), "record")
+      .mockRejectedValue(new Error("the audit store is down"));
+    const lines = t.logLines().length;
+    const res = await getDocumentFile(t, warehouse, id, {
+      "X-Request-Id": "trace-audit-down",
+    });
+    record.mockRestore();
+    expect(res.status).toBe(403);
+    const logged = t
+      .logLines()
+      .slice(lines)
+      .filter((line) => JSON.stringify(line).includes("Could not audit"));
+    expect(logged).toHaveLength(1);
+    const text = JSON.stringify(logged[0]);
+    expect(text).toContain("Could not audit a document event");
+    expect(text).toContain("document.file-refused");
+    expect(text).toContain("trace-audit-down");
+    expect(text).not.toContain("secret-customer-po");
+    expect(text).not.toContain("stack");
   });
 
   it("writes no audit row for a served file, a 404 or a 409", async () => {
