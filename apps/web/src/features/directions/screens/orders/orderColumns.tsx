@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { DataTableColumn } from "@/components/common";
-import { Term, withTerms } from "@/components/common/Term";
+import { withTerms } from "@/components/common/Term";
 import { formatDay } from "@/lib/format";
 import { orderHref } from "../home/homeLinks";
 import { FoldedFacts } from "./FoldedFacts";
@@ -120,9 +120,11 @@ export function orderColumns({
       sortable: true,
     },
     {
+      // orderFit folds this one at every width now (OrdersTable.tsx), so its
+      // header never actually draws: the term's meaning is said in words
+      // instead, in the fact under the number (FoldedFacts' heldAtFact).
       id: "heldAt",
       header: t("columns.heldAt"),
-      headerContent: <Term word="heldAt">{t("columns.heldAt")}</Term>,
       cell: (row) => <HeldAtCell row={row} roleLabel={roleLabel} />,
       exportValue: (row) => (row.ownerRole ? roleLabel(row.ownerRole) : ""),
     },

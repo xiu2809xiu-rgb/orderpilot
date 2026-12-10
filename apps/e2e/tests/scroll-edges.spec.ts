@@ -418,15 +418,10 @@ test.describe("Scroll areas show which side has more: a box with padding", () =>
 });
 
 test.describe("Scroll areas show which side has more: a box that fits", () => {
-  // 1366 px is the narrowest width that shows every default column without
-  // the dots (orderFit.ts's "full"), but it is not wide enough to hold them:
-  // their widths (OrdersTable.tsx) add up to more than the panel and the
-  // page's own padding leave at that width, so the list scrolls sideways
-  // there by design, same as a narrower window, just without folding a
-  // column away. A width this wide leaves room to spare, so nothing lies
-  // past an edge.
-  test.use({ viewport: { width: 1920, height: 1080 } });
+  test.use({ viewport: { width: 1366, height: 900 } });
 
+  // The Orders list fits its box at 1366 px: its columns are fitted to the
+  // width (orderFit.ts), so nothing lies past an edge.
   test("shows no mark", async ({ page }) => {
     await signInAs(page, "SUPPORT");
     await page.goto("/orders?source=sample");
@@ -437,7 +432,7 @@ test.describe("Scroll areas show which side has more: a box that fits", () => {
     const r = await read(region);
     expect(
       r.maxLeft,
-      "the Orders list must fit at this width or this proves nothing",
+      "the Orders list must fit at 1366 px or this proves nothing",
     ).toBeLessThanOrEqual(SLACK_PX);
     await expect.poll(() => drawn(region)).toEqual({ start: 0, end: 0 });
     await expect(region).not.toHaveAttribute("data-more-start");

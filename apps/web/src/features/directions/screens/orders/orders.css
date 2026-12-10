@@ -1511,21 +1511,28 @@
 }
 
 /*
- * The whole table moves together when it scrolls sideways: no column stays
- * in view while the rest slide under it. The shared table head and body
- * still mark three columns as pinned, with Tailwind's `sticky` class and a
- * `left` or `right` offset: the checkboxes (`left-0`), the order number
- * beside them (`left-11`), and the row menu at the far end (`right-0`).
- * Clearing the offset, rather than the position itself, is what undoes the
- * pin: a `sticky` element with no edge to stick to behaves as an ordinary
- * one, and the header keeps its own `top-0`, so column headings still stay
- * in view as the rows scroll down; only the sideways pin goes.
+ * The order column alone moves with the rest of the table when it scrolls
+ * sideways: at a touch width its sticky offset (`left-11`, 44 px) is wrong,
+ * since the checkbox beside it is 44 px only on a touch screen (TOUCH_WIDTH
+ * in OrdersTable.tsx) and 32 px otherwise, so a fixed 44 px offset would
+ * either gap or overlap the two. The checkboxes (`left-0`) and the row menu
+ * (`right-0`) do not have this problem, their own offset of 0 is right
+ * either way, so they stay pinned: scrolling right still shows which row a
+ * tick or a menu click belongs to. Clearing the offset, rather than the
+ * position itself, is what undoes the order column's own pin: a `sticky`
+ * element with no edge to stick to behaves as an ordinary one, and the
+ * header keeps its own `top-0`, so column headings still stay in view as
+ * the rows scroll down.
  */
-.od-table [class~="left-0"],
-.od-table [class~="left-11"],
-.od-table [class~="right-0"] {
+.od-table [class~="left-11"] {
   left: auto;
-  right: auto;
+}
+
+/* The row menu's own left border (ACTIONS_CELL, cells.ts) reads here as a
+   stray line before the row menu, next to the amount and alerts columns'
+   own padding; the list does not want it. */
+.od-table [class~="border-l"] {
+  border-left: none;
 }
 
 /* The row and header checkboxes, smaller than the shared table's usual 24

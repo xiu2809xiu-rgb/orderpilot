@@ -194,12 +194,12 @@ describe("a narrow window", () => {
     },
   );
 
-  it("at 820 px keeps the Alerts & next action column, and at 390 px folds it too", async () => {
+  it("folds the Alerts & next action column from 820 px down, same as at 390 px", async () => {
     stubWindow(820, true);
     stubApi();
     const wide = open();
     await bodyRows();
-    expect(heads()).toContain("Alerts & next action");
+    expect(heads()).not.toContain("Alerts & next action");
     wide.unmount();
     stubWindow(390, true);
     open();
@@ -235,16 +235,13 @@ describe("a narrow window", () => {
     expect(
       screen.queryByRole("list", { name: "Sales order journey" }),
     ).toBeNull();
-    // Every default column is still there at 1366 px.
+    // Held at and the ship date fold here too (orderFit.ts), so the columns
+    // still fit 1366 px; the rest of the default view stays.
     expect(heads()).toEqual(
-      expect.arrayContaining([
-        "PO number",
-        "Held at",
-        "Ship date",
-        "Value",
-        "Alerts & next action",
-      ]),
+      expect.arrayContaining(["PO number", "Value", "Alerts & next action"]),
     );
+    expect(heads()).not.toContain("Held at");
+    expect(heads()).not.toContain("Ship date");
   });
 });
 

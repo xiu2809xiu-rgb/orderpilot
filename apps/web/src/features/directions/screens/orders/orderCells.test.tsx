@@ -161,27 +161,27 @@ describe("what a narrow window leaves out", () => {
       valueHidden: false,
     });
 
-  it("keeps every default column from 1366 px up", () => {
+  it("folds held at and the ship date from 1440 px down, the two widths that would not fit otherwise", () => {
     const shown = columns().filter((column) => !column.defaultHidden);
-    expect(fitColumns(shown, "dots")).toHaveLength(shown.length);
-    expect(fitColumns(shown, "full")).toHaveLength(shown.length);
+    const left = shown.length - 2;
+    expect(fitColumns(shown, "dots")).toHaveLength(left);
+    expect(fitColumns(shown, "full")).toHaveLength(left);
+    for (const fit of ["dots", "full"] as const) {
+      const ids = fitColumns(shown, fit).map((column) => column.id);
+      expect(ids).not.toContain("heldAt");
+      expect(ids).not.toContain("shipmentDate");
+    }
   });
 
-  it("leaves out held at, ship date and value first, then the PO number, then the documents", () => {
+  it("leaves out the value and the PO number too at 1100 px, then the documents as well under 820", () => {
     const ids = (fit: Parameters<typeof fitColumns>[1]) =>
       fitColumns(
         columns().filter((column) => !column.defaultHidden),
         fit,
       ).map((column) => column.id);
-    expect(ids("mid")).toEqual([
-      "orderNo",
-      "externalDocumentNo",
-      "customerName",
-      "step",
-      "docs",
-    ]);
+    expect(ids("mid")).toEqual(["orderNo", "customerName", "step", "docs"]);
     expect(ids("small")).not.toContain("externalDocumentNo");
-    expect(ids("small")).toContain("docs");
+    expect(ids("small")).not.toContain("docs");
     expect(ids("tiny")).toEqual(["orderNo", "customerName", "step"]);
   });
 
