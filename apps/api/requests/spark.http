@@ -3,8 +3,10 @@
 ### get_order. With AI_PROVIDER unset the offline mock answers, from the tool's own result.
 ### Sign in first (requests/auth.http), then paste the op_csrf cookie value below.
 ### Every route needs spark.use: every role but the System admin holds it by default.
-### Conversations are the caller's own: another person's id answers 404 like an unknown one,
-### and in a demo session they are kept per sign-in session.
+### Conversations are the caller's own: another person's id answers 404 like an unknown one
+### (the attempt is audited as spark.conversation.refused), and in a demo session they are
+### kept per sign-in session. A question over the daily cap answers RATE_LIMITED and is
+### audited as spark.question.refused.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
 @conversationId = paste a conversation id from the create response here

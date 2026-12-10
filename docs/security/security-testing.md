@@ -83,7 +83,7 @@ Where to record an accepted or dismissed finding:
 
 ### Accepted and dismissed findings
 
-None today. The last accepted finding, GHSA-g3hv-75wg-m249 (minimatch below 11.0.1, moderate), was accepted on 2026-10-31, renewed once, and left `osv-scanner.toml` and the `audit.ignore` list of `pnpm-workspace.yaml` on 2026-12-02: a forced version now moves the ESLint tools from minimatch 10 to 11.0.9, and the whole lint run passes on it.
+None today. The last accepted finding, GHSA-g3hv-75wg-m249 (minimatch below 11.0.1, moderate), was accepted on 2026-10-31, renewed once, and left `osv-scanner.toml` and the `audit.ignore` list of `pnpm-workspace.yaml` on 2026-12-02: a forced version now moves the ESLint tools from minimatch 10 to 11 (11.0.10 since 2026-12-10, for GHSA-3924-r96c-gp9w), and the whole lint run passes on it.
 
 When a finding is accepted or dismissed, record it here in a table with these columns: Finding, Tool, Outcome, Reason, Recorded, Review.
 
