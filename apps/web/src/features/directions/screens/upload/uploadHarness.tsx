@@ -167,6 +167,98 @@ export function serveStore(
   return seen;
 }
 
+/** One page of the stand-in layout, as GET /documents/:id/pages answers it. */
+export interface StandInPage {
+  readonly widthPt?: number;
+  readonly heightPt?: number;
+  readonly rotation?: number;
+  /** The segments' boxes and flags, in order; ids are s1, s2, ... across the document. */
+  readonly segments?: readonly {
+    readonly box: readonly [number, number, number, number];
+    readonly flags?: readonly (
+      { flag: "hidden"; reason: string } | { flag: "rotated" }
+    )[];
+  }[];
+}
+
+/**
+ * Answers GET /documents/:id/pages with these pages (page numbers from 1). The
+ * test server answers one A4 page of three pieces of text without this.
+ */
+export function servePages(pages: readonly StandInPage[]) {
+  let next = 1;
+  server.use(
+    http.get("*/api/v1/documents/:id/pages", ({ params }) =>
+      HttpResponse.json({
+        data: {
+          documentId: params.id,
+          pages: pages.map((page, index) => ({
+            pageNo: index + 1,
+            widthPt: page.widthPt ?? 595.28,
+            heightPt: page.heightPt ?? 841.89,
+            rotation: page.rotation ?? 0,
+            segments: (page.segments ?? []).map((segment) => ({
+              id: `s${String(next++)}`,
+              row: 0,
+              box: [...segment.box],
+              fontSize: 10,
+              flags: segment.flags ?? [],
+            })),
+          })),
+        },
+      }),
+    ),
+  );
+}
+
+/** What the stand-in server saw of requests for the file. */
+export interface SeenFile {
+  readonly count: number;
+  readonly headers: Headers[];
+}
+
+/**
+ * Answers GET /documents/:id/file: the bytes of a small PDF-shaped file, or an
+ * error envelope with this status. Returns what it was asked.
+ */
+export function serveFile(
+  answer: {
+    status?: number;
+    code?: string;
+    traceId?: string;
+    bytes?: Uint8Array;
+    type?: string;
+  } = {},
+): SeenFile {
+  const seen: { count: number; headers: Headers[] } = { count: 0, headers: [] };
+  server.use(
+    http.get("*/api/v1/documents/:id/file", ({ request }) => {
+      seen.count += 1;
+      seen.headers.push(request.headers);
+      if (answer.status !== undefined && answer.status >= 400) {
+        return HttpResponse.json(
+          {
+            error: {
+              code: answer.code ?? "INTERNAL_ERROR",
+              message: "server message",
+              details: null,
+              traceId: answer.traceId ?? "trace-file-1",
+            },
+          },
+          { status: answer.status },
+        );
+      }
+      return new HttpResponse(
+        answer.bytes ?? new TextEncoder().encode("%PDF-1.7 demo"),
+        {
+          headers: { "Content-Type": answer.type ?? "application/pdf" },
+        },
+      );
+    }),
+  );
+  return seen;
+}
+
 /** The two answers to the question about the file, by the words on them. */
 export async function answer(user: User, origin: "synthetic" | "real") {
   await user.click(
