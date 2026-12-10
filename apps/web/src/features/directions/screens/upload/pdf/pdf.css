@@ -1,0 +1,70 @@
+/* The drawn page of a person's own PDF, and the outlines of the text the server
+   found on it. The page is white paper in every scheme, so its outlines use the
+   paper's own ink and the warning amber of the light scheme, which reads on
+   white (the dark scheme's warning is pale and would not). The outlines are
+   told apart by their line, not by colour alone: solid for text found, dashed
+   for text that may be hidden, dotted for text that is not horizontal. */
+.dx-pdf-sheet {
+  --paper-ink: #1f242b;
+  --paper-warning: #8a5a00;
+}
+
+.dx-pdf-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--paper-ink);
+  background: none;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.dx-pdf-outline[data-rotated] {
+  border-style: dotted;
+}
+
+/* A flag worth noticing: stronger than the faint outline of ordinary text. */
+.dx-pdf-outline[data-hidden] {
+  border-color: var(--paper-warning);
+  border-style: dashed;
+  opacity: 0.9;
+}
+
+/* The legend's samples are the same outlines, drawn on a white chip. */
+.dx-pdf-swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.75rem;
+  flex: none;
+  background: #ffffff;
+  border: 1px solid var(--paper-ink);
+}
+
+.dx-pdf-swatch[data-rotated] {
+  border-style: dotted;
+}
+
+.dx-pdf-swatch[data-hidden] {
+  border-color: var(--paper-warning);
+  border-style: dashed;
+}
+
+/* The drawn page fades in. A person who asked for less motion gets it at once. */
+.dx-pdf-canvas {
+  opacity: 0;
+}
+
+.dx-pdf-canvas[data-drawn="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dx-pdf-canvas[data-fade="true"] {
+    transition: opacity var(--motion-fast) var(--ease-out);
+  }
+}
+
+/* The page's shape while it is drawn: a still light block with the words on it. */
+.dx-pdf-skeleton {
+  background: #eef0f2;
+  color: var(--paper-ink);
+}
