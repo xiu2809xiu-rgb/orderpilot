@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMonths,
   dateInMonth,
+  dateInSingapore,
   historyMonths,
   monthOf,
   pastMomentOn,
@@ -64,5 +65,15 @@ describe("a past moment", () => {
     expect(pastMomentOn("2026-12-09", 20, "2026-12-10")).toBe(
       "2026-12-09T16:00:00.000Z",
     );
+  });
+});
+
+describe("the Singapore day of a moment", () => {
+  it("is the UTC date for a moment in Singapore working hours", () => {
+    expect(dateInSingapore("2026-12-09T06:00:00.000Z")).toBe("2026-12-09");
+  });
+
+  it("is the next day for the start of a Singapore day, 16:00 UTC the day before", () => {
+    expect(dateInSingapore("2026-12-09T16:00:00.000Z")).toBe("2026-12-10");
   });
 });

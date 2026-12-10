@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSyntheticDataset } from "./dataset.js";
-import { addDays } from "./dates.js";
+import { addDays, dateInSingapore } from "./dates.js";
 
 /** 00:00 on `reference` in Singapore, the one moment the generator may rely on having passed. */
 function startOfDayInSingapore(reference: string): number {
@@ -87,6 +87,33 @@ describe("every past event of the dataset", () => {
       }
     },
   );
+
+  it.each(REFERENCE_DATES)(
+    "dates a purchase order on the Singapore day its SPR was decided, on %s",
+    (reference) => {
+      const data = createSyntheticDataset({ referenceDate: reference });
+      const pairs = data.purchaseOrders.flatMap((po) => {
+        const spr = data.sprs.find((one) => one.navisionNo === po.no);
+        return spr?.decision ? [{ po, decidedAt: spr.decision.at }] : [];
+      });
+      expect(pairs.length).toBeGreaterThan(0);
+      for (const { po, decidedAt } of pairs) {
+        expect(po.orderDate, po.no).toBe(dateInSingapore(decidedAt));
+      }
+    },
+  );
+
+  it("has an SPR decided on the reference date, so the line above is tried on it", () => {
+    const reference = "2026-12-10";
+    const start = new Date(startOfDayInSingapore(reference)).toISOString();
+    const data = createSyntheticDataset({ referenceDate: reference });
+    const raisedToday = data.sprs.filter(
+      (spr) =>
+        spr.decision?.at === start &&
+        data.purchaseOrders.some((po) => po.no === spr.navisionNo),
+    );
+    expect(raisedToday.length).toBeGreaterThan(0);
+  });
 
   it("still has an exception opened on the reference date itself", () => {
     // Guards the test above: it holds because the clock is respected, not
