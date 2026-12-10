@@ -17,7 +17,10 @@ import {
  * below until the owner confirms or replaces them.
  */
 
-/** A field with no rule is shown. Add a rule to hide it. */
+/**
+ * A field with no rule is shown. Add a rule to hide it.
+ * A field with no rule is shown to every role by design, and routes need sign-in, so a missing role sees nothing more than any signed-in user.
+ */
 export function mask(
   rules: readonly MaskingRule[],
   role: Role | null | undefined,

@@ -227,7 +227,7 @@ describe("an amount built from the selling price (#275)", () => {
     }
   });
 
-  it("hides an amount from nobody-in-particular: a missing role sees nothing", () => {
+  it("a missing role sees no amount", () => {
     for (const role of [null, undefined]) {
       expect(maskAmount(role, "8600.36")).toMatchObject({
         masked: true,
