@@ -168,6 +168,16 @@ describe("a session that ends in the middle of an edit", () => {
     });
   });
 
+  it("sends nothing from Ctrl+S while the sign-in dialog is over the form", async () => {
+    const { onSave } = await editThenExpire();
+    await userEvent.keyboard("{Control>}s{/Control}");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("restores the draft on a reopened page once the same person signs in", async () => {
     const { session, view } = await editThenExpire();
     act(() => {

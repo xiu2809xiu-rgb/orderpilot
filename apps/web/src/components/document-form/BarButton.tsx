@@ -24,6 +24,10 @@ interface BarButtonProps {
  * plain `disabled`: it stays reachable, and its reason is a tooltip and is
  * read out. A tooltip does not open on a tap, so pressing it also asks the bar
  * to show the reason as text.
+ *
+ * The same tree is drawn blocked or not, so the button is one element for its
+ * whole life. A press that began on a button the page then replaced (when the
+ * form turned dirty, or a save began) ended on its parent and was lost.
  */
 export function BarButton({
   label,
@@ -35,34 +39,34 @@ export function BarButton({
   onBlockedPress,
 }: BarButtonProps) {
   const reasonId = useId();
-  const button = (
-    <Button
-      type="button"
-      variant={primary ? "default" : "outline"}
-      size="sm"
-      aria-disabled={blocked ? true : undefined}
-      aria-describedby={blocked ? reasonId : undefined}
-      aria-keyshortcuts={shortcut}
-      className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-      onClick={() => {
-        if (blocked) onBlockedPress?.();
-        else onRun();
-      }}
-    >
-      {Icon ? <Icon aria-hidden="true" /> : null}
-      {label}
-    </Button>
-  );
-  if (!blocked) return button;
   return (
     <>
       <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent>{blocked}</TooltipContent>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant={primary ? "default" : "outline"}
+            size="sm"
+            aria-disabled={blocked ? true : undefined}
+            aria-describedby={blocked ? reasonId : undefined}
+            aria-keyshortcuts={shortcut}
+            className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            onClick={() => {
+              if (blocked) onBlockedPress?.();
+              else onRun();
+            }}
+          >
+            {Icon ? <Icon aria-hidden="true" /> : null}
+            {label}
+          </Button>
+        </TooltipTrigger>
+        {blocked ? <TooltipContent>{blocked}</TooltipContent> : null}
       </Tooltip>
-      <span id={reasonId} className="sr-only">
-        {blocked}
-      </span>
+      {blocked ? (
+        <span id={reasonId} className="sr-only">
+          {blocked}
+        </span>
+      ) : null}
     </>
   );
 }
