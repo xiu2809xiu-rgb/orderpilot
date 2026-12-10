@@ -37,6 +37,22 @@ describe("the Documents cell", () => {
     expect(screen.queryByText("No document needs attention")).toBeNull();
     expect(screen.queryByText("Docs clear")).toBeNull();
   });
+
+  it("reads as not yet read, never No issues, when the tracker has not answered", () => {
+    render(<DocsCell row={makeRow()} answered={false} />);
+    expect(screen.queryByText("No issues")).toBeNull();
+    const dash = screen.getByText("-");
+    expect(dash).toBeVisible();
+    expect(dash).toHaveAccessibleName(
+      "The tracker has not answered for this order yet.",
+    );
+  });
+
+  it("reads as not yet read even with an exception the row happens to carry: the count is not trusted either", () => {
+    render(<DocsCell row={makeRow({ openExceptions: 2 })} answered={false} />);
+    expect(screen.queryByText(/exception/)).toBeNull();
+    expect(screen.getByText("-")).toBeVisible();
+  });
 });
 
 describe("the Stage cell", () => {
@@ -64,7 +80,7 @@ describe("the Stage cell", () => {
       />,
     );
     expect(screen.getByText("Short 20")).toBeVisible();
-    // The exceptions are the Alerts & next action column's job, said once.
+    // The exceptions are the Alerts column's job, said once.
     expect(screen.queryByText(/exception/)).toBeNull();
   });
 
@@ -207,6 +223,41 @@ describe("what a narrow window leaves out", () => {
     expect(screen.getByText("Ships 27 Nov 2026")).toBeVisible();
     expect(screen.getByText("7,960.80")).toBeVisible();
     expect(screen.getByText("1 exception")).toBeVisible();
+  });
+
+  it("moves the Alerts fact up beside the order number when it is folded, reading as not yet read for an order the tracker never heard of", () => {
+    const small = orderColumns({
+      t: i18n.getFixedT("en", "directions-orders"),
+      roleLabel: (role) => role,
+      today: TODAY,
+      valueHidden: false,
+      fit: "small",
+    });
+    const orderNo = small.find((column) => column.id === "orderNo");
+    const draft = makeRow({
+      source: "stored",
+      captureState: "draft",
+      openExceptions: 2,
+    });
+    render(<MemoryRouter>{orderNo?.cell(draft)}</MemoryRouter>);
+    expect(screen.queryByText(/exception/)).toBeNull();
+    expect(screen.queryByText("No issues")).toBeNull();
+    expect(screen.getByText("-")).toBeVisible();
+  });
+
+  it("reads the Alerts column itself as not yet read while the tracker is down, even for a tracked order", () => {
+    const wide = orderColumns({
+      t: i18n.getFixedT("en", "directions-orders"),
+      roleLabel: (role) => role,
+      today: TODAY,
+      valueHidden: false,
+      trackerMissing: true,
+    });
+    const docs = wide.find((column) => column.id === "docs");
+    const tracked = makeRow({ openExceptions: 1 });
+    render(<MemoryRouter>{docs?.cell(tracked)}</MemoryRouter>);
+    expect(screen.queryByText(/exception/)).toBeNull();
+    expect(screen.getByText("-")).toBeVisible();
   });
 
   it("keeps a masked value masked under the number, with its reason", () => {

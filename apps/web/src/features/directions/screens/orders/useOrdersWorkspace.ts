@@ -62,8 +62,18 @@ export function useOrdersWorkspace() {
         showStock: query.stock,
         stockColumnShown,
         fit,
+        trackerMissing: data.trackerMissing,
       }),
-    [t, tc, today, valueHidden, query.stock, stockColumnShown, fit],
+    [
+      t,
+      tc,
+      today,
+      valueHidden,
+      query.stock,
+      stockColumnShown,
+      fit,
+      data.trackerMissing,
+    ],
   );
   const table = useOrderColumns(columns, columnPrefs);
   // What the window has room for. The Columns control and the export still

@@ -1445,8 +1445,8 @@
 /* The table's phone summary folds the customer and the stage into the order's cell, so their
    columns draw nothing and the widths set in the table's markup would land on the wrong
    columns. The order's own column takes their room instead, in four lines: the number, its
-   entry chip and the Alerts & next action column's one word, moved up here from the facts
-   below (orderColumns.tsx), since it is read first wherever it is on screen; the rest of the
+   entry chip and the Alerts column's one word, moved up here from the facts below
+   (orderColumns.tsx), since it is read first wherever it is on screen; the rest of the
    folded facts (the PO number, held at, ship date and value); the customer's name, its own
    number dropped (DataTableRow.tsx's summary has no room for both); and the stage's plain
    words with its one late or shortage pill, always on its own line rather than share the

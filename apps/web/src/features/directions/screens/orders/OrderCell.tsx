@@ -6,9 +6,9 @@ import type { OrderRow } from "./orderRow";
 /**
  * The order's number, as a link to its page, and, for an order entered here,
  * its entry state. A sample carries no tag: nearly every order is one, and
- * the Source column and filter say so for anyone who needs it. The Alerts &
- * next action column's one word (a document to confirm, an exception count,
- * or No issues) is said once: at the far right, when that column is on
+ * the Source column and filter say so for anyone who needs it. The Alerts
+ * column's one word (a document to confirm, an exception count, or No
+ * issues) is said once: at the far right, when that column is on
  * screen, or, when the window has folded it away, here instead (`alert`,
  * from orderColumns.tsx), beside the number rather than lost two lines
  * further down with the rest of the folded facts. The number is never cut:

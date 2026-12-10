@@ -10,8 +10,8 @@ import { ageInDays, stageWordKey, type OrderRow } from "./orderRow";
  * where the window has room for it (`dots`); the stage's own words with how
  * old the order is, beside each other; and, under that, the late flag and,
  * for an order short on stock, the shortage, together. The open exceptions
- * are not said here: the Alerts & next action column says them once, at the
- * far right, so a row's count is never said twice. An order the tracker does
+ * are not said here: the Alerts column says them once, at the far right, so
+ * a row's count is never said twice. An order the tracker does
  * not know, such as a draft entered here, has no journey yet and says so in
  * words: entered here, it is not in the order flow yet; a sample with no
  * status was simply never started.

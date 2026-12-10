@@ -8,7 +8,7 @@ import { HeldAtCell } from "./HeldAtCell";
 import { foldedAt, type Fit } from "./orderFit";
 import { OrderCell } from "./OrderCell";
 import { AgeCell, DocsCell, StockCell, ValueCell } from "./OrderFigures";
-import { ageInDays, type OrderRow } from "./orderRow";
+import { ageInDays, isUntracked, type OrderRow } from "./orderRow";
 import { StageCell } from "./StageCell";
 import { shortSentence } from "./stockText";
 
@@ -34,6 +34,8 @@ interface ColumnContext {
   stockColumnShown?: boolean;
   /** How much of the table the window fits; wide when not said. */
   fit?: Fit;
+  /** The tracker did not answer at all: every row's alerts read as not yet read. */
+  trackerMissing?: boolean;
 }
 
 /**
@@ -52,10 +54,16 @@ export function orderColumns({
   showStock = false,
   stockColumnShown = showStock,
   fit = "dots",
+  trackerMissing = false,
 }: ColumnContext): DataTableColumn<OrderRow>[] {
   const day = (value: string | null) =>
     value ? formatDay(value) : t("cells.notSet");
   const folded = foldedAt(fit);
+  // The tracker has answered for this row only when it is not down and the
+  // row is not one it never heard of (a draft, a void order, or a submitted
+  // one no team holds): DocsCell.tsx's `answered` prop, read the same way
+  // here and in FoldedFacts.tsx.
+  const answered = (row: OrderRow) => !trackerMissing && !isUntracked(row);
   return [
     {
       id: "orderNo",
@@ -63,18 +71,25 @@ export function orderColumns({
       cell: (row) => {
         // The documents fact (a document to confirm, an exception count, or
         // No issues) moves up beside the number instead of down with the
-        // rest, wherever it is folded: it is the Alerts & next action
-        // column's one word, read first rather than last.
+        // rest, wherever it is folded: it is the Alerts column's one word,
+        // read first rather than last.
         const movesUp = folded.includes("docs");
         const factIds = movesUp ? folded.filter((id) => id !== "docs") : folded;
         return (
           <OrderCell
             row={row}
             href={orderHref(row.orderNo)}
-            alert={movesUp ? <DocsCell row={row} /> : null}
+            alert={
+              movesUp ? <DocsCell row={row} answered={answered(row)} /> : null
+            }
             facts={
               factIds.length > 0 ? (
-                <FoldedFacts row={row} ids={factIds} roleLabel={roleLabel} />
+                <FoldedFacts
+                  row={row}
+                  ids={factIds}
+                  roleLabel={roleLabel}
+                  trackerMissing={trackerMissing}
+                />
               ) : null
             }
           />
@@ -182,9 +197,12 @@ export function orderColumns({
       // it; see the amount column's own padding on its other side.
       cell: (row) => (
         <span className="block pl-4">
-          <DocsCell row={row} />
+          <DocsCell row={row} answered={answered(row)} />
         </span>
       ),
+      // An untracked row already has no exceptions and nothing to confirm
+      // (joinOrders.ts's own fallbacks), so this needs no `answered` guard of
+      // its own: it already exports empty for exactly that case.
       exportValue: (row) =>
         [
           row.toConfirm ? t("cells.toConfirm") : "",

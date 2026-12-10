@@ -54,7 +54,7 @@ describe("the Orders workspace", () => {
       "Customer",
       "Stage",
       "Value",
-      "Alerts & next action",
+      "Alerts",
     ]) {
       expect(heads).toContain(name);
     }

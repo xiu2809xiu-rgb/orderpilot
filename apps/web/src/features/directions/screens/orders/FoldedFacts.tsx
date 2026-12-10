@@ -2,23 +2,27 @@ import { useTranslation } from "react-i18next";
 import { formatDay } from "@/lib/format";
 import { Amount } from "./Amount";
 import { DocsCell } from "./OrderFigures";
-import type { OrderRow } from "./orderRow";
+import { isUntracked, type OrderRow } from "./orderRow";
 
 /**
  * The facts of the columns this window has no room for, written under the
  * order's number in the column's own order: the PO number, the team that holds
  * the order, the ship date, the value and the documents. The value is the same
  * masked-or-shown amount as its column, so a role that may not see prices does
- * not see one here either.
+ * not see one here either. The documents fact reads as not yet read, not a
+ * false "No issues", on the same terms as the column it stands in for
+ * (orderColumns.tsx's `answered`).
  */
 export function FoldedFacts({
   row,
   ids,
   roleLabel,
+  trackerMissing = false,
 }: {
   row: OrderRow;
   ids: readonly string[];
   roleLabel: (role: NonNullable<OrderRow["ownerRole"]>) => string;
+  trackerMissing?: boolean;
 }) {
   const { t } = useTranslation("directions-orders");
   if (ids.length === 0) return null;
@@ -50,7 +54,13 @@ export function FoldedFacts({
               <Amount key={id} field={row.amount} currency={row.currencyCode} />
             );
           case "docs":
-            return <DocsCell key={id} row={row} />;
+            return (
+              <DocsCell
+                key={id}
+                row={row}
+                answered={!trackerMissing && !isUntracked(row)}
+              />
+            );
           default:
             return null;
         }
