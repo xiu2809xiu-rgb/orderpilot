@@ -313,6 +313,29 @@ describe("ApiClient raw bodies", () => {
     expect(headers[HEADERS.requestId]).toBe("req-1");
   });
 
+  it("drops a caller's copy of a fixed header whatever its case, so fetch has nothing to join", async () => {
+    const { client, fetchMock } = setup([() => reply(200, { data: mine })], {
+      op_csrf: "tok-real",
+    });
+    await client.upload(pictureRoutes.upload, bytes, {
+      headers: {
+        "x-file-name": "po.pdf",
+        "content-type": "text/html",
+        accept: "text/html",
+        [HEADERS.csrf.toLowerCase()]: "forged",
+        [HEADERS.requestId.toLowerCase()]: "forged",
+      },
+    });
+    const sent = sentHeaders(fetchMock);
+    expect(sent["x-file-name"]).toBe("po.pdf");
+    expect(sent["Content-Type"]).toBe("image/jpeg");
+    expect(sent.Accept).toBe("application/json");
+    expect(sent[HEADERS.csrf]).toBe("tok-real");
+    expect(sent[HEADERS.requestId]).toBe("req-1");
+    const lower = Object.keys(sent).map((name) => name.toLowerCase());
+    expect(new Set(lower).size).toBe(lower.length);
+  });
+
   it("sends the same headers again after a refresh", async () => {
     const { client, fetchMock } = setup(
       [

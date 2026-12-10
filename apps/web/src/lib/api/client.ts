@@ -31,9 +31,17 @@ export interface RouteLike<
   rawContentType?: string;
 }
 
+/** The headers the client sets itself, in lower case: a caller's version of them is dropped. */
+const FIXED_HEADERS: ReadonlySet<string> = new Set([
+  "accept",
+  "content-type",
+  HEADERS.requestId.toLowerCase(),
+  HEADERS.csrf.toLowerCase(),
+]);
+
 /** What one call may set for itself. */
 export interface CallOptions {
-  /** Extra request headers, such as a file name. They never replace the content type, CSRF or request id. */
+  /** Extra request headers, such as a file name. They never replace the accept, content type, CSRF or request id headers, whatever their case. */
   headers?: Readonly<Record<string, string>>;
   /** For this call only: a large upload needs longer than the client's default. */
   timeoutMs?: number;
@@ -222,8 +230,12 @@ export class ApiClient {
   ): Promise<z.output<Res>> {
     const requestId = this.#newRequestId();
     const headers: Record<string, string> = {
-      // First, so that the three below can never be replaced by a caller.
-      ...options.headers,
+      // Fetch joins two names that differ only in case, so a caller's own copy of a fixed name is dropped, in any case.
+      ...Object.fromEntries(
+        Object.entries(options.headers ?? {}).filter(
+          ([name]) => !FIXED_HEADERS.has(name.toLowerCase()),
+        ),
+      ),
       Accept: "application/json",
       [HEADERS.requestId]: requestId,
     };
