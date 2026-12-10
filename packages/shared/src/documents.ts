@@ -3,8 +3,8 @@ import { apiPath } from "./auth-routes.js";
 import { dataEnvelope } from "./envelope.js";
 
 // A person's own document, uploaded to the API and stored (P-18, step 1,
-// ADR 0075). Nothing reads it yet: this step keeps the bytes, a record of who
-// sent them and what the person stated about them, and answers "stored".
+// ADR 0075), then read for its text and the position of every piece (step 2,
+// ADR 0076). Nothing classifies or extracts it yet.
 
 export const DOCUMENT_LIMITS = {
   /** The largest body the upload route reads, counted as the bytes arrive. */
@@ -26,12 +26,15 @@ export const DOCUMENT_HEADERS = {
 } as const;
 
 /**
- * A document's place in its life. Only UPLOADED is used in this step: the
- * others are named now so that adding them later costs no migration.
+ * A document's place in its life. Step 2 uses UPLOADED, READING, READ,
+ * UNSUPPORTED, REFUSED and FAILED: the rest are named already so that adding
+ * them later costs no migration. READ is a resting place until the step that
+ * classifies a document moves it on.
  */
 export const DOCUMENT_STATUSES = [
   "UPLOADED",
   "READING",
+  "READ",
   "CLASSIFYING",
   "EXTRACTING",
   "NEEDS_REVIEW",
@@ -48,6 +51,8 @@ export type DocumentStatus = z.infer<typeof documentStatusSchema>;
  * The statuses of a document that is still being worked on. The same file
  * sent again returns such a document, and the database holds that rule as a
  * partial unique index over exactly these values (the migration says so).
+ * READ, UNSUPPORTED, REFUSED and FAILED are finished: the same file sent again
+ * makes a new document.
  */
 export const DOCUMENT_UNFINISHED_STATUSES = [
   "UPLOADED",
@@ -81,6 +86,73 @@ export const DOCUMENT_REFUSALS = [
 export const documentRefusalSchema = z.enum(DOCUMENT_REFUSALS);
 export type DocumentRefusal = z.infer<typeof documentRefusalSchema>;
 
+/**
+ * Why a stored document was not read, or read no further. Said with the status:
+ * REFUSED holds one of the first group, UNSUPPORTED one of the second, FAILED
+ * one of the third. The web words each code itself.
+ */
+export const DOCUMENT_REFUSED_REASONS = [
+  /** A script, an action, an attachment or a form that runs. Found by parsing, not by name alone. */
+  "active_content",
+  "encrypted",
+  "too_many_pages",
+  "too_much_text",
+  /** A small stream that unpacks to far more than any page needs. */
+  "too_large_unpacked",
+  /** Not a PDF pdf.js can open, though it has the header and the trailer. */
+  "unreadable",
+] as const;
+export const DOCUMENT_UNSUPPORTED_REASONS = [
+  /** No text layer: a scan. Stored, not read in this version. */
+  "no_text_layer",
+  /** The uploader did not state the file is synthetic demo data. Stored, never opened. */
+  "not_attested",
+] as const;
+export const DOCUMENT_FAILED_REASONS = [
+  "timed_out",
+  "crashed",
+  "bad_output",
+  "reader_error",
+  "storage_error",
+] as const;
+export const DOCUMENT_REASON_CODES = [
+  ...DOCUMENT_REFUSED_REASONS,
+  ...DOCUMENT_UNSUPPORTED_REASONS,
+  ...DOCUMENT_FAILED_REASONS,
+] as const;
+export const documentReasonSchema = z.enum(DOCUMENT_REASON_CODES);
+export type DocumentReason = z.infer<typeof documentReasonSchema>;
+
+/** A failed document may be read again this many times, by its uploader. */
+export const DOCUMENT_RETRIES_MAX = 3;
+
+/** The steps a document goes through, as the server reports them. */
+export const DOCUMENT_STEP_KEYS = ["stored", "read"] as const;
+export const DOCUMENT_STEP_STATES = [
+  "done",
+  "active",
+  "waiting",
+  /** The step ended without a result: refused, not read, or failed. */
+  "stopped",
+] as const;
+export const documentStepSchema = z.object({
+  key: z.enum(DOCUMENT_STEP_KEYS),
+  state: z.enum(DOCUMENT_STEP_STATES),
+  startedAt: z.iso.datetime().nullable(),
+  finishedAt: z.iso.datetime().nullable(),
+});
+export type DocumentStep = z.infer<typeof documentStepSchema>;
+
+/** What reading found, counted. Never the text. */
+export const documentCountsSchema = z.object({
+  pages: z.int().min(0),
+  segments: z.int().min(0),
+  characters: z.int().min(0),
+  /** Segments marked as text a person may not be able to see. */
+  hidden: z.int().min(0),
+});
+export type DocumentCounts = z.infer<typeof documentCountsSchema>;
+
 /** A document as its owner sees it. Never the bytes, never the whole hash. */
 export const documentViewSchema = z.object({
   id: z.uuid(),
@@ -89,9 +161,16 @@ export const documentViewSchema = z.object({
   /** The first characters of the SHA-256, to tell two files apart on a screen. */
   fingerprint: z.string(),
   status: documentStatusSchema,
-  /** The person stated the file is synthetic demo data. Recorded; nothing decides on it yet. */
+  /** The person stated the file is synthetic demo data. Only such a file is read in step 2. */
   attested: z.boolean(),
   createdAt: z.iso.datetime(),
+  /** Why it was refused, not read or failed. Null while it is stored, being read, or read. */
+  reasonCode: documentReasonSchema.nullable(),
+  steps: z.array(documentStepSchema),
+  /** Set once the document is read. */
+  counts: documentCountsSchema.nullable(),
+  /** True for a failed document whose uploader may still start a new run. */
+  canRetry: z.boolean(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);
@@ -120,3 +199,53 @@ export const documentRoutes = {
     rawContentType: "application/pdf",
   },
 } as const;
+
+// ---- What the reader found, for the next steps to draw ------------------------
+
+/** Why a segment of text may be one nobody can see. The reader's rules say which. */
+export const DOCUMENT_HIDDEN_REASONS = [
+  "white_text",
+  "tiny_text",
+  "off_page",
+  "invisible_mode",
+] as const;
+export type DocumentHiddenReason = (typeof DOCUMENT_HIDDEN_REASONS)[number];
+
+export const documentSegmentFlagSchema = z.discriminatedUnion("flag", [
+  z.object({
+    flag: z.literal("hidden"),
+    reason: z.enum(DOCUMENT_HIDDEN_REASONS),
+  }),
+  /** Not horizontal: its box is right, but it was not merged into rows. */
+  z.object({ flag: z.literal("rotated") }),
+]);
+export type DocumentSegmentFlag = z.infer<typeof documentSegmentFlagSchema>;
+
+/** One piece of text on a page: where it is, never what it says. */
+export const documentSegmentSchema = z.object({
+  /** s1, s2, ... across the whole document. */
+  id: z.string().regex(/^s[1-9]d*$/),
+  row: z.int().min(0),
+  /** [x, y, width, height] as fractions of the page, from its top left corner. */
+  box: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  fontSize: z.number(),
+  flags: z.array(documentSegmentFlagSchema),
+});
+export type DocumentSegment = z.infer<typeof documentSegmentSchema>;
+
+export const documentPageLayoutSchema = z.object({
+  pageNo: z.int().min(1),
+  widthPt: z.number(),
+  heightPt: z.number(),
+  /** The page's own rotation. Text in a rotated page is not read in reading order. */
+  rotation: z.int(),
+  segments: z.array(documentSegmentSchema),
+});
+export type DocumentPageLayout = z.infer<typeof documentPageLayoutSchema>;
+
+export const documentPagesSchema = z.object({
+  documentId: z.uuid(),
+  pages: z.array(documentPageLayoutSchema),
+});
+export type DocumentPages = z.infer<typeof documentPagesSchema>;
+export const documentPagesResponseSchema = dataEnvelope(documentPagesSchema);

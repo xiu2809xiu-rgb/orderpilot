@@ -48,14 +48,15 @@ model AiUsageRecord {
   @@index([documentId])
 }
 
-/// Where a document is in its life. Only UPLOADED is written today (P-18, step
-/// 1); the rest are named now so that adding them later is not a migration.
-/// The first five are "unfinished": the same file sent again by the same scope
+/// Where a document is in its life. Step 2 (P-18) writes UPLOADED, READING,
+/// READ, UNSUPPORTED, REFUSED and FAILED; the rest are named now so that adding
+/// them later is not a migration. Five are "unfinished": the same file sent again by the same scope
 /// returns the document (DOCUMENT_UNFINISHED_STATUSES in @orderpilot/shared,
 /// and the partial unique index in the migration, which must name the same).
 enum DocumentStatus {
   UPLOADED
   READING
+  READ
   CLASSIFYING
   EXTRACTING
   NEEDS_REVIEW
@@ -68,9 +69,10 @@ enum DocumentStatus {
 
 /// A document a person uploaded (P-18, ADR 0075). The bytes live in the object
 /// store under objectKey; the file name is a label for people and is never part
-/// of a key. Nothing reads or decides on the document yet. One unfinished
-/// document per file and scope is held by a partial unique index in the
-/// migration, which Prisma cannot express.
+/// of a key. Its text is read by a job in a separate process (step 2, ADR 0076);
+/// nothing classifies or decides on it yet. One unfinished document per file
+/// and scope is held by a partial unique index in the migration, which Prisma
+/// cannot express.
 model Document {
   id              String         @id @default(uuid(7)) @db.Uuid
   /// The cleaned name the person's file had: at most 120 characters, display only.
@@ -99,8 +101,52 @@ model Document {
   updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
   /// For the edits of later steps: a stale write is refused, not merged.
   version         Int            @default(1)
+  /// Why the document was refused, not read or failed: a code of
+  /// DOCUMENT_REASON_CODES in @orderpilot/shared. Null otherwise.
+  reasonCode      String?
+  /// Which run of the read job this is, from 1. Part of the job id, because
+  /// BullMQ ignores an add whose id still exists among its kept jobs. A new run
+  /// (a retry, or the sweep finding the job lost) bumps it, and a job of an
+  /// older run finds the row has moved on and does nothing.
+  runNo           Int            @default(1)
+  /// Runs a person started after a failure, at most DOCUMENT_RETRIES_MAX.
+  retryCount      Int            @default(0)
+  readStartedAt   DateTime?      @db.Timestamptz(3)
+  readFinishedAt  DateTime?      @db.Timestamptz(3)
+  /// What reading found, set with the status READ. Never the text.
+  pageCount       Int?
+  segmentCount    Int?
+  charCount       Int?
+  hiddenCount     Int?
+  /// When the stored object of a refused document was deleted. Null while it
+  /// still exists, and the sweep deletes it.
+  objectDeletedAt DateTime?      @db.Timestamptz(3)
+  pages           DocumentPage[]
 
   @@index([dedupeScope, createdAt])
   @@index([uploadedById, createdAt])
   @@index([status, createdAt])
+}
+
+/// The text of one page of a document that was read (P-18, step 2): the page's
+/// size in points and its segments as JSON, each with an id, a box as fractions
+/// of the page from its top left, the text, the font size and its flags. Written
+/// in one transaction with the status READ, so a half-read document never has
+/// pages. Rows are deleted with their document.
+model DocumentPage {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  documentId  String   @db.Uuid
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// From 1.
+  pageNo      Int
+  widthPt     Float
+  heightPt    Float
+  /// The page's own /Rotate. Text on a rotated page is not read in order.
+  rotation    Int      @default(0)
+  charCount   Int
+  /// [{ id, row, text, box, fontSize, flags }], see Segment in the documents module.
+  segments    Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([documentId, pageNo])
 }

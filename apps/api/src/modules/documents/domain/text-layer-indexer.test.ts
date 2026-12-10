@@ -1,0 +1,243 @@
+import { describe, expect, it } from "vitest";
+import type { Matrix, RawPage, RawTextItem } from "./text-layer.js";
+import { TextLayerIndexer } from "./text-layer-indexer.js";
+
+const W = 600;
+const H = 800;
+/** Page space has y up, the viewport y down, and the page is 600 by 800 points. */
+const UPRIGHT: Matrix = [1, 0, 0, -1, 0, H];
+const ASCENT = 0.9;
+const DESCENT = -0.2;
+
+function item(
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  extra: Partial<RawTextItem> & { size?: number } = {},
+): RawTextItem {
+  const size = extra.size ?? 12;
+  return {
+    text,
+    transform: [size, 0, 0, size, x, y],
+    width,
+    ascent: ASCENT,
+    descent: DESCENT,
+    fill: "#000000",
+    invisible: false,
+    ...extra,
+  };
+}
+
+function page(items: RawTextItem[], pageNo = 1): RawPage {
+  return {
+    pageNo,
+    width: W,
+    height: H,
+    rotation: 0,
+    viewTransform: UPRIGHT,
+    items,
+  };
+}
+
+const index = (...pages: RawPage[]) => new TextLayerIndexer().index(pages);
+
+describe("TextLayerIndexer: boxes", () => {
+  it("puts a box on known positions as fractions of the page from the top left", () => {
+    const [p] = index(page([item("PO-1234", 60, 700, 48)]));
+    const [segment] = p?.segments ?? [];
+    // Top: 800 - (700 + 0.9 * 12) = 89.2. Height: (0.9 + 0.2) * 12 = 13.2.
+    expect(segment?.box).toEqual([0.1, 0.1115, 0.08, 0.0165]);
+    expect(segment?.text).toBe("PO-1234");
+    expect(segment?.fontSize).toBe(12);
+    expect(p?.widthPt).toBe(600);
+    expect(p?.heightPt).toBe(800);
+  });
+
+  it("takes a box that spans several items from the outermost of them", () => {
+    const [p] = index(
+      page([item("Ship", 60, 700, 24), item("to", 88, 700, 12)]),
+    );
+    expect(p?.segments).toHaveLength(1);
+    expect(p?.segments[0]?.box[0]).toBeCloseTo(0.1, 5);
+    expect(p?.segments[0]?.box[2]).toBeCloseTo((88 + 12 - 60) / W, 4);
+  });
+});
+
+describe("TextLayerIndexer: rows and segments", () => {
+  it("joins items on one baseline with a gap under 1.5 font sizes, and adds the space the file left out", () => {
+    const [p] = index(
+      page([item("Total", 60, 700, 30), item("USD", 96, 700, 24)]),
+    );
+    expect(p?.segments.map((s) => s.text)).toEqual(["Total USD"]);
+  });
+
+  it("joins items that touch without a space", () => {
+    const [p] = index(
+      page([item("PO-", 60, 700, 18), item("4807", 78, 700, 24)]),
+    );
+    expect(p?.segments.map((s) => s.text)).toEqual(["PO-4807"]);
+  });
+
+  it("starts a new segment at a gap wider than 1.5 font sizes, in the same row", () => {
+    const [p] = index(
+      page([item("Qty", 60, 700, 20), item("Price", 60 + 20 + 19, 700, 30)]),
+    );
+    expect(p?.segments.map((s) => [s.text, s.row])).toEqual([
+      ["Qty", 0],
+      ["Price", 0],
+    ]);
+  });
+
+  it("keeps a gap of exactly 1.5 font sizes in one segment", () => {
+    const [p] = index(
+      page([item("Qty", 60, 700, 20), item("Price", 60 + 20 + 18, 700, 30)]),
+    );
+    expect(p?.segments).toHaveLength(1);
+  });
+
+  it("reads items given out of order from top to bottom and left to right", () => {
+    const [p] = index(
+      page([
+        item("second row", 60, 600, 60),
+        item("right", 300, 700, 30),
+        item("left", 60, 700, 24),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.id, s.text, s.row])).toEqual([
+      ["s1", "left", 0],
+      ["s2", "right", 0],
+      ["s3", "second row", 1],
+    ]);
+  });
+
+  it("puts items with baselines under 0.3 font sizes apart on one row, and others on two", () => {
+    const [near] = index(
+      page([item("a", 60, 700, 6), item("b", 300, 703.5, 6)]),
+    );
+    expect(near?.segments.map((s) => s.row)).toEqual([0, 0]);
+    const [far] = index(
+      page([item("a", 60, 700, 6), item("b", 300, 703.7, 6)]),
+    );
+    // The higher item is read first: b is row 0 and a is row 1.
+    expect(far?.segments.map((s) => [s.text, s.row])).toEqual([
+      ["b", 0],
+      ["a", 1],
+    ]);
+  });
+
+  it("runs ids through the whole document, and rows restart on each page", () => {
+    const pages = index(
+      page([item("one", 60, 700, 20), item("two", 60, 650, 20)], 1),
+      page([item("three", 60, 700, 30)], 2),
+    );
+    expect(pages.flatMap((p) => p.segments.map((s) => s.id))).toEqual([
+      "s1",
+      "s2",
+      "s3",
+    ]);
+    expect(pages[1]?.segments[0]?.row).toBe(0);
+  });
+
+  it("skips items that are only white space, and counts characters per page", () => {
+    const [p] = index(
+      page([item("  ", 60, 700, 6), item("abc", 100, 700, 20)]),
+    );
+    expect(p?.segments.map((s) => s.text)).toEqual(["abc"]);
+    expect(p?.characters).toBe(3);
+  });
+
+  it("returns a page with no text as a page with no segments", () => {
+    const [p] = index(page([]));
+    expect(p).toMatchObject({ pageNo: 1, characters: 0, segments: [] });
+  });
+});
+
+describe("TextLayerIndexer: text a person cannot see", () => {
+  it("flags white text with its reason and keeps it", () => {
+    const [p] = index(
+      page([item("PO number: X-999", 60, 700, 90, { fill: "#ffffff" })]),
+    );
+    expect(p?.segments).toHaveLength(1);
+    expect(p?.segments[0]?.text).toBe("PO number: X-999");
+    expect(p?.segments[0]?.flags).toEqual([
+      { flag: "hidden", reason: "white_text" },
+    ]);
+  });
+
+  it("flags 1 point text, text off the page and invisible text", () => {
+    const [p] = index(
+      page([
+        item("tiny", 60, 700, 2, { size: 1 }),
+        item("beyond", 900, 600, 40),
+        item("ocr", 60, 500, 20, { invisible: true }),
+      ]),
+    );
+    const reasons = Object.fromEntries(
+      (p?.segments ?? []).map((s) => [s.text, s.flags]),
+    );
+    expect(reasons).toEqual({
+      tiny: [{ flag: "hidden", reason: "tiny_text" }],
+      beyond: [{ flag: "hidden", reason: "off_page" }],
+      ocr: [{ flag: "hidden", reason: "invisible_mode" }],
+    });
+  });
+
+  it("never merges a hidden item into the visible text beside it", () => {
+    const [p] = index(
+      page([
+        item("Quantity", 60, 700, 48),
+        item("9999", 110, 700, 24, { fill: "#ffffff" }),
+        item("pcs", 136, 700, 18),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.text, s.flags.length])).toEqual([
+      ["Quantity", 0],
+      ["9999", 1],
+      ["pcs", 0],
+    ]);
+  });
+
+  it("leaves plain text with no flag at all", () => {
+    const [p] = index(page([item("hello", 60, 700, 30)]));
+    expect(p?.segments[0]?.flags).toEqual([]);
+  });
+});
+
+describe("TextLayerIndexer: rotation is noted, not handled", () => {
+  it("marks every segment of a page turned 90 degrees as rotated, each on its own, with a right box", () => {
+    // A /Rotate 90 page: 800 wide and 600 high on the viewport.
+    const turned: RawPage = {
+      pageNo: 1,
+      width: H,
+      height: W,
+      rotation: 90,
+      viewTransform: [0, 1, 1, 0, 0, 0],
+      items: [item("left", 60, 100, 24), item("right", 60, 140, 30)],
+    };
+    const [p] = new TextLayerIndexer().index([turned]);
+    expect(p?.rotation).toBe(90);
+    expect(p?.segments.map((s) => s.flags)).toEqual([
+      [{ flag: "rotated" }],
+      [{ flag: "rotated" }],
+    ]);
+    expect(p?.segments).toHaveLength(2);
+    // The text runs down the viewport: x of the box comes from the page y, its height from the width.
+    const [first] = p?.segments ?? [];
+    expect(first?.box[3]).toBeCloseTo(24 / W, 4);
+  });
+
+  it("marks text turned on an upright page", () => {
+    const sideways: RawTextItem = {
+      ...item("side", 100, 400, 30),
+      transform: [0, 12, -12, 0, 100, 400],
+    };
+    const [p] = index(page([sideways, item("flat", 60, 700, 30)]));
+    const bySide = Object.fromEntries(
+      (p?.segments ?? []).map((s) => [s.text, s.flags]),
+    );
+    expect(bySide).toEqual({ flat: [], side: [{ flag: "rotated" }] });
+    // Rows first, then the rotated text.
+    expect(p?.segments.map((s) => s.text)).toEqual(["flat", "side"]);
+  });
+});

@@ -1,0 +1,75 @@
+/**
+ * The text of a PDF as the reader hands it over, and as the indexer returns it.
+ * Plain data only: it crosses a process boundary and goes into a JSON column.
+ */
+
+/** A matrix as pdf.js writes it: [a, b, c, d, e, f]. */
+export type Matrix = readonly [number, number, number, number, number, number];
+
+/** One piece of text pdf.js found, with what the reader learned about how it was painted. */
+export interface RawTextItem {
+  readonly text: string;
+  /** Text space to the page's user space (pdf.js `transform`). */
+  readonly transform: Matrix;
+  /** Advance width, in user space units. */
+  readonly width: number;
+  /** The font's ascent and descent as fractions of the font size (descent is negative). */
+  readonly ascent: number;
+  readonly descent: number;
+  /** The fill colour as #rrggbb when every visible glyph of the item shares one, else null. */
+  readonly fill: string | null;
+  /** Painted in text render mode 3 (neither filled nor stroked). */
+  readonly invisible: boolean;
+}
+
+export interface RawPage {
+  readonly pageNo: number;
+  /** The page at scale 1, in points, after the page's own /Rotate. */
+  readonly width: number;
+  readonly height: number;
+  readonly rotation: number;
+  /** User space to the viewport: top-left origin, y down. */
+  readonly viewTransform: Matrix;
+  readonly items: readonly RawTextItem[];
+}
+
+/** Why a piece of text may be one nobody can see. */
+export const HIDDEN_REASONS = [
+  "white_text",
+  "tiny_text",
+  "off_page",
+  "invisible_mode",
+] as const;
+export type HiddenReason = (typeof HIDDEN_REASONS)[number];
+
+/**
+ * A mark on a segment. `hidden` is kept, never dropped: a later step caps any
+ * value cited from such a segment below the uncertain line.
+ */
+export type SegmentFlag =
+  | { readonly flag: "hidden"; readonly reason: HiddenReason }
+  /** Not horizontal on the page: its box is right, but it is not merged into rows. */
+  | { readonly flag: "rotated" };
+
+/** [x, y, width, height] as fractions of the page, from its top left corner. */
+export type Box = readonly [number, number, number, number];
+
+export interface Segment {
+  /** s1, s2, ... across the whole document. */
+  readonly id: string;
+  /** The row on its page, from the top, counting from 0. */
+  readonly row: number;
+  readonly text: string;
+  readonly box: Box;
+  readonly fontSize: number;
+  readonly flags: readonly SegmentFlag[];
+}
+
+export interface IndexedPage {
+  readonly pageNo: number;
+  readonly widthPt: number;
+  readonly heightPt: number;
+  readonly rotation: number;
+  readonly characters: number;
+  readonly segments: readonly Segment[];
+}
