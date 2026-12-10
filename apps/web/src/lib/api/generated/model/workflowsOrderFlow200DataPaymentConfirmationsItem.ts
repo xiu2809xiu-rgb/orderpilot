@@ -7,6 +7,7 @@
  */
 import type { WorkflowsOrderFlow200DataPaymentConfirmationsItemAmount } from './workflowsOrderFlow200DataPaymentConfirmationsItemAmount.ts';
 import type { WorkflowsOrderFlow200DataPaymentConfirmationsItemPaymentType } from './workflowsOrderFlow200DataPaymentConfirmationsItemPaymentType.ts';
+import type { WorkflowsOrderFlow200DataPaymentConfirmationsItemReference } from './workflowsOrderFlow200DataPaymentConfirmationsItemReference.ts';
 
 export type WorkflowsOrderFlow200DataPaymentConfirmationsItem = {
   paymentType: WorkflowsOrderFlow200DataPaymentConfirmationsItemPaymentType;
@@ -15,11 +16,6 @@ export type WorkflowsOrderFlow200DataPaymentConfirmationsItem = {
      * @maxLength 3
      */
   currencyCode: string;
-  /**
-     * @minLength 1
-     * @maxLength 60
-     */
-  reference: string;
   /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
   paidOn: string;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -31,4 +27,5 @@ export type WorkflowsOrderFlow200DataPaymentConfirmationsItem = {
   /** @minLength 1 */
   confirmedBy: string;
   amount: WorkflowsOrderFlow200DataPaymentConfirmationsItemAmount;
+  reference: WorkflowsOrderFlow200DataPaymentConfirmationsItemReference;
 };
