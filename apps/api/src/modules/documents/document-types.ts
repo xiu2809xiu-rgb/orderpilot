@@ -22,6 +22,8 @@ export interface DocumentRecord {
   readonly createdAt: Date;
   readonly version: number;
   readonly reasonCode: DocumentReason | null;
+  /** The trace id of the run that ended it, quoted by a person who reports it. */
+  readonly traceId: string | null;
   /** Which run of the read job this is, from 1. */
   readonly runNo: number;
   readonly retryCount: number;

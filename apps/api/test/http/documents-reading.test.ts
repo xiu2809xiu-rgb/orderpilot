@@ -4,13 +4,17 @@ import {
   type DocumentStatus,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { DocumentQueue } from "../../src/modules/documents/document-queue.js";
+import {
+  DocumentQueue,
+  ENQUEUE_LIMIT_MS,
+} from "../../src/modules/documents/document-queue.js";
 import { DocumentSweepService } from "../../src/modules/documents/document-sweep.service.js";
 import { DocumentTextService } from "../../src/modules/documents/document-text.service.js";
 import {
   PdfReaderProcess,
   ReaderFailedError,
 } from "../../src/modules/documents/reader/pdf-reader-process.js";
+import { QueueService } from "../../src/queue/queue.service.js";
 import { ObjectStorage } from "../../src/storage/object-storage.js";
 import {
   API,
@@ -157,6 +161,7 @@ describe("reading a stored document, through the queue", () => {
     expect(refused.reasonCode).toBe("active_content");
     expect(refused.counts).toBeNull();
     expect(refused.steps[1]?.state).toBe("stopped");
+    expect(refused.objectDeleted).toBe(true);
 
     const [row] = (await documentRows(t)).filter((r) => r.id === id);
     expect(row?.status).toBe("REFUSED");
@@ -173,6 +178,9 @@ describe("reading a stored document, through the queue", () => {
       reasonCode: "active_content",
       findings: "launch",
     });
+    // The view carries the trace id of the run, which finds its audit row.
+    expect(refused.traceId).toBeTruthy();
+    expect(audit?.traceId).toBe(refused.traceId);
     expect(
       (await rowsOf(t, "document.object-deleted")).some(
         (e) => e.entityId === id,
@@ -258,14 +266,16 @@ describe("a file nobody stated to be synthetic", () => {
 });
 
 /** A reader that fails for as many reads as it is told to, then reads for real. */
-function flakyReader(failures: number) {
+function flakyReader(
+  failures: number,
+  code: "crashed" | "timed_out" | "bad_output" = "crashed",
+) {
   const real = { calls: 0 };
   const fake = {
     calls: real,
     read: vi.fn(async (bytes: Uint8Array) => {
       real.calls += 1;
-      if (real.calls <= failures)
-        throw new ReaderFailedError("crashed", "test");
+      if (real.calls <= failures) throw new ReaderFailedError(code, "test");
       return new PdfReaderProcess({
         maxPages: 20,
         maxChars: 200_000,
@@ -304,6 +314,9 @@ describe("a failed read, and reading it again", () => {
     expect(failed.canRetry).toBe(true);
     expect(failed.steps[1]?.state).toBe("stopped");
     expect((await rowsOf(t, "document.read-failed")).length).toBe(1);
+    const [failure] = await rowsOf(t, "document.read-failed");
+    expect(failed.traceId).toBeTruthy();
+    expect(failure?.traceId).toBe(failed.traceId);
 
     const retry = await call(
       t,
@@ -321,7 +334,13 @@ describe("a failed read, and reading it again", () => {
     expect(reader.calls.calls).toBe(2);
 
     const [row] = (await documentRows(t)).filter((r) => r.id === id);
-    expect(row).toMatchObject({ runNo: 2, retryCount: 1, reasonCode: null });
+    expect(row).toMatchObject({
+      runNo: 2,
+      retryCount: 1,
+      reasonCode: null,
+    });
+    // The new run is not tied to the old run's trace id.
+    expect(done.traceId).not.toBe(failed.traceId);
     const retried = (await rowsOf(t, "document.retried")).filter(
       (e) => e.entityId === id,
     );
@@ -381,7 +400,9 @@ describe("a document that keeps failing", () => {
   beforeAll(async () => {
     await resetTestData();
     t = await createTestApp(READING, [], (builder) =>
-      builder.overrideProvider(PdfReaderProcess).useValue(flakyReader(99)),
+      builder
+        .overrideProvider(PdfReaderProcess)
+        .useValue(flakyReader(99, "timed_out")),
     );
     support = await demoSignIn(t, "SUPPORT");
   }, 60_000);
@@ -425,6 +446,117 @@ describe("a document that keeps failing", () => {
     );
     expect(fourth.status).toBe(409);
   });
+});
+
+describe("a file that crashes the reader twice", () => {
+  let t: TestApp;
+  let support: Browser;
+
+  beforeAll(async () => {
+    await resetTestData();
+    t = await createTestApp(READING, [], (builder) =>
+      builder
+        .overrideProvider(PdfReaderProcess)
+        .useValue(flakyReader(99, "crashed")),
+    );
+    support = await demoSignIn(t, "SUPPORT");
+  }, 60_000);
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it("is failed the first time, kept for the retry, and refused with its stored copy deleted the second time", async () => {
+    const id = await uploadAttested(t, support, await plainPdf());
+    const failed = await waitFor(t, support, id, ["FAILED"]);
+    expect(failed.reasonCode).toBe("crashed");
+    const [row] = (await documentRows(t)).filter((r) => r.id === id);
+    expect(await listObjectKeys()).toContain(row?.objectKey);
+
+    const retry = await call(
+      t,
+      support,
+      "post",
+      `${API}/documents/${id}/retry`,
+      { csrf: true },
+    );
+    expect(retry.status).toBe(202);
+    const refused = await waitFor(t, support, id, ["REFUSED"]);
+    expect(refused.reasonCode).toBe("unreadable");
+    expect(refused.canRetry).toBe(false);
+    const [after] = (await documentRows(t)).filter((r) => r.id === id);
+    expect(after?.objectDeletedAt).not.toBeNull();
+    expect(await listObjectKeys()).not.toContain(row?.objectKey);
+    const [audit] = (await rowsOf(t, "document.refused")).filter(
+      (e) => e.entityId === id,
+    );
+    expect(audit?.changes).toMatchObject({
+      reasonCode: "unreadable",
+      findings: "crashed",
+    });
+  });
+});
+
+describe("a queue that never answers, as with Redis away", () => {
+  let t: TestApp;
+  let support: Browser;
+
+  beforeAll(async () => {
+    await resetTestData();
+    t = await createTestApp(READING, [], (builder) =>
+      builder
+        .overrideProvider(PdfReaderProcess)
+        .useValue(flakyReader(1, "timed_out")),
+    );
+    support = await demoSignIn(t, "SUPPORT");
+  }, 60_000);
+  afterAll(async () => {
+    await t.close();
+  });
+
+  /** A queue whose add waits for ever, as a command to a Redis that is away does. */
+  const hang = () =>
+    vi.spyOn(t.app.get(QueueService), "queue").mockReturnValue({
+      add: () => new Promise(() => undefined),
+    } as unknown as ReturnType<QueueService["queue"]>);
+  const answersInTime = (started: number) => {
+    expect(Date.now() - started).toBeLessThan(ENQUEUE_LIMIT_MS + 3_000);
+  };
+
+  it("still answers an upload and a retry within the limit, with the row stored and left to the sweep", async () => {
+    const failedId = await uploadAttested(t, support, await plainPdf());
+    await waitFor(t, support, failedId, ["FAILED"]);
+
+    const hung = hang();
+    try {
+      const started = Date.now();
+      const retry = await call(
+        t,
+        support,
+        "post",
+        `${API}/documents/${failedId}/retry`,
+        { csrf: true },
+      );
+      answersInTime(started);
+      expect(retry.status).toBe(202);
+      expect(view(retry.body).status).toBe("UPLOADED");
+
+      const uploadStarted = Date.now();
+      const sent = await postDocument(
+        t,
+        support,
+        Buffer.from(await activePdf("names-javascript")),
+        { attested: true },
+      );
+      answersInTime(uploadStarted);
+      expect(sent.status).toBe(202);
+      const sentId = (sent.body as { data: { id: string } }).data.id;
+      expect(view((await getDocument(t, support, sentId)).body).status).toBe(
+        "UPLOADED",
+      );
+    } finally {
+      hung.mockRestore();
+    }
+  }, 30_000);
 });
 
 describe("the sweep and a stale job", () => {
@@ -524,11 +656,18 @@ describe("the sweep and a stale job", () => {
     const [row] = (await documentRows(t)).filter((r) => r.id === id);
     expect(row?.objectDeletedAt).toBeNull();
     expect(await listObjectKeys()).toContain(row?.objectKey);
+    // While the copy exists the view must not say it is gone.
+    expect(view((await getDocument(t, support, id)).body).objectDeleted).toBe(
+      false,
+    );
 
     const report = await t.app.get(DocumentSweepService).sweep();
     expect(report.objectsDeleted).toBe(1);
     const [after] = (await documentRows(t)).filter((r) => r.id === id);
     expect(after?.objectDeletedAt).not.toBeNull();
     expect(await listObjectKeys()).not.toContain(row?.objectKey);
+    expect(view((await getDocument(t, support, id)).body).objectDeleted).toBe(
+      true,
+    );
   });
 });

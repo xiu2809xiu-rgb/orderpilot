@@ -52,6 +52,7 @@ function toRecord(row: DocumentRow): DocumentRecord {
     version: row.version,
     // The column is free text; a value that is not a known code reads as none rather than reaching a response.
     reasonCode: documentReasonSchema.safeParse(row.reasonCode).data ?? null,
+    traceId: row.traceId,
     runNo: row.runNo,
     retryCount: row.retryCount,
     readStartedAt: row.readStartedAt,
@@ -80,6 +81,8 @@ export interface RunEnd {
   readonly status: "READ" | "UNSUPPORTED" | "REFUSED" | "FAILED";
   readonly reasonCode: DocumentReason | null;
   readonly counts: DocumentCounts | null;
+  /** Kept on the row, so that the person can quote it and find the audit row of this run. */
+  readonly traceId: string;
   readonly now: Date;
 }
 
@@ -211,6 +214,7 @@ export class DocumentRepository {
       data: {
         status: end.status,
         reasonCode: end.reasonCode,
+        traceId: end.traceId,
         readFinishedAt: end.now,
         pageCount: end.counts?.pages ?? null,
         segmentCount: end.counts?.segments ?? null,
@@ -324,6 +328,7 @@ export class DocumentRepository {
           runNo: { increment: 1 },
           retryCount: { increment: 1 },
           reasonCode: null,
+          traceId: null,
           readStartedAt: null,
           readFinishedAt: null,
         },

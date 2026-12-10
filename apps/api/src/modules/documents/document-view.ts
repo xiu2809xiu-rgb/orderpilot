@@ -17,6 +17,8 @@ export function toView(document: DocumentRecord): DocumentView {
     attested: document.attested,
     createdAt: document.createdAt.toISOString(),
     reasonCode: document.reasonCode,
+    traceId: document.traceId,
+    objectDeleted: document.objectDeletedAt !== null,
     steps: stepsOf(document),
     counts: document.counts,
     canRetry: canRetry(document),

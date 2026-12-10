@@ -138,9 +138,11 @@ describe("the upload route", () => {
       "fingerprint",
       "id",
       "name",
+      "objectDeleted",
       "reasonCode",
       "status",
       "steps",
+      "traceId",
     ]);
   });
 

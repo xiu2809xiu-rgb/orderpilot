@@ -26,6 +26,9 @@ export type DocumentsRetry200Data = {
   createdAt: string;
   /** @nullable */
   reasonCode: DocumentsRetry200DataReasonCode;
+  /** @nullable */
+  traceId: string | null;
+  objectDeleted: boolean;
   steps: DocumentsRetry200DataStepsItem[];
   /** @nullable */
   counts: DocumentsRetry200DataCounts;

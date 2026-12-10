@@ -18492,6 +18492,13 @@
                             "storage_error"
                           ]
                         },
+                        "traceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "objectDeleted": {
+                          "type": "boolean"
+                        },
                         "steps": {
                           "type": "array",
                           "items": {
@@ -18573,6 +18580,8 @@
                         "attested",
                         "createdAt",
                         "reasonCode",
+                        "traceId",
+                        "objectDeleted",
                         "steps",
                         "counts",
                         "canRetry"
@@ -18841,6 +18850,13 @@
                             "storage_error"
                           ]
                         },
+                        "traceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "objectDeleted": {
+                          "type": "boolean"
+                        },
                         "steps": {
                           "type": "array",
                           "items": {
@@ -18922,6 +18938,8 @@
                         "attested",
                         "createdAt",
                         "reasonCode",
+                        "traceId",
+                        "objectDeleted",
                         "steps",
                         "counts",
                         "canRetry"

@@ -26,6 +26,9 @@ export type DocumentsRead200Data = {
   createdAt: string;
   /** @nullable */
   reasonCode: DocumentsRead200DataReasonCode;
+  /** @nullable */
+  traceId: string | null;
+  objectDeleted: boolean;
   steps: DocumentsRead200DataStepsItem[];
   /** @nullable */
   counts: DocumentsRead200DataCounts;

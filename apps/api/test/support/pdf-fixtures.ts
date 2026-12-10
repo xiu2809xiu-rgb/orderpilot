@@ -250,58 +250,61 @@ export async function launchInObjectStreamPdf(
   const body = Buffer.from(LAUNCH_BODY, "latin1");
   const packed = deflateSync(body);
   const base = { N: 1, First: 4 };
-  const entries = (): { dict: object; data: Uint8Array } => {
+  const entries = (): { dict: PDFDict; data: Uint8Array } => {
     switch (kind) {
       case "plain":
       case "space-after-stream":
         return {
-          dict: { Type: "ObjStm", ...base, Filter: "FlateDecode" },
+          dict: ctx.obj({ Type: "ObjStm", ...base, Filter: "FlateDecode" }),
           data: packed,
         };
       case "escaped-type":
         return {
-          dict: {
+          dict: ctx.obj({
             Type: new RawText("/ObjSt#6d"),
             ...base,
             Filter: "FlateDecode",
-          },
+          }),
           data: packed,
         };
       case "escaped-filter":
         return {
-          dict: {
+          dict: ctx.obj({
             Type: "ObjStm",
             ...base,
             Filter: new RawText("/Flate#44ecode"),
-          },
+          }),
           data: packed,
         };
       case "indirect-filter":
         return {
-          dict: {
+          dict: ctx.obj({
             Type: "ObjStm",
             ...base,
             Filter: ctx.register(PDFName.of("FlateDecode")),
-          },
+          }),
           data: packed,
         };
       case "ascii-hex-then-flate":
         return {
-          dict: {
+          dict: ctx.obj({
             Type: "ObjStm",
             ...base,
             Filter: ["ASCIIHexDecode", "FlateDecode"],
-          },
+          }),
           data: hexOf(packed),
         };
       case "no-type":
-        return { dict: { ...base, Filter: "FlateDecode" }, data: packed };
+        return {
+          dict: ctx.obj({ ...base, Filter: "FlateDecode" }),
+          data: packed,
+        };
       case "unfiltered":
-        return { dict: { Type: "ObjStm", ...base }, data: body };
+        return { dict: ctx.obj({ Type: "ObjStm", ...base }), data: body };
     }
   };
   const { dict, data } = entries();
-  ctx.register(PDFRawStream.of(ctx.obj(dict), data));
+  ctx.register(PDFRawStream.of(dict, data));
   const saved = await doc.save(plainObjects);
   if (kind !== "space-after-stream") return saved;
   // The keyword followed by a space before the line end: pdf.js reads it as a stream.

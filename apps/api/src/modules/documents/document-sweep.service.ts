@@ -85,6 +85,7 @@ export class DocumentSweepService {
           status: "FAILED",
           reasonCode: "timed_out",
           counts: null,
+          traceId,
           now,
         });
         if (done) await this.auditor.readFailed(document, "timed_out", traceId);

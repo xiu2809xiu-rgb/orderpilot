@@ -101,6 +101,16 @@ export class DocumentTextService {
         { traceId, documentId, runNo, code },
         "Reading a document ended without a result",
       );
+      // A second crash or unusable answer from the same file is the file, not
+      // the machine: it is refused and its stored copy goes, instead of staying
+      // for the next retry. A timeout is not counted, because the sweep gives
+      // the same code to a run whose process was lost.
+      if (
+        claimed.retryCount >= 1 &&
+        (code === "crashed" || code === "bad_output")
+      ) {
+        return this.refuse(claimed, traceId, "unreadable", [code]);
+      }
       return this.end(claimed, traceId, code, "FAILED");
     }
 
@@ -145,7 +155,7 @@ export class DocumentTextService {
       const done = await this.documents.endRun(
         document.id,
         document.runNo,
-        this.endOf(status, reasonCode, null),
+        this.endOf(status, reasonCode, null, traceId),
       );
       if (!done) return false;
       if (status === "FAILED") {
@@ -169,7 +179,7 @@ export class DocumentTextService {
       const done = await this.documents.endRun(
         document.id,
         document.runNo,
-        this.endOf("REFUSED", reasonCode, null),
+        this.endOf("REFUSED", reasonCode, null, traceId),
       );
       if (!done) return false;
       await this.auditor.refused(document, reasonCode, findings, traceId);
@@ -207,7 +217,7 @@ export class DocumentTextService {
       const done = await this.documents.endRun(
         document.id,
         document.runNo,
-        this.endOf("READ", null, counts),
+        this.endOf("READ", null, counts, traceId),
       );
       if (!done) return false;
       await this.documents.insertPages(document.id, pages);
@@ -221,7 +231,8 @@ export class DocumentTextService {
     status: RunEnd["status"],
     reasonCode: DocumentReason | null,
     counts: DocumentCounts | null,
+    traceId: string,
   ): RunEnd {
-    return { status, reasonCode, counts, now: this.clock.now() };
+    return { status, reasonCode, counts, traceId, now: this.clock.now() };
   }
 }

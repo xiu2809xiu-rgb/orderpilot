@@ -166,6 +166,10 @@ export const documentViewSchema = z.object({
   createdAt: z.iso.datetime(),
   /** Why it was refused, not read or failed. Null while it is stored, being read, or read. */
   reasonCode: documentReasonSchema.nullable(),
+  /** The trace id of the run that ended it, for a person to quote. Null until a run has ended. */
+  traceId: z.string().nullable(),
+  /** True once the stored copy of a refused document has been deleted. False while it waits for the sweep to retry, and for a document whose copy is kept. */
+  objectDeleted: z.boolean(),
   steps: z.array(documentStepSchema),
   /** Set once the document is read. */
   counts: documentCountsSchema.nullable(),

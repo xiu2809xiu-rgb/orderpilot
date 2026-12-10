@@ -104,6 +104,10 @@ model Document {
   /// Why the document was refused, not read or failed: a code of
   /// DOCUMENT_REASON_CODES in @orderpilot/shared. Null otherwise.
   reasonCode      String?
+  /// The trace id of the run that ended the document, so that a person who
+  /// reports a refused or failed one can quote it and find its audit row. Null
+  /// until a run ends, and cleared when a new run starts.
+  traceId         String?
   /// Which run of the read job this is, from 1. Part of the job id, because
   /// BullMQ ignores an add whose id still exists among its kept jobs. A new run
   /// (a retry, or the sweep finding the job lost) bumps it, and a job of an
