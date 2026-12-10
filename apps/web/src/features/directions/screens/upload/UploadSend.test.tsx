@@ -132,6 +132,42 @@ describe("sending a file to be stored", () => {
     expect(router.state.location.search).toContain("document=");
   });
 
+  it("moves focus to the reading card's heading when the stored file takes the place of Read, and to the add form's heading on Add another file", async () => {
+    serveStore();
+    const user = userEvent.setup({ applyAccept: false });
+    upload();
+    // A fresh page leaves focus where it is: nothing was pressed.
+    expect(
+      await screen.findByRole("heading", { name: "Add documents" }),
+    ).not.toHaveFocus();
+    await user.upload(await screen.findByLabelText("Documents to upload"), [
+      pdf("po.pdf"),
+    ]);
+    await waitFor(() => {
+      expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+    });
+    await answer(user, "synthetic");
+    await user.click(read());
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Reading your document" }),
+      ).toHaveFocus();
+    });
+    // The heading keeps focus while the card fills in with what was read.
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Reading your document" }),
+    ).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Add documents" }),
+      ).toHaveFocus();
+    });
+  });
+
   it("sends a real document with no statement, and says that only synthetic demo data may be used here", async () => {
     const seen = serveStore();
     const { user } = await addPdfs(pdf("real.pdf"));

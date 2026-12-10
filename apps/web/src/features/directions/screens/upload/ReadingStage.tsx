@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
 import { Button } from "@/components/ui/button";
@@ -18,12 +19,19 @@ export function ReadingStage({
   documentId,
   onDemo,
   onAgain,
+  focusOnOpen = false,
 }: {
   documentId: string;
   onDemo: (sample: PreviewName) => void;
   onAgain: () => void;
+  /** True when the card takes the place of the Read button that was just pressed, which leaves the page. */
+  focusOnOpen?: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusOnOpen) heading.current?.focus();
+  }, [focusOnOpen]);
   const { query, retry, retrying } = useDocumentReading(documentId);
   const document = query.data?.data;
 
@@ -37,14 +45,14 @@ export function ReadingStage({
   // Nothing was ever answered: the address holds no document this visitor can reach.
   if (failure && !document) {
     return (
-      <Section title={t("readText.title")} work>
+      <Section title={t("readText.title")} work headingRef={heading}>
         {failure}
       </Section>
     );
   }
   if (!document) {
     return (
-      <Section title={t("readText.title")} work>
+      <Section title={t("readText.title")} work headingRef={heading}>
         <p role="status" className="fs-14 text-muted-foreground">
           {t("readText.checking", { name: documentId })}
         </p>
@@ -54,7 +62,7 @@ export function ReadingStage({
 
   const sample = sampleFor(document.name);
   return (
-    <Section title={t("readText.title")} work>
+    <Section title={t("readText.title")} work headingRef={heading}>
       <div className="flex flex-col gap-4">
         {failure}
         <p className="fs-14 numeral text-muted-foreground">
