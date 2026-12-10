@@ -392,7 +392,7 @@ export class ApiClient {
     }
     const type = (response.headers.get("Content-Type") ?? "").toLowerCase();
     if (!type.startsWith(options.mediaType)) {
-      await response.body?.cancel();
+      discard(response);
       throw new ContractError(
         "The answer is not the kind of file that was asked for.",
         traceId,
@@ -400,7 +400,7 @@ export class ApiClient {
     }
     const declared = response.headers.get("Content-Length");
     if (declared !== null && Number(declared) > options.maxBytes) {
-      await response.body?.cancel();
+      discard(response);
       throw new ContractError("The file is larger than allowed.", traceId);
     }
     let bytes: ArrayBuffer;
@@ -414,6 +414,11 @@ export class ApiClient {
     }
     return bytes;
   }
+}
+
+/** Tells the server the body is not wanted. Not awaited: a cancel can wait on a stream that never ends. */
+function discard(response: Response): void {
+  response.body?.cancel().catch(() => undefined);
 }
 
 function parseJson(text: string): unknown {
