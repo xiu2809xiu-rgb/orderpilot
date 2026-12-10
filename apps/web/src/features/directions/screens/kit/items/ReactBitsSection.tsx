@@ -69,13 +69,13 @@ export function ReactBitsSection() {
             working
             label={t("demo.thought.working")}
             doneLabel={t("demo.thought.done")}
-            toggleLabel={t("demo.thought.toggle")}
+            toggleHint={t("demo.thought.toggle")}
           />
           <ThoughtLine
             working={false}
             label={t("demo.thought.working")}
             doneLabel={t("demo.thought.done")}
-            toggleLabel={t("demo.thought.toggle")}
+            toggleHint={t("demo.thought.toggle")}
             timer={t("demo.thought.timer")}
             steps={[
               t("demo.thought.steps.classified"),

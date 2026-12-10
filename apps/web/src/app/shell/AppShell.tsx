@@ -20,6 +20,7 @@ import { Topbar } from "./Topbar";
 import { usePageArrival } from "./usePageArrival";
 import { matchesShortcut, shortcut } from "./shortcutRegistry";
 import { usePanelCollapsed } from "./usePanelCollapsed";
+import { useScrollerStop } from "./useScrollerStop";
 import "./shell.css";
 
 // The palette (and cmdk) and the session-ended dialog stay out of the entry
@@ -104,6 +105,7 @@ export function AppShell() {
   const [collapsed, toggleCollapsed] = usePanelCollapsed();
   const main = useScrollToTopOnNewPage();
   const announcement = usePageArrival(main);
+  useScrollerStop(main);
   useScheduledRefresh();
   useGlobalShortcuts();
   useEffect(
@@ -141,6 +143,7 @@ export function AppShell() {
             <Suspense fallback={null}>
               <RecordTabs />
             </Suspense>
+            {/* tabIndex stays -1 here: useScrollerStop writes the real value, and React never writes this one back. */}
             <main
               ref={main}
               id="main"

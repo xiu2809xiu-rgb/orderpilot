@@ -1,0 +1,15 @@
+# A save that waits for a lookup (#421)
+
+Taken on 3 Dec 2026 from a Docker build of the branch `fix/area1-order-form-save` at commit 66ec0b57 (the `api` and `web` images, at http://localhost:4472, on freshly seeded data), with Playwright driving the installed Microsoft Edge, headless, with a mouse. The viewer is Support. The pictures at 1440 px are cut to the page, without the side panel and the top bar.
+
+| Group              | What it shows                                                                                                                                                                                                                                                                                                        | Files                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| save-waits         | New order, with every lookup request held back by 1.5 seconds. The line was typed and Save pressed with no pause, 0.9 seconds before this picture. Save and Save and new are dimmed, as during a save, and the item cell still holds the typed text. A few seconds later the item was found and the order was saved. | [1440 light](save-waits-1440-light.png), [1440 dark](save-waits-1440-dark.png)                 |
+| save-names-nothing | New order, with text in the item cell that names no item, 2.5 seconds after Save was pressed with no pause. The page is still New order: the order was not saved. The cell keeps its text and its message, and the two buttons are no longer dimmed.                                                                 | [1440 light](save-names-nothing-1440-light.png), [1440 dark](save-names-nothing-1440-dark.png) |
+| title              | A draft's page at 390 px with touch, from its top to the action bar. The order number is whole on the second line of the title. Before this change the title broke at a hyphen inside the number.                                                                                                                    | [390 light](title-390-light.png), [390 dark](title-390-dark.png)                               |
+
+## Not shown, and why
+
+- "Saving.", the reason the two buttons give while a save waits, opens as a tooltip on hover or focus and is read to a screen reader. It is not open in these pictures.
+- The item cell is red and says "Choose an item from the list." while its lookup is still resolving, in the first group. The form says so as soon as the cell is left, as it did before this change, and the message goes when the item is found.
+- A lookup that takes longer than the limit of 30 seconds is not pictured: the tests hold that case.

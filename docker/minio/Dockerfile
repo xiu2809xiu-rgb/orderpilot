@@ -46,7 +46,10 @@ RUN --mount=type=cache,id=orderpilot-go-mod,target=/go/pkg/mod \
  && GOTOOLCHAIN=local go mod tidy -e \
  && CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -ldflags "-s -w" -o /out/minio .
 
-FROM alpine:3.24.3@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+# Upstream rebuilds its images days after Alpine ships a fix, so the packages are
+# brought up to date here. The "Docker images" job fails on what this misses.
+RUN apk upgrade --no-cache
 # A fixed, unprivileged user, so the data volume is owned by it.
 RUN addgroup -S -g 10001 minio && adduser -S -u 10001 -G minio minio \
  && mkdir /data && chown minio:minio /data

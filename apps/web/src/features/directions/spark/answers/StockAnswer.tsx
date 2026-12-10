@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+import { useId } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { badgeVariants } from "@/components/kit/Badge";
@@ -35,6 +36,8 @@ export function stockSentence(
 export function StockAnswerParts({ facts }: { facts: StockFacts }) {
   const { t } = useTranslation("directions-spark");
   const only = facts.only;
+  // Each answer in a thread holds the same chips, so an id needs more than the item number.
+  const sourceId = useId();
   return (
     <div className="flex flex-col gap-3">
       <StockTable facts={facts} />
@@ -48,7 +51,7 @@ export function StockAnswerParts({ facts }: { facts: StockFacts }) {
             <Link
               key={item.itemNo}
               to={`/master-data/items/${item.itemNo}`}
-              aria-label={t("stock.openItem", { item: item.itemNo })}
+              aria-describedby={`${sourceId}-${item.itemNo}`}
               className={cn(
                 badgeVariants({ variant: "outline", size: "lg" }),
                 "min-h-7 gap-1.5 hover:border-ring pointer-coarse:min-h-11",
@@ -57,6 +60,9 @@ export function StockAnswerParts({ facts }: { facts: StockFacts }) {
               <span className="numeral">{item.itemNo}</span>
               {item.description}
               <ExternalLink aria-hidden="true" />
+              <span id={`${sourceId}-${item.itemNo}`} hidden>
+                {t("stock.openItem", { item: item.itemNo })}
+              </span>
             </Link>
           ))}
         </div>
