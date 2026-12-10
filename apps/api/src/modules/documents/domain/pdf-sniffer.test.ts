@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DOCUMENT_LIMITS } from "@orderpilot/shared";
 import { PdfSniffer } from "./pdf-sniffer.js";
@@ -132,5 +134,19 @@ describe("PdfSniffer", () => {
     expect(sniffer.sniff(pdf("<< /J#61vaScript 4 0 R >>"))).toEqual({
       ok: true,
     });
+  });
+
+  it("accepts every demo PDF the repository ships, so the end-to-end upload of one is not refused", () => {
+    const dir = resolve(
+      import.meta.dirname,
+      "../../../../../web/public/demo-documents",
+    );
+    const names = readdirSync(dir).filter((name) => name.endsWith(".pdf"));
+    expect(names.length).toBeGreaterThanOrEqual(12);
+    for (const name of names) {
+      expect(sniffer.sniff(readFileSync(resolve(dir, name))), name).toEqual({
+        ok: true,
+      });
+    }
   });
 });
