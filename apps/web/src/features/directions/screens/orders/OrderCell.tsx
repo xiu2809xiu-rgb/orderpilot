@@ -28,7 +28,7 @@ export function OrderCell({
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link
           to={href}
-          className="numeral text-foreground underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="od-order-no numeral text-foreground underline-offset-4 hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {row.orderNo}
         </Link>

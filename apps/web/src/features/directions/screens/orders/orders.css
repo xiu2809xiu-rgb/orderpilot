@@ -518,6 +518,16 @@
   gap: 0.25rem;
 }
 
+/* The order column's own cell is whitespace-nowrap by default (cells.ts),
+   since the column does not ask for the generic `wrap` (which would also
+   widen it to 26rem). This link alone opts back into wrapping, so the one
+   long, date-numbered order breaks at its own hyphens instead of overflowing
+   past its entry chip, which moves below it once the number takes two lines. */
+.od-order-no {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 /* The facts of the columns a narrow window had no room for. */
 .od-folded {
   display: flex;
