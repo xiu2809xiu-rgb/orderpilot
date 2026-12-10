@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   contrastRatio,
   hasBackground,
+  MAX_BACKGROUND_WORK,
   MAX_SHAPES_PER_ITEM,
   type Backdrop,
   type PaintedShape,
@@ -143,5 +144,44 @@ describe("hasBackground: what counts as a background", () => {
         shapes: [dark],
       }),
     ).toBe(false);
+  });
+});
+
+describe("hasBackground: the cost of the sweep", () => {
+  /** A dark band under the item, and this many hairlines each way across it, every one on its own coordinate. */
+  const hairlines = (each: number): PaintedShape[] => [
+    shape(1, [0, 0, 300, 300]),
+    ...Array.from({ length: each }, (_, n) =>
+      shape(2 + n, [101 + n * 3, 0, 101.01 + n * 3, 300], WHITE, false),
+    ),
+    ...Array.from({ length: each }, (_, n) =>
+      shape(40 + n, [0, 101 + n * 0.25, 300, 101.01 + n * 0.25], WHITE, false),
+    ),
+  ];
+
+  it("gives up on an item crossed by so many hairlines that the sweep would take thousands of times the usual work", () => {
+    // 31 each way and the band are 63 shapes: under the shape limit, but the
+    // cut is about 64 by 64 cells of 63 shapes, far over the work limit.
+    const crossed = hairlines(31);
+    expect(crossed.length).toBeLessThanOrEqual(MAX_SHAPES_PER_ITEM);
+    const work = { left: 10 * MAX_BACKGROUND_WORK };
+    expect(behind(crossed, { firstSeq: 1_000, lastSeq: 1_000, work })).toBe(
+      false,
+    );
+    // Refusing costs nothing from the page's allowance.
+    expect(work.left).toBe(10 * MAX_BACKGROUND_WORK);
+  });
+
+  it("still finds an ordinary band, and spends a few hundred steps of the page's allowance on it", () => {
+    const work = { left: MAX_BACKGROUND_WORK };
+    expect(behind([shape(1, [90, 90, 210, 120])], { work })).toBe(true);
+    expect(work.left).toBeLessThan(MAX_BACKGROUND_WORK);
+    expect(MAX_BACKGROUND_WORK - work.left).toBeLessThan(1_000);
+  });
+
+  it("stops trusting items once the page's allowance is spent", () => {
+    const band = shape(1, [90, 90, 210, 120]);
+    expect(behind([band], { work: { left: 0 } })).toBe(false);
+    expect(behind([band], { work: { left: 1_000 } })).toBe(true);
   });
 });

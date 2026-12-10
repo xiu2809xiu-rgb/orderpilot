@@ -1,3 +1,4 @@
+import { MAX_PAGE_BACKGROUND_WORK } from "./background-behind.js";
 import { hiddenReasonsOf } from "./hidden-text.js";
 import type {
   Box,
@@ -52,7 +53,11 @@ const round = (n: number): number => {
  * get a right box. Words inside an item have no box of their own: pdf.js gives
  * none.
  */
-function place(item: RawTextItem, page: RawPage): Placed | null {
+function place(
+  item: RawTextItem,
+  page: RawPage,
+  work: { left: number },
+): Placed | null {
   if (item.text.trim() === "") return null;
   const [a, b, c, d, e, f] = item.transform;
   const along = Math.hypot(a, b);
@@ -120,6 +125,7 @@ function place(item: RawTextItem, page: RawPage): Placed | null {
           firstSeq: item.firstSeq,
           lastSeq: item.lastSeq,
           shapes: page.shapes,
+          work,
         };
   const flags: SegmentFlag[] = hiddenReasonsOf({
     fontSize,
@@ -210,8 +216,11 @@ export class TextLayerIndexer {
   index(pages: readonly RawPage[]): IndexedPage[] {
     let next = 1;
     return pages.map((page) => {
+      // One allowance for the whole page, so that thousands of items each just
+      // under the limit of one still cost a bounded time together.
+      const work = { left: MAX_PAGE_BACKGROUND_WORK };
       const placed = page.items
-        .map((item) => place(item, page))
+        .map((item) => place(item, page, work))
         .filter((item): item is Placed => item !== null);
       const rows = this.rowsOf(placed.filter((p) => p.horizontal));
       const segments: Segment[] = [];

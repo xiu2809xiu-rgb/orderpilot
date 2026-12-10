@@ -32,6 +32,17 @@ export interface Backdrop {
   readonly firstSeq: number;
   readonly lastSeq: number;
   readonly shapes: readonly PaintedShape[];
+  /**
+   * What is left of the work one page may spend on sweeps like this one. Every
+   * item of the page shares one object, and each sweep spends from it. Left
+   * out, only the limit of a single item applies.
+   */
+  readonly work?: WorkBudget;
+}
+
+/** A count of cell-by-shape steps still allowed. */
+export interface WorkBudget {
+  left: number;
 }
 
 /** The share of the item's box that a qualifying background must cover. */
@@ -42,6 +53,18 @@ export const MIN_BACKGROUND_CONTRAST = 3;
 
 /** More shapes than this overlap one item: the page is too busy to prove anything about it. */
 export const MAX_SHAPES_PER_ITEM = 64;
+
+/**
+ * The most steps (cells of the cut box times the shapes tested in each) one
+ * item may cost. The cut grows with the square of the shapes, so the shape
+ * limit alone does not bound the time: a few dozen hairlines across one word
+ * cost thousands of times what a band does. An item over it is not trusted.
+ * It runs in the API process, outside the reader's deadline.
+ */
+export const MAX_BACKGROUND_WORK = 30_000;
+
+/** The most steps all the items of one page may cost together. */
+export const MAX_PAGE_BACKGROUND_WORK = 2_000_000;
 
 function channel(hex: string, at: number): number {
   const value = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -78,21 +101,35 @@ function sortedUnique(values: number[]): number[] {
   return [...new Set(values)].sort((p, q) => p - q);
 }
 
+/** A piece of the item's box that a plain background covers. */
+interface BackingPiece {
+  readonly area: number;
+  readonly fill: string;
+}
+
+/** What lies plainly behind one item, found once and asked of each colour in it. */
+export interface Background {
+  /** The item's box, in square points. */
+  readonly area: number;
+  readonly pieces: readonly BackingPiece[];
+}
+
 /**
- * True when light text of colour `textFill` has a plain background of at least
- * 3:1 contrast behind at least 90% of its box.
+ * Cuts the item's box at every edge of every shape that overlaps it, and finds
+ * what plainly backs each piece: the topmost shape at the middle of a piece
+ * decides it, so a dark band that a later white shape covers half of backs
+ * half. A shape only backs when it was painted before the item's first glyph;
+ * one painted between its glyphs can only take cover away, and one painted
+ * after it is not looked at: text covered later is a different trick.
  *
- * The box is cut at every edge of every shape that overlaps it, and the topmost
- * shape at the middle of each piece decides that piece, so a dark band that a
- * later white shape covers half of counts for half. A background only counts
- * when it was painted before the item's first glyph; a shape painted between
- * its glyphs can only take cover away, and one painted after it is not looked
- * at: text covered later is a different trick this rule does not detect.
+ * Null when nothing can be proved: no shape under the item, too many of them,
+ * or too much work to sweep them (see MAX_BACKGROUND_WORK). That is the strict
+ * answer, since the text is then judged as bare.
  */
-export function hasBackground(textFill: string, backdrop: Backdrop): boolean {
+export function backgroundOf(backdrop: Backdrop): Background | null {
   const { box, firstSeq, lastSeq } = backdrop;
   const area = (box[2] - box[0]) * (box[3] - box[1]);
-  if (!isHex(textFill) || !(area > 0)) return false;
+  if (!(area > 0)) return null;
 
   const under = backdrop.shapes
     .filter((shape) => shape.seq < lastSeq && overlaps(shape.box, box))
@@ -100,7 +137,7 @@ export function hasBackground(textFill: string, backdrop: Backdrop): boolean {
       shape.seq < firstSeq ? shape : { ...shape, backing: false },
     )
     .sort((p, q) => p.seq - q.seq);
-  if (under.length === 0 || under.length > MAX_SHAPES_PER_ITEM) return false;
+  if (under.length === 0 || under.length > MAX_SHAPES_PER_ITEM) return null;
 
   const clip = (value: number, low: number, high: number): number =>
     Math.min(Math.max(value, low), high);
@@ -121,7 +158,14 @@ export function hasBackground(textFill: string, backdrop: Backdrop): boolean {
     ]),
   ]);
 
-  let backed = 0;
+  const cost = (xs.length - 1) * (ys.length - 1) * under.length;
+  if (cost > MAX_BACKGROUND_WORK) return null;
+  if (backdrop.work !== undefined) {
+    if (cost > backdrop.work.left) return null;
+    backdrop.work.left -= cost;
+  }
+
+  const pieces: BackingPiece[] = [];
   for (let i = 0; i + 1 < xs.length; i += 1) {
     for (let j = 0; j + 1 < ys.length; j += 1) {
       const x0 = xs[i] ?? 0;
@@ -131,15 +175,33 @@ export function hasBackground(textFill: string, backdrop: Backdrop): boolean {
       const top = under.findLast((s) =>
         contains(s.box, (x0 + x1) / 2, (y0 + y1) / 2),
       );
-      if (
-        top?.backing === true &&
-        top.fill !== null &&
-        isHex(top.fill) &&
-        contrastRatio(textFill, top.fill) >= MIN_BACKGROUND_CONTRAST
-      ) {
-        backed += (x1 - x0) * (y1 - y0);
+      if (top?.backing === true && top.fill !== null && isHex(top.fill)) {
+        pieces.push({ area: (x1 - x0) * (y1 - y0), fill: top.fill });
       }
     }
   }
-  return backed / area >= MIN_BACKGROUND_COVER - 1e-9;
+  return { area, pieces };
+}
+
+/**
+ * True when light text of colour `textFill` has a plain background of at least
+ * 3:1 contrast behind at least 90% of its box.
+ */
+export function isBackedBy(
+  textFill: string,
+  background: Background | null,
+): boolean {
+  if (background === null || !isHex(textFill)) return false;
+  let backed = 0;
+  for (const piece of background.pieces) {
+    if (contrastRatio(textFill, piece.fill) >= MIN_BACKGROUND_CONTRAST) {
+      backed += piece.area;
+    }
+  }
+  return backed / background.area >= MIN_BACKGROUND_COVER - 1e-9;
+}
+
+/** `backgroundOf` and `isBackedBy` for one colour. For several colours of one item, find the background once. */
+export function hasBackground(textFill: string, backdrop: Backdrop): boolean {
+  return isBackedBy(textFill, backgroundOf(backdrop));
 }

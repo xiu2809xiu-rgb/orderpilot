@@ -1,4 +1,8 @@
-import { hasBackground, type Backdrop } from "./background-behind.js";
+import {
+  backgroundOf,
+  isBackedBy,
+  type Backdrop,
+} from "./background-behind.js";
 import type { Box, HiddenReason } from "./text-layer.js";
 
 /** Under this many points a person cannot read text on a page. */
@@ -65,9 +69,12 @@ export function visibleShare(box: Box): number {
 export function hiddenReasonsOf(facts: PaintFacts): HiddenReason[] {
   const reasons: HiddenReason[] = [];
   const { backdrop } = facts;
+  // One sweep for the item, however many colours it holds: a sweep costs more
+  // than the colour test, and a hostile file can give an item many colours.
+  const background = backdrop === undefined ? null : backgroundOf(backdrop);
   const bare = (fill: string): boolean =>
     isNearWhite(fill) &&
-    (backdrop === undefined || !hasBackground(fill, backdrop));
+    (backdrop === undefined || !isBackedBy(fill, background));
   if (facts.fills.some(bare)) reasons.push("white_text");
   if (facts.fontSize < TINY_TEXT_POINTS) reasons.push("tiny_text");
   if (visibleShare(facts.box) < MIN_VISIBLE_SHARE) reasons.push("off_page");

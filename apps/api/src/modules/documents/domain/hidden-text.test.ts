@@ -165,6 +165,27 @@ describe("hiddenReasonsOf: white text on a background", () => {
     ).toEqual(["tiny_text", "invisible_mode", "unverified_colour"]);
   });
 
+  it("sweeps the shapes under an item once, however many white colours the item holds", () => {
+    const work = { left: 100_000 };
+    const backdrop = { ...onBand.backdrop, work } as NonNullable<
+      PaintFacts["backdrop"]
+    >;
+    expect(
+      hiddenReasonsOf({ ...onBand, backdrop, fills: ["#ffffff"] }),
+    ).toEqual([]);
+    const spentOnce = 100_000 - work.left;
+    expect(spentOnce).toBeGreaterThan(0);
+    work.left = 100_000;
+    expect(
+      hiddenReasonsOf({
+        ...onBand,
+        backdrop,
+        fills: ["#ffffff", "#fefefe", "#fdfdfd", "#fcfcfc"],
+      }),
+    ).toEqual([]);
+    expect(100_000 - work.left).toBe(spentOnce);
+  });
+
   it("asks of every white colour in an item, so one black and white item needs its background for the white", () => {
     expect(
       hiddenReasonsOf({ ...onBand, fills: ["#000000", "#ffffff"] }),
