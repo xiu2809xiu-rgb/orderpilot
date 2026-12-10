@@ -102,7 +102,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | --- | ------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------- | ------------------------- |
 | D1  | A packing list's quantity differs from the PO                       | Flagged, with an entry in the exceptions queue                    | Unit            | D-1: it.todo (area 3)     |
 | D2  | A difference exactly at, just inside and just outside the tolerance | Inside or at: passes. Outside: flagged                            | Unit            | D-1: it.todo (area 3)     |
-| D3  | A price or PO reference differs between documents                   | Flagged with both values and their sources                        | Unit            | D-1: no rule (area 3)     |
+| D3  | A price or PO reference differs between documents                   | Flagged with both values and their sources                        | Unit            | D-1: no rule yet (area 3) |
 | D4  | A line is missing from one document, or appears twice               | Flagged, never silently matched                                   | Unit            | D-1: no rule yet (area 3) |
 | D5  | The AWB/BL or import permit is not in by its due date               | The order shows overdue in the tracker, with its owner            | Unit, component | D-1: no rule yet (area 3) |
 | D6  | Every seeded mismatch in the synthetic documents                    | Every one flagged                                                 | Unit            | D-1: it.todo, P-21        |
