@@ -1,6 +1,7 @@
 import {
   AS_OF,
   addDays,
+  dateInSingapore,
   syntheticDataset,
   type SampleOrder,
 } from "@orderpilot/synthetic-data";
@@ -47,10 +48,8 @@ export function numberOf(order: SampleOrder, kind: DocumentKind): string {
  * same day. A guess from the order date is only for an order that has none.
  */
 function madeOn(order: SampleOrder, kind: DocumentKind): string | null {
-  return (
-    order.documents.find((d) => d.type === kind)?.receivedAt?.slice(0, 10) ??
-    null
-  );
+  const receivedAt = order.documents.find((d) => d.type === kind)?.receivedAt;
+  return receivedAt ? dateInSingapore(receivedAt) : null;
 }
 
 export function datesOf(

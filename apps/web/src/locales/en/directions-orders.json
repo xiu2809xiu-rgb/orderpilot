@@ -279,7 +279,13 @@
       "documents": "Documents",
       "checks": "Checks",
       "activity": "Activity",
-      "versions": "Versions"
+      "versions": "Versions",
+      "checksTotal_one": "{{count}} check",
+      "checksTotal_other": "{{count}} checks",
+      "checksFound_one": "{{count}} found a difference",
+      "checksFound_other": "{{count}} found differences",
+      "checksNone": "none found a difference",
+      "checksWords": "{{total}}, {{found}}"
     },
     "poVersionChip": "PO version {{n}}",
     "poVersionChipLabel": "PO version {{n}}. Open the Versions tab.",
