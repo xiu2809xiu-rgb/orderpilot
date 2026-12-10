@@ -169,6 +169,28 @@ describe("the Orders workspace", () => {
     expect(await bodyRows()).toHaveLength(4);
   });
 
+  it("clears another filter already on when the past-due pill is clicked, so its count and the list agree", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    // Beta Stores' own order (SO-0002) is not the overdue one (SO-0001, Alpha
+    // Traders): with this filter already on, a pill that only added its own
+    // flag would say "1 past due" and then show none at all.
+    open("?customer=C-0002");
+    let rows = await bodyRows();
+    expect(rows).toHaveLength(1);
+    expect(within(nth(rows, 0)).getByText("SO-0002")).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", { name: "Show the 1 past due order" }),
+    );
+    rows = await bodyRows();
+    expect(rows).toHaveLength(1);
+    expect(within(nth(rows, 0)).getByText("SO-0001")).toBeVisible();
+    expect(
+      screen.queryByRole("list", { name: "Filters in force" }),
+    ).not.toHaveTextContent("Beta Stores");
+  });
+
   it("opens already filtered from the links the home screen and the tracker use", async () => {
     stubApi({ toConfirm: ["SO-0002"] });
     open("?step=pi&documentToConfirm=true");

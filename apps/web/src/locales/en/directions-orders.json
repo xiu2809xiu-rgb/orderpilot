@@ -3,6 +3,8 @@
   "intro_one": "{{count}} order.",
   "intro_other": "{{count}} orders.",
   "pastDue": "{{count}} past due",
+  "pastDueAction_one": "Show the {{count}} past due order",
+  "pastDueAction_other": "Show the {{count}} past due orders",
   "bulk": {
     "selected_one": "{{count}} ticked",
     "selected_other": "{{count}} ticked",

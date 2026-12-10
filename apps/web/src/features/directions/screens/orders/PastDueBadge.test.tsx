@@ -8,19 +8,34 @@ beforeAll(loadNamespaces);
 
 describe("the past-due badge beside the title", () => {
   it("draws nothing while the count is zero or not known yet", () => {
-    const onFilter = vi.fn();
-    const { rerender } = render(<PastDueBadge count={0} onFilter={onFilter} />);
+    const onToggle = vi.fn();
+    const { rerender } = render(
+      <PastDueBadge count={0} pressed={false} onToggle={onToggle} />,
+    );
     expect(screen.queryByRole("button")).toBeNull();
-    rerender(<PastDueBadge count={undefined} onFilter={onFilter} />);
+    rerender(
+      <PastDueBadge count={undefined} pressed={false} onToggle={onToggle} />,
+    );
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("says how many are past due, and a click asks for the Past due filter", async () => {
-    const onFilter = vi.fn();
-    render(<PastDueBadge count={21} onFilter={onFilter} />);
-    const button = screen.getByRole("button", { name: "21 past due" });
+  it("says how many are past due, names its action for a screen reader, and a click asks for it", async () => {
+    const onToggle = vi.fn();
+    render(<PastDueBadge count={21} pressed={false} onToggle={onToggle} />);
+    const button = screen.getByRole("button", {
+      name: "Show the 21 past due orders",
+    });
     expect(button).toBeVisible();
+    expect(button).toHaveTextContent("21 past due");
+    expect(button).toHaveAttribute("aria-pressed", "false");
     await userEvent.setup().click(button);
-    expect(onFilter).toHaveBeenCalledOnce();
+    expect(onToggle).toHaveBeenCalledOnce();
+  });
+
+  it("reads as pressed once its own filter is the one in force, from wherever it was set", () => {
+    render(<PastDueBadge count={21} pressed onToggle={vi.fn()} />);
+    expect(
+      screen.getByRole("button", { name: "Show the 21 past due orders" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });
