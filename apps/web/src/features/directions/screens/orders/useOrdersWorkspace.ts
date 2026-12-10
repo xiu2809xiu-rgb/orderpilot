@@ -47,11 +47,17 @@ export function useOrdersWorkspace() {
   // Read once, so the Stage cell and the table's own column settings share
   // the one set of hidden columns: the Stage cell leaves its shortage pill
   // out while the Stock column is already on screen, by the filter or by the
-  // viewer's own choice, so a figure is never said twice.
+  // viewer's own choice, so a figure is never said twice; the same for the
+  // late flag, against the viewer's own choice to show the Age column (it
+  // has no filter of its own, so there is no second default to fall back
+  // on, unlike Stock's).
   const columnPrefs = useTablePrefs(TABLE_ID);
   const stockColumnShown = columnPrefs.hidden
     ? !columnPrefs.hidden.includes("stock")
     : query.stock;
+  const ageColumnShown = columnPrefs.hidden
+    ? !columnPrefs.hidden.includes("age")
+    : false;
   const columns = useMemo(
     () =>
       orderColumns({
@@ -61,6 +67,7 @@ export function useOrdersWorkspace() {
         valueHidden,
         showStock: query.stock,
         stockColumnShown,
+        ageColumnShown,
         fit,
         trackerMissing: data.trackerMissing,
       }),
@@ -71,6 +78,7 @@ export function useOrdersWorkspace() {
       valueHidden,
       query.stock,
       stockColumnShown,
+      ageColumnShown,
       fit,
       data.trackerMissing,
     ],

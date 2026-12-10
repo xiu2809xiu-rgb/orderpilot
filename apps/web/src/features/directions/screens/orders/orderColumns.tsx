@@ -32,6 +32,13 @@ interface ColumnContext {
    * pill out while it is, so a figure is never said twice.
    */
   stockColumnShown?: boolean;
+  /**
+   * The Age column is on screen, by the viewer's own choice (it has no
+   * filter of its own). The Stage cell leaves its own late flag out while
+   * it is: the Age column says it instead, so an overdue order with an
+   * open exception never shows two red chips.
+   */
+  ageColumnShown?: boolean;
   /** How much of the table the window fits; wide when not said. */
   fit?: Fit;
   /** The tracker did not answer at all: every row's alerts read as not yet read. */
@@ -53,6 +60,7 @@ export function orderColumns({
   valueHidden,
   showStock = false,
   stockColumnShown = showStock,
+  ageColumnShown = false,
   fit = "dots",
   trackerMissing = false,
 }: ColumnContext): DataTableColumn<OrderRow>[] {
@@ -138,6 +146,7 @@ export function orderColumns({
           today={today}
           dots={fit === "dots"}
           hideShortage={stockColumnShown}
+          hideLate={ageColumnShown}
         />
       ),
       exportValue: (row) => row.status?.label ?? row.workflowStatus ?? "",

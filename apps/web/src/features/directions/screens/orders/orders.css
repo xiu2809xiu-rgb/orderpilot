@@ -506,8 +506,10 @@
   color: var(--muted-foreground);
 }
 
-.od-table[data-age-column] .od-stage-day,
-.od-table[data-age-column] .od-stage-late {
+/* The Age column, when it is on screen, says both these itself (OrderFigures.tsx's
+   AgeCell); StageCell.tsx's own `hideLate` already leaves its late chip out of the
+   DOM there, so only the day count still needs hiding here. */
+.od-table[data-age-column] .od-stage-day {
   display: none;
 }
 

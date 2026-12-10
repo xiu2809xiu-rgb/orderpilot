@@ -9,29 +9,43 @@ import { ageInDays, stageWordKey, type OrderRow } from "./orderRow";
  * Where the order is, in Spectra's words, in three lines: the nine-dot rail,
  * where the window has room for it (`dots`); the stage's own words with how
  * old the order is, beside each other; and, under that, the late flag and,
- * for an order short on stock, the shortage, together. The open exceptions
- * are not said here: the Alerts column says them once, at the far right, so
- * a row's count is never said twice. An order the tracker does
- * not know, such as a draft entered here, has no journey yet and says so in
- * words: entered here, it is not in the order flow yet; a sample with no
- * status was simply never started.
+ * for an order short on stock, the shortage, together. Each of those is at
+ * most one red chip: when the Age column is already on screen, with its own
+ * late flag, this one leaves its chip out, the same as it already leaves
+ * the shortage out against the Stock column, so an overdue order with an
+ * open exception never shows two red chips. The rail still colours its dot
+ * for the order's own step, whether or not the chip shows: the rail and the
+ * Age column are never both on screen (the rail only draws at `dots`'s
+ * 1440 px, which folds the Age column away under the order's number). The
+ * open exceptions are not said here: the Alerts column says them once, at
+ * the far right, so a row's count is never said twice. An order the tracker
+ * does not know, such as a draft entered here, has no journey yet and says
+ * so in words: entered here, it is not in the order flow yet; a sample with
+ * no status was simply never started.
  */
 export function StageCell({
   row,
   today,
   dots,
   hideShortage = false,
+  hideLate = false,
 }: {
   row: OrderRow;
   today: string;
   dots: boolean;
   /** The Stock column is already on screen, so this cell says nothing more of the shortage. */
   hideShortage?: boolean;
+  /** The Age column is already on screen, with the same late flag of its own. */
+  hideLate?: boolean;
 }) {
   const { t } = useTranslation("directions-orders");
   const label = row.status?.label ?? row.workflowStatus ?? "";
   const days = ageInDays(row.orderDate, today);
   const late = row.overdue?.overdue === true ? row.overdue : null;
+  // The rail's own dot still reads the order as late regardless of `hideLate`
+  // (see the function's own comment: the two are never on screen together
+  // anyway); only the chip, actually redundant then, is what this leaves out.
+  const lateChip = late && !hideLate ? late : null;
   const shortage = row.shortage && !hideShortage ? row.shortage : null;
   return (
     <span className="od-stage">
@@ -57,12 +71,12 @@ export function StageCell({
           {t("cells.days", { count: days })}
         </span>
       </span>
-      {late || shortage ? (
+      {lateChip || shortage ? (
         <span className="od-stage-flags">
-          {late ? (
+          {lateChip ? (
             <span className="od-stage-late">
               <StatusChip kind="destructive" icon={Clock}>
-                {t("cells.late", { count: late.daysOverdue })}
+                {t("cells.late", { count: lateChip.daysOverdue })}
               </StatusChip>
             </span>
           ) : null}

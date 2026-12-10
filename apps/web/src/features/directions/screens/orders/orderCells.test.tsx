@@ -112,6 +112,31 @@ describe("the Stage cell", () => {
     expect(screen.queryByText(/late/)).toBeNull();
   });
 
+  it("leaves its own late chip out once the Age column is already showing it, so an open exception never reads as two red chips", () => {
+    const row = makeRow({ openExceptions: 1 });
+    const { container } = render(
+      <StageCell row={row} today={TODAY} dots={false} hideLate />,
+    );
+    expect(screen.queryByText(/late/)).toBeNull();
+    // Gone from the DOM, not merely hidden, or its own gap would still show
+    // as a blank line under the stage's words.
+    expect(container.querySelector(".od-stage-flags")).toBeNull();
+  });
+
+  it("still shows the shortage chip while the late chip is left out for the Age column", () => {
+    const row = makeRow({
+      shortage: {
+        itemNo: "I-0190",
+        ordered: "100.00",
+        availableStock: "80.00",
+        shortBy: "20.00",
+      },
+    });
+    render(<StageCell row={row} today={TODAY} dots={false} hideLate />);
+    expect(screen.queryByText(/late/)).toBeNull();
+    expect(screen.getByText("Short 20")).toBeVisible();
+  });
+
   it("draws the nine dots only where the window has room for them", () => {
     const { rerender } = render(
       <StageCell row={makeRow()} today={TODAY} dots={false} />,
