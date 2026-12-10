@@ -87,8 +87,15 @@ describe("sending a file to be stored", () => {
     const seen = serveStore();
     const { user } = await addPdfs(pdf("PO 4501 \u2013 Acme.pdf"));
     await answer(user, "synthetic");
-    await user.click(read());
-    expect(await screen.findByText("Stored")).toBeVisible();
+    // The upload waits 60 seconds: the page's other calls keep the client's 15.
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      await user.click(read());
+      expect(await screen.findByText("Stored")).toBeVisible();
+      expect(timeout.mock.calls.map(([ms]) => ms)).toContain(60_000);
+    } finally {
+      timeout.mockRestore();
+    }
     expect(
       screen.getByText(
         "PO 4501 \u2013 Acme.pdf, 13 B, fingerprint a1b2c3d4e5f6",
@@ -142,7 +149,7 @@ describe("sending a file to be stored", () => {
     expect(must(seen[0]).headers.get("X-File-Name")).toBe("a.pdf");
   });
 
-  it("shows the sending state while the file is on its way, and sends once for two presses", async () => {
+  it("shows the sending state while the file is on its way, and keeps Read off", async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -176,7 +183,6 @@ describe("sending a file to be stored", () => {
       await screen.findByText("Sending slow.pdf to be stored"),
     ).toBeVisible();
     expect(read()).toBeDisabled();
-    await user.click(read());
     release();
     expect(await screen.findByText("Stored")).toBeVisible();
     expect(calls).toBe(1);
@@ -239,6 +245,19 @@ describe("sending a file to be stored", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("The file could not be sent")).toBeVisible();
     expect(within(alert).getByText(/could not reach the server/)).toBeVisible();
+    serveStore();
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Stored")).toBeVisible();
+  });
+
+  it("says the file could not be sent for a 503, with the trace id and Try again", async () => {
+    refuse(503, { code: "INTERNAL_ERROR", details: null });
+    const { user } = await addPdfs(pdf("down.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("The file could not be sent")).toBeVisible();
+    expect(within(alert).getByText("trace-doc-7")).toBeVisible();
     serveStore();
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Stored")).toBeVisible();

@@ -11,9 +11,10 @@ import { ApiError } from "@/lib/api/errors";
 const UPLOAD_TIMEOUT_MS = 60_000;
 
 /**
- * Where the one file that was sent has got to. `refused` is an answer from the
- * server (its code is in the error); `failed` is anything else: the network,
- * a timeout, an answer the app does not understand.
+ * Where the one file that was sent has got to. `refused` is a 4xx answer in
+ * the API's envelope (its code is in the error); `failed` is anything else, and
+ * offers Try again: the network, a timeout, a 5xx, an answer the app does not
+ * understand.
  */
 export type SendState =
   | { phase: "idle" }
@@ -60,7 +61,8 @@ export function useDocumentUpload(): DocumentSender {
       return answer.data;
     } catch (error) {
       setState(
-        error instanceof ApiError
+        // A 5xx or a proxy page is a fault to try again, not a refusal of this file.
+        error instanceof ApiError && error.status < 500 && error.fromEnvelope
           ? { phase: "refused", error }
           : { phase: "failed", error },
       );
