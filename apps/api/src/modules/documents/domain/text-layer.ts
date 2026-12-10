@@ -1,4 +1,5 @@
 import type { DocumentHiddenReason } from "@orderpilot/shared";
+import type { PaintedShape } from "./background-behind.js";
 
 /**
  * The text of a PDF as the reader hands it over, and as the indexer returns it.
@@ -26,6 +27,9 @@ export interface RawTextItem {
   readonly invisible: boolean;
   /** The item's glyphs could not all be found among the painted ones, so how it was painted is not known. */
   readonly unmatched: boolean;
+  /** The painting order of the item's first and last glyph, or null when they were not found. */
+  readonly firstSeq: number | null;
+  readonly lastSeq: number | null;
 }
 
 export interface RawPage {
@@ -37,6 +41,8 @@ export interface RawPage {
   /** User space to the viewport: top-left origin, y down. */
   readonly viewTransform: Matrix;
   readonly items: readonly RawTextItem[];
+  /** What the page paints besides text, in painting order. Empty when the reader could not read it all. */
+  readonly shapes: readonly PaintedShape[];
 }
 
 /** Why a piece of text may be one nobody can see: the list is shared, because the page of a read document carries it. */

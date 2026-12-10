@@ -14,8 +14,12 @@ import {
   plainPdf,
   rotatedPagePdf,
   whiteDigitsAppendedPdf,
+  whiteTextAmongShapesPdf,
+  whiteTextPdf,
+  WHITE_WORDS,
   type BombFilter,
   type HiddenStreamKind,
+  type WhiteTextKind,
 } from "../../../../test/support/pdf-fixtures.js";
 import type { Segment, SegmentFlag } from "../domain/text-layer.js";
 import { TextLayerIndexer } from "../domain/text-layer-indexer.js";
@@ -92,6 +96,143 @@ describe("the PDF reader process: text a person cannot see", () => {
   });
 }, 60_000);
 
+describe("the PDF reader process: white text on a background", () => {
+  const reasonsOf = async (kind: WhiteTextKind): Promise<string[]> => {
+    const indexed = new TextLayerIndexer().index(
+      await readOk(await whiteTextPdf(kind)),
+    );
+    const segment = (indexed[0]?.segments ?? []).find(
+      (s) => s.text === WHITE_WORDS,
+    );
+    if (segment === undefined) throw new Error("the white words were not read");
+    return segment.flags.map((f) => (f.flag === "hidden" ? f.reason : f.flag));
+  };
+
+  it.each<[string, WhiteTextKind]>([
+    ["a dark rectangle painted before it", "on-dark-rectangle"],
+    [
+      "a dark rectangle drawn under a scaled and shifted matrix, which only lines up once the matrix is applied",
+      "scaled-rectangle",
+    ],
+    [
+      "a dark rectangle with a border, filled and stroked in one operator",
+      "dark-rectangle-with-border",
+    ],
+    [
+      "a dark rectangle filled, then stroked by a separate operator",
+      "dark-rectangle-filled-then-stroked",
+    ],
+    [
+      "a dark rectangle with a thin grey line across it, which takes a sliver of it",
+      "dark-rectangle-and-thin-line",
+    ],
+  ])(
+    "is not hidden when it sits on %s",
+    async (_label, kind) => {
+      expect(await reasonsOf(kind)).toEqual([]);
+    },
+    60_000,
+  );
+
+  it.each<[string, WhiteTextKind]>([
+    ["the white page", "on-page"],
+    ["a dark rectangle that covers half of its box", "half-covered"],
+    ["a dark rectangle painted after it, over it", "rectangle-after"],
+    ["a dark rectangle painted under a clipping path", "clipped-rectangle"],
+    [
+      "a dark rectangle with a fill opacity of 0 (an ExtGState with ca 0)",
+      "transparent-rectangle",
+    ],
+    [
+      "a light grey rectangle, which is under 3:1 contrast with white",
+      "light-grey-rectangle",
+    ],
+    ["an image", "over-image"],
+    [
+      "a dark rectangle that a white one was painted over",
+      "white-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle inside a form XObject, whose matrix is not applied",
+      "dark-rectangle-in-form",
+    ],
+    [
+      "a dark rectangle that a white form XObject was painted over",
+      "white-form-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle that a white image was painted over",
+      "white-image-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle that a thick white line was stroked across",
+      "white-line-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle in an optional-content layer that is off by default",
+      "dark-rectangle-in-hidden-layer",
+    ],
+    [
+      "a dark rectangle in an optional-content layer that is on, since no layer is trusted",
+      "dark-rectangle-in-shown-layer",
+    ],
+    [
+      "a dark rectangle that stroked white glyphs a 400 point line wide were painted over",
+      "white-stroked-glyphs-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle that a Type 3 glyph was painted over",
+      "white-type3-glyphs-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle that a Type 3 glyph was painted over, its font set through a graphics state",
+      "white-type3-glyphs-set-through-a-graphics-state",
+    ],
+    [
+      "a dark rectangle painted under a transfer function that turns it white",
+      "dark-rectangle-under-transfer-function",
+    ],
+    [
+      "a dark rectangle under a transfer function, with a later graphics state that sets the opacity to 1",
+      "dark-rectangle-under-transfer-function-then-opacity",
+    ],
+    [
+      "a dark strip drawn under a rotated matrix, whose bounding box reaches the text but whose shape does not",
+      "dark-rectangle-in-rotated-matrix",
+    ],
+    [
+      "a dark rectangle under a pattern fill, set after a dark colour that must not be read as the fill",
+      "dark-rectangle-then-pattern-fill",
+    ],
+  ])(
+    "is still hidden when it sits on %s",
+    async (_label, kind) => {
+      expect(await reasonsOf(kind)).toEqual(["white_text"]);
+    },
+    60_000,
+  );
+});
+
+describe("the PDF reader process: a page too full of shapes", () => {
+  const reasonsAmong = async (squares: number): Promise<string[]> => {
+    const indexed = new TextLayerIndexer().index(
+      await readOk(await whiteTextAmongShapesPdf(squares)),
+    );
+    const segment = (indexed[0]?.segments ?? []).find(
+      (s) => s.text === WHITE_WORDS,
+    );
+    return (segment?.flags ?? []).map((f) =>
+      f.flag === "hidden" ? f.reason : f.flag,
+    );
+  };
+
+  it("counts the band while the page holds 3,900 other shapes, and no shape at all once it holds more than 4,000", async () => {
+    // 3,900 squares and the band are 3,901 shapes; 4,100 and the band are over the cap.
+    expect(await reasonsAmong(3_900)).toEqual([]);
+    expect(await reasonsAmong(4_100)).toEqual(["white_text"]);
+  }, 60_000);
+});
+
 describe("the PDF reader process: the demo documents", () => {
   const groundTruth = (name: string) =>
     JSON.parse(
@@ -128,8 +269,7 @@ describe("the PDF reader process: the demo documents", () => {
       const indexed = new TextLayerIndexer().index(await readOk(demo(name)));
       expect(indexed).toHaveLength(truth.pageCount);
       // The paint of every item is found. A false "unverified" flag would cap
-      // values cited from honest text. (White header text on a coloured band
-      // is flagged white_text on purpose, so that is not asserted here.)
+      // values cited from honest text.
       expect(
         indexed.flatMap((p) =>
           p.segments
@@ -139,6 +279,19 @@ describe("the PDF reader process: the demo documents", () => {
               ),
             )
             .map((s) => s.text),
+        ),
+      ).toEqual([]);
+      // Nothing the generator prints is hidden. Its white header text sits on
+      // a dark band, and the band is what keeps that text from being flagged.
+      expect(
+        indexed.flatMap((p) =>
+          p.segments
+            .filter((s) =>
+              s.flags.some(
+                (f) => f.flag === "hidden" && f.reason === "white_text",
+              ),
+            )
+            .map((s) => `p${String(p.pageNo)} ${s.text}`),
         ),
       ).toEqual([]);
       const missed: string[] = [];
@@ -172,6 +325,27 @@ describe("the PDF reader process: the demo documents", () => {
     },
     60_000,
   );
+
+  it("leaves the customer name, the PO number and the total of the branded PO with no hidden flag at all, so that a value cited from them is not capped", async () => {
+    const name = "po-branded-so-0101.pdf";
+    const truth = groundTruth(name);
+    const indexed = new TextLayerIndexer().index(await readOk(demo(name)));
+    const keys = ["customerName", "poNumber", "total"];
+    for (const key of keys) {
+      const field = truth.fields.find((f) => f.key === key);
+      if (field === undefined) throw new Error(`no ${key} in the ground truth`);
+      const [x, y, w, h] = field.box;
+      const holding = (indexed[field.page - 1]?.segments ?? []).filter(
+        ({ box: [sx, sy, sw, sh] }) =>
+          x + w / 2 >= sx &&
+          x + w / 2 <= sx + sw &&
+          y + h / 2 >= sy &&
+          y + h / 2 <= sy + sh,
+      );
+      expect(holding.some((s) => s.text.includes(field.text))).toBe(true);
+      expect(holding.flatMap((s) => s.flags)).toEqual([]);
+    }
+  }, 60_000);
 
   it("finds no text in the scanned demo PDF", async () => {
     const indexed = new TextLayerIndexer().index(

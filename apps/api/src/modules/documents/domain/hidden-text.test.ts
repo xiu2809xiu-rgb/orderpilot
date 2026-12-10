@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { PaintedShape } from "./background-behind.js";
 import {
   hiddenReasonsOf,
   TINY_TEXT_POINTS,
@@ -109,6 +110,93 @@ describe("hiddenReasonsOf", () => {
       "invisible_mode",
       "unverified_colour",
     ]);
+  });
+});
+
+describe("hiddenReasonsOf: white text on a background", () => {
+  const band: PaintedShape = {
+    seq: 1,
+    box: [0, 0, 100, 100],
+    fill: "#0d1a4d",
+    backing: true,
+  };
+  const onBand: PaintFacts = {
+    ...seen,
+    fills: ["#ffffff"],
+    backdrop: {
+      box: [10, 10, 50, 22],
+      firstSeq: 5,
+      lastSeq: 5,
+      shapes: [band],
+    },
+  };
+
+  it("does not call white text hidden when a dark enough background lies behind it", () => {
+    expect(hiddenReasonsOf(onBand)).toEqual([]);
+  });
+
+  it("still calls it hidden when the background is light, partly behind it, or painted after it", () => {
+    const shapes = (over: Partial<PaintedShape>) => ({
+      ...onBand,
+      backdrop: {
+        box: [10, 10, 50, 22] as const,
+        firstSeq: 5,
+        lastSeq: 5,
+        shapes: [{ ...band, ...over }],
+      },
+    });
+    expect(hiddenReasonsOf(shapes({ fill: "#eeeeee" }))).toEqual([
+      "white_text",
+    ]);
+    expect(hiddenReasonsOf(shapes({ box: [0, 0, 30, 100] }))).toEqual([
+      "white_text",
+    ]);
+    expect(hiddenReasonsOf(shapes({ seq: 9 }))).toEqual(["white_text"]);
+  });
+
+  it("leaves the other reasons as they are: a background does not make tiny, off-page or unverified text visible", () => {
+    expect(
+      hiddenReasonsOf({
+        ...onBand,
+        fontSize: 1,
+        unmatched: true,
+        invisible: true,
+      }),
+    ).toEqual(["tiny_text", "invisible_mode", "unverified_colour"]);
+  });
+
+  it("sweeps the shapes under an item once, however many white colours the item holds", () => {
+    const work = { left: 100_000 };
+    const backdrop = { ...onBand.backdrop, work } as NonNullable<
+      PaintFacts["backdrop"]
+    >;
+    expect(
+      hiddenReasonsOf({ ...onBand, backdrop, fills: ["#ffffff"] }),
+    ).toEqual([]);
+    const spentOnce = 100_000 - work.left;
+    expect(spentOnce).toBeGreaterThan(0);
+    work.left = 100_000;
+    expect(
+      hiddenReasonsOf({
+        ...onBand,
+        backdrop,
+        fills: ["#ffffff", "#fefefe", "#fdfdfd", "#fcfcfc"],
+      }),
+    ).toEqual([]);
+    expect(100_000 - work.left).toBe(spentOnce);
+  });
+
+  it("asks of every white colour in an item, so one black and white item needs its background for the white", () => {
+    expect(
+      hiddenReasonsOf({ ...onBand, fills: ["#000000", "#ffffff"] }),
+    ).toEqual([]);
+    expect(
+      hiddenReasonsOf({
+        ...onBand,
+        backdrop: undefined,
+        fills: ["#000000", "#ffffff"],
+      }),
+    ).toEqual(["white_text"]);
   });
 });
 

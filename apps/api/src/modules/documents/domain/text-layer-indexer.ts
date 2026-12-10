@@ -1,3 +1,4 @@
+import { MAX_PAGE_BACKGROUND_WORK } from "./background-behind.js";
 import { hiddenReasonsOf } from "./hidden-text.js";
 import type {
   Box,
@@ -52,7 +53,11 @@ const round = (n: number): number => {
  * get a right box. Words inside an item have no box of their own: pdf.js gives
  * none.
  */
-function place(item: RawTextItem, page: RawPage): Placed | null {
+function place(
+  item: RawTextItem,
+  page: RawPage,
+  work: { left: number },
+): Placed | null {
   if (item.text.trim() === "") return null;
   const [a, b, c, d, e, f] = item.transform;
   const along = Math.hypot(a, b);
@@ -66,15 +71,17 @@ function place(item: RawTextItem, page: RawPage): Placed | null {
 
   const xs: number[] = [];
   const ys: number[] = [];
+  const userXs: number[] = [];
+  const userYs: number[] = [];
   for (const s of [0, item.width]) {
     for (const t of [item.descent * fontSize, item.ascent * fontSize]) {
-      const [x, y] = apply(
-        page.viewTransform,
-        e + s * ux + t * vx,
-        f + s * uy + t * vy,
-      );
+      const ux2 = e + s * ux + t * vx;
+      const uy2 = f + s * uy + t * vy;
+      const [x, y] = apply(page.viewTransform, ux2, uy2);
       xs.push(x);
       ys.push(y);
+      userXs.push(ux2);
+      userYs.push(uy2);
     }
   }
   const [, baseline] = apply(page.viewTransform, e, f);
@@ -103,12 +110,30 @@ function place(item: RawTextItem, page: RawPage): Placed | null {
     (x1 - x0) / page.width,
     (y1 - y0) / page.height,
   ];
+  // The same corners before the viewport turns them into fractions: the
+  // shapes the reader found are in this space, so the two compare directly.
+  const backdrop =
+    item.firstSeq === null || item.lastSeq === null
+      ? undefined
+      : {
+          box: [
+            Math.min(...userXs),
+            Math.min(...userYs),
+            Math.max(...userXs),
+            Math.max(...userYs),
+          ] as const,
+          firstSeq: item.firstSeq,
+          lastSeq: item.lastSeq,
+          shapes: page.shapes,
+          work,
+        };
   const flags: SegmentFlag[] = hiddenReasonsOf({
     fontSize,
     fills: item.fills,
     invisible: item.invisible,
     unmatched: item.unmatched,
     box,
+    backdrop,
   }).map((reason) => ({ flag: "hidden", reason }));
   if (!horizontal) flags.push({ flag: "rotated" });
   return {
@@ -191,8 +216,11 @@ export class TextLayerIndexer {
   index(pages: readonly RawPage[]): IndexedPage[] {
     let next = 1;
     return pages.map((page) => {
+      // One allowance for the whole page, so that thousands of items each just
+      // under the limit of one still cost a bounded time together.
+      const work = { left: MAX_PAGE_BACKGROUND_WORK };
       const placed = page.items
-        .map((item) => place(item, page))
+        .map((item) => place(item, page, work))
         .filter((item): item is Placed => item !== null);
       const rows = this.rowsOf(placed.filter((p) => p.horizontal));
       const segments: Segment[] = [];
