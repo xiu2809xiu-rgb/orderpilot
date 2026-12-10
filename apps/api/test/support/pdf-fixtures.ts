@@ -1,4 +1,4 @@
-import { crc32, deflateSync } from "node:zlib";
+import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 import {
   beginText,
   clip,
@@ -157,7 +157,9 @@ export type BombFilter =
   | "indirect"
   | "long-dictionary"
   | "obj-in-dictionary"
-  | "run-length";
+  | "run-length"
+  | "short-key"
+  | "bad-adler";
 
 const hexOf = (data: Uint8Array): Buffer =>
   Buffer.from(`${Buffer.from(data).toString("hex")}>`, "latin1");
@@ -168,6 +170,13 @@ function runLengthZeros(bytes: number): Buffer {
   const out = Buffer.alloc(runs * 2 + 1);
   for (let i = 0; i < runs; i += 1) out[i * 2] = 129;
   out[runs * 2] = 128;
+  return out;
+}
+
+/** A Flate stream with its last four bytes (the Adler-32) changed: pdf.js does not check them. */
+function withWrongChecksum(data: Uint8Array): Buffer {
+  const out = Buffer.from(data);
+  out[out.length - 1] = (out[out.length - 1] ?? 0) ^ 0xff;
   return out;
 }
 
@@ -231,6 +240,14 @@ export async function flateBombPdf(
           ctx.obj({ Filter: "RunLengthDecode" }),
           runLengthZeros(bytes),
         );
+      case "short-key":
+        // pdf.js reads /F before /Filter, for every stream and not only inline images.
+        return PDFRawStream.of(ctx.obj({ F: "FlateDecode" }), zeros);
+      case "bad-adler":
+        return PDFRawStream.of(
+          ctx.obj({ Filter: "FlateDecode" }),
+          withWrongChecksum(zeros),
+        );
     }
   };
   const refs = Array.from({ length: streams }, () => ctx.register(make()));
@@ -251,7 +268,31 @@ export type HiddenStreamKind =
   | "ascii-hex-then-flate"
   | "no-type"
   | "unfiltered"
-  | "space-after-stream";
+  | "space-after-stream"
+  | "predictor"
+  | "bad-adler";
+
+/**
+ * The PNG "up" predictor (12) as a writer applies it, so that the packed bytes
+ * are differences and the name only shows once a reader undoes them.
+ */
+function pngUpPredicted(data: Buffer, columns: number): Buffer {
+  const rows = Math.ceil(data.length / columns);
+  const padded = Buffer.concat([
+    data,
+    Buffer.alloc(rows * columns - data.length, 0x20),
+  ]);
+  const out = Buffer.alloc(rows * (columns + 1));
+  for (let r = 0; r < rows; r += 1) {
+    out[r * (columns + 1)] = 2;
+    for (let c = 0; c < columns; c += 1) {
+      const above = r === 0 ? 0 : (padded[(r - 1) * columns + c] ?? 0);
+      out[r * (columns + 1) + 1 + c] =
+        ((padded[r * columns + c] ?? 0) - above) & 0xff;
+    }
+  }
+  return out;
+}
 
 /** The marker the stream's data carries, so that a test can find it in the bytes. */
 const LAUNCH_BODY = "7 0 << /S /Launch /F (calc.exe) >>";
@@ -320,6 +361,21 @@ export async function launchInObjectStreamPdf(
         };
       case "unfiltered":
         return { dict: ctx.obj({ Type: "ObjStm", ...base }), data: body };
+      case "predictor":
+        return {
+          dict: ctx.obj({
+            Type: "ObjStm",
+            ...base,
+            Filter: "FlateDecode",
+            DecodeParms: ctx.obj({ Predictor: 12, Columns: 5 }),
+          }),
+          data: deflateSync(pngUpPredicted(body, 5)),
+        };
+      case "bad-adler":
+        return {
+          dict: ctx.obj({ Type: "ObjStm", ...base, Filter: "FlateDecode" }),
+          data: withWrongChecksum(packed),
+        };
     }
   };
   const { dict, data } = entries();
@@ -1036,4 +1092,154 @@ export async function whiteTextAmongShapesPdf(
     color: rgb(1, 1, 1),
   });
   return doc.save(plainObjects);
+}
+
+/** A link annotation with the flags /F 4 (print), written before the page's plain Flate content stream. */
+export async function annotationFlagPdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const ctx = doc.context;
+  // Registered first, so that it is written before the content stream and
+  // sits in the text the structure scan reads ahead of that stream.
+  const link = ctx.register(
+    ctx.obj({
+      Type: "Annot",
+      Subtype: "Link",
+      Rect: [10, 10, 100, 100],
+      Border: [0, 0, 0],
+      F: 4,
+    }),
+  );
+  const page = doc.addPage([595, 842]);
+  page.node.set(PDFName.of("Annots"), ctx.obj([link]));
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  page.drawText("Purchase order PO-1234", { x: 50, y: 780, size: 14, font });
+  return doc.save(plainObjects);
+}
+
+const latin1 = (text: string): Buffer => Buffer.from(text, "latin1");
+
+/** A whole file from its objects (the body of object 1, 2, ...), with a right cross-reference table. */
+function handMadePdf(objects: Buffer[]): Uint8Array {
+  const parts: Buffer[] = [latin1("%PDF-1.4\n")];
+  const offsets: number[] = [];
+  let position = parts[0]?.length ?? 0;
+  objects.forEach((body, index) => {
+    offsets.push(position);
+    const object = Buffer.concat([
+      latin1(`${String(index + 1)} 0 obj\n`),
+      body,
+      latin1("\nendobj\n"),
+    ]);
+    parts.push(object);
+    position += object.length;
+  });
+  const rows = offsets
+    .map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`)
+    .join("");
+  parts.push(
+    latin1(
+      `xref\n0 ${String(objects.length + 1)}\n0000000000 65535 f \n${rows}` +
+        `trailer\n<< /Size ${String(objects.length + 1)} /Root 1 0 R >>\n` +
+        `startxref\n${String(position)}\n%%EOF\n`,
+    ),
+  );
+  return new Uint8Array(Buffer.concat(parts));
+}
+
+/** One page whose content is object 4, written by the caller; `extra` follows as objects 5, 6, ... */
+function pageWithContent(content: Buffer, extra: Buffer[] = []): Uint8Array {
+  return handMadePdf([
+    latin1("<< /Type /Catalog /Pages 2 0 R >>"),
+    latin1("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+    latin1(
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>",
+    ),
+    content,
+    ...extra,
+  ]);
+}
+
+const adlerOfZerosAfter = (prefix: Buffer, zeros: number): number => {
+  let a = 1;
+  let b = 0;
+  for (const byte of prefix) {
+    a = (a + byte) % 65521;
+    b = (b + a) % 65521;
+  }
+  b = (b + a * (zeros % 65521)) % 65521;
+  return ((b << 16) | a) >>> 0;
+};
+
+/**
+ * A right Flate stream whose first block is stored and holds the bytes
+ * "endstream", followed by this many zeros: an end-of-stream marker that is
+ * data, in a stream whose /Length says where it really ends.
+ */
+function flateWithEndstreamInside(zeros: number): Buffer {
+  const prefix = latin1("\nendstream\n");
+  const stored = Buffer.concat([
+    Buffer.from([
+      0,
+      prefix.length & 0xff,
+      prefix.length >> 8,
+      ~prefix.length & 0xff,
+      (~prefix.length >> 8) & 0xff,
+    ]),
+    prefix,
+  ]);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(adlerOfZerosAfter(prefix, zeros));
+  return Buffer.concat([
+    Buffer.from([0x78, 0x9c]),
+    stored,
+    deflateRawSync(Buffer.alloc(zeros)),
+    checksum,
+  ]);
+}
+
+/**
+ * A page whose content stream holds the bytes `endstream` before its real end,
+ * with a /Length that is written in the stream's dictionary (`direct`) or in
+ * an object of its own (`indirect`). pdf.js trusts the length, so it inflates
+ * all of it; a scan that cuts the stream at the first marker sees a few bytes.
+ */
+export function endstreamInDataPdf(
+  length: "direct" | "indirect",
+  zeros: number,
+): Uint8Array {
+  const data = flateWithEndstreamInside(zeros);
+  const value = length === "direct" ? String(data.length) : "5 0 R";
+  return pageWithContent(
+    Buffer.concat([
+      latin1(`<< /Filter /FlateDecode /Length ${value} >>\nstream\n`),
+      data,
+      latin1("\nendstream"),
+    ]),
+    length === "indirect" ? [latin1(String(data.length))] : [],
+  );
+}
+
+/** How the keyword `stream` is placed after a dictionary. */
+export type StreamKeywordLayout = "comment-line" | "same-line-comment";
+
+/**
+ * A page whose Flate content stream follows a comment, and whose keyword has
+ * text after it on its line. pdf.js skips the comment and the text, and
+ * reads the stream; a scan that wants `>>` right before the keyword does not
+ * see a stream at all.
+ */
+export function streamAfterCommentPdf(
+  layout: StreamKeywordLayout,
+  bytes: number,
+): Uint8Array {
+  const data = deflateSync(Buffer.alloc(bytes));
+  const gap = layout === "comment-line" ? "\n% a note\n" : " % a note\n";
+  return pageWithContent(
+    Buffer.concat([
+      latin1(`<< /Filter /FlateDecode /Length ${String(data.length)} >>${gap}`),
+      latin1("stream with words after it\n"),
+      data,
+      latin1("\nendstream"),
+    ]),
+  );
 }

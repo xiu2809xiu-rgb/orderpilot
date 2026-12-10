@@ -1,9 +1,12 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   activePdf,
+  annotationFlagPdf,
   croppedPagePdf,
+  endstreamInDataPdf,
   flateBombPdf,
   hiddenTextPdf,
   invisibleDigitsAppendedPdf,
@@ -13,12 +16,14 @@ import {
   offPageFillerThenWhitePdf,
   plainPdf,
   rotatedPagePdf,
+  streamAfterCommentPdf,
   whiteDigitsAppendedPdf,
   whiteTextAmongShapesPdf,
   whiteTextPdf,
   WHITE_WORDS,
   type BombFilter,
   type HiddenStreamKind,
+  type StreamKeywordLayout,
   type WhiteTextKind,
 } from "../../../../test/support/pdf-fixtures.js";
 import type { Segment, SegmentFlag } from "../domain/text-layer.js";
@@ -507,6 +512,7 @@ describe("the PDF reader process: a bomb written to hide from the size check", (
     "long-dictionary",
     "obj-in-dictionary",
     "run-length",
+    "short-key",
   ];
   it.each(variants)(
     "refuses a stream whose filter is written as %s, before pdf.js inflates it",
@@ -538,6 +544,10 @@ describe("the PDF reader process: a Launch action in an object stream whose own 
     ["space-after-stream", "active_content", "launch"],
     ["indirect-filter", "too_large_unpacked", "unscanned_object_stream"],
     ["ascii-hex-then-flate", "too_large_unpacked", "unscanned_object_stream"],
+    // A predictor scrambles the inflated bytes, which the scan does not undo.
+    ["predictor", "active_content", "unscanned_object_stream"],
+    // pdf.js does not check the Adler-32, so it reads what the scan cannot.
+    ["bad-adler", "too_large_unpacked", "unscanned_object_stream"],
   ];
   it.each(cases)(
     "writes it as %s and is refused as %s with the finding %s",
@@ -545,6 +555,47 @@ describe("the PDF reader process: a Launch action in an object stream whose own 
       const result = await refusedBy(await launchInObjectStreamPdf(kind));
       expect(result.code).toBe(code);
       expect(result.findings).toContain(finding);
+    },
+    60_000,
+  );
+});
+
+describe("the PDF reader process: a stream that does not inflate cleanly, or is measured differently by pdf.js", () => {
+  it("refuses a Flate stream with a wrong Adler-32 as unmeasured, though pdf.js would inflate it", async () => {
+    const result = await refusedBy(
+      await flateBombPdf(2 * 1_048_576, 1, "bad-adler"),
+    );
+    expect(result.code).toBe("too_large_unpacked");
+    expect(result.findings).toContain("unmeasured_stream");
+  }, 60_000);
+
+  it("reads a plain Flate stream that follows an annotation with the flags /F 4, which is not a filter", async () => {
+    const bytes = await annotationFlagPdf();
+    const text = Buffer.from(bytes).toString("latin1");
+    expect(text.indexOf("/F 4")).toBeGreaterThan(-1);
+    expect(text.indexOf("/F 4")).toBeLessThan(text.indexOf("\nstream\n"));
+    expect(await readOk(bytes)).toHaveLength(1);
+  }, 60_000);
+
+  it.each(["direct", "indirect"] as const)(
+    "refuses a stream with the bytes endstream in its data and a %s /Length, which pdf.js inflates in full",
+    async (length) => {
+      const result = await refusedBy(
+        endstreamInDataPdf(length, 24 * 1_048_576),
+      );
+      expect(result.code).toBe("too_large_unpacked");
+    },
+    60_000,
+  );
+
+  it.each<StreamKeywordLayout>(["comment-line", "same-line-comment"])(
+    "refuses a stream whose keyword follows a comment (%s) and has words after it, which pdf.js skips",
+    async (layout) => {
+      const result = await refusedBy(
+        streamAfterCommentPdf(layout, 24 * 1_048_576),
+      );
+      expect(result.code).toBe("too_large_unpacked");
+      expect(result.findings).toContain("unmeasured_stream");
     },
     60_000,
   );
@@ -687,11 +738,25 @@ describe("the PDF reader process: a child that goes wrong", () => {
     ).rejects.toMatchObject({ code: "bad_output" });
   }, 60_000);
 
-  it("reads one at a time: a second read waits for the first process to be gone", async () => {
-    const one = reader();
-    const bytes = await plainPdf();
-    const results = await Promise.all([one.read(bytes), one.read(bytes)]);
-    expect(results.map((r) => r.kind)).toEqual(["read", "read"]);
+  it("reads one at a time: the second process starts only after the first has ended and is gone", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "reader-turns-"));
+    const log = join(dir, "log.txt");
+    try {
+      const one = wrong("child-logs-its-turn.mjs");
+      const ask = (name: string) =>
+        one.read(new TextEncoder().encode(JSON.stringify({ log, name })));
+      const results = await Promise.all([ask("first"), ask("second")]);
+      expect(results.map((r) => r.kind)).toEqual(["read", "read"]);
+      // Each child notes how many earlier children were still running when it started.
+      expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+        "first started with 0 earlier processes running",
+        "first ended",
+        "second started with 0 earlier processes running",
+        "second ended",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 60_000);
 
   it("names its failure in an error that can be told apart", () => {
