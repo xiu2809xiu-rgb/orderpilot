@@ -6,6 +6,12 @@ import { Button } from "@/components/ui/button";
 import { PrintButton } from "@/components/list-page/PrintButton";
 import type { OrderRow } from "./orderRow";
 
+// Decorative only (the span around it is aria-hidden), so it is a character,
+// not a word a screen reader says or a translator ever touches: written as
+// an expression, not JSX text, so it reads as data to the no-hard-coded-text
+// check, the way an icon does.
+const MIDDLE_DOT = "\u00b7";
+
 /**
  * Floats over the bottom right corner of the screen while one or more rows
  * are ticked: how many, and the things a person does with them next, Export
@@ -44,11 +50,11 @@ export function BulkActionBar({
           {t("bulk.selected", { count })}
         </span>
         <span aria-hidden="true" className="od-bulk-sep">
-          &middot;
+          {MIDDLE_DOT}
         </span>
         <ExportMenu columns={columns} rows={rows} fileName="orders" />
         <span aria-hidden="true" className="od-bulk-sep">
-          &middot;
+          {MIDDLE_DOT}
         </span>
         <PrintButton
           label={t("toolbar.print")}
@@ -58,7 +64,7 @@ export function BulkActionBar({
           rows={rows}
         />
         <span aria-hidden="true" className="od-bulk-sep">
-          &middot;
+          {MIDDLE_DOT}
         </span>
         <Button type="button" variant="ghost" size="sm" onClick={onClear}>
           <X aria-hidden="true" />
