@@ -82,6 +82,9 @@ function isRectangle(buffer) {
   return sideways || upright;
 }
 
+/** Text render modes that stroke the glyph outlines with the line width. */
+const STROKED_MODES = new Set([1, 2, 5, 6]);
+
 /** What the state of the graphics at one moment says about whether paint is plain. */
 function freshState() {
   return {
@@ -93,6 +96,12 @@ function freshState() {
     alpha: 1,
     softMask: false,
     blendNormal: true,
+    // A transfer function (TR or TR2) remaps every colour laid down after it,
+    // so a dark fill may be drawn white.
+    transfer: false,
+    // Until a font is set, and for a font that cannot be identified, its glyphs
+    // are procedures this pass does not walk, so they may paint anything.
+    type3: true,
   };
 }
 
@@ -113,12 +122,20 @@ function applyGState(state, pairs) {
     else if (key === "LW" && typeof value === "number") state.lineWidth = value;
     else if (key === "SMask") state.softMask = value !== false;
     else if (key === "BM") state.blendNormal = value === "source-over";
+    // pdf.js sends null for an identity or unreadable function; a later TR that
+    // is null (the name /Identity) switches it off again. It is its own flag,
+    // because a later gstate with a `ca` entry would undo a trick played on alpha.
+    else if (key === "TR") state.transfer = value !== null;
   }
 }
 
 /** Plain: opaque, unmasked, normal blend, and not under a clip. */
 const isPlain = (state) =>
-  state.alpha === 1 && !state.softMask && state.blendNormal && !state.clipped;
+  state.alpha === 1 &&
+  !state.softMask &&
+  state.blendNormal &&
+  !state.clipped &&
+  !state.transfer;
 
 /**
  * Walks the operator list once. Returns every character the page paints (in
@@ -140,8 +157,11 @@ const isPlain = (state) =>
  * maxY] of the path in the coordinates it was written in, before the current
  * matrix. The operator that painted it is the first element, so a rectangle
  * filled and a rectangle stroked are told apart.
+ *
+ * `isType3Font(fontId)` says whether the font set by a `setFont` is Type 3; it
+ * must say true for a font it cannot find out about.
  */
-export function walkPaint(operatorList, OPS) {
+export function walkPaint(operatorList, OPS, isType3Font) {
   const painted = [];
   const shapes = [];
   let usable = true;
@@ -151,6 +171,11 @@ export function walkPaint(operatorList, OPS) {
   // is not placed. Inside a transparency group it is, but cannot be trusted.
   let foreign = 0;
   let grouped = 0;
+  // The open marked-content sections, true for an optional-content one (`OC`),
+  // and how many of them are open. A hidden layer still reaches the operator
+  // list, and its paint is never drawn, so it cannot be a background.
+  const marked = [];
+  let optional = 0;
 
   const cover = (seq, box, fill, backing) => {
     if (!box.every(Number.isFinite)) {
@@ -232,6 +257,16 @@ export function walkPaint(operatorList, OPS) {
       const saved = stack.pop();
       if (saved !== undefined) state = saved;
       foreign = Math.max(0, foreign - 1);
+    } else if (op === OPS.beginMarkedContent) {
+      marked.push(false);
+    } else if (op === OPS.beginMarkedContentProps) {
+      const isOptional = args?.[0] === "OC";
+      marked.push(isOptional);
+      if (isOptional) optional += 1;
+    } else if (op === OPS.endMarkedContent) {
+      // An end with nothing open: the page is not what this pass understands.
+      if (marked.length === 0) usable = false;
+      else if (marked.pop() === true) optional -= 1;
     } else if (op === OPS.beginGroup) {
       grouped += 1;
     } else if (op === OPS.endGroup) {
@@ -258,6 +293,8 @@ export function walkPaint(operatorList, OPS) {
       // A pattern, a shading or a colour the page did not give as RGB: not a
       // colour we can read.
       state.fill = null;
+    } else if (op === OPS.setFont) {
+      state.type3 = isType3Font(args?.[0]) !== false;
     } else if (op === OPS.setTextRenderingMode) {
       state.mode = args?.[0] ?? 0;
     } else if (
@@ -268,6 +305,11 @@ export function walkPaint(operatorList, OPS) {
     ) {
       // Modes 4 to 7 add the glyphs to the clip: what follows is clipped.
       if (state.mode >= 4) state.clipped = true;
+      // The text matrix is not tracked, so stroked or procedural glyphs cannot
+      // be placed: they count as paint anywhere, which only removes backings.
+      if (STROKED_MODES.has(state.mode) || state.type3) {
+        cover(i, WHOLE_PAGE, null, false);
+      }
       for (const glyph of glyphsOf(args) ?? []) {
         if (typeof glyph?.unicode !== "string") continue;
         for (const ch of glyph.unicode.normalize("NFKC")) {
@@ -298,6 +340,7 @@ export function walkPaint(operatorList, OPS) {
         if (fillOps.has(paintOp)) {
           const backing =
             grouped === 0 &&
+            optional === 0 &&
             isPlain(state) &&
             state.fill !== null &&
             keepsAxes(state.ctm) &&
@@ -307,17 +350,32 @@ export function walkPaint(operatorList, OPS) {
         if (strokeOps.has(paintOp)) {
           const scale = Math.max(...state.ctm.slice(0, 4).map(Math.abs));
           const grow = state.lineWidth * scale;
-          cover(
-            i,
-            [
-              reach[0] - grow,
-              reach[1] - grow,
-              reach[2] + grow,
-              reach[3] + grow,
-            ],
-            null,
-            false,
-          );
+          if (isRectangle(buffer) && keepsAxes(state.ctm)) {
+            // Only the border covers: the inside stays the fill's, so a dark
+            // band with a border is still a background.
+            const h = grow / 2;
+            const [x0, y0, x1, y1] = reach;
+            for (const band of [
+              [x0 - h, y0 - h, x1 + h, y0 + h],
+              [x0 - h, y1 - h, x1 + h, y1 + h],
+              [x0 - h, y0 - h, x0 + h, y1 + h],
+              [x1 - h, y0 - h, x1 + h, y1 + h],
+            ]) {
+              cover(i, band, null, false);
+            }
+          } else {
+            cover(
+              i,
+              [
+                reach[0] - grow,
+                reach[1] - grow,
+                reach[2] + grow,
+                reach[3] + grow,
+              ],
+              null,
+              false,
+            );
+          }
         }
       }
     } else if (imageOps.has(op)) {

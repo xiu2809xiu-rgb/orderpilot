@@ -118,7 +118,17 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
   let shapes = [];
   try {
     const operatorList = await page.getOperatorList();
-    const walked = walkPaint(operatorList, OPS);
+    // A font that cannot be looked up counts as Type 3: the walker then treats
+    // its glyphs as paint that can cover anything, which is the strict side.
+    const isType3Font = (fontId) => {
+      try {
+        const font = page.commonObjs.get(fontId);
+        return typeof font?.isType3Font === "boolean" ? font.isType3Font : true;
+      } catch {
+        return true;
+      }
+    };
+    const walked = walkPaint(operatorList, OPS, isType3Font);
     paint = paintOfItems(items, walked.painted);
     shapes = walked.shapes;
   } catch {
@@ -138,8 +148,9 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
         text: item.str,
         transform: [...item.transform],
         width: item.width,
-        ascent: typeof style.ascent === "number" ? style.ascent : 0.8,
-        descent: typeof style.descent === "number" ? style.descent : -0.2,
+        // A Type 3 font gives NaN here, which the result schema would refuse.
+        ascent: Number.isFinite(style.ascent) ? style.ascent : 0.8,
+        descent: Number.isFinite(style.descent) ? style.descent : -0.2,
         fill: paint[i].fill,
         fills: paint[i].fills,
         invisible: paint[i].invisible,

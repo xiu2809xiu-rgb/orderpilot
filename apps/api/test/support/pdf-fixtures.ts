@@ -1,21 +1,34 @@
 import { crc32, deflateSync } from "node:zlib";
-import type { PDFDict } from "pdf-lib";
 import {
+  beginText,
   clip,
   concatTransformationMatrix,
   degrees,
   endPath,
+  endText,
+  fill,
+  moveText,
   PDFArray,
+  PDFDict,
   PDFDocument,
+  PDFHexString,
   PDFName,
+  PDFNumber,
   PDFObject,
+  PDFOperator,
+  PDFOperatorNames,
   PDFRawStream,
   PDFString,
   popGraphicsState,
   pushGraphicsState,
   rectangle,
   rgb,
+  setFillingRgbColor,
+  setLineWidth,
+  setStrokingRgbColor,
   setTextRenderingMode,
+  showText,
+  stroke,
   StandardFonts,
   TextRenderingMode,
   type PDFFont,
@@ -560,7 +573,17 @@ export type WhiteTextKind =
   | "white-line-over-dark-rectangle"
   | "white-image-over-dark-rectangle"
   | "dark-rectangle-in-form"
-  | "white-form-over-dark-rectangle";
+  | "white-form-over-dark-rectangle"
+  | "dark-rectangle-with-border"
+  | "dark-rectangle-filled-then-stroked"
+  | "dark-rectangle-in-hidden-layer"
+  | "dark-rectangle-in-shown-layer"
+  | "white-stroked-glyphs-over-dark-rectangle"
+  | "white-type3-glyphs-over-dark-rectangle"
+  | "dark-rectangle-under-transfer-function"
+  | "dark-rectangle-under-transfer-function-then-opacity"
+  | "dark-rectangle-in-rotated-matrix"
+  | "dark-rectangle-then-pattern-fill";
 
 /** The white words of every `whiteTextPdf`, placed at x 50, baseline 700, 12 pt. */
 export const WHITE_WORDS = "White PO-4242";
@@ -602,6 +625,55 @@ async function embeddedBand(
   if (embedded === undefined) throw new Error("the page was not embedded");
   return embedded;
 }
+
+const SQUARE = "0 0 1000 1000 re f";
+
+/** A name in the page's resource dictionary, under `category` (Font, ExtGState, Pattern, Properties). */
+function addResource(
+  page: PDFPage,
+  category: string,
+  name: string,
+  target: PDFObject,
+): void {
+  const resources = page.node.normalizedEntries().Resources;
+  const key = PDFName.of(category);
+  const existing = resources.lookupMaybe(key, PDFDict);
+  const dict = existing ?? page.doc.context.obj({});
+  if (existing === undefined) resources.set(key, dict);
+  dict.set(PDFName.of(name), target);
+}
+
+/** A Type 3 font whose one glyph, "a", is a white square filling its em. */
+function whiteType3Font(doc: PDFDocument): PDFObject {
+  const ctx = doc.context;
+  const glyph = ctx.register(
+    ctx.flateStream(new TextEncoder().encode(`1000 0 d0 1 1 1 rg ${SQUARE}`)),
+  );
+  return ctx.register(
+    ctx.obj({
+      Type: "Font",
+      Subtype: "Type3",
+      FontBBox: [0, 0, 1000, 1000],
+      FontMatrix: [0.001, 0, 0, 0.001, 0, 0],
+      CharProcs: ctx.obj({ a: glyph }),
+      Encoding: ctx.obj({ Type: "Encoding", Differences: [97, "a"] }),
+      FirstChar: 97,
+      LastChar: 97,
+      Widths: [1000],
+      Resources: ctx.obj({}),
+    }),
+  );
+}
+
+/** A transfer function that turns every colour white. */
+const whiteTransfer = (doc: PDFDocument): PDFObject =>
+  doc.context.obj({
+    FunctionType: 2,
+    Domain: [0, 1],
+    C0: [1],
+    C1: [1],
+    N: 1,
+  });
 
 /**
  * White text on a page, with what is painted under it set by `kind`. The dark
@@ -712,6 +784,168 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
       });
       white();
       break;
+    case "dark-rectangle-with-border":
+      page.drawRectangle({
+        ...band,
+        borderColor: rgb(0.5, 0.5, 0.5),
+        borderWidth: 1,
+      });
+      white();
+      break;
+    case "dark-rectangle-filled-then-stroked":
+      // The same rectangle twice, once as a fill and once as a stroke, so that
+      // the stroke has a later place in the painting order than the fill.
+      page.pushOperators(
+        pushGraphicsState(),
+        setFillingRgbColor(0.05, 0.1, 0.3),
+        setStrokingRgbColor(0.5, 0.5, 0.5),
+        setLineWidth(1),
+        rectangle(40, 690, 300, 30),
+        fill(),
+        rectangle(40, 690, 300, 30),
+        stroke(),
+        popGraphicsState(),
+      );
+      white();
+      break;
+    case "dark-rectangle-in-hidden-layer":
+    case "dark-rectangle-in-shown-layer": {
+      const ctx = doc.context;
+      const layer = ctx.register(
+        ctx.obj({ Type: "OCG", Name: PDFString.of("Band") }),
+      );
+      const hidden = kind === "dark-rectangle-in-hidden-layer";
+      doc.catalog.set(
+        PDFName.of("OCProperties"),
+        ctx.obj({
+          OCGs: [layer],
+          D: ctx.obj(hidden ? { OFF: [layer] } : { ON: [layer] }),
+        }),
+      );
+      addResource(page, "Properties", "MC0", layer);
+      page.pushOperators(
+        PDFOperator.of(PDFOperatorNames.BeginMarkedContentSequence, [
+          PDFName.of("OC"),
+          PDFName.of("MC0"),
+        ]),
+      );
+      page.drawRectangle(band);
+      page.pushOperators(PDFOperator.of(PDFOperatorNames.EndMarkedContent, []));
+      white();
+      break;
+    }
+    case "white-stroked-glyphs-over-dark-rectangle":
+      // One dot, stroked in white with a line 400 points wide, wipes the page.
+      page.drawRectangle(band);
+      page.pushOperators(
+        pushGraphicsState(),
+        setStrokingRgbColor(1, 1, 1),
+        setLineWidth(400),
+        setTextRenderingMode(TextRenderingMode.FillAndOutline),
+      );
+      page.drawText(".", {
+        x: 100,
+        y: 700,
+        size: 10,
+        font,
+        color: rgb(1, 1, 1),
+      });
+      page.pushOperators(popGraphicsState());
+      white();
+      break;
+    case "white-type3-glyphs-over-dark-rectangle":
+      // A Type 3 glyph is a small program: here a white square of 400 points.
+      page.drawRectangle(band);
+      addResource(page, "Font", "T3", whiteType3Font(doc));
+      page.pushOperators(
+        beginText(),
+        PDFOperator.of(PDFOperatorNames.SetFontAndSize, [
+          PDFName.of("T3"),
+          PDFNumber.of(400),
+        ]),
+        moveText(0, 650),
+        showText(PDFHexString.of("61")),
+        endText(),
+      );
+      white();
+      break;
+    case "dark-rectangle-under-transfer-function":
+    case "dark-rectangle-under-transfer-function-then-opacity": {
+      // The transfer function paints the dark rectangle white.
+      const ctx = doc.context;
+      addResource(
+        page,
+        "ExtGState",
+        "G1",
+        ctx.register(ctx.obj({ Type: "ExtGState", TR2: whiteTransfer(doc) })),
+      );
+      addResource(
+        page,
+        "ExtGState",
+        "G2",
+        ctx.register(ctx.obj({ Type: "ExtGState", ca: 1 })),
+      );
+      const gs = (name: string): PDFOperator =>
+        PDFOperator.of(PDFOperatorNames.SetGraphicsStateParams, [
+          PDFName.of(name),
+        ]);
+      page.pushOperators(pushGraphicsState(), gs("G1"));
+      if (kind === "dark-rectangle-under-transfer-function-then-opacity") {
+        page.pushOperators(gs("G2"));
+      }
+      page.drawRectangle(band);
+      page.pushOperators(popGraphicsState());
+      white();
+      break;
+    }
+    case "dark-rectangle-in-rotated-matrix": {
+      // 300 by 30, turned 45 degrees about (40, 500): a diagonal strip whose
+      // bounding box reaches the text at (50, 700), though the strip does not.
+      const turn = Math.SQRT1_2;
+      page.pushOperators(
+        pushGraphicsState(),
+        concatTransformationMatrix(turn, turn, -turn, turn, 40, 500),
+      );
+      page.drawRectangle({ x: 0, y: 0, width: 300, height: 30, color: dark });
+      page.pushOperators(popGraphicsState());
+      white();
+      break;
+    }
+    case "dark-rectangle-then-pattern-fill": {
+      // The band is dark, then a pattern that paints white fills the same box,
+      // set with `scn` after a dark `rg`: a stale dark colour must not be read.
+      const ctx = doc.context;
+      page.drawRectangle(band);
+      addResource(
+        page,
+        "Pattern",
+        "P1",
+        ctx.register(
+          ctx.flateStream(new TextEncoder().encode("1 1 1 rg 0 0 10 10 re f"), {
+            PatternType: 1,
+            PaintType: 1,
+            TilingType: 1,
+            BBox: [0, 0, 10, 10],
+            XStep: 10,
+            YStep: 10,
+            Resources: ctx.obj({}),
+          }),
+        ),
+      );
+      page.pushOperators(
+        pushGraphicsState(),
+        setFillingRgbColor(0.05, 0.1, 0.3),
+        PDFOperator.of(PDFOperatorNames.NonStrokingColorspace, [
+          PDFName.of("Pattern"),
+        ]),
+        PDFOperator.of(PDFOperatorNames.NonStrokingColorN, [PDFName.of("P1")]),
+        rectangle(40, 690, 300, 30),
+        fill(),
+        popGraphicsState(),
+      );
+      white();
+      break;
+    }
     case "dark-rectangle-and-thin-line":
       page.drawRectangle(band);
       page.drawLine({

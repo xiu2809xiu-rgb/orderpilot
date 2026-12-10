@@ -115,6 +115,14 @@ describe("the PDF reader process: white text on a background", () => {
       "scaled-rectangle",
     ],
     [
+      "a dark rectangle with a border, filled and stroked in one operator",
+      "dark-rectangle-with-border",
+    ],
+    [
+      "a dark rectangle filled, then stroked by a separate operator",
+      "dark-rectangle-filled-then-stroked",
+    ],
+    [
       "a dark rectangle with a thin grey line across it, which takes a sliver of it",
       "dark-rectangle-and-thin-line",
     ],
@@ -159,6 +167,38 @@ describe("the PDF reader process: white text on a background", () => {
     [
       "a dark rectangle that a thick white line was stroked across",
       "white-line-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle in an optional-content layer that is off by default",
+      "dark-rectangle-in-hidden-layer",
+    ],
+    [
+      "a dark rectangle in an optional-content layer that is on, since no layer is trusted",
+      "dark-rectangle-in-shown-layer",
+    ],
+    [
+      "a dark rectangle that stroked white glyphs a 400 point line wide were painted over",
+      "white-stroked-glyphs-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle that a Type 3 glyph was painted over",
+      "white-type3-glyphs-over-dark-rectangle",
+    ],
+    [
+      "a dark rectangle painted under a transfer function that turns it white",
+      "dark-rectangle-under-transfer-function",
+    ],
+    [
+      "a dark rectangle under a transfer function, with a later graphics state that sets the opacity to 1",
+      "dark-rectangle-under-transfer-function-then-opacity",
+    ],
+    [
+      "a dark strip drawn under a rotated matrix, whose bounding box reaches the text but whose shape does not",
+      "dark-rectangle-in-rotated-matrix",
+    ],
+    [
+      "a dark rectangle under a pattern fill, set after a dark colour that must not be read as the fill",
+      "dark-rectangle-then-pattern-fill",
     ],
   ])(
     "is still hidden when it sits on %s",
