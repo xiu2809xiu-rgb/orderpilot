@@ -39,6 +39,17 @@ describe("drawing a stored document's page", () => {
     expect(kept?.byteLength).toBe(13);
   });
 
+  it("drops the downloaded bytes once nothing shows them, because a file with prices is not kept", async () => {
+    const { client, unmount } = mountView();
+    await drawn();
+    expect(client.getQueryData(documentFileKey(STORED_ID))).toBeDefined();
+    unmount();
+    // gcTime 0 removes the query on a zero-delay timer, not synchronously.
+    await waitFor(() => {
+      expect(client.getQueryData(documentFileKey(STORED_ID))).toBeUndefined();
+    });
+  });
+
   it("draws on the page's own canvas with annotations disabled", async () => {
     mountView();
     await drawn();
@@ -177,6 +188,12 @@ describe("the page's size and sharpness", () => {
     const sharp = await drawAt({ widthPt: 595.28, heightPt: 841.89 }, 3);
     expect(sharp.width).toBe(960);
     expect(sharp.height).toBe(1357);
+  });
+
+  it("draws a Letter page at its own size", async () => {
+    const letter = await drawAt({ widthPt: 612, heightPt: 792 }, 2);
+    expect(letter.width).toBe(960);
+    expect(letter.height).toBe(1242);
   });
 
   it("draws at 1 when the screen's ratio is below 1", async () => {

@@ -33,6 +33,8 @@ class FakePdf {
   pages = [{ width: 595.28, height: 841.89 }];
   /** When true a render stays open until the test finishes or fails it. */
   holdRenders = false;
+  /** When false, cancel() leaves the render open, so a test can end a cancelled render itself. */
+  cancelRejects = true;
   /** An error the next getDocument rejects with. */
   openError: unknown = undefined;
   /** An error every render rejects with. */
@@ -48,6 +50,7 @@ class FakePdf {
   reset(): void {
     this.pages = [{ width: 595.28, height: 841.89 }];
     this.holdRenders = false;
+    this.cancelRejects = true;
     this.openError = undefined;
     this.renderError = undefined;
     this.tasks = [];
@@ -120,6 +123,7 @@ class FakePdf {
     });
     promise.catch(() => undefined);
     const cancel = vi.fn(() => {
+      if (!this.cancelRejects) return;
       settle.reject(
         Object.assign(new Error("Rendering cancelled"), {
           name: "RenderingCancelledException",

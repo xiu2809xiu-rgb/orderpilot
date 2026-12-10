@@ -190,7 +190,7 @@ describe("leaving, and changing page", () => {
     expect(fakePdf.renders.every((r) => !r.onDestroyedDocument)).toBe(true);
   });
 
-  it("does not show the outlines of a cancelled render when it ends late", async () => {
+  it("ignores a cancelled render that still ends as if it had finished", async () => {
     fakePdf.pages = [
       { width: 595.28, height: 841.89 },
       { width: 595.28, height: 841.89 },
@@ -205,6 +205,8 @@ describe("leaving, and changing page", () => {
       },
     ]);
     fakePdf.holdRenders = true;
+    // A real cancel can lose the race: the drawing completes after it was asked to stop.
+    fakePdf.cancelRejects = false;
     mountView();
     await waitFor(() => {
       expect(fakePdf.renders).toHaveLength(1);
@@ -213,10 +215,16 @@ describe("leaving, and changing page", () => {
     await waitFor(() => {
       expect(fakePdf.renders).toHaveLength(2);
     });
-    // The first render, already cancelled, ends as if it had finished.
+    expect(fakePdf.renders[0]?.cancel).toHaveBeenCalledTimes(1);
     act(() => {
       fakePdf.renders[0]?.finish();
     });
+    // The late end must not clean up a page, or mark one drawn, for a page that left.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fakePdf.cleanups).toBe(0);
+    expect(sheet()).toHaveAttribute("data-drawn", "false");
     expect(outlines()).toHaveLength(0);
     fakePdf.renders[1]?.finish();
     await drawn();
