@@ -66,15 +66,17 @@ function place(item: RawTextItem, page: RawPage): Placed | null {
 
   const xs: number[] = [];
   const ys: number[] = [];
+  const userXs: number[] = [];
+  const userYs: number[] = [];
   for (const s of [0, item.width]) {
     for (const t of [item.descent * fontSize, item.ascent * fontSize]) {
-      const [x, y] = apply(
-        page.viewTransform,
-        e + s * ux + t * vx,
-        f + s * uy + t * vy,
-      );
+      const ux2 = e + s * ux + t * vx;
+      const uy2 = f + s * uy + t * vy;
+      const [x, y] = apply(page.viewTransform, ux2, uy2);
       xs.push(x);
       ys.push(y);
+      userXs.push(ux2);
+      userYs.push(uy2);
     }
   }
   const [, baseline] = apply(page.viewTransform, e, f);
@@ -103,12 +105,29 @@ function place(item: RawTextItem, page: RawPage): Placed | null {
     (x1 - x0) / page.width,
     (y1 - y0) / page.height,
   ];
+  // The same corners before the viewport turns them into fractions: the
+  // shapes the reader found are in this space, so the two compare directly.
+  const backdrop =
+    item.firstSeq === null || item.lastSeq === null
+      ? undefined
+      : {
+          box: [
+            Math.min(...userXs),
+            Math.min(...userYs),
+            Math.max(...userXs),
+            Math.max(...userYs),
+          ] as const,
+          firstSeq: item.firstSeq,
+          lastSeq: item.lastSeq,
+          shapes: page.shapes,
+        };
   const flags: SegmentFlag[] = hiddenReasonsOf({
     fontSize,
     fills: item.fills,
     invisible: item.invisible,
     unmatched: item.unmatched,
     box,
+    backdrop,
   }).map((reason) => ({ flag: "hidden", reason }));
   if (!horizontal) flags.push({ flag: "rotated" });
   return {

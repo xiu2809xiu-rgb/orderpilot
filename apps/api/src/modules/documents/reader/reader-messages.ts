@@ -45,6 +45,18 @@ const itemSchema = z.object({
   fills: z.array(z.string().max(32)).max(64),
   invisible: z.boolean(),
   unmatched: z.boolean(),
+  firstSeq: z.int().min(0).nullable(),
+  lastSeq: z.int().min(0).nullable(),
+});
+
+/** The most shapes one page may report: a page with more reports none, and none counts as a background. */
+export const MAX_SHAPES_PER_PAGE = 4_000;
+
+const shapeSchema = z.object({
+  seq: z.int().min(0),
+  box: z.tuple([finite, finite, finite, finite]),
+  fill: z.string().max(32).nullable(),
+  backing: z.boolean(),
 });
 
 const pageSchema = z.object({
@@ -54,6 +66,7 @@ const pageSchema = z.object({
   rotation: z.int(),
   viewTransform: matrix,
   items: z.array(itemSchema),
+  shapes: z.array(shapeSchema).max(MAX_SHAPES_PER_PAGE),
 });
 
 /** The one message the child may send, checked before anything in it is used. */

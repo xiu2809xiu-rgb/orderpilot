@@ -1,13 +1,19 @@
-import { deflateSync } from "node:zlib";
+import { crc32, deflateSync } from "node:zlib";
 import type { PDFDict } from "pdf-lib";
 import {
+  clip,
+  concatTransformationMatrix,
   degrees,
+  endPath,
   PDFArray,
   PDFDocument,
   PDFName,
   PDFObject,
   PDFRawStream,
   PDFString,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
   rgb,
   setTextRenderingMode,
   StandardFonts,
@@ -537,4 +543,219 @@ export async function activePdf(
     }
   }
   return doc.save(useObjectStreams ? compressed : plainObjects);
+}
+
+export type WhiteTextKind =
+  | "on-dark-rectangle"
+  | "on-page"
+  | "half-covered"
+  | "rectangle-after"
+  | "clipped-rectangle"
+  | "transparent-rectangle"
+  | "light-grey-rectangle"
+  | "scaled-rectangle"
+  | "over-image"
+  | "white-over-dark-rectangle"
+  | "dark-rectangle-and-thin-line"
+  | "white-line-over-dark-rectangle"
+  | "white-image-over-dark-rectangle"
+  | "dark-rectangle-in-form"
+  | "white-form-over-dark-rectangle";
+
+/** The white words of every `whiteTextPdf`, placed at x 50, baseline 700, 12 pt. */
+export const WHITE_WORDS = "White PO-4242";
+
+/** A small opaque PNG, written by hand so that no image library is needed. */
+function pngOf(r: number, g: number, b: number): Uint8Array {
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const head = Buffer.alloc(4);
+    head.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
+    const tail = Buffer.alloc(4);
+    tail.writeUInt32BE(crc32(body));
+    return Buffer.concat([head, body, tail]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(1, 0);
+  header.writeUInt32BE(1, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.from([0, r, g, b]);
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      chunk("IHDR", header),
+      chunk("IDAT", deflateSync(row)),
+      chunk("IEND", Buffer.alloc(0)),
+    ]),
+  );
+}
+
+/** A form XObject (an embedded page) of this size, filled edge to edge with one colour. */
+async function embeddedBand(
+  doc: PDFDocument,
+  color: ReturnType<typeof rgb>,
+): Promise<Awaited<ReturnType<PDFDocument["embedPdf"]>>[number]> {
+  const source = await PDFDocument.create();
+  const sourcePage = source.addPage([300, 30]);
+  sourcePage.drawRectangle({ x: 0, y: 0, width: 300, height: 30, color });
+  const [embedded] = await doc.embedPdf(await source.save(plainObjects));
+  if (embedded === undefined) throw new Error("the page was not embedded");
+  return embedded;
+}
+
+/**
+ * White text on a page, with what is painted under it set by `kind`. The dark
+ * band is 300 by 30 points around the text, painted before it unless the kind
+ * says otherwise.
+ */
+export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const size = 12;
+  const width = font.widthOfTextAtSize(WHITE_WORDS, size);
+  const dark = rgb(0.05, 0.1, 0.3);
+  const band = { x: 40, y: 690, width: 300, height: 30, color: dark };
+  const white = (): void => {
+    page.drawText(WHITE_WORDS, {
+      x: 50,
+      y: 700,
+      size,
+      font,
+      color: rgb(1, 1, 1),
+    });
+  };
+
+  switch (kind) {
+    case "on-dark-rectangle":
+      page.drawRectangle(band);
+      white();
+      break;
+    case "on-page":
+      white();
+      break;
+    case "half-covered":
+      // Reaches the middle of the words: about half of the text's box.
+      page.drawRectangle({ ...band, width: 10 + width / 2 });
+      white();
+      break;
+    case "rectangle-after":
+      white();
+      page.drawRectangle(band);
+      break;
+    case "clipped-rectangle":
+      page.pushOperators(
+        pushGraphicsState(),
+        rectangle(40, 690, 300, 30),
+        clip(),
+        endPath(),
+      );
+      page.drawRectangle(band);
+      page.pushOperators(popGraphicsState());
+      white();
+      break;
+    case "transparent-rectangle":
+      page.drawRectangle({ ...band, opacity: 0 });
+      white();
+      break;
+    case "light-grey-rectangle":
+      page.drawRectangle({ ...band, color: rgb(0.933, 0.933, 0.933) });
+      white();
+      break;
+    case "scaled-rectangle":
+      // 150 by 15 at (15, 335) under a doubling and a shift is the band above.
+      page.pushOperators(
+        pushGraphicsState(),
+        concatTransformationMatrix(2, 0, 0, 2, 10, 20),
+      );
+      page.drawRectangle({
+        x: 15,
+        y: 335,
+        width: 150,
+        height: 15,
+        color: dark,
+      });
+      page.pushOperators(popGraphicsState());
+      white();
+      break;
+    case "over-image":
+      page.drawImage(await doc.embedPng(pngOf(10, 20, 80)), band);
+      white();
+      break;
+    case "white-image-over-dark-rectangle":
+      page.drawRectangle(band);
+      page.drawImage(await doc.embedPng(pngOf(255, 255, 255)), band);
+      white();
+      break;
+    case "dark-rectangle-in-form":
+      page.drawPage(await embeddedBand(doc, dark), band);
+      white();
+      break;
+    case "white-form-over-dark-rectangle":
+      page.drawRectangle(band);
+      page.drawPage(await embeddedBand(doc, rgb(1, 1, 1)), band);
+      white();
+      break;
+    case "white-over-dark-rectangle":
+      page.drawRectangle(band);
+      page.drawRectangle({ ...band, color: rgb(1, 1, 1) });
+      white();
+      break;
+    case "white-line-over-dark-rectangle":
+      // A stroke is not a fill, but 40 points of white across the band hides it.
+      page.drawRectangle(band);
+      page.drawLine({
+        start: { x: 40, y: 705 },
+        end: { x: 340, y: 705 },
+        thickness: 40,
+        color: rgb(1, 1, 1),
+      });
+      white();
+      break;
+    case "dark-rectangle-and-thin-line":
+      page.drawRectangle(band);
+      page.drawLine({
+        start: { x: 40, y: 705 },
+        end: { x: 340, y: 705 },
+        thickness: 0.5,
+        color: rgb(0.5, 0.5, 0.5),
+      });
+      white();
+      break;
+  }
+  page.drawText("Black line", { x: 50, y: 600, size, font });
+  return doc.save(plainObjects);
+}
+
+/** This many small squares in a corner, then a dark band with white text on it. */
+export async function whiteTextAmongShapesPdf(
+  squares: number,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let n = 0; n < squares; n += 1) {
+    page.drawRectangle({
+      x: 500 + (n % 50),
+      y: 100 + Math.floor(n / 50),
+      width: 1,
+      height: 1,
+      color: rgb(0.5, 0.5, 0.5),
+    });
+  }
+  page.drawRectangle({
+    x: 40,
+    y: 690,
+    width: 300,
+    height: 30,
+    color: rgb(0.05, 0.1, 0.3),
+  });
+  page.drawText(WHITE_WORDS, {
+    x: 50,
+    y: 700,
+    size: 12,
+    font,
+    color: rgb(1, 1, 1),
+  });
+  return doc.save(plainObjects);
 }

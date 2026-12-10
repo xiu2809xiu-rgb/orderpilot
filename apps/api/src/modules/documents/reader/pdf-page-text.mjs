@@ -1,7 +1,10 @@
 // The text of one page, with what pdf.js does not put on a text item: the fill
-// colour and the render mode it was painted in. Run inside the reader's child
+// colour and the render mode it was painted in, and the shapes painted on the
+// page around it (pdf-page-paint.mjs). Run inside the reader's child
 // process, which hands the result back as plain data. The indexer and the
 // hidden-text rules are TypeScript in the API; this file only gathers facts.
+
+import { walkPaint } from "./pdf-page-paint.mjs";
 
 /** A refusal raised while reading, with the code the job stores. */
 export class ReadRefusal extends Error {
@@ -19,70 +22,14 @@ export class ReadRefusal extends Error {
  */
 const MAX_SEARCH_STEPS = 2_000_000;
 
-function hexOf(args) {
-  if (typeof args?.[0] === "string") return args[0].toLowerCase();
-  if (args?.length === 3 && args.every((v) => Number.isInteger(v))) {
-    return `#${args.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-  }
-  return null;
-}
-
-/** The glyph list a text-showing operator carries, or null. */
-function glyphsOf(args) {
-  if (Array.isArray(args?.[0])) return args[0];
-  if (Array.isArray(args?.[2])) return args[2];
-  return null;
-}
-
-/**
- * Every character the page paints, in painting order, with the colour and the
- * render mode in force. The graphics state is saved and restored as the page
- * does, so a white fill set inside a q ... Q does not leak out.
- */
-function paintedCharacters(operatorList, OPS) {
-  const painted = [];
-  const stack = [];
-  let fill = "#000000";
-  let mode = 0;
-  for (let i = 0; i < operatorList.fnArray.length; i += 1) {
-    const op = operatorList.fnArray[i];
-    const args = operatorList.argsArray[i];
-    if (op === OPS.save || op === OPS.paintFormXObjectBegin) {
-      stack.push([fill, mode]);
-    } else if (op === OPS.restore || op === OPS.paintFormXObjectEnd) {
-      const saved = stack.pop();
-      if (saved !== undefined) [fill, mode] = saved;
-    } else if (op === OPS.setFillRGBColor) {
-      fill = hexOf(args);
-    } else if (op === OPS.setFillColorN || op === OPS.setFillColorSpace) {
-      // A pattern or a shading: the colour is not one we can read.
-      fill = null;
-    } else if (op === OPS.setTextRenderingMode) {
-      mode = args?.[0] ?? 0;
-    } else if (
-      op === OPS.showText ||
-      op === OPS.showSpacedText ||
-      op === OPS.nextLineShowText ||
-      op === OPS.nextLineSetSpacingShowText
-    ) {
-      for (const glyph of glyphsOf(args) ?? []) {
-        if (typeof glyph?.unicode !== "string") continue;
-        for (const ch of glyph.unicode.normalize("NFKC")) {
-          if (/\s/.test(ch)) continue;
-          painted.push({ ch, fill, invisible: mode === 3 || mode === 7 });
-        }
-      }
-    }
-  }
-  return painted;
-}
-
 /** What is known of an item's paint when its characters were not found: nothing, and it says so. */
 const UNMATCHED = {
   fill: null,
   fills: [],
   invisible: false,
   unmatched: true,
+  firstSeq: null,
+  lastSeq: null,
 };
 
 /**
@@ -101,7 +48,14 @@ function paintOfItems(items, painted) {
   return items.map((item) => {
     const chars = [...item.str.normalize("NFKC")].filter((c) => !/\s/.test(c));
     if (chars.length === 0) {
-      return { fill: null, fills: [], invisible: false, unmatched: false };
+      return {
+        fill: null,
+        fills: [],
+        invisible: false,
+        unmatched: false,
+        firstSeq: null,
+        lastSeq: null,
+      };
     }
     const seen = [];
     for (const ch of chars) {
@@ -124,6 +78,9 @@ function paintOfItems(items, painted) {
       fills: fills.filter((fill) => fill !== null),
       invisible: seen.some((p) => p.invisible),
       unmatched: false,
+      // Found in painting order, so the first and last are the ends.
+      firstSeq: seen[0].seq,
+      lastSeq: seen[seen.length - 1].seq,
     };
   });
 }
@@ -158,9 +115,12 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
   }
 
   let paint = items.map(() => UNMATCHED);
+  let shapes = [];
   try {
     const operatorList = await page.getOperatorList();
-    paint = paintOfItems(items, paintedCharacters(operatorList, OPS));
+    const walked = walkPaint(operatorList, OPS);
+    paint = paintOfItems(items, walked.painted);
+    shapes = walked.shapes;
   } catch {
     // No colours for this page: every item stays unmatched, so it is flagged
     // rather than read as plainly painted.
@@ -184,8 +144,11 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
         fills: paint[i].fills,
         invisible: paint[i].invisible,
         unmatched: paint[i].unmatched,
+        firstSeq: paint[i].firstSeq,
+        lastSeq: paint[i].lastSeq,
       };
     }),
+    shapes,
   };
   page.cleanup();
   return result;

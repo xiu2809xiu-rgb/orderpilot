@@ -27,6 +27,8 @@ function item(
     fills: ["#000000"],
     invisible: false,
     unmatched: false,
+    firstSeq: null,
+    lastSeq: null,
     ...extra,
   };
 }
@@ -39,6 +41,7 @@ function page(items: RawTextItem[], pageNo = 1): RawPage {
     rotation: 0,
     viewTransform: UPRIGHT,
     items,
+    shapes: [],
   };
 }
 
@@ -249,6 +252,44 @@ describe("TextLayerIndexer: text a person cannot see", () => {
   });
 });
 
+describe("TextLayerIndexer: white text on a background", () => {
+  // The item's box in page space is x 60 to 108, and y 700 - 0.2 * 12 to
+  // 700 + 0.9 * 12, before the viewport turns it over.
+  const white = item("PO-1234", 60, 700, 48, {
+    fills: ["#ffffff"],
+    firstSeq: 7,
+    lastSeq: 7,
+  });
+  const band = (box: [number, number, number, number], seq = 3) => ({
+    seq,
+    box,
+    fill: "#0d1a4d",
+    backing: true,
+  });
+  const flagsAfter = (shapes: ReturnType<typeof band>[]) =>
+    index({ ...page([white]), shapes })[0]?.segments[0]?.flags;
+
+  it("compares the shapes with the item in page space, not in the viewport's fractions", () => {
+    expect(flagsAfter([band([50, 690, 120, 720])])).toEqual([]);
+    // Right in x and wrong in y, which is where flipping the page would put it.
+    expect(flagsAfter([band([50, 80, 120, 110])])).toEqual([
+      { flag: "hidden", reason: "white_text" },
+    ]);
+  });
+
+  it("flags the white text of an item whose glyphs were not found in the painted ones", () => {
+    const lost = item("PO-1234", 60, 700, 48, {
+      fills: ["#ffffff"],
+      firstSeq: null,
+      lastSeq: null,
+    });
+    const [p] = index({ ...page([lost]), shapes: [band([50, 690, 120, 720])] });
+    expect(p?.segments[0]?.flags).toEqual([
+      { flag: "hidden", reason: "white_text" },
+    ]);
+  });
+});
+
 describe("TextLayerIndexer: rotation is noted, not handled", () => {
   it("marks every segment of a page turned 90 degrees as rotated, each on its own, with a right box", () => {
     // A /Rotate 90 page: 800 wide and 600 high on the viewport.
@@ -259,6 +300,7 @@ describe("TextLayerIndexer: rotation is noted, not handled", () => {
       rotation: 90,
       viewTransform: [0, 1, 1, 0, 0, 0],
       items: [item("left", 60, 100, 24), item("right", 60, 140, 30)],
+      shapes: [],
     };
     const [p] = new TextLayerIndexer().index([turned]);
     expect(p?.rotation).toBe(90);
