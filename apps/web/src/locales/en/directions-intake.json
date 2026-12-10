@@ -194,8 +194,8 @@
     "pieces_one": "{{count}} piece of text",
     "pieces_other": "{{count}} pieces of text",
     "done": "Read {{pages}} and {{pieces}}",
-    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small or outside the page. It is marked, not removed.",
-    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small or outside the page. They are marked, not removed.",
+    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
+    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
     "fieldsLater": "Its fields come in the next step.",
     "demoNote": "This is one of the two demo documents. Its review below is a scripted demo, not read from your file.",
     "demoOpen": "Open the demo review",
@@ -214,7 +214,7 @@
       "encrypted": "It is encrypted or protected with a password.",
       "too_many_pages": "It has more pages than can be read.",
       "too_much_text": "It has more text than can be read.",
-      "too_large_unpacked": "A part of it unpacks to far more data than any page needs.",
+      "too_large_unpacked": "A part of it unpacks to far more data than any page needs, or is packed in a way the reader cannot measure.",
       "unreadable": "It could not be opened as a PDF."
     },
     "failed": {
