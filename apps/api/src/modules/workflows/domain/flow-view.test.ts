@@ -51,6 +51,9 @@ describe("maskFlow (#275)", () => {
         maskAmount(role, "2580.11"),
       );
       expect(view.payment.amountDue, role).toEqual(maskAmount(role, "1200.50"));
+      expect(view.payment.confirmations[0]?.reference, role).toEqual(
+        maskAmount(role, PAID.reference),
+      );
     }
   });
 
@@ -72,6 +75,26 @@ describe("maskFlow (#275)", () => {
     });
   });
 
+  it("hides the bank reference from the roles that cannot see amounts, since a figure can be typed into it", () => {
+    const typed = flowWith({
+      prepaymentPercent: "100",
+      amountDue: null,
+      confirmations: [{ ...PAID, reference: "TT USD 5800.78" }],
+    });
+    for (const role of ["WAREHOUSE", "LOGISTICS", "SYSTEM_ADMIN"] as const) {
+      const view = maskFlow(typed, role);
+      expect(view.payment.confirmations[0]?.reference, role).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+      expect(JSON.stringify(view), role).not.toContain("5800.78");
+    }
+    expect(
+      maskFlow(typed, "FINANCE").payment.confirmations[0]?.reference,
+    ).toMatchObject({ masked: false, value: "TT USD 5800.78" });
+  });
+
   it("fails closed for a missing or unknown role", () => {
     const unknown: unknown = "RETIRED_ROLE";
     for (const viewer of [undefined, null, unknown as never]) {
@@ -84,6 +107,11 @@ describe("maskFlow (#275)", () => {
         masked: true,
         value: null,
       });
+      expect(view.payment.confirmations[0]?.reference).toMatchObject({
+        masked: true,
+        value: null,
+      });
+      expect(JSON.stringify(view)).not.toContain(PAID.reference);
       expect(JSON.stringify(view)).not.toContain("2580.11");
     }
   });
@@ -105,6 +133,7 @@ describe("maskFlow (#275)", () => {
     expect(view.payment).not.toBe(frozen.payment);
     expect(frozen.payment.amountDue).toBe("1200.50");
     expect(frozen.payment.confirmations[0]?.amount).toBe("2580.11");
+    expect(frozen.payment.confirmations[0]?.reference).toBe(PAID.reference);
     expect(frozen).toEqual(PAID_FLOW);
   });
 
@@ -124,7 +153,7 @@ describe("maskFlow (#275)", () => {
       id: PAID.id,
       paymentType: "prepayment",
       currencyCode: "USD",
-      reference: PAID.reference,
+      paidOn: PAID.paidOn,
     });
   });
 
