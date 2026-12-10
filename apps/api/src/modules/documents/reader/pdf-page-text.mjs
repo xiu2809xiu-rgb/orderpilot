@@ -11,8 +11,13 @@ export class ReadRefusal extends Error {
   }
 }
 
-/** How far ahead in the painted characters an item's first character is looked for. */
-const LOOKAHEAD = 64;
+/**
+ * The most steps one page may spend looking for its characters among the
+ * painted ones. Not a window: glyphs that pdf.js drops from the text (outside
+ * the crop box) sit in the painted list, and a fixed window let a long run of
+ * them push the next item out of reach and turn the colour check off.
+ */
+const MAX_SEARCH_STEPS = 2_000_000;
 
 function hexOf(args) {
   if (typeof args?.[0] === "string") return args[0].toLowerCase();
@@ -72,21 +77,37 @@ function paintedCharacters(operatorList, OPS) {
   return painted;
 }
 
+/** What is known of an item's paint when its characters were not found: nothing, and it says so. */
+const UNMATCHED = {
+  fill: null,
+  fills: [],
+  invisible: false,
+  unmatched: true,
+};
+
 /**
  * Lines up the text items (in the order pdf.js gives them, which is painting
- * order) with the painted characters, and says for each item the one colour all
- * its characters share, or null when they differ or cannot be told.
+ * order) with the painted characters, and says for each item the colours of its
+ * characters: `fill` when they all share one, else null, and `fills` the
+ * distinct colours seen, because pdf.js joins adjacent shows in one font into
+ * one item even when the colour changes between them. `invisible` is true when
+ * any character was painted in an invisible render mode. An item whose
+ * characters cannot all be found is `unmatched`: its colour is not known, and
+ * the rules treat that as a reason to flag it, not as a clean bill.
  */
 function paintOfItems(items, painted) {
   let at = 0;
+  let steps = 0;
   return items.map((item) => {
     const chars = [...item.str.normalize("NFKC")].filter((c) => !/\s/.test(c));
-    if (chars.length === 0) return { fill: null, invisible: false };
+    if (chars.length === 0) {
+      return { fill: null, fills: [], invisible: false, unmatched: false };
+    }
     const seen = [];
     for (const ch of chars) {
       let found = -1;
-      const stop = Math.min(painted.length, at + LOOKAHEAD);
-      for (let k = at; k < stop; k += 1) {
+      for (let k = at; k < painted.length && steps < MAX_SEARCH_STEPS; k += 1) {
+        steps += 1;
         if (painted[k].ch === ch) {
           found = k;
           break;
@@ -96,12 +117,14 @@ function paintOfItems(items, painted) {
       seen.push(painted[found]);
       at = found + 1;
     }
-    // Not every character found: do not claim a colour.
-    if (seen.length !== chars.length) return { fill: null, invisible: false };
-    const fill = seen.every((p) => p.fill === seen[0].fill)
-      ? seen[0].fill
-      : null;
-    return { fill, invisible: seen.every((p) => p.invisible) };
+    if (seen.length !== chars.length) return UNMATCHED;
+    const fills = [...new Set(seen.map((p) => p.fill))];
+    return {
+      fill: fills.length === 1 ? fills[0] : null,
+      fills: fills.filter((fill) => fill !== null),
+      invisible: seen.some((p) => p.invisible),
+      unmatched: false,
+    };
   });
 }
 
@@ -134,12 +157,13 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
     }
   }
 
-  let paint = items.map(() => ({ fill: null, invisible: false }));
+  let paint = items.map(() => UNMATCHED);
   try {
     const operatorList = await page.getOperatorList();
     paint = paintOfItems(items, paintedCharacters(operatorList, OPS));
   } catch {
-    // No colours for this page: nothing is claimed about how it was painted.
+    // No colours for this page: every item stays unmatched, so it is flagged
+    // rather than read as plainly painted.
   }
 
   const result = {
@@ -157,7 +181,9 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
         ascent: typeof style.ascent === "number" ? style.ascent : 0.8,
         descent: typeof style.descent === "number" ? style.descent : -0.2,
         fill: paint[i].fill,
+        fills: paint[i].fills,
         invisible: paint[i].invisible,
+        unmatched: paint[i].unmatched,
       };
     }),
   };

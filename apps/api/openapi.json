@@ -18697,7 +18697,8 @@
                                                   "white_text",
                                                   "tiny_text",
                                                   "off_page",
-                                                  "invisible_mode"
+                                                  "invisible_mode",
+                                                  "unverified_colour"
                                                 ]
                                               }
                                             },

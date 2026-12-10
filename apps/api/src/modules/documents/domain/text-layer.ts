@@ -18,10 +18,14 @@ export interface RawTextItem {
   /** The font's ascent and descent as fractions of the font size (descent is negative). */
   readonly ascent: number;
   readonly descent: number;
-  /** The fill colour as #rrggbb when every visible glyph of the item shares one, else null. */
+  /** The fill colour as #rrggbb when every glyph of the item shares one, else null. */
   readonly fill: string | null;
-  /** Painted in text render mode 3 (neither filled nor stroked). */
+  /** Every distinct colour the item's glyphs were painted in: one item can hold black and white text. */
+  readonly fills: readonly string[];
+  /** Some glyph was painted in an invisible text render mode (3 or 7). */
   readonly invisible: boolean;
+  /** The item's glyphs could not all be found among the painted ones, so how it was painted is not known. */
+  readonly unmatched: boolean;
 }
 
 export interface RawPage {

@@ -3,15 +3,21 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   activePdf,
+  croppedPagePdf,
   flateBombPdf,
   hiddenTextPdf,
+  invisibleDigitsAppendedPdf,
   launchInObjectStreamPdf,
   manyItemsPdf,
   manyPagesPdf,
+  offPageFillerThenWhitePdf,
   plainPdf,
+  rotatedPagePdf,
+  whiteDigitsAppendedPdf,
   type BombFilter,
   type HiddenStreamKind,
 } from "../../../../test/support/pdf-fixtures.js";
+import type { Segment, SegmentFlag } from "../domain/text-layer.js";
 import { TextLayerIndexer } from "../domain/text-layer-indexer.js";
 import {
   PdfReaderProcess,
@@ -121,6 +127,20 @@ describe("the PDF reader process: the demo documents", () => {
       expect(truth.readable).toBe("text");
       const indexed = new TextLayerIndexer().index(await readOk(demo(name)));
       expect(indexed).toHaveLength(truth.pageCount);
+      // The paint of every item is found. A false "unverified" flag would cap
+      // values cited from honest text. (White header text on a coloured band
+      // is flagged white_text on purpose, so that is not asserted here.)
+      expect(
+        indexed.flatMap((p) =>
+          p.segments
+            .filter((s) =>
+              s.flags.some(
+                (f) => f.flag === "hidden" && f.reason === "unverified_colour",
+              ),
+            )
+            .map((s) => s.text),
+        ),
+      ).toEqual([]);
       const missed: string[] = [];
       for (const field of truth.fields) {
         const segments = indexed[field.page - 1]?.segments ?? [];
@@ -354,6 +374,99 @@ describe("the PDF reader process: a Launch action in an object stream whose own 
     },
     60_000,
   );
+});
+
+describe("the PDF reader process: text painted in two colours in one item", () => {
+  const layerOf = async (bytes: Uint8Array) =>
+    new TextLayerIndexer().index(await readOk(bytes))[0]?.segments ?? [];
+  const reasonsOf = (segment: { flags: readonly SegmentFlag[] } | undefined) =>
+    (segment?.flags ?? []).map((f) =>
+      f.flag === "hidden" ? f.reason : f.flag,
+    );
+
+  it("flags a visible quantity with white digits appended, which pdf.js joins into one item", async () => {
+    const segments = await layerOf(await whiteDigitsAppendedPdf());
+    const joined = segments.find((s) => s.text === "Quantity 1000");
+    expect(joined).toBeDefined();
+    expect(reasonsOf(joined)).toEqual(["white_text"]);
+  }, 60_000);
+
+  it("flags a visible quantity with digits in the invisible render mode appended", async () => {
+    const segments = await layerOf(await invisibleDigitsAppendedPdf());
+    const joined = segments.find((s) => s.text === "Quantity 1000");
+    expect(joined).toBeDefined();
+    expect(reasonsOf(joined)).toEqual(["invisible_mode"]);
+  }, 60_000);
+});
+
+describe("the PDF reader process: white text after a long run of glyphs off the page", () => {
+  const layerOf = async (glyphs: number) =>
+    new TextLayerIndexer().index(
+      await readOk(await offPageFillerThenWhitePdf(glyphs)),
+    )[0]?.segments ?? [];
+  const flagsOf = (segments: readonly Segment[], text: string) =>
+    (segments.find((s) => s.text === text)?.flags ?? []).map((f) =>
+      f.flag === "hidden" ? f.reason : f.flag,
+    );
+
+  it.each([10, 70, 300])(
+    "flags the white text after %i dropped glyphs, and not the black line after it",
+    async (glyphs) => {
+      const segments = await layerOf(glyphs);
+      expect(flagsOf(segments, "SECRET 9999")).toEqual(["white_text"]);
+      expect(flagsOf(segments, "visible")).toEqual([]);
+    },
+    60_000,
+  );
+});
+
+describe("the PDF reader process: rotated and cropped pages", () => {
+  const firstBox = async (bytes: Uint8Array) => {
+    const pages = new TextLayerIndexer().index(await readOk(bytes));
+    const segment = pages[0]?.segments.find((s) =>
+      s.text.startsWith("Purchase order"),
+    );
+    if (segment === undefined) throw new Error("no segment");
+    return { page: pages[0], box: segment.box };
+  };
+
+  it("puts the box of a line on a page turned 90 degrees where the line is drawn", async () => {
+    const { page, box } = await firstBox(await rotatedPagePdf(90));
+    expect(page?.rotation).toBe(90);
+    // A quarter turn: the page is 842 wide by 595 high, the line's baseline at
+    // user y 780 runs down the page from user x 50.
+    expect(box[0]).toBeCloseTo(780 / 842, 1);
+    expect(box[1]).toBeCloseTo(50 / 595, 2);
+    expect(box[2]).toBeLessThan(0.03);
+    expect(box[3]).toBeGreaterThan(0.2);
+  }, 60_000);
+
+  it("puts the box of a line on a page turned 180 degrees at the opposite corner", async () => {
+    const { page, box } = await firstBox(await rotatedPagePdf(180));
+    expect(page?.rotation).toBe(180);
+    // Turned half way, the line starts at the right: its right edge is the
+    // mirror of user x 50, and it lies at user y 780 counted from the top.
+    expect(box[0] + box[2]).toBeCloseTo((595 - 50) / 595, 2);
+    expect(box[1]).toBeCloseTo(777 / 842, 2);
+  }, 60_000);
+
+  it("measures a box from the crop box's own corner, and cuts a string that runs past the crop edge, with no flag", async () => {
+    const pages = new TextLayerIndexer().index(
+      await readOk(await croppedPagePdf()),
+    );
+    const [page] = pages;
+    expect(page?.widthPt).toBe(400);
+    const inside = page?.segments.find((s) => s.text === "INSIDE CROP");
+    // Drawn at user x 150, the crop starts at 100 and is 400 wide.
+    expect(inside?.box[0]).toBeCloseTo(50 / 400, 2);
+    expect(inside?.flags).toEqual([]);
+    const straddling = page?.segments.find((s) =>
+      s.text.startsWith("Straddles"),
+    );
+    expect(straddling).toBeDefined();
+    expect(straddling?.text).not.toBe("Straddles the crop edge");
+    expect(straddling?.flags).toEqual([]);
+  }, 60_000);
 });
 
 describe("the PDF reader process: a file that is not a PDF", () => {

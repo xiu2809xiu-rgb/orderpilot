@@ -8,8 +8,9 @@ import {
 
 const seen: PaintFacts = {
   fontSize: 12,
-  fill: "#000000",
+  fills: ["#000000"],
   invisible: false,
+  unmatched: false,
   box: [0.1, 0.1, 0.2, 0.02],
 };
 
@@ -19,26 +20,44 @@ describe("hiddenReasonsOf", () => {
   });
 
   it("flags white and near white fills, and leaves a mid grey alone", () => {
-    expect(hiddenReasonsOf({ ...seen, fill: "#ffffff" })).toEqual([
+    expect(hiddenReasonsOf({ ...seen, fills: ["#ffffff"] })).toEqual([
       "white_text",
     ]);
-    expect(hiddenReasonsOf({ ...seen, fill: "#fcfcfc" })).toEqual([
+    expect(hiddenReasonsOf({ ...seen, fills: ["#fcfcfc"] })).toEqual([
       "white_text",
     ]);
-    expect(hiddenReasonsOf({ ...seen, fill: "#f0f0f0" })).toEqual([
+    expect(hiddenReasonsOf({ ...seen, fills: ["#f0f0f0"] })).toEqual([
       "white_text",
     ]);
-    expect(hiddenReasonsOf({ ...seen, fill: "#efefef" })).toEqual([]);
-    expect(hiddenReasonsOf({ ...seen, fill: "#fffff0" })).toEqual([
+    expect(hiddenReasonsOf({ ...seen, fills: ["#efefef"] })).toEqual([]);
+    expect(hiddenReasonsOf({ ...seen, fills: ["#fffff0"] })).toEqual([
       "white_text",
     ]);
-    expect(hiddenReasonsOf({ ...seen, fill: "#ffffee" })).toEqual([]);
-    expect(hiddenReasonsOf({ ...seen, fill: "#fffe00" })).toEqual([]);
+    expect(hiddenReasonsOf({ ...seen, fills: ["#ffffee"] })).toEqual([]);
+    expect(hiddenReasonsOf({ ...seen, fills: ["#fffe00"] })).toEqual([]);
   });
 
-  it("does not guess when the colour is unknown or not a hex colour", () => {
-    expect(hiddenReasonsOf({ ...seen, fill: null })).toEqual([]);
-    expect(hiddenReasonsOf({ ...seen, fill: "white" })).toEqual([]);
+  it("does not call a colour white that is not a hex colour", () => {
+    expect(hiddenReasonsOf({ ...seen, fills: [] })).toEqual([]);
+    expect(hiddenReasonsOf({ ...seen, fills: ["white"] })).toEqual([]);
+  });
+
+  it("flags text in which any one colour is white, because pdf.js joins black and white runs in one item", () => {
+    expect(hiddenReasonsOf({ ...seen, fills: ["#000000", "#ffffff"] })).toEqual(
+      ["white_text"],
+    );
+    expect(hiddenReasonsOf({ ...seen, fills: ["#ffffff", "#000000"] })).toEqual(
+      ["white_text"],
+    );
+    expect(hiddenReasonsOf({ ...seen, fills: ["#000000", "#336699"] })).toEqual(
+      [],
+    );
+  });
+
+  it("flags text whose paint could not be found out", () => {
+    expect(hiddenReasonsOf({ ...seen, fills: [], unmatched: true })).toEqual([
+      "unverified_colour",
+    ]);
   });
 
   it("flags text under 4 points, and not 4 points itself", () => {
@@ -78,11 +97,18 @@ describe("hiddenReasonsOf", () => {
     expect(
       hiddenReasonsOf({
         fontSize: 1,
-        fill: "#ffffff",
+        fills: ["#ffffff"],
         invisible: true,
+        unmatched: true,
         box: [2, 2, 0.1, 0.1],
       }),
-    ).toEqual(["white_text", "tiny_text", "off_page", "invisible_mode"]);
+    ).toEqual([
+      "white_text",
+      "tiny_text",
+      "off_page",
+      "invisible_mode",
+      "unverified_colour",
+    ]);
   });
 });
 

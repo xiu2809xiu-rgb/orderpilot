@@ -105,8 +105,9 @@ function place(item: RawTextItem, page: RawPage): Placed | null {
   ];
   const flags: SegmentFlag[] = hiddenReasonsOf({
     fontSize,
-    fill: item.fill,
+    fills: item.fills,
     invisible: item.invisible,
+    unmatched: item.unmatched,
     box,
   }).map((reason) => ({ flag: "hidden", reason }));
   if (!horizontal) flags.push({ flag: "rotated" });

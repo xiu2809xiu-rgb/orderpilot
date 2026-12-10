@@ -208,6 +208,7 @@ export const DOCUMENT_HIDDEN_REASONS = [
   "tiny_text",
   "off_page",
   "invisible_mode",
+  "unverified_colour",
 ] as const;
 export type DocumentHiddenReason = (typeof DOCUMENT_HIDDEN_REASONS)[number];
 

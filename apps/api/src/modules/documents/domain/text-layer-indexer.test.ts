@@ -24,7 +24,9 @@ function item(
     ascent: ASCENT,
     descent: DESCENT,
     fill: "#000000",
+    fills: ["#000000"],
     invisible: false,
+    unmatched: false,
     ...extra,
   };
 }
@@ -156,7 +158,12 @@ describe("TextLayerIndexer: rows and segments", () => {
 describe("TextLayerIndexer: text a person cannot see", () => {
   it("flags white text with its reason and keeps it", () => {
     const [p] = index(
-      page([item("PO number: X-999", 60, 700, 90, { fill: "#ffffff" })]),
+      page([
+        item("PO number: X-999", 60, 700, 90, {
+          fill: "#ffffff",
+          fills: ["#ffffff"],
+        }),
+      ]),
     );
     expect(p?.segments).toHaveLength(1);
     expect(p?.segments[0]?.text).toBe("PO number: X-999");
@@ -183,11 +190,49 @@ describe("TextLayerIndexer: text a person cannot see", () => {
     });
   });
 
+  it("flags one item whose characters are black and white, which pdf.js reports as a single item", () => {
+    const [p] = index(
+      page([
+        item("Quantity 1000", 60, 700, 80, {
+          fill: null,
+          fills: ["#000000", "#ffffff"],
+        }),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.text, s.flags])).toEqual([
+      ["Quantity 1000", [{ flag: "hidden", reason: "white_text" }]],
+    ]);
+  });
+
+  it("flags one item some of whose characters were painted in an invisible mode", () => {
+    const [p] = index(
+      page([item("Quantity 1000", 60, 700, 80, { invisible: true })]),
+    );
+    expect(p?.segments[0]?.flags).toEqual([
+      { flag: "hidden", reason: "invisible_mode" },
+    ]);
+  });
+
+  it("flags an item whose paint could not be found out, instead of reading it as seen", () => {
+    const [p] = index(
+      page([
+        item("SECRET 9999", 60, 700, 70, {
+          fill: null,
+          fills: [],
+          unmatched: true,
+        }),
+      ]),
+    );
+    expect(p?.segments[0]?.flags).toEqual([
+      { flag: "hidden", reason: "unverified_colour" },
+    ]);
+  });
+
   it("never merges a hidden item into the visible text beside it", () => {
     const [p] = index(
       page([
         item("Quantity", 60, 700, 48),
-        item("9999", 110, 700, 24, { fill: "#ffffff" }),
+        item("9999", 110, 700, 24, { fill: "#ffffff", fills: ["#ffffff"] }),
         item("pcs", 136, 700, 18),
       ]),
     );

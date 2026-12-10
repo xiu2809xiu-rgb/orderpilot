@@ -42,7 +42,9 @@ const itemSchema = z.object({
   ascent: finite,
   descent: finite,
   fill: z.string().nullable(),
+  fills: z.array(z.string().max(32)).max(64),
   invisible: z.boolean(),
+  unmatched: z.boolean(),
 });
 
 const pageSchema = z.object({
