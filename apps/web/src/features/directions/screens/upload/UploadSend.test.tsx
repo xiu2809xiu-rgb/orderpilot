@@ -1,0 +1,263 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import i18n from "@/i18n";
+import { axeViolations } from "@/test/axe";
+import { must } from "@/test/must";
+import { server } from "@/test/server";
+import {
+  answer,
+  pdf,
+  reduceMotion,
+  serveStore,
+  signInAsSupport,
+  upload,
+} from "./uploadHarness";
+
+beforeAll(async () => {
+  await i18n.loadNamespaces(["directions", "directions-intake"]);
+});
+
+beforeEach(() => {
+  reduceMotion();
+  signInAsSupport();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** A file added and checked, with the screen open. */
+async function addPdfs(...files: File[]) {
+  const user = userEvent.setup({ applyAccept: false });
+  const view = upload();
+  await user.upload(await screen.findByLabelText("Documents to upload"), files);
+  await waitFor(() => {
+    expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+  });
+  return { user, ...view };
+}
+
+const read = () => screen.getByRole("button", { name: "Read with Spark" });
+
+function refuse(
+  status: number,
+  body: { code: string; details: { path: string; message: string }[] | null },
+) {
+  server.use(
+    http.post("*/api/v1/documents", () =>
+      HttpResponse.json(
+        { error: { message: "refused", traceId: "trace-doc-7", ...body } },
+        { status },
+      ),
+    ),
+  );
+}
+
+describe("sending a file to be stored", () => {
+  it("keeps Read off until the question is answered, with no answer chosen at first", async () => {
+    const seen = serveStore();
+    const { user } = await addPdfs(pdf("po.pdf"));
+    expect(read()).toBeDisabled();
+    for (const name of [
+      "Synthetic demo data: I made this file",
+      "A real document",
+    ]) {
+      expect(screen.getByRole("radio", { name })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
+    }
+    await user.click(read());
+    expect(seen).toHaveLength(0);
+    await answer(user, "synthetic");
+    expect(read()).toBeEnabled();
+  });
+
+  it("sends the file as a PDF with its name percent-encoded and the statement that it is synthetic, then says Stored with its name, size and fingerprint", async () => {
+    const seen = serveStore();
+    const { user } = await addPdfs(pdf("PO 4501 \u2013 Acme.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(
+      screen.getByText(
+        "PO 4501 \u2013 Acme.pdf, 13 B, fingerprint a1b2c3d4e5f6",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Reading your own document comes in the next step."),
+    ).toBeVisible();
+    expect(seen).toHaveLength(1);
+    const request = must(seen[0]);
+    expect(request.headers.get("Content-Type")).toBe("application/pdf");
+    expect(request.headers.get("X-File-Name")).toBe(
+      encodeURIComponent("PO 4501 \u2013 Acme.pdf"),
+    );
+    expect(request.headers.get("X-File-Name")).not.toContain("\u2013");
+    expect(request.headers.get("X-Synthetic-Attested")).toBe("true");
+    expect(request.bytes).toBe(13);
+    // No reading starts for a file that is not one of the two samples.
+    expect(
+      screen.queryByRole("heading", { name: "Review what Spark read" }),
+    ).toBeNull();
+  });
+
+  it("sends a real document with no statement, and says that only synthetic demo data may be used here", async () => {
+    const seen = serveStore();
+    const { user } = await addPdfs(pdf("real.pdf"));
+    await answer(user, "real");
+    expect(
+      screen.getByText(
+        /Only synthetic demo data may be used here\. A real document is stored/,
+      ),
+    ).toBeVisible();
+    await user.click(read());
+    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(must(seen[0]).headers.has("X-Synthetic-Attested")).toBe(false);
+  });
+
+  it("sends only the first of several files, and says so on the others", async () => {
+    const seen = serveStore();
+    const { user } = await addPdfs(pdf("a.pdf"), pdf("b.pdf"), pdf("c.pdf"));
+    const rows = within(
+      screen.getByRole("list", { name: "Files to read" }),
+    ).getAllByRole("listitem");
+    expect(
+      within(must(rows[1])).getByText("Not sent: only the first file is sent"),
+    ).toBeVisible();
+    await answer(user, "synthetic");
+    await user.click(read());
+    await screen.findByText("Stored");
+    expect(seen).toHaveLength(1);
+    expect(must(seen[0]).headers.get("X-File-Name")).toBe("a.pdf");
+  });
+
+  it("shows the sending state while the file is on its way, and sends once for two presses", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    server.use(
+      http.post("*/api/v1/documents", async () => {
+        calls += 1;
+        await gate;
+        return HttpResponse.json(
+          {
+            data: {
+              id: "0192b2b0-0000-7000-8000-000000000a02",
+              name: "slow.pdf",
+              byteSize: 13,
+              fingerprint: "ffffffffffff",
+              status: "UPLOADED",
+              attested: true,
+              createdAt: "2026-12-10T04:00:00.000Z",
+              duplicate: false,
+            },
+          },
+          { status: 202 },
+        );
+      }),
+    );
+    const { user } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(
+      await screen.findByText("Sending slow.pdf to be stored"),
+    ).toBeVisible();
+    expect(read()).toBeDisabled();
+    await user.click(read());
+    release();
+    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(calls).toBe(1);
+  });
+
+  it("says Already stored when the server returns the document that was there", async () => {
+    serveStore({ duplicate: true });
+    const { user } = await addPdfs(pdf("again.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(await screen.findByText("Already stored")).toBeVisible();
+  });
+
+  it("words a refusal from its code, with the trace id and a button that copies it", async () => {
+    refuse(400, {
+      code: "VALIDATION_FAILED",
+      details: [{ path: "document", message: "active_content" }],
+    });
+    const { user } = await addPdfs(pdf("script.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    const alert = await screen.findByRole("alert");
+    expect(
+      within(alert).getByText(
+        "This PDF holds a script, a launch action or an attachment, so it was not stored.",
+      ),
+    ).toBeVisible();
+    expect(within(alert).getByText("trace-doc-7")).toBeVisible();
+    expect(
+      within(alert).getByRole("button", { name: "Copy Trace ID" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Stored")).toBeNull();
+  });
+
+  it("words a 413 as too large, with no code in the answer, and a 429 as a limit", async () => {
+    refuse(413, { code: "VALIDATION_FAILED", details: null });
+    const { user } = await addPdfs(pdf("big.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(
+      await screen.findByText("This file is larger than 10 MB."),
+    ).toBeVisible();
+    refuse(429, {
+      code: "RATE_LIMITED",
+      details: [{ path: "document", message: "rate_limited" }],
+    });
+    await user.click(read());
+    expect(
+      await screen.findByText(
+        "You have sent as many documents as are allowed for now. Try again later.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("says the file could not be sent when the network fails, and sends again on Try again", async () => {
+    server.use(http.post("*/api/v1/documents", () => HttpResponse.error()));
+    const { user } = await addPdfs(pdf("offline.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByText("The file could not be sent")).toBeVisible();
+    expect(within(alert).getByText(/could not reach the server/)).toBeVisible();
+    serveStore();
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Stored")).toBeVisible();
+  });
+
+  it("has no accessibility violations with the question, a stored file and a refusal on screen", async () => {
+    serveStore();
+    const { user, container } = await addPdfs(pdf("po.pdf"));
+    expect(await axeViolations(container)).toEqual([]);
+    await answer(user, "real");
+    await user.click(read());
+    await screen.findByText("Stored");
+    expect(await axeViolations(container)).toEqual([]);
+    refuse(400, {
+      code: "VALIDATION_FAILED",
+      details: [{ path: "document", message: "encrypted" }],
+    });
+    await user.click(read());
+    await screen.findByRole("alert");
+    expect(await axeViolations(container)).toEqual([]);
+  }, 60_000);
+});

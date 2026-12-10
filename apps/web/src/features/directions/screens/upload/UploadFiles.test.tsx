@@ -18,8 +18,10 @@ import {
 import i18n from "@/i18n";
 import { must } from "@/test/must";
 import {
+  answer,
   pdf,
   reduceMotion,
+  serveStore,
   signInAsSupport,
   stubDemo,
   upload,
@@ -50,53 +52,79 @@ async function addFiles(files: File[]) {
 }
 
 describe("the file list, before anything is read", () => {
-  it("says which sample will be read, and that the other files are not read", async () => {
+  it("says which file will be sent, and that the others are not", async () => {
     await addFiles([
       new File(["a,b\n1,2\n"], "stock.csv"),
       pdf("po-4471-26.pdf"),
-      pdf("po-boxed-so-0102.pdf"),
+      pdf("scan.pdf"),
     ]);
     const list = screen.getByRole("list", { name: "Files to read" });
     const rows = within(list).getAllByRole("listitem");
     expect(
-      within(must(rows[0])).getByText("Not read in this preview"),
+      within(must(rows[0])).getByText(
+        "Not sent: only PDF files are stored for now",
+      ),
     ).toBeVisible();
     expect(within(must(rows[1])).getByText("Sample: PO 4471-26")).toBeVisible();
     expect(
-      within(must(rows[2])).getByText(
-        "Not read: only the first sample is read",
-      ),
+      within(must(rows[2])).getByText("Not sent: only the first file is sent"),
     ).toBeVisible();
     // Said before the work starts, beside the button that starts it.
-    const start = screen.getByRole("button", { name: "Read with Spark" });
-    expect(start).toBeEnabled();
     expect(
       screen.getByText(
-        "Nothing is saved and no order is made in this preview.",
+        "Read sends the first file to be stored. No order is made in this preview.",
       ),
     ).toBeVisible();
   });
 
-  it("reads the first file that has a sample, not the first file", async () => {
+  it("keeps the button off until the question about the file is answered, and says why", async () => {
+    const user = await addFiles([pdf("scan.pdf")]);
+    const start = screen.getByRole("button", { name: "Read with Spark" });
+    expect(start).toBeDisabled();
+    expect(
+      screen.getByText("Say whether the file is synthetic demo data first."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("radio", { name: "A real document" }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("radio", {
+        name: "Synthetic demo data: I made this file",
+      }),
+    ).not.toBeChecked();
+    await answer(user, "synthetic");
+    expect(start).toBeEnabled();
+    expect(
+      screen.queryByText("Say whether the file is synthetic demo data first."),
+    ).toBeNull();
+  });
+
+  it("sends the first PDF to be stored, not the first file, and goes on to its sample", async () => {
     const fetchMock = stubDemo();
+    const seen = serveStore();
     const user = await addFiles([
       new File(["a,b\n1,2\n"], "stock.csv"),
       pdf("po-4471-26.pdf"),
     ]);
+    await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
     await screen.findByRole("heading", { name: "Review what Spark read" });
     expect(fetchMock).toHaveBeenCalledWith("/directions/po-4471-26.json");
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.headers.get("X-File-Name")).toBe("po-4471-26.pdf");
   });
 
-  it("keeps the button off, and says how to go on, when no listed file has a sample", async () => {
-    await addFiles([pdf("scan.pdf"), new File(["a,b\n"], "stock.csv")]);
+  it("keeps the button off, and says how to go on, when no listed file is a PDF", async () => {
+    await addFiles([new File(["a,b\n"], "stock.csv")]);
     expect(
       screen.getByRole("button", { name: "Read with Spark" }),
     ).toBeDisabled();
     expect(
-      screen.getByText(/Use the demo purchase order, or add a sample file/),
+      screen.getByText(/Only PDF files are stored for now. Add a PDF/),
     ).toBeVisible();
-    expect(screen.getAllByText("Not read in this preview")).toHaveLength(2);
+    expect(
+      screen.getByText("Not sent: only PDF files are stored for now"),
+    ).toBeVisible();
   });
 
   it("shows a size under 1 KB in bytes", async () => {

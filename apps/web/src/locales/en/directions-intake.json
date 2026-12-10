@@ -8,7 +8,7 @@
     "switch": "Switch to Support",
     "failed": "Could not switch. Try the Demo role menu in the top bar."
   },
-  "preview": "Demo: a file you add stays in your browser and is not stored. Spark reads synthetic sample documents only, and no AI model is connected.",
+  "preview": "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
   "drop": {
     "title": "Drop documents here",
     "or": "or",
@@ -29,8 +29,9 @@
     "sizeMb": "{{size}} MB",
     "bytes": "{{size}} B",
     "sample": "Sample: {{document}}",
-    "noSample": "Not read in this preview",
-    "notRead": "Not read: only the first sample is read"
+    "noSample": "To be stored. Reading your own document comes in the next step.",
+    "notRead": "Not sent: only the first file is sent",
+    "notPdf": "Not sent: only PDF files are stored for now"
   },
   "refused": {
     "label": "Files that were not added",
@@ -53,6 +54,8 @@
   },
   "start": "Read with Spark",
   "startNeeds": "Add a file or use the demo purchase order first.",
+  "startOrigin": "Say whether the file is synthetic demo data first.",
+  "startNoPdf": "Only PDF files are stored for now. Add a PDF, or use the demo purchase order.",
   "reading": {
     "title": "Spark is reading the document",
     "label": "Reading the document",
@@ -96,7 +99,7 @@
     "editLabel": "{{label}}",
     "select": "Show {{label}} on the page",
     "finish": "Finish review",
-    "finishedBody": "Nothing was saved and no order was made. This sample belongs to order {{order}} in the sample data.",
+    "finishedBody": "Your review was not saved and no order was made. This sample belongs to order {{order}} in the sample data.",
     "openOrder": "Open order {{order}}",
     "loading": "Loading the demo document",
     "waitLine": "PO-IN-4807, Vellamar Network Stores",
@@ -143,9 +146,34 @@
   },
   "add": {
     "title": "Add documents",
-    "intro": "Each file is checked in your browser: its type, its size and what is really inside it."
+    "intro": "Each file is checked in your browser: its type, its size and what is really inside it. The server checks it again when it is sent."
   },
-  "saves": "Nothing is saved and no order is made in this preview.",
+  "saves": "Read sends the first file to be stored. No order is made in this preview.",
   "startChecking": "Checking your files first.",
-  "startNoSample": "No file added has a sample in this preview. Use the demo purchase order, or add a sample file such as po-4471-26.pdf."
+  "origin": {
+    "question": "What is this file?",
+    "synthetic": "Synthetic demo data: I made this file",
+    "real": "A real document",
+    "realWarning": "Only synthetic demo data may be used here. A real document is stored, marked as not synthetic, and nothing reads it."
+  },
+  "send": {
+    "sending": "Sending {{name}} to be stored",
+    "stored": "Stored",
+    "already": "Already stored",
+    "facts": "{{name}}, {{size}}, fingerprint {{fingerprint}}",
+    "next": "Reading your own document comes in the next step.",
+    "failed": "The file could not be sent",
+    "retry": "Try again",
+    "refusals": {
+      "wrong_type": "Only PDF files can be stored here. This file was not sent as a PDF.",
+      "too_large": "This file is larger than {{size}} MB.",
+      "empty": "This file is empty or too small to be a PDF.",
+      "not_pdf": "This file is not a PDF, whatever its name says.",
+      "cut_off": "This PDF is cut off: it has no end. Save it again from where it came from.",
+      "interrupted": "The upload stopped before the whole file arrived. Try again.",
+      "active_content": "This PDF holds a script, a launch action or an attachment, so it was not stored.",
+      "encrypted": "This PDF is protected with a password or encryption. Remove that and try again.",
+      "rate_limited": "You have sent as many documents as are allowed for now. Try again later."
+    }
+  }
 }
