@@ -580,6 +580,7 @@ export type WhiteTextKind =
   | "dark-rectangle-in-shown-layer"
   | "white-stroked-glyphs-over-dark-rectangle"
   | "white-type3-glyphs-over-dark-rectangle"
+  | "white-type3-glyphs-set-through-a-graphics-state"
   | "dark-rectangle-under-transfer-function"
   | "dark-rectangle-under-transfer-function-then-opacity"
   | "dark-rectangle-in-rotated-matrix"
@@ -869,6 +870,49 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
       );
       white();
       break;
+    case "white-type3-glyphs-set-through-a-graphics-state": {
+      // The same white square, its font set by an ExtGState's /Font entry
+      // after a Tf that names an ordinary font: a pass that read only Tf
+      // would take the square for Helvetica.
+      page.drawRectangle(band);
+      const ctx = doc.context;
+      addResource(
+        page,
+        "Font",
+        "H1",
+        ctx.register(
+          ctx.obj({
+            Type: "Font",
+            Subtype: "Type1",
+            BaseFont: "Helvetica",
+            Encoding: "WinAnsiEncoding",
+          }),
+        ),
+      );
+      addResource(
+        page,
+        "ExtGState",
+        "G3",
+        ctx.register(
+          ctx.obj({ Type: "ExtGState", Font: [whiteType3Font(doc), 400] }),
+        ),
+      );
+      page.pushOperators(
+        beginText(),
+        PDFOperator.of(PDFOperatorNames.SetFontAndSize, [
+          PDFName.of("H1"),
+          PDFNumber.of(400),
+        ]),
+        PDFOperator.of(PDFOperatorNames.SetGraphicsStateParams, [
+          PDFName.of("G3"),
+        ]),
+        moveText(0, 650),
+        showText(PDFHexString.of("61")),
+        endText(),
+      );
+      white();
+      break;
+    }
     case "dark-rectangle-under-transfer-function":
     case "dark-rectangle-under-transfer-function-then-opacity": {
       // The transfer function paints the dark rectangle white.

@@ -106,7 +106,7 @@ function freshState() {
 }
 
 /** Applies the keys of an ExtGState that change how paint is laid down. */
-function applyGState(state, pairs) {
+function applyGState(state, pairs, isType3Font) {
   if (!Array.isArray(pairs)) {
     state.alpha = Number.NaN;
     return;
@@ -126,6 +126,10 @@ function applyGState(state, pairs) {
     // is null (the name /Identity) switches it off again. It is its own flag,
     // because a later gstate with a `ca` entry would undo a trick played on alpha.
     else if (key === "TR") state.transfer = value !== null;
+    // An ExtGState can set the font too (`/Font [font size]`), and pdf.js
+    // honours it, so a Type 3 font set this way must count as one.
+    else if (key === "Font")
+      state.type3 = !Array.isArray(value) || isType3Font(value[0]) !== false;
   }
 }
 
@@ -158,8 +162,9 @@ const isPlain = (state) =>
  * matrix. The operator that painted it is the first element, so a rectangle
  * filled and a rectangle stroked are told apart.
  *
- * `isType3Font(fontId)` says whether the font set by a `setFont` is Type 3; it
- * must say true for a font it cannot find out about.
+ * `isType3Font(fontId)` says whether the font set by a `setFont`, or by an
+ * ExtGState's `Font` entry, is Type 3; it must say true for a font it cannot
+ * find out about.
  */
 export function walkPaint(operatorList, OPS, isType3Font) {
   const painted = [];
@@ -275,7 +280,7 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       if (isMatrix(args)) state.ctm = compose(args, state.ctm);
       else usable = false;
     } else if (op === OPS.setGState) {
-      applyGState(state, args?.[0]);
+      applyGState(state, args?.[0], isType3Font);
     } else if (op === OPS.clip || op === OPS.eoClip) {
       state.clipped = true;
     } else if (op === OPS.setLineWidth) {

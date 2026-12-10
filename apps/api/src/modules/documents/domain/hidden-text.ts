@@ -62,9 +62,12 @@ export function visibleShare(box: Box): number {
  * with it at 3:1 lies behind at least 90% of its box (`hasBackground`); white
  * text with nothing darker provably beneath it is.
  *
- * Known gaps, on purpose: text covered by a shape painted after it, and a
- * colour set through a pattern or a shading (which reads as an unreadable
- * colour, so it never counts as a background).
+ * Known gaps, on purpose: text covered by a shape painted after it, text
+ * clipped away by a clipping path, text in the colour of what lies beneath it
+ * when that colour is not white (black on a black band), text whose font
+ * claims a smaller box than its glyphs fill (the box comes from the font's own
+ * ascent, descent and widths), and a colour set through a pattern or a shading
+ * (which reads as an unreadable colour, so it never counts as a background).
  */
 export function hiddenReasonsOf(facts: PaintFacts): HiddenReason[] {
   const reasons: HiddenReason[] = [];

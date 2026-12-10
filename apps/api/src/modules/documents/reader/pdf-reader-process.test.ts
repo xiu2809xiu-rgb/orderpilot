@@ -185,6 +185,10 @@ describe("the PDF reader process: white text on a background", () => {
       "white-type3-glyphs-over-dark-rectangle",
     ],
     [
+      "a dark rectangle that a Type 3 glyph was painted over, its font set through a graphics state",
+      "white-type3-glyphs-set-through-a-graphics-state",
+    ],
+    [
       "a dark rectangle painted under a transfer function that turns it white",
       "dark-rectangle-under-transfer-function",
     ],
