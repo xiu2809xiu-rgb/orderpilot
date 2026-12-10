@@ -1,0 +1,283 @@
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import { adoptSession } from "@/lib/api/adopt-session";
+import { queryClient } from "@/lib/query";
+import { axeViolations } from "@/test/axe";
+import { fakePdf } from "@/test/fakePdfjs";
+import { sessionFor } from "@/test/fixtures";
+import { server } from "@/test/server";
+import {
+  reduceMotion,
+  serveFile,
+  servePages,
+  signInAsSupport,
+} from "../uploadHarness";
+import {
+  canvas,
+  drawn,
+  loadPageViewWords,
+  mountView,
+  outlines,
+  sheet,
+} from "./pageViewHarness";
+import { pdfjsModule } from "./pdfjsModule";
+
+loadPageViewWords();
+
+const tryAgain = () => screen.queryByRole("button", { name: "Try again" });
+
+describe("when the page cannot be drawn", () => {
+  it("removes the canvas when a render fails, says why, and draws again on Try again", async () => {
+    fakePdf.renderError = new Error("the page broke");
+    const view = mountView();
+    expect(
+      await screen.findByText("This page could not be drawn"),
+    ).toBeVisible();
+    expect(document.querySelector("canvas")).toBeNull();
+    expect(outlines()).toHaveLength(0);
+    expect(screen.getByText("Something went wrong.")).toBeVisible();
+    expect(
+      screen.getByText("An error inside your browser has no trace ID."),
+    ).toBeVisible();
+    expect(await axeViolations(view.container)).toEqual([]);
+
+    fakePdf.renderError = undefined;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    // The kept bytes were opened again, not downloaded again.
+    expect(fakePdf.getDocument).toHaveBeenCalledTimes(2);
+    expect(canvas()).toBeInTheDocument();
+    expect(screen.queryByText("This page could not be drawn")).toBeNull();
+  });
+
+  it("shows the trace id of a failed download, with a copy button, and downloads again on Try again", async () => {
+    const first = serveFile({
+      status: 500,
+      code: "INTERNAL_ERROR",
+      traceId: "trace-file-500",
+    });
+    mountView();
+    expect(
+      await screen.findByText("This page could not be drawn"),
+    ).toBeVisible();
+    expect(screen.getByText("trace-file-500")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /copy trace id/i }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("An error inside your browser has no trace ID."),
+    ).toBeNull();
+    expect(document.querySelector("canvas")).toBeNull();
+    expect(fakePdf.getDocument).not.toHaveBeenCalled();
+
+    serveFile();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    expect(first.count).toBe(1);
+  });
+
+  it("fetches the pdf.js chunk again on Try again when it failed to load", async () => {
+    const load = vi.spyOn(pdfjsModule, "load");
+    load.mockRejectedValueOnce(new Error("Failed to fetch module"));
+    mountView();
+    expect(
+      await screen.findByText("This page could not be drawn"),
+    ).toBeVisible();
+    expect(document.querySelector("canvas")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells a role that may not see prices so, with no Try again, and never loads pdf.js", async () => {
+    const load = vi.spyOn(pdfjsModule, "load");
+    serveFile({ status: 403, code: "FORBIDDEN" });
+    const view = mountView();
+    expect(await screen.findByText("You cannot see this file")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Your role cannot see this file because it carries prices.",
+      ),
+    ).toBeVisible();
+    expect(tryAgain()).toBeNull();
+    expect(document.querySelector("canvas")).toBeNull();
+    expect(load).not.toHaveBeenCalled();
+    expect(fakePdf.getDocument).not.toHaveBeenCalled();
+    expect(await axeViolations(view.container)).toEqual([]);
+  });
+
+  it("says a file that is not found is not found, with its trace id and no Try again", async () => {
+    const load = vi.spyOn(pdfjsModule, "load");
+    serveFile({ status: 404, code: "NOT_FOUND", traceId: "trace-file-404" });
+    mountView();
+    expect(await screen.findByText("This file was not found")).toBeVisible();
+    expect(screen.getByText("trace-file-404")).toBeVisible();
+    expect(tryAgain()).toBeNull();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it("refuses an answer that is not a PDF, such as a proxy's page, and says it is the app's contract", async () => {
+    serveFile({ type: "text/html" });
+    mountView();
+    expect(
+      await screen.findByText("This page could not be drawn"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "The server sent an answer this version of the app does not understand.",
+      ),
+    ).toBeVisible();
+    expect(fakePdf.getDocument).not.toHaveBeenCalled();
+  });
+});
+
+describe("leaving, and changing page", () => {
+  it("destroys the loading task once, and cancels a render in progress, when the view goes", async () => {
+    fakePdf.holdRenders = true;
+    const view = mountView();
+    await waitFor(() => {
+      expect(fakePdf.renders).toHaveLength(1);
+    });
+    view.unmount();
+    const [task] = fakePdf.tasks;
+    expect(task?.destroy).toHaveBeenCalledTimes(1);
+    expect(fakePdf.renders[0]?.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels the last render on a page change, and shows no outline until the new page is drawn", async () => {
+    fakePdf.pages = [
+      { width: 595.28, height: 841.89 },
+      { width: 612, height: 792 },
+    ];
+    servePages([
+      { segments: [{ box: [0.1, 0.1, 0.2, 0.02] }] },
+      {
+        widthPt: 612,
+        heightPt: 792,
+        segments: [
+          { box: [0.1, 0.1, 0.2, 0.02] },
+          { box: [0.1, 0.2, 0.2, 0.02] },
+        ],
+      },
+    ]);
+    mountView();
+    await drawn();
+    expect(outlines()).toHaveLength(1);
+
+    fakePdf.holdRenders = true;
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    // At once: not one render later.
+    expect(outlines()).toHaveLength(0);
+    expect(sheet()).toHaveAttribute("data-drawn", "false");
+    expect(sheet().style.aspectRatio).toBe("612 / 792");
+    await waitFor(() => {
+      expect(fakePdf.renders).toHaveLength(2);
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Previous page" }),
+    );
+    // Page 2's drawing was still going: it is cancelled, and page 1 is drawn again.
+    expect(fakePdf.renders[1]?.cancel).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(fakePdf.renders).toHaveLength(3);
+    });
+    expect(outlines()).toHaveLength(0);
+    fakePdf.renders[2]?.finish();
+    await drawn();
+    expect(outlines()).toHaveLength(1);
+    expect(fakePdf.renders.every((r) => !r.onDestroyedDocument)).toBe(true);
+  });
+
+  it("does not show the outlines of a cancelled render when it ends late", async () => {
+    fakePdf.pages = [
+      { width: 595.28, height: 841.89 },
+      { width: 595.28, height: 841.89 },
+    ];
+    servePages([
+      { segments: [{ box: [0.1, 0.1, 0.2, 0.02] }] },
+      {
+        segments: [
+          { box: [0.5, 0.5, 0.2, 0.02] },
+          { box: [0.5, 0.6, 0.2, 0.02] },
+        ],
+      },
+    ]);
+    fakePdf.holdRenders = true;
+    mountView();
+    await waitFor(() => {
+      expect(fakePdf.renders).toHaveLength(1);
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => {
+      expect(fakePdf.renders).toHaveLength(2);
+    });
+    // The first render, already cancelled, ends as if it had finished.
+    act(() => {
+      fakePdf.renders[0]?.finish();
+    });
+    expect(outlines()).toHaveLength(0);
+    fakePdf.renders[1]?.finish();
+    await drawn();
+    expect(outlines()).toHaveLength(2);
+  });
+});
+
+describe("when another person is given the tab", () => {
+  it("removes the drawn page at once, destroys the document, and asks for the file again", async () => {
+    signInAsSupport();
+    let asked = 0;
+    let release: () => void = () => undefined;
+    const second = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.get("*/api/v1/documents/:id/file", async () => {
+        asked += 1;
+        if (asked > 1) await second;
+        return new HttpResponse(new TextEncoder().encode("%PDF-1.7 demo"), {
+          headers: { "Content-Type": "application/pdf" },
+        });
+      }),
+    );
+    mountView({ client: queryClient });
+    await drawn();
+    expect(outlines()).toHaveLength(3);
+    const [first] = fakePdf.tasks;
+
+    act(() => {
+      adoptSession(sessionFor("FINANCE"));
+    });
+    await waitFor(() => {
+      expect(outlines()).toHaveLength(0);
+    });
+    expect(document.querySelector('[data-drawn="true"]')).toBeNull();
+    expect(first?.destroy).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(asked).toBe(2);
+    });
+
+    release();
+    await drawn();
+    expect(fakePdf.tasks).toHaveLength(2);
+    // Nothing was ever drawn from the earlier person's document once it was gone.
+    expect(fakePdf.renders.every((r) => !r.onDestroyedDocument)).toBe(true);
+    queryClient.clear();
+  });
+});
+
+describe("motion", () => {
+  it("fades the drawn page in, and not for a person who asked for less motion", async () => {
+    mountView();
+    await drawn();
+    expect(canvas()).toHaveAttribute("data-fade", "true");
+  });
+
+  it("does not fade under reduced motion", async () => {
+    reduceMotion();
+    mountView();
+    await drawn();
+    expect(canvas()).toHaveAttribute("data-fade", "false");
+  });
+});
