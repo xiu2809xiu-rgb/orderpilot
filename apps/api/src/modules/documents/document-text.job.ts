@@ -37,6 +37,7 @@ export class DocumentTextJob
   private worker: Worker | null = null;
   private connection: Redis | null = null;
   private timer: NodeJS.Timeout | null = null;
+  private sweeping = false;
 
   constructor(
     @Inject(AppConfig) private readonly config: AppConfig,
@@ -66,14 +67,29 @@ export class DocumentTextJob
     this.worker.on("failed", (_job, error) => {
       this.logger.error({ err: error }, "A document read job failed");
     });
-    const sweep = (): void => {
-      this.sweeps.sweep().catch((error: unknown) => {
-        this.logger.error({ err: error }, "The document sweep failed");
-      });
-    };
-    sweep();
-    this.timer = setInterval(sweep, SWEEP_EVERY_MS);
+    this.sweepOnce();
+    this.timer = setInterval(() => {
+      this.sweepOnce();
+    }, SWEEP_EVERY_MS);
     this.timer.unref();
+  }
+
+  /**
+   * Starts a sweep unless the last one is still running. With Redis away a
+   * sweep can wait a long time, and a new one every minute on top of it would
+   * pile up and bump the same rows again.
+   */
+  sweepOnce(): void {
+    if (this.sweeping) return;
+    this.sweeping = true;
+    this.sweeps
+      .sweep()
+      .catch((error: unknown) => {
+        this.logger.error({ err: error }, "The document sweep failed");
+      })
+      .finally(() => {
+        this.sweeping = false;
+      });
   }
 
   async handle(job: Job): Promise<void> {
