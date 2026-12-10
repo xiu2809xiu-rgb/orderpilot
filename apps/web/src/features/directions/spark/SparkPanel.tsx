@@ -75,6 +75,12 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
     },
     [send],
   );
+  // Stop turns into a disabled Send in the same button, so a keyboard user
+  // who pressed it would be left on a disabled control: focus goes to the input.
+  const halt = useCallback(() => {
+    stop();
+    focusInput();
+  }, [stop]);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <Dialog.Portal>
@@ -130,7 +136,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
               draft={draft}
               onDraft={setDraft}
               busy={busy}
-              onStop={stop}
+              onStop={halt}
               onSend={ask}
             />
             <p className="fs-12 text-muted-foreground">{t("note")}</p>

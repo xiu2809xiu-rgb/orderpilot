@@ -23,9 +23,13 @@ export function SparkTurnView({ turn, newest, onRetry }: SparkTurnViewProps) {
   const { t } = useTranslation("directions-spark");
   const thinking = turn.phase === "thinking";
   const elapsed = useElapsedSeconds(thinking, turn.startedAt);
-  // Only a question that reached the server has lookups to show.
+  // Only a question that reached the server has lookups to show. A failed
+  // answer with none has no line: "Answered without a lookup" with a check
+  // would contradict the failure written under it.
   const looked =
-    thinking || turn.phase === "answered" || turn.phase === "failed";
+    thinking ||
+    turn.phase === "answered" ||
+    (turn.phase === "failed" && (turn.answer?.steps.length ?? 0) > 0);
   const steps = thinking
     ? [t("thought.waiting")]
     : (turn.answer?.steps ?? []).map((step) => stepWords(t, step));

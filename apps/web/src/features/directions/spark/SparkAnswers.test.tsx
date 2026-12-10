@@ -236,6 +236,23 @@ describe("an answer", () => {
     }
   });
 
+  it("says an answer made no lookup in words, not as 0 lookups", async () => {
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          { data: result(question, { text: "From what I know.", steps: [] }) },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "Anything?");
+    expect(await thread(dialog).findByText("From what I know.")).toBeVisible();
+    expect(thread(dialog).getByText("Answered without a lookup")).toBeVisible();
+    expect(thread(dialog).queryByText(/Made 0 lookups/)).toBeNull();
+  });
+
   it("is said aloud once, in a polite live region, and the next answer takes its place", async () => {
     let n = 0;
     serveSpark({
@@ -319,6 +336,12 @@ describe("an answer that failed", () => {
       }[code];
       expect(await thread(dialog).findByText(words)).toBeVisible();
       expect(thread(dialog).queryByText("Mock AI")).toBeNull();
+      // No lookups were made, so nothing says it was answered, and the thread
+      // holds no live region of its own: the panel's one says it.
+      expect(
+        thread(dialog).queryByText("Answered without a lookup"),
+      ).toBeNull();
+      expect(thread(dialog).queryByRole("status")).toBeNull();
       await user.click(
         within(dialog).getByRole("button", { name: "Try again" }),
       );
@@ -328,6 +351,33 @@ describe("an answer that failed", () => {
       expect(calls).toBe(2);
     },
   );
+});
+
+describe("an answer that failed after a lookup", () => {
+  it("still shows the lookup it made, without saying it answered", async () => {
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          {
+            data: result(question, {
+              status: "FAILED",
+              errorCode: "timeout",
+              provider: null,
+              steps: [STOCK_STEP],
+            }),
+          },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "A slow one");
+    expect(await thread(dialog).findByText(/took too long/)).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: /Made 1 lookup/ }),
+    ).toBeVisible();
+  });
 });
 
 describe("a call that did not work", () => {
@@ -482,5 +532,9 @@ describe("Stop", () => {
     expect(
       await thread(dialog).findByText(/You stopped this question/),
     ).toBeVisible();
+    // Stop turns into a disabled Send: focus goes back to the field, not to the body.
+    expect(
+      within(dialog).getByRole("textbox", { name: "Ask Spark" }),
+    ).toHaveFocus();
   });
 });
