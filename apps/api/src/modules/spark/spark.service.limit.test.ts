@@ -68,7 +68,11 @@ function caller(scope: SparkScope): SparkCaller {
   };
 }
 
-function serviceOver(store: MemoryConversations, perMinute: number) {
+function serviceOver(
+  store: MemoryConversations,
+  perMinute: number,
+  now: () => Date = () => NOW,
+) {
   // The model call fails at once: what is under test is what happens before it.
   const gateway = {
     streamText: () => ({
@@ -91,7 +95,7 @@ function serviceOver(store: MemoryConversations, perMinute: number) {
       ai: { timeoutMs: 1000, maxAttempts: 1, maxToolSteps: 1 },
       dataOrigin: "synthetic",
     } as unknown as AppConfig,
-    () => NOW,
+    now,
   );
 }
 
@@ -116,6 +120,26 @@ describe("the per-minute limit in the question's use case", () => {
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(SparkRateLimitedError);
     expect((error as SparkRateLimitedError).retryAfterSeconds).toBe(60);
+  });
+
+  it("does not count a refused question, and lets the person ask again when the minute has passed", async () => {
+    let at = NOW.getTime();
+    const service = serviceOver(
+      new MemoryConversations(),
+      1,
+      () => new Date(at),
+    );
+    await service.ask(caller(ann), "c1", "One");
+    for (let i = 0; i < 3; i += 1) {
+      await expect(
+        service.ask(caller(ann), "c1", "Again"),
+      ).rejects.toBeInstanceOf(SparkRateLimitedError);
+    }
+    // Only the first question is in the window, so it is the one that leaves.
+    at += 61_000;
+    await expect(
+      service.ask(caller(ann), "c1", "Later"),
+    ).resolves.toBeDefined();
   });
 
   it("does not count a question refused over the daily cap", async () => {
