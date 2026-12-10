@@ -31,6 +31,28 @@ export function atHour(date: string, hour: number): string {
   return `${date}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 }
 
+/**
+ * A moment that has already happened: `date` at `hour` UTC, unless that is
+ * not past yet. The generator reads no clock, so it cannot know the hour of
+ * the day it runs; the one moment it knows has passed is the start of the
+ * reference date in Singapore (16:00 UTC the day before), because the data is
+ * made for a day that is today there. An event on an earlier day keeps its
+ * working hour, and one on the reference date or later lands on that start,
+ * so a row made early on a Singapore morning is never dated in the future.
+ * Use it for what happened (created, opened, sent, decided, paid). A moment
+ * still to come, such as a due time, keeps `atHour`.
+ */
+export function pastMomentOn(
+  date: string,
+  hour: number,
+  referenceDate: string,
+): string {
+  const startOfReference = atHour(addDays(referenceDate, -1), 16);
+  const moment = atHour(date, hour);
+  // Both are UTC ISO strings of one width, so text order is time order.
+  return moment < startOfReference ? moment : startOfReference;
+}
+
 /** The Monday on or before `date`. */
 export function mondayOf(date: string): string {
   const day = new Date(`${date}T00:00:00.000Z`).getUTCDay();
