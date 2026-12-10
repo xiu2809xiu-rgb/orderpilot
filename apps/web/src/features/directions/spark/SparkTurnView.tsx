@@ -1,69 +1,49 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ShinyText } from "@/components/kit/ShinyText";
 import { ThoughtLine } from "@/components/kit/ThoughtLine";
-import { StockAnswerParts, stockSentence } from "./answers/StockAnswer";
-import { TrendAnswerParts, trendSentence } from "./answers/TrendAnswerParts";
-import { SparkChoices } from "./SparkChoices";
-import { stockFacts, trendFacts } from "./sparkFacts";
-import { suggestionsFor } from "./suggestions";
-import type { SparkKind, Turn } from "./useSparkChat";
-import { useWordStream } from "./useWordStream";
+import { SparkAnswerBody } from "./SparkAnswerBody";
+import { SparkProblem } from "./SparkProblem";
+import { failureWords, problemWords, stepWords } from "./sparkWords";
+import type { Turn } from "./sparkTurns";
+import { useElapsedSeconds } from "./useElapsedSeconds";
 
 interface SparkTurnViewProps {
   turn: Turn;
-  mayReadSales: boolean;
-  onFinish: (id: number) => void;
-  onAsk: (question: string, kind: SparkKind) => void;
+  /** Only the newest turn offers Try again: an older one would answer out of order. */
+  newest: boolean;
+  onRetry: (id: number) => void;
 }
 
-const STEPS: Record<SparkKind, readonly string[]> = {
-  stock: ["read", "found", "added"],
-  trend: ["read", "added", "forecast"],
-  other: ["read"],
-};
-
 /**
- * One exchange: what the person asked, Spark's thought line (what it looked
- * at, and how long it took), the answer streaming in with a quiet shimmer, and
- * once it is told, the parts that go with it (a table, a chart, a draft). A
- * stopped turn keeps what had been said and says it was stopped.
+ * One exchange: what the person asked, Spark's thought line (the lookups it
+ * made, and how long it took, counted while it works), and then what came of
+ * the question: its answer, a failed answer, a call that did not work, or a
+ * stop. Whatever the outcome, the person is told in words and not by colour.
  */
-export function SparkTurnView({
-  turn,
-  mayReadSales,
-  onFinish,
-  onAsk,
-}: SparkTurnViewProps) {
+export function SparkTurnView({ turn, newest, onRetry }: SparkTurnViewProps) {
   const { t } = useTranslation("directions-spark");
-  const stock = useMemo(() => stockFacts(), []);
-  const trend = useMemo(() => trendFacts(), []);
-  const text =
-    turn.kind === "stock"
-      ? stockSentence(t, stock)
-      : turn.kind === "trend"
-        ? trendSentence(t, trend)
-        : t("other.answer", { count: suggestionsFor(mayReadSales).length });
-  const streaming = turn.phase === "streaming";
-  const settled = turn.phase === "done" || turn.phase === "stopped";
-  const shown = useWordStream(text, streaming, settled, () => {
-    onFinish(turn.id);
-  });
-  const steps = STEPS[turn.kind].map((step) =>
-    step === "found"
-      ? t("thought.stock.steps.found", { count: stock.items.length })
-      : t(`thought.${turn.kind}.steps.${step}`),
-  );
-  const seconds =
-    turn.seconds === null
+  const thinking = turn.phase === "thinking";
+  const elapsed = useElapsedSeconds(thinking, turn.startedAt);
+  // Only a question that reached the server has lookups to show.
+  const looked =
+    thinking || turn.phase === "answered" || turn.phase === "failed";
+  const steps = thinking
+    ? [t("thought.waiting")]
+    : (turn.answer?.steps ?? []).map((step) => stepWords(t, step));
+  const timer = thinking
+    ? t("thought.seconds", { value: String(elapsed) })
+    : turn.seconds === null
       ? undefined
       : t("thought.seconds", { value: turn.seconds.toFixed(1) });
-  const done = turn.phase === "done";
+  const retry = newest
+    ? () => {
+        onRetry(turn.id);
+      }
+    : undefined;
   return (
     <li className="flex flex-col gap-3">
       <div className="flex justify-end">
         <p
-          className="fs-14 max-w-[85%] bg-secondary px-3 py-2 text-secondary-foreground"
+          className="fs-14 max-w-[85%] bg-secondary px-3 py-2 whitespace-pre-line text-secondary-foreground"
           style={{ borderRadius: "var(--radius-card)" }}
         >
           <span className="sr-only">{t("thread.you")}: </span>
@@ -71,53 +51,44 @@ export function SparkTurnView({
         </p>
       </div>
       <div data-spark-answer className="flex flex-col gap-3">
-        <ThoughtLine
-          working={turn.phase === "thinking"}
-          label={t(`thought.${turn.kind}.working`)}
-          doneLabel={t(`thought.${turn.kind}.done`)}
-          steps={steps}
-          timer={seconds}
-          toggleHint={t("thought.toggle")}
-          quiet
-        />
-        {turn.phase === "thinking" ? null : (
-          <>
-            <p
-              className="fs-12 w-fit border border-border px-2 py-0.5 text-muted-foreground"
-              style={{ borderRadius: "var(--radius-control)" }}
-            >
-              {t("scripted")}
-            </p>
-            <p className="fs-14 text-foreground">
-              <span className="sr-only">{t("thread.spark")}: </span>
-              {streaming ? (
-                <ShinyText className="block">{shown}</ShinyText>
-              ) : (
-                shown
-              )}
-            </p>
-            {turn.phase === "stopped" ? (
-              <p className="fs-14 text-muted-foreground">
-                {t("thread.stopped")}
-              </p>
-            ) : null}
-            {done && turn.kind === "stock" ? (
-              <StockAnswerParts facts={stock} />
-            ) : null}
-            {done && turn.kind === "trend" ? (
-              <TrendAnswerParts facts={trend} />
-            ) : null}
-            {done && turn.kind === "other" ? (
-              <SparkChoices mayReadSales={mayReadSales} onAsk={onAsk} />
-            ) : null}
-            {done && turn.kind === "other" && !mayReadSales ? (
-              // Why the sales question is not among the suggestions.
-              <p className="fs-12 text-muted-foreground">
-                {t("other.noSales")}
-              </p>
-            ) : null}
-          </>
-        )}
+        {looked ? (
+          <ThoughtLine
+            working={thinking}
+            label={t("thought.working")}
+            doneLabel={t("thought.done", {
+              count: turn.answer?.steps.length ?? 0,
+            })}
+            steps={steps}
+            timer={timer}
+            toggleHint={t("thought.toggle")}
+            quiet
+          />
+        ) : null}
+        {turn.phase === "answered" && turn.answer !== null ? (
+          <SparkAnswerBody answer={turn.answer} fresh={turn.fresh} />
+        ) : null}
+        {turn.phase === "failed" ? (
+          <SparkProblem
+            text={failureWords(t, turn.answer?.errorCode ?? null)}
+            onRetry={retry}
+          />
+        ) : null}
+        {turn.phase === "problem" && turn.problem !== null ? (
+          <SparkProblem
+            text={problemWords(t, turn.problem)}
+            traceId={turn.problem.traceId}
+            // Asking again cannot change what a role is allowed to do.
+            onRetry={turn.problem.kind === "denied" ? undefined : retry}
+          />
+        ) : null}
+        {turn.phase === "stopped" ? (
+          <p className="fs-14 text-muted-foreground">{t("thread.stopped")}</p>
+        ) : null}
+        {turn.phase === "unanswered" ? (
+          <p className="fs-14 text-muted-foreground">
+            {t("thread.unanswered")}
+          </p>
+        ) : null}
       </div>
     </li>
   );
