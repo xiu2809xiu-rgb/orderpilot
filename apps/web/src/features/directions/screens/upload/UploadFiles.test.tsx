@@ -21,6 +21,7 @@ import {
   answer,
   pdf,
   reduceMotion,
+  openDemoReview,
   serveStore,
   signInAsSupport,
   stubDemo,
@@ -99,7 +100,7 @@ describe("the file list, before anything is read", () => {
     ).toBeNull();
   });
 
-  it("sends the first PDF to be stored, not the first file, and goes on to its sample", async () => {
+  it("sends the first PDF to be stored, not the first file, and goes on to its sample once it is read", async () => {
     const fetchMock = stubDemo();
     const seen = serveStore();
     const user = await addFiles([
@@ -108,6 +109,7 @@ describe("the file list, before anything is read", () => {
     ]);
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
+    await openDemoReview(user);
     await screen.findByRole("heading", { name: "Review what Spark read" });
     expect(fetchMock).toHaveBeenCalledWith("/directions/po-4471-26.json");
     expect(seen).toHaveLength(1);

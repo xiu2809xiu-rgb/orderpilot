@@ -1,6 +1,8 @@
 import { Info } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { useSessionStore } from "@/stores/session";
 import {
@@ -13,6 +15,7 @@ import { PageHeader } from "@/components/parts/PageHeader";
 import { AddStage } from "./AddStage";
 import { DemoReviewSkeleton } from "./DemoReviewSkeleton";
 import { DEMO_NAME, useDemoDocument, type PreviewName } from "./demoDocument";
+import { ReadingStage } from "./ReadingStage";
 import { ReadStage } from "./ReadStage";
 import { ReviewLeaveDialog } from "./ReviewLeaveDialog";
 import { ReviewLeaveGuard } from "./ReviewLeaveGuard";
@@ -24,15 +27,19 @@ import { useUploads } from "./useUploads";
 
 type Stage = "add" | "read" | "review";
 
+/** The document being followed is in the address, so a reload resumes it. */
+const DOCUMENT_PARAM = "document";
+const documentIdSchema = z.uuid();
+
 /**
  * Upload and review, the entry point for a document: add files (checked in the
  * browser, with their limits written first), let Spark read the demo purchase
  * order, then review what it read against the page. Only a role that may upload
  * documents sees it; any other role gets the reason. Read sends the first file
- * to be stored (nothing reads it yet), and the two sample files go on to a
- * scripted reading once they are stored. A reading that has started and a
- * review that is not finished are guarded against leaving, and a file dropped
- * outside the drop zone is stopped.
+ * to be stored, and the page then follows the server as it reads the file. The
+ * two sample files go on to a scripted review, labelled as a demo, once they
+ * are read. A reading that has started and a review that is not finished are
+ * guarded against leaving, and a file dropped outside the drop zone is stopped.
  */
 export default function UploadScreen() {
   const { t } = useTranslation("directions-intake");
@@ -40,6 +47,9 @@ export default function UploadScreen() {
     (state) => state.session?.permissions.includes("documents.upload") ?? false,
   );
   const [stage, setStage] = useState<Stage>("add");
+  const [params, setParams] = useSearchParams();
+  const parsed = documentIdSchema.safeParse(params.get(DOCUMENT_PARAM));
+  const followed = parsed.success ? parsed.data : null;
   const uploads = useUploads();
   const sender = useDocumentUpload();
   // Which preview document Spark reads is chosen by the file added, when Read with Spark is pressed.
@@ -48,10 +58,22 @@ export default function UploadScreen() {
   const [askingAgain, setAskingAgain] = useState(false);
   useStopStrayDrops();
   const demo = useDemoDocument(preview, stage !== "add");
+  const follow = (id: string | null) => {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id) next.set(DOCUMENT_PARAM, id);
+        else next.delete(DOCUMENT_PARAM);
+        return next;
+      },
+      { replace: false },
+    );
+  };
   const startAgain = () => {
     setAskingAgain(false);
     setFinished(false);
     sender.reset();
+    follow(null);
     setStage("add");
   };
   const reading = useCallback(() => {
@@ -68,7 +90,7 @@ export default function UploadScreen() {
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {t("preview")}
       </p>
-      {stage === "add" ? (
+      {stage === "add" && followed === null ? (
         <AddStage
           uploads={uploads}
           sender={sender}
@@ -76,6 +98,17 @@ export default function UploadScreen() {
             setPreview(sample);
             setStage("read");
           }}
+          onStored={follow}
+        />
+      ) : null}
+      {stage === "add" && followed !== null ? (
+        <ReadingStage
+          documentId={followed}
+          onDemo={(sample) => {
+            setPreview(sample);
+            setStage("read");
+          }}
+          onAgain={startAgain}
         />
       ) : null}
       {stage !== "add" && demo.isError ? (

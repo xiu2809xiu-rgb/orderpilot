@@ -16,19 +16,22 @@ import type { UploadRow, useUploads } from "./useUploads";
  * taken with its progress, a message for every file that was not, the question
  * whether the file is synthetic demo data, and the one primary button, Read.
  * Read sends the first file to be stored, once the question is answered; the
- * other files say they are not sent. A file with a sample goes on to the
- * scripted reading once it is stored, and any other file stops at "Stored".
- * With no file to hand, the demo purchase order starts the same reading.
+ * other files say they are not sent. Once it is stored the page follows the
+ * server as it reads the file (the next stage). With no file to hand, the demo
+ * purchase order starts the scripted reading.
  */
 export function AddStage({
   uploads,
   sender,
   onRead,
+  onStored,
 }: {
   uploads: ReturnType<typeof useUploads>;
   sender: DocumentSender;
-  /** The sample Spark will read. */
+  /** The sample Spark will read, from the demo button. */
   onRead: (sample: PreviewName) => void;
+  /** The file is stored: follow the server as it reads it. */
+  onStored: (documentId: string) => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const { rows, refused, add, remove, dismiss } = uploads;
@@ -78,8 +81,7 @@ export function AddStage({
     const file = uploads.fileOf(first.id);
     if (!file) return;
     const stored = await sender.send(file, origin === "synthetic");
-    const sample = sampleFor(first.name);
-    if (stored && sample) onRead(sample);
+    if (stored) onStored(stored.id);
   }
 
   return (

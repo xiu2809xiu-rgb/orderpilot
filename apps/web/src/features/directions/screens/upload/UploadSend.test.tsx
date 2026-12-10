@@ -16,6 +16,7 @@ import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
   answer,
+  documentView,
   pdf,
   reduceMotion,
   serveStore,
@@ -83,7 +84,7 @@ describe("sending a file to be stored", () => {
     expect(read()).toBeEnabled();
   });
 
-  it("sends the file as a PDF with its name percent-encoded and the statement that it is synthetic, then says Stored with its name, size and fingerprint", async () => {
+  it("sends the file as a PDF with its name percent-encoded and the statement that it is synthetic, then follows its reading, with its name, size and fingerprint", async () => {
     const seen = serveStore();
     const { user } = await addPdfs(pdf("PO 4501 \u2013 Acme.pdf"));
     await answer(user, "synthetic");
@@ -91,7 +92,9 @@ describe("sending a file to be stored", () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     try {
       await user.click(read());
-      expect(await screen.findByText("Stored")).toBeVisible();
+      expect(
+        await screen.findByText("Read 1 page and 12 pieces of text"),
+      ).toBeVisible();
       expect(timeout.mock.calls.map(([ms]) => ms)).toContain(60_000);
     } finally {
       timeout.mockRestore();
@@ -101,9 +104,7 @@ describe("sending a file to be stored", () => {
         "PO 4501 \u2013 Acme.pdf, 13 B, fingerprint a1b2c3d4e5f6",
       ),
     ).toBeVisible();
-    expect(
-      screen.getByText("Reading your own document comes in the next step."),
-    ).toBeVisible();
+    expect(screen.getByText("Its fields come in the next step.")).toBeVisible();
     expect(seen).toHaveLength(1);
     const request = must(seen[0]);
     expect(request.headers.get("Content-Type")).toBe("application/pdf");
@@ -129,7 +130,9 @@ describe("sending a file to be stored", () => {
       ),
     ).toBeVisible();
     await user.click(read());
-    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
     expect(must(seen[0]).headers.has("X-Synthetic-Attested")).toBe(false);
   });
 
@@ -144,7 +147,7 @@ describe("sending a file to be stored", () => {
     ).toBeVisible();
     await answer(user, "synthetic");
     await user.click(read());
-    await screen.findByText("Stored");
+    await screen.findByText("Read 1 page and 12 pieces of text");
     expect(seen).toHaveLength(1);
     expect(must(seen[0]).headers.get("X-File-Name")).toBe("a.pdf");
   });
@@ -156,19 +159,17 @@ describe("sending a file to be stored", () => {
     });
     let calls = 0;
     server.use(
+      http.get("*/api/v1/documents/:id", () =>
+        HttpResponse.json({ data: documentView({ name: "slow.pdf" }) }),
+      ),
       http.post("*/api/v1/documents", async () => {
         calls += 1;
         await gate;
         return HttpResponse.json(
           {
             data: {
+              ...documentView({ name: "slow.pdf", status: "UPLOADED" }),
               id: "0192b2b0-0000-7000-8000-000000000a02",
-              name: "slow.pdf",
-              byteSize: 13,
-              fingerprint: "ffffffffffff",
-              status: "UPLOADED",
-              attested: true,
-              createdAt: "2026-12-10T04:00:00.000Z",
               duplicate: false,
             },
           },
@@ -184,16 +185,23 @@ describe("sending a file to be stored", () => {
     ).toBeVisible();
     expect(read()).toBeDisabled();
     release();
-    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
     expect(calls).toBe(1);
   });
 
-  it("says Already stored when the server returns the document that was there", async () => {
+  it("follows the document the server returns when the same file was already there", async () => {
     serveStore({ duplicate: true });
     const { user } = await addPdfs(pdf("again.pdf"));
     await answer(user, "synthetic");
     await user.click(read());
-    expect(await screen.findByText("Already stored")).toBeVisible();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    expect(
+      screen.getByText("again.pdf, 13 B, fingerprint a1b2c3d4e5f6"),
+    ).toBeVisible();
   });
 
   it("words a refusal from its code, with the trace id and a button that copies it", async () => {
@@ -214,7 +222,7 @@ describe("sending a file to be stored", () => {
     expect(
       within(alert).getByRole("button", { name: "Copy Trace ID" }),
     ).toBeVisible();
-    expect(screen.queryByText("Stored")).toBeNull();
+    expect(screen.queryByText("Read 1 page and 12 pieces of text")).toBeNull();
   });
 
   it("words a 413 as too large, with no code in the answer, and a 429 as a limit", async () => {
@@ -247,7 +255,9 @@ describe("sending a file to be stored", () => {
     expect(within(alert).getByText(/could not reach the server/)).toBeVisible();
     serveStore();
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
   });
 
   it("says the file could not be sent for a 503, with the trace id and Try again", async () => {
@@ -260,21 +270,28 @@ describe("sending a file to be stored", () => {
     expect(within(alert).getByText("trace-doc-7")).toBeVisible();
     serveStore();
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
   });
 
-  it("has no accessibility violations with the question, a stored file and a refusal on screen", async () => {
+  it("has no accessibility violations with the question on screen, and once the file is stored and read", async () => {
     serveStore();
     const { user, container } = await addPdfs(pdf("po.pdf"));
     expect(await axeViolations(container)).toEqual([]);
     await answer(user, "real");
     await user.click(read());
-    await screen.findByText("Stored");
+    await screen.findByText("Read 1 page and 12 pieces of text");
     expect(await axeViolations(container)).toEqual([]);
+  }, 60_000);
+
+  it("has no accessibility violations with a refusal on screen", async () => {
     refuse(400, {
       code: "VALIDATION_FAILED",
       details: [{ path: "document", message: "encrypted" }],
     });
+    const { user, container } = await addPdfs(pdf("po.pdf"));
+    await answer(user, "real");
     await user.click(read());
     await screen.findByRole("alert");
     expect(await axeViolations(container)).toEqual([]);
