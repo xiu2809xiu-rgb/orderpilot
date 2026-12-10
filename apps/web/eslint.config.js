@@ -111,6 +111,33 @@ export default defineConfig(
     },
   },
   {
+    // The upload screen is a route chunk. A value import of its own pdfjs.ts
+    // (or of pdfjs-dist) from any other file there would load pdf.js with the
+    // route, before a page is drawn: the entry-chunk rule and the budget script
+    // look only at the first load. pdfjsModule.ts reaches it with import().
+    name: "orderpilot-web/upload-pdfjs",
+    files: ["src/features/directions/screens/upload/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "src/features/directions/screens/upload/pdf/pdfjs.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["pdfjs-dist", "pdfjs-dist/**", "**/pdfjs"],
+              message:
+                "pdf.js loads only when a page is drawn: reach it through pdfjsModule.load(), and use import type here.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     name: "orderpilot-web/browser-scripts",
     files: ["public/**/*.js"],
     languageOptions: { sourceType: "script", globals: browser },

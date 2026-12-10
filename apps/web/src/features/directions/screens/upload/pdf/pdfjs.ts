@@ -12,7 +12,9 @@ import type {
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 
 // The only file that imports pdf.js, so that nothing else can pull it into the
-// first load (the lint rule and the budget script fence it in as well). The
+// first load or into the upload route's own chunk. Three fences hold it: the
+// entry-chunk lint rule, the upload-pdfjs lint rule (no value import of this
+// file or of pdfjs-dist from the upload folder) and the budget script. The
 // worker is a file of this site, so the CSP stays as it is: no worker-src, no
 // blob: and no 'wasm-unsafe-eval'. rendererSrc stays empty on purpose: pdf.js
 // then draws on the page's own canvas, not in a second worker.
