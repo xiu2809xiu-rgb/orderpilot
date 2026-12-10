@@ -12,4 +12,4 @@ A story is done when all of this is true. The repository holds the [same list](h
 8. Every required check is green and every review thread is resolved.
 9. The pull request is merged with a merge commit, the branch is deleted, the issue is closed, and the story is at Done on the board, in the milestone of the week it finished.
 
-Items that depend on something not yet built apply from the story that brings it: no `pnpm` command exists until P-5, and the traceability matrix and patterns file arrive in P-3 and P-8. Until then, the pull request says so plainly.
+Items that depend on something not yet built apply from the story that brings it. Until then, the pull request says so plainly.
