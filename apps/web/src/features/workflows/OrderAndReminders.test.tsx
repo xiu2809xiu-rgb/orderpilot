@@ -119,7 +119,7 @@ describe("an order's steps and timeline", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it("draws a payment figure the server hid as a mask, and puts no number in the page (#275)", async () => {
+  it("draws a payment figure and reference the server hid as masks, and puts no number in the page (#275)", async () => {
     const hidden = {
       field: "item.unitPrice",
       classification: "confidential",
@@ -142,7 +142,7 @@ describe("an order's steps and timeline", () => {
                 paymentType: "prepayment",
                 amount: hidden,
                 currencyCode: "USD",
-                reference: "TT-9",
+                reference: hidden,
                 paidOn: "2026-11-02",
                 confirmedAt: "2026-11-02T03:00:00.000Z",
                 confirmedBy: "Finance demo",
@@ -153,12 +153,12 @@ describe("an order's steps and timeline", () => {
       }),
     );
     const { container } = openOrder("WAREHOUSE");
-    expect(await screen.findByText("TT-9", { exact: false })).toBeVisible();
+    // The amount due, the confirmed amount and the bank reference.
+    expect(
+      await screen.findAllByRole("button", { name: /hidden|reason|price/i }),
+    ).toHaveLength(3);
     expect(screen.queryByText(/2,500|2500/)).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\d{1,3}(,\d{3})*\.\d{2} (USD)/);
-    expect(
-      screen.getAllByRole("button", { name: /hidden|reason|price/i }).length,
-    ).toBeGreaterThanOrEqual(2);
     expect(await axeViolations(container)).toEqual([]);
   });
 
