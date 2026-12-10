@@ -1,3 +1,5 @@
+import type { DocumentHiddenReason } from "@orderpilot/shared";
+
 /**
  * The text of a PDF as the reader hands it over, and as the indexer returns it.
  * Plain data only: it crosses a process boundary and goes into a JSON column.
@@ -33,14 +35,8 @@ export interface RawPage {
   readonly items: readonly RawTextItem[];
 }
 
-/** Why a piece of text may be one nobody can see. */
-export const HIDDEN_REASONS = [
-  "white_text",
-  "tiny_text",
-  "off_page",
-  "invisible_mode",
-] as const;
-export type HiddenReason = (typeof HIDDEN_REASONS)[number];
+/** Why a piece of text may be one nobody can see: the list is shared, because the page of a read document carries it. */
+export type HiddenReason = DocumentHiddenReason;
 
 /**
  * A mark on a segment. `hidden` is kept, never dropped: a later step caps any

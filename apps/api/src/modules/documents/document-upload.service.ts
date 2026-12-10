@@ -6,6 +6,7 @@ import { ConflictError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentQueue } from "./document-queue.js";
 import { DocumentStore } from "./document-store.js";
 import type {
   DocumentActor,
@@ -49,7 +50,8 @@ type Stored =
  * limit, write the object, then one transaction that takes the uploader's
  * lock, checks the limit again on the truth, inserts the row and writes the
  * audit row. The object exists before its row, and is deleted again on every
- * path where the row was not stored. Nothing is sent to any AI.
+ * path where the row was not stored. After the commit the read job is added.
+ * Nothing is sent to any AI.
  */
 @Injectable()
 export class DocumentUploadService {
@@ -61,6 +63,7 @@ export class DocumentUploadService {
     @Inject(DocumentAuditor) private readonly auditor: DocumentAuditor,
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
+    @Inject(DocumentQueue) private readonly queue: DocumentQueue,
     @Inject(AppConfig) config: AppConfig,
   ) {
     this.allowance = new DocumentUploadAllowance({
@@ -148,6 +151,13 @@ export class DocumentUploadService {
       });
       throw stored.refused;
     }
+    // After the commit, so a job never runs before its row exists. A job that
+    // cannot be added leaves the row UPLOADED, and the sweep adds it again.
+    await this.queue.enqueue(
+      stored.document.id,
+      stored.document.runNo,
+      request.traceId,
+    );
     return { document: stored.document, duplicate: false };
   }
 

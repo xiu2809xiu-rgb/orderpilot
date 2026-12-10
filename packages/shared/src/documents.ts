@@ -224,7 +224,7 @@ export type DocumentSegmentFlag = z.infer<typeof documentSegmentFlagSchema>;
 /** One piece of text on a page: where it is, never what it says. */
 export const documentSegmentSchema = z.object({
   /** s1, s2, ... across the whole document. */
-  id: z.string().regex(/^s[1-9]d*$/),
+  id: z.string().regex(/^s[1-9][0-9]*$/),
   row: z.int().min(0),
   /** [x, y, width, height] as fractions of the page, from its top left corner. */
   box: z.tuple([z.number(), z.number(), z.number(), z.number()]),

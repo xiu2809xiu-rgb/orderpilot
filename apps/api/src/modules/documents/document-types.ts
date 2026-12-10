@@ -1,4 +1,9 @@
-import type { DocumentStatus, Role } from "@orderpilot/shared";
+import type {
+  DocumentCounts,
+  DocumentReason,
+  DocumentStatus,
+  Role,
+} from "@orderpilot/shared";
 import type { ScopeActor } from "./domain/document-scope.js";
 
 /** A stored document as the services see it. Never the bytes: those live in the object store. */
@@ -16,6 +21,16 @@ export interface DocumentRecord {
   readonly dedupeScope: string;
   readonly createdAt: Date;
   readonly version: number;
+  readonly reasonCode: DocumentReason | null;
+  /** Which run of the read job this is, from 1. */
+  readonly runNo: number;
+  readonly retryCount: number;
+  readonly readStartedAt: Date | null;
+  readonly readFinishedAt: Date | null;
+  /** Set once the document is read. */
+  readonly counts: DocumentCounts | null;
+  readonly objectDeletedAt: Date | null;
+  readonly updatedAt: Date;
 }
 
 /** What a new row is made of. The status starts as UPLOADED. */
