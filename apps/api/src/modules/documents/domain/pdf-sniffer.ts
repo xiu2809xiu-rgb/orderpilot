@@ -48,8 +48,15 @@ const NAME_END = new Set<number>([
 /**
  * True when `name` occurs in the bytes as a whole name: the byte after it ends
  * a name. A bare substring test would refuse `/JSON` for `/JS`, and a file of
- * random bytes (a compressed image) now and then for a three-letter name: a
- * 10 MiB file holds about ten million places where `/AA` could start.
+ * random bytes (a compressed image) now and then for a three-letter name.
+ *
+ * The whole-name rule cuts that chance but does not remove it: a three-letter
+ * token followed by one of 16 name-ending bytes is about 2^-28 a position in
+ * random bytes. In an image-heavy body that is about 4% each for `/AA` and
+ * `/JS` (about 8% together) at 10 MiB, and about 0.8% together at 1 MiB. Such a
+ * file is refused as active content, with a message that is wrong for it. The
+ * rate is accepted for a first filter. Skipping stream...endstream ranges would
+ * remove almost all of it, and is left to the reader of the next step.
  */
 function hasWholeName(bytes: Buffer, name: string): boolean {
   const token = Buffer.from(name, "latin1");

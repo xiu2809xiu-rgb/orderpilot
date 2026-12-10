@@ -116,7 +116,7 @@ describe("PdfSniffer", () => {
     });
   });
 
-  it("does not take random bytes for a name: noise with the letters inside it, run after run", () => {
+  it("does not take one fixed run of noise for a name, though the letters are inside it (this shows the whole-name rule, not the chance rate)", () => {
     const body = noise(2_000_000);
     for (let at = 1000; at < 1_900_000; at += 100_000) {
       // Each token followed by a letter, as binary data would have it.
