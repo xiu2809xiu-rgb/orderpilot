@@ -15,6 +15,9 @@ import "./pdf.css";
  * page's own shape from the server before pdf.js has loaded, so nothing moves
  * when the drawing arrives. On a failure the canvas is removed (the box is
  * hidden, not unmounted, so its width is still watched when Try again draws).
+ * The edge is a ring, not a border: a border would sit inside the box that
+ * carries the aspect ratio, and the canvas would then show a pixel or two
+ * shorter than the buffer drawn from the width.
  */
 export function PageCanvas({
   name,
@@ -67,7 +70,7 @@ export function PageCanvas({
         ref={box}
         data-slot="page-sheet"
         data-drawn={drawing.drawn}
-        className="dx-pdf-sheet relative w-full overflow-hidden border border-border bg-white data-[failed=true]:hidden"
+        className="dx-pdf-sheet relative w-full overflow-hidden bg-white ring-1 ring-border data-[failed=true]:hidden"
         data-failed={failure !== null}
         style={{
           aspectRatio: `${String(page.widthPt)} / ${String(page.heightPt)}`,

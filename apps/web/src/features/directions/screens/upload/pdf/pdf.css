@@ -68,3 +68,11 @@
   background: #eef0f2;
   color: var(--paper-ink);
 }
+
+/* The shimmer class sets position: relative, and motion.css has no layer, so it
+   would beat Tailwind's absolute utility and leave the skeleton a one-line strip
+   at the top of the page. Two classes outrank it whatever order the CSS loads in. */
+.dx-pdf-skeleton.dx-shimmer {
+  position: absolute;
+  inset: 0;
+}
