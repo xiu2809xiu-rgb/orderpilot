@@ -131,7 +131,12 @@ test.describe("Spark answers through the API", () => {
     await expect(chip).toBeVisible();
     await expect(chip).toHaveAttribute("href", "/master-data/items/I-0025");
     await expect(dialog.getByText(/Mock AI/)).toBeVisible();
-    await expect(dialog.getByText(/on hand/)).toBeVisible();
+    // In the thread only: the panel also says the answer aloud in a hidden live region.
+    await expect(
+      dialog
+        .getByRole("list", { name: "Conversation with Spark" })
+        .getByText(/on hand/),
+    ).toBeVisible();
 
     // After a reload the conversation is in the list, and opens with its answer.
     await page.reload();
