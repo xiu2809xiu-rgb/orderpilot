@@ -175,7 +175,7 @@ describe("React Bits items", () => {
         label="Reading the document"
         doneLabel="Read the document"
         steps={steps}
-        toggleLabel="Show what Spark did"
+        toggleHint="Show what Spark did"
       />,
     );
     expect(screen.getByText("Reading the document")).toBeInTheDocument();
@@ -186,10 +186,13 @@ describe("React Bits items", () => {
         doneLabel="Read the document"
         steps={steps}
         timer="3.1 s"
-        toggleLabel="Show what Spark did"
+        toggleHint="Show what Spark did"
       />,
     );
-    const toggle = screen.getByRole("button", { name: "Show what Spark did" });
+    // Named by the line it shows (WCAG 2.5.3); what a press does is its description.
+    const toggle = screen.getByRole("button", { name: /^Read the document/ });
+    expect(toggle).toHaveAccessibleName(/^Read the document\s*3\.1 s$/);
+    expect(toggle).toHaveAccessibleDescription("Show what Spark did");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("Read the document")).toBeInTheDocument();
     expect(screen.getByText("Read 14 fields")).not.toBeVisible();

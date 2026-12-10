@@ -1,5 +1,5 @@
 import { addDecimal, multiplyDecimal } from "@orderpilot/shared";
-import { addDays, atHour } from "./dates.js";
+import { addDays, pastMomentOn } from "./dates.js";
 import type { Journey } from "./journey.js";
 import type { RecordNumberer } from "./records.js";
 import { availableStock } from "./stock.js";
@@ -36,6 +36,7 @@ export function makeSprs(
   journeys: readonly Journey[],
   items: readonly Item[],
   numberer: RecordNumberer,
+  reference: string,
 ): SampleSpr[] {
   const sprs: SampleSpr[] = [];
   let purchaseOrder = 20;
@@ -70,7 +71,7 @@ export function makeSprs(
       itemNo: item.no,
       vendorNo: item.vendorNo,
       requestedBy: order.owners.productManager,
-      requestedAt: atHour(requestedOn, 3),
+      requestedAt: pastMomentOn(requestedOn, 3, reference),
       quantity,
       unitCost: item.unitCost,
       amount: multiplyDecimal(quantity, item.unitCost),
@@ -90,10 +91,13 @@ export function makeSprs(
               outcome: "approved",
               by: order.owners.approver,
               comment: COMMENTS[index % COMMENTS.length] ?? "",
-              // Same day: some hours later. Next day: early the morning after.
-              at: atHour(
+              // Same day: some hours later, except on the reference date, where
+              // the request and the decision both land on the start of that day.
+              // Next day: early the morning after.
+              at: pastMomentOn(
                 decidedOn,
                 decidedOn === requestedOn ? 7 + (index % 3) : 2 + (index % 4),
+                reference,
               ),
             }
           : null,

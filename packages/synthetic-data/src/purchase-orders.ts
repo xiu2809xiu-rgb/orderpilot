@@ -1,5 +1,5 @@
 import { addDecimal, multiplyDecimal } from "@orderpilot/shared";
-import { addDays } from "./dates.js";
+import { addDays, dateInSingapore } from "./dates.js";
 import {
   SAMPLE_SCREEN_STATES,
   type Item,
@@ -55,7 +55,7 @@ function fromSprs(
   return sprs.flatMap((spr, index): PurchaseOrder[] => {
     const item = items.find((candidate) => candidate.no === spr.itemNo);
     if (!spr.navisionNo || !spr.decision || !item) return [];
-    const raised = spr.decision.at.slice(0, 10);
+    const raised = dateInSingapore(spr.decision.at);
     const order = orders.find((o) => o.header.no === spr.orderNo);
     // The warehouse cannot pick goods that are still on their way, so the
     // purchase order behind an order at picking or later has arrived, before
