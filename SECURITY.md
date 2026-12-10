@@ -1,6 +1,6 @@
 # Security policy
 
-OrderPilot is a student project, and all its data is synthetic. There is no running app yet. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
+OrderPilot is a student project, and all its data is synthetic. It runs on our machines and in Docker, and is not deployed anywhere. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
 
 ## How to report
 
