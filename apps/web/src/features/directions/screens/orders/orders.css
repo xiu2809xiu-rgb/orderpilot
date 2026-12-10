@@ -1444,7 +1444,13 @@
 }
 /* The table's phone summary folds the customer and the stage into the order's cell, so their
    columns draw nothing and the widths set in the table's markup would land on the wrong
-   columns. The order's own column takes their room, so the customer and the stage read whole. */
+   columns. The order's own column takes their room instead, in four lines: the number, its
+   entry chip and the Alerts & next action column's one word, moved up here from the facts
+   below (orderColumns.tsx), since it is read first wherever it is on screen; the rest of the
+   folded facts (the PO number, held at, ship date and value); the customer's name, its own
+   number dropped (DataTableRow.tsx's summary has no room for both); and the stage's plain
+   words with its one late or shortage pill, always on its own line rather than share the
+   customer's. */
 @media (max-width: 47.99rem) {
   .od-table col:nth-child(3),
   .od-table col:nth-child(4) {
@@ -1459,6 +1465,59 @@
 
   .od-table {
     min-width: 21rem !important;
+  }
+
+  /* The customer's own number does not fit beside the stage on this one
+     line, so it drops here; a tap still opens the peek, which has it. */
+  .od-customer-no {
+    display: none;
+  }
+
+  .od-customer-name {
+    display: block;
+    max-width: 45vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* The dots never draw here (StageCell's own `dots` prop is already false
+     under 1366 px), and the day count gives way too: only the stage's plain
+     word and, when there is one, its late or shortage pill share this line. */
+  .od-stage {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .od-stage-day {
+    display: none;
+  }
+
+  /* DataTableRow.tsx's phone summary puts the customer and the stage in one
+     wrapping row of its own (`max-w-[60vw]`); flex-basis 100% on the second
+     one, the stage, always starts it on a fresh line rather than share the
+     customer's, since the stage is its own fourth line, not a run-on of the
+     third's. Picked by position, not a class of its own: there are always
+     the two (SUMMARY_COLUMNS, cells.ts). The row's own gap is column-gap
+     only (`gap-x-2`), so the extra row-gap here is what keeps the stage's
+     line from sitting flush under the customer's; the margin above takes
+     the place of its own small one (`mt-0.5`), clear of the facts above it
+     by the same amount the order cell already gives its own two lines. */
+  .od-table [class~="max-w-[60vw]"] {
+    margin-top: 0.5rem;
+    row-gap: 0.375rem;
+  }
+
+  .od-table [class~="max-w-[60vw]"] > span:last-child {
+    flex-basis: 100%;
+  }
+
+  /* The order cell's own two lines (the number and its chips, then the
+     folded facts) keep the same breathing room as the two below. */
+  .od-order-cell {
+    gap: 0.5rem;
   }
 
   /* Four buttons do not fit one row of a 358 px column: two by two reads as one block. */

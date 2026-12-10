@@ -6,21 +6,25 @@ import type { OrderRow } from "./orderRow";
 /**
  * The order's number, as a link to its page, and, for an order entered here,
  * its entry state. A sample carries no tag: nearly every order is one, and
- * the Source column and filter say so for anyone who needs it. The open
- * exceptions are not repeated here: the Alerts & next action column, at the
- * far right, is the one place a row's count is said, so a person reads it
- * once rather than twice. The number is never cut: a long one (an order
- * entered here is numbered by its date) keeps the first line, and its chips
- * move under it. In a narrow window `facts` holds the columns that had no
- * room, under the number.
+ * the Source column and filter say so for anyone who needs it. The Alerts &
+ * next action column's one word (a document to confirm, an exception count,
+ * or No issues) is said once: at the far right, when that column is on
+ * screen, or, when the window has folded it away, here instead (`alert`,
+ * from orderColumns.tsx), beside the number rather than lost two lines
+ * further down with the rest of the folded facts. The number is never cut:
+ * a long one (an order entered here is numbered by its date) keeps the
+ * first line, and its chips move under it. In a narrow window `facts`
+ * holds the rest of the columns that had no room, under the number.
  */
 export function OrderCell({
   row,
   href,
+  alert = null,
   facts = null,
 }: {
   row: OrderRow;
   href: string;
+  alert?: ReactNode;
   facts?: ReactNode;
 }) {
   return (
@@ -35,6 +39,7 @@ export function OrderCell({
         {row.source === "stored" && row.captureState ? (
           <EntryChip state={row.captureState} />
         ) : null}
+        {alert}
       </span>
       {facts}
     </span>

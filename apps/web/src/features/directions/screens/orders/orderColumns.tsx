@@ -60,17 +60,26 @@ export function orderColumns({
     {
       id: "orderNo",
       header: t("columns.orderNo"),
-      cell: (row) => (
-        <OrderCell
-          row={row}
-          href={orderHref(row.orderNo)}
-          facts={
-            folded.length > 0 ? (
-              <FoldedFacts row={row} ids={folded} roleLabel={roleLabel} />
-            ) : null
-          }
-        />
-      ),
+      cell: (row) => {
+        // The documents fact (a document to confirm, an exception count, or
+        // No issues) moves up beside the number instead of down with the
+        // rest, wherever it is folded: it is the Alerts & next action
+        // column's one word, read first rather than last.
+        const movesUp = folded.includes("docs");
+        const factIds = movesUp ? folded.filter((id) => id !== "docs") : folded;
+        return (
+          <OrderCell
+            row={row}
+            href={orderHref(row.orderNo)}
+            alert={movesUp ? <DocsCell row={row} /> : null}
+            facts={
+              factIds.length > 0 ? (
+                <FoldedFacts row={row} ids={factIds} roleLabel={roleLabel} />
+              ) : null
+            }
+          />
+        );
+      },
       exportValue: (row) => row.orderNo,
       sortable: true,
       hideable: false,
