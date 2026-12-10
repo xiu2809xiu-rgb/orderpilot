@@ -133,21 +133,64 @@ describe("following the reading of a stored document", () => {
     ["too_large_unpacked", /unpacks to far more data/],
     ["unreadable", /could not be opened as a PDF/],
   ])(
-    "says why a refused file was refused (%s), with its code and that the copy is gone",
+    "says why a refused file was refused (%s), with its code, its trace id and that the copy is gone",
     async (code, words) => {
       serveViews(
-        documentView({ status: "REFUSED", reasonCode: code, counts: null }),
+        documentView({
+          status: "REFUSED",
+          reasonCode: code,
+          counts: null,
+          traceId: "trace-run-3",
+          objectDeleted: true,
+        }),
       );
       upload(undefined, ADDRESS);
       expect(await screen.findByText("This file was refused")).toBeVisible();
       expect(screen.getByText(words)).toBeVisible();
       expect(screen.getByText(code)).toBeVisible();
       expect(screen.getByText(/The stored copy was deleted/)).toBeVisible();
+      expect(screen.getByText("trace-run-3")).toBeVisible();
       expect(
         screen.getByRole("button", { name: "Copy Reason code" }),
       ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Copy Trace ID" }),
+      ).toBeVisible();
     },
   );
+
+  it("does not say the stored copy was deleted while it still exists and waits for the sweep", async () => {
+    serveViews(
+      documentView({
+        status: "REFUSED",
+        reasonCode: "active_content",
+        counts: null,
+        objectDeleted: false,
+      }),
+    );
+    upload(undefined, ADDRESS);
+    expect(await screen.findByText("This file was refused")).toBeVisible();
+    expect(
+      screen.getByText("The stored copy will be deleted shortly."),
+    ).toBeVisible();
+    expect(screen.queryByText(/The stored copy was deleted/)).toBeNull();
+  });
+
+  it("shows the trace id of a read that failed, to quote", async () => {
+    serveViews(
+      documentView({
+        status: "FAILED",
+        reasonCode: "crashed",
+        canRetry: true,
+        counts: null,
+        traceId: "trace-run-8",
+      }),
+    );
+    upload(undefined, ADDRESS);
+    expect(await screen.findByText("Reading did not finish")).toBeVisible();
+    expect(screen.getByText("trace-run-8")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy Trace ID" })).toBeVisible();
+  });
 
   it("offers Try again for a failed read, starts a new run and follows it", async () => {
     const user = userEvent.setup();
@@ -277,6 +320,82 @@ describe("following the reading of a stored document", () => {
       await screen.findByText("Read 1 page and 12 pieces of text"),
     ).toBeVisible();
   }, 15_000);
+
+  it("shows the trace id and a way out when the document in the address cannot be reached at all", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/v1/documents/:id", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "NOT_FOUND",
+              message: "not found",
+              traceId: "trace-gone-4",
+              details: null,
+            },
+          },
+          { status: 404 },
+        ),
+      ),
+    );
+    const { router } = upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "Could not check how reading is going",
+        undefined,
+        {
+          timeout: 5_000,
+        },
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("trace-gone-4")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    expect(
+      await screen.findByRole("button", { name: "Read with Spark" }),
+    ).toBeVisible();
+    expect(router.state.location.search).toBe("");
+  }, 15_000);
+
+  it("shows the error above the steps when a later answer fails, instead of going on saying In progress", async () => {
+    const user = userEvent.setup();
+    let calls = 0;
+    server.use(
+      http.get("*/api/v1/documents/:id", () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ data: documentView({ status: "READING" }) })
+          : HttpResponse.json(
+              {
+                error: {
+                  code: "INTERNAL_ERROR",
+                  message: "down",
+                  traceId: "trace-later-5",
+                  details: null,
+                },
+              },
+              { status: 503 },
+            );
+      }),
+    );
+    const { router } = upload(undefined, ADDRESS);
+    await steps();
+    expect(
+      await screen.findByText(
+        "Could not check how reading is going",
+        undefined,
+        {
+          timeout: 8_000,
+        },
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("trace-later-5")).toBeVisible();
+    expect(await steps()).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    expect(
+      await screen.findByRole("button", { name: "Read with Spark" }),
+    ).toBeVisible();
+    expect(router.state.location.search).toBe("");
+  }, 20_000);
 
   it("goes back to adding a file, and drops the document from the address", async () => {
     const user = userEvent.setup();

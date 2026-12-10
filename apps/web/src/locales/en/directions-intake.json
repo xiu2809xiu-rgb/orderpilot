@@ -209,6 +209,7 @@
       "title": "This file was refused",
       "code": "Reason code",
       "stored": "The stored copy was deleted.",
+      "storedPending": "The stored copy will be deleted shortly.",
       "active_content": "It holds a script, an action, an attachment or a form that runs.",
       "encrypted": "It is encrypted or protected with a password.",
       "too_many_pages": "It has more pages than can be read.",

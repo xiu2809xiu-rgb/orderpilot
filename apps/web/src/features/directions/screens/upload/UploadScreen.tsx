@@ -66,7 +66,10 @@ export default function UploadScreen() {
         else next.delete(DOCUMENT_PARAM);
         return next;
       },
-      { replace: false },
+      // Following a stored document takes the place of the add form in the
+      // history: Back from the reading page leaves it, instead of returning to a
+      // form that still holds the file that was just stored.
+      { replace: id !== null },
     );
   };
   const startAgain = () => {

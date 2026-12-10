@@ -1,14 +1,8 @@
 import { useTranslation } from "react-i18next";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/kit/Alert";
 import { Section } from "@/components/parts/Section";
 import { Button } from "@/components/ui/button";
-import { describeError } from "@/lib/errors";
 import { sampleFor, type PreviewName } from "./demoDocument";
+import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
 import { ReadingSteps } from "./ReadingSteps";
 import { sizeText } from "./sizeText";
@@ -30,34 +24,21 @@ export function ReadingStage({
   onAgain: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
-  const { t: tc } = useTranslation("common");
   const { query, retry, retrying } = useDocumentReading(documentId);
   const document = query.data?.data;
 
-  if (query.isError && !document) {
-    const { message, traceId } = describeError(query.error, tc);
+  const failure = query.isError ? (
+    <ReadingError
+      error={query.error}
+      onCheck={() => void query.refetch()}
+      onAgain={onAgain}
+    />
+  ) : null;
+  // Nothing was ever answered: the address holds no document this visitor can reach.
+  if (failure && !document) {
     return (
       <Section title={t("readText.title")} work>
-        <Alert variant="destructive">
-          <AlertTitle>{t("readText.checkingFailed")}</AlertTitle>
-          <AlertDescription>{message}</AlertDescription>
-          {traceId ? (
-            <AlertDescription>
-              {tc("errors.traceId")} <code data-numeric>{traceId}</code>
-            </AlertDescription>
-          ) : null}
-          <AlertAction>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void query.refetch()}
-              className="pointer-coarse:h-11"
-            >
-              {t("readText.checkingRetry")}
-            </Button>
-          </AlertAction>
-        </Alert>
+        {failure}
       </Section>
     );
   }
@@ -75,6 +56,7 @@ export function ReadingStage({
   return (
     <Section title={t("readText.title")} work>
       <div className="flex flex-col gap-4">
+        {failure}
         <p className="fs-14 numeral text-muted-foreground">
           {t("send.facts", {
             name: document.name,

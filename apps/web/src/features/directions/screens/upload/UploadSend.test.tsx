@@ -120,6 +120,18 @@ describe("sending a file to be stored", () => {
     ).toBeNull();
   });
 
+  it("takes the place of the add form in the history when it follows the stored file, so Back leaves the page", async () => {
+    serveStore();
+    const { user, router } = await addPdfs(pdf("po.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    expect(router.state.historyAction).toBe("REPLACE");
+    expect(router.state.location.search).toContain("document=");
+  });
+
   it("sends a real document with no statement, and says that only synthetic demo data may be used here", async () => {
     const seen = serveStore();
     const { user } = await addPdfs(pdf("real.pdf"));

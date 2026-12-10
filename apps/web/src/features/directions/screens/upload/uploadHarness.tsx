@@ -96,6 +96,8 @@ export function documentView(
     attested: true,
     createdAt: "2026-12-10T04:00:00.000Z",
     reasonCode: null,
+    traceId: null,
+    objectDeleted: false,
     steps: [
       {
         key: "stored",

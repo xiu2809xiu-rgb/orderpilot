@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { CopyButton } from "@/components/common/CopyButton";
 import {
   Alert,
   AlertAction,
@@ -10,22 +9,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/lib/errors";
 import { documentRefusalOf } from "./documentRefusal";
+import { TraceLine } from "./TraceLine";
 import type { SendState } from "./useDocumentUpload";
-
-/** The trace id of a failure, with a button to copy it, so a person can quote it. */
-function TraceLine({ traceId }: { traceId: string | undefined }) {
-  const { t: tc } = useTranslation("common");
-  if (!traceId) return null;
-  return (
-    <AlertDescription>
-      <span className="flex flex-wrap items-center gap-s2">
-        <span>{tc("errors.traceId")}</span>
-        <code data-numeric>{traceId}</code>
-        <CopyButton value={traceId} what={tc("errors.traceId")} />
-      </span>
-    </AlertDescription>
-  );
-}
 
 /**
  * What became of the file that was sent: on its way, refused with the

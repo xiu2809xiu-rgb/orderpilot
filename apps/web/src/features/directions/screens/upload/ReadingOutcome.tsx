@@ -7,6 +7,7 @@ import {
   AlertTitle,
 } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
+import { TraceLine } from "./TraceLine";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 
 /**
@@ -84,8 +85,13 @@ export function ReadingOutcome({
             <code data-numeric>{code}</code>
             <CopyButton value={code} what={t("readText.refused.code")} />
           </span>
-          {t("readText.refused.stored")}
         </AlertDescription>
+        <AlertDescription>
+          {document.objectDeleted
+            ? t("readText.refused.stored")
+            : t("readText.refused.storedPending")}
+        </AlertDescription>
+        <TraceLine traceId={document.traceId} />
       </Alert>
     );
   }
@@ -97,6 +103,7 @@ export function ReadingOutcome({
         <AlertDescription>
           {t("readText.failed.code")} <code data-numeric>{code}</code>
         </AlertDescription>
+        <TraceLine traceId={document.traceId} />
         {retryFailed ? (
           <AlertDescription>
             {t("readText.failed.retryFailed")}
