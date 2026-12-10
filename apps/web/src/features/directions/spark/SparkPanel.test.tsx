@@ -245,6 +245,9 @@ describe("the Spark panel", () => {
     const dialog = await screen.findByRole("dialog", { name: "Spark" });
     const field = within(dialog).getByRole("textbox", { name: "Ask Spark" });
     await user.type(field, "Is there any stock of HP monitors?{Enter}");
+    // Enter sends nothing while an answer is still coming, so the second
+    // question waits for the first answer: typed at once, it raced the answer.
+    await within(dialog).findByRole("img", { name: "Spark is ready" });
     await user.type(field, "Is there any stock of HP monitors?{Enter}");
     await waitFor(() => {
       expect(
