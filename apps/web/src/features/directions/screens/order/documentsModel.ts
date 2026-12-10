@@ -4,6 +4,8 @@ import type {
   OrderFlowDocument,
   OrderStep,
 } from "@orderpilot/shared";
+import type { StatusKind } from "@/components/kit/StatusChip";
+import { checkKind, differenceTone, type DifferenceTone } from "./checkKind";
 
 /** How a document stands, from what the checks say: a difference was found, every check passed, or none has run. */
 export type MatchState = "differs" | "matches" | "unchecked";
@@ -15,8 +17,15 @@ export interface OrderDocumentRow {
   state: MatchState;
   passed: number;
   failed: number;
-  /** The rules that ran against it, failed ones first. */
-  rules: { id: string; label: string; outcome: CheckResult["outcome"] }[];
+  /** How loud its differences are, when it has any: the worst kind of the checks that did not pass. */
+  tone: DifferenceTone | null;
+  /** The rules that ran against it, failed ones first, each with the kind its check is drawn in. */
+  rules: {
+    id: string;
+    label: string;
+    outcome: CheckResult["outcome"];
+    kind: StatusKind;
+  }[];
   /** What the workflow knows of the same document: its number, when it came or is due, and whether a person has confirmed it. */
   flow?: OrderFlowDocument;
   /**
@@ -45,6 +54,7 @@ export function documentsOf(
         id: evidence.documentId,
         type: evidence.documentType,
         state: "unchecked" as MatchState,
+        tone: null,
         passed: 0,
         failed: 0,
         rules: [],
@@ -54,6 +64,7 @@ export function documentsOf(
           id: check.id,
           label: check.ruleLabel,
           outcome: check.outcome,
+          kind: checkKind(check),
         });
         if (check.outcome === "pass") row.passed += 1;
         else row.failed += 1;
@@ -66,6 +77,7 @@ export function documentsOf(
       id: `${options.orderNo}-customer-po`,
       type: "CUSTOMER_PO",
       state: "unchecked",
+      tone: null,
       passed: 0,
       failed: 0,
       rules: [],
@@ -77,7 +89,10 @@ export function documentsOf(
     );
     const state: MatchState =
       row.failed > 0 ? "differs" : row.passed > 0 ? "matches" : "unchecked";
-    return { ...row, state };
+    const tone = differenceTone(
+      row.rules.filter((rule) => rule.outcome !== "pass").map((r) => r.kind),
+    );
+    return { ...row, state, tone };
   });
   // The customer's PO leads, then the rest in the order the checks met them.
   return rows.sort(
@@ -111,6 +126,7 @@ export function withFlow(
       id: document.id,
       type: document.type,
       state: "unchecked",
+      tone: null,
       passed: 0,
       failed: 0,
       rules: [],
@@ -187,6 +203,7 @@ export function withPending(
       id: `pending-${first}`,
       type: first,
       state: "unchecked",
+      tone: null,
       passed: 0,
       failed: 0,
       rules: [],
