@@ -4,14 +4,24 @@ import { hasPermission, useSessionStore } from "@/stores/session";
 export const UPLOAD_PATH = "/upload";
 
 /**
- * Upload and Spark run on demo documents and scripted answers until their own
- * stories connect them (P-18 for uploads, P-17 for the AI gateway). Like the
- * component gallery, they show in a demo session and in development, and a
- * real deployment does not have them.
+ * Upload runs on demo documents until its own story connects it (P-18). Like
+ * the component gallery, it shows in a demo session and in development, and a
+ * real deployment does not have it. Spark is not a demo part any more: it
+ * asks the API, and `useSparkEntry` says who has it.
  */
 export function useDemoParts(): boolean {
   const demo = useSessionStore((state) => state.session?.demo ?? false);
   return import.meta.env.DEV || demo;
+}
+
+/**
+ * Whether this session is shown Spark, in every deployment: whoever holds
+ * `spark.use`. The API decides again on each call, so hiding the button is
+ * only the courtesy and never the control.
+ */
+export function useSparkEntry(): boolean {
+  const session = useSessionStore((state) => state.session);
+  return hasPermission(session, "spark.use");
 }
 
 /** Whether this session is shown a way to the upload page: only a role that may upload. */

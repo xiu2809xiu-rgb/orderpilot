@@ -25,7 +25,7 @@
     "upload": "Upload",
     "uploadHint": "Demo: let Spark read a sample PO",
     "spark": "Spark",
-    "sparkHint": "Demo: ask Spark about stock or sales",
+    "sparkHint": "Ask Spark about orders and stock",
     "extras": "Upload and theme",
     "help": {
       "label": "Help",
@@ -98,6 +98,7 @@
     "recent": "Opened lately",
     "goTo": "Go to",
     "demo": "Demo",
+    "tools": "Tools",
     "void": "Void",
     "actions": "Actions",
     "groups": {
