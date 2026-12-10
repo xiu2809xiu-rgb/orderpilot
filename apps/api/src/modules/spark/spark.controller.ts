@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from "@nestjs/common";
 import {
   ApiBody,
@@ -42,7 +43,7 @@ import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
-import { SparkQuestionRateLimit } from "./spark-rate-limit.js";
+import { SparkRateLimitedError } from "./domain/spark-rate-limited-error.js";
 import { SparkService, type SparkCaller } from "./spark.service.js";
 
 const conversationParam = ApiParam({
@@ -55,6 +56,11 @@ const conversationIdPipe = new ZodValidationPipe(sparkConversationParamsSchema);
 interface RequestInfo {
   readonly id?: unknown;
   readonly ip?: string;
+}
+
+/** What the controller needs of the response: to set one header, never the body. */
+interface ResponseHeaders {
+  setHeader(name: string, value: string): unknown;
 }
 
 /**
@@ -162,7 +168,6 @@ export class SparkController {
   }
 
   @Post("conversations/:conversationId/messages")
-  @SparkQuestionRateLimit()
   @conversationParam
   @ApiOperation({
     summary:
@@ -186,13 +191,22 @@ export class SparkController {
     @Body(new ZodValidationPipe(sparkAskSchema)) body: SparkAsk,
     @Auth() auth: AuthContext,
     @Req() req: RequestInfo,
+    @Res({ passthrough: true }) res: ResponseHeaders,
   ) {
-    return {
-      data: await this.spark.ask(
-        callerOf(auth, req),
-        params.conversationId,
-        body.question,
-      ),
-    };
+    try {
+      return {
+        data: await this.spark.ask(
+          callerOf(auth, req),
+          params.conversationId,
+          body.question,
+        ),
+      };
+    } catch (error) {
+      // A wait says how long in the standard header: `details` is for field issues.
+      if (error instanceof SparkRateLimitedError) {
+        res.setHeader("Retry-After", String(error.retryAfterSeconds));
+      }
+      throw error;
+    }
   }
 }
