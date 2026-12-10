@@ -4,6 +4,7 @@ import { AppConfig } from "../../config/app-config.js";
 import { QueueModule } from "../../queue/queue.module.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
+import { DocumentFileService } from "./document-file.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentReadService } from "./document-read.service.js";
 import { DocumentRetryService } from "./document-retry.service.js";
@@ -33,6 +34,7 @@ import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
     DocumentStore,
     DocumentUploadService,
     DocumentReadService,
+    DocumentFileService,
     DocumentRetryService,
     DocumentQueue,
     DocumentTextService,

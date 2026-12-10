@@ -208,3 +208,51 @@ export async function listObjectKeys(): Promise<string[]> {
     s3.destroy();
   }
 }
+
+/**
+ * `GET /documents/:id/file` as one browser, or with no session. The body is the
+ * file's bytes when the answer is a PDF, and the parsed envelope otherwise.
+ */
+export function getDocumentFile(
+  t: TestApp,
+  browser: Browser | null,
+  id: string,
+  headers: Readonly<Record<string, string>> = {},
+): request.Test {
+  const path = `${DOCUMENTS_PATH}/${id}/file`;
+  const req = request(t.app.getHttpServer())
+    .get(path)
+    .buffer(true)
+    .parse((res, done) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => {
+        const body = Buffer.concat(chunks);
+        if (String(res.headers["content-type"]).startsWith("application/pdf")) {
+          done(null, body);
+        } else {
+          done(null, body.length > 0 ? JSON.parse(body.toString()) : {});
+        }
+      });
+    });
+  if (browser) req.set("Cookie", browser.cookieHeader(path));
+  for (const [name, value] of Object.entries(headers)) req.set(name, value);
+  return req;
+}
+
+/**
+ * Every value a header was sent with, one entry for each header line. Node
+ * joins repeated headers in `res.headers`, which would hide whether a policy
+ * came as two lines or as one.
+ */
+export function rawHeaderValues(res: request.Response, name: string): string[] {
+  const raw = (res as unknown as { res: { rawHeaders: string[] } }).res
+    .rawHeaders;
+  const values: string[] = [];
+  for (let at = 0; at + 1 < raw.length; at += 2) {
+    if (raw[at]?.toLowerCase() === name.toLowerCase()) {
+      values.push(raw[at + 1] ?? "");
+    }
+  }
+  return values;
+}
