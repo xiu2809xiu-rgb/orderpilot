@@ -121,8 +121,6 @@
     "noIssues": "No issues",
     "notRead": "-",
     "notReadDetail": "The tracker has not answered for this order yet.",
-    "whyShort": "{{quantity}} short",
-    "whyMore": "{{reason}} and {{count}} more",
     "heldAtFact": "Held at {{team}}",
     "shipFact": "Ships {{date}}",
     "poFact": "PO number"
