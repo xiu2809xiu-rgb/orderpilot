@@ -328,7 +328,7 @@ The API is NestJS, in layers ([ADR 0008](docs/adr/0008-nestjs-layered-modules.md
 - Route-level code splitting, with 3D and charts lazy-loaded.
 - Pagination and an index for every query.
 - LCP under 2.5 s, and Lighthouse 90 or more at each release.
-- Initial JS of 250 KB gzip or less, 3D excluded. The bundle budget joins the verify job in P-11.
+- Initial JS of 250 KB gzip or less, 3D excluded. The bundle budget is in the verify job (P-11).
 - For 3D: 1.5 MB or less of assets in total, a lazy chunk, DPR clamped to [1, 2], adaptive quality, paused when off-screen or when the tab is hidden, and 60 fps on a mid-range laptop, reported honestly (planned: P-23).
 - A k6 smoke load test of the extraction queue and the order endpoints (planned, not yet in a story).
 
@@ -376,7 +376,7 @@ These apply to all screens.
 - **Banned:** lorem ipsum, "John Doe", emoji used as icons, mixed icon sets (Lucide only), centred body text, and more than one primary button per view.
 - **Performance:** route-level code splitting, with 3D and charts lazy-loaded; pagination and an index for every query; LCP under 2.5 s; Lighthouse 90 or more at each release.
 
-Planned with P-11:
+Built with P-11, and restyled as Spectra in P-107:
 
 - **Design tokens:** Spectra: a navy ground with teal and cyan aurora blooms (a pale aqua sky in light); glass panels; a teal accent; light and dark themes; an 8-pt spacing grid; radius and motion values; the Geist font, with tabular numbers.
 - **UI sources until P-22 sets up the Pro kits:** shadcn/ui; Magic UI (free); React Bits (free, `@react-bits`); ReUI's free components, only if they install without the licence key.
