@@ -45,8 +45,8 @@ export function BulkActionBar({
   if (count === 0) return null;
   return (
     <div className="od-bulk-float">
-      <div className="od-bulk" role="status">
-        <span className="numeral od-bulk-count">
+      <div className="od-bulk" role="group" aria-label={t("bulk.label")}>
+        <span className="numeral od-bulk-count" role="status">
           {t("bulk.selected", { count })}
         </span>
         <span aria-hidden="true" className="od-bulk-sep">

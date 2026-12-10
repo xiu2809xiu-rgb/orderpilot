@@ -63,7 +63,19 @@ describe("the bulk-action bar", () => {
         onClear={onClear}
       />,
     );
-    expect(screen.getByText("1 ticked")).toBeVisible();
+    const count = screen.getByText("1 ticked");
+    expect(count).toBeVisible();
+    // The live region is just the count, not the whole bar: a screen reader
+    // announcing it on every tick should not also re-announce Export,
+    // Print and Clear as if they had changed too (ExportMenu and
+    // PrintButton each carry their own sr-only status span for their own
+    // feedback, so "status" alone is ambiguous here). The bar itself is a
+    // labelled group, not something assistive tech treats as a live
+    // announcement in its own right.
+    expect(count).toHaveAttribute("role", "status");
+    expect(
+      screen.getByRole("group", { name: "Actions for the ticked orders" }),
+    ).toContainElement(count);
     expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Export" }));

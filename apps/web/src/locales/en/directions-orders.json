@@ -6,6 +6,7 @@
   "pastDueAction_one": "Show the {{count}} past due order",
   "pastDueAction_other": "Show the {{count}} past due orders",
   "bulk": {
+    "label": "Actions for the ticked orders",
     "selected_one": "{{count}} ticked",
     "selected_other": "{{count}} ticked",
     "clear": "Clear"
