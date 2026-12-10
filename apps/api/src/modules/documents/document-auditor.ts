@@ -345,9 +345,11 @@ export class DocumentAuditor {
       this.logger.error(
         {
           traceId: request.traceId,
+          // A fixed name from the callers above, never a file name.
+          action: row.action,
           errorName: error instanceof Error ? error.name : "NonError",
         },
-        "Could not audit a document upload event",
+        "Could not audit a document event",
       );
     }
   }
