@@ -30,7 +30,11 @@ test("Support stores a demo PDF sent under another name and sees Stored", async 
     mimeType: "application/pdf",
     buffer,
   });
-  await expect(page.getByText("Ready", { exact: true })).toBeVisible();
+  // The row reads "Ready" with a note beside it in one line, so the note is
+  // the text that stands alone.
+  await expect(
+    page.getByText("Checked in your browser", { exact: true }),
+  ).toBeVisible();
 
   // No answer is chosen for the person: Read waits for one.
   const read = page.getByRole("button", { name: "Read with Spark" });
