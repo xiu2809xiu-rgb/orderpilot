@@ -384,11 +384,7 @@ describe("the task inbox", () => {
       path: "/",
       extraPermissions: ["workflows.inboxes.any"],
     });
-    expect(
-      await screen.findByText(
-        "Approve or reject the stock purchase requisition",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Approve the SPR")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "My tasks" }),
     ).toBeInTheDocument();
@@ -398,7 +394,9 @@ describe("the task inbox", () => {
       within(group).getByRole("button", { name: "Management approver" }),
     ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(group).getByRole("button", { name: "Logistics" }));
-    expect(await screen.findByText("Add the air waybill")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Add the shipping documents"),
+    ).toBeInTheDocument();
     expect(asked).toEqual(["LOGISTICS"]);
   });
 });
