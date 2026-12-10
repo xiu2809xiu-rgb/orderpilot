@@ -5,9 +5,12 @@ import {
   activePdf,
   flateBombPdf,
   hiddenTextPdf,
+  launchInObjectStreamPdf,
   manyItemsPdf,
   manyPagesPdf,
   plainPdf,
+  type BombFilter,
+  type HiddenStreamKind,
 } from "../../../../test/support/pdf-fixtures.js";
 import { TextLayerIndexer } from "../domain/text-layer-indexer.js";
 import {
@@ -296,6 +299,61 @@ describe("the PDF reader process: caps", () => {
     });
     expect(result.code).toBe("too_large_unpacked");
   }, 60_000);
+});
+
+describe("the PDF reader process: a bomb written to hide from the size check", () => {
+  // Each of these is read by pdf.js as a stream that inflates, and none is the
+  // one plain /FlateDecode the size check used to open.
+  const variants: BombFilter[] = [
+    "ascii-hex-then-flate",
+    "flate-twice",
+    "escaped-name",
+    "abbreviated",
+    "indirect",
+    "long-dictionary",
+    "obj-in-dictionary",
+    "run-length",
+  ];
+  it.each(variants)(
+    "refuses a stream whose filter is written as %s, before pdf.js inflates it",
+    async (variant) => {
+      const result = await refusedBy(
+        await flateBombPdf(24 * 1_048_576, 1, variant),
+        {
+          maxStreamBytes: 8 * 1_048_576,
+          maxUnpackedBytes: 32 * 1_048_576,
+        },
+      );
+      expect(result.code).toBe("too_large_unpacked");
+    },
+    60_000,
+  );
+});
+
+describe("the PDF reader process: a Launch action in an object stream whose own dictionary is disguised", () => {
+  // What each way of writing the stream comes to. A stream the scan can open
+  // gives the finding of what is inside it. A stream it cannot open, because
+  // its filter is a chain or a reference, cannot be measured either, and is
+  // refused for that, with the finding that names the object stream.
+  const cases: [HiddenStreamKind, string, string][] = [
+    ["plain", "active_content", "launch"],
+    ["escaped-type", "active_content", "launch"],
+    ["escaped-filter", "active_content", "launch"],
+    ["no-type", "active_content", "launch"],
+    ["unfiltered", "active_content", "launch"],
+    ["space-after-stream", "active_content", "launch"],
+    ["indirect-filter", "too_large_unpacked", "unscanned_object_stream"],
+    ["ascii-hex-then-flate", "too_large_unpacked", "unscanned_object_stream"],
+  ];
+  it.each(cases)(
+    "writes it as %s and is refused as %s with the finding %s",
+    async (kind, code, finding) => {
+      const result = await refusedBy(await launchInObjectStreamPdf(kind));
+      expect(result.code).toBe(code);
+      expect(result.findings).toContain(finding);
+    },
+    60_000,
+  );
 });
 
 describe("the PDF reader process: a file that is not a PDF", () => {

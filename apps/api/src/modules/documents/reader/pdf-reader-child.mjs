@@ -48,6 +48,8 @@ async function read(bytes, caps) {
   );
   if (scan.unpackedTooLarge)
     return refused("too_large_unpacked", scan.findings);
+  // An object stream the scan could not open may hold an action it did not see.
+  if (scan.unscanned) return refused("active_content", scan.findings);
 
   // A plain copy: pdf.js takes ownership of the array it is given.
   const task = pdfjs.getDocument({

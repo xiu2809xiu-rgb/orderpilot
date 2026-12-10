@@ -1,9 +1,11 @@
 import { deflateSync } from "node:zlib";
 import type { PDFDict } from "pdf-lib";
 import {
+  degrees,
   PDFArray,
   PDFDocument,
   PDFName,
+  PDFObject,
   PDFRawStream,
   PDFString,
   rgb,
@@ -101,22 +103,291 @@ export async function manyItemsPdf(items: number): Promise<Uint8Array> {
   return doc.save(compressed);
 }
 
+/** A token written into a file exactly as given, so that a name can be escaped the way a hostile writer would. */
+class RawText extends PDFObject {
+  constructor(private readonly text: string) {
+    super();
+  }
+  override clone(): PDFObject {
+    return new RawText(this.text);
+  }
+  override toString(): string {
+    return this.text;
+  }
+  override sizeInBytes(): number {
+    return this.text.length;
+  }
+  override copyBytesInto(buffer: Uint8Array, offset: number): number {
+    for (let i = 0; i < this.text.length; i += 1) {
+      buffer[offset + i] = this.text.charCodeAt(i);
+    }
+    return this.text.length;
+  }
+}
+
 /**
- * A page whose content is this many Flate streams, each a few kilobytes that
- * unpack to `bytes` bytes of zeros.
+ * How a stream's /Filter is written. Each of these is read by pdf.js as a
+ * stream that inflates, and each is one the reader's size check has to see.
+ */
+export type BombFilter =
+  | "plain"
+  | "ascii-hex-then-flate"
+  | "flate-twice"
+  | "escaped-name"
+  | "abbreviated"
+  | "indirect"
+  | "long-dictionary"
+  | "obj-in-dictionary"
+  | "run-length";
+
+const hexOf = (data: Uint8Array): Buffer =>
+  Buffer.from(`${Buffer.from(data).toString("hex")}>`, "latin1");
+
+/** Run-length coding of zeros: 128 at a time, two bytes each. */
+function runLengthZeros(bytes: number): Buffer {
+  const runs = Math.ceil(bytes / 128);
+  const out = Buffer.alloc(runs * 2 + 1);
+  for (let i = 0; i < runs; i += 1) out[i * 2] = 129;
+  out[runs * 2] = 128;
+  return out;
+}
+
+/**
+ * A page whose content is this many streams, each a few kilobytes that unpack
+ * to `bytes` bytes of zeros, with the /Filter written in the given way.
  */
 export async function flateBombPdf(
   bytes: number,
   streams = 1,
+  filter: BombFilter = "plain",
 ): Promise<Uint8Array> {
   const { doc, page } = await start();
   const ctx = doc.context;
   const zeros = deflateSync(Buffer.alloc(bytes));
-  const refs = Array.from({ length: streams }, () =>
-    ctx.register(PDFRawStream.of(ctx.obj({ Filter: "FlateDecode" }), zeros)),
-  );
+  const make = (): PDFRawStream => {
+    switch (filter) {
+      case "plain":
+        return PDFRawStream.of(ctx.obj({ Filter: "FlateDecode" }), zeros);
+      case "ascii-hex-then-flate":
+        return PDFRawStream.of(
+          ctx.obj({ Filter: ["ASCIIHexDecode", "FlateDecode"] }),
+          hexOf(zeros),
+        );
+      case "flate-twice":
+        return PDFRawStream.of(
+          ctx.obj({ Filter: ["FlateDecode", "FlateDecode"] }),
+          deflateSync(zeros),
+        );
+      case "escaped-name":
+        return PDFRawStream.of(
+          ctx.obj({ Filter: new RawText("/Flate#44ecode") }),
+          zeros,
+        );
+      case "abbreviated":
+        return PDFRawStream.of(ctx.obj({ Filter: "Fl" }), zeros);
+      case "indirect":
+        return PDFRawStream.of(
+          ctx.obj({ Filter: ctx.register(PDFName.of("FlateDecode")) }),
+          zeros,
+        );
+      case "long-dictionary":
+        // The filter comes first and ten thousand bytes of padding after it.
+        return PDFRawStream.of(
+          ctx.obj({
+            Filter: "FlateDecode",
+            Padding: PDFString.of("x".repeat(10_000)),
+          }),
+          zeros,
+        );
+      case "obj-in-dictionary":
+        return PDFRawStream.of(
+          ctx.obj({
+            Filter: "FlateDecode",
+            Note: PDFString.of("a stream is an obj"),
+          }),
+          zeros,
+        );
+      case "run-length":
+        return PDFRawStream.of(
+          ctx.obj({ Filter: "RunLengthDecode" }),
+          runLengthZeros(bytes),
+        );
+    }
+  };
+  const refs = Array.from({ length: streams }, () => ctx.register(make()));
   page.node.set(PDFName.of("Contents"), ctx.obj(refs));
-  return doc.save(compressed);
+  return doc.save(plainObjects);
+}
+
+/**
+ * How the object stream that holds a Launch action is written. The plain one
+ * is what a polite writer produces; each other is a way to keep the first
+ * filter and the scan from opening it, while a reader still would.
+ */
+export type HiddenStreamKind =
+  | "plain"
+  | "escaped-type"
+  | "escaped-filter"
+  | "indirect-filter"
+  | "ascii-hex-then-flate"
+  | "no-type"
+  | "unfiltered"
+  | "space-after-stream";
+
+/** The marker the stream's data carries, so that a test can find it in the bytes. */
+const LAUNCH_BODY = "7 0 << /S /Launch /F (calc.exe) >>";
+
+/**
+ * A PDF with an object stream, not reached from the file's catalog, whose body
+ * is a Launch action. The scan reads names in the whole file, so it must find
+ * the action wherever the stream's own dictionary hides it.
+ */
+export async function launchInObjectStreamPdf(
+  kind: HiddenStreamKind,
+): Promise<Uint8Array> {
+  const { doc } = await start();
+  const ctx = doc.context;
+  const body = Buffer.from(LAUNCH_BODY, "latin1");
+  const packed = deflateSync(body);
+  const base = { N: 1, First: 4 };
+  const entries = (): { dict: object; data: Uint8Array } => {
+    switch (kind) {
+      case "plain":
+      case "space-after-stream":
+        return {
+          dict: { Type: "ObjStm", ...base, Filter: "FlateDecode" },
+          data: packed,
+        };
+      case "escaped-type":
+        return {
+          dict: {
+            Type: new RawText("/ObjSt#6d"),
+            ...base,
+            Filter: "FlateDecode",
+          },
+          data: packed,
+        };
+      case "escaped-filter":
+        return {
+          dict: {
+            Type: "ObjStm",
+            ...base,
+            Filter: new RawText("/Flate#44ecode"),
+          },
+          data: packed,
+        };
+      case "indirect-filter":
+        return {
+          dict: {
+            Type: "ObjStm",
+            ...base,
+            Filter: ctx.register(PDFName.of("FlateDecode")),
+          },
+          data: packed,
+        };
+      case "ascii-hex-then-flate":
+        return {
+          dict: {
+            Type: "ObjStm",
+            ...base,
+            Filter: ["ASCIIHexDecode", "FlateDecode"],
+          },
+          data: hexOf(packed),
+        };
+      case "no-type":
+        return { dict: { ...base, Filter: "FlateDecode" }, data: packed };
+      case "unfiltered":
+        return { dict: { Type: "ObjStm", ...base }, data: body };
+    }
+  };
+  const { dict, data } = entries();
+  ctx.register(PDFRawStream.of(ctx.obj(dict), data));
+  const saved = await doc.save(plainObjects);
+  if (kind !== "space-after-stream") return saved;
+  // The keyword followed by a space before the line end: pdf.js reads it as a stream.
+  const text = Buffer.from(saved).toString("latin1");
+  const at = text.indexOf("/ObjStm");
+  const keyword = text.indexOf("stream\n", at);
+  return new Uint8Array(
+    Buffer.from(
+      `${text.slice(0, keyword)}stream \n${text.slice(keyword + 7)}`,
+      "latin1",
+    ),
+  );
+}
+
+/** "Quantity 10" in black, then "00" in white where it ends: pdf.js reads the two as one item. */
+export async function whiteDigitsAppendedPdf(): Promise<Uint8Array> {
+  const { doc, page, font } = await start();
+  const visible = "Quantity 10";
+  const size = 12;
+  page.drawText(visible, { x: 50, y: 700, size, font });
+  page.drawText("00", {
+    x: 50 + font.widthOfTextAtSize(visible, size),
+    y: 700,
+    size,
+    font,
+    color: rgb(1, 1, 1),
+  });
+  return doc.save(plainObjects);
+}
+
+/** One run of black and one of text in the invisible render mode, joined in one item. */
+export async function invisibleDigitsAppendedPdf(): Promise<Uint8Array> {
+  const { doc, page, font } = await start();
+  const visible = "Quantity 10";
+  const size = 12;
+  page.drawText(visible, { x: 50, y: 700, size, font });
+  page.pushOperators(setTextRenderingMode(TextRenderingMode.Invisible));
+  page.drawText("00", {
+    x: 50 + font.widthOfTextAtSize(visible, size),
+    y: 700,
+    size,
+    font,
+  });
+  page.pushOperators(setTextRenderingMode(TextRenderingMode.Fill));
+  return doc.save(plainObjects);
+}
+
+/**
+ * This many glyphs drawn off the right edge of the page (pdf.js leaves them
+ * out of the text, but they are in the operator list), then white text, then
+ * a black line.
+ */
+export async function offPageFillerThenWhitePdf(
+  fillerGlyphs: number,
+): Promise<Uint8Array> {
+  const { doc, page, font } = await start();
+  page.drawText("x".repeat(fillerGlyphs), { x: 900, y: 500, size: 12, font });
+  page.drawText("SECRET 9999", {
+    x: 50,
+    y: 400,
+    size: 12,
+    font,
+    color: rgb(1, 1, 1),
+  });
+  page.drawText("visible", { x: 50, y: 300, size: 12, font });
+  return doc.save(plainObjects);
+}
+
+/** A page turned a quarter turn, with one line of text at a known place. */
+export async function rotatedPagePdf(
+  turn: 90 | 180 | 270,
+): Promise<Uint8Array> {
+  const { doc, page } = await start();
+  page.setRotation(degrees(turn));
+  return doc.save(plainObjects);
+}
+
+/** A page whose crop box runs from x 100 to 500, with a string inside it and one across its right edge. */
+export async function croppedPagePdf(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([595, 842]);
+  page.drawText("INSIDE CROP", { x: 150, y: 700, size: 12, font });
+  page.drawText("Straddles the crop edge", { x: 420, y: 600, size: 12, font });
+  page.setCropBox(100, 0, 400, 842);
+  return doc.save(plainObjects);
 }
 
 /** What goes wrong with a PDF that is active, by what it holds. */
