@@ -63,7 +63,7 @@ describe("the bulk-action bar", () => {
         onClear={onClear}
       />,
     );
-    expect(screen.getByText("1 selected")).toBeVisible();
+    expect(screen.getByText("1 ticked")).toBeVisible();
     expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Export" }));

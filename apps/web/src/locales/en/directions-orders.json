@@ -4,8 +4,8 @@
   "intro_other": "{{count}} orders.",
   "pastDue": "{{count}} past due",
   "bulk": {
-    "selected_one": "{{count}} selected",
-    "selected_other": "{{count}} selected",
+    "selected_one": "{{count}} ticked",
+    "selected_other": "{{count}} ticked",
     "clear": "Clear"
   },
   "actions": {

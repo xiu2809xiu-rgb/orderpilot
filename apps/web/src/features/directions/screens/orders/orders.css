@@ -397,8 +397,8 @@
 }
 
 /* The list's cells keep one line. The held-at column is wide enough for the
-   longest role name ("Product manager"), so it stays on the one line rather
-   than wrap to a second; an amount too wide for its fixed column puts its
+   longest role name ("Management approver"), so it stays on the one line
+   rather than wrap to a second; an amount too wide for its fixed column puts its
    currency on the line above rather than lose its last figures. The order
    page's lines table sizes its columns to their content and keeps each
    amount whole. */

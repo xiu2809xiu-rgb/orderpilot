@@ -32,7 +32,7 @@ import type { Sort, SortId } from "./ordersQuery";
  * longest words ("Packing list differs from the PO") wrap to a second line
  * rather than widen every row's gap before Held at to fit a case most rows
  * do not have. The held-at column is wide enough for the longest role name
- * ("Product manager") on its own one line. The customer column is wide
+ * ("Management approver") on its own one line. The customer column is wide
  * enough to hold a full company name without cutting it mid-word: a name longer than
  * that wraps onto a second line instead, and its customer number sits
  * under it; the full name is still its tooltip. A narrower window leaves
@@ -47,7 +47,7 @@ const WIDTH: Readonly<Record<string, number>> = {
   externalDocumentNo: 106,
   customerName: 196,
   step: 250,
-  heldAt: 156,
+  heldAt: 172,
   age: 92,
   shipmentDate: 96,
   amount: 136,
