@@ -1,5 +1,5 @@
 import type { InboxRole, TaskKind } from "@orderpilot/shared";
-import { addDays, atHour, daysBetween } from "./dates.js";
+import { addDays, atHour, daysBetween, pastMomentOn } from "./dates.js";
 import { syntheticId } from "./records.js";
 import type {
   Customer,
@@ -146,7 +146,11 @@ export function makeTasks(
         ? { recordNo, navisionNo: taskSpr?.navisionNo ?? null }
         : null,
       status: "OPEN",
-      createdAt: atHour(order.step.enteredOn, 2 + (tasks.length % 6)),
+      createdAt: pastMomentOn(
+        order.step.enteredOn,
+        2 + (tasks.length % 6),
+        reference,
+      ),
       dueAt: atHour(dueOn, 9),
       overdue: dueOn < reference,
       customerNo: order.header.sellToCustomerNo,
@@ -190,8 +194,9 @@ function reminderFor(
 
 /**
  * Reminders for the tasks that are due tomorrow or late: scheduled before the
- * due day, sent once it has passed, and escalated to management when a task
- * is three days late. The days are fixtures, not the reminders story's rules.
+ * due day, sent once it has passed, and escalated to the management approvers
+ * when a task is three days late. The days are fixtures, not the reminders
+ * story's rules.
  */
 export function makeReminders(
   tasks: readonly SampleTask[],
@@ -214,12 +219,13 @@ export function makeReminders(
       message,
       toRole: task.assigneeRole,
       dueAt: task.dueAt,
-      remindAt: atHour(
-        late >= 0 ? addDays(dueOn, Math.min(late, 1)) : dueOn,
-        1,
-      ),
+      // A reminder that is sent has happened; a scheduled one is still to come.
+      remindAt:
+        late >= 0
+          ? pastMomentOn(addDays(dueOn, Math.min(late, 1)), 1, reference)
+          : atHour(dueOn, 1),
       escalatesAt: escalated ? null : atHour(addDays(dueOn, 3), 1),
-      escalatedTo: escalated ? "MANAGEMENT" : null,
+      escalatedTo: escalated ? "APPROVER" : null,
     });
   }
   return reminders;

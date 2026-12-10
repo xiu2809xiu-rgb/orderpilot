@@ -47,44 +47,45 @@ allowBuilds:
 # eslint-plugin-jsx-a11y 6.10.2, its latest release, declares ESLint up to 9.
 # Its rules run correctly on ESLint 10: packages/eslint-config's tests lint a
 # file with known accessibility faults and expect every one. Drop this when the
-# plugin declares ESLint 10. Review: 2026-12-01.
+# plugin declares ESLint 10. Rechecked on 2026-12-02: 6.10.2 is still its latest
+# release and still declares ESLint up to 9. Review: 2026-12-16.
 peerDependencyRules:
   allowedVersions:
     eslint-plugin-jsx-a11y>eslint: "10"
 
 # Forced versions. Each entry needs a reason and a review date:
 #   <selector>: <version> # <reason>. Review: <date>
-# Rechecked on 2026-11-20: the lockfile still holds each package named below at
+# Rechecked on 2026-12-02: the lockfile still holds each package named below at
 # the version its entry describes, so every entry stays for two more weeks.
 overrides:
   # @nestjs/platform-express 12.1.3 pins multer 2.4.0, which has a high-severity
   # advisory (GHSA-q7qp-rjg7-q26m, fixed in 2.5.0, published 2026-10-22). The API
   # takes no uploads until P-18, but the scan is right to refuse it. Drop this
   # when @nestjs/platform-express depends on multer 2.5.0 or later.
-  # Review: 2026-12-04.
+  # Review: 2026-12-16.
   multer: 2.5.0
   # orval pulls undici 7.29.1 through @scalar/json-magic. It has high-severity
   # advisories (GHSA-qrxm-fqhp-jwvm and others, fixed in 7.30.1, published
   # 2026-10-15). orval only reads the local OpenAPI file at generate time. Drop
-  # this when orval depends on undici 7.30.1 or later. Review: 2026-12-04.
+  # this when orval depends on undici 7.30.1 or later. Review: 2026-12-16.
   "undici@<7.30.1": 7.30.1
   # exceljs 4.4.0 (the data table's Excel export, ADR 0023) depends on uuid 8.3.2,
-  # which has a high-severity advisory (GHSA-w5hq-g745-h8pq: no bounds check when
+  # which has an advisory rated 7.5 (GHSA-w5hq-g745-h8pq: no bounds check when
   # a caller passes its own buffer to v3, v5 or v6; fixed in 11.1.1). exceljs only
   # calls v4 without a buffer, so it was not exposed, and its browser file is
   # prebuilt, but the scan is right to refuse it. Drop this when exceljs moves to
-  # uuid 11.1.1 or later. Review: 2026-12-04.
+  # uuid 11.1.1 or later. Review: 2026-12-16.
   "uuid@<11.1.1": 11.1.1
   # Prisma 7.9.1 pulls mysql2 3.15.3 (GHSA-3f6p-5ww8-9rcr, fixed in 3.22.0, and
   # GHSA-rgwj-5xj2-c3m3, fixed in 3.23.1). mysql2 is only the driver for Prisma's
   # MySQL support; this project uses PostgreSQL through the pg adapter, so the
   # code is not reached, but the scan is right to refuse it. Drop this when
-  # prisma depends on mysql2 3.23.1 or later. Review: 2026-12-04.
+  # prisma depends on mysql2 3.23.1 or later. Review: 2026-12-16.
   "mysql2@<3.23.1": 3.23.1
   # @prisma/config 7.9.1 pulls deepmerge-ts 7.1.5 (GHSA-ggr8-5vv4-36mx, fixed in
   # 8.0.0). It merges Prisma's own config file at generate and migrate time,
   # which we write. Drop this when @prisma/config depends on deepmerge-ts 8.0.0
-  # or later. Review: 2026-12-04.
+  # or later. Review: 2026-12-16.
   "deepmerge-ts@<8.0.0": 8.0.0
   # @prisma/config 7.9.1 pins effect 3.20.0, which has a high-severity advisory
   # (GHSA-7589-6fvf-x4pw: a regular expression built by Schema.TemplateLiteral
@@ -92,29 +93,66 @@ overrides:
   # 2026-07-30). Prisma's CLI uses effect to read the config file we write, at
   # generate and migrate time, so nothing a user sends reaches it, but the scan
   # is right to refuse it. Drop this when @prisma/config depends on effect
-  # 3.22.1 or later. Review: 2026-12-04.
+  # 3.22.1 or later. Review: 2026-12-16.
   "effect@<3.22.1": 3.22.1
-  # @sentry/node 11.9.0 depends on @sentry/bundler-plugins, which pulls glob
-  # 13.0.6 (GHSA-3g3m-2fjr-6pw4: a walk cancelled with an AbortSignal keeps
-  # reading directories; affects 9.0.0 up to 14.0.2). Only Sentry's build-time
-  # source-map plugins call it, through entry points the API never imports, and
-  # we never pass glob an AbortSignal. glob 14 keeps the same CommonJS and ESM
-  # entry points; its breaking changes are in matching internals. exceljs's glob
-  # 7 is outside the affected range and stays. Drop this when
-  # @sentry/bundler-plugins depends on glob 14.0.2 or later. Review: 2026-12-04.
-  "glob@>=9.0.0 <14.0.2": 14.0.3
+  # @sentry/node 11.9.0 depends on @sentry/bundler-plugins, which asks for glob
+  # ^13.0.6. Two advisories reach it: GHSA-3g3m-2fjr-6pw4 (a walk cancelled with
+  # an AbortSignal keeps reading directories; affects 9.0.0 up to 13.0.7 and
+  # 14.0.0 up to 14.0.2) and GHSA-qxr8-q827-836c, published 2026-12-01 (ignore
+  # patterns miss the limit on brace expansion, so one can exhaust the CPU;
+  # affects 13.0.5 up to 14.0.6). Only Sentry's build-time source-map plugins
+  # call it, through entry points the API never imports, with patterns it
+  # writes itself, and we never pass glob an AbortSignal. glob 14 keeps the same
+  # CommonJS and ESM entry points; its breaking changes are in matching
+  # internals. A third, GHSA-c6wh-w8c3-cv3g, published 2026-12-04 (an absolute
+  # ignore pattern is silently bypassed when the root or cwd path holds braces;
+  # affects every version up to 14.0.5), also reaches the glob 7.2.3 under
+  # exceljs: archiver-utils 2.1.0 and 3.0.4 load it, and call it only to expand
+  # file patterns, which ExcelJS never asks them to do, and the browser runs
+  # ExcelJS's own prebuilt bundle (its browser field), so that copy loads only
+  # in Node, in tests. So the forced version now covers glob 7 too. Drop this
+  # when @sentry/bundler-plugins and archiver-utils ask for glob 14.0.6 or
+  # later. Review: 2026-12-16.
+  "glob@<14.0.6": 14.0.6
+  # ESLint 10.13.0, @eslint/config-array 0.23.5 and
+  # @typescript-eslint/typescript-estree 8.72.0 ask for minimatch 10, which has
+  # two moderate advisories: GHSA-g3hv-75wg-m249 (CPU and memory exhaustion from
+  # an attacker's glob pattern; affects 7.0.0 up to 11.0.1) and
+  # GHSA-c859-jr93-m5j4, published 2026-12-01 (escape() returns a pattern that
+  # matches more or less than its input; affects 7.4.0 up to 11.0.8). The first
+  # was an accepted finding from 2026-10-31 until its review date, 2026-11-28,
+  # while the fix was a new major. minimatch 11.0.9 is past both, and past the
+  # high advisory of 11.0.0 to 11.0.6 (GHSA-cf2h-pxjq-68xw). It keeps the same
+  # entry points and needs Node 20, or 22 and later (we run 24). glob 14.0.6
+  # resolves to it too, and the whole lint run and the lint configuration's own
+  # tests pass with it: that run is the evidence, since the three ask for
+  # minimatch 10. GHSA-3924-r96c-gp9w, published 2026-12-04 (a key named after
+  # an object's prototype gets past the size weighting of the shared matcher
+  # cache; low; affects 11.0.6 up to 11.0.9), moves the forced version to
+  # 11.0.10, published 2026-11-30 and so past the 7-day window. The minimatch
+  # 3 and 5 that eslint-plugin-jsx-a11y and readdir-glob use are outside the
+  # affected ranges and stay. Drop this when ESLint, @eslint/config-array and
+  # @typescript-eslint/typescript-estree ask for minimatch 11.0.10 or later.
+  # Review: 2026-12-16.
+  "minimatch@>=7.0.0 <11.0.10": 11.0.10
+  # exceljs 4.4.0, its newest release, asks for unzipper ^0.10.11, and every
+  # unzipper up to 0.12.3 has a high advisory: GHSA-2756-j7rr-9464, published
+  # 2026-12-07 (Zip Slip: a crafted archive writes outside the target folder
+  # through a path that shares its prefix). ExcelJS calls unzipper only in its
+  # streaming reader, to read an .xlsx, which the app never does: it only
+  # writes exports, with writeBuffer(). The browser runs ExcelJS's own prebuilt
+  # bundle, so this copy loads only in Node, in tests. 0.12.5 (2026-06-21) is
+  # outside the range exceljs asks for, and keeps the Parse() the reader
+  # calls; it also drops the fstream and rimraf 2 that brought a glob 7. Drop
+  # this when exceljs asks for unzipper 0.12.4 or later. Review: 2026-12-16.
+  "unzipper@<0.12.4": 0.12.5
 
 # `pnpm audit` in the verify job fails on high or critical advisories. An
 # accepted advisory goes under `ignore` by its GHSA id, with a reason and a
 # review date on the line above it.
 audit:
   level: high
-  ignore:
-    # minimatch below 11.0.1 (moderate): CPU exhaustion from an attacker's glob
-    # pattern. Only dev tools reach it, with patterns we write; the fix is a new
-    # major inside the release-age window. Same entry as osv-scanner.toml.
-    # Review: 2026-11-28.
-    - GHSA-g3hv-75wg-m249
+  ignore: []
 
 # A transitive dependency may not come from a git URL or a tarball link, only
 # from the registry. Semgrep's pnpm rules check for this.
