@@ -1,7 +1,16 @@
 import { chromium, type Locator, type Page } from "@playwright/test";
-import { BASE_URL, expect, signInAs, test } from "../src/index.js";
+import {
+  BASE_URL,
+  expect,
+  expectNoButton,
+  expectRefused,
+  signInAs,
+  test,
+} from "../src/index.js";
 
-// The Spark orb. CI runs headless Chromium with no GPU, on data without the
+// Spark's answers, then the orb. The answers run on the mock provider, CI's
+// default, which asks the stock tool for the HP monitor question and says what
+// the tool returned. The orb: CI runs headless Chromium with no GPU, on data without the
 // demo storyline, so this asserts only what holds there: an orb is on the
 // screen at once whatever draws it, and reduced motion gives the still orb with
 // no GPU work. The measured figures (how long the GPU orb takes, how much idle
@@ -101,5 +110,57 @@ test.describe("The Spark orb under reduced motion", () => {
       .locator(".spark-orb-still")
       .evaluate((node) => getComputedStyle(node, "::before").display);
     expect(light).toBe("none");
+  });
+});
+
+test.describe("Spark answers through the API", () => {
+  const QUESTION = "How many HP monitors do we have?";
+
+  test("Support asks about stock and sees an answer from the mock with its source, and the conversation reopens after a reload", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Spark" });
+    await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
+    await page.keyboard.press("Enter");
+
+    // What Spark looked at, as a chip that opens the item, and who answered.
+    const chip = dialog.getByRole("link", { name: /I-0025/ });
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveAttribute("href", "/master-data/items/I-0025");
+    await expect(dialog.getByText(/Mock AI/)).toBeVisible();
+    await expect(dialog.getByText(/on hand/)).toBeVisible();
+
+    // After a reload the conversation is in the list, and opens with its answer.
+    await page.reload();
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const again = page.getByRole("dialog", { name: "Spark" });
+    // The first match is the newest: a retried run leaves older conversations with the same title.
+    await again
+      .getByRole("button", { name: `Open the conversation: ${QUESTION}` })
+      .first()
+      .click();
+    await expect(again.getByText(QUESTION)).toBeVisible();
+    await expect(again.getByRole("link", { name: /I-0025/ })).toBeVisible();
+    await expect(again.getByText(/Mock AI/)).toBeVisible();
+  });
+
+  test("a role without spark.use has no Spark button, and a direct call is refused", async ({
+    page,
+  }) => {
+    // Shown first for a role that has it, so the button's name cannot be the thing that is wrong.
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Spark", exact: true }),
+    ).toBeVisible();
+
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/");
+    await expectNoButton(page, "Spark");
+    await expectRefused("SYSTEM_ADMIN", "GET", "/spark/conversations");
+    await expectRefused("SYSTEM_ADMIN", "POST", "/spark/conversations", {});
   });
 });
