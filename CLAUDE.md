@@ -389,6 +389,7 @@ Built with P-11, and restyled as Spectra in P-107:
 
 1. **One story, one issue, one branch, one pull request.**
    - Branch from the latest `main`.
+   - Update the story's card on the board after every commit: In Progress from the first commit, Done once the pull request merges. [The working agreement](docs/agile/working-agreement.md#the-board) holds the rule.
    - The pull request closes its issue (`Closes #N`) and is merged with a merge commit once every required check is green.
    - The branch is then deleted and the story moves to Done.
 2. **Names:** branches `feat/<area>-…`, `fix/…`, `docs/…`, `chore/…`, `ci/…` or `test/…`. Conventional Commits, small commits. Types: `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refactor`, `style`, `perf` and `build`.

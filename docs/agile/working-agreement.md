@@ -40,6 +40,7 @@ The team fixes the exact days and times at its first sprint planning after T-1.
 - **OrderPilot delivery** is kept as code in `scripts/github/`, with Status, a Sprint iteration, Estimate and Area, and Backlog and Sprint views. It is linked to this repository.
 - Every piece of work is an issue on the board. Stories sit under epics and carry acceptance criteria.
 - A story moves to In Progress when someone starts it, and to Done when its pull request merges.
+- **Update the board after every commit.** This applies to every teammate. Straight after a commit, whoever made it, or whose AI tool made it, opens the story's card and makes it true: In Progress from the story's first commit, Done once its pull request merges, and the Sprint it is worked in. A commit that belongs to no issue gets an issue on the board first.
 - Whoever holds a story keeps its status true.
 
 ## Work-in-progress limit

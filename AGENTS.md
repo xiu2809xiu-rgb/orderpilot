@@ -59,6 +59,7 @@ Explain what the command will do and what it could lose, then wait. An earlier y
 - **Be honest.** Run the commands and report their real results. If something cannot be done, say so and propose the nearest alternative. A skipped step is reported as skipped, never as passed.
 - **Keep ownership obvious.** 85% of the marks are individual, and each member explains their own code at the Week 7 interview. Explain what you write, so that the person can too.
 - **Record AI use.** Each story adds one row to [the AI usage log](docs/ai/ai-usage-log.md), and teammates keep their prompts in `docs/ai/prompts/` as `areaN-NNN-…`. That record is required by the module, and it is not attribution.
+- **Update the board after every commit.** This applies to every teammate. Straight after each commit, update the story's card on the board **OrderPilot delivery**: In Progress from the story's first commit, Done once its pull request merges. If you cannot reach the board, tell the person which card to set, and to what, before you go on. A commit with no issue gets one first. [The working agreement](docs/agile/working-agreement.md#the-board) holds the rule.
 
 ## The path from a story to main
 
@@ -101,6 +102,7 @@ The rules that matter most:
 6. No AI attribution anywhere, and no em dashes.
 7. Synthetic data only. Keys stay out of Git and out of this chat, and you never ask me for one.
 8. Run the real commands and report their real results. If something cannot be done, say so.
+9. After every commit, update the story's card on the board, or tell me which card to set and to what.
 
 Start by telling me, in five lines or fewer, what you understand the story to be, which files you expect to touch, and anything that worries you. Then wait for my go-ahead.
 ```

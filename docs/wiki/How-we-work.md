@@ -13,7 +13,7 @@ The short version. The full one is the [working agreement](https://github.com/xi
 
 1. **Pick a ready story.** The [Definition of Ready](https://github.com/xiu2809xiu-rgb/orderpilot/blob/main/docs/agile/definitions-of-ready-and-done.md#definition-of-ready) says what that means. Hold at most two pieces of work at a time.
 2. **One story, one issue, one branch, one pull request.** Branch from the latest `main`, named `feat/<area>-…`, `fix/…`, `docs/…`, `chore/…`, `ci/…` or `test/…`.
-3. **Commit small,** with Conventional Commits.
+3. **Commit small,** with Conventional Commits, and update the story's card on the board after every commit.
 4. **Open the pull request** from the template, with `Closes #N`, the acceptance criteria with evidence, and the real results of every command.
 5. **Get a review.** The reviewer of the day responds within one working day, and every thread is resolved.
 6. **Merge with a merge commit** once every required check is green. The branch is deleted, the issue closes, and the story moves to Done. The [Definition of Done](Definition-of-Done) is the full list.
@@ -25,6 +25,7 @@ The short version. The full one is the [working agreement](https://github.com/xi
 - Stories sit under epics as sub-issues, and carry acceptance criteria.
 - Issue forms cover stories, tasks, epics, spikes and bugs.
 - Labels say the type, the area, the priority and the module requirement. `status: blocked` and `status: needs client input` say why something has stopped.
+- **The board is updated after every commit,** by every teammate: In Progress from a story's first commit, Done once its pull request merges. A commit with no issue gets one first.
 - Whoever holds a story keeps its status true.
 
 ## Keeping the record
