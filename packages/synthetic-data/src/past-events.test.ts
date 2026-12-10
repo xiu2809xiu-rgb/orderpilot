@@ -67,6 +67,27 @@ describe("every past event of the dataset", () => {
     },
   );
 
+  it.each(REFERENCE_DATES)(
+    "never puts a decision before its request or a resolution before its opening, on %s",
+    (reference) => {
+      const data = createSyntheticDataset({ referenceDate: reference });
+      // At or after, not after: both moments of one order may land on the
+      // start of the reference date and be equal.
+      for (const spr of data.sprs) {
+        if (!spr.decision) continue;
+        expect(Date.parse(spr.decision.at)).toBeGreaterThanOrEqual(
+          Date.parse(spr.requestedAt),
+        );
+      }
+      for (const row of data.exceptions) {
+        if (!row.resolvedAt) continue;
+        expect(Date.parse(row.resolvedAt)).toBeGreaterThanOrEqual(
+          Date.parse(row.openedAt),
+        );
+      }
+    },
+  );
+
   it("still has an exception opened on the reference date itself", () => {
     // Guards the test above: it holds because the clock is respected, not
     // because no row was made for the day.
