@@ -70,8 +70,27 @@
   gap: var(--space-1);
 }
 
-/* The bulk-action bar: shown only while a row is ticked, above the views and
-   the toolbar, so it reads as the one thing in force right now. */
+/* The bulk-action bar floats over the bottom right corner, the way a toast
+   does, so it stays in view at any scroll position rather than sit in the
+   page's own flow. It spans the width of a narrow screen, inset from both
+   edges, and sits right-anchored from a tablet up, matching the Toaster's
+   own breakpoint. */
+.od-bulk-float {
+  position: fixed;
+  z-index: 40;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (min-width: 40rem) {
+  .od-bulk-float {
+    left: auto;
+  }
+}
+
 .od-bulk {
   display: flex;
   flex-wrap: wrap;
@@ -79,11 +98,12 @@
   gap: 0.5rem;
   width: fit-content;
   max-width: 100%;
-  padding: 0.375rem 0.75rem;
+  padding: 0.5rem 0.875rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-pop);
 }
 
 .od-bulk-count {

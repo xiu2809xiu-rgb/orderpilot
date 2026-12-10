@@ -1,65 +1,70 @@
-import { Download, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/common";
-import {
-  CSV_MIME,
-  downloadFile,
-} from "@/components/common/data-table/export/download";
-import { toCsv } from "@/components/common/data-table/export/csv";
+import { ExportMenu } from "@/components/common/data-table/ExportMenu";
 import { Button } from "@/components/ui/button";
+import { PrintButton } from "@/components/list-page/PrintButton";
 import type { OrderRow } from "./orderRow";
 
-// A byte order mark makes Excel read the CSV as UTF-8 (as ExportMenu does).
-const BOM = String.fromCodePoint(0xfeff);
-
 /**
- * The bar across the top of the workspace while one or more rows are
- * ticked: how many, and the two things a person does with them next, Export
- * CSV and Clear. It is not the standing toolbar below, which stays whether
- * or not a row is ticked and offers more (Saved views, Columns, Print): this
- * is the short-cut a ticked row earns, gone the moment nothing is ticked.
+ * Floats over the bottom right corner of the screen while one or more rows
+ * are ticked: how many, and the things a person does with them next, Export
+ * (CSV or Excel), Print and Clear. It stays in view at any scroll position,
+ * the way a toast does, rather than sit in the page's own flow where
+ * scrolling could carry it out of sight. It is not the standing toolbar
+ * above the table, which stays whether or not a row is ticked and offers
+ * more (Saved views, Columns): this is the short-cut a ticked row earns,
+ * gone the moment nothing is ticked.
  */
 export function BulkActionBar({
   count,
   rows,
   columns,
+  title,
+  filters,
   onClear,
 }: {
   /** How many rows are ticked. */
   count: number;
-  /** The ticked rows, to export. */
+  /** The ticked rows, to export or print. */
   rows: readonly OrderRow[];
   columns: readonly DataTableColumn<OrderRow>[];
+  /** The page's own title, for Print's header. */
+  title: string;
+  /** The filters in force, in words, for Print's own line. */
+  filters: readonly string[];
   onClear: () => void;
 }) {
   const { t } = useTranslation("directions-orders");
   if (count === 0) return null;
   return (
-    <div className="od-bulk" role="status">
-      <span className="numeral od-bulk-count">
-        {t("bulk.selected", { count })}
-      </span>
-      <span aria-hidden="true" className="od-bulk-sep">
-        &middot;
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => {
-          downloadFile("orders.csv", `${BOM}${toCsv(columns, rows)}`, CSV_MIME);
-        }}
-      >
-        <Download aria-hidden="true" />
-        {t("bulk.exportCsv")}
-      </Button>
-      <span aria-hidden="true" className="od-bulk-sep">
-        &middot;
-      </span>
-      <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-        <X aria-hidden="true" />
-        {t("bulk.clear")}
-      </Button>
+    <div className="od-bulk-float">
+      <div className="od-bulk" role="status">
+        <span className="numeral od-bulk-count">
+          {t("bulk.selected", { count })}
+        </span>
+        <span aria-hidden="true" className="od-bulk-sep">
+          &middot;
+        </span>
+        <ExportMenu columns={columns} rows={rows} fileName="orders" />
+        <span aria-hidden="true" className="od-bulk-sep">
+          &middot;
+        </span>
+        <PrintButton
+          label={t("toolbar.print")}
+          title={title}
+          filters={filters}
+          columns={columns}
+          rows={rows}
+        />
+        <span aria-hidden="true" className="od-bulk-sep">
+          &middot;
+        </span>
+        <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+          <X aria-hidden="true" />
+          {t("bulk.clear")}
+        </Button>
+      </div>
     </div>
   );
 }

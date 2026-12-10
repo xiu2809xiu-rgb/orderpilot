@@ -38,12 +38,18 @@ export function OrdersWorkspace({
   const takeaway = w.selection.selected.length
     ? w.selection.selected
     : w.filtered;
+  const appliedWords = [
+    ...(view === "all" ? [] : [t(`views.${view}`)]),
+    ...w.chips.map((chip) => chip.label),
+  ];
   return (
     <div className="od-work">
       <BulkActionBar
         count={w.selection.selected.length}
         rows={w.selection.selected}
         columns={w.table.shown}
+        title={t("title")}
+        filters={appliedWords}
         onClear={w.selection.clear}
       />
       <div className="od-top">
@@ -65,10 +71,7 @@ export function OrdersWorkspace({
           ticked={w.selection.selected.length}
           ready={status === "ready"}
           onClearTicks={w.selection.clear}
-          appliedWords={[
-            ...(view === "all" ? [] : [t(`views.${view}`)]),
-            ...w.chips.map((chip) => chip.label),
-          ]}
+          appliedWords={appliedWords}
           onApply={change}
         />
       </div>

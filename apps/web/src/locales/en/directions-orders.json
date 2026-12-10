@@ -6,7 +6,6 @@
   "bulk": {
     "selected_one": "{{count}} selected",
     "selected_other": "{{count}} selected",
-    "exportCsv": "Export CSV",
     "clear": "Clear"
   },
   "actions": {
