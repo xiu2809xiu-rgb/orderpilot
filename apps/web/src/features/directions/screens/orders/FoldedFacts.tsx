@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { formatDay } from "@/lib/format";
 import { Amount } from "./Amount";
+import { heldAtOf, heldAtWords } from "./heldAt";
 import { DocsCell } from "./OrderFigures";
 import { isUntracked, type OrderRow } from "./orderRow";
 
@@ -37,12 +38,24 @@ export function FoldedFacts({
                 {row.externalDocumentNo}
               </span>
             );
-          case "heldAt":
-            return row.ownerRole ? (
+          case "heldAt": {
+            // Team is said as "Held at <team>"; every other word the
+            // dedicated column would show (HeldAtCell.tsx: Nobody, Done) is
+            // said plain, the same word, so a submitted order nobody holds
+            // is never left with no fact at all under its number. "Not set"
+            // (a draft, a void order) says nothing here either: there is no
+            // fact worth folding in.
+            const held = heldAtOf(row);
+            if (held.kind === "notSet") return null;
+            const words = heldAtWords(held, t, roleLabel);
+            return (
               <span key={id}>
-                {t("cells.heldAtFact", { team: roleLabel(row.ownerRole) })}
+                {held.kind === "team"
+                  ? t("cells.heldAtFact", { team: words })
+                  : words}
               </span>
-            ) : null;
+            );
+          }
           case "shipmentDate":
             return row.shipmentDate ? (
               <span key={id}>

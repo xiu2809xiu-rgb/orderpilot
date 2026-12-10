@@ -250,6 +250,33 @@ describe("what a narrow window leaves out", () => {
     expect(screen.getByText("1 exception")).toBeVisible();
   });
 
+  it("says Nobody under the number for a submitted order no team holds, the same word the dedicated column would say", () => {
+    const row = makeRow({
+      ownerRole: null,
+      source: "stored",
+      captureState: "submitted",
+      workflowStatus: null,
+    });
+    render(
+      <FoldedFacts row={row} ids={["heldAt"]} roleLabel={() => "Finance"} />,
+    );
+    expect(screen.getByText("Nobody")).toBeVisible();
+  });
+
+  it("says nothing under the number for a draft, where Held at has no fact yet", () => {
+    const row = makeRow({
+      ownerRole: null,
+      source: "stored",
+      captureState: "draft",
+      workflowStatus: null,
+    });
+    render(
+      <FoldedFacts row={row} ids={["heldAt"]} roleLabel={() => "Finance"} />,
+    );
+    expect(screen.queryByText("Nobody")).toBeNull();
+    expect(screen.queryByText("Not set")).toBeNull();
+  });
+
   it("moves the Alerts fact up beside the order number when it is folded, reading as not yet read for an order the tracker never heard of", () => {
     const small = orderColumns({
       t: i18n.getFixedT("en", "directions-orders"),
