@@ -1,6 +1,6 @@
 # Security policy
 
-OrderPilot is a student project, and all its data is synthetic. There is no running app yet. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
+OrderPilot is a student project, and all its data is synthetic. It runs on our machines and in Docker, and is not deployed anywhere. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
 
 ## How to report
 
@@ -52,6 +52,10 @@ A person can turn on two-step verification in Settings, Account ([ADR 0068](docs
 - **Never in a log:** a code, a secret, a setup key or a recovery code is never written to the audit trail, a log line, an error or a URL. Recovery codes are stored as hashes and shown once.
 - **A System admin can reset another person's two-step** (not their own), except in production. The reset ends that person's sessions and is audited. It removes the second step, so in production the route refuses, with an audited refusal, until a person is told when their two-step is reset (issue 390).
 - **Not built:** making it compulsory for a role, "remember this device", codes by email or SMS, passkeys.
+
+## Uploads
+
+One route accepts a file today: a profile picture (ADR 0069). It takes one JPEG as the raw request body, at most 256 KB, only from a signed-in person, behind the CSRF check, with a limit of ten uploads in 24 hours and one in flight per person. The server sniffs the bytes, refuses anything that is not a baseline or progressive JPEG of the right shape, removes every metadata segment and cuts everything after the end marker before it stores one byte. A person approves each picture before it is shown, and a pending picture is shown only to its owner and the reviewers. Document upload (PDF, PNG, JPEG, XLSX and CSV, with type sniffing and a zip-bomb guard) is still planned for P-18 and does not exist yet.
 
 ## Since the repository went private
 

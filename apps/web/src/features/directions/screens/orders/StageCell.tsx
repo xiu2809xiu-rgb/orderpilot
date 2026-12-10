@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StatusChip } from "@/components/kit/StatusChip";
 import { JourneyRail } from "@/components/parts/JourneyRail";
 import { formatQuantity } from "@/lib/format";
-import { ageInDays, type OrderRow } from "./orderRow";
+import { ageInDays, stageWordKey, type OrderRow } from "./orderRow";
 
 /**
  * Where the order is, in Spectra's words, in three lines: the nine-dot rail,
@@ -13,7 +13,8 @@ import { ageInDays, type OrderRow } from "./orderRow";
  * are not said here: the Alerts & next action column says them once, at the
  * far right, so a row's count is never said twice. An order the tracker does
  * not know, such as a draft entered here, has no journey yet and says so in
- * words.
+ * words: entered here, it is not in the order flow yet; a sample with no
+ * status was simply never started.
  */
 export function StageCell({
   row,
@@ -45,7 +46,7 @@ export function StageCell({
       <span className="od-stage-row">
         {row.step === null ? (
           <span className="od-stage-label text-muted-foreground">
-            {label || t("cells.notStarted")}
+            {label || t(stageWordKey(row))}
           </span>
         ) : (
           <span className="od-stage-label" title={label}>

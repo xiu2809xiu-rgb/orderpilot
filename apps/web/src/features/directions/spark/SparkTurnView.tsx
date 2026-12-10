@@ -77,7 +77,8 @@ export function SparkTurnView({
           doneLabel={t(`thought.${turn.kind}.done`)}
           steps={steps}
           timer={seconds}
-          toggleLabel={t("thought.toggle")}
+          toggleHint={t("thought.toggle")}
+          quiet
         />
         {turn.phase === "thinking" ? null : (
           <>

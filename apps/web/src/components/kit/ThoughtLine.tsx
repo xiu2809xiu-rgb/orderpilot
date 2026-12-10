@@ -15,8 +15,17 @@ interface ThoughtLineProps {
   working: boolean;
   /** A ready-made time, for example "3.1 s". The caller formats it. */
   timer?: string;
-  /** The name of the button that opens and closes the steps. */
-  toggleLabel: string;
+  /**
+   * What the button that opens and closes the steps does. It is the button's
+   * description: the button is named by the line it shows.
+   */
+  toggleHint: string;
+  /**
+   * The settled line as a secondary mark: the label in the body tier and the
+   * timer in the faint tier, both in normal weight, for a place where the
+   * answer that follows is what a person reads. Only on a card or a panel.
+   */
+  quiet?: boolean;
   className?: string;
 }
 
@@ -34,10 +43,12 @@ export function ThoughtLine({
   steps = [],
   working,
   timer,
-  toggleLabel,
+  toggleHint,
+  quiet = false,
   className,
 }: ThoughtLineProps) {
   const listId = useId();
+  const hintId = useId();
   const [open, setOpen] = useState(working);
   useEffect(() => {
     setOpen(working);
@@ -59,10 +70,26 @@ export function ThoughtLine({
       {working ? (
         <ShinyText className="fs-14">{label}</ShinyText>
       ) : (
-        <span className="fs-14 text-foreground">{doneLabel}</span>
+        <span
+          className={cn(
+            "fs-14",
+            quiet ? "text-muted-foreground" : "text-foreground",
+          )}
+        >
+          {doneLabel}
+        </span>
       )}
       {timer ? (
-        <span className="numeral fs-14 text-muted-foreground">{timer}</span>
+        <span
+          className={cn(
+            "fs-14",
+            quiet
+              ? "tabular-nums text-faint-foreground"
+              : "numeral text-muted-foreground",
+          )}
+        >
+          {timer}
+        </span>
       ) : null}
     </>
   );
@@ -74,7 +101,7 @@ export function ThoughtLine({
           type="button"
           aria-expanded={open}
           aria-controls={listId}
-          aria-label={toggleLabel}
+          aria-describedby={hintId}
           onClick={() => {
             setOpen((value) => !value);
           }}
@@ -95,15 +122,20 @@ export function ThoughtLine({
         </div>
       )}
       {canOpen ? (
-        <ol
-          id={listId}
-          hidden={!open}
-          className="fs-14 ml-6 flex flex-col gap-1 border-l border-border pl-3 text-muted-foreground"
-        >
-          {steps.map((step, index) => (
-            <li key={index}>{step}</li>
-          ))}
-        </ol>
+        <>
+          <span id={hintId} hidden>
+            {toggleHint}
+          </span>
+          <ol
+            id={listId}
+            hidden={!open}
+            className="fs-14 ml-6 flex flex-col gap-1 border-l border-border pl-3 text-muted-foreground"
+          >
+            {steps.map((step, index) => (
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
+        </>
       ) : null}
     </div>
   );
