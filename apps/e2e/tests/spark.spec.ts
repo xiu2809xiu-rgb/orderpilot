@@ -147,7 +147,12 @@ test.describe("Spark answers through the API", () => {
       .getByRole("button", { name: `Open the conversation: ${QUESTION}` })
       .first()
       .click();
-    await expect(again.getByText(QUESTION)).toBeVisible();
+    // In the thread: until it is drawn, the empty panel shows the same words as a suggestion and in the list.
+    await expect(
+      again
+        .getByRole("list", { name: "Conversation with Spark" })
+        .getByText(QUESTION),
+    ).toBeVisible();
     await expect(again.getByRole("link", { name: /I-0025/ })).toBeVisible();
     await expect(again.getByText(/Mock AI/)).toBeVisible();
   });
