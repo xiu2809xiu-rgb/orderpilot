@@ -16,4 +16,21 @@ describe("PageHeader", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(formatLongDay(new Date()))).toBeNull();
   });
+
+  it("draws a badge beside the title, not inside it", () => {
+    render(
+      <PageHeader
+        title="Orders"
+        meta={<span>3 past due</span>}
+        showDate={false}
+      />,
+    );
+    const heading = screen.getByRole("heading", { level: 1, name: "Orders" });
+    const badge = screen.getByText("3 past due");
+    expect(badge).toBeInTheDocument();
+    // The title and its badge sit side by side under a plain div: a span
+    // cannot legally hold a heading, so the wrapper is never a span.
+    expect(heading.parentElement?.tagName).toBe("DIV");
+    expect(heading.parentElement).toContainElement(badge);
+  });
 });

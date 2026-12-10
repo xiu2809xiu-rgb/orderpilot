@@ -24,12 +24,12 @@ export function PageHeader({
 }) {
   return (
     <header className="dx-page-head">
-      <span className="ph-title-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="ph-title-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="dx-title optical-start" style={opticalStyle(title)}>
           {title}
         </h1>
         {meta}
-      </span>
+      </div>
       {showDate ? (
         <p className="dx-title-context">{formatLongDay(new Date())}</p>
       ) : null}
