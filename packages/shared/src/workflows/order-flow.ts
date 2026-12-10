@@ -62,15 +62,17 @@ export type UnmaskedOrderPayment = z.infer<typeof unmaskedOrderPaymentSchema>;
 /**
  * What the flow route sends: the amount due and each confirmed amount are
  * masked fields, masked for the role of the person asking, as an order's
- * amount is on the Orders page. The rest of a confirmation is unchanged. It
- * keeps the plain name because it is what every screen reads.
+ * amount is on the Orders page. So is each bank reference: a person types it,
+ * so it can hold a figure. The rest of a confirmation is unchanged. It keeps
+ * the plain name because it is what every screen reads.
  */
 export const orderPaymentSchema = z.object({
   prepaymentPercent: decimalStringSchema,
   amountDue: maskedFieldSchema.nullable(),
   confirmations: z.array(
-    paymentRecordSchema.omit({ amount: true }).extend({
+    paymentRecordSchema.omit({ amount: true, reference: true }).extend({
       amount: maskedFieldSchema,
+      reference: maskedFieldSchema,
     }),
   ),
 });
