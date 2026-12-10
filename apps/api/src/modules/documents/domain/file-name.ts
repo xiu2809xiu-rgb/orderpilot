@@ -6,9 +6,16 @@ export const FALLBACK_FILE_NAME = "document.pdf";
 /**
  * Control characters, and the invisible ones that let a name look like
  * something else: zero-width and soft hyphens, bidirectional marks, and the
- * line and paragraph separators (Unicode categories Cc, Cf, Zl and Zp).
+ * line and paragraph separators (Unicode categories Cc, Cf, Zl and Zp), plus
+ * the default-ignorable code points that are not in those categories (the
+ * Hangul and Khmer fillers, the combining grapheme joiner, the variation
+ * selectors, the Mongolian ones) and the blank Braille pattern U+2800, which
+ * is a symbol and draws as a space. Dropping the variation selector U+FE0F
+ * also turns an emoji in a name into its plain form: acceptable for a name
+ * that is only shown.
  */
-const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+const UNSEEN =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 
 function decoded(raw: string): string {
   try {

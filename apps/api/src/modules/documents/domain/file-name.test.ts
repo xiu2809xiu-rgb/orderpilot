@@ -37,6 +37,22 @@ describe("cleanFileName", () => {
     expect(cleanFileName(enc(sneaky))).toBe("pognp.pdf");
   });
 
+  it("removes the invisible characters that are not in the format and separator categories", () => {
+    // Hangul filler, Braille blank, combining grapheme joiner, a variation selector,
+    // Khmer inherent vowel and a Mongolian free variation selector.
+    expect(cleanFileName("po%E3%85%A4%E2%A0%80%CD%8F%EF%B8%8F.pdf")).toBe(
+      "po.pdf",
+    );
+    expect(cleanFileName(enc("p឴o᠋x.pdf"))).toBe("pox.pdf");
+    expect(cleanFileName(enc("ﾠpo.pdf"))).toBe("po.pdf");
+  });
+
+  it("falls back when the name is only invisible characters", () => {
+    expect(cleanFileName("%E3%85%A4%E3%85%A4")).toBe(FALLBACK_FILE_NAME);
+    expect(cleanFileName("%E2%A0%80")).toBe(FALLBACK_FILE_NAME);
+    expect(cleanFileName(enc("️︎ㅤ"))).toBe(FALLBACK_FILE_NAME);
+  });
+
   it("folds runs of white space into one space and trims", () => {
     expect(cleanFileName(enc("  PO \t\t 4501   .pdf  "))).toBe("PO 4501 .pdf");
   });
