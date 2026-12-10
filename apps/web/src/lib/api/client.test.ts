@@ -294,6 +294,58 @@ describe("ApiClient raw bodies", () => {
     });
   });
 
+  it("sends the headers a call names, and never lets them replace the content type, the CSRF header or the request id", async () => {
+    const { client, fetchMock } = setup([() => reply(200, { data: mine })], {
+      op_csrf: "tok-real",
+    });
+    await client.upload(pictureRoutes.upload, bytes, {
+      headers: {
+        "X-File-Name": "PO%204501%20%E2%80%93%20Acme.pdf",
+        "Content-Type": "text/html",
+        [HEADERS.csrf]: "forged",
+        [HEADERS.requestId]: "forged",
+      },
+    });
+    const headers = sentHeaders(fetchMock);
+    expect(headers["X-File-Name"]).toBe("PO%204501%20%E2%80%93%20Acme.pdf");
+    expect(headers["Content-Type"]).toBe("image/jpeg");
+    expect(headers[HEADERS.csrf]).toBe("tok-real");
+    expect(headers[HEADERS.requestId]).toBe("req-1");
+  });
+
+  it("sends the same headers again after a refresh", async () => {
+    const { client, fetchMock } = setup(
+      [
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+        () => reply(200, { data: session }),
+        () => reply(200, { data: mine }),
+      ],
+      { op_csrf: "tok" },
+    );
+    client.markSessionStarted();
+    await client.upload(pictureRoutes.upload, bytes, {
+      headers: { "X-File-Name": "a.pdf" },
+    });
+    expect(sentHeaders(fetchMock, 0)["X-File-Name"]).toBe("a.pdf");
+    expect(sentHeaders(fetchMock, 2)["X-File-Name"]).toBe("a.pdf");
+    expect(sentHeaders(fetchMock, 1)["X-File-Name"]).toBeUndefined();
+  });
+
+  it("waits as long as the call says, and 15 seconds when it says nothing", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      const { client } = setup([
+        () => reply(200, { data: mine }),
+        () => reply(200, { data: mine }),
+      ]);
+      await client.upload(pictureRoutes.upload, bytes);
+      await client.upload(pictureRoutes.upload, bytes, { timeoutMs: 60_000 });
+      expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([15_000, 60_000]);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   it("sends no body at all when a route that takes raw bytes is called without any", async () => {
     const { client, fetchMock } = setup([() => reply(200, { data: mine })]);
     await client.call(pictureRoutes.mine);
