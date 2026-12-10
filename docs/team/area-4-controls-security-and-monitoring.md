@@ -511,7 +511,7 @@ Warehouse and Logistics could read an order's amount on a task and in an order's
 - **Flow:** `maskFlow` in `workflows/domain/flow-view.ts` is pure: a new object, the input untouched, a missing or unknown role masked. The route passes the role of the person asking. The amount due and each confirmed amount are masked fields.
 - **Timeline text:** a payment's line says it was confirmed and not how much, since the line reaches every role.
 - **Finance's confirm route** returns the plain record the caller just entered. Only `payments.confirm` opens it: Finance by default, and never the system admin.
-- **Not done here:** the audit row for a confirmed payment keeps `changes.amount` in plain form, and the trail's masking has no rule for it. It is area 4's own gap and is tracked apart from #275.
+- **Not done here:** the audit row for a confirmed payment keeps `changes.amount` in plain form, and the trail's masking has no rule for it. It is area 4's own gap, tracked apart from #275 in [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480).
 
 ## Options to consider, not built
 
