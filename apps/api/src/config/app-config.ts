@@ -105,6 +105,11 @@ export class AppConfig {
     readonly salesApproval: boolean;
   };
 
+  readonly documents: {
+    readonly uploadsPerHour: number;
+    readonly uploadsPerDay: number;
+  };
+
   readonly storage: {
     /** Null means AWS S3 itself. */
     readonly endpoint: string | null;
@@ -159,6 +164,10 @@ export class AppConfig {
     this.workflows = {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",
+    };
+    this.documents = {
+      uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,
+      uploadsPerDay: env.DOCUMENT_UPLOADS_PER_DAY,
     };
     this.storage = {
       endpoint: env.S3_ENDPOINT ?? null,

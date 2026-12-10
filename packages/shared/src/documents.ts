@@ -114,6 +114,8 @@ export const documentRoutes = {
     method: "POST",
     path: "/documents",
     csrf: true,
+    /** Null: the body is the raw file, not JSON. */
+    request: null,
     response: documentUploadResponseSchema,
     rawContentType: "application/pdf",
   },
