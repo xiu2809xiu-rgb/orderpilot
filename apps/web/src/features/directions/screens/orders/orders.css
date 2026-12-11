@@ -81,17 +81,30 @@
 /* The bulk-action bar floats over the bottom centre of the screen, the way
    a toast does, so it stays in view at any scroll position rather than sit
    in the page's own flow. Centred, not right-anchored like the Toaster
-   (Toaster.tsx, the same bottom inset): the two never share the one corner,
-   so a toast arriving (a failed Print, a row menu's "copied") never covers
-   Export, Print or Clear, or is covered by them in turn. */
+   (Toaster.tsx, the same bottom inset): from 1200 px the two sit apart on
+   their own sides, since the bar is only about 380 px wide (the exact
+   point the two edges meet is 1180 px; 1200 leaves them a real gap, not a
+   fraction of one). Under that, a centred bar and a toast anchored to the
+   right (or, under 640 px, a full width one) do reach each other, so here
+   the bar lifts clear of the toast's own band instead: 4.5 rem is enough
+   for one toast card and the gap below it, so a toast arriving (a failed
+   Print, a row menu's "copied") is never covered by the bar, or covers it
+   in turn. Two toasts at once, stacked taller than that, are not
+   accounted for. */
 .od-bulk-float {
   position: fixed;
   z-index: 40;
   right: var(--space-2);
-  bottom: var(--space-2);
+  bottom: calc(var(--space-2) + 4.5rem);
   left: var(--space-2);
   display: flex;
   justify-content: center;
+}
+
+@media (min-width: 1200px) {
+  .od-bulk-float {
+    bottom: var(--space-2);
+  }
 }
 
 .od-bulk {
