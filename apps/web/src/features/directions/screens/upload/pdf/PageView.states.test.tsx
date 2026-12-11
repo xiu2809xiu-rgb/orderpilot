@@ -123,6 +123,28 @@ describe("when the page cannot be drawn", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps focus in the view when Try again removes its button after a failed drawing", async () => {
+    fakePdf.renderError = new Error("the page broke");
+    mountView();
+    await screen.findByText("This page could not be drawn");
+    const region = screen.getByRole("region", { name: /po\.pdf/u });
+    fakePdf.renderError = undefined;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    expect(region).toHaveFocus();
+  });
+
+  it("keeps focus in the view when Try again removes its button after a failed download", async () => {
+    serveFile({ status: 500, code: "INTERNAL_ERROR", traceId: "trace-focus" });
+    mountView();
+    await screen.findByText("This page could not be drawn");
+    const region = screen.getByRole("region", { name: /po\.pdf/u });
+    serveFile();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    expect(region).toHaveFocus();
+  });
+
   it("tells a role that may not see prices so, with no Try again, and never loads pdf.js", async () => {
     const load = vi.spyOn(pdfjsModule, "load");
     serveFile({ status: 403, code: "FORBIDDEN" });

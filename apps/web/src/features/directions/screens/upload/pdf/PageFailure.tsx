@@ -67,7 +67,13 @@ export function PageFailure({
           type="button"
           variant="outline"
           size="sm"
-          onClick={onRetry}
+          onClick={(event) => {
+            // This button goes as soon as the retry starts, and focus would fall
+            // to the page's body: the view's section outlives both failures.
+            const view = event.currentTarget.closest("section");
+            onRetry();
+            view?.focus();
+          }}
           className="pointer-coarse:h-11"
         >
           {t("pageView.failed.retry")}

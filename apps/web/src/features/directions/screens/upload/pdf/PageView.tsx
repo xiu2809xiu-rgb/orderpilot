@@ -48,6 +48,8 @@ export function PageView({
   return (
     <section
       aria-label={t("pageView.region", { name })}
+      // Focus lands here when Try again removes the button that had it.
+      tabIndex={-1}
       className="flex flex-col gap-s2"
     >
       {failure ? (
