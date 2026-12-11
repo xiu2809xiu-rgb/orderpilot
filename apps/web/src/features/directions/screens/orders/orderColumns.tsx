@@ -156,10 +156,15 @@ export function orderColumns({
       // orderFit folds this one at every width now (OrdersTable.tsx), so its
       // header never actually draws: the term's meaning is said in words
       // instead, in the fact under the number (FoldedFacts' heldAtFact).
+      // Not hideable, the same as the order number: a tick in the Columns
+      // menu could not have turned a column on or off that is never drawn,
+      // so it is not offered there, and the fact under the number, and the
+      // export, carry it always.
       id: "heldAt",
       header: t("columns.heldAt"),
       cell: (row) => <HeldAtCell row={row} roleLabel={roleLabel} />,
       exportValue: (row) => (row.ownerRole ? roleLabel(row.ownerRole) : ""),
+      hideable: false,
     },
     {
       id: "age",
@@ -174,12 +179,16 @@ export function orderColumns({
       defaultHidden: true,
     },
     {
+      // Folded at every width too, the same as heldAt above: not offered in
+      // the Columns menu, which could not turn on a column that never
+      // draws. SortMenu.tsx sorts by it without needing its own header.
       id: "shipmentDate",
       header: t("columns.shipDate"),
       cell: (row) => day(row.shipmentDate),
       exportValue: (row) => row.shipmentDate ?? "",
       sortable: true,
       kind: "date",
+      hideable: false,
     },
     {
       id: "amount",

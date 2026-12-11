@@ -67,6 +67,9 @@ export function OrdersWorkspace({
           ticked={ticked}
           ready={status === "ready"}
           appliedWords={appliedWords}
+          sort={w.sort}
+          onSort={w.onSort}
+          valueHidden={w.valueHidden}
           onApply={change}
         />
       </div>

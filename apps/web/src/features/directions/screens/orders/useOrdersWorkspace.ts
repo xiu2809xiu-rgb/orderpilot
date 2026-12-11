@@ -148,6 +148,7 @@ export function useOrdersWorkspace() {
     fitted,
     sort,
     onSort,
+    valueHidden,
     filtered,
     pageRows,
     counts,

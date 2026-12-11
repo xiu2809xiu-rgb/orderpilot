@@ -6,8 +6,9 @@ import type { TablePrefs } from "@/components/common/data-table/useTablePrefs";
 import { PrintButton } from "@/components/list-page/PrintButton";
 import { useTranslation } from "react-i18next";
 import { fromSavedView, toSavedQuery } from "./savedViews";
+import { SortMenu } from "./SortMenu";
 import type { OrderRow } from "./orderRow";
-import type { OrdersQuery } from "./ordersQuery";
+import type { Sort, SortId, OrdersQuery } from "./ordersQuery";
 
 /**
  * What a person does with the list as a whole: save the filters as a view,
@@ -27,6 +28,9 @@ export function OrdersToolbar({
   appliedWords,
   ticked,
   ready,
+  sort,
+  onSort,
+  valueHidden,
   onApply,
 }: {
   query: OrdersQuery;
@@ -41,6 +45,10 @@ export function OrdersToolbar({
   ticked: number;
   /** The orders have arrived: until then there is nothing to take away. */
   ready: boolean;
+  sort: Sort | null;
+  onSort: (id: SortId) => void;
+  /** The role may not see amounts, so the Sort menu leaves Value off too. */
+  valueHidden: boolean;
   onApply: (query: OrdersQuery) => void;
 }) {
   const { t } = useTranslation("directions-orders");
@@ -68,6 +76,7 @@ export function OrdersToolbar({
         onOrderChange={prefs.setOrder}
         onReset={prefs.resetColumns}
       />
+      <SortMenu sort={sort} onSort={onSort} valueHidden={valueHidden} />
       {ticked === 0 ? (
         // A disabled fieldset disables both buttons, so a click before the
         // orders arrive cannot export or print an empty list.

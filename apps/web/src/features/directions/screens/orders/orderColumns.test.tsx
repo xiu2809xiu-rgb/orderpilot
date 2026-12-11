@@ -119,6 +119,12 @@ describe("the workspace's columns", () => {
     expect(first?.id).toBe("orderNo");
     expect(first?.hideable).toBe(false);
   });
+
+  it("keeps Held at and the ship date out of the Columns menu too: orderFit folds both under the number at every width, so neither tick could ever turn a column on", () => {
+    const byId = (id: string) => columns().find((column) => column.id === id);
+    expect(byId("heldAt")?.hideable).toBe(false);
+    expect(byId("shipmentDate")?.hideable).toBe(false);
+  });
 });
 
 describe("the Stock cell", () => {

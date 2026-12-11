@@ -142,7 +142,11 @@
     "copyFailed": "Could not copy the order number."
   },
   "toolbar": {
-    "print": "Print"
+    "print": "Print",
+    "sort": "Sort",
+    "sortBy": "Sort: {{column}}",
+    "sortAscending": "{{column}}, ascending",
+    "sortDescending": "{{column}}, descending"
   },
   "empty": {
     "title": "No orders yet",

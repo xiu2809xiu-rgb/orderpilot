@@ -72,6 +72,30 @@ describe("the Orders workspace", () => {
     ).toHaveAttribute("href", "/orders/SO-0001");
   });
 
+  it("leaves Held at and the ship date off the Columns menu, which could not turn on a column neither ever draws", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await bodyRows();
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    expect(screen.queryByRole("checkbox", { name: "Held at" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Ship date" })).toBeNull();
+    // A column the window can actually draw is still there.
+    expect(screen.getByRole("checkbox", { name: "Order age" })).toBeVisible();
+  });
+
+  it("sorts by the ship date from the Sort menu, with no column header of its own to click", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await bodyRows();
+    await user.click(screen.getByRole("button", { name: "Sort" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ship date" }));
+    expect(
+      await screen.findByRole("button", { name: "Sort: Ship date" }),
+    ).toBeVisible();
+  });
+
   it("draws the floating bulk-action bar after the table, so a tab walk reaches it last", async () => {
     stubApi();
     const user = userEvent.setup();
