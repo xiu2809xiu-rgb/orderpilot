@@ -57,8 +57,12 @@ export default function UploadScreen() {
   const [finished, setFinished] = useState(false);
   const [askingAgain, setAskingAgain] = useState(false);
   // Which card took the place of a button that was just pressed, so focus goes
-  // to its heading. Null on a fresh load, where focus is left where it is.
+  // to its heading. Null on a fresh load, where focus is left where it is, and
+  // again once the heading has taken focus, so Back and Forward move none.
   const [opened, setOpened] = useState<"reading" | "add" | null>(null);
+  const focused = useCallback(() => {
+    setOpened(null);
+  }, []);
   useStopStrayDrops();
   const demo = useDemoDocument(preview, stage !== "add");
   const follow = (id: string | null) => {
@@ -110,12 +114,14 @@ export default function UploadScreen() {
             follow(id);
           }}
           focusOnOpen={opened === "add"}
+          onFocused={focused}
         />
       ) : null}
       {stage === "add" && followed !== null ? (
         <ReadingStage
           documentId={followed}
           focusOnOpen={opened === "reading"}
+          onFocused={focused}
           onDemo={(sample) => {
             setPreview(sample);
             setStage("read");

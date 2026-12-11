@@ -26,6 +26,7 @@ export function AddStage({
   onRead,
   onStored,
   focusOnOpen = false,
+  onFocused,
 }: {
   uploads: ReturnType<typeof useUploads>;
   sender: DocumentSender;
@@ -35,13 +36,17 @@ export function AddStage({
   onStored: (documentId: string) => void;
   /** True when the form takes the place of the Add another file button that was just pressed, which leaves the page. */
   focusOnOpen?: boolean;
+  /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
+  onFocused?: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const { rows, refused, add, remove, dismiss } = uploads;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (focusOnOpen) heading.current?.focus();
-  }, [focusOnOpen]);
+    if (!focusOnOpen) return;
+    heading.current?.focus();
+    onFocused?.();
+  }, [focusOnOpen, onFocused]);
   const list = useRef<HTMLUListElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   // Where focus goes once a removed row is gone: its successor in the list.

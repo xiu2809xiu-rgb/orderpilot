@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import {
@@ -166,6 +166,43 @@ describe("sending a file to be stored", () => {
         screen.getByRole("heading", { name: "Add documents" }),
       ).toHaveFocus();
     });
+  });
+
+  it("leaves focus alone when Back and Forward bring a card back, since no button was pressed", async () => {
+    serveStore();
+    const user = userEvent.setup({ applyAccept: false });
+    const { router } = upload();
+    await user.upload(await screen.findByLabelText("Documents to upload"), [
+      pdf("po.pdf"),
+    ]);
+    await waitFor(() => {
+      expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+    });
+    await answer(user, "synthetic");
+    await user.click(read());
+    await screen.findByText("Read 1 page and 12 pieces of text");
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Add documents" }),
+      ).toHaveFocus();
+    });
+
+    // Focus is taken off the heading, as moving about the page would.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Reading your document" }),
+    ).not.toHaveFocus();
+    await act(async () => {
+      await router.navigate(1);
+    });
+    const form = await screen.findByRole("heading", { name: "Add documents" });
+    expect(form).not.toHaveFocus();
   });
 
   it("sends a real document with no statement, and says that only synthetic demo data may be used here", async () => {

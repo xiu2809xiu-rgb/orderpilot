@@ -20,18 +20,23 @@ export function ReadingStage({
   onDemo,
   onAgain,
   focusOnOpen = false,
+  onFocused,
 }: {
   documentId: string;
   onDemo: (sample: PreviewName) => void;
   onAgain: () => void;
   /** True when the card takes the place of the Read button that was just pressed, which leaves the page. */
   focusOnOpen?: boolean;
+  /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
+  onFocused?: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (focusOnOpen) heading.current?.focus();
-  }, [focusOnOpen]);
+    if (!focusOnOpen) return;
+    heading.current?.focus();
+    onFocused?.();
+  }, [focusOnOpen, onFocused]);
   const { query, retry, retrying } = useDocumentReading(documentId);
   const document = query.data?.data;
 

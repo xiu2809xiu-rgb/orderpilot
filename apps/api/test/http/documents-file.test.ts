@@ -90,6 +90,8 @@ describe("the stored file of a document, for drawing", () => {
     expect((res.body as Buffer).equals(bytes)).toBe(true);
     expect(headersOf(res, "content-type")).toBe("application/pdf");
     expect(headersOf(res, "content-length")).toBe(String(bytes.length));
+    // helmet sends nosniff too, so this holds through helmet. The route's own line is
+    // there in case helmet's options change, and no test can tell the two apart.
     expect(headersOf(res, "x-content-type-options")).toBe("nosniff");
     expect(headersOf(res, "cache-control")).toBe("private, no-store");
     expect(headersOf(res, "content-disposition")).toBe(
