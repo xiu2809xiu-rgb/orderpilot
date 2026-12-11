@@ -40,8 +40,9 @@ X-Synthetic-Attested: true
 ### too_large_unpacked, unreadable) or FAILED (timed_out, crashed, bad_output,
 ### reader_error, storage_error). A refused file's stored copy is deleted and its
 ### row kept (objectDeleted says when it is gone). traceId is the trace id of the run
-### that ended the document, to quote: it finds the audit row. A file that crashes
-### the reader or gives an unusable answer on a retry too is REFUSED (unreadable).
+### that ended the document, to quote: it finds the audit row. A crash or an unusable
+### answer on any run after a retry, whatever ended the run before it, ends REFUSED
+### (unreadable); a timeout on that run still ends FAILED (timed_out).
 ### Poll this about once a second until the status is not UPLOADED or
 ### READING. In a demo, only the sign-in that sent it can read it. Anyone else gets
 ### 404, as for an unknown id.

@@ -101,10 +101,11 @@ export class DocumentTextService {
         { traceId, documentId, runNo, code },
         "Reading a document ended without a result",
       );
-      // A second crash or unusable answer from the same file is the file, not
-      // the machine: it is refused and its stored copy goes, instead of staying
-      // for the next retry. A timeout is not counted, because the sweep gives
-      // the same code to a run whose process was lost.
+      // A crash or an unusable answer on any run after a retry is taken to be
+      // the file, not the machine, whatever ended the run before it (a retry
+      // clears the earlier reason): it is refused and its stored copy goes,
+      // instead of staying for the next retry. A timeout is not counted,
+      // because the sweep gives the same code to a run whose process was lost.
       if (
         claimed.retryCount >= 1 &&
         (code === "crashed" || code === "bad_output")
