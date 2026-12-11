@@ -8,7 +8,7 @@ import { jsonSchemaOf } from "../../../ai/domain/json-schema.js";
 import type { JsonValue } from "../../../ai/domain/llm-provider.js";
 import { poModelAnswerSchema, type PoModelAnswer } from "./po-model-schema.js";
 
-const cell = { text: "x", at: ["s1"], certainty: "clear" } as const;
+const cell = { text: "x", at: ["s1"], certainty: "clear" as const };
 
 function full(): PoModelAnswer {
   return {
