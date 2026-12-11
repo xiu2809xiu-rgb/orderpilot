@@ -25,6 +25,8 @@ export function AddStage({
   sender,
   onRead,
   onStored,
+  focusOnOpen = false,
+  onFocused,
 }: {
   uploads: ReturnType<typeof useUploads>;
   sender: DocumentSender;
@@ -32,9 +34,19 @@ export function AddStage({
   onRead: (sample: PreviewName) => void;
   /** The file is stored: follow the server as it reads it. */
   onStored: (documentId: string) => void;
+  /** True when the form takes the place of the Add another file button that was just pressed, which leaves the page. */
+  focusOnOpen?: boolean;
+  /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
+  onFocused?: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const { rows, refused, add, remove, dismiss } = uploads;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focusOnOpen) return;
+    heading.current?.focus();
+    onFocused?.();
+  }, [focusOnOpen, onFocused]);
   const list = useRef<HTMLUListElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   // Where focus goes once a removed row is gone: its successor in the list.
@@ -85,7 +97,12 @@ export function AddStage({
   }
 
   return (
-    <Section title={t("add.title")} intro={t("add.intro")} work>
+    <Section
+      title={t("add.title")}
+      intro={t("add.intro")}
+      work
+      headingRef={heading}
+    >
       <div className="flex flex-col gap-4">
         <div ref={zone} data-dropzone="">
           <DropZone

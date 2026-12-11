@@ -1,4 +1,11 @@
-import { authRoutes, HEADERS, pictureRoutes } from "@orderpilot/shared";
+import {
+  authRoutes,
+  DOCUMENT_FILE_MEDIA_TYPE,
+  DOCUMENT_LIMITS,
+  documentFilePath,
+  HEADERS,
+  pictureRoutes,
+} from "@orderpilot/shared";
 import { describe, expect, it, vi } from "vitest";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { ApiClient } from "./client";
@@ -373,5 +380,162 @@ describe("ApiClient raw bodies", () => {
     const { client, fetchMock } = setup([() => reply(200, { data: mine })]);
     await client.call(pictureRoutes.mine);
     expect(sentBody(fetchMock)).toBeUndefined();
+  });
+});
+
+describe("ApiClient downloads", () => {
+  const path = documentFilePath("0192b2b0-0000-7000-8000-000000000001");
+  const options = {
+    mediaType: DOCUMENT_FILE_MEDIA_TYPE,
+    maxBytes: DOCUMENT_LIMITS.maxBytes,
+  };
+  const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
+
+  function file(headers: Record<string, string> = {}, body: BodyInit = pdf) {
+    return new Response(body, {
+      status: 200,
+      headers: { "Content-Type": "application/pdf", ...headers },
+    });
+  }
+
+  it("brings the bytes back, asking for a PDF, with the request id and no CSRF header", async () => {
+    const { client, fetchMock } = setup([() => file()], { op_csrf: "tok" });
+    const bytes = await client.download(path, options);
+    expect(new Uint8Array(bytes)).toEqual(pdf);
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]?.[0]).toBe(path);
+    expect(calls[0]?.[1].method).toBe("GET");
+    const headers = sentHeaders(fetchMock);
+    expect(headers.Accept).toBe("application/pdf");
+    expect(headers[HEADERS.requestId]).toBe("req-1");
+    expect(headers[HEADERS.csrf]).toBeUndefined();
+  });
+
+  it("refreshes once after a 401 and asks again", async () => {
+    const { client, fetchMock } = setup(
+      [
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+        () => reply(200, { data: session }),
+        () => file(),
+      ],
+      { op_csrf: "tok" },
+    );
+    client.markSessionStarted();
+    const bytes = await client.download(path, options);
+    expect(bytes.byteLength).toBe(pdf.length);
+    const urls = (fetchMock.mock.calls as unknown as [string][]).map(
+      ([url]) => url,
+    );
+    expect(urls).toEqual([path, "/api/v1/auth/refresh", path]);
+    expect(sentHeaders(fetchMock, 2).Accept).toBe("application/pdf");
+  });
+
+  it("does not ask a third time when the retry is a 401 too", async () => {
+    const { client, fetchMock } = setup(
+      [
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+        () => reply(200, { data: session }),
+        () => reply(401, errorBody("SESSION_EXPIRED")),
+      ],
+      { op_csrf: "tok" },
+    );
+    client.markSessionStarted();
+    await expect(client.download(path, options)).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("turns an error envelope into an ApiError with its trace id", async () => {
+    const body = {
+      error: {
+        code: "NOT_FOUND",
+        message: "Document was not found.",
+        details: null,
+        traceId: "trace-file-404",
+      },
+    };
+    const { client } = setup([() => reply(404, body)]);
+    const error = await client.download(path, options).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      code: "NOT_FOUND",
+      status: 404,
+      traceId: "trace-file-404",
+    });
+  });
+
+  it("refuses a 200 that is not a PDF, such as a proxy's page, as a ContractError with the trace id", async () => {
+    const { client } = setup([
+      () =>
+        new Response("<html>login</html>", {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html",
+            [HEADERS.requestId]: "trace-proxy",
+          },
+        }),
+    ]);
+    const error = await client.download(path, options).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ContractError);
+    expect(traceIdOf(error)).toBe("trace-proxy");
+  });
+
+  it("refuses a Content-Length over 10 MiB before the body is read", async () => {
+    const { client } = setup([
+      () =>
+        file({
+          "Content-Length": String(DOCUMENT_LIMITS.maxBytes + 1),
+        }),
+    ]);
+    const arrayBuffer = vi.spyOn(Response.prototype, "arrayBuffer");
+    try {
+      const error = await client
+        .download(path, options)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ContractError);
+      expect(arrayBuffer).not.toHaveBeenCalled();
+    } finally {
+      arrayBuffer.mockRestore();
+    }
+  });
+
+  it("refuses a body over 10 MiB that declared no length, and takes one of exactly 10 MiB", async () => {
+    const big = new Uint8Array(DOCUMENT_LIMITS.maxBytes + 1);
+    const exact = new Uint8Array(DOCUMENT_LIMITS.maxBytes);
+    const { client } = setup([() => file({}, big), () => file({}, exact)]);
+    await expect(client.download(path, options)).rejects.toBeInstanceOf(
+      ContractError,
+    );
+    const bytes = await client.download(path, options);
+    expect(bytes.byteLength).toBe(DOCUMENT_LIMITS.maxBytes);
+  });
+
+  it("waits a minute for the call, and lets the caller's signal cancel it", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      const { client, fetchMock } = setup([() => file()]);
+      const controller = new AbortController();
+      await client.download(path, { ...options, signal: controller.signal });
+      expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([60_000]);
+      const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+      const sent = calls[0]?.[1].signal;
+      expect(sent?.aborted).toBe(false);
+      controller.abort();
+      expect(sent?.aborted).toBe(true);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it("reports a network failure as a NetworkError", async () => {
+    const client = new ApiClient({
+      fetch: () => Promise.reject(new TypeError("offline")),
+      readCookie: () => undefined,
+      newRequestId: () => "req-9",
+    });
+    const error = await client.download(path, options).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NetworkError);
+    expect(traceIdOf(error)).toBe("req-9");
   });
 });

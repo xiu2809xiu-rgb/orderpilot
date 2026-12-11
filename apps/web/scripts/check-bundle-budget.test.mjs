@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   copyFileSync,
@@ -12,6 +13,8 @@ import { describe, expect, it } from "vitest";
 import { moduleName } from "../bundle-report.ts";
 import {
   BUDGET_BYTES,
+  findModuleFiles,
+  findPdfJsInInitial,
   findPlannedText,
   initialScripts,
   isOwnCode,
@@ -117,5 +120,76 @@ describe("developers-only text", () => {
     const leak = path.join(dist, "assets/leak.js");
     writeFileSync(leak, 'x="A sentence that is long enough"');
     expect(findPlannedText(dist, planned)).toEqual([leak]);
+  });
+});
+
+describe("pdf.js and the worker file", () => {
+  /** A build with the fixture's two initial files and one lazy chunk. */
+  function build(initial, lazy) {
+    const dist = mkdtempSync(path.join(tmpdir(), "op-pdfjs-"));
+    mkdirSync(path.join(dist, "assets"));
+    copyFileSync(fixture, path.join(dist, "index.html"));
+    writeFileSync(path.join(dist, "assets/index-abc.js"), initial);
+    writeFileSync(path.join(dist, "assets/vendor-def.js"), "x=1");
+    writeFileSync(path.join(dist, "assets/pdf-lazy.js"), lazy);
+    return dist;
+  }
+  const pdfJsText =
+    'throw new Error(`No "GlobalWorkerOptions.workerSrc" set.`)';
+
+  it("passes when pdf.js is only in a chunk that loads later", () => {
+    const dist = build("a=1", pdfJsText);
+    expect(findPdfJsInInitial(dist, measureInitialJs(dist).files)).toEqual([]);
+  });
+
+  it("fails when an initial file holds pdf.js, and names the file", () => {
+    const dist = build(`a=1;${pdfJsText}`, pdfJsText);
+    expect(findPdfJsInInitial(dist, measureInitialJs(dist).files)).toEqual([
+      "assets/index-abc.js",
+    ]);
+  });
+
+  it("finds a .mjs file anywhere in dist, and nothing in a build of .js files", () => {
+    const dist = build("a=1", "b=2");
+    expect(findModuleFiles(dist)).toEqual([]);
+    const worker = path.join(dist, "assets/pdf.worker.min-abc.mjs");
+    writeFileSync(worker, "export {}");
+    expect(findModuleFiles(dist)).toEqual([worker]);
+  });
+
+  // The script is the second fence that keeps pdf.js out of the first load, so
+  // what matters is its exit status, which only a run of main() shows.
+  /** Runs the script against a dist, as `pnpm budget` does. */
+  function run(dist) {
+    return spawnSync(
+      process.execPath,
+      [path.join(import.meta.dirname, "check-bundle-budget.mjs"), dist],
+      { encoding: "utf8" },
+    );
+  }
+
+  it("exits 0 for a clean build", () => {
+    const result = run(build("a=1", pdfJsText));
+    expect(result.stdout).toContain("No pdf.js in the initial files.");
+    expect(result.status).toBe(0);
+  });
+
+  it("exits 1 when an initial file holds pdf.js, and names the file", () => {
+    const result = run(build(`a=1;${pdfJsText}`, "b=2"));
+    expect(result.stdout).toContain(
+      "pdf.js found in the initial files: assets/index-abc.js",
+    );
+    expect(result.status).toBe(1);
+  });
+
+  it("exits 1 when the build holds a .mjs file", () => {
+    const dist = build("a=1", "b=2");
+    writeFileSync(
+      path.join(dist, "assets/pdf.worker.min-abc.mjs"),
+      "export {}",
+    );
+    const result = run(dist);
+    expect(result.stdout).toContain(".mjs files in the build:");
+    expect(result.status).toBe(1);
   });
 });

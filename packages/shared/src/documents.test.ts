@@ -9,6 +9,8 @@ import {
   DOCUMENT_UNSUPPORTED_REASONS,
   DOCUMENT_STATUSES,
   DOCUMENT_UNFINISHED_STATUSES,
+  DOCUMENT_FILE_MEDIA_TYPE,
+  documentFilePath,
   documentPath,
   documentRoutes,
   documentSegmentSchema,
@@ -148,5 +150,12 @@ describe("the upload route", () => {
 
   it("builds the path of one document", () => {
     expect(documentPath("abc")).toBe("/api/v1/documents/abc");
+  });
+
+  it("builds the path of a document's stored file, and names the one media type it is sent as", () => {
+    expect(documentFilePath("abc")).toBe("/api/v1/documents/abc/file");
+    expect(DOCUMENT_FILE_MEDIA_TYPE).toBe("application/pdf");
+    // The upload takes the same type: one constant for what goes in and what comes out.
+    expect(documentRoutes.upload.rawContentType).toBe(DOCUMENT_FILE_MEDIA_TYPE);
   });
 });
