@@ -35,7 +35,13 @@ interface Measured {
   readonly ratio: number;
   /** Share of the canvas's pixels that are not white. */
   readonly inkShare: number;
-  readonly outlineBox: { width: number; height: number };
+  /** The outline layer's size, and where its corner lies from the canvas's corner, in CSS pixels. */
+  readonly outlineBox: {
+    width: number;
+    height: number;
+    left: number;
+    top: number;
+  };
   /** Outlines without data-hidden, and how many of them lie over no ink. */
   readonly plain: number;
   readonly bare: { index: number; box: number[] }[];
@@ -96,7 +102,12 @@ async function measure(page: Page): Promise<Measured> {
       cssBox: { width: rect.width, height: rect.height },
       ratio: window.devicePixelRatio,
       inkShare: ink / (canvas.width * canvas.height),
-      outlineBox: { width: layerRect.width, height: layerRect.height },
+      outlineBox: {
+        width: layerRect.width,
+        height: layerRect.height,
+        left: layerRect.left - rect.left,
+        top: layerRect.top - rect.top,
+      },
       plain: plain.length,
       bare,
     };
@@ -124,7 +135,7 @@ function expectDrawnWell(measured: Measured, label: string) {
     ),
     `${label}: canvas height`,
   ).toBeLessThanOrEqual(1);
-  // The outline layer covers the same box as the canvas.
+  // The outline layer covers the same box as the canvas: the same size, from the same corner.
   expect(
     Math.abs(measured.outlineBox.width - measured.cssBox.width),
     `${label}: outline layer width`,
@@ -132,6 +143,14 @@ function expectDrawnWell(measured: Measured, label: string) {
   expect(
     Math.abs(measured.outlineBox.height - measured.cssBox.height),
     `${label}: outline layer height`,
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(measured.outlineBox.left),
+    `${label}: outline layer left`,
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(measured.outlineBox.top),
+    `${label}: outline layer top`,
   ).toBeLessThanOrEqual(1);
   expect(measured.plain, `${label}: there are outlines`).toBeGreaterThan(0);
   expect(
