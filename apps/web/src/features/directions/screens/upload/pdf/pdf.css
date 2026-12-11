@@ -1,12 +1,10 @@
 /* The drawn page of a person's own PDF, and the outlines of the text the server
-   found on it. The page is white paper in every scheme, so its outlines use the
-   paper's own ink and the warning amber of the light scheme, which reads on
-   white (the dark scheme's warning is pale and would not). The outlines are
-   told apart by their line, not by colour alone: solid for text found, dashed
-   for text that may be hidden, dotted for text that is not horizontal. */
+   found on it. The paper's colours are in upload.css, where the reason they do
+   not follow the theme is. The outlines are told apart by their line, not by
+   colour alone: solid for text found, dashed for text that may be hidden,
+   dotted for text that is not horizontal. */
 .dx-pdf-sheet {
-  --paper-ink: #1f242b;
-  --paper-warning: #8a5a00;
+  background-color: var(--paper-white);
 }
 
 .dx-pdf-outline {
@@ -24,7 +22,7 @@
 
 /* A flag worth noticing: stronger than the faint outline of ordinary text. */
 .dx-pdf-outline[data-hidden] {
-  border-color: var(--paper-warning);
+  border-color: var(--paper-amber);
   border-style: dashed;
   opacity: 0.9;
 }
@@ -35,7 +33,7 @@
   width: 1.5rem;
   height: 0.75rem;
   flex: none;
-  background: #ffffff;
+  background: var(--paper-white);
   border: 1px solid var(--paper-ink);
 }
 
@@ -44,7 +42,7 @@
 }
 
 .dx-pdf-swatch[data-hidden] {
-  border-color: var(--paper-warning);
+  border-color: var(--paper-amber);
   border-style: dashed;
 }
 
@@ -65,7 +63,7 @@
 
 /* The page's shape while it is drawn: a still light block with the words on it. */
 .dx-pdf-skeleton {
-  background: #eef0f2;
+  background: var(--paper-grey);
   color: var(--paper-ink);
 }
 

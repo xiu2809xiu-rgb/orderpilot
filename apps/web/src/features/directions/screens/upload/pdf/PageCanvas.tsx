@@ -7,6 +7,7 @@ import { PageFailure } from "./PageFailure";
 import type { PdfDocumentState } from "./usePdfDocument";
 import { useDrawnPage } from "./useDrawnPage";
 import { useStableWidth } from "./useStableWidth";
+import "../upload.css";
 import "./pdf.css";
 
 /**
@@ -70,7 +71,7 @@ export function PageCanvas({
         ref={box}
         data-slot="page-sheet"
         data-drawn={drawing.drawn}
-        className="dx-pdf-sheet relative w-full overflow-hidden bg-white ring-1 ring-border data-[failed=true]:hidden"
+        className="dx-pdf-sheet relative w-full overflow-hidden ring-1 ring-border data-[failed=true]:hidden"
         data-failed={failure !== null}
         style={{
           aspectRatio: `${String(page.widthPt)} / ${String(page.heightPt)}`,

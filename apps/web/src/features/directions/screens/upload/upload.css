@@ -1,13 +1,21 @@
-/* The boxes drawn on the document page. The page is a picture of white paper in
-   every scheme, so its boxes use the picture's own ink, not the interface's
-   text colour (which is pale in a dark scheme). A box is a quiet outline; one
-   Spark was unsure of is dashed and amber (the list names it too, so colour is
-   never alone); one a person confirmed turns green; the selected box is
-   outlined in ink and washed in the accent. */
-.dx-page-sheet {
+/* The paper of every page drawn on the Upload screen: the sample pictures
+   (.dx-page-sheet) and a person's own PDF (.dx-pdf-sheet, with its legend's
+   swatches). The paper is white in every scheme, so its colours are its own
+   and do not follow the theme: the interface's text colour is pale in a dark
+   scheme and would vanish on it. A box is a quiet outline; one Spark was
+   unsure of is dashed and amber (the list names it too, so colour is never
+   alone, and the legend of a PDF says the same of its hidden text); one a
+   person confirmed turns green; the selected box is outlined in ink and
+   washed in the accent. The amber reads on white at about 6:1. */
+.dx-page-sheet,
+.dx-pdf-sheet,
+.dx-pdf-swatch {
+  --paper-white: #ffffff;
   --paper-ink: #1f242b;
   --paper-amber: #a14a00;
   --paper-green: #176b3a;
+  /* The still block shown while a page is drawn. */
+  --paper-grey: #eef0f2;
 }
 
 /* A box or a row brought into view, or a field that takes focus, stops below

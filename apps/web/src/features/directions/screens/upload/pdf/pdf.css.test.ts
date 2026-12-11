@@ -6,6 +6,11 @@ import { describe, expect, it } from "vitest";
 // attributes the CSS reads. These read the CSS itself, as the code field's
 // motion test does, for the two rules a browser alone would show failing.
 const css = readFileSync(path.join(import.meta.dirname, "pdf.css"), "utf8");
+// The paper's colours are declared once, in upload.css, for both kinds of page.
+const paper = readFileSync(
+  path.join(import.meta.dirname, "..", "upload.css"),
+  "utf8",
+);
 
 /** The text between the braces of the block that opens at `header`, and the css without that block. */
 function block(source: string, header: string) {
@@ -41,10 +46,103 @@ describe("the page's fade", () => {
   });
 });
 
+describe("the outlines' lines", () => {
+  // Colour is never alone: jsdom draws no line, so the pattern is read here.
+  const styleOf = (header: string) =>
+    /border-style:\s*(\w+)/u.exec(block(css, header).inside)?.[1];
+
+  it("dashes a hidden outline and its legend swatch, and dots a rotated one and its swatch", () => {
+    expect(styleOf(".dx-pdf-outline[data-hidden] {")).toBe("dashed");
+    expect(styleOf(".dx-pdf-swatch[data-hidden] {")).toBe("dashed");
+    expect(styleOf(".dx-pdf-outline[data-rotated] {")).toBe("dotted");
+    expect(styleOf(".dx-pdf-swatch[data-rotated] {")).toBe("dotted");
+  });
+
+  it("draws a plain outline solid and faint, and a hidden one stronger", () => {
+    const plain = block(css, ".dx-pdf-outline {").inside;
+    expect(plain).toMatch(/border:\s*1px solid/u);
+    expect(plain).toMatch(/opacity:\s*0\.35/u);
+    const hidden = block(css, ".dx-pdf-outline[data-hidden] {").inside;
+    expect(hidden).toMatch(/opacity:\s*0\.9/u);
+  });
+});
+
 describe("the skeleton", () => {
   it("is laid over the page by a rule that outranks the shimmer's position: relative", () => {
     const rule = block(css, ".dx-pdf-skeleton.dx-shimmer {");
     expect(rule.inside).toMatch(/position:\s*absolute/);
     expect(rule.inside).toMatch(/inset:\s*0/);
+  });
+});
+
+/** The relative luminance of a #rrggbb colour (WCAG 2.2). */
+function luminance(hex: string) {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+    const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string) {
+  const [high = 0, low = 0] = [luminance(a), luminance(b)].sort(
+    (x, y) => y - x,
+  );
+  return (high + 0.05) / (low + 0.05);
+}
+
+describe("the paper's colours", () => {
+  /** Every custom property upload.css gives the paper, by name. */
+  const colours = new Map(
+    [...paper.matchAll(/--(paper-[a-z]+):\s*(#[0-9a-f]{6})/gu)].map((found) => [
+      found[1] ?? "",
+      found[2] ?? "",
+    ]),
+  );
+  const colour = (name: string) => colours.get(name) ?? "";
+
+  it("are written once, in upload.css, and pdf.css holds no colour of its own", () => {
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+    expect(css).not.toMatch(/--paper-[a-z]+:/u);
+    const used = new Set(
+      [...css.matchAll(/var\(--(paper-[a-z]+)\)/gu)].map((found) => found[1]),
+    );
+    expect([...used].sort()).toEqual([
+      "paper-amber",
+      "paper-grey",
+      "paper-ink",
+      "paper-white",
+    ]);
+    for (const name of used) expect(colour(name ?? ""), name).not.toBe("");
+  });
+
+  it("are declared for the sheet and for the legend's swatches, which sit outside it", () => {
+    const header = block(
+      paper,
+      ".dx-page-sheet,\n.dx-pdf-sheet,\n.dx-pdf-swatch {",
+    );
+    for (const name of ["white", "ink", "amber", "grey"]) {
+      expect(header.inside, name).toContain(`--paper-${name}:`);
+    }
+  });
+
+  it("keep the outlines at 3:1 or more on the white sheet, the hidden one at its own opacity", () => {
+    const white = colour("paper-white");
+    expect(contrast(colour("paper-ink"), white)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colour("paper-amber"), white)).toBeGreaterThanOrEqual(3);
+    // At 0.9 opacity the amber is mixed with the white behind it.
+    const mixed = [1, 3, 5]
+      .map((at) =>
+        Math.round(
+          Number.parseInt(colour("paper-amber").slice(at, at + 2), 16) * 0.9 +
+            255 * 0.1,
+        )
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("");
+    expect(contrast(`#${mixed}`, white)).toBeGreaterThanOrEqual(3);
   });
 });

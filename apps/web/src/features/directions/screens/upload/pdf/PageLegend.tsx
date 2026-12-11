@@ -1,6 +1,7 @@
 import { DOCUMENT_HIDDEN_REASONS } from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
 import type { DocumentsPages200DataPagesItemSegmentsItem } from "@/lib/api/generated/model";
+import "../upload.css";
 import "./pdf.css";
 
 type Segment = DocumentsPages200DataPagesItemSegmentsItem;
