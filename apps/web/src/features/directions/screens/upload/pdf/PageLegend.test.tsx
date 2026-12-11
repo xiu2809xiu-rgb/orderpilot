@@ -59,9 +59,15 @@ describe("the legend under a page", () => {
   });
 
   it("names the rotated flag only for a page that has one", () => {
-    render(<PageLegend segments={[segment([{ flag: "rotated" }])]} />);
+    const { unmount } = render(
+      <PageLegend segments={[segment([{ flag: "rotated" }])]} />,
+    );
     expect(screen.getByText("Text that is not horizontal")).toBeVisible();
     expect(screen.queryByText(/may not be visible/)).toBeNull();
+    unmount();
+    // A page of plain text has no rotated line.
+    render(<PageLegend segments={[segment([])]} />);
+    expect(screen.queryByText("Text that is not horizontal")).toBeNull();
   });
 
   it("says the text was found by the server's checks, and never that a page is safe", () => {

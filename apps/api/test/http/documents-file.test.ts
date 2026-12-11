@@ -89,6 +89,8 @@ describe("the stored file of a document, for drawing", () => {
     expect(res.status).toBe(200);
     expect((res.body as Buffer).equals(bytes)).toBe(true);
     expect(headersOf(res, "content-type")).toBe("application/pdf");
+    // Node sets the length of a body sent whole by itself, so this holds without the
+    // route's own line too; a wrong value there is what this catches.
     expect(headersOf(res, "content-length")).toBe(String(bytes.length));
     // helmet sends nosniff too, so this holds through helmet. The route's own line is
     // there in case helmet's options change, and no test can tell the two apart.
