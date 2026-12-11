@@ -183,6 +183,7 @@ export class PoExtractionAssembler {
     const evidence = verifier.verify(cell, {
       onePiece: ONE_PIECE_KINDS.has(kind),
       oneRow: SINGLE_ROW_KEYS.has(key),
+      signed: kind === "money" || kind === "quantity",
     });
     // Only the page's text is read: whatever the model said the value was, it is not used.
     const printed = evidence.outcome === "absent" ? null : evidence.printed;

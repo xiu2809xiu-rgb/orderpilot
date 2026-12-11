@@ -532,4 +532,25 @@ describe("assembling the fields of a PO", () => {
     expect(freight.value).toBeNull();
     expect(freight.reasons).toContain("ids_dropped");
   });
+  it("reads a printed minus or brackets as part of the amount, and a quantity with one as unreadable", () => {
+    const out = run(
+      cleanAnswer(),
+      variant(
+        new Map([
+          ["s16", "-10"],
+          ["s18", "(50.00)"],
+          ["s23", "-25.00"],
+        ]),
+      ),
+    );
+    // The model quoted 50.00 and 25.00 and 10: the page said otherwise.
+    expect(out.get("lines.amount[0]").printed).toBe("(50.00)");
+    expect(out.get("lines.amount[0]").value).toBe("-50.00");
+    expect(out.get("lines.amount[1]").value).toBe("-25.00");
+    const quantity = out.get("lines.quantity[0]");
+    expect(quantity.printed).toBe("-10");
+    expect(quantity.value).toBeNull();
+    expect(quantity.confidence).toBe(0.5);
+    expect(quantity.reasons).toContain("bad_format");
+  });
 });

@@ -61,6 +61,12 @@ export interface Evidence {
 export interface VerifyRule {
   readonly onePiece: boolean;
   readonly oneRow: boolean;
+  /**
+   * A number: a minus sign right before the cited text, or brackets right
+   * around it, are part of it. A model that quotes 50.00 for a printed -50.00
+   * or (50.00) must not get a value that looks certain and has lost its sign.
+   */
+  readonly signed?: boolean;
 }
 
 /** Part of one segment's text, by offsets in that text. */
@@ -80,6 +86,42 @@ const round = (n: number): number => {
   const scale = 10 ** BOX_DECIMALS;
   return Math.round(n * scale) / scale;
 };
+
+const MINUS_SIGNS = "-\u2212";
+const OPENING_BRACKET = /^\p{Ps}$/u;
+const CLOSING_BRACKET = /^\p{Pe}$/u;
+const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
+
+/** The piece with a minus sign right before it, unless that sign follows a letter or a digit. */
+function withMinus(piece: Piece): Piece {
+  const { text } = piece.entry.segment;
+  const sign = text.charAt(piece.start - 1);
+  if (piece.start === 0 || !MINUS_SIGNS.includes(sign)) return piece;
+  const before = Array.from(text.slice(0, piece.start - 1)).pop();
+  if (before !== undefined && LETTER_OR_DIGIT.test(before)) return piece;
+  return { ...piece, start: piece.start - 1 };
+}
+
+/** The piece with an opening bracket right before it and a closing one right after it, both or neither. */
+function withBrackets(piece: Piece): Piece {
+  const { text } = piece.entry.segment;
+  const open = text.charAt(piece.start - 1);
+  const close = text.charAt(piece.end);
+  return piece.start > 0 &&
+    OPENING_BRACKET.test(open) &&
+    CLOSING_BRACKET.test(close)
+    ? { ...piece, start: piece.start - 1, end: piece.end + 1 }
+    : piece;
+}
+
+/** The pieces of a number with its sign: -50.00, (50.00) and the unlikely (-50.00) and -(50.00). */
+function signed(pieces: Piece[], rule: VerifyRule): Piece[] {
+  const [only] = pieces;
+  if (rule.signed !== true || only === undefined || pieces.length !== 1) {
+    return pieces;
+  }
+  return [withMinus(withBrackets(withMinus(only)))];
+}
 
 const sameRow = (a: IndexedSegment, b: IndexedSegment): boolean =>
   a.pageNo === b.pageNo && a.segment.row === b.segment.row;
@@ -117,18 +159,24 @@ export class EvidenceVerifier {
     // every segment of the document.
     const quote = quoteOf(cell.text);
     const exact = this.inRuns(runs, (hay) => findExact(hay, quote));
-    if (exact !== null) return this.evidenceOf("exact", exact, dropped);
+    if (exact !== null) {
+      return this.evidenceOf("exact", signed(exact, rule), dropped);
+    }
     const folded = this.inRuns(runs, (hay) => findSquashed(hay, quote));
-    if (folded !== null) return this.evidenceOf("normalised", folded, dropped);
+    if (folded !== null) {
+      return this.evidenceOf("normalised", signed(folded, rule), dropped);
+    }
     const relocated = this.relocate(cell.text, rule);
     if (relocated !== null) {
-      return this.evidenceOf("relocated", relocated, dropped);
+      return this.evidenceOf("relocated", signed(relocated, rule), dropped);
     }
     if (kept.length > 0) {
       const close = this.inRuns(runs, (hay) =>
         findClose(hay, quote, this.budget),
       );
-      if (close !== null) return this.evidenceOf("close", close, dropped);
+      if (close !== null) {
+        return this.evidenceOf("close", signed(close, rule), dropped);
+      }
     }
     return this.absent(dropped);
   }

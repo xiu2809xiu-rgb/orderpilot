@@ -11,6 +11,7 @@ import { matchTextOf } from "./text-match.js";
 
 const FREE: VerifyRule = { onePiece: false, oneRow: false };
 const ONE_PIECE: VerifyRule = { onePiece: true, oneRow: false };
+const NUMBER: VerifyRule = { onePiece: true, oneRow: false, signed: true };
 
 const verify = (
   pages: readonly IndexedPage[],
@@ -446,5 +447,49 @@ describe("the evidence for a cited value", () => {
       expect(evidence.outcome).toBe("absent");
     }
     expect(performance.now() - started).toBeLessThan(5_000);
+  });
+  it("takes a sign or brackets around a number with it, so -50.00 is never read as 50.00", () => {
+    const printedOf = (text: string, quote = "50.00") =>
+      verify([page(1, [segment(1, 0, text)])], quote, ["s1"], NUMBER);
+    expect.hasAssertions();
+    for (const [text, printed] of [
+      ["Credit -50.00 now", "-50.00"],
+      ["Credit \u221250.00 now", "\u221250.00"],
+      ["Credit (50.00) now", "(50.00)"],
+      ["-50.00", "-50.00"],
+      ["(50.00)", "(50.00)"],
+      ["Due (-50.00)", "(-50.00)"],
+      // Only a minus right before it, or a pair of brackets right around it.
+      ["Credit - 50.00 now", "50.00"],
+      ["Credit (50.00 now", "50.00"],
+      ["Credit 50.00) now", "50.00"],
+    ] as const) {
+      const evidence = printedOf(text);
+      expect(evidence.outcome, text).toBe("exact");
+      expect(evidence.printed, text).toBe(printed);
+    }
+    // A minus after a letter or a digit belongs to the word before it.
+    expect(printedOf("Ref A-$50.00", "$50.00").printed).toBe("$50.00");
+    expect(printedOf("Ref -$50.00", "$50.00").printed).toBe("-$50.00");
+    // The box follows the printed text.
+    const wide = printedOf("Credit -50.00 now");
+    boxClose(wide.box, [0.06 + (0.2 * 7) / 17, 0.05, (0.2 * 6) / 17, 0.02]);
+    // A date or a part number is not touched.
+    expect(
+      verify(
+        [page(1, [segment(1, 0, "Due -30 Oct 2026")])],
+        "30 Oct 2026",
+        ["s1"],
+        ONE_PIECE,
+      ).printed,
+    ).toBe("30 Oct 2026");
+    expect(
+      verify(
+        [page(1, [segment(1, 0, "Part (ZZ-1)")])],
+        "ZZ-1",
+        ["s1"],
+        ONE_PIECE,
+      ).printed,
+    ).toBe("ZZ-1");
   });
 });
