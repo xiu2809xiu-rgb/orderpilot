@@ -15,6 +15,7 @@ import {
   outlines,
   sheet,
 } from "./pageViewHarness";
+import { pdfjsModule, type PdfJs } from "./pdfjsModule";
 import { documentFileKey } from "./useDocumentFile";
 
 loadPageViewWords();
@@ -96,7 +97,7 @@ describe("drawing a stored document's page", () => {
     expect(layer).toHaveClass("pointer-events-none");
   });
 
-  it("dashes a hidden outline and dots a rotated one, marking the hidden with data-hidden", async () => {
+  it("marks a hidden outline with data-hidden and a rotated one with data-rotated, and a plain one with neither", async () => {
     servePages([
       {
         segments: [
@@ -184,7 +185,7 @@ describe("the page's size and sharpness", () => {
     return canvas();
   }
 
-  it("draws at a ratio of 2 on a screen of 3, and at 1 on a screen of 0.5", async () => {
+  it("draws at a ratio of 2 on a screen of 3", async () => {
     const sharp = await drawAt({ widthPt: 595.28, heightPt: 841.89 }, 3);
     expect(sharp.width).toBe(960);
     expect(sharp.height).toBe(1357);
@@ -202,7 +203,29 @@ describe("the page's size and sharpness", () => {
     expect(small.height).toBe(678);
   });
 
-  it("gives an A4 page and a Letter page each its own aspect ratio, before pdf.js has loaded", async () => {
+  it("gives the box the page's shape while pdf.js is still being fetched, and keeps it when it arrives", async () => {
+    let arrive: (module: PdfJs) => void = () => undefined;
+    const fetched = new Promise<PdfJs>((resolve) => {
+      arrive = resolve;
+    });
+    // The bytes are downloaded first, so the fetch of pdf.js starts only then.
+    const load = vi
+      .spyOn(pdfjsModule, "load")
+      .mockImplementationOnce(() => fetched);
+    servePages([{ widthPt: 612, heightPt: 792 }]);
+    mountView();
+    await waitFor(() => {
+      expect(load).toHaveBeenCalled();
+    });
+    expect(sheet().style.aspectRatio).toBe("612 / 792");
+    expect(sheet()).toHaveAttribute("data-drawn", "false");
+    expect(fakePdf.getDocument).not.toHaveBeenCalled();
+    arrive(await import("./pdfjs"));
+    await drawn();
+    expect(sheet().style.aspectRatio).toBe("612 / 792");
+  });
+
+  it("gives an A4 page and a Letter page each its own aspect ratio, while the page is being drawn", async () => {
     fakePdf.holdRenders = true;
     servePages([{ widthPt: 595.28, heightPt: 841.89 }]);
     const a4 = mountView();
