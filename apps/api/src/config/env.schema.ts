@@ -190,6 +190,21 @@ export const envSchema = z
     DOCUMENT_UPLOADS_PER_HOUR: boundedInt(1, 10_000, 10),
     DOCUMENT_UPLOADS_PER_DAY: boundedInt(1, 100_000, 50),
 
+    // Reading a stored PDF (P-18, step 2, ADR 0076). The job runs in the API
+    // process that serves requests, and parses in a child process it kills at
+    // the deadline. A file over a cap is refused, never cut.
+    DOCUMENT_READ_ENABLED: booleanFlag.default(true),
+    DOCUMENT_READ_MAX_PAGES: boundedInt(1, 200, 20),
+    DOCUMENT_READ_MAX_CHARS: boundedInt(1_000, 5_000_000, 200_000),
+    DOCUMENT_READ_MAX_ITEMS_PER_PAGE: boundedInt(10, 100_000, 5_000),
+    // The most one compressed stream, and all of them together, may unpack to.
+    DOCUMENT_READ_MAX_STREAM_MB: boundedInt(1, 1_024, 64),
+    DOCUMENT_READ_MAX_UNPACKED_MB: boundedInt(1, 4_096, 256),
+    DOCUMENT_READ_TIMEOUT_SECONDS: boundedInt(1, 300, 20),
+    // The child process's V8 heap limit. Memory outside the heap is bounded by
+    // the unpacked caps and the deadline.
+    DOCUMENT_READ_HEAP_MB: boundedInt(64, 4_096, 256),
+
     // Redis, with the database number at the end (redis://host:6379/0).
     REDIS_URL: z
       .string()

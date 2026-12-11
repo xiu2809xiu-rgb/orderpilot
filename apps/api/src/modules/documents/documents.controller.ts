@@ -18,6 +18,7 @@ import {
 import {
   DOCUMENT_HEADERS,
   DOCUMENT_LIMITS,
+  documentPagesResponseSchema,
   documentViewResponseSchema,
 } from "@orderpilot/shared";
 import type { Request, Response } from "express";
@@ -32,6 +33,7 @@ import {
 import { actorOf, requestOf } from "./document-actor.js";
 import { documentIdDoc, documentIdParams } from "./document-params.js";
 import { DocumentReadService } from "./document-read.service.js";
+import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
 import { toView } from "./document-view.js";
 import { allowedTypeFor } from "./domain/allowed-types.js";
@@ -82,6 +84,8 @@ export class DocumentsController {
     @Inject(DocumentUploadService)
     private readonly uploads: DocumentUploadService,
     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
+    @Inject(DocumentRetryService)
+    private readonly retries: DocumentRetryService,
   ) {}
 
   /**
@@ -165,7 +169,7 @@ export class DocumentsController {
   @documentIdDoc
   @ApiOperation({
     summary:
-      "One of your own documents: its name, size, a short fingerprint and its state. Someone else's answers 404, as an unknown id does",
+      "One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does",
   })
   @ApiOkResponse({ schema: openApiSchema(documentViewResponseSchema) })
   async read(
@@ -173,5 +177,39 @@ export class DocumentsController {
     @Auth() auth: AuthContext,
   ) {
     return { data: await this.reads.read(actorOf(auth), params.id) };
+  }
+
+  @Get(":id/pages")
+  @RequirePermission("documents.read")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentPagesResponseSchema) })
+  async pages(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+  ) {
+    return { data: await this.reads.pages(actorOf(auth), params.id) };
+  }
+
+  @Post(":id/retry")
+  @HttpCode(202)
+  @RequirePermission("documents.upload")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentViewResponseSchema) })
+  async retry(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.retries.retry(actorOf(auth), params.id, requestOf(req)),
+    };
   }
 }

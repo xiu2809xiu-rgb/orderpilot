@@ -12,6 +12,7 @@ export type DocumentsRead200DataStatus = typeof DocumentsRead200DataStatus[keyof
 export const DocumentsRead200DataStatus = {
   UPLOADED: 'UPLOADED',
   READING: 'READING',
+  READ: 'READ',
   CLASSIFYING: 'CLASSIFYING',
   EXTRACTING: 'EXTRACTING',
   NEEDS_REVIEW: 'NEEDS_REVIEW',

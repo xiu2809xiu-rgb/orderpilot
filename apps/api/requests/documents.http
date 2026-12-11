@@ -1,6 +1,7 @@
-### Area 1: a person's own documents, uploaded and stored (P-18, step 1, ADR 0075).
+### Area 1: a person's own documents, uploaded and stored (P-18, step 1, ADR 0075),
+### then read for their text and the position of every piece (step 2, ADR 0076).
 ### Sign in first (requests/auth.http, as a Support user), then paste the
-### op_csrf cookie value below. Nothing reads or sends the document anywhere yet.
+### op_csrf cookie value below. Nothing sends the document to an AI.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
 @documentId = paste a document id from the answer to the upload
@@ -29,7 +30,35 @@ X-Synthetic-Attested: true
 < ../../web/public/demo-documents/po-table-so-0041.pdf
 
 ### One of your own documents (documents.read): name, size, a short fingerprint
-### of the file, its state and whether you stated it is synthetic. In a demo,
-### only the sign-in that sent it can read it. Anyone else gets 404, as for an
-### unknown id.
+### of the file, its state, whether you stated it is synthetic, the steps it went
+### through with their times, what reading found (pages, segments, characters,
+### and how many segments may not be visible) and why it stopped. The server reads
+### a file only when its uploader stated it is synthetic demo data: any other file
+### ends UNSUPPORTED with reasonCode not_attested and is never opened. The status
+### goes UPLOADED, READING, then READ, or UNSUPPORTED (no_text_layer, not_attested),
+### REFUSED (active_content, encrypted, too_many_pages, too_much_text,
+### too_large_unpacked, unreadable) or FAILED (timed_out, crashed, bad_output,
+### reader_error, storage_error). A refused file's stored copy is deleted and its
+### row kept (objectDeleted says when it is gone). traceId is the trace id of the run
+### that ended the document, to quote: it finds the audit row. A crash or an unusable
+### answer on any run after a retry, whatever ended the run before it, ends REFUSED
+### (unreadable); a timeout on that run still ends FAILED (timed_out).
+### Poll this about once a second until the status is not UPLOADED or
+### READING. In a demo, only the sign-in that sent it can read it. Anyone else gets
+### 404, as for an unknown id.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}
+
+### The pages of a document that was read (documents.read): each page's size in
+### points and its rotation, and for each piece of text its id (s1, s2, ...), its
+### row, its box as fractions of the page [x, y, width, height] from the top left,
+### its font size and its flags (hidden with a reason: white_text, tiny_text,
+### off_page, invisible_mode, unverified_colour; or rotated). Never the words. 409 while the document
+### is not read, 404 for someone else's.
+GET {{baseUrl}}/api/v1/documents/{{documentId}}/pages
+
+### Reads a failed document again (documents.upload, the uploader only): a new run,
+### at most 3 retries a document. 409 for a document that did not fail, or that has
+### used its retries, or whose file was sent again since and is being read. Answers
+### 202 with the document, now UPLOADED. Audited as document.retried.
+POST {{baseUrl}}/api/v1/documents/{{documentId}}/retry
+X-CSRF-Token: {{csrf}}

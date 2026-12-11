@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { CopyButton } from "@/components/common/CopyButton";
 import {
   Alert,
   AlertAction,
@@ -10,27 +9,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/lib/errors";
 import { documentRefusalOf } from "./documentRefusal";
-import { sizeText } from "./sizeText";
+import { TraceLine } from "./TraceLine";
 import type { SendState } from "./useDocumentUpload";
 
-/** The trace id of a failure, with a button to copy it, so a person can quote it. */
-function TraceLine({ traceId }: { traceId: string | undefined }) {
-  const { t: tc } = useTranslation("common");
-  if (!traceId) return null;
-  return (
-    <AlertDescription>
-      <span className="flex flex-wrap items-center gap-s2">
-        <span>{tc("errors.traceId")}</span>
-        <code data-numeric>{traceId}</code>
-        <CopyButton value={traceId} what={tc("errors.traceId")} />
-      </span>
-    </AlertDescription>
-  );
-}
-
 /**
- * What became of the file that was sent: on its way, stored, refused with the
- * server's reason in words, or not sent at all. Each failure carries the trace
+ * What became of the file that was sent: on its way, refused with the
+ * server's reason in words, or not sent at all (stored is the reading's to say). Each failure carries the trace
  * id, and a failure that is worth a second try offers one.
  */
 export function UploadOutcome({
@@ -57,26 +41,8 @@ export function UploadOutcome({
       </p>
     );
   }
-  if (state.phase === "stored") {
-    const { document } = state;
-    return (
-      <Alert variant="success">
-        <AlertTitle>
-          {document.duplicate ? t("send.already") : t("send.stored")}
-        </AlertTitle>
-        <AlertDescription>
-          <span className="numeral">
-            {t("send.facts", {
-              name: document.name,
-              size: sizeText(t, document.byteSize),
-              fingerprint: document.fingerprint,
-            })}
-          </span>
-        </AlertDescription>
-        <AlertDescription>{t("send.next")}</AlertDescription>
-      </Alert>
-    );
-  }
+  // A stored file moves the page on to the reading, which says the rest.
+  if (state.phase === "stored") return null;
   if (state.phase === "refused") {
     const code = documentRefusalOf(state.error);
     const { message, traceId } = describeError(state.error, tc);

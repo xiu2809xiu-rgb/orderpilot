@@ -19935,6 +19935,7 @@
                           "enum": [
                             "UPLOADED",
                             "READING",
+                            "READ",
                             "CLASSIFYING",
                             "EXTRACTING",
                             "NEEDS_REVIEW",
@@ -19952,6 +19953,103 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "reasonCode": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "active_content",
+                            "encrypted",
+                            "too_many_pages",
+                            "too_much_text",
+                            "too_large_unpacked",
+                            "unreadable",
+                            "no_text_layer",
+                            "not_attested",
+                            "timed_out",
+                            "crashed",
+                            "bad_output",
+                            "reader_error",
+                            "storage_error"
+                          ]
+                        },
+                        "traceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "objectDeleted": {
+                          "type": "boolean"
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": ["stored", "read"]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["done", "active", "waiting", "stopped"]
+                              },
+                              "startedAt": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "finishedAt": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "state",
+                              "startedAt",
+                              "finishedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "counts": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "pages": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "segments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "characters": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hidden": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "pages",
+                            "segments",
+                            "characters",
+                            "hidden"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "canRetry": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -19961,7 +20059,13 @@
                         "fingerprint",
                         "status",
                         "attested",
-                        "createdAt"
+                        "createdAt",
+                        "reasonCode",
+                        "traceId",
+                        "objectDeleted",
+                        "steps",
+                        "counts",
+                        "canRetry"
                       ],
                       "additionalProperties": false
                     }
@@ -19973,7 +20077,365 @@
             }
           }
         },
-        "summary": "One of your own documents: its name, size, a short fingerprint and its state. Someone else's answers 404, as an unknown id does",
+        "summary": "One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/pages": {
+      "get": {
+        "operationId": "Documents_pages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "pages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pageNo": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "widthPt": {
+                                "type": "number"
+                              },
+                              "heightPt": {
+                                "type": "number"
+                              },
+                              "rotation": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "segments": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^s[1-9][0-9]*$"
+                                    },
+                                    "row": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "box": {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "number"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "minItems": 4,
+                                      "maxItems": 4
+                                    },
+                                    "fontSize": {
+                                      "type": "number"
+                                    },
+                                    "flags": {
+                                      "type": "array",
+                                      "items": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "flag": {
+                                                "type": "string",
+                                                "enum": ["hidden"]
+                                              },
+                                              "reason": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "white_text",
+                                                  "tiny_text",
+                                                  "off_page",
+                                                  "invisible_mode",
+                                                  "unverified_colour"
+                                                ]
+                                              }
+                                            },
+                                            "required": ["flag", "reason"],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "flag": {
+                                                "type": "string",
+                                                "enum": ["rotated"]
+                                              }
+                                            },
+                                            "required": ["flag"],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "row",
+                                    "box",
+                                    "fontSize",
+                                    "flags"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "pageNo",
+                              "widthPt",
+                              "heightPt",
+                              "rotation",
+                              "segments"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["documentId", "pages"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/retry": {
+      "post": {
+        "operationId": "Documents_retry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "byteSize": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "fingerprint": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "UPLOADED",
+                            "READING",
+                            "READ",
+                            "CLASSIFYING",
+                            "EXTRACTING",
+                            "NEEDS_REVIEW",
+                            "CONFIRMED",
+                            "FAILED",
+                            "REFUSED",
+                            "BLOCKED_BY_POLICY",
+                            "UNSUPPORTED"
+                          ]
+                        },
+                        "attested": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "reasonCode": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "active_content",
+                            "encrypted",
+                            "too_many_pages",
+                            "too_much_text",
+                            "too_large_unpacked",
+                            "unreadable",
+                            "no_text_layer",
+                            "not_attested",
+                            "timed_out",
+                            "crashed",
+                            "bad_output",
+                            "reader_error",
+                            "storage_error"
+                          ]
+                        },
+                        "traceId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "objectDeleted": {
+                          "type": "boolean"
+                        },
+                        "steps": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": ["stored", "read"]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": ["done", "active", "waiting", "stopped"]
+                              },
+                              "startedAt": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "finishedAt": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "state",
+                              "startedAt",
+                              "finishedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "counts": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "pages": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "segments": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "characters": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "hidden": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "pages",
+                            "segments",
+                            "characters",
+                            "hidden"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "canRetry": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "byteSize",
+                        "fingerprint",
+                        "status",
+                        "attested",
+                        "createdAt",
+                        "reasonCode",
+                        "traceId",
+                        "objectDeleted",
+                        "steps",
+                        "counts",
+                        "canRetry"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries",
         "tags": ["Documents"]
       }
     },

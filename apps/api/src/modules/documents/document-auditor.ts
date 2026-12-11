@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import type { AuditActor, DocumentRefusal } from "@orderpilot/shared";
+import type {
+  AuditActor,
+  DocumentCounts,
+  DocumentReason,
+  DocumentRefusal,
+} from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 // One sampler for every upload route: the picture module's class, not a copy.
 import { RefusalSampler } from "../profile-pictures/domain/refusal-sampler.js";
@@ -13,6 +18,9 @@ import type {
 function actorOf(actor: DocumentActor): AuditActor {
   return { kind: "user", userId: actor.userId, role: actor.role };
 }
+
+/** The job that reads a document acts for no signed-in person: the row says whose document it is. */
+const READER: AuditActor = { kind: "system", name: "document-reader" };
 
 /**
  * Refusals that cost one look at the bytes and say nothing about a person's
@@ -133,6 +141,155 @@ export class DocumentAuditor {
         window: facts.window ?? "",
         demoSession: actor.demo,
       },
+    });
+  }
+
+  // ---- Reading the text (P-18, step 2) ------------------------------------
+  // Flat scalars only, as above: counts and codes, never the text and never the name.
+
+  /** Joins the caller's transaction, so the row says READ exactly when its pages are stored. */
+  async read(
+    document: DocumentRecord,
+    counts: DocumentCounts,
+    traceId: string,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.read",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "A document was read",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        pages: counts.pages,
+        segments: counts.segments,
+        characters: counts.characters,
+        hidden: counts.hidden,
+      },
+      traceId,
+    });
+  }
+
+  /**
+   * A document the reader refused, written every time and never sampled: it is a
+   * security refusal. Joins the caller's transaction. `findings` are the short
+   * words of the scan, such as javascript and embedded_file.
+   */
+  async refused(
+    document: DocumentRecord,
+    code: DocumentReason,
+    findings: readonly string[],
+    traceId: string,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.refused",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "A document was refused when it was read",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        reasonCode: code,
+        findings: findings.join(","),
+        outcome: "refused",
+      },
+      traceId,
+    });
+  }
+
+  /** A stored document that was not read, for a reason that is not a fault of the file: a scan, or a file nobody stated synthetic. */
+  async notRead(
+    document: DocumentRecord,
+    code: DocumentReason,
+    traceId: string,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.not-read",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "A document was stored and not read",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        reasonCode: code,
+      },
+      traceId,
+    });
+  }
+
+  async readFailed(
+    document: DocumentRecord,
+    code: DocumentReason,
+    traceId: string,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.read-failed",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "Reading a document failed",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        reasonCode: code,
+      },
+      traceId,
+    });
+  }
+
+  /** The stored copy of a refused document is gone. A failed write is logged and changes nothing. */
+  async objectDeleted(
+    document: DocumentRecord,
+    traceId: string,
+  ): Promise<void> {
+    try {
+      await this.audit.record({
+        actor: READER,
+        action: "document.object-deleted",
+        entityType: "Document",
+        entityId: document.id,
+        summary: "The stored copy of a refused document was deleted",
+        changes: { documentId: document.id, runNo: document.runNo },
+        traceId,
+      });
+    } catch (error) {
+      this.logger.error(
+        {
+          traceId,
+          errorName: error instanceof Error ? error.name : "NonError",
+        },
+        "Could not audit the deletion of a refused document",
+      );
+    }
+  }
+
+  /** A person started a new run of a failed document. Joins the caller's transaction. */
+  async retried(
+    actor: DocumentActor,
+    document: DocumentRecord,
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.retried",
+      entityType: "Document",
+      entityId: document.id,
+      summary: `${actor.displayName} read a failed document again`,
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        retryCount: document.retryCount,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
     });
   }
 

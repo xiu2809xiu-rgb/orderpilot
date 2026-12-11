@@ -2,17 +2,13 @@ import { act, renderHook } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "@/test/server";
-import { pdf } from "./uploadHarness";
+import { documentView, pdf } from "./uploadHarness";
 import { useDocumentUpload } from "./useDocumentUpload";
 
 const stored = {
+  ...documentView({ name: "twice.pdf", status: "UPLOADED" }),
   id: "0192b2b0-0000-7000-8000-000000000a03",
-  name: "twice.pdf",
-  byteSize: 13,
   fingerprint: "eeeeeeeeeeee",
-  status: "UPLOADED",
-  attested: true,
-  createdAt: "2026-12-10T04:00:00.000Z",
   duplicate: false,
 };
 

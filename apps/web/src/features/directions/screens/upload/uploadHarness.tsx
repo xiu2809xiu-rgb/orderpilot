@@ -59,6 +59,63 @@ export function reduceMotion() {
   }));
 }
 
+/** The id every stand-in document has. */
+export const STORED_ID = "0192b2b0-0000-7000-8000-000000000a01";
+
+/** A document as GET /documents/:id answers it, for a state of its reading. */
+export function documentView(
+  over: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const status = (over.status as string | undefined) ?? "READ";
+  const read =
+    status === "READ"
+      ? {
+          state: "done",
+          startedAt: "2026-12-10T04:00:01.000Z",
+          finishedAt: "2026-12-10T04:00:02.000Z",
+        }
+      : status === "READING"
+        ? {
+            state: "active",
+            startedAt: "2026-12-10T04:00:01.000Z",
+            finishedAt: null,
+          }
+        : status === "UPLOADED"
+          ? { state: "waiting", startedAt: null, finishedAt: null }
+          : {
+              state: "stopped",
+              startedAt: "2026-12-10T04:00:01.000Z",
+              finishedAt: "2026-12-10T04:00:02.000Z",
+            };
+  return {
+    id: STORED_ID,
+    name: "po.pdf",
+    byteSize: 13,
+    fingerprint: "a1b2c3d4e5f6",
+    status,
+    attested: true,
+    createdAt: "2026-12-10T04:00:00.000Z",
+    reasonCode: null,
+    traceId: null,
+    objectDeleted: false,
+    steps: [
+      {
+        key: "stored",
+        state: "done",
+        startedAt: "2026-12-10T04:00:00.000Z",
+        finishedAt: "2026-12-10T04:00:00.000Z",
+      },
+      { key: "read", ...read },
+    ],
+    counts:
+      status === "READ"
+        ? { pages: 1, segments: 12, characters: 240, hidden: 0 }
+        : null,
+    canRetry: false,
+    ...over,
+  };
+}
+
 /** What the stand-in server saw of each upload. */
 export interface SeenUpload {
   readonly headers: Headers;
@@ -70,26 +127,36 @@ export interface SeenUpload {
  * document, named as the person's X-File-Name said. Returns what it was sent.
  */
 export function serveStore(
-  answer: { status?: number; duplicate?: boolean } = {},
+  answer: {
+    status?: number;
+    duplicate?: boolean;
+    /** What GET /documents/:id answers after the file is stored. Default: read. */
+    view?: Record<string, unknown>;
+  } = {},
 ): SeenUpload[] {
   const seen: SeenUpload[] = [];
+  let stored = "po.pdf";
   server.use(
+    http.get("*/api/v1/documents/:id", () =>
+      HttpResponse.json({
+        data: documentView({ name: stored, ...answer.view }),
+      }),
+    ),
     http.post("*/api/v1/documents", async ({ request }) => {
       seen.push({
         headers: request.headers,
         bytes: (await request.arrayBuffer()).byteLength,
       });
       const duplicate = answer.duplicate ?? false;
+      stored = decodeURIComponent(request.headers.get("X-File-Name") ?? "");
       return HttpResponse.json(
         {
           data: {
-            id: "0192b2b0-0000-7000-8000-000000000a01",
-            name: decodeURIComponent(request.headers.get("X-File-Name") ?? ""),
-            byteSize: 13,
-            fingerprint: "a1b2c3d4e5f6",
-            status: "UPLOADED",
-            attested: request.headers.has("X-Synthetic-Attested"),
-            createdAt: "2026-12-10T04:00:00.000Z",
+            ...documentView({
+              name: stored,
+              status: "UPLOADED",
+              attested: request.headers.has("X-Synthetic-Attested"),
+            }),
             duplicate,
           },
         },
@@ -113,13 +180,16 @@ export async function answer(user: User, origin: "synthetic" | "real") {
 }
 
 /** The screen in a data router (the leave guard needs one), with a page to leave for. */
-export function upload(client: QueryClient = createQueryClient()) {
+export function upload(
+  client: QueryClient = createQueryClient(),
+  entry = "/upload",
+) {
   const router = createMemoryRouter(
     [
       { path: "/upload", element: <UploadScreen /> },
       { path: "/elsewhere", element: <main /> },
     ],
-    { initialEntries: ["/upload"] },
+    { initialEntries: [entry] },
   );
   return {
     router,
@@ -152,6 +222,13 @@ export function endAnimation(node: Element) {
 
 export type User = ReturnType<typeof userEvent.setup>;
 
+/** After a sample file is read by the server, its scripted review is one press away, labelled as a demo. */
+export async function openDemoReview(user: User) {
+  await user.click(
+    await screen.findByRole("button", { name: "Open the demo review" }),
+  );
+}
+
 /** Opens the review of the default sample, through the demo button. */
 export async function toReview(user: User) {
   const view = upload();
@@ -175,6 +252,7 @@ export async function toStoryline(user: User) {
   serveStore();
   await answer(user, "synthetic");
   await user.click(screen.getByRole("button", { name: "Read with Spark" }));
+  await openDemoReview(user);
   const heading = await screen.findByRole("heading", {
     name: "Review what Spark read",
   });

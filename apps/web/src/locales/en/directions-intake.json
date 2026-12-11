@@ -158,10 +158,7 @@
   },
   "send": {
     "sending": "Sending {{name}} to be stored",
-    "stored": "Stored",
-    "already": "Already stored",
     "facts": "{{name}}, {{size}}, fingerprint {{fingerprint}}",
-    "next": "Reading your own document comes in the next step.",
     "failed": "The file could not be sent",
     "retry": "Try again",
     "refusals": {
@@ -174,6 +171,64 @@
       "active_content": "This PDF holds a script, a launch action or an attachment, so it was not stored.",
       "encrypted": "This PDF is protected with a password or encryption. Remove that and try again.",
       "rate_limited": "You have sent as many documents as are allowed for now. Try again later."
+    }
+  },
+  "readText": {
+    "title": "Reading your document",
+    "checking": "Checking on {{name}}",
+    "checkingFailed": "Could not check how reading is going",
+    "checkingRetry": "Check again",
+    "stepsLabel": "Steps for {{name}}",
+    "steps": {
+      "stored": "Stored",
+      "read": "Read the text"
+    },
+    "states": {
+      "done": "Done",
+      "active": "In progress",
+      "waiting": "Waiting",
+      "stopped": "Stopped"
+    },
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pieces_one": "{{count}} piece of text",
+    "pieces_other": "{{count}} pieces of text",
+    "done": "Read {{pages}} and {{pieces}}",
+    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
+    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
+    "fieldsLater": "Its fields come in the next step.",
+    "demoNote": "This is one of the two demo documents. Its review below is a scripted demo, not read from your file.",
+    "demoOpen": "Open the demo review",
+    "again": "Add another file",
+    "unsupported": {
+      "title": "Stored and not read",
+      "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
+      "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here."
+    },
+    "refused": {
+      "title": "This file was refused",
+      "code": "Reason code",
+      "stored": "The stored copy was deleted.",
+      "storedPending": "The stored copy will be deleted shortly.",
+      "active_content": "It holds a script, an action, an attachment or a form that runs.",
+      "encrypted": "It is encrypted or protected with a password.",
+      "too_many_pages": "It has more pages than can be read.",
+      "too_much_text": "It has more text than can be read.",
+      "too_large_unpacked": "A part of it unpacks to far more data than any page needs, or is packed in a way the reader cannot measure.",
+      "unreadable": "It could not be opened as a PDF."
+    },
+    "failed": {
+      "title": "Reading did not finish",
+      "code": "Reason code",
+      "timed_out": "Reading took too long and was stopped.",
+      "crashed": "The reader stopped before it finished.",
+      "bad_output": "The reader gave an answer that could not be used.",
+      "reader_error": "The reader met an error.",
+      "storage_error": "The stored file could not be fetched.",
+      "retry": "Try again",
+      "retrying": "Starting again",
+      "noMore": "It has been tried the most times it can be. Add the file again to start over.",
+      "retryFailed": "Could not start reading again"
     }
   }
 }

@@ -30,6 +30,9 @@ export function testInfrastructureEnv(): NodeJS.ProcessEnv {
     REDIS_URL: need("TEST_REDIS_URL"),
     // A test runs the sweep itself, at the time it chooses.
     WORKFLOW_SWEEP_SECONDS: "0",
+    // Off unless a test turns it on: a stored document stays UPLOADED, as the
+    // tests of the upload expect, and no sweep touches another test's rows.
+    DOCUMENT_READ_ENABLED: "false",
     S3_ENDPOINT: process.env.S3_ENDPOINT,
     S3_REGION: process.env.S3_REGION,
     S3_ACCESS_KEY_ID: need("S3_ACCESS_KEY_ID"),

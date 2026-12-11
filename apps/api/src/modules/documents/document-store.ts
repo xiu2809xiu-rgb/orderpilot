@@ -28,6 +28,12 @@ export class DocumentStore {
     await this.storage.put(key, bytes, { contentType: type.mediaType });
   }
 
+  /** The stored bytes, or null when the object is gone. */
+  async read(key: string): Promise<Uint8Array | null> {
+    const stored = await this.storage.get(key);
+    return stored === null ? null : new Uint8Array(stored.body);
+  }
+
   /** Deletes an object that has no row, such as the new one of an upload whose row was not stored. */
   async deleteKeyQuietly(key: string, traceId: string): Promise<boolean> {
     try {
