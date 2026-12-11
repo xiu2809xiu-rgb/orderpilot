@@ -1,5 +1,5 @@
 import { addDecimal } from "@orderpilot/shared";
-import { addDays, atHour } from "./dates.js";
+import { addDays, pastMomentOn } from "./dates.js";
 import type { Journey } from "./journey.js";
 import type { RecordNumberer } from "./records.js";
 import type { SampleException, SampleOrder, SampleScenario } from "./types.js";
@@ -49,6 +49,7 @@ export function makeExceptions(
   orders: readonly SampleOrder[],
   journeys: readonly Journey[],
   numberer: RecordNumberer,
+  reference: string,
 ): SampleException[] {
   const rows: SampleException[] = [];
   orders.forEach((order, index) => {
@@ -68,7 +69,7 @@ export function makeExceptions(
         ...base,
         ...extra,
         recordNo: numberer.next("EXC", when),
-        openedAt: atHour(when, 4 + (index % 4)),
+        openedAt: pastMomentOn(when, 4 + (index % 4), reference),
       });
     const { scenario } = order;
     if (scenario.kind === "packing-list-mismatch") {
@@ -116,7 +117,7 @@ export function makeExceptions(
     ) {
       const ordered = plain(first.quantity);
       const found = String(Number(ordered) - 1);
-      const openedAt = atHour(packed, 4);
+      const openedAt = pastMomentOn(packed, 4, reference);
       rows.push({
         ...base,
         ...QUANTITY_RULE,
@@ -128,7 +129,7 @@ export function makeExceptions(
         fixBy: "SUPPORT",
         state: "RESOLVED",
         openedAt,
-        resolvedAt: atHour(packed, 8),
+        resolvedAt: pastMomentOn(packed, 8, reference),
       });
     }
   });

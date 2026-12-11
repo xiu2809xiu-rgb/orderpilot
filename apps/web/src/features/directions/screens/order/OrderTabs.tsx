@@ -1,5 +1,5 @@
 import type { OrderTimeline, SalesOrderDetail } from "@orderpilot/shared";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,6 +10,7 @@ import { documentsOf, withFlow, withPending } from "./documentsModel";
 import { LinesTab } from "./LinesTab";
 import { showSelectedTab } from "./showSelectedTab";
 import { useOrderFlow } from "./useOrderFlow";
+import { useChecksSummary } from "./useChecksSummary";
 import { VersionsTab } from "./versions/VersionsTab";
 
 const TABS = ["lines", "documents", "checks", "activity", "versions"] as const;
@@ -22,7 +23,7 @@ const isTab = (value: string | null): value is Tab =>
  * tab is in the address (`tab=checks`), so a link opens the order on it. The
  * count beside a name is what its panel lists: lines, the documents the order
  * has (not the ones still to come), every check, and events. The Checks count
- * turns to an alert when one of them found a difference. Versions has no count:
+ * turns amber or red when one of them found a difference. Versions has no count:
  * it would need the list fetched before the tab is opened.
  */
 export function OrderTabs({
@@ -67,15 +68,15 @@ export function OrderTabs({
       : t(`mask.${amount?.reason ?? "price"}`);
   const asked = params.get("tab");
   const tab: Tab = isTab(asked) ? asked : "lines";
-  const failed = timeline.checks.filter((check) => check.outcome !== "pass");
+  const checksSummary = useChecksSummary(timeline.checks);
+  const checksWordsId = useId();
   const tabRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
     showSelectedTab(tabRow.current);
   }, [tab]);
-  const counts: Record<Exclude<Tab, "versions">, number> = {
+  const counts: Record<Exclude<Tab, "versions" | "checks">, number> = {
     lines: detail?.lines.length ?? 0,
     documents: documents.filter((row) => !row.pending).length,
-    checks: timeline.checks.length,
     activity: timeline.steps.length,
   };
   return (
@@ -93,22 +94,33 @@ export function OrderTabs({
         className="od-tabs"
       >
         {TABS.map((id) => (
-          <TabsTrigger key={id} value={id} className="od-tab">
+          <TabsTrigger
+            key={id}
+            value={id}
+            className="od-tab"
+            aria-describedby={id === "checks" ? checksWordsId : undefined}
+          >
             <span className="fs-14">{t(`order.tabs.${id}`)}</span>
             {/* An order the tracker does not know has no steps to count. */}
-            {id === "versions" || (id === "activity" && !inWorkflow) ? null : (
+            {id === "checks" ? (
               <span
                 className="od-view-count numeral"
-                data-alert={
-                  id === "checks" && failed.length > 0 ? "" : undefined
-                }
+                data-alert={checksSummary.tone ?? undefined}
+                title={checksSummary.words}
               >
-                {counts[id]}
+                {timeline.checks.length}
               </span>
+            ) : id === "versions" ||
+              (id === "activity" && !inWorkflow) ? null : (
+              <span className="od-view-count numeral">{counts[id]}</span>
             )}
           </TabsTrigger>
         ))}
       </TabsList>
+      {/* Read after the tab's name; kept out of it so the name stays "Checks 6". */}
+      <span id={checksWordsId} hidden>
+        {checksSummary.words}
+      </span>
       <TabsContent value="lines">
         {detail ? (
           <LinesTab detail={detail} />

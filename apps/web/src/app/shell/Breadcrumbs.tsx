@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
 import { useCrumbTail } from "./pageCrumb";
 import { buildTrail, type Crumb } from "./trail";
+import { useCrumbLabels } from "./useCrumbLabels";
 
 /**
  * A route sets `handle: { crumb: "namespace:key" }` to appear in the trail. A
@@ -29,10 +30,18 @@ export function Breadcrumbs() {
   const { pathname } = useLocation();
   const session = useSessionStore((state) => state.session);
   const tail = useCrumbTail();
-  const pages: Crumb[] = matches.flatMap((match) => {
+  const named = matches.flatMap((match) => {
     const { crumb } = (match.handle ?? {}) as CrumbHandle;
-    return crumb ? [{ path: match.pathname, label: t(crumb) }] : [];
+    return crumb ? [{ path: match.pathname, crumb }] : [];
   });
+  const labels = useCrumbLabels(named.map((page) => page.crumb));
+  // The trail waits as a whole: with the last page unnamed, its parent would
+  // show as the page you are on.
+  const loading = labels.some((label) => label === undefined);
+  const pages: Crumb[] = named.map((page, index) => ({
+    path: page.path,
+    label: labels[index] ?? "",
+  }));
   const record = recordCrumb(matches);
   if (record) pages.push({ path: record.path, label: record.no, mono: true });
   // A page without a record route names its own record, such as an order.
@@ -41,7 +50,7 @@ export function Breadcrumbs() {
     menuFor(session).map((entry) => entry.to.split("?")[0] ?? "/"),
   );
   const trail = buildTrail(pages, menuPaths);
-  if (trail.length === 0) return null;
+  if (loading || trail.length === 0) return null;
 
   return (
     <nav aria-label={t("shell.breadcrumb")} className="min-w-0">

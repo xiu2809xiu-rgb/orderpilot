@@ -83,6 +83,10 @@ function textPairs(): [string, string[]][] {
     pairs.push([status, [`${status}-surface`]]);
     pairs.push([status, ["card"]]);
   }
+  // The Checks count on an order's tab strip and the rule lines of a document
+  // are drawn in these two on the work panel, which a card does not stand for.
+  pairs.push(["warning", ["panel-strong"]]);
+  pairs.push(["destructive", ["panel-strong"]]);
   return pairs;
 }
 

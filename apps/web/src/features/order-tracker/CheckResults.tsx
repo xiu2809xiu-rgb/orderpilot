@@ -6,7 +6,19 @@ import {
   EmptyState,
   SectionCard,
   StatusBadge,
+  type StatusTone,
 } from "@/components/common";
+import type { StatusKind } from "@/components/kit/StatusChip";
+import { checkKind } from "@/features/directions/screens/order/checkKind";
+
+// The same check is the same colour here as on the order's Checks tab, so the
+// tone comes from the one function that names a check's kind.
+const TONE: Record<StatusKind, StatusTone> = {
+  success: "success",
+  warning: "warning",
+  destructive: "danger",
+  info: "info",
+};
 
 /**
  * The check results on an order: pass or fail, what was expected, what was
@@ -35,9 +47,7 @@ export function CheckResults({ checks }: { checks: readonly CheckResult[] }) {
               className="space-y-1 rounded-xl border border-border bg-(--dx-card-work-bg) p-s2"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge
-                  tone={check.outcome === "pass" ? "success" : "danger"}
-                >
+                <StatusBadge tone={TONE[checkKind(check)]}>
                   {t(`detail.checks.${check.outcome}`)}
                 </StatusBadge>
                 <h3 className="font-medium">{check.ruleLabel}</h3>

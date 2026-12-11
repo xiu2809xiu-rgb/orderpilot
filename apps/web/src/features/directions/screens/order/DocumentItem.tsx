@@ -31,6 +31,12 @@ const FLOW_CHIP: Record<
   expected: { kind: "info", icon: Clock },
 };
 
+/** The colour of a rule line: only a check that did not pass is coloured, in its own kind. */
+function ruleTone(rule: OrderDocumentRow["rules"][number]) {
+  if (rule.outcome === "pass") return undefined;
+  return rule.kind === "destructive" ? "destructive" : "warning";
+}
+
 /**
  * One document of the order, or one still to come. It says what it is, its
  * number and when it came, where it stands in plain words ("Matches the PO",
@@ -57,7 +63,12 @@ export function DocumentItem({
   const number = flow ? flow.number : null;
   const shown = number ?? (type === "CUSTOMER_PO" ? externalDocumentNo : null);
   const checkKey = type === "CUSTOMER_PO" ? "poState" : "state";
-  const { kind, icon } = CHIP[document.state];
+  const { icon } = CHIP[document.state];
+  // A difference that is only a warning is amber here as on the Checks tab.
+  const kind =
+    document.state === "differs"
+      ? (document.tone ?? "destructive")
+      : CHIP[document.state].kind;
   return (
     <li className="od-doc">
       <FileType name="" size={36} label={label} />
@@ -87,7 +98,11 @@ export function DocumentItem({
         {document.rules.length > 0 ? (
           <ul className="od-doc-rules fs-14">
             {document.rules.map((rule) => (
-              <li key={rule.id} data-outcome={rule.outcome}>
+              <li
+                key={rule.id}
+                data-outcome={rule.outcome}
+                data-tone={ruleTone(rule)}
+              >
                 {rule.label}
               </li>
             ))}

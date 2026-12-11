@@ -1,5 +1,5 @@
 import type { DocumentType, SalesHeader } from "@orderpilot/shared";
-import { atHour } from "./dates.js";
+import { pastMomentOn } from "./dates.js";
 import type { Journey } from "./journey.js";
 import { syntheticId, type RecordNumberer } from "./records.js";
 import {
@@ -27,6 +27,8 @@ export interface DocumentInput {
   scenario: SampleScenario;
   /** AWB for air freight, bill of lading for sea. */
   transport: "AWB" | "BILL_OF_LADING";
+  /** The date the data is made for: no document was received after it begins. */
+  reference: string;
   /** The sales invoice number, once Business Central has posted one. */
   invoiceNo: string | null;
   /** Set for the one order whose draft air waybill names the wrong consignee. */
@@ -43,7 +45,7 @@ export function makeDocuments(
   input: DocumentInput,
   factory: DocumentFactory,
 ): OrderDocument[] {
-  const { header, journey, owners, scenario } = input;
+  const { header, journey, owners, scenario, reference } = input;
   const rank = SAMPLE_SCREEN_STATES.indexOf(journey.state);
   const orderNo = header.no;
   const docs: OrderDocument[] = [];
@@ -69,7 +71,9 @@ export function makeDocuments(
         : `${orderNo}-${type.toLowerCase()}.pdf`,
       status,
       source: extra.source ?? "email",
-      receivedAt: when ? atHour(when, 2 + (docs.length % 6)) : null,
+      receivedAt: when
+        ? pastMomentOn(when, 2 + (docs.length % 6), reference)
+        : null,
       dueDate: extra.dueDate ?? null,
       confirmedBy: status === "confirmed" ? (extra.by ?? owners.support) : null,
     });
@@ -142,7 +146,7 @@ export function makeDocuments(
       fileName: `${number}.pdf`,
       status: "to-confirm",
       source: "email",
-      receivedAt: atHour(journey.enteredOn, 5),
+      receivedAt: pastMomentOn(journey.enteredOn, 5, reference),
       dueDate: null,
       confirmedBy: null,
       consignee: input.wrongConsignee.consignee,

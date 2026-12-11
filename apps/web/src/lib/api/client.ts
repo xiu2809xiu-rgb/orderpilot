@@ -29,9 +29,49 @@ export interface RouteLike<
   response: Res;
   /** Set when the body is raw bytes, such as a picture: the one content type the route takes. */
   rawContentType?: string;
-  /** Waits longer than the client's default for this one call (an answer from a model). */
+}
+
+/** The headers the client sets itself, in lower case: a caller's version of them is dropped. */
+const FIXED_HEADERS: ReadonlySet<string> = new Set([
+  "accept",
+  "content-type",
+  HEADERS.requestId.toLowerCase(),
+  HEADERS.csrf.toLowerCase(),
+]);
+
+/** What one call may set for itself. */
+export interface CallOptions {
+  /** Extra request headers, such as a file name. They never replace the accept, content type, CSRF or request id headers, whatever their case. */
+  headers?: Readonly<Record<string, string>>;
+  /** For this call only: a large upload, or an answer from a model, needs longer than the client's default. */
   timeoutMs?: number;
 }
+
+/** What a binary download needs to know: what it must be, and how big it may be. */
+export interface DownloadOptions {
+  /** The media type the answer must have, such as application/pdf. Also sent as the Accept header. */
+  mediaType: string;
+  /** Larger than this is refused: by Content-Length before the body is read, and by the body after. */
+  maxBytes: number;
+  /** Cancels the call (TanStack Query passes one when a query is dropped). */
+  signal?: AbortSignal;
+  /** Defaults to a minute: a file is bigger than a JSON answer, as an upload is. */
+  timeoutMs?: number;
+}
+
+/** What `#fetchWith` needs of a route: the JSON routes and a download both fit. */
+type WireRoute = Pick<
+  RouteLike<z.ZodType | null, z.ZodType>,
+  | "method"
+  | "path"
+  | "absolute"
+  | "signal"
+  | "csrf"
+  | "request"
+  | "rawContentType"
+>;
+
+const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 export interface ApiClientOptions {
   fetch?: typeof fetch;
@@ -126,25 +166,54 @@ export class ApiClient {
 
   /**
    * Sends raw bytes as the body, with the content type the route names. It
-   * takes the same road as `call`: the same blob goes again after a refresh.
+   * takes the same road as `call`: the same blob goes again after a refresh,
+   * with the same options.
    */
   upload<Res extends z.ZodType>(
     route: RouteLike<null, Res> & { rawContentType: string },
     body: Blob,
+    options: CallOptions = {},
   ): Promise<z.output<Res>> {
-    return this.#callWith(route, body);
+    return this.#callWith(route, body, options);
   }
 
-  async #callWith<Req extends z.ZodType | null, Res extends z.ZodType>(
+  /**
+   * Fetches a file as bytes, such as a stored PDF. It takes the same road as
+   * `call`: the request id, no CSRF header on a GET, and one refresh and one
+   * retry after a 401. A failure comes back as the typed error with its trace
+   * id. A 2xx answer must have the media type asked for, so that a proxy's page
+   * never reaches a file reader, and must fit in `maxBytes`.
+   */
+  download(path: string, options: DownloadOptions): Promise<ArrayBuffer> {
+    const route: WireRoute = {
+      method: "GET",
+      path,
+      absolute: true,
+      signal: options.signal,
+      csrf: false,
+      request: null,
+    };
+    return this.#withRefresh(route, () => this.#fetchBytes(route, options));
+  }
+
+  #callWith<Req extends z.ZodType | null, Res extends z.ZodType>(
     route: RouteLike<Req, Res>,
     body: unknown,
+    options: CallOptions = {},
   ): Promise<z.output<Res>> {
+    return this.#withRefresh(route, () => this.#send(route, body, options));
+  }
+
+  async #withRefresh<T>(
+    route: { path: string },
+    run: () => Promise<T>,
+  ): Promise<T> {
     try {
-      return await this.#send(route, body);
+      return await run();
     } catch (error) {
       if (!this.#shouldRefresh(route, error)) throw error;
       if (!(await this.refresh())) throw error;
-      return this.#send(route, body);
+      return run();
     }
   }
 
@@ -165,16 +234,13 @@ export class ApiClient {
       path: options.url,
       absolute: true,
       signal: options.signal,
-      timeoutMs: options.timeoutMs,
       csrf: options.method !== "GET",
       request: options.body === undefined ? null : z.unknown(),
       response: z.unknown(),
     };
-    return (
-      options.body === undefined
-        ? this.call(route)
-        : this.call(route, options.body)
-    ) as Promise<T>;
+    return this.#callWith(route, options.body, {
+      timeoutMs: options.timeoutMs,
+    }) as Promise<T>;
   }
 
   /** Refreshes the session. Callers at the same time share one request. */
@@ -196,10 +262,7 @@ export class ApiClient {
     return this.#refreshing;
   }
 
-  #shouldRefresh(
-    route: RouteLike<z.ZodType | null, z.ZodType>,
-    error: unknown,
-  ): boolean {
+  #shouldRefresh(route: { path: string }, error: unknown): boolean {
     return (
       error instanceof ApiError &&
       error.status === 401 &&
@@ -208,13 +271,22 @@ export class ApiClient {
     );
   }
 
-  async #send<Req extends z.ZodType | null, Res extends z.ZodType>(
-    route: RouteLike<Req, Res>,
+  /** Sends one request and returns the response before its body is read. */
+  async #fetchWith(
+    route: WireRoute,
     body: unknown,
-  ): Promise<z.output<Res>> {
+    options: CallOptions,
+    accept: string,
+  ): Promise<{ response: Response; traceId: string }> {
     const requestId = this.#newRequestId();
     const headers: Record<string, string> = {
-      Accept: "application/json",
+      // Fetch joins two names that differ only in case, so a caller's own copy of a fixed name is dropped, in any case.
+      ...Object.fromEntries(
+        Object.entries(options.headers ?? {}).filter(
+          ([name]) => !FIXED_HEADERS.has(name.toLowerCase()),
+        ),
+      ),
+      Accept: accept,
       [HEADERS.requestId]: requestId,
     };
     let payload: string | Blob | undefined;
@@ -249,7 +321,7 @@ export class ApiClient {
           credentials: "same-origin",
           signal: AbortSignal.any([
             AbortSignal.timeout(
-              route.timeoutMs ?? this.#options.timeoutMs ?? 15_000,
+              options.timeoutMs ?? this.#options.timeoutMs ?? 15_000,
             ),
             ...(route.signal ? [route.signal] : []),
           ]),
@@ -260,6 +332,20 @@ export class ApiClient {
     }
 
     const traceId = response.headers.get(HEADERS.requestId) ?? requestId;
+    return { response, traceId };
+  }
+
+  async #send<Req extends z.ZodType | null, Res extends z.ZodType>(
+    route: RouteLike<Req, Res>,
+    body: unknown,
+    options: CallOptions = {},
+  ): Promise<z.output<Res>> {
+    const { response, traceId } = await this.#fetchWith(
+      route,
+      body,
+      options,
+      "application/json",
+    );
     const text = await response.text();
     const json: unknown = parseJson(text);
 
@@ -282,6 +368,56 @@ export class ApiClient {
     }
     return result.data;
   }
+
+  async #fetchBytes(
+    route: WireRoute,
+    options: DownloadOptions,
+  ): Promise<ArrayBuffer> {
+    const { response, traceId } = await this.#fetchWith(
+      route,
+      undefined,
+      { timeoutMs: options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS },
+      options.mediaType,
+    );
+    // The status first: a failure is the JSON envelope, and a success is not read until its headers are checked.
+    if (!response.ok) {
+      const json: unknown = parseJson(await response.text());
+      throw toApiError(
+        response.status,
+        json,
+        traceId,
+        retryAfterOf(response.headers.get("Retry-After")),
+      );
+    }
+    const type = (response.headers.get("Content-Type") ?? "").toLowerCase();
+    if (!type.startsWith(options.mediaType)) {
+      discard(response);
+      throw new ContractError(
+        "The answer is not the kind of file that was asked for.",
+        traceId,
+      );
+    }
+    const declared = response.headers.get("Content-Length");
+    if (declared !== null && Number(declared) > options.maxBytes) {
+      discard(response);
+      throw new ContractError("The file is larger than allowed.", traceId);
+    }
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await response.arrayBuffer();
+    } catch (cause) {
+      throw new NetworkError("The file did not arrive.", traceId, { cause });
+    }
+    if (bytes.byteLength > options.maxBytes) {
+      throw new ContractError("The file is larger than allowed.", traceId);
+    }
+    return bytes;
+  }
+}
+
+/** Tells the server the body is not wanted. Not awaited: a cancel can wait on a stream that never ends. */
+function discard(response: Response): void {
+  response.body?.cancel().catch(() => undefined);
 }
 
 function parseJson(text: string): unknown {

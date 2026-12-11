@@ -20,12 +20,13 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/kit/Badge";
-import { StatusChip, type StatusKind } from "@/components/kit/StatusChip";
+import { StatusChip } from "@/components/kit/StatusChip";
 import { EmptyState } from "@/components/parts/EmptyState";
 import { MaskedValue } from "@/components/parts/MaskedValue";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { formatMoney } from "@/lib/format";
 import { CheckPoVersion } from "./CheckPoVersion";
+import { checkKind } from "./checkKind";
 import { isPriceCheck, printsMoney } from "./priceChecks";
 
 /** "USD 90.48": the currency a small muted prefix, as every money figure prints. */
@@ -44,13 +45,6 @@ const OUTCOME_ICON = {
   pending: Hourglass,
   overdue: TriangleAlert,
 } as const;
-
-const OUTCOME_KIND: Record<CheckResult["outcome"], StatusKind> = {
-  pass: "success",
-  fail: "destructive",
-  pending: "warning",
-  overdue: "destructive",
-};
 
 /** A check's title, when it names the two documents it compares by number. */
 function PairTitle({ pair }: { pair: NonNullable<CheckResult["pair"]> }) {
@@ -510,7 +504,7 @@ function Result({
   const canUpload = useUploadEntry();
   const [open, setOpen] = useState(check.outcome !== "pass");
   const Icon = OUTCOME_ICON[check.outcome];
-  const kind = check.chipKind ?? OUTCOME_KIND[check.outcome];
+  const kind = checkKind(check);
   // The cover of a role whose prices are masked (#457). It is a cover on this
   // page and not the control: the tracker sends every figure to every role
   // (#291), and until the server masks them this page does not draw what its

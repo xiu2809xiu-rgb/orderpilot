@@ -71,7 +71,7 @@ export function createSyntheticDataset(
     journeys,
     documents: documentFactory(numberer),
   });
-  const sprs = makeSprs(orders, journeys, items, numberer);
+  const sprs = makeSprs(orders, journeys, items, numberer, reference);
   const purchaseOrders = makePurchaseOrders(sprs, items, orders, reference);
   setMonthsOfCover(items);
   const tasks = makeTasks(orders, customers, sprs, reference);
@@ -86,12 +86,12 @@ export function createSyntheticDataset(
     vendorBankAccounts: makeVendorBankAccounts(vendors),
     items,
     orders,
-    payments: makePayments(orders, journeys),
+    payments: makePayments(orders, journeys, reference),
     sprs,
     purchaseOrders,
     tasks,
     reminders: makeReminders(tasks, orders, reference),
-    exceptions: makeExceptions(orders, journeys, numberer),
+    exceptions: makeExceptions(orders, journeys, numberer, reference),
     kpis: makeKpis(SeededRandom.child(seed, "kpis"), reference, orders, sprs),
     openingBalances: openingBalances(customers, vendors, items),
   };

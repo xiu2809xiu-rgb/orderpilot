@@ -13,6 +13,7 @@ export {
   addDays,
   addMonths,
   dateInMonth,
+  dateInSingapore,
   daysBetween,
   historyMonths,
   monthOf,

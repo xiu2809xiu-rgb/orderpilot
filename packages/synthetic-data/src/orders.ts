@@ -416,6 +416,7 @@ export function makeOrders(inputs: OrderInputs): SampleOrder[] {
         scenario,
         transport,
         invoiceNo: rank >= 10 ? `SI-${pad(100_000 + i, 6)}` : null,
+        reference,
         wrongConsignee,
       },
       inputs.documents,
