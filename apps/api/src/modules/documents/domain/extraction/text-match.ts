@@ -274,11 +274,6 @@ function textSpanOfSquash(
     : { start: first, end: last + 1 };
 }
 
-interface Cell {
-  readonly edits: number;
-  readonly start: number;
-}
-
 /**
  * The best place for `quote` in `hay` with a few edits: a semi-global edit
  * distance of the folded quote against the folded text. A match needs a
@@ -304,35 +299,42 @@ export function findClose(
   }
   budget.left -= m * n;
 
-  let column: Cell[] = Array.from({ length: m + 1 }, (_, i) => ({
-    edits: i,
-    start: 0,
-  }));
+  // Two rows of edits and two of starts, swapped after each unit of the text:
+  // up to 400,000 steps a segment must not make four objects each.
+  let prevEdits = Int32Array.from({ length: m + 1 }, (_, i) => i);
+  let prevStart = new Int32Array(m + 1);
+  let nextEdits = new Int32Array(m + 1);
+  let nextStart = new Int32Array(m + 1);
   let best: { edits: number; start: number; end: number } | null = null;
   for (let j = 1; j <= n; j++) {
-    const next: Cell[] = [{ edits: 0, start: j }];
+    const unit = hay.squash.charCodeAt(j - 1);
+    nextEdits[0] = 0;
+    nextStart[0] = j;
     for (let i = 1; i <= m; i++) {
-      const diagonal = column[i - 1];
-      const left = column[i];
-      const up = next[i - 1];
-      if (diagonal === undefined || left === undefined || up === undefined) {
-        return null;
+      // On a tie the diagonal wins, then the step along the text, then the
+      // step along the quote: the same choice at every cell.
+      let edits =
+        (prevEdits[i - 1] ?? 0) + (needle.charCodeAt(i - 1) === unit ? 0 : 1);
+      let start = prevStart[i - 1] ?? 0;
+      const up = (nextEdits[i - 1] ?? 0) + 1;
+      if (up < edits) {
+        edits = up;
+        start = nextStart[i - 1] ?? 0;
       }
-      const same = needle.charAt(i - 1) === hay.squash.charAt(j - 1);
-      const choices: Cell[] = [
-        { edits: diagonal.edits + (same ? 0 : 1), start: diagonal.start },
-        { edits: up.edits + 1, start: up.start },
-        { edits: left.edits + 1, start: left.start },
-      ];
-      next.push(
-        choices.reduce((a, b) => (b.edits < a.edits ? b : a), choices[0] ?? up),
-      );
+      const left = (prevEdits[i] ?? 0) + 1;
+      if (left < edits) {
+        edits = left;
+        start = prevStart[i] ?? 0;
+      }
+      nextEdits[i] = edits;
+      nextStart[i] = start;
     }
-    column = next;
-    const last = column[m];
-    if (last !== undefined && (best === null || last.edits < best.edits)) {
-      best = { edits: last.edits, start: last.start, end: j };
+    const last = nextEdits[m] ?? m;
+    if (best === null || last < best.edits) {
+      best = { edits: last, start: nextStart[m] ?? 0, end: j };
     }
+    [prevEdits, nextEdits] = [nextEdits, prevEdits];
+    [prevStart, nextStart] = [nextStart, prevStart];
   }
   if (best === null || (m - best.edits) / m < CLOSE_SIMILARITY) return null;
   const inText = textSpanOfSquash(hay, best.start, best.end);

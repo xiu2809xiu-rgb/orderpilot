@@ -114,3 +114,87 @@ describe("matching a quote to a piece of text", () => {
     expect(findClose(hay, "ABCDEFGHXJ", short)).toBeNull();
   });
 });
+
+interface Cell {
+  edits: number;
+  start: number;
+}
+
+const cellAt = (cells: readonly Cell[], at: number): Cell => {
+  const cell = cells[at];
+  if (cell === undefined) throw new RangeError(`No cell at ${String(at)}`);
+  return cell;
+};
+
+/**
+ * The close match as it was first written, with an object for each step: the
+ * edit distance of the quote against every place in a text of single letters,
+ * the first best end winning, and a tie between paths going to the diagonal,
+ * then the step along the text, then the step along the quote.
+ */
+function referenceClose(hay: string, quote: string): Span | null {
+  const m = quote.length;
+  let column: Cell[] = Array.from({ length: m + 1 }, (_, i) => ({
+    edits: i,
+    start: 0,
+  }));
+  let best: { edits: number; start: number; end: number } | null = null;
+  for (let j = 1; j <= hay.length; j++) {
+    const next: Cell[] = [{ edits: 0, start: j }];
+    for (let i = 1; i <= m; i++) {
+      const diagonal = cellAt(column, i - 1);
+      const left = cellAt(column, i);
+      const up = cellAt(next, i - 1);
+      const same = quote.charAt(i - 1) === hay.charAt(j - 1);
+      const choices: Cell[] = [
+        { edits: diagonal.edits + (same ? 0 : 1), start: diagonal.start },
+        { edits: up.edits + 1, start: up.start },
+        { edits: left.edits + 1, start: left.start },
+      ];
+      next.push(choices.reduce((a, b) => (b.edits < a.edits ? b : a)));
+    }
+    column = next;
+    const last = cellAt(column, m);
+    if (best === null || last.edits < best.edits) {
+      best = { edits: last.edits, start: last.start, end: j };
+    }
+  }
+  if (best === null || (m - best.edits) / m < 0.9) return null;
+  return { start: 2 * best.start, end: 2 * (best.end - 1) + 1 };
+}
+
+describe("the close match", () => {
+  it("gives the answers of the first, plainer version on texts that tie often", () => {
+    let seed = 12345;
+    const random = (below: number): number => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return seed % below;
+    };
+    const letters = (count: number): string =>
+      Array.from({ length: count }, () => "abc".charAt(random(3))).join("");
+    let found = 0;
+    for (let round = 0; round < 300; round++) {
+      // Every other round is a text that repeats, where many places tie.
+      const hay = round % 2 === 0 ? letters(40 + random(40)) : "ab".repeat(30);
+      const from = random(hay.length - 14);
+      const cut = hay.slice(from, from + 10 + random(5));
+      const at = random(cut.length);
+      // No edit, one letter changed, one left out or one added.
+      const quote =
+        [
+          cut,
+          cut.slice(0, at) + "d" + cut.slice(at + 1),
+          cut.slice(0, at) + cut.slice(at + 1),
+          cut.slice(0, at) + "d" + cut.slice(at),
+        ][random(4)] ?? cut;
+      // A letter is a word, so that no match is widened.
+      const spaced = hay.split("").join(" ");
+      const expected = referenceClose(hay, quote);
+      const actual = findClose(matchTextOf(spaced), quote, { left: 1_000_000 });
+      expect(actual, `${hay} / ${quote}`).toEqual(expected);
+      if (expected !== null) found += 1;
+    }
+    // Most rounds must find something, or the comparison proves nothing.
+    expect(found).toBeGreaterThan(150);
+  });
+});
