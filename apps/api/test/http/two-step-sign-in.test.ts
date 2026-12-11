@@ -390,8 +390,10 @@ describe("two-step sign-in", () => {
       expect(changes?.via).toBe("sign-in");
     }
     const everything = JSON.stringify(events);
-    expect(everything).not.toContain(wrong);
-    expect(everything).not.toContain(codeAt(account.secret, FIXED_NOW));
+    // Whole words: a hash of the chain can hold the same six digits by chance.
+    const words = everything.split(/[^0-9A-Za-z]+/);
+    expect(words).not.toContain(wrong);
+    expect(words).not.toContain(codeAt(account.secret, FIXED_NOW));
     expect(everything).not.toContain(token);
   });
 
