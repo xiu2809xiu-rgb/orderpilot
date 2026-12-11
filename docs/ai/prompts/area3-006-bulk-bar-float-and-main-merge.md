@@ -5,7 +5,9 @@ Iok Teck's prompts for the Orders workspace table
 `feat/area3-orders-exceptions-tables`, continuing area3-005, as written, in
 the order sent across the session. Sections 3 to 7 continue the same branch
 in a later session: Richie's pull request review, the nine optional items
-it raised, and the screenshots for the pull request.
+it raised, and the screenshots for the pull request. Sections 8 to 13
+continue it again, in a third session: a second review, naming six more
+things to fix before the pull request can merge.
 
 ## 1. The bulk-action bar, off the page and onto the corner
 
@@ -289,3 +291,149 @@ rather than take a clean exit code on faith. The two end-to-end failures
 were investigated against the run's own commit before either was called a
 regression, and the raw-size question was left for him to decide once the
 token file's own rule made a sweep look wrong rather than merely untidy.
+
+## 8. Richie's second review, six more things before merging
+
+A second review of the same pull request, after the nine optional items,
+found six more problems, each named against an exact line:
+
+- The bulk bar and a toast only kept apart from about 1180 px up, not at
+  every width: under that a centred bar and a right-anchored (or, under
+  640 px, full-width) toast do reach each other.
+- The ship date lost its only way to be sorted once `orderFit.ts` folded
+  its column away at every width, and the Columns menu still offered a
+  tick for it and for Held at that changed nothing a column could draw.
+- The late flag and an open exception could both still read as a red
+  chip on the same row, the exact thing the pull request's own words
+  said was fixed.
+- The widths comment claimed a real-browser measurement with no evidence
+  anywhere in the pull request.
+- `OrdersTable.tsx` had grown to 203 lines, past CLAUDE.md's 200-line
+  limit.
+- "Bottom right corner", in the pull request's own description and two
+  comments, was no longer true once the bar moved to the centre earlier
+  in the same pull request.
+
+```text
+Some more comments, lets plan this out
+```
+
+Read the file and the line each point named, confirmed the root cause in
+code rather than from the review's words alone, and set out a plan item
+by item: a proposed fix, the files it would touch, and, for the one item
+with two genuinely different costs (a real Sort control against simply
+documenting the loss and tidying the menu), a decision asked for rather
+than made. Held the plan for Iok Teck's own order and go-ahead before any
+of it was written.
+
+## 9. The bulk bar and a toast, apart at every width
+
+```text
+Start with 1 first, then I will review, and commit.
+```
+
+Lifted `.od-bulk-float` clear of the toast's own band below a width,
+rather than try to keep the two side by side at every width a toast's own
+right-anchored or full-width layout allows: the first guess, 1180 px (the
+exact point the two edges touch), left a sub-pixel overlap in a real
+browser, found only by measuring against a running `pnpm dev` server
+rather than trusting the arithmetic; moved the breakpoint to 1200 px,
+which leaves a real gap, and checked seven widths (390 to 1440) against
+the actual rendered boxes of the bar and the toast, not just a label on
+screen. Docker Desktop had stopped between sessions; Iok Teck started
+`pnpm dev` instead once it would not come back up straight away, which
+this worked against just as well once `E2E_BASE_URL` pointed the
+throwaway check at it.
+
+```text
+I have moved the screenshot yes is fine, can commit already.
+```
+
+## 10. A Sort menu, and two dead ticks out of Columns
+
+```text
+Lets do 2. u can do option B.
+```
+
+Added `SortMenu.tsx`, a toolbar dropdown that sorts by any of the table's
+sortable fields through the same `onSort` cycle a column header already
+uses (ascending, then descending, then off), so the ship date can be
+sorted without its own column ever drawing at any width. Then set
+`heldAt` and `shipmentDate` to `hideable: false` in `orderColumns.tsx`,
+the same as the order number already is, so neither sits in the Columns
+menu as a tick that could not have turned a column on; both stay in
+Export and Print regardless, which a hidden tick would otherwise have let
+a viewer turn off.
+
+## 11. One red chip, not two
+
+```text
+Ok do item 3
+```
+
+Changed the late flag's `StatusChip` from `kind="destructive"` to
+`kind="warning"`, in both `StageCell.tsx` and the Age column
+(`OrderFigures.tsx`), so red stays for the Alerts column's own exceptions
+and an overdue order with one open exception shows a single red chip, as
+the pull request's words already claimed. The first version of the new test
+asserted on `.closest(...) as HTMLElement`; lint-staged's own ESLint run
+rejected the cast (the project's `non-nullable-type-assertion-style` rule)
+and reverted the commit before it landed. Rewritten with the optional
+chaining the assertion was standing in for, checked against `eslint`
+directly this time before trying the commit again, which then went
+through clean.
+
+## 12. The widths, measured; and the table under 200 lines
+
+```text
+We do 4 last since that is for the PR. We do 5 now.
+```
+
+Measured the default columns' actual rendered widths at 820, 1100, 1366
+and 1440 px against `pnpm dev` in a real Chromium page, not jsdom: the
+1048 and 1122 px totals the file's own comment already claimed at 1366
+and 1440 matched exactly, and the table's scroll width equalled its
+container's at every width tested, so none of them need a sideways
+scroll. Held the resulting table for the pull request rather than write
+it there yet, since that update was being done last.
+
+```text
+Yea do item 6
+```
+
+Moved `WIDTH`, `TOUCH_WIDTH`, `MID_WIDTH`, the width lookup and their
+comment out of `OrdersTable.tsx` into a new `orderWidths.ts`, bringing the
+component back to 125 lines, and added `orderWidths.test.ts`: not the
+same 1048/1122 px figures as the real-browser measurement above, which a
+unit test cannot reproduce (jsdom lays out nothing), but the model's own
+raw arithmetic, so a changed width cannot silently change the table's
+minimum width, or cause a sideways scroll nobody asked for, without a
+test noticing.
+
+## 13. "Bottom centre", and the pull request rewritten
+
+```text
+Ok sure, then after that we need to append this new changes ai log to 006
+area 3
+```
+
+Fixed the "bottom right corner" wording in `BulkActionBar.tsx` and
+`OrdersWorkspace.tsx`'s own comments, then rewrote the pull request's
+description, its acceptance criteria table and its results, to add this
+session's six fixes, the width table above as its own section, and the
+real, current test counts, and to say "bottom centre" everywhere "bottom
+right corner" still stood. The edit silently failed to apply once, caught
+by reading the pull request's own body back afterwards rather than
+trusting the command's exit alone; retried, and the second attempt held.
+
+## Review of the merge-readiness session
+
+Iok Teck set the order of the six new items (asking to plan them out
+loud first, then taking them one at a time with his own go-ahead between
+each), chose option B for the Sort menu over the smaller alternative once
+both costs were set out, and held item 4's wording fix for last since it
+depended on the pull request update happening anyway. Confirmed every
+commit against a real `git status` and `git log`, moved the verification
+work from a Docker build to `pnpm dev` once Docker Desktop would not
+start back up, and asked for the real tests and typecheck at each step
+rather than take a clean exit code on faith.
