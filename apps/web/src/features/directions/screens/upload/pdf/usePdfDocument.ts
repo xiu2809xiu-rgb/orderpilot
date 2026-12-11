@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { PdfFailure, type PdfFailureKind } from "./pdfFailure";
 import { pdfjsModule, type PdfJs } from "./pdfjsModule";
 
 export type PdfDocumentState =
@@ -34,30 +35,32 @@ export function usePdfDocument(bytes: ArrayBuffer | undefined) {
       setSettled(null);
       return;
     }
-    let gone = false;
+    const stop = new AbortController();
+    const gone = () => stop.signal.aborted;
     let task: ReturnType<PdfJs["openDocument"]> | undefined;
     setSettled({ forBytes: bytes, state: { status: "loading" } });
-    pdfjsModule
-      .load()
-      .then((lib) => {
-        if (gone) return undefined;
+    void (async () => {
+      let stage: PdfFailureKind = "viewer";
+      try {
+        const lib = await pdfjsModule.load();
+        if (gone()) return;
+        stage = "open";
         task = lib.openDocument(bytes);
-        return task.promise.then((pdf) => {
-          if (!gone) {
-            setSettled({
-              forBytes: bytes,
-              state: { status: "ready", pdf, lib },
-            });
-          }
-        });
-      })
-      .catch((error: unknown) => {
-        if (!gone) {
-          setSettled({ forBytes: bytes, state: { status: "failed", error } });
+        const pdf = await task.promise;
+        if (!gone()) {
+          setSettled({ forBytes: bytes, state: { status: "ready", pdf, lib } });
         }
-      });
+      } catch (error) {
+        if (!gone()) {
+          setSettled({
+            forBytes: bytes,
+            state: { status: "failed", error: new PdfFailure(stage, error) },
+          });
+        }
+      }
+    })();
     return () => {
-      gone = true;
+      stop.abort();
       // Frees the worker's copy of the document and ends a load still running.
       void task?.destroy();
     };

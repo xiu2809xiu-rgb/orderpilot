@@ -5,6 +5,7 @@ import type {
   RenderTask,
 } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { canvasScale } from "./canvasScale";
+import { PdfFailure } from "./pdfFailure";
 import type { PdfJs } from "./pdfjsModule";
 
 /** What one drawing was for: the same document, page and width, or it is not the one on screen. */
@@ -73,7 +74,7 @@ export function useDrawnPage(
         done(undefined, false);
       } catch (error) {
         // A cancelled drawing rejects too, after `gone` is set: that is not a failure.
-        done(error, true);
+        done(new PdfFailure("draw", error), true);
       }
     })();
     return () => {

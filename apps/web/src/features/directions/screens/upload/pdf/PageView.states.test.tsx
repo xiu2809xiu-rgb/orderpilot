@@ -37,7 +37,10 @@ describe("when the page cannot be drawn", () => {
     ).toBeVisible();
     expect(document.querySelector("canvas")).toBeNull();
     expect(outlines()).toHaveLength(0);
-    expect(screen.getByText("Something went wrong.")).toBeVisible();
+    expect(
+      screen.getByText("This browser could not draw this page."),
+    ).toBeVisible();
+    expect(screen.queryByText("Something went wrong.")).toBeNull();
     expect(
       screen.getByText("An error inside your browser has no trace ID."),
     ).toBeVisible();
@@ -62,6 +65,11 @@ describe("when the page cannot be drawn", () => {
     expect(
       await screen.findByText("This page could not be drawn"),
     ).toBeVisible();
+    expect(
+      screen.getByText(
+        "The server had a problem. Try again, and quote the trace ID if it continues.",
+      ),
+    ).toBeVisible();
     expect(screen.getByText("trace-file-500")).toBeVisible();
     expect(
       screen.getByRole("button", { name: /copy trace id/i }),
@@ -78,12 +86,36 @@ describe("when the page cannot be drawn", () => {
     expect(first.count).toBe(1);
   });
 
-  it("fetches the pdf.js chunk again on Try again when it failed to load", async () => {
+  it("says this browser could not open a file pdf.js refuses, with no trace id, and opens the kept bytes again on Try again", async () => {
+    fakePdf.openError = new Error("Invalid PDF structure");
+    mountView();
+    expect(
+      await screen.findByText("This browser could not open this file."),
+    ).toBeVisible();
+    expect(screen.queryByText("Something went wrong.")).toBeNull();
+    expect(
+      screen.getByText("An error inside your browser has no trace ID."),
+    ).toBeVisible();
+    expect(document.querySelector("canvas")).toBeNull();
+
+    fakePdf.openError = undefined;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await drawn();
+    expect(fakePdf.getDocument).toHaveBeenCalledTimes(2);
+  });
+
+  it("fetches the pdf.js chunk again on Try again when it failed to load, and says the viewer could not be loaded", async () => {
     const load = vi.spyOn(pdfjsModule, "load");
     load.mockRejectedValueOnce(new Error("Failed to fetch module"));
     mountView();
     expect(
-      await screen.findByText("This page could not be drawn"),
+      await screen.findByText(
+        "The page viewer could not be loaded. Check your connection.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("Something went wrong.")).toBeNull();
+    expect(
+      screen.getByText("An error inside your browser has no trace ID."),
     ).toBeVisible();
     expect(document.querySelector("canvas")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -102,6 +134,9 @@ describe("when the page cannot be drawn", () => {
       ),
     ).toBeVisible();
     expect(tryAgain()).toBeNull();
+    expect(
+      screen.queryByText("An error inside your browser has no trace ID."),
+    ).toBeNull();
     expect(document.querySelector("canvas")).toBeNull();
     expect(load).not.toHaveBeenCalled();
     expect(fakePdf.getDocument).not.toHaveBeenCalled();
@@ -114,6 +149,9 @@ describe("when the page cannot be drawn", () => {
     mountView();
     expect(await screen.findByText("This file was not found")).toBeVisible();
     expect(screen.getByText("trace-file-404")).toBeVisible();
+    expect(
+      screen.queryByText("An error inside your browser has no trace ID."),
+    ).toBeNull();
     expect(tryAgain()).toBeNull();
     expect(load).not.toHaveBeenCalled();
   });

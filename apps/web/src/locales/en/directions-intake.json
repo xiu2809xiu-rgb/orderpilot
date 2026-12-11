@@ -260,6 +260,11 @@
     "failed": {
       "title": "This page could not be drawn",
       "traceNote": "An error inside your browser has no trace ID.",
+      "reasons": {
+        "viewer": "The page viewer could not be loaded. Check your connection.",
+        "open": "This browser could not open this file.",
+        "draw": "This browser could not draw this page."
+      },
       "retry": "Try again"
     },
     "notFound": {

@@ -9,12 +9,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { ApiError, traceIdOf } from "@/lib/api/errors";
 import { describeError } from "@/lib/errors";
+import { PdfFailure } from "./pdfFailure";
 
 /**
  * Why the page is not drawn, when it is not: no permission (the file carries
  * prices), not found, or a failure of the download, the chunk or pdf.js. Each
- * says why in words. A failure that is not the API's has no trace id, and says
- * so once. Try again is for what trying again can mend: not a 403, and not a 404.
+ * says why in words: a failure inside the browser has its own reasons, since
+ * pdf.js and the browser give none a person can use. A failure that is not the
+ * API's has no trace id, and says so once. Try again is for what trying again
+ * can mend: not a 403, and not a 404.
  */
 export function PageFailure({
   error,
@@ -45,7 +48,11 @@ export function PageFailure({
       </Alert>
     );
   }
-  const { message } = describeError(error, tc);
+  // A failure inside this browser has its own reason; the rest are the API's or the client's.
+  const message =
+    error instanceof PdfFailure
+      ? t(`pageView.failed.reasons.${error.kind}`)
+      : describeError(error, tc).message;
   return (
     <Alert variant="destructive">
       <AlertTitle>{t("pageView.failed.title")}</AlertTitle>
