@@ -1,6 +1,7 @@
 /* The paper of every page drawn on the Upload screen: the sample pictures
-   (.dx-page-sheet) and a person's own PDF (.dx-pdf-sheet, with its legend's
-   swatches). The paper is white in every scheme, so its colours are its own
+   (.dx-page-sheet, whose boxes read the ink, amber and green; its white is
+   Tailwind's bg-white, the same colour) and a person's own PDF (.dx-pdf-sheet,
+   with its legend's swatches). The paper is white in every scheme, so its colours are its own
    and do not follow the theme: the interface's text colour is pale in a dark
    scheme and would vanish on it. A box is a quiet outline; one Spark was
    unsure of is dashed and amber (the list names it too, so colour is never

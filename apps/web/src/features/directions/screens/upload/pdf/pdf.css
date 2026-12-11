@@ -27,7 +27,10 @@
   opacity: 0.9;
 }
 
-/* The legend's samples are the same outlines, drawn on a white chip. */
+/* The legend's samples show each outline's line pattern at full strength, on a
+   white chip. The outlines on the page are fainter (0.35, and 0.9 for hidden)
+   so that they do not hide the text; the opacity is not on the swatch, since in
+   a dark theme it would fade the chip against the card. */
 .dx-pdf-swatch {
   display: inline-block;
   width: 1.5rem;

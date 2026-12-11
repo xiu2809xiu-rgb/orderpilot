@@ -128,21 +128,36 @@ describe("the paper's colours", () => {
     }
   });
 
-  it("keep the outlines at 3:1 or more on the white sheet, the hidden one at its own opacity", () => {
-    const white = colour("paper-white");
-    expect(contrast(colour("paper-ink"), white)).toBeGreaterThanOrEqual(3);
-    expect(contrast(colour("paper-amber"), white)).toBeGreaterThanOrEqual(3);
-    // At 0.9 opacity the amber is mixed with the white behind it.
-    const mixed = [1, 3, 5]
+  // Mixes a colour with the white behind it, as an opacity does on the sheet.
+  const mixedOnWhite = (hex: string, opacity: number) =>
+    `#${[1, 3, 5]
       .map((at) =>
         Math.round(
-          Number.parseInt(colour("paper-amber").slice(at, at + 2), 16) * 0.9 +
-            255 * 0.1,
+          Number.parseInt(hex.slice(at, at + 2), 16) * opacity +
+            255 * (1 - opacity),
         )
           .toString(16)
           .padStart(2, "0"),
       )
-      .join("");
-    expect(contrast(`#${mixed}`, white)).toBeGreaterThanOrEqual(3);
+      .join("")}`;
+
+  it("keep the paper's ink and amber at 3:1 or more on white, and the hidden outline at 0.9 opacity too", () => {
+    const white = colour("paper-white");
+    expect(contrast(colour("paper-ink"), white)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colour("paper-amber"), white)).toBeGreaterThanOrEqual(3);
+    expect(
+      contrast(mixedOnWhite(colour("paper-amber"), 0.9), white),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  it("leave the plain outline faint on purpose: it is decoration, between 2:1 and 3:1 at 0.35 opacity", () => {
+    // The brief fixes the 0.35, so the plain outline is not held to 3:1; the
+    // band keeps the figure the ADR states honest if either value moves.
+    const ratio = contrast(
+      mixedOnWhite(colour("paper-ink"), 0.35),
+      colour("paper-white"),
+    );
+    expect(ratio).toBeGreaterThan(2);
+    expect(ratio).toBeLessThan(3);
   });
 });
