@@ -82,6 +82,18 @@ const round = (n: number): number => {
 const sameRow = (a: IndexedSegment, b: IndexedSegment): boolean =>
   a.pageNo === b.pageNo && a.segment.row === b.segment.row;
 
+/** True when the next cited segment may go on in the same run as the last one. */
+function joined(
+  last: IndexedSegment,
+  next: IndexedSegment,
+  rule: VerifyRule,
+): boolean {
+  if (rule.onePiece) return false;
+  if (!sameRow(last, next)) return !rule.oneRow;
+  // An uncited segment between two cited ones of a row breaks the run.
+  return next.order - last.order === 1;
+}
+
 export class EvidenceVerifier {
   private readonly index: SegmentIndex;
 
@@ -169,13 +181,15 @@ export class EvidenceVerifier {
     for (const entry of kept) {
       const group = groups[groups.length - 1];
       const last = group?.[group.length - 1];
-      const joins =
+      if (
+        group !== undefined &&
         last !== undefined &&
-        !rule.onePiece &&
-        !(rule.oneRow && !sameRow(last, entry)) &&
-        !(sameRow(last, entry) && entry.order - last.order > 1);
-      if (joins) group.push(entry);
-      else groups.push([entry]);
+        joined(last, entry, rule)
+      ) {
+        group.push(entry);
+      } else {
+        groups.push([entry]);
+      }
     }
     return groups.map((group) => {
       let joined = "";
