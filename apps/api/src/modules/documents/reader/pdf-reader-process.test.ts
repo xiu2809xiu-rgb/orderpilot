@@ -1,24 +1,34 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   activePdf,
+  annotationFlagPdf,
   croppedPagePdf,
+  endstreamInDataPdf,
   flateBombPdf,
   hiddenTextPdf,
+  hostileStreamPdf,
+  inlineImagePdf,
   invisibleDigitsAppendedPdf,
+  launchAfterDecoyPdf,
   launchInObjectStreamPdf,
   manyItemsPdf,
   manyPagesPdf,
   offPageFillerThenWhitePdf,
   plainPdf,
   rotatedPagePdf,
+  streamAfterCommentPdf,
   whiteDigitsAppendedPdf,
   whiteTextAmongShapesPdf,
   whiteTextPdf,
   WHITE_WORDS,
   type BombFilter,
   type HiddenStreamKind,
+  type HostileStream,
+  type StreamKeywordLayout,
   type WhiteTextKind,
 } from "../../../../test/support/pdf-fixtures.js";
 import type { Segment, SegmentFlag } from "../domain/text-layer.js";
@@ -507,6 +517,7 @@ describe("the PDF reader process: a bomb written to hide from the size check", (
     "long-dictionary",
     "obj-in-dictionary",
     "run-length",
+    "short-key",
   ];
   it.each(variants)(
     "refuses a stream whose filter is written as %s, before pdf.js inflates it",
@@ -538,6 +549,10 @@ describe("the PDF reader process: a Launch action in an object stream whose own 
     ["space-after-stream", "active_content", "launch"],
     ["indirect-filter", "too_large_unpacked", "unscanned_object_stream"],
     ["ascii-hex-then-flate", "too_large_unpacked", "unscanned_object_stream"],
+    // A predictor scrambles the inflated bytes, which the scan does not undo.
+    ["predictor", "active_content", "unscanned_object_stream"],
+    // pdf.js does not check the Adler-32, so it reads what the scan cannot.
+    ["bad-adler", "too_large_unpacked", "unscanned_object_stream"],
   ];
   it.each(cases)(
     "writes it as %s and is refused as %s with the finding %s",
@@ -548,6 +563,107 @@ describe("the PDF reader process: a Launch action in an object stream whose own 
     },
     60_000,
   );
+});
+
+describe("the PDF reader process: a stream that does not inflate cleanly, or is measured differently by pdf.js", () => {
+  it("refuses a Flate stream with a wrong Adler-32 as unmeasured, though pdf.js would inflate it", async () => {
+    const result = await refusedBy(
+      await flateBombPdf(2 * 1_048_576, 1, "bad-adler"),
+    );
+    expect(result.code).toBe("too_large_unpacked");
+    expect(result.findings).toContain("unmeasured_stream");
+  }, 60_000);
+
+  it("reads a plain Flate stream that follows an annotation with the flags /F 4, which is not a filter", async () => {
+    const bytes = await annotationFlagPdf();
+    const text = Buffer.from(bytes).toString("latin1");
+    expect(text.indexOf("/F 4")).toBeGreaterThan(-1);
+    expect(text.indexOf("/F 4")).toBeLessThan(text.indexOf("\nstream\n"));
+    expect(await readOk(bytes)).toHaveLength(1);
+  }, 60_000);
+
+  it.each(["direct", "indirect"] as const)(
+    "refuses a stream with the bytes endstream in its data and a %s /Length, which pdf.js inflates in full",
+    async (length) => {
+      const result = await refusedBy(
+        endstreamInDataPdf(length, 24 * 1_048_576),
+      );
+      expect(result.code).toBe("too_large_unpacked");
+    },
+    60_000,
+  );
+
+  it.each<StreamKeywordLayout>(["comment-line", "same-line-comment"])(
+    "refuses a stream whose keyword follows a comment (%s) and has words after it, which pdf.js skips",
+    async (layout) => {
+      const result = await refusedBy(
+        streamAfterCommentPdf(layout, 24 * 1_048_576),
+      );
+      expect(result.code).toBe("too_large_unpacked");
+      expect(result.findings).toContain("unmeasured_stream");
+    },
+    60_000,
+  );
+});
+
+describe("the PDF reader process: text that a plain look reads differently from pdf.js", () => {
+  // Each of these is a file that pdf.js reads as a stream it inflates (the
+  // fixtures were checked against the pinned pdf.js), written so that a scan
+  // which reads the text without pdf.js's lexer sees a stream it can pass.
+  const bombs: HostileStream[] = [
+    "array-with-reference",
+    "hex-array-with-reference",
+    "comment-in-array",
+    "short-key-comment",
+    "short-key-tight-comment",
+    "filter-nul",
+    "short-key-nul",
+    "length-in-comment",
+    "length-nested",
+    "length-in-string",
+    "length-reference-in-comment",
+    "length-nul",
+    "keyword-in-comment",
+    "keyword-in-comment-after-arrows",
+    "keyword-in-string",
+    "keyword-in-string-after-arrows",
+  ];
+  it.each(bombs)(
+    "refuses a bomb written as %s, before pdf.js inflates it",
+    async (kind) => {
+      const result = await refusedBy(
+        hostileStreamPdf(kind, Buffer.alloc(24 * 1_048_576)),
+        { maxStreamBytes: 8 * 1_048_576, maxUnpackedBytes: 32 * 1_048_576 },
+      );
+      expect(result.code).toBe("too_large_unpacked");
+    },
+    60_000,
+  );
+
+  it.each(["keyword-in-comment", "keyword-in-string-after-arrows"] as const)(
+    "refuses an object stream with a Launch action that follows a decoy keyword (%s), as one it cannot scan",
+    async (decoy) => {
+      const result = await refusedBy(launchAfterDecoyPdf(decoy));
+      expect(result.code).toBe("too_large_unpacked");
+      expect(result.findings).toContain("unscanned_object_stream");
+    },
+    60_000,
+  );
+
+  it("refuses an inline image with a Flate filter in an unfiltered content stream, which pdf.js inflates", async () => {
+    const result = await refusedBy(
+      inlineImagePdf("/Fl", deflateSync(Buffer.alloc(24 * 1_048_576))),
+      { maxStreamBytes: 8 * 1_048_576, maxUnpackedBytes: 32 * 1_048_576 },
+    );
+    expect(result.code).toBe("too_large_unpacked");
+    expect(result.findings).toContain("inline_image_filter");
+  }, 60_000);
+
+  it("reads an inline image with no filter, and one with a filter that does not grow data", async () => {
+    expect(await readOk(inlineImagePdf("", Buffer.alloc(100)))).toHaveLength(1);
+    const hex = Buffer.from(`${"00".repeat(100)}>`, "latin1");
+    expect(await readOk(inlineImagePdf("/AHx", hex))).toHaveLength(1);
+  }, 60_000);
 });
 
 describe("the PDF reader process: text painted in two colours in one item", () => {
@@ -687,11 +803,25 @@ describe("the PDF reader process: a child that goes wrong", () => {
     ).rejects.toMatchObject({ code: "bad_output" });
   }, 60_000);
 
-  it("reads one at a time: a second read waits for the first process to be gone", async () => {
-    const one = reader();
-    const bytes = await plainPdf();
-    const results = await Promise.all([one.read(bytes), one.read(bytes)]);
-    expect(results.map((r) => r.kind)).toEqual(["read", "read"]);
+  it("reads one at a time: the second process starts only after the first has ended and is gone", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "reader-turns-"));
+    const log = join(dir, "log.txt");
+    try {
+      const one = wrong("child-logs-its-turn.mjs");
+      const ask = (name: string) =>
+        one.read(new TextEncoder().encode(JSON.stringify({ log, name })));
+      const results = await Promise.all([ask("first"), ask("second")]);
+      expect(results.map((r) => r.kind)).toEqual(["read", "read"]);
+      // Each child notes how many earlier children were still running when it started.
+      expect(readFileSync(log, "utf8").trim().split("\n")).toEqual([
+        "first started with 0 earlier processes running",
+        "first ended",
+        "second started with 0 earlier processes running",
+        "second ended",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 60_000);
 
   it("names its failure in an error that can be told apart", () => {

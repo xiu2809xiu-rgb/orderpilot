@@ -2,8 +2,10 @@
  * Is there a plainly painted, darker background behind a piece of light text?
  * White text on a dark band is how a branded document prints its header, so
  * "white" alone does not mean "hidden"; white text with nothing darker beneath
- * it does. This is a pure function over facts the reader gathered: it opens no
- * file and trusts nothing the reader did not mark as a plain background.
+ * it does. This works only on facts the reader gathered, with no I/O, and
+ * trusts nothing the reader did not mark as a plain background. It is not a
+ * pure function: `backgroundOf` spends from a work budget that the items of a
+ * page share, so the same item can get a different answer late on a busy page.
  */
 
 /** [x0, y0, x1, y1] in the page's user space, with x0 <= x1 and y0 <= y1. */
