@@ -40,6 +40,9 @@ import { PoVersionsService } from "./po-versions.service.js";
     // Area 2 binds its class under this token with one line (ADR 0072).
     { provide: OrderHandoff, useClass: LoggingOrderHandoff },
   ],
-  exports: [OrderDirectoryModule, OrderNumberAllocator],
+  // OrdersService only reads. OrdersWriteService stays inside this module, so a
+  // module that imports OrdersModule (Spark does, for its read-only tools)
+  // cannot inject anything that writes an order.
+  exports: [OrderDirectoryModule, OrderNumberAllocator, OrdersService],
 })
 export class OrdersModule {}
