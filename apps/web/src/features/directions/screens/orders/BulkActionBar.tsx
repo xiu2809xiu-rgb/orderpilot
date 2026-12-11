@@ -13,14 +13,16 @@ import type { OrderRow } from "./orderRow";
 const MIDDLE_DOT = "\u00b7";
 
 /**
- * Floats over the bottom right corner of the screen while one or more rows
- * are ticked: how many, and the things a person does with them next, Export
+ * Floats over the bottom centre of the screen while one or more rows are
+ * ticked: how many, and the things a person does with them next, Export
  * (CSV or Excel), Print and Clear. It stays in view at any scroll position,
  * the way a toast does, rather than sit in the page's own flow where
- * scrolling could carry it out of sight. It is not the standing toolbar
- * above the table, which stays whether or not a row is ticked and offers
- * more (Saved views, Columns): this is the short-cut a ticked row earns,
- * gone the moment nothing is ticked.
+ * scrolling could carry it out of sight. Centred, not right-anchored like
+ * the Toaster, and lifted clear of a toast's own band below 1200 px
+ * (orders.css's own comment on `.od-bulk-float` says why). It is not the
+ * standing toolbar above the table, which stays whether or not a row is
+ * ticked and offers more (Saved views, Columns): this is the short-cut a
+ * ticked row earns, gone the moment nothing is ticked.
  */
 export function BulkActionBar({
   count,

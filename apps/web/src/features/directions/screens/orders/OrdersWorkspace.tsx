@@ -151,7 +151,7 @@ export function OrdersWorkspace({
         </>
       )}
       {/* Last in the DOM, not first: it is fixed in place over the bottom
-          right regardless, but a tab walk now reaches it after the table
+          centre regardless, but a tab walk now reaches it after the table
           and the pagination rather than straight after the title. */}
       <BulkActionBar
         count={ticked}
