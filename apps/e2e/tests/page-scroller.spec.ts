@@ -76,11 +76,16 @@ test.describe("The page's scroller is reachable by keyboard", () => {
       await expect(main(page)).toBeFocused();
       // A person who tabbed here sees where they are.
       await expect(main(page)).toHaveAttribute("data-tab-focus", "");
-      const ring = await main(page).evaluate((el) => {
-        const css = getComputedStyle(el);
-        return { style: css.outlineStyle, width: css.outlineWidth };
-      });
-      expect(ring).toEqual({ style: "solid", width: "2px" });
+      // Asked until it settles: under reduced motion every change runs as a
+      // 0.01 ms transition, and a reading in its first frame is the old width.
+      await expect
+        .poll(() =>
+          main(page).evaluate((el) => {
+            const css = getComputedStyle(el);
+            return { style: css.outlineStyle, width: css.outlineWidth };
+          }),
+        )
+        .toEqual({ style: "solid", width: "2px" });
 
       await page.keyboard.press("PageDown");
       await expect

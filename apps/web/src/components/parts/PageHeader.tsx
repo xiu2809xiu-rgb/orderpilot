@@ -9,11 +9,14 @@ import { opticalStyle } from "@/lib/opticalEdge";
 export function PageHeader({
   title,
   intro,
+  meta,
   actions,
   showDate = true,
 }: {
   title: string;
   intro?: string;
+  /** A badge beside the title, such as a clickable past-due count. */
+  meta?: ReactNode;
   /** Today's date under the title. A screen that is a form rather than a report leaves it out. */
   showDate?: boolean;
   /** Buttons that belong to the whole screen, to the right of the title. */
@@ -21,9 +24,12 @@ export function PageHeader({
 }) {
   return (
     <header className="dx-page-head">
-      <h1 className="dx-title optical-start" style={opticalStyle(title)}>
-        {title}
-      </h1>
+      <div className="ph-title-row flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <h1 className="dx-title optical-start" style={opticalStyle(title)}>
+          {title}
+        </h1>
+        {meta}
+      </div>
       {showDate ? (
         <p className="dx-title-context">{formatLongDay(new Date())}</p>
       ) : null}

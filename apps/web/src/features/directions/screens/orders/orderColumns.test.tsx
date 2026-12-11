@@ -91,14 +91,14 @@ describe("the workspace's columns", () => {
     ]);
   });
 
-  it("exports the documents as the screen says them: an open exception, never a difference", () => {
+  it("exports the documents as the screen says them: an exception count, never a difference", () => {
     const docs = columns().find((column) => column.id === "docs");
     expect(docs?.exportValue?.({ ...base, openExceptions: 1 })).toBe(
-      "1 open exception",
+      "1 exception",
     );
     expect(
       docs?.exportValue?.({ ...base, openExceptions: 2, toConfirm: true }),
-    ).toBe("To confirm; 2 open exceptions");
+    ).toBe("To confirm; 2 exceptions");
     expect(docs?.exportValue?.(base)).toBe("");
   });
 
@@ -118,6 +118,12 @@ describe("the workspace's columns", () => {
     const [first] = columns();
     expect(first?.id).toBe("orderNo");
     expect(first?.hideable).toBe(false);
+  });
+
+  it("keeps Held at and the ship date out of the Columns menu too: orderFit folds both under the number at every width, so neither tick could ever turn a column on", () => {
+    const byId = (id: string) => columns().find((column) => column.id === id);
+    expect(byId("heldAt")?.hideable).toBe(false);
+    expect(byId("shipmentDate")?.hideable).toBe(false);
   });
 });
 

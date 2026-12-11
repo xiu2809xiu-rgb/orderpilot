@@ -5,6 +5,7 @@ import { SALES_STEP_IDS } from "../../data/estimates";
 import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
 import { AppliedFilters } from "./AppliedFilters";
 import { BoardState } from "./BoardState";
+import { BulkActionBar } from "./BulkActionBar";
 import { OrderOperationLog } from "./OrderOperationLog";
 import { OrdersBoard } from "./OrdersBoard";
 import { OrdersFilters } from "./OrdersFilters";
@@ -37,8 +38,13 @@ export function OrdersWorkspace({
   const takeaway = w.selection.selected.length
     ? w.selection.selected
     : w.filtered;
+  const appliedWords = [
+    ...(view === "all" ? [] : [t(`views.${view}`)]),
+    ...w.chips.map((chip) => chip.label),
+  ];
+  const ticked = w.selection.selected.length;
   return (
-    <div className="od-work">
+    <div className="od-work" data-ticked={ticked > 0 || undefined}>
       <div className="od-top">
         <OrdersViews
           view={view}
@@ -46,6 +52,9 @@ export function OrdersWorkspace({
           showMine={w.showMine}
           onChange={(next) => {
             change({ view: next });
+            // Nothing can be ticked or seen on the board, so a tick kept from
+            // the list would leave the floating bar up over an empty view.
+            if (next === "stage") w.selection.clear();
           }}
         />
         <OrdersToolbar
@@ -55,13 +64,12 @@ export function OrdersWorkspace({
           visibleIds={w.table.visibleIds}
           prefs={w.table.prefs}
           rows={takeaway}
-          ticked={w.selection.selected.length}
+          ticked={ticked}
           ready={status === "ready"}
-          onClearTicks={w.selection.clear}
-          appliedWords={[
-            ...(view === "all" ? [] : [t(`views.${view}`)]),
-            ...w.chips.map((chip) => chip.label),
-          ]}
+          appliedWords={appliedWords}
+          sort={w.sort}
+          onSort={w.onSort}
+          valueHidden={w.valueHidden}
           onApply={change}
         />
       </div>
@@ -142,6 +150,17 @@ export function OrdersWorkspace({
           </div>
         </>
       )}
+      {/* Last in the DOM, not first: it is fixed in place over the bottom
+          centre regardless, but a tab walk now reaches it after the table
+          and the pagination rather than straight after the title. */}
+      <BulkActionBar
+        count={ticked}
+        rows={w.selection.selected}
+        columns={w.table.shown}
+        title={t("title")}
+        filters={appliedWords}
+        onClear={w.selection.clear}
+      />
     </div>
   );
 }

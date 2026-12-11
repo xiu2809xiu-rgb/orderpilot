@@ -53,15 +53,17 @@ describe("the Orders workspace", () => {
       "PO number",
       "Customer",
       "Stage",
-      "Held at",
-      "Ship date",
       "Value",
-      "Documents",
+      "Alerts",
     ]) {
       expect(heads).toContain(name);
     }
     // The age is a line of the stage cell now; its own column is under Columns.
     expect(heads).not.toContain("Order age");
+    // Held at and the ship date fold under the number at every width
+    // (orderFit.ts), so neither ever draws its own column header.
+    expect(heads).not.toContain("Held at");
+    expect(heads).not.toContain("Ship date");
     // The first order is the most overdue, as the tracker sorts them.
     expect(within(nth(rows, 0)).getByText("SO-0001")).toBeVisible();
     expect(within(nth(rows, 0)).getByText("3 d late")).toBeVisible();
@@ -70,20 +72,47 @@ describe("the Orders workspace", () => {
     ).toHaveAttribute("href", "/orders/SO-0001");
   });
 
-  it("gives the Held at heading its meaning on hover and focus", async () => {
+  it("leaves Held at and the ship date off the Columns menu, which could not turn on a column neither ever draws", async () => {
     stubApi();
+    const user = userEvent.setup();
     open();
     await bodyRows();
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    expect(screen.queryByRole("checkbox", { name: "Held at" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Ship date" })).toBeNull();
+    // A column the window can actually draw is still there.
+    expect(screen.getByRole("checkbox", { name: "Order age" })).toBeVisible();
+  });
+
+  it("sorts by the ship date from the Sort menu, with no column header of its own to click", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await bodyRows();
+    await user.click(screen.getByRole("button", { name: "Sort" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ship date" }));
+    expect(
+      await screen.findByRole("button", { name: "Sort: Ship date" }),
+    ).toBeVisible();
+  });
+
+  it("draws the floating bulk-action bar after the table, so a tab walk reaches it last", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    const rows = await bodyRows();
+    await user.click(
+      within(nth(rows, 0)).getByRole("checkbox", { name: /^Select SO-/ }),
+    );
     const table = nth(screen.getAllByRole("table"), 0);
-    const term = within(table).getByText("Held at");
-    expect(term.tagName).toBe("ABBR");
-    expect(term).toHaveAccessibleDescription(
-      "The team that has the order now.",
-    );
-    await userEvent.setup().hover(term);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "The team that has the order now.",
-    );
+    const bar = screen.getByText(/ticked$/).closest(".od-bulk-float");
+    expect(bar).not.toBeNull();
+    // It is fixed in place regardless, over the bottom of the page: this is
+    // about where it sits in the DOM, for the keyboard, not on the screen.
+    expect(
+      table.compareDocumentPosition(bar as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("puts the journey rail in each row, at the step the status belongs to", async () => {
@@ -162,6 +191,28 @@ describe("the Orders workspace", () => {
     expect(await bodyRows()).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Clear all" }));
     expect(await bodyRows()).toHaveLength(4);
+  });
+
+  it("clears another filter already on when the past-due pill is clicked, so its count and the list agree", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    // Beta Stores' own order (SO-0002) is not the overdue one (SO-0001, Alpha
+    // Traders): with this filter already on, a pill that only added its own
+    // flag would say "1 past due" and then show none at all.
+    open("?customer=C-0002");
+    let rows = await bodyRows();
+    expect(rows).toHaveLength(1);
+    expect(within(nth(rows, 0)).getByText("SO-0002")).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", { name: "Show the 1 past due order" }),
+    );
+    rows = await bodyRows();
+    expect(rows).toHaveLength(1);
+    expect(within(nth(rows, 0)).getByText("SO-0001")).toBeVisible();
+    expect(
+      screen.queryByRole("list", { name: "Filters in force" }),
+    ).not.toHaveTextContent("Beta Stores");
   });
 
   it("opens already filtered from the links the home screen and the tracker use", async () => {
