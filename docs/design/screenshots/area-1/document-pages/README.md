@@ -1,6 +1,6 @@
 # Drawing a person's own PDF on the Upload page (#490)
 
-All pictures were taken on 11 Dec 2026 at 08:04 Singapore time at http://localhost:4472, a Docker build of this branch at commit 408a60d7, on fresh data with every migration applied and the seed run. Playwright drove the installed Microsoft Edge, headless, with reduced motion, signed in as Support through the demo. The page scrolls inside its main area: a picture of a drawn page brings the read line to the top, so the top of the page shows under it.
+All pictures were taken on 11 Dec 2026 at 12:04 Singapore time at http://localhost:4472, a Docker build of this branch at commit 6a5cef34, on fresh data with every migration applied and the seed run. Playwright drove the installed Microsoft Edge, headless, with reduced motion, signed in as Support through the demo. The page scrolls inside its main area: a picture of a drawn page brings the read line to the top, so the top of the page shows under it.
 
 | Group     | What it shows                                                                                                                                                                                                                                                           | Files                                                                                                                              |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,4 +18,5 @@ All pictures were taken on 11 Dec 2026 at 08:04 Singapore time at http://localho
 
 - The fade as a page is drawn: the pictures are taken with reduced motion, under which there is none. The test "fades opacity by the fast motion token, and only for the canvas that asks for it" reads its rule.
 - A Letter page: the test "draws a Letter page at its own size" holds its size. No Letter PDF was drawn end to end.
+- A failure inside the browser, which has no trace ID: the tests "removes the canvas when a render fails, says why, and draws again on Try again", "says this browser could not open a file pdf.js refuses, with no trace id, and opens the kept bytes again on Try again" and "fetches the pdf.js chunk again on Try again when it failed to load, and says the viewer could not be loaded" hold its words.
 - Firefox, Safari, a rotated page and a PDF not made by pdf-lib: not tried (ADR 0077).

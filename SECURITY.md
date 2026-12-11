@@ -55,7 +55,12 @@ A person can turn on two-step verification in Settings, Account ([ADR 0068](docs
 
 ## Uploads
 
-One route accepts a file today: a profile picture (ADR 0069). It takes one JPEG as the raw request body, at most 256 KB, only from a signed-in person, behind the CSRF check, with a limit of ten uploads in 24 hours and one in flight per person. The server sniffs the bytes, refuses anything that is not a baseline or progressive JPEG of the right shape, removes every metadata segment and cuts everything after the end marker before it stores one byte. A person approves each picture before it is shown, and a pending picture is shown only to its owner and the reviewers. Document upload (PDF, PNG, JPEG, XLSX and CSV, with type sniffing and a zip-bomb guard) is still planned for P-18 and does not exist yet.
+Two routes accept a file today.
+
+- **A profile picture (ADR 0069).** It takes one JPEG as the raw request body, at most 256 KB, only from a signed-in person, behind the CSRF check, with a limit of ten uploads in 24 hours and one in flight per person. The server sniffs the bytes, refuses anything that is not a baseline or progressive JPEG of the right shape, removes every metadata segment and cuts everything after the end marker before it stores one byte. A person approves each picture before it is shown, and a pending picture is shown only to its owner and the reviewers.
+- **A person's own PDF (ADR 0075).** It takes one PDF as the raw request body, at most 10 MiB, from a person who holds `documents.upload` (Support), behind the CSRF check, with ten uploads in an hour and 50 in a day per person. The server checks the type and the shape of the file and refuses one that names active content or encryption before it stores it. Every security refusal is audited; the cheap content refusals (wrong type, too large, empty) are sampled, one row per person and code a minute. Only a file its uploader states to be synthetic demo data is read: its text is read in a separate process with caps on pages, text, unpacked size and time, after a scan that refuses what it cannot measure (ADR 0076). The browser draws a read document's pages from a file route that refuses a role that may not see prices, always audited, and sends fixed headers (ADR 0077).
+
+PNG, JPEG, XLSX and CSV documents are still planned for P-18.
 
 ## Since the repository went private
 
