@@ -11,6 +11,14 @@ const migration = readFileSync(
   resolve(api, "prisma/migrations/20261210090000_documents/migration.sql"),
   "utf8",
 );
+// The statuses a later migration added with ALTER TYPE ... ADD VALUE, in order.
+const reading = readFileSync(
+  resolve(
+    api,
+    "prisma/migrations/20261211100000_document_reading/migration.sql",
+  ),
+  "utf8",
+);
 const schema = readFileSync(resolve(api, "prisma/schema/ai.prisma"), "utf8");
 
 /** The words between the quotes of the first IN (...) list after `marker`. */
@@ -41,8 +49,18 @@ describe("the statuses of the partial unique index", () => {
     const created = /CREATE TYPE "DocumentStatus" AS ENUM \(([^)]*)\)/.exec(
       migration,
     )?.[1];
-    expect(
-      [...(created ?? "").matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]),
-    ).toEqual([...DOCUMENT_STATUSES]);
+    const fromMigrations = [...(created ?? "").matchAll(/'([A-Z_]+)'/g)].map(
+      (m) => m[1] ?? "",
+    );
+    for (const added of reading.matchAll(
+      /ALTER TYPE "DocumentStatus" ADD VALUE '([A-Z_]+)' AFTER '([A-Z_]+)'/g,
+    )) {
+      fromMigrations.splice(
+        fromMigrations.indexOf(added[2] ?? "") + 1,
+        0,
+        added[1] ?? "",
+      );
+    }
+    expect(fromMigrations).toEqual([...DOCUMENT_STATUSES]);
   });
 });

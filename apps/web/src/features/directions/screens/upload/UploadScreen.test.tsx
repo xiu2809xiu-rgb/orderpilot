@@ -21,6 +21,7 @@ import {
   pdf,
   pick,
   reduceMotion,
+  openDemoReview,
   serveStore,
   signInAsSupport,
   stubDemo,
@@ -201,6 +202,7 @@ describe("the upload screen", () => {
     await screen.findByText("Ready");
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
+    await openDemoReview(user);
     await screen.findByRole("heading", { name: "Review what Spark read" });
     expect(fetchMock).toHaveBeenCalledWith("/directions/po-4471-26.json");
     // Only the quantity is below the threshold, and its page image is this PO's own.
@@ -215,7 +217,7 @@ describe("the upload screen", () => {
     ).toHaveAttribute("src", "/directions/po-4471-26-p1.png");
   });
 
-  it("stores a file that has no sample and stops there: no reading starts", async () => {
+  it("stores a file that has no sample and stops at what the server read: no review starts", async () => {
     const user = userEvent.setup();
     const fetchMock = stubDemo();
     serveStore();
@@ -228,7 +230,10 @@ describe("the upload screen", () => {
     expect(screen.getByText("To be stored.")).toBeVisible();
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
-    expect(await screen.findByText("Stored")).toBeVisible();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    expect(screen.getByText("Its fields come in the next step.")).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Review what Spark read" }),
     ).toBeNull();
