@@ -137,6 +137,26 @@ function squashOf(text: string): {
   return { squash, squashSource };
 }
 
+/** The words of a text, as a match sees them: PO-LK-4926 and 7,149.60 are one word each. */
+export function wordsOf(text: string): string[] {
+  const ids = wordIdsOf(text);
+  const words: string[] = [];
+  let current = "";
+  let currentId: number | null = null;
+  for (let at = 0; at < text.length; at++) {
+    const id = ids[at] ?? null;
+    if (id !== null && id === currentId) {
+      current += text.charAt(at);
+      continue;
+    }
+    if (current !== "") words.push(current);
+    current = id === null ? "" : text.charAt(at);
+    currentId = id;
+  }
+  if (current !== "") words.push(current);
+  return words;
+}
+
 export function matchTextOf(original: string): MatchText {
   const { text, source } = collapsed(original);
   return { text, source, wordId: wordIdsOf(text), ...squashOf(text) };
