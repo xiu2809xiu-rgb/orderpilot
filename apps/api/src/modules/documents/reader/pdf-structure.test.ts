@@ -69,6 +69,28 @@ describe("the structure scan: work that grows with the file", () => {
     expect(result.unpackedTooLarge).toBe(true);
     expect(result.findings).toContain("unmeasured_stream");
   }, 120_000);
+
+  it("looks up a length that many keys refer to, and that many objects define, in linear time", async () => {
+    // Every definition of `5 0 obj` is a candidate length, and every
+    // `/Length 5 0 R` before the keyword asks for all of them: unless each
+    // reference is looked up once, and each look is counted, the work is the
+    // product of the two.
+    const definitions = Array.from(
+      { length: 30_000 },
+      (_, i) => `5 0 obj ${String(i + 1)} endobj\n`,
+    ).join("");
+    const references = "/Length 5 0 R ".repeat(30_000);
+    const { result, ms } = await timed(
+      latin1(`${definitions}<< ${references}>>\nstream\nabc\nendstream\n`),
+    );
+    expect(ms).toBeLessThan(BUDGET_MS);
+    // No candidate puts `endstream` anywhere but the end, so the stream stands.
+    expect(result).toEqual({
+      findings: [],
+      unpackedTooLarge: false,
+      unscanned: false,
+    });
+  }, 120_000);
 });
 
 describe("the structure scan: files written plainly are not refused", () => {

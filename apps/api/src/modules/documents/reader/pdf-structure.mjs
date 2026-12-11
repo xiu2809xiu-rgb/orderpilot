@@ -137,7 +137,7 @@ const DELIMITERS = new Set([
   0x28, 0x29, 0x3c, 0x3e, 0x5b, 0x5d, 0x7b, 0x7d, 0x2f, 0x25,
 ]);
 
-/** The most work the walks behind a keyword and behind a length may do in one file, in bytes looked at. */
+/** The most work the walks behind a keyword and behind a length, and the look-up of lengths, may do in one file, in steps. */
 const WORK = 2_000_000;
 /** How many comment lines deep the search goes before it gives up. */
 const COMMENT_DEPTH = 256;
@@ -228,10 +228,18 @@ const objectNumbers = (buf) => {
  * a string, because the scan cannot tell them apart), and for a reference,
  * each definition of its object. pdf.js uses one of them. A /Length that is a
  * reference nothing in the plain text of the file defines adds none.
+ *
+ * Each reference is looked up once, and every key and every definition looked
+ * at is charged to the file's work: many keys that point at an object with many
+ * definitions would otherwise cost their product. Null when the work runs out,
+ * which makes the stream one the scan cannot place.
  */
-function lengthsOf(dict, numbers) {
+function lengthsOf(dict, numbers, work) {
   const found = new Set();
+  const looked = new Set();
   for (const [, value] of dict.matchAll(LENGTH_KEY)) {
+    work.left -= 1;
+    if (work.left < 0) return null;
     if (value === undefined) continue;
     if (/^\d+$/.test(value)) {
       if (Number.isSafeInteger(Number(value))) found.add(Number(value));
@@ -239,8 +247,14 @@ function lengthsOf(dict, numbers) {
     }
     const reference = /^(\d+)\s+(\d+)\s+R$/.exec(value);
     if (reference === null) continue;
-    for (const length of numbers().get(`${reference[1]} ${reference[2]}`) ?? [])
+    const key = `${reference[1]} ${reference[2]}`;
+    if (looked.has(key)) continue;
+    looked.add(key);
+    for (const length of numbers().get(key) ?? []) {
+      work.left -= 1;
+      if (work.left < 0) return null;
       found.add(length);
+    }
   }
   return found;
 }
@@ -310,7 +324,9 @@ function* findStreams(buf) {
     const stop = buf.indexOf(END_STREAM, start);
     const end = stop === -1 ? buf.length : stop;
     if (!odd) {
-      for (const length of lengthsOf(dict, resolveNumbers)) {
+      const lengths = lengthsOf(dict, resolveNumbers, work);
+      if (lengths === null) odd = true;
+      for (const length of lengths ?? []) {
         if (start + length > buf.length) continue;
         const marker = endstreamAt(buf, start + length, work);
         if (marker === null || (marker !== -1 && marker !== stop)) odd = true;
