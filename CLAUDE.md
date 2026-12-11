@@ -341,7 +341,7 @@ The API is NestJS, in layers ([ADR 0008](docs/adr/0008-nestjs-layered-modules.md
 | API integration | Every endpoint, with 401, 403 and validation cases                | Vitest              | Today (P-10), with its harness in P-9  |
 | Component       | Components in each of their states                                | Testing Library     | Today (P-11)                           |
 | Contract        | Connectors against the mock                                       | Vitest              | Planned: P-20                          |
-| End-to-end      | The smoke test first, then E2E #1 to #4, with WCAG 2.2 AA checked | Playwright with axe | Today (P-14): 16 specs; E2E #3 in part |
+| End-to-end      | The smoke test first, then E2E #1 to #4, with WCAG 2.2 AA checked | Playwright with axe | Today (P-14): 19 specs; E2E #3 in part |
 | Load            | The extraction queue and the order endpoints                      | k6                  | Planned, not yet in a story            |
 | Manual requests | `.http` request files in `apps/api/requests/`                     | Any REST client     | Today (P-8)                            |
 
