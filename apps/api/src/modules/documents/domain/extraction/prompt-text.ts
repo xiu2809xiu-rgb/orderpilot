@@ -11,6 +11,7 @@ const UNSEEN =
 const OPENING = /\p{Ps}/gu;
 const CLOSING = /\p{Pe}/gu;
 const WHITE_SPACE_RUN = /\p{White_Space}+/gu;
+const WHITE_SPACE_EACH = /\p{White_Space}/gu;
 const SPACE_RUN = / {2,}/g;
 
 /** `unit` of the replacement for a match, one UTF-16 unit for one, so offsets stay true. */
@@ -46,4 +47,14 @@ export function plainText(text: string): string {
   return withoutUnseen(text.replace(WHITE_SPACE_RUN, " "))
     .replace(SPACE_RUN, " ")
     .trim();
+}
+
+/**
+ * Each white space character as a plain space, one for one, and the ends
+ * trimmed. It is the white space rule of `plainText` and no more: it keeps
+ * every run and drops no invisible character, for the readers of values, which
+ * must tell "1 234" from "1  234" and must not hide what is inside a number.
+ */
+export function spacedText(text: string): string {
+  return text.replace(WHITE_SPACE_EACH, " ").trim();
 }

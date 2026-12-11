@@ -1,4 +1,5 @@
 import { addDecimal, isDecimalString } from "@orderpilot/shared";
+import { spacedText } from "./prompt-text.js";
 import { readOk, readProblem, type Reading } from "./reading.js";
 
 // Amounts and quantities as printed in Western, Indian and European ways. A
@@ -8,7 +9,7 @@ import { readOk, readProblem, type Reading } from "./reading.js";
 const SIGNS = /^[-\u2212]/;
 const AMOUNT_BODY = /^[\d ,.]+$/;
 const QUANTITY_UNIT =
-  /\s*(?:pcs|pc|pce|units|unit|ea|each|nos|no|sets|set|boxes|box|ctns|ctn|cartons|pairs|pair)\.?$/i;
+  /\p{White_Space}*(?:pcs|pc|pce|units|unit|ea|each|nos|no|sets|set|boxes|box|ctns|ctn|cartons|pairs|pair)\.?$/iu;
 const MAX_WHOLE_DIGITS = 15;
 const MAX_DECIMALS = 4;
 
@@ -91,7 +92,7 @@ function stripped(
   text: string,
   marks: boolean,
 ): { body: string; negative: boolean } | null {
-  let body = text.normalize("NFKC").trim();
+  let body = spacedText(text.normalize("NFKC"));
   let negative = false;
   let marked = !marks;
   for (let again = true; again;) {
@@ -201,7 +202,7 @@ export function readMoney(printed: string): Reading {
 
 /** A quantity as a whole number above zero: "1200". A unit word at the end is dropped. */
 export function readQuantity(printed: string): Reading {
-  const text = printed.normalize("NFKC").trim().replace(QUANTITY_UNIT, "");
+  const text = spacedText(printed.normalize("NFKC")).replace(QUANTITY_UNIT, "");
   const parts = stripped(text, false);
   if (parts === null || parts.negative) return readProblem("bad_format");
   const parsed = digitsOf(parts.body, false, "quantity");

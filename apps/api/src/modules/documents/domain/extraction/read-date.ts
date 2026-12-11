@@ -1,13 +1,14 @@
+import { spacedText } from "./prompt-text.js";
 import { readOk, readProblem, type Reading } from "./reading.js";
 
 // English month names only in v1. Every pattern is a literal: the repository's
 // Semgrep rules refuse a pattern built from a string.
 
 const NAMED_DAY_FIRST =
-  /^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tues|tue|wed|thurs|thur|thu|mon|fri|sat|sun)\.?,?\s+)?(\d{1,2})(?:st|nd|rd|th)?[\s/.-]+(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\.?[\s/.,-]+(\d{4}|\d{2})$/i;
+  /^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tues|tue|wed|thurs|thur|thu|mon|fri|sat|sun)\.?,?\p{White_Space}+)?(\d{1,2})(?:st|nd|rd|th)?[\p{White_Space}/.-]+(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\.?[\p{White_Space}/.,-]+(\d{4}|\d{2})$/iu;
 
 const NAMED_MONTH_FIRST =
-  /^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tues|tue|wed|thurs|thur|thu|mon|fri|sat|sun)\.?,?\s+)?(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4}|\d{2})$/i;
+  /^(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tues|tue|wed|thurs|thur|thu|mon|fri|sat|sun)\.?,?\p{White_Space}+)?(january|february|march|april|may|june|july|august|september|october|november|december|sept|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\.?\p{White_Space}+(\d{1,2})(?:st|nd|rd|th)?,?\p{White_Space}+(\d{4}|\d{2})$/iu;
 
 const YEAR_FIRST = /^(\d{4})([/.-])(\d{1,2})\2(\d{1,2})$/;
 const NUMERIC = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})$/;
@@ -69,7 +70,7 @@ const monthOf = (name: string): number =>
  * the days of each month are computed by rule.
  */
 export function readDate(printed: string): Reading {
-  const text = printed.normalize("NFKC").replace(/\s+/g, " ").trim();
+  const text = spacedText(printed.normalize("NFKC")).replace(/ +/g, " ");
 
   const dayFirst = NAMED_DAY_FIRST.exec(text);
   if (dayFirst?.[1] !== undefined) {

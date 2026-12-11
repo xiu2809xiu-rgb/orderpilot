@@ -33,6 +33,9 @@ describe("reading a printed date", () => {
     ["29 Feb 2028", "2028-02-29"],
     ["29 Feb 2000", "2000-02-29"],
     ["  30 \u00A0Oct\u00A02026 ", OCT_30],
+    ["30\u0085Oct\u00852026", OCT_30],
+    ["Oct\u202830, 2026", OCT_30],
+    ["Fri,\u0085 30 Oct 2026", OCT_30],
   ])("reads every written form of a date: %s", (printed, value) => {
     expect(readDate(printed)).toEqual({ ok: true, value, fromSymbol: false });
   });
