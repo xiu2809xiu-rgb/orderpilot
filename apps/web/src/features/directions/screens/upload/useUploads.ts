@@ -67,7 +67,7 @@ function readFile(
  * The files a person has added. Each is read in the browser, with real
  * progress, and its first bytes are checked against its name and size: a file
  * that fails is not listed, and a message says why at once. Nothing is sent
- * anywhere. Files beyond the limit and second copies are refused the same way,
+ * from here: Read sends the first file (useDocumentUpload). Files beyond the limit and second copies are refused the same way,
  * one by one, so the person sees which. The messages are those of the last
  * files added: adding more starts them afresh, and each can be dismissed.
  */
@@ -80,9 +80,13 @@ export function useUploads() {
   // it leaves (refused after its read, failed, or removed while still being
   // read), so a count that is only lowered and raised can never drift.
   const live = useRef(new Map<number, string>());
+  // The file itself, kept so that Read can send it. Leaves with its row.
+  const kept = useRef(new Map<number, File>());
   const release = useCallback((id: number) => {
     live.current.delete(id);
+    kept.current.delete(id);
   }, []);
+  const fileOf = useCallback((id: number) => kept.current.get(id), []);
 
   const patch = useCallback((id: number, row: UploadRow) => {
     setRows((all) => all.map((item) => (item.id === id ? row : item)));
@@ -111,6 +115,7 @@ export function useUploads() {
           continue;
         }
         live.current.set(id, key);
+        kept.current.set(id, file);
         setRows((all) => [
           ...all,
           {
@@ -181,5 +186,5 @@ export function useUploads() {
   }, []);
 
   const ready = rows.filter((row) => row.status === "ready").length;
-  return { rows, refused, add, remove, dismiss, ready };
+  return { rows, refused, add, remove, dismiss, ready, fileOf };
 }

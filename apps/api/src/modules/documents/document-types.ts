@@ -1,0 +1,62 @@
+import type {
+  DocumentCounts,
+  DocumentReason,
+  DocumentStatus,
+  Role,
+} from "@orderpilot/shared";
+import type { ScopeActor } from "./domain/document-scope.js";
+
+/** A stored document as the services see it. Never the bytes: those live in the object store. */
+export interface DocumentRecord {
+  readonly id: string;
+  readonly fileName: string;
+  readonly byteSize: number;
+  readonly sha256: string;
+  readonly objectKey: string;
+  readonly status: DocumentStatus;
+  readonly attested: boolean;
+  readonly attestedById: string | null;
+  readonly uploadedById: string;
+  readonly sessionFamilyId: string | null;
+  readonly dedupeScope: string;
+  readonly createdAt: Date;
+  readonly version: number;
+  readonly reasonCode: DocumentReason | null;
+  /** The trace id of the run that ended it, quoted by a person who reports it. */
+  readonly traceId: string | null;
+  /** Which run of the read job this is, from 1. */
+  readonly runNo: number;
+  readonly retryCount: number;
+  readonly readStartedAt: Date | null;
+  readonly readFinishedAt: Date | null;
+  /** Set once the document is read. */
+  readonly counts: DocumentCounts | null;
+  readonly objectDeletedAt: Date | null;
+  readonly updatedAt: Date;
+}
+
+/** What a new row is made of. The status starts as UPLOADED. */
+export interface NewDocument {
+  readonly fileName: string;
+  readonly byteSize: number;
+  readonly sha256: string;
+  readonly objectKey: string;
+  readonly attested: boolean;
+  readonly attestedById: string | null;
+  readonly uploadedById: string;
+  readonly sessionFamilyId: string | null;
+  readonly dedupeScope: string;
+  readonly createdAt: Date;
+}
+
+/** The signed-in person behind a document request. */
+export interface DocumentActor extends ScopeActor {
+  readonly role: Role;
+  readonly displayName: string;
+}
+
+/** Where a request came from, for the audit row. */
+export interface DocumentRequest {
+  readonly ip: string | null;
+  readonly traceId: string;
+}

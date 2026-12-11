@@ -87,6 +87,29 @@ describe("readBoundedBody", () => {
     expect(pulled).toBe(MAX_BODY_CHUNKS + 1);
   });
 
+  it("keeps more chunks than the default when the caller sets its own cap, and refuses past it", async () => {
+    const many = (): AsyncIterable<unknown> =>
+      (async function* () {
+        for (let i = 0; i < MAX_BODY_CHUNKS + 10; i += 1) {
+          yield Buffer.alloc(1, 7);
+          await Promise.resolve();
+        }
+      })();
+    const body = await readBoundedBody(many(), {
+      maxBytes: 1_000_000,
+      timeoutMs: 15_000,
+      maxChunks: MAX_BODY_CHUNKS + 10,
+    });
+    expect(body).toHaveLength(MAX_BODY_CHUNKS + 10);
+    await expect(
+      readBoundedBody(many(), {
+        maxBytes: 1_000_000,
+        timeoutMs: 15_000,
+        maxChunks: MAX_BODY_CHUNKS + 9,
+      }),
+    ).rejects.toBeInstanceOf(BodyTooLargeError);
+  });
+
   it("accepts a body of exactly the limit", async () => {
     const body = await readBoundedBody(chunked([125, 125]).source, LIMITS);
     expect(body).toHaveLength(250);

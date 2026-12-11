@@ -3,23 +3,21 @@ import { useTranslation } from "react-i18next";
 import { ProgressBar } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { FileType } from "@/components/kit/FileType";
+import { sizeText } from "./sizeText";
 import type { UploadRow } from "./useUploads";
-
-/** "13 B", "84 KB" or "2.4 MB" from a size in bytes. */
-function sizeText(
-  t: (key: string, options?: Record<string, unknown>) => string,
-  bytes: number,
-): string {
-  // 1,048,000 bytes would round up to "1024 KB", so MB starts a little early.
-  if (bytes >= 1023.5 * 1024)
-    return t("files.sizeMb", { size: (bytes / (1024 * 1024)).toFixed(1) });
-  if (bytes < 1024) return t("files.bytes", { size: bytes });
-  return t("files.size", { size: Math.round(bytes / 1024) });
-}
 
 /** What the preview will do with a ready file, said before any reading starts. */
 export type SampleNote =
-  { kind: "sample"; document: string } | { kind: "later" } | { kind: "none" };
+  | { kind: "sample"; document: string }
+  | { kind: "later" }
+  | { kind: "notPdf" }
+  | { kind: "none" };
+
+const NOTE_KEY = {
+  later: "files.notRead",
+  notPdf: "files.notPdf",
+  none: "files.noSample",
+} as const;
 
 /**
  * One file the person added: its icon, name and size, a progress bar while the
@@ -74,7 +72,7 @@ export function FileRow({
             <FlaskConical aria-hidden="true" className="size-3.5" />
             {sample.kind === "sample"
               ? t("files.sample", { document: sample.document })
-              : t(sample.kind === "later" ? "files.notRead" : "files.noSample")}
+              : t(NOTE_KEY[sample.kind])}
           </p>
         ) : null}
       </div>

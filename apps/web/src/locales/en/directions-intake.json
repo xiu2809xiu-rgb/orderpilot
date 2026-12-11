@@ -8,7 +8,7 @@
     "switch": "Switch to Support",
     "failed": "Could not switch. Try the Demo role menu in the top bar."
   },
-  "preview": "Demo: a file you add stays in your browser and is not stored. Spark reads synthetic sample documents only, and no AI model is connected.",
+  "preview": "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
   "drop": {
     "title": "Drop documents here",
     "or": "or",
@@ -29,8 +29,9 @@
     "sizeMb": "{{size}} MB",
     "bytes": "{{size}} B",
     "sample": "Sample: {{document}}",
-    "noSample": "Not read in this preview",
-    "notRead": "Not read: only the first sample is read"
+    "noSample": "To be stored.",
+    "notRead": "Not sent: only the first file is sent",
+    "notPdf": "Not sent: only PDF files are stored for now"
   },
   "refused": {
     "label": "Files that were not added",
@@ -53,6 +54,8 @@
   },
   "start": "Read with Spark",
   "startNeeds": "Add a file or use the demo purchase order first.",
+  "startOrigin": "Say whether the file is synthetic demo data first.",
+  "startNoPdf": "Only PDF files are stored for now. Add a PDF, or use the demo purchase order.",
   "reading": {
     "title": "Spark is reading the document",
     "label": "Reading the document",
@@ -96,7 +99,7 @@
     "editLabel": "{{label}}",
     "select": "Show {{label}} on the page",
     "finish": "Finish review",
-    "finishedBody": "Nothing was saved and no order was made. This sample belongs to order {{order}} in the sample data.",
+    "finishedBody": "Your review was not saved and no order was made. This sample belongs to order {{order}} in the sample data.",
     "openOrder": "Open order {{order}}",
     "loading": "Loading the demo document",
     "waitLine": "PO-IN-4807, Vellamar Network Stores",
@@ -143,9 +146,89 @@
   },
   "add": {
     "title": "Add documents",
-    "intro": "Each file is checked in your browser: its type, its size and what is really inside it."
+    "intro": "Each file is checked in your browser: its type, its size and what is really inside it. The server checks it again when it is sent."
   },
-  "saves": "Nothing is saved and no order is made in this preview.",
+  "saves": "Read sends the first file to be stored. No order is made in this preview.",
   "startChecking": "Checking your files first.",
-  "startNoSample": "No file added has a sample in this preview. Use the demo purchase order, or add a sample file such as po-4471-26.pdf."
+  "origin": {
+    "question": "What is this file?",
+    "synthetic": "Synthetic demo data: I made this file",
+    "real": "A real document",
+    "realWarning": "Only synthetic demo data may be used here. A real document is stored, marked as not synthetic, and nothing reads it."
+  },
+  "send": {
+    "sending": "Sending {{name}} to be stored",
+    "facts": "{{name}}, {{size}}, fingerprint {{fingerprint}}",
+    "failed": "The file could not be sent",
+    "retry": "Try again",
+    "refusals": {
+      "wrong_type": "Only PDF files can be stored here. This file was not sent as a PDF.",
+      "too_large": "This file is larger than {{size}} MB.",
+      "empty": "This file is empty or too small to be a PDF.",
+      "not_pdf": "This file is not a PDF, whatever its name says.",
+      "cut_off": "This PDF is cut off: it has no end. Save it again from where it came from.",
+      "interrupted": "The upload stopped before the whole file arrived. Try again.",
+      "active_content": "This PDF holds a script, a launch action or an attachment, so it was not stored.",
+      "encrypted": "This PDF is protected with a password or encryption. Remove that and try again.",
+      "rate_limited": "You have sent as many documents as are allowed for now. Try again later."
+    }
+  },
+  "readText": {
+    "title": "Reading your document",
+    "checking": "Checking on {{name}}",
+    "checkingFailed": "Could not check how reading is going",
+    "checkingRetry": "Check again",
+    "stepsLabel": "Steps for {{name}}",
+    "steps": {
+      "stored": "Stored",
+      "read": "Read the text"
+    },
+    "states": {
+      "done": "Done",
+      "active": "In progress",
+      "waiting": "Waiting",
+      "stopped": "Stopped"
+    },
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "pieces_one": "{{count}} piece of text",
+    "pieces_other": "{{count}} pieces of text",
+    "done": "Read {{pages}} and {{pieces}}",
+    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
+    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
+    "fieldsLater": "Its fields come in the next step.",
+    "demoNote": "This is one of the two demo documents. Its review below is a scripted demo, not read from your file.",
+    "demoOpen": "Open the demo review",
+    "again": "Add another file",
+    "unsupported": {
+      "title": "Stored and not read",
+      "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
+      "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here."
+    },
+    "refused": {
+      "title": "This file was refused",
+      "code": "Reason code",
+      "stored": "The stored copy was deleted.",
+      "storedPending": "The stored copy will be deleted shortly.",
+      "active_content": "It holds a script, an action, an attachment or a form that runs.",
+      "encrypted": "It is encrypted or protected with a password.",
+      "too_many_pages": "It has more pages than can be read.",
+      "too_much_text": "It has more text than can be read.",
+      "too_large_unpacked": "A part of it unpacks to far more data than any page needs, or is packed in a way the reader cannot measure.",
+      "unreadable": "It could not be opened as a PDF."
+    },
+    "failed": {
+      "title": "Reading did not finish",
+      "code": "Reason code",
+      "timed_out": "Reading took too long and was stopped.",
+      "crashed": "The reader stopped before it finished.",
+      "bad_output": "The reader gave an answer that could not be used.",
+      "reader_error": "The reader met an error.",
+      "storage_error": "The stored file could not be fetched.",
+      "retry": "Try again",
+      "retrying": "Starting again",
+      "noMore": "It has been tried the most times it can be. Add the file again to start over.",
+      "retryFailed": "Could not start reading again"
+    }
+  }
 }
