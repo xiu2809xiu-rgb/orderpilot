@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { FoldedFacts } from "./FoldedFacts";
-import { DocsCell } from "./OrderFigures";
+import { AgeCell, DocsCell } from "./OrderFigures";
 import { fitColumns, foldedAt } from "./orderFit";
 import { orderColumns } from "./orderColumns";
 import { StageCell } from "./StageCell";
@@ -137,6 +137,19 @@ describe("the Stage cell", () => {
     expect(screen.getByText("Short 20")).toBeVisible();
   });
 
+  it("says late in an amber chip, not a red one: red stays for the Alerts column's own exceptions", () => {
+    const row = makeRow({ openExceptions: 1 });
+    render(<StageCell row={row} today={TODAY} dots={false} />);
+    render(<DocsCell row={row} />);
+    const late = screen.getByText("3 d late").closest('[data-slot="badge"]');
+    const exception = screen
+      .getByText("1 exception")
+      .closest('[data-slot="badge"]');
+    expect(late?.className).toContain("text-warning");
+    expect(late?.className).not.toContain("text-destructive");
+    expect(exception?.className).toContain("text-destructive");
+  });
+
   it("draws the nine dots only where the window has room for them", () => {
     const { rerender } = render(
       <StageCell row={makeRow()} today={TODAY} dots={false} />,
@@ -190,6 +203,16 @@ describe("the Stage cell", () => {
     render(<StageCell row={row} today={TODAY} dots />);
     expect(screen.getByText("Waiting for payment")).toBeVisible();
     expect(screen.queryByText("Not in the order flow")).toBeNull();
+  });
+});
+
+describe("the Age cell", () => {
+  it("says late in the same amber chip the Stage cell would, not a red one", () => {
+    const row = makeRow();
+    render(<AgeCell row={row} today={TODAY} />);
+    const late = screen.getByText("3 d late").closest('[data-slot="badge"]');
+    expect(late?.className).toContain("text-warning");
+    expect(late?.className).not.toContain("text-destructive");
   });
 });
 

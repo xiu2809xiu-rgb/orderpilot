@@ -35,8 +35,8 @@ interface ColumnContext {
   /**
    * The Age column is on screen, by the viewer's own choice (it has no
    * filter of its own). The Stage cell leaves its own late flag out while
-   * it is: the Age column says it instead, so an overdue order with an
-   * open exception never shows two red chips.
+   * it is: the Age column says it instead, in the same amber warning chip
+   * (StageCell.tsx's own comment), so a row never says it is late twice.
    */
   ageColumnShown?: boolean;
   /** How much of the table the window fits; wide when not said. */

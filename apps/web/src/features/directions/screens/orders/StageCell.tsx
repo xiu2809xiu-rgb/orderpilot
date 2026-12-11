@@ -9,19 +9,22 @@ import { ageInDays, stageWordKey, type OrderRow } from "./orderRow";
  * Where the order is, in Spectra's words, in three lines: the nine-dot rail,
  * where the window has room for it (`dots`); the stage's own words with how
  * old the order is, beside each other; and, under that, the late flag and,
- * for an order short on stock, the shortage, together. Each of those is at
- * most one red chip: when the Age column is already on screen, with its own
- * late flag, this one leaves its chip out, the same as it already leaves
- * the shortage out against the Stock column, so an overdue order with an
- * open exception never shows two red chips. The rail still colours its dot
- * for the order's own step, whether or not the chip shows: the rail and the
- * Age column are never both on screen (the rail only draws at `dots`'s
- * 1440 px, which folds the Age column away under the order's number). The
- * open exceptions are not said here: the Alerts column says them once, at
- * the far right, so a row's count is never said twice. An order the tracker
- * does not know, such as a draft entered here, has no journey yet and says
- * so in words: entered here, it is not in the order flow yet; a sample with
- * no status was simply never started.
+ * for an order short on stock, the shortage, together. Late is a warning
+ * chip, not a destructive one: red is kept for the Alerts column's own
+ * exceptions, the one fact on a row that is actually a problem rather than
+ * a date past due, so an overdue order with an open exception never shows
+ * two red chips, only one amber and one red. When the Age column is already
+ * on screen, with its own late flag, this one leaves its chip out too, the
+ * same as it already leaves the shortage out against the Stock column. The
+ * rail still colours its dot for the order's own step, whether or not the
+ * chip shows: the rail and the Age column are never both on screen (the
+ * rail only draws at `dots`'s 1440 px, which folds the Age column away
+ * under the order's number). The open exceptions are not said here: the
+ * Alerts column says them once, at the far right, so a row's count is
+ * never said twice. An order the tracker does not know, such as a draft
+ * entered here, has no journey yet and says so in words: entered here, it
+ * is not in the order flow yet; a sample with no status was simply never
+ * started.
  */
 export function StageCell({
   row,
@@ -75,7 +78,7 @@ export function StageCell({
         <span className="od-stage-flags">
           {lateChip ? (
             <span className="od-stage-late">
-              <StatusChip kind="destructive" icon={Clock}>
+              <StatusChip kind="warning" icon={Clock}>
                 {t("cells.late", { count: lateChip.daysOverdue })}
               </StatusChip>
             </span>

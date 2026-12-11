@@ -6,7 +6,13 @@ import { Amount } from "./Amount";
 import { shortSentence } from "./stockText";
 import { ageInDays, type OrderRow } from "./orderRow";
 
-/** How old the order is in days, with a chip when the tracker says it is past due. */
+/**
+ * How old the order is in days, with a chip when the tracker says it is
+ * past due. The chip is a warning, not a destructive one, the same colour
+ * the Stage cell's own late flag moves here as (StageCell.tsx's own
+ * comment): red stays for the Alerts column's exceptions, so a row this
+ * column and an open exception both apply to still shows only one red chip.
+ */
 export function AgeCell({ row, today }: { row: OrderRow; today: string }) {
   const { t } = useTranslation("directions-orders");
   const days = ageInDays(row.orderDate, today);
@@ -15,7 +21,7 @@ export function AgeCell({ row, today }: { row: OrderRow; today: string }) {
     <span className="od-age">
       <span className="numeral">{t("cells.days", { count: days })}</span>
       {late ? (
-        <StatusChip kind="destructive" icon={Clock}>
+        <StatusChip kind="warning" icon={Clock}>
           {t("cells.late", { count: late.daysOverdue })}
         </StatusChip>
       ) : null}
