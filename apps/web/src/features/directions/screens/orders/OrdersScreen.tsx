@@ -5,10 +5,12 @@ import { PermissionDenied } from "@/components/common";
 import { EmptyState } from "@/components/parts/EmptyState";
 import { PageHeader } from "@/components/parts/PageHeader";
 import { hasPermission, useSessionStore } from "@/stores/session";
+import { NO_FILTERS } from "./ordersQuery";
 import { OrderPeek } from "./OrderPeek";
 import { OrdersActions } from "./OrdersActions";
 import { OrdersWorkspace } from "./OrdersWorkspace";
 import "./orders.css";
+import { PastDueBadge } from "./PastDueBadge";
 import { useOrdersWorkspace } from "./useOrdersWorkspace";
 
 /**
@@ -39,9 +41,25 @@ export default function OrdersScreen() {
       <PageHeader
         title={t("title")}
         intro={
-          status === "ready"
-            ? t("intro", { count: w.data.total, late: w.late })
-            : undefined
+          status === "ready" ? t("intro", { count: w.data.total }) : undefined
+        }
+        meta={
+          status === "ready" ? (
+            <PastDueBadge
+              count={w.late}
+              pressed={w.query.overdue}
+              onToggle={() => {
+                // On: every other filter clears too, so the count this pill
+                // just said is exactly what the list then shows. Off: only
+                // its own flag goes, same as the toolbar's own switch.
+                w.change(
+                  w.query.overdue
+                    ? { overdue: false }
+                    : { ...NO_FILTERS, search: "", view: "all", overdue: true },
+                );
+              }}
+            />
+          ) : null
         }
         actions={status === "forbidden" ? undefined : <OrdersActions />}
       />

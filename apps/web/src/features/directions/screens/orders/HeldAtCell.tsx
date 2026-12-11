@@ -13,7 +13,7 @@ export function HeldAtCell({
   const { t } = useTranslation("directions-orders");
   const held = heldAtOf(row);
   const words = heldAtWords(held, t, roleLabel);
-  // A long role name takes two lines rather than widen the column.
+  // od-held (orders.css) is wide enough for the longest role name on its own one line.
   return held.kind === "team" ? (
     <span className="od-held">{words}</span>
   ) : (

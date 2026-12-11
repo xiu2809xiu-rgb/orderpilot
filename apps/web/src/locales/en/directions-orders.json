@@ -1,7 +1,16 @@
 {
   "title": "Orders",
-  "intro_one": "{{count}} order, {{late}} past due.",
-  "intro_other": "{{count}} orders, {{late}} past due.",
+  "intro_one": "{{count}} order.",
+  "intro_other": "{{count}} orders.",
+  "pastDue": "{{count}} past due",
+  "pastDueAction_one": "Show the {{count}} past due order",
+  "pastDueAction_other": "Show the {{count}} past due orders",
+  "bulk": {
+    "label": "Actions for the ticked orders",
+    "selected_one": "{{count}} ticked",
+    "selected_other": "{{count}} ticked",
+    "clear": "Clear"
+  },
   "actions": {
     "newOrder": "New order",
     "upload": "Upload a PO"
@@ -82,7 +91,7 @@
     "age": "Order age",
     "shipDate": "Ship date",
     "value": "Value",
-    "documents": "Documents",
+    "documents": "Alerts",
     "stock": "Stock",
     "po": "PO number",
     "orderDate": "Order date",
@@ -90,8 +99,8 @@
     "source": "Source"
   },
   "cells": {
-    "exceptions_one": "{{count}} open exception",
-    "exceptions_other": "{{count}} open exceptions",
+    "exceptions_one": "{{count}} exception",
+    "exceptions_other": "{{count}} exceptions",
     "days": "{{count}} d",
     "late": "{{count}} d late",
     "done": "Done",
@@ -109,9 +118,9 @@
     "shortItems_one": "{{itemNo}} and {{count}} more",
     "shortItems_other": "{{itemNo}} and {{count}} more",
     "toConfirm": "To confirm",
-    "docsNone": "No document needs attention",
-    "whyShort": "{{quantity}} short",
-    "whyMore": "{{reason}} and {{count}} more",
+    "noIssues": "No issues",
+    "notRead": "-",
+    "notReadDetail": "The tracker has not answered for this order yet.",
     "heldAtFact": "Held at {{team}}",
     "shipFact": "Ships {{date}}",
     "poFact": "PO number"
@@ -133,7 +142,11 @@
     "copyFailed": "Could not copy the order number."
   },
   "toolbar": {
-    "print": "Print"
+    "print": "Print",
+    "sort": "Sort",
+    "sortBy": "Sort: {{column}}",
+    "sortAscending": "{{column}}, ascending",
+    "sortDescending": "{{column}}, descending"
   },
   "empty": {
     "title": "No orders yet",

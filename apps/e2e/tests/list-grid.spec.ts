@@ -105,11 +105,15 @@ test.describe("The same grid on the Orders workspace", () => {
     await expect(rows.first()).toBeVisible();
 
     await rows.first().check();
-    await expect(page.getByText("1 selected")).toBeVisible();
+    // The toolbar's own count and Clear step aside for the floating bulk bar
+    // (BulkActionBar.tsx) once a row is ticked, so this is the one count.
+    await expect(page.getByText("1 ticked")).toBeVisible();
     await expect(page.getByText(/^Operation log: SO-/)).toBeVisible();
 
-    await page.getByRole("button", { name: "Clear selection" }).click();
-    await expect(page.getByText("1 selected")).toHaveCount(0);
+    // ?source=sample is also the "source" filter, so AppliedFilters draws
+    // its own "Clear all": exact, or it also matches the bulk bar's Clear.
+    await page.getByRole("button", { name: "Clear", exact: true }).click();
+    await expect(page.getByText("1 ticked")).toHaveCount(0);
   });
 
   test("the row menu opens from the keyboard", async ({ page }) => {
