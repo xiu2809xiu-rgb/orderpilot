@@ -1147,9 +1147,13 @@ function handMadePdf(objects: Buffer[]): Uint8Array {
 }
 
 /** One page whose content is object 4, written by the caller; `extra` follows as objects 5, 6, ... */
-function pageWithContent(content: Buffer, extra: Buffer[] = []): Uint8Array {
+function pageWithContent(
+  content: Buffer,
+  extra: Buffer[] = [],
+  catalog = "<< /Type /Catalog /Pages 2 0 R >>",
+): Uint8Array {
   return handMadePdf([
-    latin1("<< /Type /Catalog /Pages 2 0 R >>"),
+    latin1(catalog),
     latin1("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
     latin1(
       "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>",
@@ -1159,23 +1163,24 @@ function pageWithContent(content: Buffer, extra: Buffer[] = []): Uint8Array {
   ]);
 }
 
-const adlerOfZerosAfter = (prefix: Buffer, zeros: number): number => {
+const adler32 = (...parts: Buffer[]): number => {
   let a = 1;
   let b = 0;
-  for (const byte of prefix) {
-    a = (a + byte) % 65521;
-    b = (b + a) % 65521;
+  for (const part of parts) {
+    for (const byte of part) {
+      a = (a + byte) % 65521;
+      b = (b + a) % 65521;
+    }
   }
-  b = (b + a * (zeros % 65521)) % 65521;
   return ((b << 16) | a) >>> 0;
 };
 
 /**
  * A right Flate stream whose first block is stored and holds the bytes
- * "endstream", followed by this many zeros: an end-of-stream marker that is
+ * "endstream", followed by the payload: an end-of-stream marker that is
  * data, in a stream whose /Length says where it really ends.
  */
-function flateWithEndstreamInside(zeros: number): Buffer {
+function flateWithEndstreamInside(payload: Buffer): Buffer {
   const prefix = latin1("\nendstream\n");
   const stored = Buffer.concat([
     Buffer.from([
@@ -1188,11 +1193,11 @@ function flateWithEndstreamInside(zeros: number): Buffer {
     prefix,
   ]);
   const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(adlerOfZerosAfter(prefix, zeros));
+  checksum.writeUInt32BE(adler32(prefix, payload));
   return Buffer.concat([
     Buffer.from([0x78, 0x9c]),
     stored,
-    deflateRawSync(Buffer.alloc(zeros)),
+    deflateRawSync(payload),
     checksum,
   ]);
 }
@@ -1207,7 +1212,7 @@ export function endstreamInDataPdf(
   length: "direct" | "indirect",
   zeros: number,
 ): Uint8Array {
-  const data = flateWithEndstreamInside(zeros);
+  const data = flateWithEndstreamInside(Buffer.alloc(zeros));
   const value = length === "direct" ? String(data.length) : "5 0 R";
   return pageWithContent(
     Buffer.concat([
@@ -1239,6 +1244,153 @@ export function streamAfterCommentPdf(
       latin1(`<< /Filter /FlateDecode /Length ${String(data.length)} >>${gap}`),
       latin1("stream with words after it\n"),
       data,
+      latin1("\nendstream"),
+    ]),
+  );
+}
+
+/**
+ * Writings of a stream's dictionary, or of the text before it, that pdf.js
+ * reads one way and a plain look at the text reads another. Each one holds the
+ * payload through a Flate stage the byte scan has to see.
+ */
+export type HostileStream =
+  | "array-with-reference"
+  | "hex-array-with-reference"
+  | "comment-in-array"
+  | "short-key-comment"
+  | "short-key-tight-comment"
+  | "filter-nul"
+  | "short-key-nul"
+  | "length-in-comment"
+  | "length-nested"
+  | "length-in-string"
+  | "length-reference-in-comment"
+  | "length-nul"
+  | "keyword-in-comment"
+  | "keyword-in-comment-after-arrows"
+  | "keyword-in-string"
+  | "keyword-in-string-after-arrows";
+
+/** The text of the catalog for each way of writing a `stream` that is not one. */
+const DECOYS: Partial<Record<HostileStream, string>> = {
+  "keyword-in-comment": "<< /Type /Catalog /Pages 2 0 R >>\n% stream",
+  "keyword-in-comment-after-arrows":
+    "<< /Type /Catalog /Pages 2 0 R >>\n% >> stream",
+  "keyword-in-string": "<< /Type /Catalog /Pages 2 0 R /Note (stream\n) >>",
+  "keyword-in-string-after-arrows":
+    "<< /Type /Catalog /Pages 2 0 R /Note (>> stream\n) >>",
+};
+
+/**
+ * A page whose one content stream holds `payload`, written in the given way.
+ * pdf.js reads every one of them as a stream it inflates (the probe that the
+ * tests were written from tried each against the pinned pdf.js).
+ */
+export function hostileStreamPdf(
+  kind: HostileStream,
+  payload: Buffer,
+): Uint8Array {
+  const packed = deflateSync(payload);
+  const catalog = DECOYS[kind];
+  const stream = (dictionary: string, data: Buffer, extra: Buffer[] = []) =>
+    pageWithContent(
+      Buffer.concat([
+        latin1(`${dictionary}\nstream\n`),
+        data,
+        latin1("\nendstream"),
+      ]),
+      extra,
+      catalog,
+    );
+  const inside = flateWithEndstreamInside(payload);
+  const length = String(inside.length);
+  switch (kind) {
+    case "array-with-reference":
+      // pdf.js reads the reference as the name it points to: two Flate stages.
+      return stream("<< /Filter [/FlateDecode 5 0 R] >>", deflateSync(packed), [
+        latin1("/FlateDecode"),
+      ]);
+    case "hex-array-with-reference":
+      return stream("<< /Filter [/ASCIIHexDecode 5 0 R] >>", hexOf(packed), [
+        latin1("/FlateDecode"),
+      ]);
+    case "comment-in-array":
+      return stream(
+        "<< /Filter [/ASCIIHexDecode % ]\n /FlateDecode ] >>",
+        hexOf(packed),
+      );
+    case "short-key-comment":
+      return stream("<< /F %c\n/FlateDecode >>", packed);
+    case "short-key-tight-comment":
+      return stream("<< /F%c\n/FlateDecode >>", packed);
+    case "filter-nul":
+      return stream("<< /Filter\0/FlateDecode >>", packed);
+    case "short-key-nul":
+      return stream("<< /F\0/FlateDecode >>", packed);
+    case "length-in-comment":
+      return stream(
+        `<< /Filter /FlateDecode /Length ${length} >> % /Length 7`,
+        inside,
+      );
+    case "length-nested":
+      return stream(
+        `<< /Filter /FlateDecode /Length ${length} /X << /Length 7 >> >>`,
+        inside,
+      );
+    case "length-in-string":
+      return stream(
+        `<< /Filter /FlateDecode /Length ${length} /Info (/Length 7) >>`,
+        inside,
+      );
+    case "length-reference-in-comment":
+      // Object 5 is the length, and a comment in object 6 defines it again.
+      return stream("<< /Filter /FlateDecode /Length 5 0 R >>", inside, [
+        latin1(length),
+        latin1("% 5 0 obj 7 endobj"),
+      ]);
+    case "length-nul":
+      // A NUL between the key and its value: pdf.js reads the length.
+      return stream(`<< /Filter /FlateDecode /Length\0${length} >>`, inside);
+    case "keyword-in-comment":
+    case "keyword-in-comment-after-arrows":
+    case "keyword-in-string":
+    case "keyword-in-string-after-arrows":
+      return stream("<< /Filter /FlateDecode >>", packed);
+  }
+}
+
+/** An object stream that holds a Launch action, as page 1's content, after a decoy keyword. */
+export function launchAfterDecoyPdf(
+  decoy: "keyword-in-comment" | "keyword-in-string-after-arrows",
+): Uint8Array {
+  const packed = deflateSync(latin1(LAUNCH_BODY));
+  return pageWithContent(
+    Buffer.concat([
+      latin1(
+        `<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${String(packed.length)} >>\nstream\n`,
+      ),
+      packed,
+      latin1("\nendstream"),
+    ]),
+    [],
+    DECOYS[decoy],
+  );
+}
+
+/** A content stream with an inline image whose data is `data`, written with `filter` (none when empty). */
+export function inlineImagePdf(filter: string, data: Buffer): Uint8Array {
+  const content = Buffer.concat([
+    latin1(
+      `q 100 0 0 100 10 10 cm BI /W 10 /H 10 /BPC 8 /CS /G${filter === "" ? "" : ` /F ${filter}`} ID `,
+    ),
+    data,
+    latin1("\nEI Q"),
+  ]);
+  return pageWithContent(
+    Buffer.concat([
+      latin1(`<< /Length ${String(content.length)} >>\nstream\n`),
+      content,
       latin1("\nendstream"),
     ]),
   );
