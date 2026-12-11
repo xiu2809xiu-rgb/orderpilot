@@ -211,7 +211,8 @@ export async function listObjectKeys(): Promise<string[]> {
 
 /**
  * `GET /documents/:id/file` as one browser, or with no session. The body is the
- * file's bytes when the answer is a PDF, and the parsed envelope otherwise.
+ * file's bytes when the answer is a PDF, and the parsed envelope otherwise
+ * (or the bytes, when the answer is neither).
  */
 export function getDocumentFile(
   t: TestApp,
@@ -230,8 +231,14 @@ export function getDocumentFile(
         const body = Buffer.concat(chunks);
         if (String(res.headers["content-type"]).startsWith("application/pdf")) {
           done(null, body);
-        } else {
+          return;
+        }
+        // A file sent with the wrong type is not JSON: hand its bytes back, so
+        // the test fails on the header it checks and does not hang in this parser.
+        try {
           done(null, body.length > 0 ? JSON.parse(body.toString()) : {});
+        } catch {
+          done(null, body);
         }
       });
     });
