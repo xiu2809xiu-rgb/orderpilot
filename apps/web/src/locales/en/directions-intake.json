@@ -230,5 +230,50 @@
       "noMore": "It has been tried the most times it can be. Add the file again to start over.",
       "retryFailed": "Could not start reading again"
     }
+  },
+  "pageView": {
+    "region": "The pages of {{name}}",
+    "status": "Page {{page}} of {{total}}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "drawing": "Drawing page {{page}}",
+    "canvasLabel": "Page {{page}} of {{name}}",
+    "found_one": "{{count}} piece of text was found on this page by the server's checks.",
+    "found_other": "{{count}} pieces of text were found on this page by the server's checks.",
+    "foundHidden_one": "{{count}} of them is marked as possibly hidden.",
+    "foundHidden_other": "{{count}} of them are marked as possibly hidden.",
+    "noText": "No text was found on this page.",
+    "legend": {
+      "title": "What the outlines mean",
+      "intro": "Each outline is a piece of text that the server's checks found on this page. A page with no marked outline says nothing more about the file.",
+      "found": "Text the server's checks found",
+      "rotated": "Text that is not horizontal",
+      "hidden": "Text that may not be visible: {{reason}}",
+      "reasons": {
+        "white_text": "it is drawn in white",
+        "tiny_text": "it is very small",
+        "off_page": "it lies outside the page",
+        "invisible_mode": "it is drawn invisible",
+        "unverified_colour": "its colour could not be checked"
+      }
+    },
+    "failed": {
+      "title": "This page could not be drawn",
+      "traceNote": "An error inside your browser has no trace ID.",
+      "reasons": {
+        "viewer": "The page viewer could not be loaded. Check your connection.",
+        "open": "This browser could not open this file.",
+        "draw": "This browser could not draw this page."
+      },
+      "retry": "Try again"
+    },
+    "notFound": {
+      "title": "This file was not found",
+      "description": "The document was not found, or its stored copy is no longer there."
+    },
+    "denied": {
+      "title": "You cannot see this file",
+      "description": "Your role cannot see this file because it carries prices."
+    }
   }
 }

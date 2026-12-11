@@ -7,6 +7,7 @@ import {
   AlertTitle,
 } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
+import { ReadSummary } from "./ReadSummary";
 import { TraceLine } from "./TraceLine";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 
@@ -35,36 +36,7 @@ export function ReadingOutcome({
   const code = document.reasonCode;
 
   if (document.status === "READ" && document.counts) {
-    const { pages, segments, hidden } = document.counts;
-    return (
-      <Alert variant="success">
-        <AlertTitle>
-          {t("readText.done", {
-            pages: t("readText.pages", { count: pages }),
-            pieces: t("readText.pieces", { count: segments }),
-          })}
-        </AlertTitle>
-        {hidden > 0 ? (
-          <AlertDescription>
-            {t("readText.hidden", { count: hidden })}
-          </AlertDescription>
-        ) : null}
-        <AlertDescription>
-          {demo ? t("readText.demoNote") : t("readText.fieldsLater")}
-        </AlertDescription>
-        {demo ? (
-          <AlertAction>
-            <Button
-              type="button"
-              onClick={onDemo}
-              className="pointer-coarse:h-11"
-            >
-              {t("readText.demoOpen")}
-            </Button>
-          </AlertAction>
-        ) : null}
-      </Alert>
-    );
+    return <ReadSummary document={document} demo={demo} onDemo={onDemo} />;
   }
   if (document.status === "UNSUPPORTED" && code) {
     return (

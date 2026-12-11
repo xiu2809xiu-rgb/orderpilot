@@ -25,10 +25,54 @@ const availabilityDefaults = [
 ];
 
 /**
+ * A document that was read is drawn on the Upload page, so its screen asks for
+ * the document's pages and its file. These answers are one A4 page of three
+ * pieces of text, and a small PDF-shaped file; a test of the page view
+ * overrides them with `server.use` (see servePages and serveFile in
+ * the upload folder's harness).
+ */
+export const documentPageDefaults = [
+  http.get("*/api/v1/documents/:id/pages", ({ params }) =>
+    HttpResponse.json({
+      data: {
+        documentId: params.id,
+        pages: [
+          {
+            pageNo: 1,
+            widthPt: 595.28,
+            heightPt: 841.89,
+            rotation: 0,
+            segments: [
+              [0.1, 0.1, 0.4, 0.03],
+              [0.1, 0.15, 0.5, 0.03],
+              [0.1, 0.2, 0.3, 0.03],
+            ].map((box, index) => ({
+              id: `s${String(index + 1)}`,
+              row: index,
+              box,
+              fontSize: 10,
+              flags: [],
+            })),
+          },
+        ],
+      },
+    }),
+  ),
+  http.get("*/api/v1/documents/:id/file", () =>
+    HttpResponse.arrayBuffer(new TextEncoder().encode("%PDF-1.7 demo").buffer, {
+      headers: { "Content-Type": "application/pdf" },
+    }),
+  ),
+];
+
+/**
  * One MSW server for every test file (set up in setup.ts). Apart from the
- * availability answers above it starts with no handlers: a test adds the ones
+ * availability and document-page answers above it starts with no handlers: a test adds the ones
  * it needs, from the generated mocks (`getSystemMock()` and the like in
  * lib/api/generated/endpoints) or its own, and setup.ts clears them after each
  * test.
  */
-export const server = setupServer(...availabilityDefaults);
+export const server = setupServer(
+  ...availabilityDefaults,
+  ...documentPageDefaults,
+);

@@ -293,6 +293,32 @@ export class DocumentAuditor {
     });
   }
 
+  // ---- Drawing the stored file (P-18, step 3) -----------------------------
+
+  /**
+   * A role that may not see prices asked for a stored PDF, which carries them.
+   * A security refusal, so it is written every time and never sampled (the
+   * permissions guard writes each of its refusals the same way). The row names
+   * the id the caller asked for and never a file name.
+   */
+  async fileRefused(
+    actor: DocumentActor,
+    documentId: string,
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.writeQuietly(actor, request, {
+      action: "document.file-refused",
+      entityType: "Document",
+      entityId: documentId,
+      summary: `${actor.displayName} was refused the stored file of a document`,
+      changes: {
+        reasonCode: "price_masked",
+        outcome: "refused",
+        demoSession: actor.demo,
+      },
+    });
+  }
+
   private async writeQuietly(
     actor: DocumentActor,
     request: DocumentRequest,
@@ -319,9 +345,11 @@ export class DocumentAuditor {
       this.logger.error(
         {
           traceId: request.traceId,
+          // A fixed name from the callers above, never a file name.
+          action: row.action,
           errorName: error instanceof Error ? error.name : "NonError",
         },
-        "Could not audit a document upload event",
+        "Could not audit a document event",
       );
     }
   }
