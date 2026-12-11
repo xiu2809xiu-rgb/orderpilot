@@ -16,6 +16,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import {
+  DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_HEADERS,
   DOCUMENT_LIMITS,
   documentPagesResponseSchema,
@@ -32,6 +33,7 @@ import {
 } from "../../common/read-bounded-body.js";
 import { actorOf, requestOf } from "./document-actor.js";
 import { documentIdDoc, documentIdParams } from "./document-params.js";
+import { DocumentFileService } from "./document-file.service.js";
 import { DocumentReadService } from "./document-read.service.js";
 import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
@@ -84,6 +86,7 @@ export class DocumentsController {
     @Inject(DocumentUploadService)
     private readonly uploads: DocumentUploadService,
     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
+    @Inject(DocumentFileService) private readonly files: DocumentFileService,
     @Inject(DocumentRetryService)
     private readonly retries: DocumentRetryService,
   ) {}
@@ -192,6 +195,42 @@ export class DocumentsController {
     @Auth() auth: AuthContext,
   ) {
     return { data: await this.reads.pages(actorOf(auth), params.id) };
+  }
+
+  /**
+   * The stored PDF, for the browser to draw. Not in the OpenAPI document: the
+   * answer is binary, as for the picture image route. Every header is fixed:
+   * the type, the download name and the policies never come from the object,
+   * the request or the person's file name.
+   */
+  @Get(":id/file")
+  @RequirePermission("documents.read")
+  @documentIdDoc
+  @ApiExcludeEndpoint()
+  async file(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+    @Res() res: Response,
+  ): Promise<void> {
+    const bytes = await this.files.serve(
+      actorOf(auth),
+      params.id,
+      requestOf(req),
+    );
+    res.setHeader("Content-Type", DOCUMENT_FILE_MEDIA_TYPE);
+    res.setHeader("Content-Length", String(bytes.byteLength));
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    // A file with prices stays out of the browser's disk cache: the web holds the bytes in memory for one view.
+    res.setHeader("Cache-Control", "private, no-store");
+    // A constant, because a stored name is a person's own words.
+    res.setHeader("Content-Disposition", 'attachment; filename="document.pdf"');
+    // Helmet says same-site: the web and the API share an origin through /api.
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    // A second policy beside helmet's own, which stays whole: the browser enforces both, and nothing is copied that could drift.
+    res.append("Content-Security-Policy", "sandbox");
+    // end(), not send(): send adds an ETag and answers 304.
+    res.status(200).end(bytes);
   }
 
   @Post(":id/retry")

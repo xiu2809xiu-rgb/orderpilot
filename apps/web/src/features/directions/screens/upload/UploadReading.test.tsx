@@ -78,6 +78,10 @@ describe("following the reading of a stored document", () => {
     expect(
       screen.queryByRole("button", { name: "Read with Spark" }),
     ).toBeNull();
+    // Nothing was pressed on this page, so focus is left where it is.
+    expect(
+      screen.getByRole("heading", { name: "Reading your document" }),
+    ).not.toHaveFocus();
   });
 
   it("says pages and pieces in the plural, and how many pieces may not be seen", async () => {

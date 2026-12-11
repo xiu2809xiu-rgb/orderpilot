@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
 import { Button } from "@/components/ui/button";
@@ -18,12 +19,24 @@ export function ReadingStage({
   documentId,
   onDemo,
   onAgain,
+  focusOnOpen = false,
+  onFocused,
 }: {
   documentId: string;
   onDemo: (sample: PreviewName) => void;
   onAgain: () => void;
+  /** True when the card takes the place of the Read button that was just pressed, which leaves the page. */
+  focusOnOpen?: boolean;
+  /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
+  onFocused?: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focusOnOpen) return;
+    heading.current?.focus();
+    onFocused?.();
+  }, [focusOnOpen, onFocused]);
   const { query, retry, retrying } = useDocumentReading(documentId);
   const document = query.data?.data;
 
@@ -37,14 +50,14 @@ export function ReadingStage({
   // Nothing was ever answered: the address holds no document this visitor can reach.
   if (failure && !document) {
     return (
-      <Section title={t("readText.title")} work>
+      <Section title={t("readText.title")} work headingRef={heading}>
         {failure}
       </Section>
     );
   }
   if (!document) {
     return (
-      <Section title={t("readText.title")} work>
+      <Section title={t("readText.title")} work headingRef={heading}>
         <p role="status" className="fs-14 text-muted-foreground">
           {t("readText.checking", { name: documentId })}
         </p>
@@ -54,7 +67,7 @@ export function ReadingStage({
 
   const sample = sampleFor(document.name);
   return (
-    <Section title={t("readText.title")} work>
+    <Section title={t("readText.title")} work headingRef={heading}>
       <div className="flex flex-col gap-4">
         {failure}
         <p className="fs-14 numeral text-muted-foreground">

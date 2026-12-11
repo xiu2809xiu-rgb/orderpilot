@@ -3,7 +3,20 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import i18n, { i18nReady } from "@/i18n";
+import { fakePdf } from "./fakePdfjs";
+import { FakeResizeObserver } from "./fakeResizeObserver";
 import { server } from "./server";
+
+// jsdom cannot run pdf.js, and its worker is a file Vite emits: both are stood
+// in for here, so a screen that draws a document is tested for what it asks of
+// pdf.js. A test steers the stand-in through fakePdf (fakePdfjs.ts).
+vi.mock("pdfjs-dist/legacy/build/pdf.mjs", async () => {
+  const { fakePdfjsModule } = await import("./fakePdfjs");
+  return fakePdfjsModule;
+});
+vi.mock("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url", () => ({
+  default: "/assets/pdf.worker.min-test.js",
+}));
 
 // Page tests time out under the full parallel run, so wait longer for async UI.
 configure({ asyncUtilTimeout: 5_000 });
@@ -23,6 +36,8 @@ afterAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  FakeResizeObserver.reset();
+  fakePdf.reset();
   cleanup();
   // The toast store is module state, and a toast only leaves when its card's
   // six-second timer fires. cleanup() unmounts the card and cancels that timer,
@@ -46,18 +61,8 @@ Object.defineProperty(window, "matchMedia", {
   }),
 });
 
-class ResizeObserverStub {
-  observe() {
-    // Nothing to observe in jsdom.
-  }
-  unobserve() {
-    // Nothing to observe in jsdom.
-  }
-  disconnect() {
-    // Nothing to observe in jsdom.
-  }
-}
-window.ResizeObserver = ResizeObserverStub;
+// Silent unless a test gives it a width (fakeResizeObserver.ts).
+window.ResizeObserver = FakeResizeObserver;
 window.HTMLElement.prototype.scrollIntoView = () => undefined;
 window.HTMLElement.prototype.hasPointerCapture = () => false;
 window.HTMLElement.prototype.releasePointerCapture = () => undefined;

@@ -62,3 +62,19 @@ GET {{baseUrl}}/api/v1/documents/{{documentId}}/pages
 ### 202 with the document, now UPLOADED. Audited as document.retried.
 POST {{baseUrl}}/api/v1/documents/{{documentId}}/retry
 X-CSRF-Token: {{csrf}}
+
+### The stored PDF of a document that was read (documents.read, and a role that may
+### see prices): for drawing on the Upload page. Not in the OpenAPI document, because
+### the answer is binary. 200 sends the bytes with these fixed headers: Content-Type
+### application/pdf, Content-Length, X-Content-Type-Options nosniff, Cache-Control
+### private, no-store, Content-Disposition attachment; filename="document.pdf" (never
+### your file's name), Cross-Origin-Resource-Policy same-origin, and a second
+### Content-Security-Policy header, sandbox, beside the API's own. No ETag.
+### Warehouse and Logistics get 403 FORBIDDEN before anything is looked up, for any id
+### (an unknown one too), and every such refusal is audited as document.file-refused.
+### 401 when you are not signed in. 404 for someone else's document, as for an unknown
+### id, and when the stored copy is gone or no longer matches its SHA-256. 409 "This
+### document has not been read." for a document that is not READ, CLASSIFYING,
+### EXTRACTING, NEEDS_REVIEW or CONFIRMED, or whose stored copy was deleted.
+GET {{baseUrl}}/api/v1/documents/{{documentId}}/file
+Accept: application/pdf
