@@ -162,6 +162,22 @@ export function matchTextOf(original: string): MatchText {
   return { text, source, wordId: wordIdsOf(text), ...squashOf(text) };
 }
 
+/**
+ * A quote prepared once. The searches take it, so that a quote looked for in
+ * thousands of segments is folded once and not once for each of them.
+ */
+export interface Quote {
+  /** The quote as `MatchText.text` writes a text. */
+  readonly text: string;
+  /** The quote as `MatchText.squash` writes a text. */
+  readonly squash: string;
+}
+
+export function quoteOf(original: string): Quote {
+  const { text } = collapsed(original);
+  return { text, squash: squashOf(text).squash };
+}
+
 /** True when a span of `text` starts or ends inside a word. */
 function cutsAWord(hay: MatchText, start: number, end: number): boolean {
   const { wordId } = hay;
@@ -189,8 +205,8 @@ function originalSpan(hay: MatchText, start: number, end: number): Span | null {
 }
 
 /** The first span of `text` that holds `quote` as `text` writes it and cuts no word. */
-export function findExact(hay: MatchText, quote: string): Span | null {
-  const needle = matchTextOf(quote).text;
+export function findExact(hay: MatchText, quote: Quote): Span | null {
+  const needle = quote.text;
   if (needle === "") return null;
   for (
     let at = hay.text.indexOf(needle);
@@ -209,8 +225,8 @@ export function findExact(hay: MatchText, quote: string): Span | null {
  * punctuation are folded away. A quote with nothing left after folding ("$",
  * "---") matches nothing: an empty needle would match anywhere.
  */
-export function findSquashed(hay: MatchText, quote: string): Span | null {
-  const needle = matchTextOf(quote).squash;
+export function findSquashed(hay: MatchText, quote: Quote): Span | null {
+  const needle = quote.squash;
   if (needle === "") return null;
   for (
     let at = hay.squash.indexOf(needle);
@@ -228,10 +244,10 @@ export function findSquashed(hay: MatchText, quote: string): Span | null {
 /** How many places hold the quote once folded, whole words only. It stops at `limit`. */
 export function countSquashed(
   hay: MatchText,
-  quote: string,
+  quote: Quote,
   limit: number,
 ): number {
-  const needle = matchTextOf(quote).squash;
+  const needle = quote.squash;
   if (needle === "") return 0;
   let found = 0;
   for (
@@ -273,10 +289,10 @@ interface Cell {
  */
 export function findClose(
   hay: MatchText,
-  quote: string,
+  quote: Quote,
   budget: WorkBudget,
 ): Span | null {
-  const needle = matchTextOf(quote).squash;
+  const needle = quote.squash;
   const m = needle.length;
   const n = hay.squash.length;
   if (m < CLOSE_MIN || m > CLOSE_MAX_QUOTE || n > CLOSE_MAX_TEXT || n === 0) {

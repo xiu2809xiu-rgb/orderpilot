@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
-  findClose,
-  findExact,
-  findSquashed,
+  findClose as closeIn,
+  findExact as exactIn,
+  findSquashed as squashedIn,
   matchTextOf,
+  quoteOf,
+  type MatchText,
   type Span,
+  type WorkBudget,
 } from "./text-match.js";
+
+const findExact = (hay: MatchText, quote: string): Span | null =>
+  exactIn(hay, quoteOf(quote));
+const findSquashed = (hay: MatchText, quote: string): Span | null =>
+  squashedIn(hay, quoteOf(quote));
+const findClose = (
+  hay: MatchText,
+  quote: string,
+  budget: WorkBudget,
+): Span | null => closeIn(hay, quoteOf(quote), budget);
 
 const LINE = "Purchase order no. PO-LK-4926";
 

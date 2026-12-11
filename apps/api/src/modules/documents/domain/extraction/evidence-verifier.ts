@@ -16,6 +16,8 @@ import {
   findExact,
   findSquashed,
   matchTextOf,
+  quoteOf,
+  type MatchText,
   type Span,
   type WorkBudget,
 } from "./text-match.js";
@@ -70,7 +72,7 @@ interface Piece {
 
 /** One stretch of cited segments that a match may span, with where each starts in the joined text. */
 interface Run {
-  readonly joined: string;
+  readonly match: MatchText;
   readonly parts: readonly { entry: IndexedSegment; from: number }[];
 }
 
@@ -111,9 +113,12 @@ export class EvidenceVerifier {
     if (cell.text.length > MAX_QUOTE_CHARACTERS) return this.absent(false);
     const { kept, dropped } = this.keptIds(cell.at);
     const runs = this.runsOf(kept, rule);
-    const exact = this.inRuns(runs, (hay) => findExact(hay, cell.text));
+    // Folded once: a quote is looked for in every run and, past the ids, in
+    // every segment of the document.
+    const quote = quoteOf(cell.text);
+    const exact = this.inRuns(runs, (hay) => findExact(hay, quote));
     if (exact !== null) return this.evidenceOf("exact", exact, dropped);
-    const folded = this.inRuns(runs, (hay) => findSquashed(hay, cell.text));
+    const folded = this.inRuns(runs, (hay) => findSquashed(hay, quote));
     if (folded !== null) return this.evidenceOf("normalised", folded, dropped);
     const relocated = this.relocate(cell.text, rule);
     if (relocated !== null) {
@@ -121,7 +126,7 @@ export class EvidenceVerifier {
     }
     if (kept.length > 0) {
       const close = this.inRuns(runs, (hay) =>
-        findClose(hay, cell.text, this.budget),
+        findClose(hay, quote, this.budget),
       );
       if (close !== null) return this.evidenceOf("close", close, dropped);
     }
@@ -202,16 +207,16 @@ export class EvidenceVerifier {
         joined += entry.segment.text;
         return { entry, from };
       });
-      return { joined, parts };
+      return { match: matchTextOf(joined), parts };
     });
   }
 
   private inRuns(
     runs: readonly Run[],
-    search: (hay: ReturnType<typeof matchTextOf>) => Span | null,
+    search: (hay: MatchText) => Span | null,
   ): Piece[] | null {
     for (const run of runs) {
-      const span = search(matchTextOf(run.joined));
+      const span = search(run.match);
       if (span === null) continue;
       const pieces = run.parts.flatMap(({ entry, from }) => {
         const length = entry.segment.text.length;
@@ -224,7 +229,12 @@ export class EvidenceVerifier {
     return null;
   }
 
-  /** Each line of the quote in exactly one place of the document, all on one page. */
+  /**
+   * Each line of the quote in exactly one place of the document, all on one
+   * page. Every search of a segment is paid for from the work budget, and a
+   * budget that cannot pay is emptied and finds nothing: it fails closed, as a
+   * close match does.
+   */
   private relocate(quote: string, rule: VerifyRule): Piece[] | null {
     const lines = quote
       .split("\n")
@@ -234,13 +244,21 @@ export class EvidenceVerifier {
     if ((rule.onePiece || rule.oneRow) && lines.length > 1) return null;
     const pieces = new Map<string, Piece>();
     for (const line of lines) {
+      const prepared = quoteOf(line);
+      if (prepared.squash === "") return null;
       let hit: Piece | null = null;
       let count = 0;
       for (const entry of this.index.all()) {
-        const here = countSquashed(entry.match, line, 2 - count);
+        const cost = entry.match.squash.length;
+        if (this.budget.left < cost) {
+          this.budget.left = 0;
+          return null;
+        }
+        this.budget.left -= cost;
+        const here = countSquashed(entry.match, prepared, 2 - count);
         if (here === 0) continue;
         count += here;
-        const span = findSquashed(entry.match, line);
+        const span = findSquashed(entry.match, prepared);
         if (count > 1 || span === null) return null;
         hit = { entry, start: span.start, end: span.end };
       }

@@ -7,6 +7,7 @@ import {
 } from "../../../../../test/support/segments.js";
 import type { Box, IndexedPage } from "../text-layer.js";
 import { EvidenceVerifier, type VerifyRule } from "./evidence-verifier.js";
+import { matchTextOf } from "./text-match.js";
 
 const FREE: VerifyRule = { onePiece: false, oneRow: false };
 const ONE_PIECE: VerifyRule = { onePiece: true, oneRow: false };
@@ -398,5 +399,52 @@ describe("the evidence for a cited value", () => {
     expect(verify(pages, "word ".repeat(100).trim(), ["s1"]).outcome).toBe(
       "exact",
     );
+  });
+  it("finds a value in no other place once the work budget is spent", () => {
+    const quote = { text: "PO-ZZ-1001", at: ["s9"] };
+    const cost = FIXTURE_PO.flatMap((p) => p.segments).reduce(
+      (sum, s) => sum + matchTextOf(s.text).squash.length,
+      0,
+    );
+    // Each search of a segment takes that segment's squashed length.
+    const paid = { left: cost };
+    const found = new EvidenceVerifier(FIXTURE_PO, paid).verify(quote, FREE);
+    expect(found.outcome).toBe("relocated");
+    expect(paid.left).toBe(0);
+    // One unit short: the budget goes to 0 and the value is not found elsewhere.
+    const short = { left: cost - 1 };
+    const verifier = new EvidenceVerifier(FIXTURE_PO, short);
+    expect(verifier.verify(quote, FREE).outcome).toBe("absent");
+    expect(short.left).toBe(0);
+    // Nothing is left for the next cell, but a value printed where it is cited still reads.
+    expect(verifier.verify(quote, FREE).outcome).toBe("absent");
+    expect(
+      verifier.verify({ text: "PO-ZZ-1001", at: ["s3"] }, FREE).outcome,
+    ).toBe("exact");
+  });
+
+  it("checks a long answer against a long document in linear time", () => {
+    const segments = Array.from({ length: 3_000 }, (_, n) =>
+      segment(
+        n + 1,
+        n,
+        `ZZ-ITEM-${String(n).padStart(5, "0")} Synthetic widget model ${String(n * 7)}`,
+        at(0.1, 0.1, 0.4),
+      ),
+    );
+    const pages = [page(1, segments)];
+    const verifier = new EvidenceVerifier(pages);
+    const started = performance.now();
+    for (let k = 0; k < 40; k++) {
+      // 300 characters printed nowhere, cited at a real segment.
+      const quote = `${"zebra quartz ".repeat(23)}${String(k)}`;
+      expect(quote.length).toBeGreaterThanOrEqual(300);
+      const evidence = verifier.verify(
+        { text: quote, at: [`s${String(k + 1)}`] },
+        FREE,
+      );
+      expect(evidence.outcome).toBe("absent");
+    }
+    expect(performance.now() - started).toBeLessThan(5_000);
   });
 });
