@@ -6,8 +6,9 @@ import {
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { DomainError } from "../../../common/domain-error.js";
+import { OrderMasking } from "../../orders/domain/order-masking.js";
 import { decideAiDestination } from "./ai-destination-policy.js";
-import { SAMPLE_RULES, mask, sampleNoteRule } from "./masking.js";
+import { SAMPLE_RULES, mask, maskAmount, sampleNoteRule } from "./masking.js";
 import {
   MatrixRuleRefusedError,
   assertCanGrant,
@@ -189,6 +190,51 @@ describe("masking", () => {
 
   it("shows a field that has no rule", () => {
     expect(mask(SAMPLE_RULES, "WAREHOUSE", "other", "x").masked).toBe(false);
+  });
+});
+
+describe("an amount built from the selling price (#275)", () => {
+  const priceRule = SAMPLE_RULES.find(
+    (rule) => rule.field === "item.unitPrice",
+  );
+
+  it("hides it from Warehouse and Logistics with the price reason, and never sends the figure", () => {
+    for (const role of ["WAREHOUSE", "LOGISTICS"] as const) {
+      const hidden = maskAmount(role, "8600.36");
+      expect(hidden, role).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+      expect(JSON.stringify(hidden), role).not.toContain("8600.36");
+    }
+  });
+
+  it("shows it to exactly the roles the selling price's rule lists", () => {
+    expect(priceRule).toBeDefined();
+    for (const role of ROLES) {
+      const sees = priceRule?.visibleTo.includes(role) ?? false;
+      expect(maskAmount(role, "1.00").masked, role).toBe(!sees);
+    }
+  });
+
+  it("answers every role exactly as the Orders page does, so no page shows what another hides", () => {
+    const orders = new OrderMasking();
+    for (const role of ROLES) {
+      expect(maskAmount(role, "8600.36"), role).toEqual(
+        orders.amount(role, "8600.36"),
+      );
+    }
+  });
+
+  it("a missing role sees no amount", () => {
+    for (const role of [null, undefined]) {
+      expect(maskAmount(role, "8600.36")).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+    }
   });
 });
 

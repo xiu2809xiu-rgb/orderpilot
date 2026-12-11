@@ -64,13 +64,33 @@ const HANDED_TASK = {
   handedOver: { reason: "passed-on", fromName: "Rachel Goh", canAct: true },
 } as const;
 
-function open(role: "APPROVER" | "WAREHOUSE" | "MANAGEMENT", route = "/") {
+/** A task's amount as the server sends it (#275): the figure, or a mask and why. */
+function price(value: string) {
+  return {
+    field: "item.unitPrice",
+    classification: "confidential",
+    masked: false,
+    value,
+    reason: null,
+  } as const;
+}
+const HIDDEN_PRICE = {
+  ...price("0"),
+  masked: true,
+  value: null,
+  reason: "price",
+} as const;
+
+function open(
+  role: "APPROVER" | "WAREHOUSE" | "LOGISTICS" | "MANAGEMENT",
+  route = "/",
+) {
   return renderWorkflowPage(<WorkflowsPage />, { role, route, path: "/" });
 }
 
 describe("the task inbox", () => {
   beforeAll(async () => {
-    await i18n.loadNamespaces("workflows");
+    await i18n.loadNamespaces(["workflows", "components"]);
   });
 
   beforeEach(() => {
@@ -105,7 +125,7 @@ describe("the task inbox", () => {
           {
             ...SPR_TASK,
             customerName: "Brindle Coast Imports",
-            amount: "4867.02",
+            amount: price("4867.02"),
             currencyCode: "USD",
             ref: { recordNo: "SPR-20261102-0002", navisionNo: "SPR-1001" },
           },
@@ -125,6 +145,38 @@ describe("the task inbox", () => {
   });
 
   // The approver tells requests apart by what they buy, not by the task's title.
+  it("draws the server's mask in place of an amount the role may not see, with the reason", async () => {
+    server.use(
+      getWorkflowsMyTasksMockHandler(
+        page([
+          {
+            ...TASK,
+            customerName: "Brindle Coast Imports",
+            amount: HIDDEN_PRICE,
+            currencyCode: "USD",
+          },
+        ]),
+      ),
+    );
+    // Logistics works at a desk and may not see prices. (Warehouse's touch rows show no amount at all.)
+    const { container } = open("LOGISTICS");
+    const row = (await screen.findByText("Brindle Coast Imports")).closest(
+      "li",
+    );
+    if (!(row instanceof HTMLElement)) throw new Error("No row");
+    expect(within(row).getByRole("img", { name: "Hidden" })).toBeVisible();
+    fireEvent.click(
+      within(row).getByRole("button", { name: "Why is this hidden?" }),
+    );
+    expect(
+      await screen.findByText(
+        "Prices are hidden unless your role works with pricing.",
+      ),
+    ).toBeInTheDocument();
+    expect(row).not.toHaveTextContent("USD");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
   it("says what an SPR would buy, flags under a month of stock, and says when it is due today", async () => {
     server.use(
       getWorkflowsMyTasksMockHandler(

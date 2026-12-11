@@ -171,7 +171,13 @@ describe("the payment thread (#290): Finance's confirmation reaches the warehous
     });
     expect(flow.payment.amountDue).toBeNull();
     expect(flow.payment.confirmations).toContainEqual(
-      expect.objectContaining({ id: paymentIdOf(res), amount }),
+      expect.objectContaining({
+        id: paymentIdOf(res),
+        amount: expect.objectContaining({
+          masked: false,
+          value: amount,
+        }) as unknown,
+      }),
     );
   });
 
@@ -183,7 +189,10 @@ describe("the payment thread (#290): Finance's confirmation reaches the warehous
     expect((await pay(orderNo, first)).status).toBe(200);
     expect(await statusOf(orderNo)).toBe("AwaitingPayment");
     expect(await taskFor("WAREHOUSE", orderNo, "PACK_ORDER")).toBeUndefined();
-    expect((await flowOf(orderNo)).payment.amountDue).toBe(rest);
+    expect((await flowOf(orderNo)).payment.amountDue).toMatchObject({
+      masked: false,
+      value: rest,
+    });
 
     expect((await pay(orderNo, rest)).status).toBe(200);
     expect(await statusOf(orderNo)).toBe("Paid");

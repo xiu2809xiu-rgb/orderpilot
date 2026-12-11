@@ -1648,8 +1648,47 @@
                             "minLength": 1
                           },
                           "amount": {
-                            "type": "string",
-                            "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "classification": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "internal",
+                                  "confidential",
+                                  "restricted"
+                                ]
+                              },
+                              "masked": {
+                                "type": "boolean"
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "role",
+                                  "bankDetails",
+                                  "price",
+                                  "policy"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "classification",
+                              "masked",
+                              "value",
+                              "reason"
+                            ],
+                            "additionalProperties": false
                           },
                           "currencyCode": {
                             "type": "string",
@@ -1706,8 +1745,47 @@
                                 ]
                               },
                               "amount": {
-                                "type": "string",
-                                "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
                               },
                               "currencyCode": {
                                 "type": "string",
@@ -1901,8 +1979,47 @@
                             "minLength": 1
                           },
                           "amount": {
-                            "type": "string",
-                            "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "classification": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "internal",
+                                  "confidential",
+                                  "restricted"
+                                ]
+                              },
+                              "masked": {
+                                "type": "boolean"
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "role",
+                                  "bankDetails",
+                                  "price",
+                                  "policy"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "classification",
+                              "masked",
+                              "value",
+                              "reason"
+                            ],
+                            "additionalProperties": false
                           },
                           "currencyCode": {
                             "type": "string",
@@ -1959,8 +2076,47 @@
                                 ]
                               },
                               "amount": {
-                                "type": "string",
-                                "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
                               },
                               "currencyCode": {
                                 "type": "string",
@@ -2360,8 +2516,47 @@
                             "minLength": 1
                           },
                           "amount": {
-                            "type": "string",
-                            "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "classification": {
+                                "type": "string",
+                                "enum": [
+                                  "public",
+                                  "internal",
+                                  "confidential",
+                                  "restricted"
+                                ]
+                              },
+                              "masked": {
+                                "type": "boolean"
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "reason": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "role",
+                                  "bankDetails",
+                                  "price",
+                                  "policy"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "classification",
+                              "masked",
+                              "value",
+                              "reason"
+                            ],
+                            "additionalProperties": false
                           },
                           "currencyCode": {
                             "type": "string",
@@ -2418,8 +2613,47 @@
                                 ]
                               },
                               "amount": {
-                                "type": "string",
-                                "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
                               },
                               "currencyCode": {
                                 "type": "string",
@@ -3445,92 +3679,6 @@
                             "additionalProperties": false
                           }
                         },
-                        "payment": {
-                          "type": "object",
-                          "properties": {
-                            "prepaymentPercent": {
-                              "type": "string",
-                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
-                            },
-                            "amountDue": {
-                              "nullable": true,
-                              "type": "string",
-                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
-                            },
-                            "confirmations": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "paymentType": {
-                                    "type": "string",
-                                    "enum": [
-                                      "prepayment",
-                                      "deposit",
-                                      "balance",
-                                      "full-payment"
-                                    ]
-                                  },
-                                  "amount": {
-                                    "type": "string",
-                                    "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
-                                  },
-                                  "currencyCode": {
-                                    "type": "string",
-                                    "minLength": 3,
-                                    "maxLength": 3
-                                  },
-                                  "reference": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "maxLength": 60
-                                  },
-                                  "paidOn": {
-                                    "type": "string",
-                                    "format": "date",
-                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                                  },
-                                  "id": {
-                                    "type": "string",
-                                    "format": "uuid",
-                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                                  },
-                                  "orderNo": {
-                                    "type": "string",
-                                    "minLength": 1
-                                  },
-                                  "confirmedAt": {
-                                    "type": "string",
-                                    "format": "date-time",
-                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                                  },
-                                  "confirmedBy": {
-                                    "type": "string",
-                                    "minLength": 1
-                                  }
-                                },
-                                "required": [
-                                  "paymentType",
-                                  "amount",
-                                  "currencyCode",
-                                  "reference",
-                                  "paidOn",
-                                  "id",
-                                  "orderNo",
-                                  "confirmedAt",
-                                  "confirmedBy"
-                                ],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": [
-                            "prepaymentPercent",
-                            "amountDue",
-                            "confirmations"
-                          ],
-                          "additionalProperties": false
-                        },
                         "documents": {
                           "type": "array",
                           "items": {
@@ -3655,14 +3803,216 @@
                             "reissuable"
                           ],
                           "additionalProperties": false
+                        },
+                        "payment": {
+                          "type": "object",
+                          "properties": {
+                            "prepaymentPercent": {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "amountDue": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "classification": {
+                                  "type": "string",
+                                  "enum": [
+                                    "public",
+                                    "internal",
+                                    "confidential",
+                                    "restricted"
+                                  ]
+                                },
+                                "masked": {
+                                  "type": "boolean"
+                                },
+                                "value": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "enum": [
+                                    "role",
+                                    "bankDetails",
+                                    "price",
+                                    "policy"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "field",
+                                "classification",
+                                "masked",
+                                "value",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "confirmations": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "paymentType": {
+                                    "type": "string",
+                                    "enum": [
+                                      "prepayment",
+                                      "deposit",
+                                      "balance",
+                                      "full-payment"
+                                    ]
+                                  },
+                                  "currencyCode": {
+                                    "type": "string",
+                                    "minLength": 3,
+                                    "maxLength": 3
+                                  },
+                                  "paidOn": {
+                                    "type": "string",
+                                    "format": "date",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "orderNo": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "confirmedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "confirmedBy": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "amount": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "classification": {
+                                        "type": "string",
+                                        "enum": [
+                                          "public",
+                                          "internal",
+                                          "confidential",
+                                          "restricted"
+                                        ]
+                                      },
+                                      "masked": {
+                                        "type": "boolean"
+                                      },
+                                      "value": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "role",
+                                          "bankDetails",
+                                          "price",
+                                          "policy"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "field",
+                                      "classification",
+                                      "masked",
+                                      "value",
+                                      "reason"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "reference": {
+                                    "type": "object",
+                                    "properties": {
+                                      "field": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "classification": {
+                                        "type": "string",
+                                        "enum": [
+                                          "public",
+                                          "internal",
+                                          "confidential",
+                                          "restricted"
+                                        ]
+                                      },
+                                      "masked": {
+                                        "type": "boolean"
+                                      },
+                                      "value": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "reason": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "role",
+                                          "bankDetails",
+                                          "price",
+                                          "policy"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "field",
+                                      "classification",
+                                      "masked",
+                                      "value",
+                                      "reason"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "paymentType",
+                                  "currencyCode",
+                                  "paidOn",
+                                  "id",
+                                  "orderNo",
+                                  "confirmedAt",
+                                  "confirmedBy",
+                                  "amount",
+                                  "reference"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "prepaymentPercent",
+                            "amountDue",
+                            "confirmations"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "order",
                         "steps",
                         "timeline",
-                        "payment",
-                        "documents"
+                        "documents",
+                        "payment"
                       ],
                       "additionalProperties": false
                     },

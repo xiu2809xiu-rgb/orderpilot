@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageQuerySchema } from "../envelope.js";
+import { maskedFieldSchema } from "../governance/masking.js";
 import { paymentTypeSchema } from "../governance/payment.js";
 import { decimalStringSchema } from "../money.js";
 import { recordRefSchema } from "../record-number.js";
@@ -45,8 +46,13 @@ export const TASK_PRIORITIES = ["high", "normal", "low"] as const;
 export const taskPrioritySchema = z.enum(TASK_PRIORITIES);
 export type TaskPriority = z.infer<typeof taskPrioritySchema>;
 
-/** One task in a role's inbox. A task's status is not the order's status. */
-export const workflowTaskSchema = z.object({
+/**
+ * One task in a role's inbox, with its figures in full: what the read model
+ * and the synthetic data hold. It never leaves the server as it is: a task
+ * route sends `WorkflowTask`, its money masked for the person asking (#275).
+ * A task's status is not the order's status.
+ */
+export const unmaskedWorkflowTaskSchema = z.object({
   id: z.uuid(),
   kind: taskKindSchema,
   title: z.string().min(1),
@@ -83,7 +89,7 @@ export const workflowTaskSchema = z.object({
     })
     .optional(),
 });
-export type WorkflowTask = z.infer<typeof workflowTaskSchema>;
+export type UnmaskedWorkflowTask = z.infer<typeof unmaskedWorkflowTaskSchema>;
 
 /** Why an SPR left its approver's inbox for someone else. */
 export const HANDOVER_REASONS = [
@@ -95,7 +101,7 @@ export const HANDOVER_REASONS = [
 export type HandoverReason = (typeof HANDOVER_REASONS)[number];
 
 /** A task the approval chain has handed to one person, and why it is theirs. */
-export const handedTaskSchema = workflowTaskSchema.extend({
+export const unmaskedHandedTaskSchema = unmaskedWorkflowTaskSchema.extend({
   handedOver: z.object({
     reason: z.enum(HANDOVER_REASONS),
     /** Who it came from: the person away, the person who passed it on, or the requester. */
@@ -104,6 +110,30 @@ export const handedTaskSchema = workflowTaskSchema.extend({
     canAct: z.boolean(),
   }),
 });
+export type UnmaskedHandedTask = z.infer<typeof unmaskedHandedTaskSchema>;
+
+/**
+ * What a task route sends (#275): the task, with its money masked for the role
+ * of the person asking, as the Orders page masks an order's amount. The
+ * unmasked task above keeps the plain figures, because the read model and the
+ * synthetic data are no one's screen; only what leaves the server is masked.
+ * These keep the plain names because they are what every screen reads.
+ */
+const maskedTaskMoney = {
+  amount: maskedFieldSchema.optional(),
+  expectedPayment: z
+    .object({
+      paymentType: paymentTypeSchema,
+      amount: maskedFieldSchema,
+      currencyCode: z.string().length(3),
+    })
+    .optional(),
+};
+export const workflowTaskSchema =
+  unmaskedWorkflowTaskSchema.extend(maskedTaskMoney);
+export type WorkflowTask = z.infer<typeof workflowTaskSchema>;
+export const handedTaskSchema =
+  unmaskedHandedTaskSchema.extend(maskedTaskMoney);
 export type HandedTask = z.infer<typeof handedTaskSchema>;
 
 export const tasksQuerySchema = pageQuerySchema.extend({

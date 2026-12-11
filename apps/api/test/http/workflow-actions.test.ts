@@ -396,9 +396,12 @@ describe("acting on the mock tasks", () => {
       );
       const { confirmations } = orderFlowResponseSchema.parse(res.body).data
         .payment;
-      expect(confirmations.some((c) => c.reference.startsWith("HOME-"))).toBe(
-        false,
-      );
+      // Finance sees the reference, so a hidden one counts as a match and fails.
+      expect(
+        confirmations.some(
+          (c) => c.reference.value?.startsWith("HOME-") ?? true,
+        ),
+      ).toBe(false);
     });
 
     it("refuses an Undo by another role, of an unknown payment, or with a bad id", async () => {

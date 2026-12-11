@@ -12,7 +12,8 @@ import {
   workflowsConfirmPayment,
   workflowsUndoPayment,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
-import { formatAmount, formatDate } from "./format";
+import { PaymentAmount } from "./PaymentAmount";
+import { PaymentConfirmationLine } from "./PaymentConfirmationLine";
 
 /** What Finance asked for and has confirmed, and the form that confirms a payment with its type. */
 export function PaymentPanel({
@@ -77,9 +78,11 @@ export function PaymentPanel({
             {t("payment.amountDue")}
           </dt>
           <dd data-numeric className="text-lg font-semibold">
-            {payment.amountDue
-              ? `${formatAmount(payment.amountDue)} USD`
-              : t("payment.noneDue")}
+            {payment.amountDue ? (
+              <PaymentAmount amount={payment.amountDue} currency="USD" />
+            ) : (
+              t("payment.noneDue")
+            )}
           </dd>
         </div>
       </dl>
@@ -92,21 +95,7 @@ export function PaymentPanel({
         ) : (
           <ul className="space-y-2">
             {payment.confirmations.map((paid) => (
-              <li
-                key={paid.id}
-                className="rounded-xl border border-border bg-(--dx-card-work-bg) p-s2 text-sm"
-              >
-                <span className="font-medium">
-                  {t(`payment.types.${paid.paymentType}`)}
-                </span>{" "}
-                <span data-numeric>
-                  {formatAmount(paid.amount)} {paid.currencyCode}
-                </span>
-                {" · "}
-                {paid.reference}
-                {" · "}
-                {formatDate(paid.paidOn)}
-              </li>
+              <PaymentConfirmationLine key={paid.id} paid={paid} />
             ))}
           </ul>
         )}

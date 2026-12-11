@@ -1,4 +1,9 @@
-import type { Permission, Role, WorkflowTask } from "@orderpilot/shared";
+import type {
+  MaskedField,
+  Permission,
+  Role,
+  WorkflowTask,
+} from "@orderpilot/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
@@ -32,6 +37,29 @@ const NOW = Date.now();
 const iso = (hoursFromNow: number) =>
   new Date(NOW + hoursFromNow * 3_600_000).toISOString();
 
+/** An amount as the server sends it to a role that may see prices. */
+export function price(value: string): MaskedField {
+  return {
+    field: "item.unitPrice",
+    classification: "confidential",
+    masked: false,
+    value,
+    reason: null,
+  };
+}
+
+/**
+ * An amount as the server sends it to a role whose prices are masked, as
+ * Warehouse and Logistics receive it (#275): no figure, and the reason.
+ */
+export const HIDDEN_PRICE: MaskedField = {
+  field: "item.unitPrice",
+  classification: "confidential",
+  masked: true,
+  value: null,
+  reason: "price",
+};
+
 let counter = 0;
 
 /** A task as the API sends it. Pass only what a case is about. */
@@ -51,7 +79,7 @@ export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
     overdue: true,
     customerNo: "C-0012",
     customerName: "Synthetic Harbour Traders",
-    amount: "12340.00",
+    amount: price("12340.00"),
     currencyCode: "USD",
     ...overrides,
   };
@@ -168,17 +196,6 @@ export interface HomeApi {
   blockStatus?: number;
   /** A list the tiles count answers with this status. */
   trackerStatus?: number;
-  /**
-   * Whether the orders list shows its amounts: the server's answer to "may
-   * this role see prices". False answers them masked, as it does for
-   * Warehouse and Logistics.
-   */
-  prices?: boolean;
-  /**
-   * Overrides the orders list the price answer is read from: no order to ask
-   * about, or a failed request. Either leaves the answer about prices unknown.
-   */
-  orders?: "empty" | "failed";
 }
 
 /** What the screen sent, and which tasks the server now counts as done. */
@@ -261,30 +278,6 @@ export function serveHome(api: HomeApi = {}): Served {
         return HttpResponse.json({ data: {}, meta: { mock: true } });
       },
     ),
-    http.get("*/api/v1/orders", () => {
-      served.calls.push("GET /api/v1/orders");
-      if (api.orders === "failed") return fail(500);
-      if (api.orders === "empty") return HttpResponse.json(page([], 0));
-      const seen = api.prices === true;
-      return HttpResponse.json({
-        data: [
-          {
-            orderNo: "SO-0001",
-            customerNo: "C-0001",
-            customerName: "Synthetic Harbour Traders",
-            amount: {
-              field: "item.unitPrice",
-              classification: "confidential",
-              masked: !seen,
-              value: seen ? "100.00" : null,
-              reason: seen ? null : "price",
-            },
-            currencyCode: "USD",
-          },
-        ],
-        meta: { page: 1, pageSize: 1, total: 1, mock: true },
-      });
-    }),
     http.get("*/api/v1/tracker/flow", () => {
       served.calls.push("GET /api/v1/tracker/flow");
       return HttpResponse.json({ data: FLOW, meta: { mock: true } });
