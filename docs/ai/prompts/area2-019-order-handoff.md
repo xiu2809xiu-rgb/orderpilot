@@ -28,6 +28,8 @@ Asked four questions, Azri chose:
 - **Short stock:** the order's data picks, so no setting is needed yet. An order with a suggested SPR (the samples) keeps today's SPR path, so the screens and the end-to-end tests still work. An order without one, which is every submitted order, is held for the customer's revised PO (ADR 0049), and a confirmed PO version clears the hold.
 - **Two pull requests:** this one has the handoff, the stock check and the hold. Prompt 020 adds Support's cancel of a held order, and moves the samples to the hold when P-90 lands.
 
+**Revised again during the build, after the state machine commit.** Area 2's read side (Home, My tasks and the steps page) knows only the synthetic samples, so a submitted order's tasks would not show on any screen. Asked, Azri chose to keep this pull request to the API, proven by integration tests, and to move the read side for stored orders, the stock-check panel (step 7 below) and Support's cancel to prompt 020. The web has one language, English (ADR 0014), so there are no 中文 strings to add.
+
 ## The plan for this pull request
 
 1. **The class.** `WorkflowOrderHandoff` in `modules/workflows`, extending `OrderHandoff`, bound in `orders.module.ts` in place of the stand-in: the one line ADR 0072 allows. No other area 1 file changes.
