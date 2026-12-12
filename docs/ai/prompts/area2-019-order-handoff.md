@@ -23,19 +23,30 @@ Asked four questions, Azri chose:
 3. **A PO version after the PI went out:** refused, saying the PI must be reversed first. Before the PI goes out, a new version sends the order back to the stock check.
 4. **Two pull requests:** first the handoff and the stock check (this plan), then the short-stock hold and its cancel (prompt 020, planned before its code).
 
+**Revised the same day, before any code was committed.** Writing the service showed that raising an SPR needs a suggested SPR for the order, and only the seeded samples have one: since ADR 0049 an SPR comes from stock on hand and the run rate, not from one order. So a submitted order that is short would have had no next task. Asked, Azri chose to move the hold into this pull request. That replaces decisions 1 and 4:
+
+- **Short stock:** the order's data picks, so no setting is needed yet. An order with a suggested SPR (the samples) keeps today's SPR path, so the screens and the end-to-end tests still work. An order without one, which is every submitted order, is held for the customer's revised PO (ADR 0049), and a confirmed PO version clears the hold.
+- **Two pull requests:** this one has the handoff, the stock check and the hold. Prompt 020 adds Support's cancel of a held order, and moves the samples to the hold when P-90 lands.
+
 ## The plan for this pull request
 
 1. **The class.** `WorkflowOrderHandoff` in `modules/workflows`, extending `OrderHandoff`, bound in `orders.module.ts` in place of the stand-in: the one line ADR 0072 allows. No other area 1 file changes.
 2. **`submitted`.** If the order already has a workflow, answer `none`. It reads first, so a repeat never hits the unique key inside area 1's transaction. Otherwise it starts the workflow as the system actor `order-handoff`, with the submitter as `raisedByUserId`, the total, and the prepayment due worked out from the total and the percent as the seed does (none at 0 percent). The state machine gains a start with confirmed fields: `ORDER_STARTED` goes straight to `Confirmed`, and its data says the fields came from the order form. It opens the product manager's new `CHECK_STOCK` task and answers `applied`.
-3. **The stock check.** A new task kind `CHECK_STOCK` (shared, additive) and a command, `POST /workflows/orders/:orderNo/stock-check` with `{ stockCoversOrder }`, for the product manager on an order the machine runs. It applies `STOCK_CHECKED`, closes the task and opens the next one in the same commit, as the flow already does after a stock check: `RAISE_SPR` when the stock is short and the SPR rule is on, else `SEND_PI`. Its undo, `STOCK_CHECK_UNDONE`, is allowed only while nothing has followed. Each refusal is audited, as for the other commands.
-4. **`poVersionConfirmed`.**
+3. **The stock check.** A new task kind `CHECK_STOCK` (shared, additive) and a command, `POST /workflows/orders/:orderNo/stock-check` with `{ stockCoversOrder }`, for the product manager on an order the machine runs. It applies `STOCK_CHECKED`, closes the task and opens the next one in the same commit:
+   - The stock covers the order: Support's `SEND_PI`.
+   - Short, with a suggested SPR and the SPR rule on: the product manager's `RAISE_SPR`, as today.
+   - Short, with no suggested SPR: the hold below.
+
+   Its undo, `STOCK_CHECK_UNDONE`, is allowed only while nothing has followed, and it also lifts a hold the check itself raised. Each refusal is audited, as for the other commands.
+4. **The short-stock hold.** A new hold source, `stock` (shared, additive), raised by the stock check in the same commit as `STOCK_CHECKED`. The order waits on Support, who gets a new task kind, `REQUEST_PO_REVISION`: ask the customer to revise the PO to the available quantity at the PO's price. Marking it done only records that the request went; the hold stays until the revised PO arrives. P-90 will draft the request itself.
+5. **`poVersionConfirmed`.**
    - No workflow: `none`.
    - The same `poVersionNo` again: `none`. The order's facts keep its `poVersionNo`, which needs no migration because the facts are JSON.
    - The PI has gone (`AwaitingPayment` or later): refused with "The PI has gone out. Reverse and reissue it before confirming a new PO version."
-   - On hold: refused with "The order is on hold. Clear its hold before confirming a new PO version." Prompt 020 lets a revised PO clear the short-stock hold.
-   - Otherwise a new event, `PO_REVISED`, moves the order back to `Confirmed` from `Confirmed`, `StockChecked`, `AwaitingSpr` or `SprApproved`. It keeps the new total and prepayment due, closes the open tasks of the steps it undoes, opens `CHECK_STOCK` again and answers `applied`. An SPR already raised stays as it is and is named in the event's data, because whether a revised PO keeps it is not settled (#251, point 5).
-5. **Messages.** No refusal names a price, a total or a bank detail, because the person who confirmed may not see prices (ADR 0072, decision 6).
-6. **Web.** The product manager's task "Check the stock" opens the order's steps page. A small panel there asks whether the stock covers the order, with two buttons and an undo, the EN and 中文 strings, and every state.
+   - Held by a check or a payment: refused with "The order is on hold. Clear its hold before confirming a new PO version."
+   - Otherwise a new event, `PO_REVISED`, moves the order back to `Confirmed` from `Confirmed`, `StockChecked`, `AwaitingSpr` or `SprApproved`, or from the short-stock hold, which it clears. It keeps the new total and prepayment due, closes the open tasks of the steps it undoes, opens `CHECK_STOCK` again and answers `applied`. An SPR already raised stays as it is and is named in the event's data, because whether a revised PO keeps it is not settled (#251, point 5).
+6. **Messages.** No refusal names a price, a total or a bank detail, because the person who confirmed may not see prices (ADR 0072, decision 6).
+7. **Web.** The product manager's task "Check the stock" opens the order's steps page. A small panel there asks whether the stock covers the order, with two buttons and an undo, the EN and 中文 strings, and every state. Support's new task and the `stock` hold get their wording in both languages.
 
 ## How it will be tested
 
@@ -43,13 +54,14 @@ Asked four questions, Azri chose:
 - **The contract:** `describeOrderHandoffContract` run against `WorkflowOrderHandoff` on the real database, with `within` as `database.transaction`, `hasWorkflow` and its refusals.
 - **Integration:**
   - A submit starts the workflow with a stock-check task, and a repeat answers `none`.
-  - The stock check opens the right next task for both answers and both rules.
+  - The stock check opens the right next task for each answer: the PI, the SPR, or the hold with Support's task.
+  - A revised PO clears the short-stock hold and reopens the stock check.
   - A PO version before the PI reopens the stock check. After the PI it is refused, and area 1's write rolls back.
   - The wrong role gets 403 with an audit row.
 - **Deliberate breaks:** each rule broken on purpose, to show the tests catch it.
 
 ## Not done here
 
-- The short-stock hold, its cancel and the setting that picks it (prompt 020).
+- Support's cancel of a held order, and moving the samples to the hold once P-90 lands (prompt 020).
 - Cancelling a submitted order from area 1 (P-50).
 - What a revised PO does to checks already run: area 3's checks read the order and run again.
