@@ -151,6 +151,8 @@ export class RunningTaskActions {
 
 /** The kinds a person finishes by marking them done; the rest on their own screens. */
 const DONE_HERE: ReadonlySet<string> = new Set([
+  // Marking it done records that the request went; the hold stays until the revised PO comes.
+  "REQUEST_PO_REVISION",
   "RAISE_SPR",
   "SEND_PI",
   "PLACE_VENDOR_PO",

@@ -27,6 +27,8 @@ import type {
   WorkflowsApproveSaleBody,
   WorkflowsChangeSla200,
   WorkflowsChangeSlaBody,
+  WorkflowsCheckStock200,
+  WorkflowsCheckStockBody,
   WorkflowsCompleteTask200,
   WorkflowsConfirmPayment200,
   WorkflowsConfirmPaymentBody,
@@ -54,6 +56,7 @@ import type {
   WorkflowsUndoDecision200,
   WorkflowsUndoPayment200,
   WorkflowsUndoSaleApproval200,
+  WorkflowsUndoStockCheck200,
   WorkflowsUndoTask200
 } from '../../model';
 
@@ -1409,6 +1412,199 @@ export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflow
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getWorkflowsReissuePiQueryOptions(orderNo,workflowsReissuePiBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited
+ */
+export const workflowsCheckStock = (
+    orderNo: string,
+    workflowsCheckStockBody: WorkflowsCheckStockBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<WorkflowsCheckStock200>(
+      {url: `/api/v1/workflows/orders/${orderNo}/stock-check`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: workflowsCheckStockBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getWorkflowsCheckStockQueryKey = (orderNo: string,
+    workflowsCheckStockBody?: WorkflowsCheckStockBody,) => {
+    return [
+    'POST', `/api/v1/workflows/orders/${orderNo}/stock-check`, workflowsCheckStockBody
+    ] as const;
+    }
+
+
+export const getWorkflowsCheckStockQueryOptions = <TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(orderNo: string,
+    workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowsCheckStockQueryKey(orderNo,workflowsCheckStockBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowsCheckStock>>> = ({ signal }) => workflowsCheckStock(orderNo,workflowsCheckStockBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowsCheckStockQueryResult = NonNullable<Awaited<ReturnType<typeof workflowsCheckStock>>>
+export type WorkflowsCheckStockQueryError = ErrorType<unknown>
+
+
+export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCheckStockBody: WorkflowsCheckStockBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsCheckStock>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsCheckStock>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsCheckStock>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsCheckStock>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited
+ */
+
+export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowsCheckStockQueryOptions(orderNo,workflowsCheckStockBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited
+ */
+export const workflowsUndoStockCheck = (
+    orderNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<WorkflowsUndoStockCheck200>(
+      {url: `/api/v1/workflows/orders/${orderNo}/stock-check/undo`, method: 'POST', signal
+    },
+      );
+    }
+
+
+
+
+export const getWorkflowsUndoStockCheckQueryKey = (orderNo: string,) => {
+    return [
+    'POST', `/api/v1/workflows/orders/${orderNo}/stock-check/undo`
+    ] as const;
+    }
+
+
+export const getWorkflowsUndoStockCheckQueryOptions = <TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowsUndoStockCheckQueryKey(orderNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowsUndoStockCheck>>> = ({ signal }) => workflowsUndoStockCheck(orderNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowsUndoStockCheckQueryResult = NonNullable<Awaited<ReturnType<typeof workflowsUndoStockCheck>>>
+export type WorkflowsUndoStockCheckQueryError = ErrorType<unknown>
+
+
+export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
+ orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsUndoStockCheck>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsUndoStockCheck>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsUndoStockCheck>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsUndoStockCheck>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited
+ */
+
+export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowsUndoStockCheckQueryOptions(orderNo,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

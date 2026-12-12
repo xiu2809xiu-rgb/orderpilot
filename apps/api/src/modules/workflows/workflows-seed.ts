@@ -1,10 +1,7 @@
 import {
   DEFAULT_DOCUMENT_CONFIG,
   DEFAULT_TASK_SLAS,
-  compareDecimal,
-  multiplyDecimal,
   parseRecordNumber,
-  roundToCents,
   type RecordType,
 } from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
@@ -15,6 +12,7 @@ import {
   SALES_FLOW_VERSION,
   STARTER_SALES_STEPS,
 } from "./domain/sales-flow.js";
+import { prepaymentDueOf } from "./domain/payment-gate.js";
 import { scheduleOf } from "./domain/task-schedule.js";
 import { isoAt, mockId } from "./mock/fixtures.js";
 import { MOCK_CURRENT_STEP } from "./mock/mock-flows.js";
@@ -271,13 +269,7 @@ async function seedOrdersAwaitingSpr(
 function prepaymentOf(
   order: ReturnType<typeof syntheticDataset>["orders"][number],
 ): string | null {
-  const due = roundToCents(
-    multiplyDecimal(
-      multiplyDecimal(order.total, order.header.prepaymentPercent),
-      "0.01",
-    ),
-  );
-  return compareDecimal(due, "0") > 0 ? due : null;
+  return prepaymentDueOf(order.total, order.header.prepaymentPercent);
 }
 
 /**
