@@ -67,3 +67,12 @@ Asked four questions, Azri chose:
 - Support's cancel of a held order, and moving the samples to the hold once P-90 lands (prompt 020).
 - Cancelling a submitted order from area 1 (P-50).
 - What a revised PO does to checks already run: area 3's checks read the order and run again.
+
+## As built
+
+- **Three refusals beyond the plan.** A PO version of a finished order is refused, and so is a submitted order whose number a sample already uses, or whose total is not a number. None of the messages names a figure.
+- **`closeIfOpen`.** The task repository's `setOpen` rewrites the completion time of a task already done (#402), so the stock check and a revised PO close tasks with a new method that touches only open ones. A test keeps the time Support asked for the revised PO.
+- **A bug the integration tests found.** The workflow repository stores only the facts it names, so the PO version number was lost on every save, and a repeated PO version was applied twice. It now stores it.
+- **Area 1's own test.** `test/http/order-handoff.test.ts` expected the logging stand-in; it now expects area 2's class and checks that a call starts the workflow. The stand-in is no longer bound, and whether to delete it is area 1's choice.
+- **The web.** Only the English wording of the two new task kinds, and the timeline step they belong to. The panel and the read side are prompt 020.
+- **Results.** The state machine tests, area 1's contract run against the real class on the test database (with a transaction, a rollback probe and five refusals), and ten HTTP tests pass. Five rules broken on purpose were each caught: a PO version after the PI allowed (2 tests fail), a repeat submit starting again (9), a short order not held (3), a done task's time rewritten (1), and the PO version not stored (6).
