@@ -1,5 +1,13 @@
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { request } from "@playwright/test";
-import type { AuditEventView, CopyRoleBody } from "@orderpilot/shared";
+import {
+  DEMO_PERSONAS,
+  HEADERS,
+  twoStepRoutes,
+  type AuditEventView,
+  type CopyRoleBody,
+} from "@orderpilot/shared";
 import {
   BASE_URL,
   apiUrl,
@@ -10,7 +18,9 @@ import {
   signInAs,
   test,
 } from "../src/index.js";
-import { sessionFor } from "../src/session.js";
+import { ORIGIN, SESSION_DIR } from "../src/env.js";
+import { csrfToken, demoSignIn, sessionFor } from "../src/session.js";
+import { codeAt, stepOf } from "../src/totp.js";
 
 // The pattern every CRUD spec follows (CONTRIBUTING.md, "End-to-end tests"):
 // an allowed role sees the action, and a role without the permission sees no
@@ -210,5 +220,147 @@ test.describe("The Refusals tab on a phone (#276)", () => {
       client: main.clientWidth,
     }));
     expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+  });
+});
+
+// Reset two-step on the Users tab (#388). The person is Logistics, turned on
+// through its own demo session. A demo sign-in never asks for a code and
+// turning two-step on ends no demo session, so specs running beside this one
+// are not touched. It stops at Cancel: a real reset would end every session of
+// Logistics, the demo ones other specs hold included, so the reset itself is
+// left to the API and component tests. What it needs to undo its work is
+// written to a git-ignored file at once, so a killed run is undone next time.
+test.describe("Reset two-step on the Users tab (#388)", () => {
+  const stateFile = path.join(SESSION_DIR, "reset-two-step-state.json");
+  interface ResetState {
+    setupKey: string;
+    recoveryCodes?: string[];
+  }
+  type Call = (
+    route: string,
+    method: "GET" | "POST",
+    data?: unknown,
+  ) => Promise<{ status: number; body: unknown }>;
+
+  async function asLogistics<T>(use: (call: Call) => Promise<T>): Promise<T> {
+    const api = await request.newContext({ baseURL: BASE_URL });
+    try {
+      await demoSignIn(api, "LOGISTICS");
+      const token = csrfToken(await api.storageState());
+      return await use(async (route, method, data) => {
+        const res = await api.fetch(apiUrl(route), {
+          method,
+          ...(data === undefined ? {} : { data }),
+          headers: { Origin: ORIGIN, [HEADERS.csrf]: token },
+        });
+        return { status: res.status(), body: await res.json() };
+      });
+    } finally {
+      await api.dispose();
+    }
+  }
+
+  async function saveState(state: ResetState): Promise<void> {
+    await mkdir(SESSION_DIR, { recursive: true });
+    const partial = `${stateFile}.${String(process.pid)}.tmp`;
+    await writeFile(partial, JSON.stringify(state));
+    await rename(partial, stateFile);
+  }
+
+  /** Turns Logistics' two-step off from what the file holds, if it is on. */
+  async function undo(): Promise<void> {
+    let state: ResetState;
+    try {
+      state = JSON.parse(await readFile(stateFile, "utf8")) as ResetState;
+    } catch {
+      return;
+    }
+    await asLogistics(async (call) => {
+      const status = await call(twoStepRoutes.status.path, "GET");
+      const data = (status.body as { data?: { state?: string } }).data;
+      if (data?.state === "on") {
+        const [recovery] = state.recoveryCodes ?? [];
+        const tries =
+          recovery === undefined
+            ? [0, 1, -1].map((offset) => ({
+                code: codeAt(state.setupKey, stepOf(new Date()) + offset),
+              }))
+            : [{ recoveryCode: recovery }];
+        let off = false;
+        for (const proof of tries) {
+          const done = await call(twoStepRoutes.disable.path, "POST", proof);
+          if (done.status === 200) {
+            off = true;
+            break;
+          }
+        }
+        if (!off) {
+          throw new Error(
+            "Two-step is still on for Logistics: reset the database, or reset it as the System admin.",
+          );
+        }
+      }
+    });
+    await rm(stateFile, { force: true });
+  }
+
+  test.beforeAll(undo);
+
+  test("the System admin sees Reset two-step on Logistics' row, reads what it does, and cancels", async ({
+    page,
+  }) => {
+    try {
+      await asLogistics(async (call) => {
+        const setup = await call(twoStepRoutes.setup.path, "POST", {});
+        expect(setup.status).toBe(200);
+        const { setupKey } = (setup.body as { data: { setupKey: string } })
+          .data;
+        await saveState({ setupKey });
+        const enabled = await call(twoStepRoutes.enable.path, "POST", {
+          code: codeAt(setupKey, stepOf(new Date())),
+        });
+        expect(enabled.status).toBe(200);
+        const { recoveryCodes } = (
+          enabled.body as { data: { recoveryCodes: string[] } }
+        ).data;
+        await saveState({ setupKey, recoveryCodes });
+      });
+
+      const name = DEMO_PERSONAS.LOGISTICS;
+      await signInAs(page, "SYSTEM_ADMIN");
+      await page.goto("/governance?tab=users");
+      const open = page.getByRole("button", {
+        name: `Reset two-step for ${name}`,
+      });
+      await expect(open).toBeVisible();
+      // Not on the admin's own row: only someone else can be reset.
+      await expect(
+        page.getByRole("button", {
+          name: `Reset two-step for ${DEMO_PERSONAS.SYSTEM_ADMIN}`,
+        }),
+      ).toHaveCount(0);
+      await checkPage(page);
+
+      await open.click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText(
+        `${name} will sign in with their password alone until they turn two-step on again.`,
+      );
+      await expect(dialog).toContainText("Every session of theirs ends now.");
+      const cancel = dialog.getByRole("button", { name: "Cancel" });
+      await expect(cancel).toBeFocused();
+      await cancel.click();
+      await expect(dialog).toHaveCount(0);
+
+      // Cancel sent nothing: Logistics still has two-step on.
+      await asLogistics(async (call) => {
+        const status = await call(twoStepRoutes.status.path, "GET");
+        expect((status.body as { data: { state: string } }).data.state).toBe(
+          "on",
+        );
+      });
+    } finally {
+      await undo();
+    }
   });
 });
