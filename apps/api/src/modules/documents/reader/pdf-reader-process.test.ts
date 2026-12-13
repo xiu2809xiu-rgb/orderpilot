@@ -393,6 +393,21 @@ describe("the PDF reader process: squeezed text", () => {
     },
     60_000,
   );
+
+  it("follows the character spacing that the double-quote operator sets, which pdf.js turns into setCharSpacing", async () => {
+    // One glyph alone on its line has no neighbour to lie on: only its step shows it.
+    const segments = await segmentsOf(
+      await contentPdf(
+        'BT /F1 12 Tf 50 700 Td 14 TL (Quantity 10) Tj 0 -6.5 (9) " ET',
+      ),
+    );
+    expect(
+      segments.map((s) => [s.text.replace(/\s/g, ""), reasonsOfSegment(s)]),
+    ).toEqual([
+      ["Quantity10", []],
+      ["9", ["squeezed_text"]],
+    ]);
+  }, 60_000);
 });
 
 describe("the PDF reader process: white text on a background", () => {

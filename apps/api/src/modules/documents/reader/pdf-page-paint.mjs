@@ -380,12 +380,10 @@ export function walkPaint(operatorList, OPS, isType3Font) {
     ) {
       // Modes 4 to 7 add the glyphs to the clip: what follows is clipped.
       if (state.mode >= 4) state.clipped = true;
-      if (
-        op === OPS.nextLineSetSpacingShowText &&
-        typeof args?.[1] === "number"
-      )
-        state.charSpacing = args[1];
-      // The text matrix is not tracked, so stroked or procedural glyphs cannot
+      // The spacing that the double-quote operator sets is not read here: pdf.js
+      // turns that operator into setWordSpacing, setCharSpacing and showText
+      // before the list reaches this pass (6.5.438), so setCharSpacing holds it.
+      // Where a glyph lies is not tracked, so stroked or procedural glyphs cannot
       // be placed: they count as paint anywhere, which only removes backings.
       if (STROKED_MODES.has(state.mode) || state.type3) {
         cover(i, WHOLE_PAGE, null, false);
