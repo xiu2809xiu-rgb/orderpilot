@@ -270,6 +270,7 @@ describe("the item table of the rule reader", () => {
       [
         [6, "AB-1"],
         [30, "A thing"],
+        [45, "Hidden note", "hidden"],
         [62, "5"],
         [72, "2.00"],
         [86, "10.00"],
