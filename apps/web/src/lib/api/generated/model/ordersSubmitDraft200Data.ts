@@ -10,6 +10,7 @@ import type { OrdersSubmitDraft200DataCaptureState } from './ordersSubmitDraft20
 import type { OrdersSubmitDraft200DataLinesItem } from './ordersSubmitDraft200DataLinesItem.ts';
 import type { OrdersSubmitDraft200DataShortage } from './ordersSubmitDraft200DataShortage.ts';
 import type { OrdersSubmitDraft200DataSource } from './ordersSubmitDraft200DataSource.ts';
+import type { OrdersSubmitDraft200DataWorkflowOwnerRole } from './ordersSubmitDraft200DataWorkflowOwnerRole.ts';
 
 export type OrdersSubmitDraft200Data = {
   /** @minLength 1 */
@@ -35,6 +36,8 @@ export type OrdersSubmitDraft200Data = {
      * @nullable
      */
   workflowStatus: string | null;
+  /** @nullable */
+  workflowOwnerRole: OrdersSubmitDraft200DataWorkflowOwnerRole;
   amount: OrdersSubmitDraft200DataAmount;
   /** @minLength 1 */
   currencyCode: string;

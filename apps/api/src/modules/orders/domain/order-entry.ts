@@ -1,4 +1,4 @@
-import type { SalesOrderShortage } from "@orderpilot/shared";
+import type { Role, SalesOrderShortage } from "@orderpilot/shared";
 import type { OrderFacts } from "./order-facts.js";
 
 /**
@@ -9,4 +9,10 @@ import type { OrderFacts } from "./order-facts.js";
 export interface OrderEntry {
   readonly facts: OrderFacts;
   readonly shortages: readonly SalesOrderShortage[];
+  /**
+   * The team that holds a submitted stored order in area 2's workflow,
+   * overlaid with its label after paging (ADR 0073, decision 8). Absent
+   * before the overlay and on every other order.
+   */
+  readonly workflowOwnerRole?: Role | null;
 }

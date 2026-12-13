@@ -626,6 +626,23 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
         expect(flow.documents).toEqual([]);
       });
 
+      it("has the Orders API name the team that holds it, with the stage, and move it on with the stock check", async () => {
+        const order = await submitted();
+        const read = async () =>
+          detail(await get("WAREHOUSE", `${O}/${order.orderNo}`));
+
+        expect(await read()).toMatchObject({
+          workflowStatus: "Fields confirmed",
+          workflowOwnerRole: "PRODUCT_MANAGER",
+        });
+        const covered = await check("PRODUCT_MANAGER", order.orderNo, true);
+        expect(covered.status, covered.text).toBe(200);
+        expect(await read()).toMatchObject({
+          workflowStatus: "Stock checked",
+          workflowOwnerRole: "SUPPORT",
+        });
+      });
+
       it("still has no flow for a stored order that is only a draft", async () => {
         const made = await send(
           "SUPPORT",

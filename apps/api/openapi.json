@@ -7777,6 +7777,21 @@
                             "type": "string",
                             "minLength": 1
                           },
+                          "workflowOwnerRole": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "SYSTEM_ADMIN",
+                              "PRODUCT_MANAGER",
+                              "APPROVER",
+                              "SUPPORT",
+                              "WAREHOUSE",
+                              "FINANCE",
+                              "LOGISTICS",
+                              "MANAGEMENT",
+                              "AUDITOR"
+                            ]
+                          },
                           "amount": {
                             "type": "object",
                             "properties": {
@@ -7869,6 +7884,7 @@
                           "orderDate",
                           "shipmentDate",
                           "workflowStatus",
+                          "workflowOwnerRole",
                           "amount",
                           "currencyCode",
                           "shortage",
@@ -8036,6 +8052,21 @@
                           "type": "string",
                           "minLength": 1
                         },
+                        "workflowOwnerRole": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SYSTEM_ADMIN",
+                            "PRODUCT_MANAGER",
+                            "APPROVER",
+                            "SUPPORT",
+                            "WAREHOUSE",
+                            "FINANCE",
+                            "LOGISTICS",
+                            "MANAGEMENT",
+                            "AUDITOR"
+                          ]
+                        },
                         "amount": {
                           "type": "object",
                           "properties": {
@@ -8275,6 +8306,7 @@
                         "orderDate",
                         "shipmentDate",
                         "workflowStatus",
+                        "workflowOwnerRole",
                         "amount",
                         "currencyCode",
                         "shortage",
@@ -8362,6 +8394,21 @@
                           "type": "string",
                           "minLength": 1
                         },
+                        "workflowOwnerRole": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SYSTEM_ADMIN",
+                            "PRODUCT_MANAGER",
+                            "APPROVER",
+                            "SUPPORT",
+                            "WAREHOUSE",
+                            "FINANCE",
+                            "LOGISTICS",
+                            "MANAGEMENT",
+                            "AUDITOR"
+                          ]
+                        },
                         "amount": {
                           "type": "object",
                           "properties": {
@@ -8601,6 +8648,7 @@
                         "orderDate",
                         "shipmentDate",
                         "workflowStatus",
+                        "workflowOwnerRole",
                         "amount",
                         "currencyCode",
                         "shortage",
@@ -8757,6 +8805,21 @@
                           "type": "string",
                           "minLength": 1
                         },
+                        "workflowOwnerRole": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SYSTEM_ADMIN",
+                            "PRODUCT_MANAGER",
+                            "APPROVER",
+                            "SUPPORT",
+                            "WAREHOUSE",
+                            "FINANCE",
+                            "LOGISTICS",
+                            "MANAGEMENT",
+                            "AUDITOR"
+                          ]
+                        },
                         "amount": {
                           "type": "object",
                           "properties": {
@@ -8996,6 +9059,7 @@
                         "orderDate",
                         "shipmentDate",
                         "workflowStatus",
+                        "workflowOwnerRole",
                         "amount",
                         "currencyCode",
                         "shortage",
@@ -9107,6 +9171,21 @@
                           "type": "string",
                           "minLength": 1
                         },
+                        "workflowOwnerRole": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SYSTEM_ADMIN",
+                            "PRODUCT_MANAGER",
+                            "APPROVER",
+                            "SUPPORT",
+                            "WAREHOUSE",
+                            "FINANCE",
+                            "LOGISTICS",
+                            "MANAGEMENT",
+                            "AUDITOR"
+                          ]
+                        },
                         "amount": {
                           "type": "object",
                           "properties": {
@@ -9346,6 +9425,7 @@
                         "orderDate",
                         "shipmentDate",
                         "workflowStatus",
+                        "workflowOwnerRole",
                         "amount",
                         "currencyCode",
                         "shortage",
@@ -9452,6 +9532,21 @@
                           "type": "string",
                           "minLength": 1
                         },
+                        "workflowOwnerRole": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SYSTEM_ADMIN",
+                            "PRODUCT_MANAGER",
+                            "APPROVER",
+                            "SUPPORT",
+                            "WAREHOUSE",
+                            "FINANCE",
+                            "LOGISTICS",
+                            "MANAGEMENT",
+                            "AUDITOR"
+                          ]
+                        },
                         "amount": {
                           "type": "object",
                           "properties": {
@@ -9691,6 +9786,7 @@
                         "orderDate",
                         "shipmentDate",
                         "workflowStatus",
+                        "workflowOwnerRole",
                         "amount",
                         "currencyCode",
                         "shortage",
@@ -10328,6 +10424,21 @@
                               "type": "string",
                               "minLength": 1
                             },
+                            "workflowOwnerRole": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "SYSTEM_ADMIN",
+                                "PRODUCT_MANAGER",
+                                "APPROVER",
+                                "SUPPORT",
+                                "WAREHOUSE",
+                                "FINANCE",
+                                "LOGISTICS",
+                                "MANAGEMENT",
+                                "AUDITOR"
+                              ]
+                            },
                             "amount": {
                               "type": "object",
                               "properties": {
@@ -10572,6 +10683,7 @@
                             "orderDate",
                             "shipmentDate",
                             "workflowStatus",
+                            "workflowOwnerRole",
                             "amount",
                             "currencyCode",
                             "shortage",

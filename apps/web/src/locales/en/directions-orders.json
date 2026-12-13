@@ -177,6 +177,8 @@
     "journey": "Journey",
     "noJourney": "This order has no journey yet: the tracker does not know it.",
     "noJourneyTypedHere": "This order has no journey: it is not in the order flow.",
+    "noJourneyInFlow": "The order tracker follows only the demo orders for now, so it has no journey for this order.",
+    "seeSteps": "See its steps",
     "open": "Open order",
     "region": "Order summary"
   },

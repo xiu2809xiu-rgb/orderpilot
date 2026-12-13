@@ -91,7 +91,8 @@ export function joinOrders({
       shortage: order.shortage,
       shortageCount: order.shortageCount,
       status: known?.status ?? null,
-      ownerRole: known?.ownerRole ?? null,
+      // The tracker knows only the samples; area 2 names who holds a stored order.
+      ownerRole: known?.ownerRole ?? order.workflowOwnerRole,
       overdue: known?.overdue ?? null,
       openExceptions: known?.openExceptions ?? 0,
       toConfirm: toConfirm.has(order.orderNo),
@@ -111,7 +112,7 @@ export function isOpen(row: OrderRow): boolean {
   return row.captureState !== "void";
 }
 
-/** What the two rules below read: the order's entry state, its source and area 2's label. */
+/** What the rules below read: the order's entry state, its source and area 2's label. */
 export interface EntryFacts {
   captureState: OrderCaptureState | null;
   source: OrderSource;
@@ -128,6 +129,15 @@ export function isTypedHere(row: EntryFacts): boolean {
     row.captureState === "submitted" &&
     row.workflowStatus === null
   );
+}
+
+/**
+ * An order entered here that a team holds: area 2 runs it, but the tracker
+ * follows only the demo orders for now, so its steps are on area 2's steps
+ * page and not in a journey.
+ */
+export function isInFlowHere(row: EntryFacts): boolean {
+  return row.source === "stored" && row.workflowStatus !== null;
 }
 
 /**

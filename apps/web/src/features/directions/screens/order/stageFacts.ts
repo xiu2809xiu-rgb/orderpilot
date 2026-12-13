@@ -22,6 +22,8 @@ export function stageFactsOf(input: {
     t(found ? stageWordKey(found) : "cells.notStarted");
   let heldAt = t("cells.notSet");
   if (order) heldAt = tc(`roles.${order.ownerRole}`);
+  else if (found?.workflowOwnerRole)
+    heldAt = tc(`roles.${found.workflowOwnerRole}`);
   else if (found && isTypedHere(found)) heldAt = t("cells.heldNobody");
   return { stageLabel, heldAt };
 }

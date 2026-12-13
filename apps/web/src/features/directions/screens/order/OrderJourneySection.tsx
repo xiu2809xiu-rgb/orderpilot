@@ -1,5 +1,7 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { NoJourney } from "../orders/NoJourney";
+import type { EntryFacts } from "../orders/orderRow";
 import { ExpectedShip } from "./ExpectedShip";
 import type { Journey } from "./journeyModel";
 import { OrderJourney } from "./OrderJourney";
@@ -15,15 +17,15 @@ export function OrderJourneySection({
   journey,
   late,
   refused,
-  typedHere,
+  entry,
   tone,
 }: {
   journey: Journey | null;
   late: boolean;
   /** The role may not read the tracker, which holds the journey. */
   refused: boolean;
-  /** Entered here and submitted, held by no team: it has no journey and will not get one by waiting. */
-  typedHere: boolean;
+  /** The order's entry facts, so the words fit an order entered here; null for one the Orders API did not answer. */
+  entry: (EntryFacts & { orderNo: string }) | null;
   /** The order's health: colours the rail and the ship forecast's pill. */
   tone: RailTone;
 }) {
@@ -44,15 +46,11 @@ export function OrderJourneySection({
       </header>
       {journey ? (
         <OrderJourney journey={journey} size="full" late={late} tone={tone} />
+      ) : entry ? (
+        <NoJourney row={entry} refused={refused} />
       ) : (
         <p className="fs-14 max-w-prose text-muted-foreground">
-          {t(
-            refused
-              ? "order.trackerRefused"
-              : typedHere
-                ? "peek.noJourneyTypedHere"
-                : "peek.noJourney",
-          )}
+          {t(refused ? "order.trackerRefused" : "peek.noJourney")}
         </p>
       )}
     </section>
