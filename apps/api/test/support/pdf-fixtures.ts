@@ -24,8 +24,11 @@ import {
   rectangle,
   rgb,
   setFillingRgbColor,
+  setCharacterSpacing,
+  setCharacterSqueeze,
   setLineWidth,
   setStrokingRgbColor,
+  setTextMatrix,
   setTextRenderingMode,
   showText,
   stroke,
@@ -893,6 +896,8 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
     }
     case "white-stroked-glyphs-over-dark-rectangle":
       // One dot, stroked in white with a line 400 points wide, wipes the page.
+      // It sits on a row of its own, away from the white words: on their row it
+      // would also be read as lying on them (squeezed_text), which another test owns.
       page.drawRectangle(band);
       page.pushOperators(
         pushGraphicsState(),
@@ -902,7 +907,7 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
       );
       page.drawText(".", {
         x: 100,
-        y: 700,
+        y: 600,
         size: 10,
         font,
         color: rgb(1, 1, 1),
@@ -911,7 +916,8 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
       white();
       break;
     case "white-type3-glyphs-over-dark-rectangle":
-      // A Type 3 glyph is a small program: here a white square of 400 points.
+      // A Type 3 glyph is a small program: here a white square of 400 points,
+      // set on a row of its own for the reason given at the stroked glyph.
       page.drawRectangle(band);
       addResource(page, "Font", "T3", whiteType3Font(doc));
       page.pushOperators(
@@ -920,7 +926,7 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
           PDFName.of("T3"),
           PDFNumber.of(400),
         ]),
-        moveText(0, 650),
+        moveText(0, 500),
         showText(PDFHexString.of("61")),
         endText(),
       );
@@ -962,7 +968,7 @@ export async function whiteTextPdf(kind: WhiteTextKind): Promise<Uint8Array> {
         PDFOperator.of(PDFOperatorNames.SetGraphicsStateParams, [
           PDFName.of("G3"),
         ]),
-        moveText(0, 650),
+        moveText(0, 500),
         showText(PDFHexString.of("61")),
         endText(),
       );
@@ -1394,4 +1400,144 @@ export function inlineImagePdf(filter: string, data: Buffer): Uint8Array {
       latin1("\nendstream"),
     ]),
   );
+}
+
+/** How a line of text is set: any of the three operators that change the width of its letters. */
+export interface TextTweak {
+  /** `Tz`: horizontal scaling, in percent. */
+  readonly scaling?: number;
+  /** `Tc`: character spacing, in points (negative draws letters on one another). */
+  readonly spacing?: number;
+  /** The x scale of the text matrix (`Tm`), which pdf.js reads into the item's transform. */
+  readonly matrixScale?: number;
+}
+
+/** The plain words every squeezed-text PDF opens its line with. */
+export const PLAIN_WORDS = "Quantity 10";
+/** The words that are set with a TextTweak, on the same baseline, 20 points after the plain ones. */
+export const TWEAKED_WORDS = "PO-9999";
+
+/**
+ * PLAIN_WORDS in plain type, then `words` on the same baseline in the same
+ * font and size, set as the tweak says. The gap is wide because pdf.js joins a
+ * piece set close behind the one before into the same item (found on 6.5.438:
+ * a gap of a third of the font size is joined, a whole font size is not), and
+ * what reaches the rules is then one item whose average hides the squeezed part.
+ */
+export async function tweakedTextPdf(
+  words: string,
+  tweak: TextTweak,
+): Promise<Uint8Array> {
+  const { doc, page, font } = await start();
+  const size = 12;
+  page.drawText(PLAIN_WORDS, { x: 50, y: 700, size, font });
+  addResource(page, "Font", "Sq", font.ref);
+  const startX = 50 + font.widthOfTextAtSize(PLAIN_WORDS, size) + 20;
+  const setup: PDFOperator[] = [
+    PDFOperator.of(PDFOperatorNames.SetFontAndSize, [
+      PDFName.of("Sq"),
+      PDFNumber.of(size),
+    ]),
+    // The matrix goes first: it sets the text position as well as the scale.
+    setTextMatrix(tweak.matrixScale ?? 1, 0, 0, 1, startX, 700),
+  ];
+  if (tweak.scaling !== undefined) {
+    setup.push(setCharacterSqueeze(tweak.scaling));
+  }
+  if (tweak.spacing !== undefined) {
+    setup.push(setCharacterSpacing(tweak.spacing));
+  }
+  page.pushOperators(
+    beginText(),
+    ...setup,
+    showText(font.encodeText(words)),
+    endText(),
+  );
+  return doc.save(plainObjects);
+}
+
+/** The three ways to squeeze a line to a sliver, each beside plain text. */
+export type SqueezedKind =
+  "horizontal-scaling" | "text-matrix" | "negative-spacing";
+
+const SQUEEZES: Readonly<Record<SqueezedKind, TextTweak>> = {
+  "horizontal-scaling": { scaling: 5 },
+  "text-matrix": { matrixScale: 0.05 },
+  "negative-spacing": { spacing: -6.5 },
+};
+
+export function squeezedTextPdf(kind: SqueezedKind): Promise<Uint8Array> {
+  return tweakedTextPdf(TWEAKED_WORDS, SQUEEZES[kind]);
+}
+
+/** Narrow text that an honest file has, and that is not squeezed. */
+export type NarrowKind =
+  | "thin-letters"
+  | "combining-marks"
+  | "ligature"
+  | "half-width"
+  | "tight-spacing";
+
+export const THIN_WORDS = "l i . : ' | 1";
+/** Two words, each with one combining acute accent after a letter. */
+export const MARKED_WORDS = "Cafe\u0301 Me\u0301tro";
+/** Two words that open with the fi ligature, which pdf.js reads as the two letters f and i. */
+export const LIGATURE_WORDS = "file final";
+
+/**
+ * Text that is narrow for an honest reason, set alone on one line.
+ *
+ * The marks and the ligature need a font that names those glyphs, and the
+ * standard Helvetica of pdf-lib has no code for them: the font here is a plain
+ * Helvetica whose encoding puts them at 200 and 201, which is how an old
+ * producer writes them, and pdf.js reads their names as U+0301 and U+FB01.
+ */
+export async function narrowTextPdf(kind: NarrowKind): Promise<Uint8Array> {
+  switch (kind) {
+    case "half-width":
+      return tweakedTextPdf(TWEAKED_WORDS, { scaling: 50 });
+    case "tight-spacing":
+      // Both of the spacings an honest file uses to fit a word in: pdf.js
+      // gives each as one item, a little narrower.
+      return tweakedTextPdf(TWEAKED_WORDS, { spacing: -2 });
+    case "thin-letters": {
+      const { doc, page, font } = await start();
+      page.drawText(THIN_WORDS, { x: 50, y: 700, size: 12, font });
+      return doc.save(plainObjects);
+    }
+    case "combining-marks":
+    case "ligature": {
+      const { doc, page } = await start();
+      const marked = doc.context.register(
+        doc.context.obj({
+          Type: "Font",
+          Subtype: "Type1",
+          BaseFont: "Helvetica",
+          Encoding: {
+            Type: "Encoding",
+            BaseEncoding: "WinAnsiEncoding",
+            Differences: [200, "acutecomb", 201, "fi"],
+          },
+        }),
+      );
+      addResource(page, "Font", "Mk", marked);
+      page.pushOperators(
+        beginText(),
+        PDFOperator.of(PDFOperatorNames.SetFontAndSize, [
+          PDFName.of("Mk"),
+          PDFNumber.of(12),
+        ]),
+        moveText(50, 700),
+        showText(
+          PDFHexString.of(
+            kind === "combining-marks"
+              ? "43616665C8204D65C874726F"
+              : "C96C6520C96E616C",
+          ),
+        ),
+        endText(),
+      );
+      return doc.save(plainObjects);
+    }
+  }
 }

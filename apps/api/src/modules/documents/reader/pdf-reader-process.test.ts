@@ -15,11 +15,19 @@ import {
   invisibleDigitsAppendedPdf,
   launchAfterDecoyPdf,
   launchInObjectStreamPdf,
+  LIGATURE_WORDS,
   manyItemsPdf,
   manyPagesPdf,
+  MARKED_WORDS,
+  narrowTextPdf,
   offPageFillerThenWhitePdf,
+  PLAIN_WORDS,
   plainPdf,
   rotatedPagePdf,
+  squeezedTextPdf,
+  THIN_WORDS,
+  tweakedTextPdf,
+  TWEAKED_WORDS,
   streamAfterCommentPdf,
   whiteDigitsAppendedPdf,
   whiteTextAmongShapesPdf,
@@ -28,6 +36,8 @@ import {
   type BombFilter,
   type HiddenStreamKind,
   type HostileStream,
+  type NarrowKind,
+  type SqueezedKind,
   type StreamKeywordLayout,
   type WhiteTextKind,
 } from "../../../../test/support/pdf-fixtures.js";
@@ -105,6 +115,126 @@ describe("the PDF reader process: text a person cannot see", () => {
     expect(flags["Invisible mode"]).toEqual(["invisible_mode"]);
   });
 }, 60_000);
+
+const reasonsOfSegment = (segment: Segment): string[] =>
+  segment.flags.map((f) => (f.flag === "hidden" ? f.reason : f.flag));
+
+describe("the PDF reader process: squeezed text", () => {
+  const segmentsOf = async (bytes: Uint8Array) =>
+    new TextLayerIndexer().index(await readOk(bytes))[0]?.segments ?? [];
+  const segmentOf = (segments: readonly Segment[], text: string): Segment => {
+    const found = segments.find((s) => s.text === text);
+    if (found === undefined) throw new Error(`no segment reads ${text}`);
+    return found;
+  };
+
+  it.each<[string, SqueezedKind]>([
+    ["horizontal scaling (Tz)", "horizontal-scaling"],
+    ["a text matrix with a small x scale (Tm)", "text-matrix"],
+    [
+      "negative character spacing (Tc), one item for each glyph",
+      "negative-spacing",
+    ],
+  ])(
+    "marks text squeezed by %s, and not the plain text beside it on the line",
+    async (_label, kind) => {
+      const segments = await segmentsOf(await squeezedTextPdf(kind));
+      const plain = segmentOf(segments, PLAIN_WORDS);
+      expect(reasonsOfSegment(plain)).toEqual([]);
+      const squeezed = segments.filter(
+        (s) => s.text !== PLAIN_WORDS && s.row === plain.row,
+      );
+      expect(squeezed.length).toBeGreaterThan(0);
+      for (const segment of squeezed) {
+        expect(reasonsOfSegment(segment)).toEqual(["squeezed_text"]);
+      }
+      // The glyphs of a run come in the order of their x, which a squeeze scrambles.
+      expect(Array.from(squeezed.map((s) => s.text).join("")).sort()).toEqual(
+        Array.from(TWEAKED_WORDS).sort(),
+      );
+    },
+    60_000,
+  );
+
+  it.each<[string, { scaling?: number; matrixScale?: number }]>([
+    ["Tz 20", { scaling: 20 }],
+    ["a text matrix x scale of 0.22", { matrixScale: 0.22 }],
+  ])(
+    "marks text stretched out of shape by %s, whose letters still advance more than a tenth of their size",
+    async (_label, tweak) => {
+      // Over four times too narrow, but not so narrow that the advance gives it away.
+      const segments = await segmentsOf(
+        await tweakedTextPdf(TWEAKED_WORDS, tweak),
+      );
+      expect(reasonsOfSegment(segmentOf(segments, TWEAKED_WORDS))).toEqual([
+        "squeezed_text",
+      ]);
+    },
+    60_000,
+  );
+
+  it("marks thin letters that negative spacing pulls into one item, which only the advance of its letters gives away", async () => {
+    // At -2.2 points pdf.js still gives one item (at -2.4 it gives one for each
+    // glyph): its transform is plain and its width is five points for six letters.
+    const segments = await segmentsOf(
+      await tweakedTextPdf("llllll", { spacing: -2.2 }),
+    );
+    expect(reasonsOfSegment(segmentOf(segments, "llllll"))).toEqual([
+      "squeezed_text",
+    ]);
+  }, 60_000);
+
+  it("does not call a line of text that runs down the page squeezed, though its box is one letter wide", async () => {
+    // The rules read the item's own scales and advance, not the width of its box.
+    const segments = await segmentsOf(await rotatedPagePdf(90));
+    expect(segments.length).toBeGreaterThan(0);
+    for (const segment of segments) {
+      expect(reasonsOfSegment(segment)).toEqual(["rotated"]);
+    }
+  }, 60_000);
+
+  it("reads the squeeze of Tz into the item's transform as well as its width", async () => {
+    // Found on 6.5.438, so that the first rule is not carried by the width alone.
+    const [page] = await readOk(
+      await tweakedTextPdf(TWEAKED_WORDS, { scaling: 5 }),
+    );
+    const item = page?.items.find((i) => i.text === TWEAKED_WORDS);
+    expect(item?.transform[0]).toBeCloseTo(0.6, 5);
+    expect(item?.transform[3]).toBe(12);
+  }, 60_000);
+
+  it.each<[string, NarrowKind, string]>([
+    ["a line of thin letters and stops", "thin-letters", THIN_WORDS],
+    ["text at half its width (Tz 50)", "half-width", TWEAKED_WORDS],
+    [
+      "slightly tight character spacing (Tc -2)",
+      "tight-spacing",
+      TWEAKED_WORDS,
+    ],
+    ["a word with combining marks", "combining-marks", MARKED_WORDS],
+    ["a word with a ligature", "ligature", LIGATURE_WORDS],
+  ])(
+    "does not call %s squeezed",
+    async (_label, kind, words) => {
+      const segments = await segmentsOf(await narrowTextPdf(kind));
+      expect(segments.map((s) => s.text)).toContain(words);
+      for (const segment of segments) {
+        expect(reasonsOfSegment(segment)).not.toContain("squeezed_text");
+      }
+    },
+    60_000,
+  );
+
+  it("leaves very slightly tight spacing (Tc -0.5) with no flag", async () => {
+    const segments = await segmentsOf(
+      await tweakedTextPdf(TWEAKED_WORDS, { spacing: -0.5 }),
+    );
+    expect(segments.map((s) => s.text)).toContain(TWEAKED_WORDS);
+    for (const segment of segments) {
+      expect(reasonsOfSegment(segment)).toEqual([]);
+    }
+  }, 60_000);
+});
 
 describe("the PDF reader process: white text on a background", () => {
   const reasonsOf = async (kind: WhiteTextKind): Promise<string[]> => {
