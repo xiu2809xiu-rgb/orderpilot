@@ -45,6 +45,18 @@ export class OrderWorkflowRepository {
     return found?.stored ?? null;
   }
 
+  /**
+   * When the machine started this order, so when a typed order was submitted.
+   * Null for an order it does not run, a seeded sample included.
+   */
+  async runningSince(orderRef: string): Promise<Date | null> {
+    const row = await this.database.client.workflowInstance.findFirst({
+      where: { orderRef, definition: { key: SALES_FLOW_KEY } },
+      select: { startedAt: true, facts: true },
+    });
+    return row && row.facts !== null ? row.startedAt : null;
+  }
+
   /** False when this event is already there. The key is unique per order. */
   async recordTaskEvent(event: NewTaskEvent): Promise<boolean> {
     const { count } = await this.database.client.workflowEvent.createMany({

@@ -6,6 +6,9 @@ import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { QueueModule } from "../../queue/queue.module.js";
 import { UsersModule } from "../../users/users.module.js";
 import { GovernanceModule } from "../governance/governance.module.js";
+import { MasterDataModule } from "../master-data/master-data.module.js";
+import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
+import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
 import { CommandReplayService } from "./command-replay.service.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
 import {
@@ -29,6 +32,7 @@ import { SprApprovalService } from "./spr-approval.service.js";
 import { SprRaiseService } from "./spr-raise.service.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
@@ -53,7 +57,15 @@ import { WorkflowsService } from "./workflows.service.js";
  * which runs the state machine (C-2) and is what other areas read status from.
  */
 @Module({
-  imports: [AuditModule, GovernanceModule, QueueModule, UsersModule],
+  // The order directory and master data import no feature, so neither makes a cycle.
+  imports: [
+    AuditModule,
+    GovernanceModule,
+    MasterDataModule,
+    OrderDirectoryModule,
+    QueueModule,
+    UsersModule,
+  ],
   controllers: [WorkflowsController],
   providers: [
     WorkflowsService,
@@ -97,7 +109,9 @@ import { WorkflowsService } from "./workflows.service.js";
         salesApprovalRequired: config.workflows.salesApproval,
       }),
     },
-    { provide: WorkflowReadModel, useClass: MockWorkflowReadModel },
+    MockWorkflowReadModel,
+    StoredWorkflowReadModel,
+    { provide: WorkflowReadModel, useClass: CompositeWorkflowReadModel },
     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
   ],
   exports: [

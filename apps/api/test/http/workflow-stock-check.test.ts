@@ -571,5 +571,104 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
       });
       expect(await openKinds(short)).toContain("RAISE_SPR");
     });
+
+    describe("on area 2's screens (prompt 020)", () => {
+      const get = (role: Role, path: string) => call(t, as(role), "get", path);
+      const flowOf = (orderNo: string) =>
+        get("SUPPORT", `${W}/orders/${orderNo}/flow`);
+      interface Row {
+        orderNo: string | null;
+        kind: string;
+        customerName?: string;
+        overdue: boolean;
+        amount?: { masked: boolean; value: string | null };
+      }
+      const rowsOf = async (role: Role, kind: string) => {
+        const res = await get(role, `${W}/tasks?kind=${kind}&pageSize=200`);
+        expect(res.status, res.text).toBe(200);
+        return (res.body as { data: Row[] }).data;
+      };
+      const stateOf = (res: { body: unknown }) =>
+        Object.fromEntries(
+          (
+            res.body as {
+              data: { steps: { key: string; state: string }[] };
+            }
+          ).data.steps.map((step) => [step.key, step.state]),
+        );
+
+      it("serves a submitted order's flow, waiting on the product manager's stock check", async () => {
+        const order = await submitted();
+
+        const res = await flowOf(order.orderNo);
+
+        expect(res.status, res.text).toBe(200);
+        const flow = (
+          res.body as {
+            data: {
+              order: { no: string; customerName: string };
+              steps: { key: string; state: string; ownerRole: string }[];
+              documents: unknown[];
+            };
+          }
+        ).data;
+        expect(flow.order).toMatchObject({
+          no: order.orderNo,
+          customerName: customer.name,
+        });
+        expect(
+          flow.steps.find((step) => step.state === "current"),
+        ).toMatchObject({ key: "stock-checked", ownerRole: "PRODUCT_MANAGER" });
+        expect(stateOf(res)).toMatchObject({
+          "po-received": "done",
+          "fields-confirmed": "done",
+        });
+        expect(flow.documents).toEqual([]);
+      });
+
+      it("still has no flow for a stored order that is only a draft", async () => {
+        const made = await send(
+          "SUPPORT",
+          O,
+          bodyOf(`PO-K-${String((po += 1))}`, "5"),
+        );
+        expect(made.status, made.text).toBe(201);
+
+        const res = await flowOf(detail(made).orderNo);
+
+        expect(res.status, res.text).toBe(404);
+      });
+
+      it("lists the stock check in the product manager's own tasks, with the customer", async () => {
+        const order = await submitted();
+
+        const mine = (await rowsOf("PRODUCT_MANAGER", "CHECK_STOCK")).find(
+          (row) => row.orderNo === order.orderNo,
+        );
+
+        expect(mine).toMatchObject({
+          kind: "CHECK_STOCK",
+          customerName: customer.name,
+          overdue: false,
+        });
+        // Masked or not by area 4's rule for the role, the figure is the order's.
+        expect(mine?.amount?.value).toBe(mine?.amount?.masked ? null : "62.50");
+      });
+
+      it("lists Support's request for a revised PO once the stock is short, and the held order keeps its flow", async () => {
+        const order = await submitted();
+        const short = await check("PRODUCT_MANAGER", order.orderNo, false);
+        expect(short.status, short.text).toBe(200);
+
+        const theirs = await rowsOf("SUPPORT", "REQUEST_PO_REVISION");
+        const pm = await rowsOf("PRODUCT_MANAGER", "CHECK_STOCK");
+
+        expect(theirs.map((row) => row.orderNo)).toContain(order.orderNo);
+        expect(pm.map((row) => row.orderNo)).not.toContain(order.orderNo);
+        const res = await flowOf(order.orderNo);
+        expect(res.status, res.text).toBe(200);
+        expect(stateOf(res)["stock-checked"]).toBe("done");
+      });
+    });
   });
 });
