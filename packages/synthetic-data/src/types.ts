@@ -8,7 +8,7 @@ import type {
   TaskKind,
   TaskPriority,
   WorkflowReminder,
-  WorkflowTask,
+  UnmaskedWorkflowTask,
 } from "@orderpilot/shared";
 import type { Milestone } from "./journey.js";
 
@@ -364,10 +364,10 @@ export interface SampleSpr {
 }
 
 /** A task as the inboxes show it: the contract's fields, with the extras filled in. */
-export type SampleTask = WorkflowTask &
+export type SampleTask = UnmaskedWorkflowTask &
   Required<
     Pick<
-      WorkflowTask,
+      UnmaskedWorkflowTask,
       | "customerNo"
       | "customerName"
       | "amount"
