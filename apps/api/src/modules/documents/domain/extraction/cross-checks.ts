@@ -76,10 +76,11 @@ export class PoCrossChecks {
     const sum = sumDecimal(amounts);
     if (!isDecimalString(sum)) return NOT_CHECKED;
     const base = totals.subtotal ?? sum;
-    const withCharges = addDecimal(
-      addDecimal(base, totals.tax ?? "0"),
-      totals.freight ?? "0",
-    );
+    // Each addition is checked on its own: a result past 15 digits would make
+    // the next addDecimal throw.
+    const withTax = addDecimal(base, totals.tax ?? "0");
+    if (!isDecimalString(withTax)) return NOT_CHECKED;
+    const withCharges = addDecimal(withTax, totals.freight ?? "0");
     if (!isDecimalString(withCharges)) return NOT_CHECKED;
     const totalMatches =
       totals.total === null

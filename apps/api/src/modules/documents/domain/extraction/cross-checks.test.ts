@@ -109,6 +109,26 @@ describe("the checks of a PO against itself", () => {
     ).toEqual(unchecked);
   });
 
+  it("does not throw when the subtotal plus the tax passes 15 digits, and no sum of lines does", () => {
+    const unchecked = { subtotal: null, total: null, linesComparedWith: null };
+    expect(
+      checks.addsUp(["1.00"], {
+        subtotal: "999999999999999.99",
+        tax: "999999999999999.99",
+        freight: null,
+        total: null,
+      }),
+    ).toEqual(unchecked);
+    expect(
+      checks.addsUp(["1.00"], {
+        subtotal: "999999999999999.99",
+        tax: "0.01",
+        freight: "999999999999999.99",
+        total: null,
+      }),
+    ).toEqual(unchecked);
+  });
+
   it("checks that a line's numbers sit on the line's own rows", () => {
     const own = [{ page: 1, row: 6 }];
     expect(
