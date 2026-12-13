@@ -24,6 +24,17 @@ export interface WorkBudget {
   left: number;
 }
 
+/** Takes `cost` from the budget. When it cannot pay, the budget is emptied and the answer is false. */
+function pay(budget: WorkBudget | undefined, cost: number): boolean {
+  if (budget === undefined) return true;
+  if (budget.left < cost) {
+    budget.left = 0;
+    return false;
+  }
+  budget.left -= cost;
+  return true;
+}
+
 /**
  * A text prepared for matching. Every array is indexed by a UTF-16 unit of the
  * text it describes, so a match can be walked back to the original.
@@ -204,8 +215,18 @@ function originalSpan(hay: MatchText, start: number, end: number): Span | null {
     : { start: from, end: to + 1 };
 }
 
-/** The first span of `text` that holds `quote` as `text` writes it and cuts no word. */
-export function findExact(hay: MatchText, quote: Quote): Span | null {
+/**
+ * The first span of `text` that holds `quote` as `text` writes it and cuts no
+ * word. Each hit that cuts a word takes the length of the quote from the
+ * budget, if one is given: on a repetitive text there is a hit at almost every
+ * unit, and each one compares the whole quote. With too little left, nothing
+ * more is found, but a hit that does not cut a word is still returned.
+ */
+export function findExact(
+  hay: MatchText,
+  quote: Quote,
+  budget?: WorkBudget,
+): Span | null {
   const needle = quote.text;
   if (needle === "") return null;
   for (
@@ -216,6 +237,7 @@ export function findExact(hay: MatchText, quote: Quote): Span | null {
     if (!cutsAWord(hay, at, at + needle.length)) {
       return originalSpan(hay, at, at + needle.length);
     }
+    if (!pay(budget, needle.length)) return null;
   }
   return null;
 }
@@ -223,9 +245,14 @@ export function findExact(hay: MatchText, quote: Quote): Span | null {
 /**
  * The first span of `text` that holds the quote once case, spacing and
  * punctuation are folded away. A quote with nothing left after folding ("$",
- * "---") matches nothing: an empty needle would match anywhere.
+ * "---") matches nothing: an empty needle would match anywhere. Each hit
+ * that cuts a word is paid for from the budget, as in `findExact`.
  */
-export function findSquashed(hay: MatchText, quote: Quote): Span | null {
+export function findSquashed(
+  hay: MatchText,
+  quote: Quote,
+  budget?: WorkBudget,
+): Span | null {
   const needle = quote.squash;
   if (needle === "") return null;
   for (
@@ -237,15 +264,21 @@ export function findSquashed(hay: MatchText, quote: Quote): Span | null {
     if (span !== null && !cutsAWord(hay, span.start, span.end)) {
       return originalSpan(hay, span.start, span.end);
     }
+    if (!pay(budget, needle.length)) return null;
   }
   return null;
 }
 
-/** How many places hold the quote once folded, whole words only. It stops at `limit`. */
+/**
+ * How many places hold the quote once folded, whole words only. It stops at
+ * `limit`. A budget that cannot pay for the next hit answers `limit`: a count
+ * that cannot be finished must not look like a unique place.
+ */
 export function countSquashed(
   hay: MatchText,
   quote: Quote,
   limit: number,
+  budget?: WorkBudget,
 ): number {
   const needle = quote.squash;
   if (needle === "") return 0;
@@ -255,6 +288,7 @@ export function countSquashed(
     at >= 0 && found < limit;
     at = hay.squash.indexOf(needle, at + 1)
   ) {
+    if (!pay(budget, needle.length)) return limit;
     const span = textSpanOfSquash(hay, at, at + needle.length);
     if (span !== null && !cutsAWord(hay, span.start, span.end)) found += 1;
   }
@@ -293,11 +327,7 @@ export function findClose(
   if (m < CLOSE_MIN || m > CLOSE_MAX_QUOTE || n > CLOSE_MAX_TEXT || n === 0) {
     return null;
   }
-  if (budget.left < m * n) {
-    budget.left = 0;
-    return null;
-  }
-  budget.left -= m * n;
+  if (!pay(budget, m * n)) return null;
 
   // Two rows of edits and two of starts, swapped after each unit of the text:
   // up to 400,000 steps a segment must not make four objects each.

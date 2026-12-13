@@ -403,11 +403,15 @@ describe("the evidence for a cited value", () => {
   });
   it("finds a value in no other place once the work budget is spent", () => {
     const quote = { text: "PO-ZZ-1001", at: ["s9"] };
-    const cost = FIXTURE_PO.flatMap((p) => p.segments).reduce(
-      (sum, s) => sum + matchTextOf(s.text).squash.length,
-      0,
-    );
-    // Each search of a segment takes that segment's squashed length.
+    const squashed = "pozz1001".length;
+    const cost =
+      FIXTURE_PO.flatMap((p) => p.segments).reduce(
+        (sum, s) => sum + matchTextOf(s.text).squash.length,
+        0,
+      ) +
+      // The one place holds the quote once: counting it takes a hit, and finding it does not.
+      squashed;
+    // Each search of a segment takes that segment's squashed length, and each counted hit its quote's.
     const paid = { left: cost };
     const found = new EvidenceVerifier(FIXTURE_PO, paid).verify(quote, FREE);
     expect(found.outcome).toBe("relocated");
@@ -448,6 +452,22 @@ describe("the evidence for a cited value", () => {
     }
     expect(performance.now() - started).toBeLessThan(5_000);
   });
+  it("spends the work budget on the hits of a quote in a cited, repetitive text", () => {
+    // One word of 55,000 letters, and quotes of 1,990 of them: every hit cuts
+    // the word, so each search walks all of them.
+    const pages = [page(1, [segment(1, 0, "a".repeat(55_000))])];
+    const verifier = new EvidenceVerifier(pages);
+    const started = performance.now();
+    for (let k = 0; k < 40; k++) {
+      const evidence = verifier.verify(
+        { text: "a".repeat(1_990), at: ["s1"] },
+        FREE,
+      );
+      expect(evidence.outcome).toBe("absent");
+    }
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
   it("takes a sign or brackets around a number with it, so -50.00 is never read as 50.00", () => {
     const printedOf = (text: string, quote = "50.00") =>
       verify([page(1, [segment(1, 0, text)])], quote, ["s1"], NUMBER);

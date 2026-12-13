@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countSquashed as countIn,
   findClose as closeIn,
   findExact as exactIn,
   findSquashed as squashedIn,
@@ -196,5 +197,42 @@ describe("the close match", () => {
     }
     // Most rounds must find something, or the comparison proves nothing.
     expect(found).toBeGreaterThan(150);
+  });
+});
+
+describe("the work of finding a quote in a text", () => {
+  // One long word: every hit of the quote cuts it, so a search walks them all.
+  const word = matchTextOf("a".repeat(5_000));
+  const quote = quoteOf("a".repeat(100));
+
+  it("takes the length of the quote from the budget for each hit that cuts a word", () => {
+    const budget = { left: 1_000 };
+    expect(
+      exactIn(matchTextOf("Qty 150 or 50"), quoteOf("50"), budget),
+    ).toEqual({ start: 11, end: 13 });
+    // The hit inside 150 costs 2. The hit at 50 is returned and costs nothing.
+    expect(budget.left).toBe(998);
+    // With nothing left, a hit that cuts no word is still returned.
+    const empty = { left: 0 };
+    expect(exactIn(matchTextOf("Qty 50"), quoteOf("50"), empty)).toEqual({
+      start: 4,
+      end: 6,
+    });
+  });
+
+  it("finds nothing more once the hits that cut a word have spent the budget", () => {
+    const exact = { left: 1_000 };
+    expect(exactIn(word, quote, exact)).toBeNull();
+    expect(exact.left).toBe(0);
+    const squashed = { left: 1_000 };
+    expect(squashedIn(word, quote, squashed)).toBeNull();
+    expect(squashed.left).toBe(0);
+  });
+
+  it("counts a quote as found as often as it is asked for once the budget is spent", () => {
+    const budget = { left: 1_000 };
+    expect(countIn(word, quote, 2, budget)).toBe(2);
+    expect(budget.left).toBe(0);
+    expect(countIn(matchTextOf("Qty 150 or 50"), quoteOf("50"), 2)).toBe(1);
   });
 });

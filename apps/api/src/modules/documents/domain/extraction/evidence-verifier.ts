@@ -163,11 +163,15 @@ export class EvidenceVerifier {
     // Folded once: a quote is looked for in every run and, past the ids, in
     // every segment of the document.
     const quote = quoteOf(cell.text);
-    const exact = this.inRuns(runs, (hay) => findExact(hay, quote));
+    const exact = this.inRuns(runs, (hay) =>
+      findExact(hay, quote, this.budget),
+    );
     if (exact !== null) {
       return this.evidenceOf("exact", signed(exact, rule), dropped);
     }
-    const folded = this.inRuns(runs, (hay) => findSquashed(hay, quote));
+    const folded = this.inRuns(runs, (hay) =>
+      findSquashed(hay, quote, this.budget),
+    );
     if (folded !== null) {
       return this.evidenceOf("normalised", signed(folded, rule), dropped);
     }
@@ -308,10 +312,15 @@ export class EvidenceVerifier {
           return null;
         }
         this.budget.left -= cost;
-        const here = countSquashed(entry.match, prepared, 2 - count);
+        const here = countSquashed(
+          entry.match,
+          prepared,
+          2 - count,
+          this.budget,
+        );
         if (here === 0) continue;
         count += here;
-        const span = findSquashed(entry.match, prepared);
+        const span = findSquashed(entry.match, prepared, this.budget);
         if (count > 1 || span === null) return null;
         hit = { entry, start: span.start, end: span.end };
       }
