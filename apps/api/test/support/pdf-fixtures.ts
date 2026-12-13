@@ -1584,3 +1584,41 @@ export async function contentPdf(
   );
   return doc.save(plainObjects);
 }
+
+/**
+ * A page whose content stream is exactly `content`, set in /F1: a Helvetica
+ * whose /Widths say that the capitals advance `capitalWidth` thousandths of a
+ * font size and every other letter about as much as a real one. The font
+ * dictionary is the file's own say, so a file can give any width it likes.
+ */
+export async function capitalWidthsPdf(
+  content: string,
+  capitalWidth: number,
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([595, 842]);
+  const widths: number[] = [];
+  for (let code = 32; code <= 126; code += 1) {
+    if (code >= 65 && code <= 90) widths.push(capitalWidth);
+    else widths.push(code === 32 ? 278 : 556);
+  }
+  const font = doc.context.register(
+    doc.context.obj({
+      Type: "Font",
+      Subtype: "Type1",
+      BaseFont: "Helvetica",
+      Encoding: "WinAnsiEncoding",
+      FirstChar: 32,
+      LastChar: 126,
+      Widths: widths,
+    }),
+  );
+  addResource(page, "Font", "F1", font);
+  page.node.set(
+    PDFName.of("Contents"),
+    doc.context.register(
+      doc.context.flateStream(new TextEncoder().encode(content)),
+    ),
+  );
+  return doc.save(plainObjects);
+}

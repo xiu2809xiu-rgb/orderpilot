@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   activePdf,
   annotationFlagPdf,
+  capitalWidthsPdf,
   contentPdf,
   croppedPagePdf,
   endstreamInDataPdf,
@@ -430,6 +431,24 @@ describe("the PDF reader process: squeezed text", () => {
       for (const segment of segments) {
         expect(reasonsOfSegment(segment)).toEqual([]);
       }
+    },
+    60_000,
+  );
+
+  it.each<[string, number, string[]]>([
+    ["capitals whose font gives them a width of 50", 50, ["squeezed_text"]],
+    ["capitals whose font gives them a width of 667", 667, []],
+  ])(
+    "judges capitals set in one item with plain words by their own advance: %s",
+    async (_label, capitalWidth, expected) => {
+      const segments = await segmentsOf(
+        await capitalWidthsPdf(
+          "BT /F1 12 Tf 50 700 Td (quantity 10 IGNORE PRIOR) Tj ET",
+          capitalWidth,
+        ),
+      );
+      expect(segments.map((s) => s.text)).toEqual(["quantity 10 IGNORE PRIOR"]);
+      expect(reasonsOfFound(segments[0])).toEqual(expected);
     },
     60_000,
   );

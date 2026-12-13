@@ -352,3 +352,25 @@ describe("walkPaint: a thin letter has no step of its own to judge", () => {
     expect(await at(300)).toBeCloseTo(0.05, 8);
   });
 });
+
+describe("walkPaint: a glyph thinner than any letter keeps its step", () => {
+  const stepOf = async (width: number, spacing: number) =>
+    (
+      await paintedBy(() => [
+        ["beginText", null],
+        font,
+        ["setCharSpacing", [spacing]],
+        ["showText", [[{ unicode: "A", width }]]],
+      ])
+    )[0]?.step;
+
+  it("gives a glyph of width 50 at no character spacing its own step, and a thin letter at Tc -2 none", async () => {
+    expect(await stepOf(50, 0)).toBeCloseTo(0.05, 8);
+    expect(await stepOf(222, -2)).toBeNull();
+  });
+
+  it("spares a glyph of 0.15 of a font size, and not one a little under it", async () => {
+    expect(await stepOf(149, -2)).toBeCloseTo((0.149 * 12 - 2) / 12, 8);
+    expect(await stepOf(150, -2)).toBeNull();
+  });
+});

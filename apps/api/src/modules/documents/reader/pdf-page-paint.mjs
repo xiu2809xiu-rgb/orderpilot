@@ -57,11 +57,21 @@ const MAX_REPORTED_STRETCH = 1e6;
 const IDENTITY = [1, 0, 0, 1, 0, 0];
 
 /**
- * A glyph that advances less than this share of the font size is thin: in
- * Helvetica the letters i, j and l, the apostrophe, the bar (0.26) and the stop
- * (0.28). Honest tight spacing takes the step of each of them under a tenth.
+ * A glyph whose own advance is under this share of the font size, and at least
+ * THINNEST_LETTER, is thin: in Helvetica the letters i, j and l, the apostrophe,
+ * the bar (0.26) and the stop (0.28). Honest tight spacing takes the step of
+ * each of them under a tenth, so a thin glyph has no step to judge.
  */
 const THIN_GLYPH = 0.3;
+
+/**
+ * No letter of a text font advances less than this share of the font size:
+ * Arial Narrow's i is 0.182 and its apostrophe 0.157, Helvetica's i and l are
+ * 0.222 (only a few display faces go lower). A glyph under it is not honest
+ * thinness but a width the file gave it, so it keeps its step and is judged:
+ * capitals of width 50 set after plain words would lie on one another.
+ */
+const THINNEST_LETTER = 0.15;
 
 /** A character a person could see: not white space, not a combining mark, not an unseen one. */
 const isSeen = (ch) => !/[\s\p{M}\p{C}]/u.test(ch);
@@ -97,9 +107,11 @@ function squeezeOf(state, glyph) {
     glyph.vmetric === undefined;
   // A thin letter has so little advance to start with that honest tight
   // spacing alone (Tc -2 at 12 points) takes it under MIN_ADVANCE of the API, so
-  // only the other glyphs of an item speak for its character spacing.
+  // only the other glyphs of an item speak for its character spacing. A glyph
+  // thinner than any real letter is not exempt: it is the file that made it so.
+  const own = knowsAdvance ? glyph.width / 1000 : 0;
   const step =
-    knowsAdvance && glyph.width / 1000 >= THIN_GLYPH
+    knowsAdvance && !(own >= THINNEST_LETTER && own < THIN_GLYPH)
       ? ((glyph.width / 1000) * state.fontSize + state.charSpacing) /
         state.fontSize
       : null;
