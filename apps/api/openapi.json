@@ -19057,7 +19057,8 @@
                                                   "tiny_text",
                                                   "off_page",
                                                   "invisible_mode",
-                                                  "unverified_colour"
+                                                  "unverified_colour",
+                                                  "squeezed_text"
                                                 ]
                                               }
                                             },

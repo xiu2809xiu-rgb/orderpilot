@@ -30,6 +30,8 @@ const UNMATCHED = {
   unmatched: true,
   firstSeq: null,
   lastSeq: null,
+  glyphStretch: 1,
+  glyphStep: null,
 };
 
 /**
@@ -55,6 +57,8 @@ function paintOfItems(items, painted) {
         unmatched: false,
         firstSeq: null,
         lastSeq: null,
+        glyphStretch: 1,
+        glyphStep: null,
       };
     }
     const seen = [];
@@ -72,6 +76,14 @@ function paintOfItems(items, painted) {
       at = found + 1;
     }
     if (seen.length !== chars.length) return UNMATCHED;
+    // Folded one by one: an item may hold as many characters as the file allows,
+    // and spreading them into Math.max would overflow the stack.
+    let stretch = 1;
+    let step = null;
+    for (const p of seen) {
+      if (p.stretch !== null && p.stretch > stretch) stretch = p.stretch;
+      if (p.step !== null && (step === null || p.step < step)) step = p.step;
+    }
     const fills = [...new Set(seen.map((p) => p.fill))];
     return {
       fill: fills.length === 1 ? fills[0] : null,
@@ -81,6 +93,11 @@ function paintOfItems(items, painted) {
       // Found in painting order, so the first and last are the ends.
       firstSeq: seen[0].seq,
       lastSeq: seen[seen.length - 1].seq,
+      // pdf.js joins a squeezed piece into the plain text before it when it
+      // starts close behind, and the item's own scale then reads as plain: the
+      // glyphs are the only place left where the squeeze shows.
+      glyphStretch: stretch,
+      glyphStep: step,
     };
   });
 }
@@ -157,6 +174,8 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
         unmatched: paint[i].unmatched,
         firstSeq: paint[i].firstSeq,
         lastSeq: paint[i].lastSeq,
+        glyphStretch: paint[i].glyphStretch,
+        glyphStep: paint[i].glyphStep,
       };
     }),
     shapes,

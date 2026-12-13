@@ -194,8 +194,8 @@
     "pieces_one": "{{count}} piece of text",
     "pieces_other": "{{count}} pieces of text",
     "done": "Read {{pages}} and {{pieces}}",
-    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
-    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
+    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, squeezed, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
+    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, squeezed, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
     "fieldsLater": "Its fields come in the next step.",
     "demoNote": "This is one of the two demo documents. Its review below is a scripted demo, not read from your file.",
     "demoOpen": "Open the demo review",
@@ -254,7 +254,8 @@
         "tiny_text": "it is very small",
         "off_page": "it lies outside the page",
         "invisible_mode": "it is drawn invisible",
-        "unverified_colour": "its colour could not be checked"
+        "unverified_colour": "its colour could not be checked",
+        "squeezed_text": "some of its letters are squashed out of shape or lie on one another"
       }
     },
     "failed": {

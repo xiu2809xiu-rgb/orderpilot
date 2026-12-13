@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { PaintedShape } from "./background-behind.js";
 import {
   hiddenReasonsOf,
+  MAX_STRETCH,
+  MIN_ADVANCE,
   TINY_TEXT_POINTS,
+  visibleCharactersOf,
   visibleShare,
   type PaintFacts,
 } from "./hidden-text.js";
@@ -13,6 +16,11 @@ const seen: PaintFacts = {
   invisible: false,
   unmatched: false,
   box: [0.1, 0.1, 0.2, 0.02],
+  horizontalScale: 12,
+  verticalScale: 12,
+  // Ten characters of about half an em each.
+  advance: 60,
+  visibleCharacters: 10,
 };
 
 describe("hiddenReasonsOf", () => {
@@ -102,6 +110,10 @@ describe("hiddenReasonsOf", () => {
         invisible: true,
         unmatched: true,
         box: [2, 2, 0.1, 0.1],
+        horizontalScale: 1,
+        verticalScale: 1,
+        advance: 0.1,
+        visibleCharacters: 10,
       }),
     ).toEqual([
       "white_text",
@@ -109,7 +121,183 @@ describe("hiddenReasonsOf", () => {
       "off_page",
       "invisible_mode",
       "unverified_colour",
+      "squeezed_text",
     ]);
+  });
+});
+
+describe("hiddenReasonsOf: squeezed text", () => {
+  it("flags letters stretched out of shape by more than four times, either way round", () => {
+    // 12 high: wider than a quarter of that is fine, narrower is squeezed.
+    const wide = (along: number) => ({
+      ...seen,
+      horizontalScale: along,
+      advance: along * 10,
+    });
+    expect(hiddenReasonsOf(wide(12 / MAX_STRETCH))).toEqual([]);
+    expect(hiddenReasonsOf(wide(12 / MAX_STRETCH - 0.01))).toEqual([
+      "squeezed_text",
+    ]);
+    expect(hiddenReasonsOf(wide(0.6))).toEqual(["squeezed_text"]);
+    // The other way round: stretched wide and low.
+    const low = (up: number) => ({
+      ...seen,
+      verticalScale: up,
+      horizontalScale: 12,
+    });
+    expect(hiddenReasonsOf(low(12 / MAX_STRETCH))).toEqual([]);
+    expect(hiddenReasonsOf(low(12 / MAX_STRETCH - 0.01))).toEqual([
+      "squeezed_text",
+    ]);
+  });
+
+  it("flags a scale of nothing along the line, and calls the same scale on both axes plain", () => {
+    expect(hiddenReasonsOf({ ...seen, horizontalScale: 0 })).toEqual([
+      "squeezed_text",
+    ]);
+    expect(hiddenReasonsOf({ ...seen, verticalScale: 0 })).toEqual([
+      "squeezed_text",
+    ]);
+    expect(
+      hiddenReasonsOf({ ...seen, horizontalScale: 3, verticalScale: 3 }),
+    ).toEqual([]);
+  });
+
+  it("flags letters that advance less than a tenth of the font size each, and not exactly a tenth", () => {
+    const advancing = (share: number) => ({
+      ...seen,
+      advance: share * seen.fontSize * seen.visibleCharacters,
+    });
+    expect(hiddenReasonsOf(advancing(MIN_ADVANCE))).toEqual([]);
+    expect(hiddenReasonsOf(advancing(MIN_ADVANCE - 0.01))).toEqual([
+      "squeezed_text",
+    ]);
+    // A line of thin letters and stops stays well above it.
+    expect(hiddenReasonsOf(advancing(0.2))).toEqual([]);
+  });
+
+  it("does not judge a piece with no visible character", () => {
+    expect(
+      hiddenReasonsOf({
+        ...seen,
+        advance: 0,
+        horizontalScale: 0.1,
+        visibleCharacters: 0,
+      }),
+    ).toEqual([]);
+  });
+
+  it("counts a mark or an unseen character as no width to share, so a word with marks is judged by its letters", () => {
+    // Four letters and an accent advancing 0.12 em a letter: plain. Counting
+    // the accent as a fifth character would put it at 0.096 em, under the line.
+    const advance = 0.12 * 12 * 4;
+    const letters = visibleCharactersOf("Cafe\u0301");
+    expect(
+      hiddenReasonsOf({ ...seen, advance, visibleCharacters: letters }),
+    ).toEqual([]);
+    expect(hiddenReasonsOf({ ...seen, advance, visibleCharacters: 5 })).toEqual(
+      ["squeezed_text"],
+    );
+  });
+
+  it("flags a piece that is out of shape even when it advances normally", () => {
+    expect(
+      hiddenReasonsOf({ ...seen, horizontalScale: 1, advance: 60 }),
+    ).toEqual(["squeezed_text"]);
+  });
+
+  // The two numbers written out, so that a test of the rule does not follow the
+  // constant when someone moves it.
+  it.each<[number, string[]]>([
+    [3.9, []],
+    [4, []],
+    [4.1, ["squeezed_text"]],
+  ])(
+    "calls letters stretched %s times at 12 points %j, whatever the constants are called",
+    (times, reasons) => {
+      const along = 12 / times;
+      expect(
+        hiddenReasonsOf({
+          ...seen,
+          horizontalScale: along,
+          advance: along * 10,
+        }),
+      ).toEqual(reasons);
+    },
+  );
+
+  it.each<[number, string[]]>([
+    [0.099, ["squeezed_text"]],
+    [0.1, []],
+    [0.101, []],
+  ])(
+    "calls letters that advance %s of a font size each %j, for ten characters at 12 points",
+    (share, reasons) => {
+      expect(hiddenReasonsOf({ ...seen, advance: share * 12 * 10 })).toEqual(
+        reasons,
+      );
+    },
+  );
+
+  // The glyph facts catch a squeezed piece that pdf.js joined into plain text:
+  // the item's own scale and advance are then the plain piece's.
+  it.each<[number, string[]]>([
+    [1, []],
+    [3.9, []],
+    [4, []],
+    [4.1, ["squeezed_text"]],
+    [1_000_000, ["squeezed_text"]],
+  ])(
+    "calls a joined item whose widest glyph is stretched %s times %j",
+    (glyphStretch, reasons) => {
+      expect(hiddenReasonsOf({ ...seen, glyphStretch })).toEqual(reasons);
+    },
+  );
+
+  it.each<[number | null, string[]]>([
+    [null, []],
+    [0.101, []],
+    [0.1, []],
+    [0.099, ["squeezed_text"]],
+    [-4, ["squeezed_text"]],
+  ])(
+    "calls a joined item whose thinnest glyph steps %s of a font size %j",
+    (glyphStep, reasons) => {
+      expect(hiddenReasonsOf({ ...seen, glyphStep })).toEqual(reasons);
+    },
+  );
+
+  it("does not judge the glyph facts of a piece with no visible character", () => {
+    expect(
+      hiddenReasonsOf({
+        ...seen,
+        visibleCharacters: 0,
+        advance: 0,
+        glyphStretch: 50,
+        glyphStep: 0,
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("visibleCharactersOf", () => {
+  it("counts letters, digits and stops", () => {
+    expect(visibleCharactersOf("PO-9999")).toBe(7);
+    expect(visibleCharactersOf("l i . : ' | 1")).toBe(7);
+  });
+
+  it("does not count white space, combining marks or unseen characters", () => {
+    expect(visibleCharactersOf("   \t\u00a0")).toBe(0);
+    // e and a combining acute accent: one character a person sees.
+    expect(visibleCharactersOf("e\u0301")).toBe(1);
+    expect(visibleCharactersOf("Cafe\u0301")).toBe(4);
+    // A zero width joiner, a zero width space and a soft hyphen.
+    expect(visibleCharactersOf("a\u200d\u200bb\u00ad")).toBe(2);
+    expect(visibleCharactersOf("\u0301\u200b")).toBe(0);
+  });
+
+  it("counts a character outside the first plane once", () => {
+    expect(visibleCharactersOf("\u{1d41a}b")).toBe(2);
   });
 });
 
