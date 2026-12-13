@@ -32,7 +32,7 @@ export interface RawTextItem {
   readonly lastSeq: number | null;
   /**
    * The most that any visible glyph of the item is stretched out of shape (1 or
-   * more), and the least it advances along the line, in heights of the letter,
+   * more), and the least it advances along the line, in font sizes,
    * as the page's text state set them. They are read glyph by glyph because
    * pdf.js joins a squeezed piece set close behind plain text into the plain
    * item, whose own scale and average advance then look plain. Left out, the

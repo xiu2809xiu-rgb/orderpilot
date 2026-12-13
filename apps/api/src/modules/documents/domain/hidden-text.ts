@@ -51,7 +51,7 @@ export interface PaintFacts {
   /**
    * The same two facts read glyph by glyph from the page's text state: the most
    * any visible glyph is stretched out of shape (1 or more), and the least one
-   * advances, in heights of the letter. They matter when pdf.js joined a
+   * advances, in font sizes. They matter when pdf.js joined a
    * squeezed piece into plain text, because the item's own facts then average
    * the two. Left out, the rules rest on the item alone.
    */
@@ -133,15 +133,19 @@ export function visibleShare(box: Box): number {
  * when that colour is not white (black on a black band), text whose font
  * claims a smaller box than its glyphs fill (the box comes from the font's own
  * ascent, descent and widths), and a colour set through a pattern or a shading
- * (which reads as an unreadable colour, so it never counts as a background),
- * text squeezed to between a quarter and the full width. The third sign is
- * read only from horizontal rows, so text turned by more than about 2 degrees
- * is judged by its own item and glyph facts alone, and a letter wide enough to
- * stay above them gets only `rotated`. A piece that
- * pdf.js joins to the plain text before it (a gap under about half the font
- * size) is caught by its glyphs (`glyphStretch`, `glyphStep`), and the whole
- * joined item is then flagged, the plain words with it: pdf.js leaves no way to
- * tell them apart.
+ * (which reads as an unreadable colour, so it never counts as a background).
+ * Text squeezed to between a quarter and the full width is also let through,
+ * as is a squeezed piece of thin letters alone behind plain text.
+ *
+ * The third sign is read only from horizontal rows, so text turned by more than
+ * about 2 degrees is judged by its own item and glyph facts alone, and a letter
+ * wide enough to stay above them gets only `rotated`. A piece that pdf.js
+ * joins to the plain text before it (a gap under about half the font size) is
+ * caught by its glyphs (`glyphStretch`, `glyphStep`), and the whole joined item
+ * is then flagged, the plain words with it: pdf.js leaves no way to tell them
+ * apart. The glyphs are matched to the item by their characters, not by their
+ * place, so a plain copy painted off the crop box can stand in for them (ADR
+ * 0076).
  */
 export function hiddenReasonsOf(facts: PaintFacts): HiddenReason[] {
   const reasons: HiddenReason[] = [];

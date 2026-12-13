@@ -24,8 +24,9 @@ const HORIZONTAL_SLOPE = 0.035;
 
 /**
  * An item that starts inside the one to its left by more than this share of the
- * narrower of the two lies on it. Honest text never does (kerning moves a
- * letter by a few percent of its width), so it is not a tolerance to tune.
+ * narrower of the two lies on it. Honest text hardly ever does (kerning moves
+ * a letter by a few percent of its width; a fake bold or a cell that overflows
+ * can, and is marked, see ADR 0076), so it is not a tolerance to tune.
  */
 const OVERLAP_SHARE = 0.5;
 
