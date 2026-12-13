@@ -286,3 +286,39 @@ describe("walkPaint: what the current matrix and the text state hand to a glyph"
     expect(painted[0]?.step).toBeCloseTo(0.056, 6);
   });
 });
+
+describe("walkPaint: a form XObject carries its own matrix", () => {
+  it("applies the matrix of a form to the text in it, and the matrix of the page again after it", async () => {
+    const painted = await paintedBy(() => [
+      ["transform", [0.05, 0, 0, 1, 0, 0]],
+      [
+        "paintFormXObjectBegin",
+        [
+          [20, 0, 0, 1, 0, 0],
+          [0, 0, 100, 100],
+        ],
+      ],
+      ["beginText", null],
+      font,
+      ["showText", [glyphs("9")]],
+      ["endText", null],
+      ["paintFormXObjectEnd", null],
+      ["beginText", null],
+      ["showText", [glyphs("9")]],
+    ]);
+    // The form undoes the squeeze inside it. Outside it the squeeze is back.
+    expect(painted[0]?.stretch).toBeCloseTo(1, 8);
+    expect(painted[1]?.stretch).toBeCloseTo(20, 8);
+  });
+
+  it("reads a form with no matrix as the page matrix", async () => {
+    const painted = await paintedBy(() => [
+      ["transform", [0.05, 0, 0, 1, 0, 0]],
+      ["paintFormXObjectBegin", [null, [0, 0, 100, 100]]],
+      ["beginText", null],
+      font,
+      ["showText", [glyphs("9")]],
+    ]);
+    expect(painted[0]?.stretch).toBeCloseTo(20, 8);
+  });
+});

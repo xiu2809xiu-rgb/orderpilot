@@ -366,6 +366,33 @@ describe("the PDF reader process: squeezed text", () => {
     },
     60_000,
   );
+
+  it.each<[string, string, string]>([
+    [
+      "a squeezing matrix and a form matrix that undoes it",
+      "0.05 0 0 1 0 0",
+      "20 0 0 1 0 0",
+    ],
+    [
+      "a stretching matrix and a form matrix that undoes it",
+      "20 0 0 1 0 0",
+      "0.05 0 0 1 0 0",
+    ],
+  ])(
+    "leaves honest text in a form with no flag, under %s",
+    async (_label, cm, matrix) => {
+      const segments = await segmentsOf(
+        await contentPdf(`q ${cm} cm /Fm1 Do Q`, {
+          matrix,
+          content: "BT /F1 12 Tf 50 700 Td (Honest text) Tj ET",
+        }),
+      );
+      expect(segments.map((s) => [s.text, reasonsOfSegment(s)])).toEqual([
+        ["Honest text", []],
+      ]);
+    },
+    60_000,
+  );
 });
 
 describe("the PDF reader process: white text on a background", () => {

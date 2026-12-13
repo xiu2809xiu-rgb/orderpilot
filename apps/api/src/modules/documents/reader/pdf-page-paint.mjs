@@ -291,6 +291,10 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       stack.push({ ...state, ctm: [...state.ctm] });
       const [matrix, bbox] = args ?? [];
       const into = isMatrix(matrix) ? compose(matrix, state.ctm) : state.ctm;
+      // pdf.js draws the form under its own matrix, so the glyphs in it are
+      // squeezed by the two together; a shape inside a form is not placed (the
+      // `foreign` count), so this only changes what text reads.
+      state.ctm = into;
       const reach =
         bbox?.length === 4 && [...bbox].every(Number.isFinite)
           ? boxUnder(into, [bbox[0], bbox[1], bbox[2], bbox[3]])
