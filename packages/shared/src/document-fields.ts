@@ -1,0 +1,216 @@
+import { z } from "zod";
+
+// The fields of a customer purchase order, as the extraction rules (ADR 0078)
+// name them. Names carry "DOCUMENT" or "PO_DOCUMENT" because FIELD_KINDS and
+// DocumentField already belong to the workflow's document config.
+
+/** The keys read once for the whole PO. */
+export const PO_DOCUMENT_HEADER_KEYS = [
+  "customerName",
+  "customerNumber",
+  "poNumber",
+  "poDate",
+  "requiredDate",
+  "currency",
+  "incoterms",
+  "paymentTerms",
+  "billTo",
+  "shipTo",
+  "buyerContact",
+] as const;
+export type PoDocumentHeaderKey = (typeof PO_DOCUMENT_HEADER_KEYS)[number];
+
+/** The keys read for each item row. */
+export const PO_DOCUMENT_LINE_KEYS = [
+  "partNumber",
+  "description",
+  "quantity",
+  "unitPrice",
+  "amount",
+] as const;
+export type PoDocumentLineKey = (typeof PO_DOCUMENT_LINE_KEYS)[number];
+
+export const PO_DOCUMENT_TOTAL_KEYS = [
+  "subtotal",
+  "tax",
+  "freight",
+  "total",
+] as const;
+export type PoDocumentTotalKey = (typeof PO_DOCUMENT_TOTAL_KEYS)[number];
+
+/** The keys of the ground truth of the demo documents, written out so `z.enum` sees literals. */
+export const PO_DOCUMENT_FIELD_KEYS = [
+  "customerName",
+  "customerNumber",
+  "poNumber",
+  "poDate",
+  "requiredDate",
+  "currency",
+  "incoterms",
+  "paymentTerms",
+  "billTo",
+  "shipTo",
+  "buyerContact",
+  "lines.partNumber",
+  "lines.description",
+  "lines.quantity",
+  "lines.unitPrice",
+  "lines.amount",
+  "subtotal",
+  "tax",
+  "freight",
+  "total",
+] as const;
+export const poDocumentFieldKeySchema = z.enum(PO_DOCUMENT_FIELD_KEYS);
+export type PoDocumentFieldKey = z.infer<typeof poDocumentFieldKeySchema>;
+
+export const DOCUMENT_FIELD_GROUPS = ["header", "lines", "totals"] as const;
+export type DocumentFieldGroup = (typeof DOCUMENT_FIELD_GROUPS)[number];
+
+/**
+ * The id of a field as the ground truth writes it: "poNumber", or
+ * "lines.unitPrice[0]" for a line key and the line's index from 0.
+ */
+export function documentFieldId(
+  key: PoDocumentFieldKey,
+  lineIndex: number | null,
+): string {
+  if (key.startsWith("lines.")) {
+    if (lineIndex === null) {
+      throw new RangeError(`The line key ${key} needs a line index.`);
+    }
+    if (!Number.isInteger(lineIndex) || lineIndex < 0) {
+      throw new RangeError("A line index is a whole number from 0.");
+    }
+    return `${key}[${String(lineIndex)}]`;
+  }
+  if (lineIndex !== null) {
+    throw new RangeError(`The key ${key} has no line index.`);
+  }
+  return key;
+}
+
+/** How a printed value is read into a stored one. */
+export const DOCUMENT_VALUE_KINDS = [
+  "text",
+  "address",
+  "date",
+  "money",
+  "quantity",
+  "currency",
+] as const;
+export type DocumentValueKind = (typeof DOCUMENT_VALUE_KINDS)[number];
+
+/** Shared so that step 6's validators and step 7's editor read the same kinds. */
+export const PO_DOCUMENT_FIELD_KINDS = {
+  customerName: "text",
+  customerNumber: "text",
+  poNumber: "text",
+  poDate: "date",
+  requiredDate: "date",
+  currency: "currency",
+  incoterms: "text",
+  paymentTerms: "text",
+  billTo: "address",
+  shipTo: "address",
+  buyerContact: "text",
+  "lines.partNumber": "text",
+  "lines.description": "text",
+  "lines.quantity": "quantity",
+  "lines.unitPrice": "money",
+  "lines.amount": "money",
+  subtotal: "money",
+  tax: "money",
+  freight: "money",
+  total: "money",
+} as const satisfies Readonly<Record<PoDocumentFieldKey, DocumentValueKind>>;
+
+/** A PO without one of these cannot be used. It also needs at least one line. */
+export const PO_DOCUMENT_REQUIRED_KEYS = [
+  "customerName",
+  "poNumber",
+  "poDate",
+  "currency",
+  "lines.partNumber",
+  "lines.quantity",
+  "lines.unitPrice",
+] as const satisfies readonly PoDocumentFieldKey[];
+
+/** How sure the reader says it is: a word, never a number a model made up. */
+export const DOCUMENT_FIELD_CERTAINTIES = [
+  "clear",
+  "probable",
+  "unsure",
+] as const;
+export type DocumentFieldCertainty =
+  (typeof DOCUMENT_FIELD_CERTAINTIES)[number];
+
+/** What the server found when it looked for a cited value on the page. */
+export const DOCUMENT_EVIDENCE_OUTCOMES = [
+  "exact",
+  "normalised",
+  "relocated",
+  "close",
+  "absent",
+  "not_printed",
+] as const;
+export type DocumentEvidenceOutcome =
+  (typeof DOCUMENT_EVIDENCE_OUTCOMES)[number];
+
+/** Why a field has the confidence it has, from the lowest cap up, then the note, then the positives. */
+export const DOCUMENT_FIELD_REASONS = [
+  "required_missing",
+  "not_found_on_page",
+  "hidden_text",
+  "instruction_text",
+  "date_ambiguous",
+  "number_ambiguous",
+  "bad_format",
+  "customer_is_supplier",
+  "reader_unsure",
+  "line_does_not_multiply",
+  "line_rows_differ",
+  "total_does_not_add_up",
+  "same_text_in_two_lines",
+  "close_match",
+  "reader_probable",
+  "found_elsewhere",
+  "currency_from_symbol",
+  "line_not_checked",
+  "total_not_checked",
+  "document_hidden_text",
+  "document_instruction_text",
+  "matched_ignoring_spacing",
+  "ids_dropped",
+  "found_where_pointed",
+  "format_checked",
+  "line_adds_up",
+  "total_adds_up",
+] as const;
+export type DocumentFieldReason = (typeof DOCUMENT_FIELD_REASONS)[number];
+
+/** Fixed words only: free text from a model is another way in. */
+export const PO_DOCUMENT_MODEL_WARNINGS = [
+  "not_a_po",
+  "more_than_one_currency",
+  "lines_continue_on_another_page",
+  "too_many_lines",
+  "other",
+] as const;
+export type PoDocumentModelWarning =
+  (typeof PO_DOCUMENT_MODEL_WARNINGS)[number];
+
+export const DOCUMENT_EXTRACTION_WARNINGS = [
+  ...PO_DOCUMENT_MODEL_WARNINGS,
+  "instruction_like_text",
+  "lines_do_not_add_up",
+] as const;
+export type DocumentExtractionWarning =
+  (typeof DOCUMENT_EXTRACTION_WARNINGS)[number];
+
+/** A document past any of these is refused whole, never cut. */
+export const DOCUMENT_EXTRACTION_LIMITS = {
+  maxPages: 6,
+  maxCharacters: 60_000,
+  maxLines: 40,
+} as const;

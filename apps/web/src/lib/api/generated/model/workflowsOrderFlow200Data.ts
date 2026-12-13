@@ -16,8 +16,8 @@ export type WorkflowsOrderFlow200Data = {
   order: WorkflowsOrderFlow200DataOrder;
   steps: WorkflowsOrderFlow200DataStepsItem[];
   timeline: WorkflowsOrderFlow200DataTimelineItem[];
-  payment: WorkflowsOrderFlow200DataPayment;
   documents: WorkflowsOrderFlow200DataDocumentsItem[];
   /** @nullable */
   pi?: WorkflowsOrderFlow200DataPi;
+  payment: WorkflowsOrderFlow200DataPayment;
 };

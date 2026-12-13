@@ -2,7 +2,7 @@ import type { WorkflowTask } from "@orderpilot/shared";
 import type { TFunction } from "i18next";
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { RecordLink, StatusBadge } from "@/components/common";
+import { MaskedValue, RecordLink, StatusBadge } from "@/components/common";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatAmount, formatDate, isToday } from "./format";
@@ -141,7 +141,12 @@ export function TaskCard({
           data-numeric
           className="shrink-0 text-sm font-medium tabular-nums sm:w-32 sm:text-right"
         >
-          {task.currencyCode} {formatAmount(task.amount)}
+          {task.amount.masked || task.amount.value === null ? (
+            // The server hid the figure from this role (#275); the mask says why.
+            <MaskedValue masked reason={task.amount.reason ?? "role"} />
+          ) : (
+            `${task.currencyCode} ${formatAmount(task.amount.value)}`
+          )}
         </span>
       ) : null}
       {action}
