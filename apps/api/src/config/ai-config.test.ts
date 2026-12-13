@@ -39,7 +39,7 @@ describe("AI settings", () => {
       maxAttempts: 3,
       maxToolSteps: 5,
       maxImagesPerRequest: 3,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
       priceInputUsdPerMtok: "0",
       priceOutputUsdPerMtok: "0",
       bedrock: null,
