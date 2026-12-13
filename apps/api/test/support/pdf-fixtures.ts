@@ -1544,3 +1544,43 @@ export async function narrowTextPdf(kind: NarrowKind): Promise<Uint8Array> {
     }
   }
 }
+
+/**
+ * A page whose content stream is exactly `content`, with Helvetica as /F1 and
+ * a /Fm1 form drawn from `form` when one is given. For the cases a tweak of a
+ * line cannot say: a squeeze from the current matrix, a restore, a form.
+ */
+export async function contentPdf(
+  content: string,
+  form?: { readonly matrix: string; readonly content: string },
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([595, 842]);
+  addResource(page, "Font", "F1", font.ref);
+  if (form !== undefined) {
+    const stream = doc.context.flateStream(
+      new TextEncoder().encode(form.content),
+      {
+        Type: "XObject",
+        Subtype: "Form",
+        BBox: [0, 0, 595, 842],
+        Matrix: form.matrix
+          .trim()
+          .split(/\s+/)
+          .map((n) => Number(n)),
+        Resources: doc.context.obj({
+          Font: doc.context.obj({ F1: font.ref }),
+        }),
+      },
+    );
+    addResource(page, "XObject", "Fm1", doc.context.register(stream));
+  }
+  page.node.set(
+    PDFName.of("Contents"),
+    doc.context.register(
+      doc.context.flateStream(new TextEncoder().encode(content)),
+    ),
+  );
+  return doc.save(plainObjects);
+}

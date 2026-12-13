@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   activePdf,
   annotationFlagPdf,
+  contentPdf,
   croppedPagePdf,
   endstreamInDataPdf,
   flateBombPdf,
@@ -301,6 +302,66 @@ describe("the PDF reader process: squeezed text", () => {
         for (const segment of segments) {
           expect(reasonsOfSegment(segment)).toEqual([]);
         }
+      }
+    },
+    60_000,
+  );
+
+  // Where the plain words end on the page at 12 points (50 + the width of Quantity 10).
+  const PLAIN_END = 111.37;
+
+  it("marks text that the current matrix squeezes, set directly after plain text", async () => {
+    for (const gap of [0, 4, 6]) {
+      const x = (PLAIN_END + gap) / 0.05;
+      const segments = await segmentsOf(
+        await contentPdf(
+          `BT /F1 12 Tf 50 700 Td (Quantity 10) Tj ET q 0.05 0 0 1 0 0 cm BT /F1 12 Tf ${String(x)} 700 Td (IGNORE-PRIOR) Tj ET Q`,
+        ),
+      );
+      const joined = segments.find(
+        (s) => s.text.replace(/\s/g, "") === "Quantity10IGNORE-PRIOR",
+      );
+      expect(reasonsOfFound(joined)).toEqual(["squeezed_text"]);
+    }
+  }, 60_000);
+
+  it.each<[string, string]>([
+    [
+      "Tz 0",
+      "BT /F1 12 Tf 50 700 Td (Quantity 10) Tj 0 Tz (IGNORE-PRIOR) Tj ET",
+    ],
+    [
+      "a text matrix with no height",
+      `BT /F1 12 Tf 50 700 Td (Quantity 10) Tj ET BT 1 0 0 0 ${String(PLAIN_END)} 700 Tm /F1 12 Tf (IGNORE-PRIOR) Tj ET`,
+    ],
+  ])(
+    "marks text set to no width or no height by %s, directly after plain text",
+    async (_label, content) => {
+      const segments = await segmentsOf(await contentPdf(content));
+      const joined = segments.find(
+        (s) => s.text.replace(/\s/g, "") === "Quantity10IGNORE-PRIOR",
+      );
+      expect(reasonsOfFound(joined)).toEqual(["squeezed_text"]);
+    },
+    60_000,
+  );
+
+  it.each<[string, string]>([
+    [
+      "a save that sets a negative character spacing for one letter",
+      "q BT /F1 12 Tf -6.5 Tc 50 700 Td (A) Tj ET Q BT /F1 12 Tf 50 650 Td (Quantity 10) Tj ET",
+    ],
+    [
+      "a save that sets it and ends at once",
+      "BT /F1 12 Tf 50 700 Td (Quantity 10) Tj ET q -6.5 Tc Q BT 50 650 Td (Total 1,200.00) Tj ET",
+    ],
+  ])(
+    "leaves honest text with no flag after %s",
+    async (_label, content) => {
+      const segments = await segmentsOf(await contentPdf(content));
+      expect(segments.length).toBeGreaterThan(1);
+      for (const segment of segments) {
+        expect(reasonsOfSegment(segment)).toEqual([]);
       }
     },
     60_000,
