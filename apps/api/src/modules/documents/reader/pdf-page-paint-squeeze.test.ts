@@ -322,3 +322,33 @@ describe("walkPaint: a form XObject carries its own matrix", () => {
     expect(painted[0]?.stretch).toBeCloseTo(20, 8);
   });
 });
+
+describe("walkPaint: a thin letter has no step of its own to judge", () => {
+  it("gives a thin letter no step under honest tight spacing, and a wide one its step", async () => {
+    const painted = await paintedBy(() => [
+      ["beginText", null],
+      font,
+      ["setCharSpacing", [-2]],
+      ["showText", [glyphs("l9")]],
+    ]);
+    expect(painted.map((p) => p.ch)).toEqual(["l", "9"]);
+    // (0.222 * 12 - 2) / 12 is 0.055 and would pass for squeezed; it is plain tight spacing.
+    expect(painted[0]?.step).toBeNull();
+    expect(painted[1]?.step).toBeCloseTo(0.3893333, 6);
+  });
+
+  it("judges a glyph of 0.3 of a font size, and not one a little under it", async () => {
+    const wide = (width: number): Glyph[] => [{ unicode: "9", width }];
+    const at = async (width: number) =>
+      (
+        await paintedBy(() => [
+          ["beginText", null],
+          font,
+          ["setCharSpacing", [-3]],
+          ["showText", [wide(width)]],
+        ])
+      )[0]?.step;
+    expect(await at(299)).toBeNull();
+    expect(await at(300)).toBeCloseTo(0.05, 8);
+  });
+});

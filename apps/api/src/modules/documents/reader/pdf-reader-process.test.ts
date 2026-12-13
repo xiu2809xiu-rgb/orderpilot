@@ -408,6 +408,31 @@ describe("the PDF reader process: squeezed text", () => {
       ["9", ["squeezed_text"]],
     ]);
   }, 60_000);
+
+  it.each<[string, string]>([
+    [
+      "a line of words with thin letters at Tc -2",
+      "BT /F1 12 Tf -2 Tc 50 700 Td (Quantity 10 limited) Tj ET BT /F1 12 Tf 0 Tc 50 650 Td (Total 1,200.00) Tj ET",
+    ],
+    [
+      "thin letters set at Tc -2 directly after plain text",
+      "BT /F1 12 Tf 50 700 Td (Quantity 10) Tj -2 Tc (limited | i) Tj ET",
+    ],
+    [
+      "a line of words with thin letters at Tc -1.5",
+      "BT /F1 12 Tf -1.5 Tc 50 700 Td (Quantity 10 limited) Tj ET",
+    ],
+  ])(
+    "leaves honest tight spacing with thin letters in it with no flag: %s",
+    async (_label, content) => {
+      const segments = await segmentsOf(await contentPdf(content));
+      expect(segments.length).toBeGreaterThan(0);
+      for (const segment of segments) {
+        expect(reasonsOfSegment(segment)).toEqual([]);
+      }
+    },
+    60_000,
+  );
 });
 
 describe("the PDF reader process: white text on a background", () => {

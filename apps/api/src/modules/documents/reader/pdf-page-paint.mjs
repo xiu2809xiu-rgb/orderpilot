@@ -56,6 +56,13 @@ const MAX_REPORTED_STRETCH = 1e6;
 
 const IDENTITY = [1, 0, 0, 1, 0, 0];
 
+/**
+ * A glyph that advances less than this share of the font size is thin: in
+ * Helvetica the letters i, j and l, the apostrophe, the bar (0.26) and the stop
+ * (0.28). Honest tight spacing takes the step of each of them under a tenth.
+ */
+const THIN_GLYPH = 0.3;
+
 /** A character a person could see: not white space, not a combining mark, not an unseen one. */
 const isSeen = (ch) => !/[\s\p{M}\p{C}]/u.test(ch);
 
@@ -67,7 +74,9 @@ const isSeen = (ch) => !/[\s\p{M}\p{C}]/u.test(ch);
  * along the line for it, in font sizes, or null when that is not known. The
  * step is left unscaled, so that it answers only for character spacing: a
  * narrow letter such as the hyphen at `Tz 30` is honest, and the stretch
- * already speaks for the scales.
+ * already speaks for the scales. (The width of the whole item, which the API
+ * judges as well, does include Tz: an item of thin letters alone is flagged
+ * from about Tz 45 down.)
  */
 function squeezeOf(state, glyph) {
   if (state.tm === null) return { stretch: null, step: null };
@@ -86,10 +95,14 @@ function squeezeOf(state, glyph) {
     typeof glyph.width === "number" &&
     Number.isFinite(glyph.width) &&
     glyph.vmetric === undefined;
-  const step = knowsAdvance
-    ? ((glyph.width / 1000) * state.fontSize + state.charSpacing) /
-      state.fontSize
-    : null;
+  // A thin letter has so little advance to start with that honest tight
+  // spacing alone (Tc -2 at 12 points) takes it under MIN_ADVANCE of the API, so
+  // only the other glyphs of an item speak for its character spacing.
+  const step =
+    knowsAdvance && glyph.width / 1000 >= THIN_GLYPH
+      ? ((glyph.width / 1000) * state.fontSize + state.charSpacing) /
+        state.fontSize
+      : null;
   return { stretch, step: Number.isFinite(step) ? step : null };
 }
 
