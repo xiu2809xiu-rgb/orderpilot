@@ -118,6 +118,19 @@ export class TwoStepRepository {
     });
   }
 
+  /**
+   * Which of these people have two-step on: a confirmed setup, not a pending
+   * one, which guards nothing yet. One query for a page of the users list.
+   */
+  async activeAmong(userIds: readonly string[]): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    const rows = await this.database.client.twoStepSecret.findMany({
+      where: { userId: { in: [...userIds] }, status: "ACTIVE" },
+      select: { userId: true },
+    });
+    return new Set(rows.map((row) => row.userId));
+  }
+
   /** True when there was a row to delete. */
   async deleteForUser(userId: string): Promise<boolean> {
     const result = await this.database.client.twoStepSecret.deleteMany({

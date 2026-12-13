@@ -81,6 +81,25 @@ describe("an administrator's two-step reset, with the app in production", () => 
     expect(await eventsOf("user.two-step-reset")).toHaveLength(doneBefore);
   });
 
+  it("tells the users list reset is unavailable, and the server still refuses it (#388)", async () => {
+    await enableTwoStep(t, targetEmail);
+    const listed = await call(t, admin, "get", `${API}/users?pageSize=100`);
+    expect(listed.status).toBe(200);
+    const body = listed.body as {
+      data: { id: string; twoStepOn: boolean | null }[];
+      meta: { resetAvailable: boolean };
+    };
+    expect(body.meta.resetAvailable).toBe(false);
+    // The person still has two-step on: only the flag hides the button.
+    expect(body.data.find((user) => user.id === targetId)?.twoStepOn).toBe(
+      true,
+    );
+    // The flag is information. The refusal is the control, and it stays.
+    const res = await reset(targetId);
+    expect(res.status).toBe(409);
+    expect(await t.app.get(TwoStepRepository).stateOf(targetId)).not.toBeNull();
+  });
+
   it("refuses the administrator's own account for production, in one row", async () => {
     const adminEmail = await emailForRole("SYSTEM_ADMIN");
     const own = await enableTwoStep(t, adminEmail);
