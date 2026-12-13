@@ -87,7 +87,12 @@ const round = (n: number): number => {
   return Math.round(n * scale) / scale;
 };
 
-const MINUS_SIGNS = "-\u2212";
+// Any single character that NFKC folds to a minus, as the number reader does,
+// so the fullwidth and small hyphen-minus are signs here too.
+const isMinusSign = (character: string): boolean => {
+  const folded = character.normalize("NFKC");
+  return folded === "-" || folded === "\u2212";
+};
 const OPENING_BRACKET = /^\p{Ps}$/u;
 const CLOSING_BRACKET = /^\p{Pe}$/u;
 const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
@@ -96,7 +101,7 @@ const LETTER_OR_DIGIT = /^[\p{L}\p{N}]$/u;
 function withMinus(piece: Piece): Piece {
   const { text } = piece.entry.segment;
   const sign = text.charAt(piece.start - 1);
-  if (piece.start === 0 || !MINUS_SIGNS.includes(sign)) return piece;
+  if (piece.start === 0 || !isMinusSign(sign)) return piece;
   const before = Array.from(text.slice(0, piece.start - 1)).pop();
   if (before !== undefined && LETTER_OR_DIGIT.test(before)) return piece;
   return { ...piece, start: piece.start - 1 };

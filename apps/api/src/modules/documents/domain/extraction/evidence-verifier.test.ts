@@ -455,6 +455,10 @@ describe("the evidence for a cited value", () => {
     for (const [text, printed] of [
       ["Credit -50.00 now", "-50.00"],
       ["Credit \u221250.00 now", "\u221250.00"],
+      // Forms the reader folds to a minus (NFKC): fullwidth and small hyphen-minus.
+      ["Credit \uFF0D50.00 now", "\uFF0D50.00"],
+      ["Credit \uFE6350.00 now", "\uFE6350.00"],
+      ["Due (\uFF0D50.00)", "(\uFF0D50.00)"],
       ["Credit (50.00) now", "(50.00)"],
       ["-50.00", "-50.00"],
       ["(50.00)", "(50.00)"],
