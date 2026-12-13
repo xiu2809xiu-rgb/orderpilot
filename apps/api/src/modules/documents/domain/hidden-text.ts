@@ -14,6 +14,21 @@ const NEAR_WHITE_CHANNEL = 240;
 /** Under this share of its box inside the page, text counts as off the page. */
 const MIN_VISIBLE_SHARE = 0.5;
 
+/**
+ * Text whose horizontal scale and vertical scale differ by more than this many
+ * times, either way, is squeezed out of shape. A person still reads letters at
+ * half their width (a condensed face set at `Tz 50` is common), and the
+ * narrowest honest faces stay well inside four times.
+ */
+export const MAX_STRETCH = 4;
+
+/**
+ * Under this share of the font size of advance for each visible character, the
+ * letters lie on one another. The narrowest letters of ordinary faces (l, i, a
+ * full stop) are about a fifth of their size wide, so a tenth is half of that.
+ */
+export const MIN_ADVANCE = 0.1;
+
 /** What the rules look at: facts about one piece of text, nothing about its words. */
 export interface PaintFacts {
   readonly fontSize: number;
@@ -25,11 +40,38 @@ export interface PaintFacts {
   readonly unmatched: boolean;
   /** The item's box as fractions of the page (it may reach outside 0 to 1). */
   readonly box: Box;
+  /** The length of the first column of the item's transform: how far a letter is stretched along the line. */
+  readonly horizontalScale: number;
+  /** The length of the second column: how tall a letter is drawn. */
+  readonly verticalScale: number;
+  /** How far the item's text advances along the line, in the same units as the font size. */
+  readonly advance: number;
+  /** The characters a person could see: not white space, not a combining mark, not an unseen one. */
+  readonly visibleCharacters: number;
   /**
    * What was painted before the text, so that white text on a dark band is not
    * called hidden. Left out, nothing is known of the page beneath the text.
    */
   readonly backdrop?: Backdrop;
+}
+
+/** Code points of a text that a person can see. A mark or an unseen one adds no width of its own. */
+export function visibleCharactersOf(text: string): number {
+  let count = 0;
+  for (const character of text) {
+    if (!/[\s\p{M}\p{C}]/u.test(character)) count += 1;
+  }
+  return count;
+}
+
+/** Letters stretched out of shape, or laid on one another: a thin mark on the page. */
+function isSqueezed(facts: PaintFacts): boolean {
+  if (facts.visibleCharacters === 0) return false;
+  const { horizontalScale: along, verticalScale: up } = facts;
+  const outOfShape = along * MAX_STRETCH < up || up * MAX_STRETCH < along;
+  const onOneAnother =
+    facts.advance < MIN_ADVANCE * facts.fontSize * facts.visibleCharacters;
+  return outOfShape || onOneAnother;
 }
 
 function isNearWhite(fill: string): boolean {
@@ -62,12 +104,23 @@ export function visibleShare(box: Box): number {
  * with it at 3:1 lies behind at least 90% of its box (`hasBackground`); white
  * text with nothing darker provably beneath it is.
  *
+ * Text squeezed to a sliver (`squeezed_text`) keeps its height and loses its
+ * width, by `Tz`, by the text matrix or by negative character spacing, so on the
+ * page it is a thin mark. Two facts say so: its letters are stretched out of
+ * shape, or they advance less than a tenth of the font size each. A third sign,
+ * letters that start inside the one before, is read from a row of items and is
+ * the indexer's (pdf.js gives a piece with strong negative spacing as one item
+ * for each glyph, and each looks plain alone).
+ *
  * Known gaps, on purpose: text covered by a shape painted after it, text
  * clipped away by a clipping path, text in the colour of what lies beneath it
  * when that colour is not white (black on a black band), text whose font
  * claims a smaller box than its glyphs fill (the box comes from the font's own
  * ascent, descent and widths), and a colour set through a pattern or a shading
- * (which reads as an unreadable colour, so it never counts as a background).
+ * (which reads as an unreadable colour, so it never counts as a background),
+ * text squeezed to between a quarter and the full width, and a piece that
+ * pdf.js joins to the plain text before it (a gap under about half the font
+ * size) into one item, whose average then looks plain.
  */
 export function hiddenReasonsOf(facts: PaintFacts): HiddenReason[] {
   const reasons: HiddenReason[] = [];
@@ -83,5 +136,6 @@ export function hiddenReasonsOf(facts: PaintFacts): HiddenReason[] {
   if (visibleShare(facts.box) < MIN_VISIBLE_SHARE) reasons.push("off_page");
   if (facts.invisible) reasons.push("invisible_mode");
   if (facts.unmatched) reasons.push("unverified_colour");
+  if (isSqueezed(facts)) reasons.push("squeezed_text");
   return reasons;
 }

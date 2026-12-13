@@ -1,5 +1,5 @@
 import { MAX_PAGE_BACKGROUND_WORK } from "./background-behind.js";
-import { hiddenReasonsOf } from "./hidden-text.js";
+import { hiddenReasonsOf, visibleCharactersOf } from "./hidden-text.js";
 import type {
   Box,
   IndexedPage,
@@ -22,6 +22,13 @@ const SPACE_GAP = 0.12;
 /** Text running more than this share off the horizontal (about 2 degrees) is called rotated. */
 const HORIZONTAL_SLOPE = 0.035;
 
+/**
+ * An item that starts inside the one to its left by more than this share of the
+ * narrower of the two lies on it. Honest text never does (kerning moves a
+ * letter by a few percent of its width), so it is not a tolerance to tune.
+ */
+const OVERLAP_SHARE = 0.5;
+
 const BOX_DECIMALS = 5;
 
 /** An item placed on the page: its box in points from the top left, and how it was painted. */
@@ -35,6 +42,8 @@ interface Placed {
   readonly fontSize: number;
   readonly flags: readonly SegmentFlag[];
   readonly horizontal: boolean;
+  /** Some character of it can be seen, so that it can lie on another item. */
+  readonly visible: boolean;
 }
 
 function apply(m: Matrix, x: number, y: number): [number, number] {
@@ -129,6 +138,10 @@ function place(
         };
   const flags: SegmentFlag[] = hiddenReasonsOf({
     fontSize,
+    horizontalScale: along,
+    verticalScale: up,
+    advance: item.width,
+    visibleCharacters: visibleCharactersOf(item.text),
     fills: item.fills,
     invisible: item.invisible,
     unmatched: item.unmatched,
@@ -146,7 +159,45 @@ function place(
     fontSize,
     flags,
     horizontal,
+    visible: visibleCharactersOf(item.text) > 0,
   };
+}
+
+const SQUEEZED: SegmentFlag = { flag: "hidden", reason: "squeezed_text" };
+
+/**
+ * Marks every item of a row that lies on another one. With strongly negative
+ * character spacing pdf.js gives one item for each glyph, each of its normal
+ * width and each starting a little after the one before, so no item alone looks
+ * squeezed: only their positions in the row do. This runs on the whole row,
+ * before `cut` joins neighbours into segments, because after the cut the run
+ * would already be one segment with the plain text beside it. Both items of a
+ * pair are marked: the later one is on the earlier one, and the earlier one is
+ * under it.
+ */
+function markOverlaps(row: readonly Placed[]): Placed[] {
+  const marked = new Set<Placed>();
+  // The item reaching furthest right so far, not just the one before: a wide
+  // piece can lie under several small ones that are each clear of the last.
+  let reach: Placed | undefined;
+  for (const item of row) {
+    if (!item.visible) continue;
+    if (reach !== undefined) {
+      const overlap = reach.x1 - item.x0;
+      const narrower = Math.min(reach.x1 - reach.x0, item.x1 - item.x0);
+      if (narrower > 0 && overlap > OVERLAP_SHARE * narrower) {
+        marked.add(reach);
+        marked.add(item);
+      }
+    }
+    if (reach === undefined || item.x1 > reach.x1) reach = item;
+  }
+  return row.map((item) =>
+    marked.has(item) &&
+    !item.flags.some((f) => f.flag === "hidden" && f.reason === "squeezed_text")
+      ? { ...item, flags: [...item.flags, SQUEEZED] }
+      : item,
+  );
 }
 
 /** Flags as one comparable string: items that differ in it are never merged. */
@@ -283,6 +334,6 @@ export class TextLayerIndexer {
         reference = item.baseline;
       }
     }
-    return rows.map((row) => row.sort((p, q) => p.x0 - q.x0));
+    return rows.map((row) => markOverlaps(row.sort((p, q) => p.x0 - q.x0)));
   }
 }
