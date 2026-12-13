@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { DataTableColumn } from "@/components/common";
-import { Term, withTerms } from "@/components/common/Term";
+import { withTerms } from "@/components/common/Term";
 import { formatDay } from "@/lib/format";
 import { orderHref } from "../home/homeLinks";
 import { FoldedFacts } from "./FoldedFacts";
@@ -8,7 +8,7 @@ import { HeldAtCell } from "./HeldAtCell";
 import { foldedAt, type Fit } from "./orderFit";
 import { OrderCell } from "./OrderCell";
 import { AgeCell, DocsCell, StockCell, ValueCell } from "./OrderFigures";
-import { ageInDays, type OrderRow } from "./orderRow";
+import { ageInDays, isUntracked, type OrderRow } from "./orderRow";
 import { StageCell } from "./StageCell";
 import { shortSentence } from "./stockText";
 
@@ -26,8 +26,23 @@ interface ColumnContext {
    * should say what each is short of.
    */
   showStock?: boolean;
+  /**
+   * The Stock column is on screen right now, by the filter above or the
+   * viewer's own choice of columns. The Stage cell leaves its own shortage
+   * pill out while it is, so a figure is never said twice.
+   */
+  stockColumnShown?: boolean;
+  /**
+   * The Age column is on screen, by the viewer's own choice (it has no
+   * filter of its own). The Stage cell leaves its own late flag out while
+   * it is: the Age column says it instead, in the same amber warning chip
+   * (StageCell.tsx's own comment), so a row never says it is late twice.
+   */
+  ageColumnShown?: boolean;
   /** How much of the table the window fits; wide when not said. */
   fit?: Fit;
+  /** The tracker did not answer at all: every row's alerts read as not yet read. */
+  trackerMissing?: boolean;
 }
 
 /**
@@ -44,26 +59,50 @@ export function orderColumns({
   today,
   valueHidden,
   showStock = false,
+  stockColumnShown = showStock,
+  ageColumnShown = false,
   fit = "dots",
+  trackerMissing = false,
 }: ColumnContext): DataTableColumn<OrderRow>[] {
   const day = (value: string | null) =>
     value ? formatDay(value) : t("cells.notSet");
   const folded = foldedAt(fit);
+  // The tracker has answered for this row only when it is not down and the
+  // row is not one it never heard of (a draft, a void order, or a submitted
+  // one no team holds): DocsCell.tsx's `answered` prop, read the same way
+  // here and in FoldedFacts.tsx.
+  const answered = (row: OrderRow) => !trackerMissing && !isUntracked(row);
   return [
     {
       id: "orderNo",
       header: t("columns.orderNo"),
-      cell: (row) => (
-        <OrderCell
-          row={row}
-          href={orderHref(row.orderNo)}
-          facts={
-            folded.length > 0 ? (
-              <FoldedFacts row={row} ids={folded} roleLabel={roleLabel} />
-            ) : null
-          }
-        />
-      ),
+      cell: (row) => {
+        // The documents fact (a document to confirm, an exception count, or
+        // No issues) moves up beside the number instead of down with the
+        // rest, wherever it is folded: it is the Alerts column's one word,
+        // read first rather than last.
+        const movesUp = folded.includes("docs");
+        const factIds = movesUp ? folded.filter((id) => id !== "docs") : folded;
+        return (
+          <OrderCell
+            row={row}
+            href={orderHref(row.orderNo)}
+            alert={
+              movesUp ? <DocsCell row={row} answered={answered(row)} /> : null
+            }
+            facts={
+              factIds.length > 0 ? (
+                <FoldedFacts
+                  row={row}
+                  ids={factIds}
+                  roleLabel={roleLabel}
+                  trackerMissing={trackerMissing}
+                />
+              ) : null
+            }
+          />
+        );
+      },
       exportValue: (row) => row.orderNo,
       sortable: true,
       hideable: false,
@@ -102,17 +141,30 @@ export function orderColumns({
       id: "step",
       header: t("columns.stage"),
       cell: (row) => (
-        <StageCell row={row} today={today} dots={fit === "dots"} />
+        <StageCell
+          row={row}
+          today={today}
+          dots={fit === "dots"}
+          hideShortage={stockColumnShown}
+          hideLate={ageColumnShown}
+        />
       ),
       exportValue: (row) => row.status?.label ?? row.workflowStatus ?? "",
       sortable: true,
     },
     {
+      // orderFit folds this one at every width now (OrdersTable.tsx), so its
+      // header never actually draws: the term's meaning is said in words
+      // instead, in the fact under the number (FoldedFacts' heldAtFact).
+      // Not hideable, the same as the order number: a tick in the Columns
+      // menu could not have turned a column on or off that is never drawn,
+      // so it is not offered there, and the fact under the number, and the
+      // export, carry it always.
       id: "heldAt",
       header: t("columns.heldAt"),
-      headerContent: <Term word="heldAt">{t("columns.heldAt")}</Term>,
       cell: (row) => <HeldAtCell row={row} roleLabel={roleLabel} />,
       exportValue: (row) => (row.ownerRole ? roleLabel(row.ownerRole) : ""),
+      hideable: false,
     },
     {
       id: "age",
@@ -127,17 +179,27 @@ export function orderColumns({
       defaultHidden: true,
     },
     {
+      // Folded at every width too, the same as heldAt above: not offered in
+      // the Columns menu, which could not turn on a column that never
+      // draws. SortMenu.tsx sorts by it without needing its own header.
       id: "shipmentDate",
       header: t("columns.shipDate"),
       cell: (row) => day(row.shipmentDate),
       exportValue: (row) => row.shipmentDate ?? "",
       sortable: true,
       kind: "date",
+      hideable: false,
     },
     {
       id: "amount",
       header: t("columns.value"),
-      cell: (row) => <ValueCell row={row} />,
+      // The right padding keeps the figure clear of the alerts column next
+      // to it, which has its own left padding: neither crowds the other.
+      cell: (row) => (
+        <span className="block pr-5">
+          <ValueCell row={row} />
+        </span>
+      ),
       // A file carries the currency, which the screen shows beside each figure.
       exportValue: (row) =>
         row.amount.value === null
@@ -149,7 +211,16 @@ export function orderColumns({
     {
       id: "docs",
       header: t("columns.documents"),
-      cell: (row) => <DocsCell row={row} />,
+      // The left padding keeps the alerts clear of the value column before
+      // it; see the amount column's own padding on its other side.
+      cell: (row) => (
+        <span className="block pl-4">
+          <DocsCell row={row} answered={answered(row)} />
+        </span>
+      ),
+      // An untracked row already has no exceptions and nothing to confirm
+      // (joinOrders.ts's own fallbacks), so this needs no `answered` guard of
+      // its own: it already exports empty for exactly that case.
       exportValue: (row) =>
         [
           row.toConfirm ? t("cells.toConfirm") : "",

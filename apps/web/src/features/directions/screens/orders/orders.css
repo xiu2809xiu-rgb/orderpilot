@@ -19,7 +19,7 @@
   align-items: end;
 }
 
-.od-page .dx-title,
+.od-page .ph-title-row,
 .od-page .dx-title-context,
 .od-page .dx-page-intro {
   grid-column: 1;
@@ -51,6 +51,14 @@
   gap: var(--space-2);
 }
 
+/* While a row is ticked, the floating bar (.od-bulk-float below) sits over
+   the bottom of the page: this keeps the pagination and the last rows' own
+   row-menu buttons clear of it, rather than let the bar cover them. 3.5rem
+   is the bar's own height (padding and a line of buttons) plus its inset. */
+.od-work[data-ticked] {
+  padding-bottom: 3.5rem;
+}
+
 .od-foot {
   display: flex;
   flex-wrap: wrap;
@@ -68,6 +76,59 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--space-1);
+}
+
+/* The bulk-action bar floats over the bottom centre of the screen, the way
+   a toast does, so it stays in view at any scroll position rather than sit
+   in the page's own flow. Centred, not right-anchored like the Toaster
+   (Toaster.tsx, the same bottom inset): from 1200 px the two sit apart on
+   their own sides, since the bar is only about 380 px wide (the exact
+   point the two edges meet is 1180 px; 1200 leaves them a real gap, not a
+   fraction of one). Under that, a centred bar and a toast anchored to the
+   right (or, under 640 px, a full width one) do reach each other, so here
+   the bar lifts clear of the toast's own band instead: 4.5 rem is enough
+   for one toast card and the gap below it, so a toast arriving (a failed
+   Print, a row menu's "copied") is never covered by the bar, or covers it
+   in turn. Two toasts at once, stacked taller than that, are not
+   accounted for. */
+.od-bulk-float {
+  position: fixed;
+  z-index: 40;
+  right: var(--space-2);
+  bottom: calc(var(--space-2) + 4.5rem);
+  left: var(--space-2);
+  display: flex;
+  justify-content: center;
+}
+
+@media (min-width: 1200px) {
+  .od-bulk-float {
+    bottom: var(--space-2);
+  }
+}
+
+.od-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-pop);
+}
+
+.od-bulk-count {
+  font-size: var(--type-14);
+  font-weight: 600;
+}
+
+.od-bulk-sep {
+  color: var(--muted-foreground);
 }
 
 /* Export and Print sit in a fieldset only to be disabled together: it draws as nothing. */
@@ -356,11 +417,16 @@
   overflow: hidden;
 }
 
-/* The list's cells keep one line; a role name may take two, as the customer
-   cell does, and an amount too wide for its fixed column puts its currency on
-   the line above rather than lose its last figures. The order page's lines
-   table sizes its columns to their content and keeps each amount whole. */
-.od-held,
+/* The list's cells keep one line. The held-at column is wide enough for the
+   longest role name ("Management approver"), so it stays on the one line
+   rather than wrap to a second; an amount too wide for its fixed column puts its
+   currency on the line above rather than lose its last figures. The order
+   page's lines table sizes its columns to their content and keeps each
+   amount whole. */
+.od-held {
+  white-space: nowrap;
+}
+
 .od-scroll .od-amount {
   white-space: normal;
 }
@@ -411,15 +477,33 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.125rem;
+  gap: 0.25rem;
 }
 
 .od-stage .jr-now {
   display: none;
 }
 
-/* The status is Spectra's own words ("Packing list differs from the PO"), so
-   it takes a second line rather than lose its end. */
+/* The dots, where they are drawn, sit a little apart from the words under them. */
+.od-stage .jr[data-size="row"] {
+  margin-bottom: 0.0625rem;
+}
+
+/* Line two: the stage's own words, beside how old the order is. A separate
+   age column, when the viewer shows one, takes the day count out of here. */
+.od-stage-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.5rem;
+}
+
+/* The status is Spectra's own words ("Proforma invoice to send"). The column
+   is wide enough for an ordinary one of them to stay the one line it reads
+   most naturally as; Spectra's rare longest words ("Packing list differs
+   from the PO") wrap to a second line rather than widen every row's gap
+   before the next column to fit a case most rows do not have. */
 .od-stage-label {
   max-width: 100%;
   font-size: var(--type-14);
@@ -429,23 +513,25 @@
   line-height: 1.25;
 }
 
-/* The age sits beside its late flag, under the status; a separate age column,
-   when the viewer shows one, takes the age out of here. */
-.od-stage .od-age {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.5rem;
+.od-stage-day {
+  flex: none;
+  font-size: var(--type-12);
+  color: var(--muted-foreground);
 }
 
-.od-table[data-age-column] .od-stage .od-age {
+/* The Age column, when it is on screen, says both these itself (OrderFigures.tsx's
+   AgeCell); StageCell.tsx's own `hideLate` already leaves its late chip out of the
+   DOM there, so only the day count still needs hiding here. */
+.od-table[data-age-column] .od-stage-day {
   display: none;
 }
 
-.od-why {
-  color: var(--muted-foreground);
-  white-space: normal;
-  line-height: 1.25;
+/* Line three: the late flag and the shortage, together, under the stage's words. */
+.od-stage-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
 }
 
 .od-order-cell {
@@ -453,6 +539,16 @@
   min-width: 0;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+/* The order column's own cell is whitespace-nowrap by default (cells.ts),
+   since the column does not ask for the generic `wrap` (which would also
+   widen it to 26rem). This link alone opts back into wrapping, so the one
+   long, date-numbered order breaks at its own hyphens instead of overflowing
+   past its entry chip, which moves below it once the number takes two lines. */
+.od-order-no {
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 /* The facts of the columns a narrow window had no room for. */
@@ -481,11 +577,13 @@
   line-height: 1.2;
 }
 
+/* Wide enough that most names fit one line; a longer one wraps onto a second
+   rather than cut a word in half, so the full name is on screen and not only
+   in its tooltip. */
 .od-customer-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .od-customer-no {
@@ -1261,30 +1359,6 @@
   line-height: 1;
 }
 
-/* The app's table pins the first column beside a 44 px checkbox column. The
-   workspace's checkbox column is 32 px, so the pin moves with it. */
-.od-table [class~="left-11"] {
-  left: 2rem;
-}
-
-.od-table [class~="w-11"] {
-  width: 2rem;
-  min-width: 2rem;
-}
-
-/* A touch screen keeps the 44 px checkbox column, so each box stays a 44 px
-   target. OrdersTable sizes the column to match, so the pin covers nothing. */
-@media (pointer: coarse) {
-  .od-table [class~="left-11"] {
-    left: 2.75rem;
-  }
-
-  .od-table [class~="w-11"] {
-    width: 2.75rem;
-    min-width: 2.75rem;
-  }
-}
-
 .od-stage .jr[data-size="row"] {
   --jr-w: 7px;
   --jr-h: 7px;
@@ -1385,7 +1459,13 @@
 }
 /* The table's phone summary folds the customer and the stage into the order's cell, so their
    columns draw nothing and the widths set in the table's markup would land on the wrong
-   columns. The order's own column takes their room, so the customer and the stage read whole. */
+   columns. The order's own column takes their room instead, in four lines: the number, its
+   entry chip and the Alerts column's one word, moved up here from the facts below
+   (orderColumns.tsx), since it is read first wherever it is on screen; the rest of the
+   folded facts (the PO number, held at, ship date and value); the customer's name, its own
+   number dropped (DataTableRow.tsx's summary has no room for both); and the stage's plain
+   words with its one late or shortage pill, always on its own line rather than share the
+   customer's. */
 @media (max-width: 47.99rem) {
   .od-table col:nth-child(3),
   .od-table col:nth-child(4) {
@@ -1402,6 +1482,59 @@
     min-width: 21rem !important;
   }
 
+  /* The customer's own number does not fit beside the stage on this one
+     line, so it drops here; a tap still opens the peek, which has it. */
+  .od-customer-no {
+    display: none;
+  }
+
+  .od-customer-name {
+    display: block;
+    max-width: 45vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* The dots never draw here (StageCell's own `dots` prop is already false
+     under 1366 px), and the day count gives way too: only the stage's plain
+     word and, when there is one, its late or shortage pill share this line. */
+  .od-stage {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .od-stage-day {
+    display: none;
+  }
+
+  /* DataTableRow.tsx's phone summary puts the customer and the stage in one
+     wrapping row of its own (`max-w-[60vw]`); flex-basis 100% on the second
+     one, the stage, always starts it on a fresh line rather than share the
+     customer's, since the stage is its own fourth line, not a run-on of the
+     third's. Picked by position, not a class of its own: there are always
+     the two (SUMMARY_COLUMNS, cells.ts). The row's own gap is column-gap
+     only (`gap-x-2`), so the extra row-gap here is what keeps the stage's
+     line from sitting flush under the customer's; the margin above takes
+     the place of its own small one (`mt-0.5`), clear of the facts above it
+     by the same amount the order cell already gives its own two lines. */
+  .od-table [class~="max-w-[60vw]"] {
+    margin-top: 0.5rem;
+    row-gap: 0.375rem;
+  }
+
+  .od-table [class~="max-w-[60vw]"] > span:last-child {
+    flex-basis: 100%;
+  }
+
+  /* The order cell's own two lines (the number and its chips, then the
+     folded facts) keep the same breathing room as the two below. */
+  .od-order-cell {
+    gap: 0.5rem;
+  }
+
   /* Four buttons do not fit one row of a 358 px column: two by two reads as one block. */
   .od-toolbar {
     display: grid;
@@ -1413,21 +1546,9 @@
     min-width: 0;
   }
 
-  .od-toolbar button:not(.od-toolbar > span:first-child button) {
+  .od-toolbar button {
     width: 100%;
     justify-content: center;
-  }
-
-  /* The count of ticked rows is a live region that is always there: with nothing ticked it
-     keeps its place for a screen reader but takes no row. */
-  .od-toolbar > span:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .od-toolbar > span:first-child:has([role="status"]:empty) {
-    height: 0;
-    margin-top: -0.5rem;
-    overflow: hidden;
   }
 }
 /* Focus stays visible. The strips and scroll boxes above set their own box
@@ -1454,8 +1575,60 @@
   display: none;
 }
 
-/* The pinned cells of a scrolling table are solid, so what scrolls under them never shows through glass. */
+/*
+ * The order column alone moves with the rest of the table when it scrolls
+ * sideways: at a touch width its sticky offset (`left-11`, 44 px) is wrong,
+ * since the checkbox beside it is 44 px only on a touch screen (TOUCH_WIDTH
+ * in OrdersTable.tsx) and 32 px otherwise, so a fixed 44 px offset would
+ * either gap or overlap the two. The checkboxes (`left-0`) and the row menu
+ * (`right-0`) do not have this problem, their own offset of 0 is right
+ * either way, so they stay pinned: scrolling right still shows which row a
+ * tick or a menu click belongs to. Clearing the offset, rather than the
+ * position itself, is what undoes the order column's own pin: a `sticky`
+ * element with no edge to stick to behaves as an ordinary one, and the
+ * header keeps its own `top-0`, so column headings still stay in view as
+ * the rows scroll down.
+ */
+.od-table [class~="left-11"] {
+  left: auto;
+}
+
+/* The row menu's own left border (ACTIONS_CELL, cells.ts) reads here as a
+   stray line before the row menu, next to the amount and alerts columns'
+   own padding; the list does not want it. */
+.od-table [class~="border-l"] {
+  border-left: none;
+}
+
+/* The checkbox and row menu columns are pinned (`sticky`, cells.ts), so a
+   column sliding under them on a narrow screen must never show through: the
+   shared bg-card they paint has an alpha channel in both themes (tokens.css),
+   so without a layer under it, a little of whatever is scrolling past still
+   shows. --background has no alpha, as the opaque base under the same
+   --panel-strong the rest of the card reads, so a pinned cell stays the
+   card's own colour, in light and in dark, rather than a patch of its own. */
 .od-table [class~="sticky"] {
   background-color: var(--background);
   background-image: linear-gradient(var(--panel-strong), var(--panel-strong));
+}
+
+/* The row and header checkboxes, smaller than the shared table's usual 24
+   px box, since a mouse does not need the 44 px touch target a finger does.
+   Scoped to everything but a touch screen (the same query the rest of this
+   file and OrdersTable itself use for "not touch"), so the shared table's
+   own rule still draws the 44 px button and its ::before box there, untouched.
+   16 px is under WCAG 2.5.8's 24 px target size minimum, but 2.5.8 carries a
+   spacing exception: a smaller target still meets it if it sits at least
+   24 px, centre to centre, from the next one, which a table row (well over
+   24 px tall at every width this box appears in) always gives it.
+   --od-checkbox-radius names the corner instead of leaving it a bare number,
+   and is set to the shared box's own 5 px (SelectCells.tsx's
+   `rounded-[5px]`), so the box reads as the same shape at both sizes. */
+@media not (pointer: coarse) {
+  .od-table [class~="dt-box"] {
+    --od-checkbox-radius: 5px;
+    width: 1rem;
+    height: 1rem;
+    border-radius: var(--od-checkbox-radius);
+  }
 }

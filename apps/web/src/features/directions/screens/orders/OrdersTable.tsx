@@ -11,61 +11,11 @@ import { DataTableHead } from "@/components/common/data-table/DataTableHead";
 import { Table } from "@/components/ui/table";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { orderHref } from "../home/homeLinks";
-import { foldedAt, type Fit } from "./orderFit";
+import type { Fit } from "./orderFit";
 import { OrderRowMenu } from "./OrderRowMenu";
+import { TOUCH, tableWidth, widthOf } from "./orderWidths";
 import type { OrderRow } from "./orderRow";
 import type { Sort, SortId } from "./ordersQuery";
-
-/**
- * Widths in pixels, so the eight default columns fit the 1048 px of table that
- * a 1366 px window leaves beside the side panel, and no column is cut off. Each
- * width is the widest content of its column plus the cell's 12 px of padding
- * and a few pixels to spare, because text is a pixel or two wider in Chromium
- * on Linux than on Windows. The order cell holds a number entered here
- * ("SO-20261115-0012", 137 px), with its chips under it; the PO number
- * "PO-BD-4317" is 94 px; the documents cell holds the "1 open exception" chip
- * (138 px). A role name in the held-at cell may take two lines, and so may an
- * amount of six figures or more, its currency above it, and the stage's
- * words; the customer name is the one cell that truncates, and its full name
- * is its tooltip. A narrower window leaves columns out (`orderFit`), so the
- * table needs no sideways scroll; a wider one shares out what is left.
- */
-const WIDTH: Readonly<Record<string, number>> = {
-  select: 32,
-  orderNo: 152,
-  externalDocumentNo: 106,
-  customerName: 104,
-  step: 136,
-  heldAt: 100,
-  age: 92,
-  shipmentDate: 96,
-  amount: 116,
-  docs: 146,
-  stock: 132,
-  orderDate: 100,
-  entry: 96,
-  source: 100,
-  actions: 42,
-};
-
-/** With facts under the number the column is a little wider, so a PO number or a value does not wrap to a word a line. */
-const ORDER_WITH_FACTS = 176;
-
-/**
- * On a touch screen the checkbox and the row menu are 44 px buttons, and
- * orders.css drops their cells' padding and pins the order column 44 px from
- * the edge to match. Their columns must be that wide too, or the cells clip
- * the buttons and the pinned order cell slides over the customer cell; the
- * row menu's column also holds its share of the 1 px border before it. The
- * customer column gives up the difference, so the default columns still fit
- * 1440 px.
- */
-const TOUCH = "(pointer: coarse)";
-const TOUCH_WIDTH: Readonly<Record<string, number>> = {
-  select: 44,
-  customerName: 96,
-  actions: 45,
-};
 
 /**
  * The one table. It is the app's own table head and body: its states (loading
@@ -108,12 +58,9 @@ export function OrdersTable({
     ? { columnId: sort.id, direction: sort.direction }
     : null;
   const touch = useMediaQuery(TOUCH);
-  const widthOf = (id: string) =>
-    id === "orderNo" && foldedAt(fit).length > 0
-      ? ORDER_WITH_FACTS
-      : ((touch ? TOUCH_WIDTH[id] : undefined) ?? WIDTH[id] ?? 120);
-  const widths = ["select", ...columns.map((column) => column.id), "actions"];
-  const total = widths.reduce((sum, id) => sum + widthOf(id), 0);
+  const columnIds = columns.map((column) => column.id);
+  const widths = ["select", ...columnIds, "actions"];
+  const total = tableWidth(columnIds, fit, touch);
   return (
     <ScrollRegion label={t("table.region")} className="od-scroll">
       <Table
@@ -126,7 +73,7 @@ export function OrdersTable({
         <caption className="sr-only">{t("table.caption")}</caption>
         <colgroup>
           {widths.map((id) => (
-            <col key={id} style={{ width: widthOf(id) }} />
+            <col key={id} style={{ width: widthOf(id, fit, touch) }} />
           ))}
         </colgroup>
         <DataTableHead
