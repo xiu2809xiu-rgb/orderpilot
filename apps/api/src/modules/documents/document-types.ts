@@ -29,7 +29,10 @@ export interface DocumentRecord {
   readonly retryCount: number;
   readonly readStartedAt: Date | null;
   readonly readFinishedAt: Date | null;
-  /** Set once the document is read. */
+  /** When the fields job claimed the current run, and when the run ended. The read times are never touched by them. */
+  readonly fieldsStartedAt: Date | null;
+  readonly fieldsFinishedAt: Date | null;
+  /** Set once the pages are stored, and never cleared after that. */
   readonly counts: DocumentCounts | null;
   readonly objectDeletedAt: Date | null;
   readonly updatedAt: Date;

@@ -1,10 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  DOCUMENT_EXTRACTION_WARNINGS,
+  documentFoundFieldSchema,
+  isUncertain,
+  poDocumentFieldKeySchema,
   documentReasonSchema,
   documentSegmentSchema,
   DOCUMENT_RETRIES_MAX,
   DOCUMENT_UNFINISHED_STATUSES,
   type DocumentCounts,
+  type DocumentExtractionWarning,
+  type DocumentFoundField,
   type DocumentReason,
 } from "@orderpilot/shared";
 import { z } from "zod";
@@ -13,6 +19,8 @@ import { Prisma } from "../../generated/prisma/client.js";
 import type { Document as DocumentRow } from "../../generated/prisma/client.js";
 import type { DocumentRecord, NewDocument } from "./document-types.js";
 import { sourcesOf } from "./domain/document-lifecycle.js";
+import { groupOf } from "./domain/extraction/field-order.js";
+import type { ExtractedField } from "./domain/extraction/po-extraction.js";
 import type { IndexedPage, Segment } from "./domain/text-layer.js";
 
 /** The unique index said a second unfinished document of the same file and scope exists. */
@@ -57,6 +65,8 @@ function toRecord(row: DocumentRow): DocumentRecord {
     retryCount: row.retryCount,
     readStartedAt: row.readStartedAt,
     readFinishedAt: row.readFinishedAt,
+    fieldsStartedAt: row.fieldsStartedAt,
+    fieldsFinishedAt: row.fieldsFinishedAt,
     counts,
     objectDeletedAt: row.objectDeletedAt,
     updatedAt: row.updatedAt,
@@ -76,14 +86,49 @@ export interface StoredPage {
   readonly segments: readonly Segment[];
 }
 
-/** How a run of the read job ended. READ carries its counts. */
+/**
+ * How a run of the read job ended without a result. It carries no counts: a
+ * read that finds text ends through `endReading`, and nothing that ends a run
+ * may clear the counts of stored pages.
+ */
 export interface RunEnd {
-  readonly status: "READ" | "UNSUPPORTED" | "REFUSED" | "FAILED";
+  readonly status: "UNSUPPORTED" | "REFUSED" | "FAILED";
   readonly reasonCode: DocumentReason | null;
-  readonly counts: DocumentCounts | null;
   /** Kept on the row, so that the person can quote it and find the audit row of this run. */
   readonly traceId: string;
   readonly now: Date;
+}
+
+/** How the fields of a document ended: NEEDS_REVIEW with no reason, or one of the stops with its code. */
+export interface FieldsEnd {
+  readonly status:
+    "NEEDS_REVIEW" | "UNSUPPORTED" | "BLOCKED_BY_POLICY" | "FAILED";
+  readonly reasonCode: DocumentReason | null;
+  readonly traceId: string;
+  readonly now: Date;
+}
+
+/** What one extraction is made of: who read, and the fields in review order. */
+export interface NewExtraction {
+  readonly runNo: number;
+  readonly mock: boolean;
+  readonly model: string;
+  readonly promptVersion: string;
+  readonly lineCount: number;
+  readonly warnings: readonly DocumentExtractionWarning[];
+  readonly fields: readonly ExtractedField[];
+}
+
+/** An extraction as it is read back. The fields are in review order. */
+export interface StoredExtraction {
+  readonly runNo: number;
+  readonly mock: boolean;
+  readonly model: string;
+  readonly promptVersion: string;
+  readonly lineCount: number;
+  readonly warnings: readonly DocumentExtractionWarning[];
+  readonly createdAt: Date;
+  readonly fields: readonly DocumentFoundField[];
 }
 
 /** A row a sweep looks at: its id and the run it is on. */
@@ -204,22 +249,56 @@ export class DocumentRepository {
   }
 
   /**
-   * Ends a run: moves the row to its end status and keeps the counts and the
+   * Ends a run of the read job: moves the row to its end status and keeps the
    * reason. False when the row is no longer on this run in a status that may
    * move there, and nothing was written.
    */
   async endRun(id: string, runNo: number, end: RunEnd): Promise<boolean> {
     const done = await this.database.client.document.updateMany({
-      where: { id, runNo, status: { in: [...sourcesOf(end.status)] } },
+      where: {
+        id,
+        runNo,
+        // Only a row in the read's own statuses: a late read must never end a row the fields job has.
+        status: {
+          in: sourcesOf(end.status).filter(
+            (from) => from === "UPLOADED" || from === "READING",
+          ),
+        },
+      },
       data: {
         status: end.status,
         reasonCode: end.reasonCode,
         traceId: end.traceId,
         readFinishedAt: end.now,
-        pageCount: end.counts?.pages ?? null,
-        segmentCount: end.counts?.segments ?? null,
-        charCount: end.counts?.characters ?? null,
-        hiddenCount: end.counts?.hidden ?? null,
+      },
+    });
+    return done.count === 1;
+  }
+
+  /**
+   * The end of a reading: READING to EXTRACTING, with the counts of what was
+   * read. A method of its own, from READING only, so that a late read can never
+   * revive a row the sweep has failed. False when the row is not on this run
+   * and READING, and nothing was written.
+   */
+  async endReading(
+    id: string,
+    runNo: number,
+    end: { counts: DocumentCounts; traceId: string; now: Date },
+  ): Promise<boolean> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, runNo, status: "READING" },
+      data: {
+        status: "EXTRACTING",
+        reasonCode: null,
+        traceId: end.traceId,
+        readFinishedAt: end.now,
+        pageCount: end.counts.pages,
+        segmentCount: end.counts.segments,
+        charCount: end.counts.characters,
+        hiddenCount: end.counts.hidden,
+        fieldsStartedAt: null,
+        fieldsFinishedAt: null,
       },
     });
     return done.count === 1;
@@ -322,6 +401,9 @@ export class DocumentRepository {
           id,
           status: { in: [...sourcesOf("UPLOADED")] },
           retryCount: { lt: DOCUMENT_RETRIES_MAX },
+          // Reading again is for a document whose pages are not stored. One
+          // whose pages are stored has its fields read again (restartFields).
+          pageCount: null,
         },
         data: {
           status: "UPLOADED",
@@ -331,6 +413,201 @@ export class DocumentRepository {
           traceId: null,
           readStartedAt: null,
           readFinishedAt: null,
+        },
+      });
+      return await (restarted.count === 1 ? this.findById(id) : null);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw new DocumentAlreadyStoredError();
+      }
+      throw error;
+    }
+  }
+  // ---- Reading the fields (P-18, step 5) ------------------------------------
+
+  /**
+   * Claims the fields of a run: one conditional update sets the start time
+   * where the run matches, the row is EXTRACTING and nothing has claimed it. Null
+   * when no row moved, so a job delivered twice calls the model once.
+   */
+  async claimFields(
+    id: string,
+    runNo: number,
+    now: Date,
+  ): Promise<DocumentRecord | null> {
+    const claimed = await this.database.client.document.updateMany({
+      where: { id, runNo, status: "EXTRACTING", fieldsStartedAt: null },
+      data: { fieldsStartedAt: now },
+    });
+    return claimed.count === 1 ? this.findById(id) : null;
+  }
+
+  /**
+   * Ends the fields of a run. False when the row is no longer on this run and
+   * EXTRACTING (the sweep failed it, or a retry began another run), and nothing
+   * was written.
+   */
+  async endFields(id: string, runNo: number, end: FieldsEnd): Promise<boolean> {
+    const done = await this.database.client.document.updateMany({
+      where: {
+        id,
+        runNo,
+        status: {
+          in: [...sourcesOf(end.status)].filter((s) => s === "EXTRACTING"),
+        },
+      },
+      data: {
+        status: end.status,
+        reasonCode: end.reasonCode,
+        traceId: end.traceId,
+        fieldsFinishedAt: end.now,
+      },
+    });
+    return done.count === 1;
+  }
+
+  /** Writes an extraction and its fields. Call it in the transaction that moves the row to NEEDS_REVIEW. */
+  async insertExtraction(
+    documentId: string,
+    extraction: NewExtraction,
+  ): Promise<void> {
+    await this.database.client.documentExtraction.create({
+      data: {
+        documentId,
+        runNo: extraction.runNo,
+        mock: extraction.mock,
+        model: extraction.model,
+        promptVersion: extraction.promptVersion,
+        lineCount: extraction.lineCount,
+        warnings: [...extraction.warnings],
+        fields: {
+          create: extraction.fields.map((field, position) => ({
+            fieldId: field.id,
+            key: field.key,
+            lineIndex: field.lineIndex,
+            position,
+            required: field.required,
+            value: field.value,
+            printed: field.printed,
+            claimed: field.claimed,
+            evidence: field.evidence,
+            segmentIds: [...field.segmentIds],
+            page: field.page,
+            box: field.box === null ? Prisma.DbNull : [...field.box],
+            confidence: field.confidence,
+            reasons: [...field.reasons],
+          })),
+        },
+      },
+    });
+  }
+
+  /** The stored extraction of a document, with its fields in review order. Null when none is stored. */
+  async extractionOf(documentId: string): Promise<StoredExtraction | null> {
+    const row = await this.database.client.documentExtraction.findUnique({
+      where: { documentId },
+      include: { fields: { orderBy: { position: "asc" } } },
+    });
+    if (row === null) return null;
+    return {
+      runNo: row.runNo,
+      mock: row.mock,
+      model: row.model,
+      promptVersion: row.promptVersion,
+      lineCount: row.lineCount,
+      // A text array is a boundary too: read back through the shared list.
+      warnings: z
+        .array(z.enum(DOCUMENT_EXTRACTION_WARNINGS))
+        .parse(row.warnings),
+      createdAt: row.createdAt,
+      fields: row.fields.map((field) =>
+        documentFoundFieldSchema.parse({
+          id: field.fieldId,
+          key: field.key,
+          group: groupOf(poDocumentFieldKeySchema.parse(field.key)),
+          lineIndex: field.lineIndex,
+          required: field.required,
+          value: field.value,
+          printed: field.printed,
+          claimed: field.claimed,
+          evidence: field.evidence,
+          segmentIds: field.segmentIds,
+          page: field.page,
+          box: field.box,
+          confidence: field.confidence.toNumber(),
+          uncertain: isUncertain(field.confidence.toNumber()),
+          reasons: field.reasons,
+        }),
+      ),
+    };
+  }
+
+  /** Rows EXTRACTING that nobody claimed since before a moment: their job was lost. */
+  async extractingUnclaimedSince(
+    before: Date,
+    limit: number,
+  ): Promise<SweepRow[]> {
+    return this.database.client.document.findMany({
+      where: {
+        status: "EXTRACTING",
+        fieldsStartedAt: null,
+        updatedAt: { lt: before },
+      },
+      orderBy: { updatedAt: "asc" },
+      take: limit,
+      select: { id: true, runNo: true },
+    });
+  }
+
+  /** Rows EXTRACTING that were claimed before a moment: the process that read their fields is gone. */
+  async extractingClaimedSince(
+    before: Date,
+    limit: number,
+  ): Promise<SweepRow[]> {
+    return this.database.client.document.findMany({
+      where: { status: "EXTRACTING", fieldsStartedAt: { lt: before } },
+      orderBy: { fieldsStartedAt: "asc" },
+      take: limit,
+      select: { id: true, runNo: true },
+    });
+  }
+
+  /** Gives a lost EXTRACTING row a new run number, so that a new job id is free. Null when it was claimed or moved. */
+  async bumpFieldsRun(id: string, runNo: number): Promise<number | null> {
+    const bumped = await this.database.client.document.updateMany({
+      where: { id, runNo, status: "EXTRACTING", fieldsStartedAt: null },
+      data: { runNo: { increment: 1 } },
+    });
+    return bumped.count === 1 ? runNo + 1 : null;
+  }
+
+  /**
+   * Starts a new run of the fields of a FAILED document whose pages are stored:
+   * back to EXTRACTING with a new run number and one more retry used. The read
+   * times and the counts are left alone. Null when it is not failed, has used
+   * its retries or has no stored pages. Throws DocumentAlreadyStoredError when
+   * the same file is already unfinished in the same scope.
+   */
+  async restartFields(id: string): Promise<DocumentRecord | null> {
+    try {
+      const restarted = await this.database.client.document.updateMany({
+        where: {
+          id,
+          status: "FAILED",
+          retryCount: { lt: DOCUMENT_RETRIES_MAX },
+          pageCount: { not: null },
+        },
+        data: {
+          status: "EXTRACTING",
+          runNo: { increment: 1 },
+          retryCount: { increment: 1 },
+          reasonCode: null,
+          traceId: null,
+          fieldsStartedAt: null,
+          fieldsFinishedAt: null,
         },
       });
       return await (restarted.count === 1 ? this.findById(id) : null);

@@ -286,6 +286,8 @@ export class DocumentAuditor {
         documentId: document.id,
         runNo: document.runNo,
         retryCount: document.retryCount,
+        // Which step starts again: the fields when the pages are stored, else the read.
+        phase: document.counts === null ? "read" : "fields",
         demoSession: actor.demo,
       },
       ip: request.ip,
@@ -311,6 +313,93 @@ export class DocumentAuditor {
       entityType: "Document",
       entityId: documentId,
       summary: `${actor.displayName} was refused the stored file of a document`,
+      changes: {
+        reasonCode: "price_masked",
+        outcome: "refused",
+        demoSession: actor.demo,
+      },
+    });
+  }
+
+  // ---- Reading the fields (P-18, step 5) -----------------------------------
+  // Flat scalars, the job as the actor. Never a value, a name or a file name.
+
+  /** What reading the fields found, as counts. Joins the caller's transaction, so the row says NEEDS_REVIEW exactly when its fields are stored. */
+  async fieldsRead(
+    document: DocumentRecord,
+    traceId: string,
+    facts: {
+      readonly fields: number;
+      readonly toCheck: number;
+      readonly lines: number;
+      readonly mock: boolean;
+      readonly model: string;
+      readonly promptVersion: string;
+    },
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.fields-read",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "The fields of a document were read",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        fields: facts.fields,
+        toCheck: facts.toCheck,
+        lines: facts.lines,
+        mock: facts.mock,
+        model: facts.model,
+        promptVersion: facts.promptVersion,
+      },
+      traceId,
+    });
+  }
+
+  /**
+   * The data rule refused to send a document's text to the AI. The gateway
+   * writes its own refusal row; this one says what became of the document.
+   * Joins the caller's transaction.
+   */
+  async aiBlocked(
+    document: DocumentRecord,
+    code: DocumentReason,
+    traceId: string,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.ai-blocked",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "A document was not sent to the AI, by the data rule",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        reasonCode: code,
+        outcome: "refused",
+      },
+      traceId,
+    });
+  }
+
+  /**
+   * A role that may not see prices asked for a document's fields, which carry
+   * them. Written every time, as the file route's refusal is. The row names the
+   * id the caller asked for.
+   */
+  async fieldsRefused(
+    actor: DocumentActor,
+    documentId: string,
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.writeQuietly(actor, request, {
+      action: "document.fields-refused",
+      entityType: "Document",
+      entityId: documentId,
+      summary: `${actor.displayName} was refused the fields of a document`,
       changes: {
         reasonCode: "price_masked",
         outcome: "refused",
