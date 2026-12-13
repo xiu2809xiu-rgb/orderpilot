@@ -142,6 +142,8 @@ function place(
     verticalScale: up,
     advance: item.width,
     visibleCharacters: visibleCharactersOf(item.text),
+    glyphStretch: item.glyphStretch,
+    glyphStep: item.glyphStep,
     fills: item.fills,
     invisible: item.invisible,
     unmatched: item.unmatched,

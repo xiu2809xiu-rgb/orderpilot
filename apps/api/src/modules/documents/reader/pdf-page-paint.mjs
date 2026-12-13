@@ -51,6 +51,48 @@ function compose(m, ctm) {
   ];
 }
 
+/** No stretch reported is larger: JSON cannot carry Infinity, and no real file comes near it. */
+const MAX_REPORTED_STRETCH = 1e6;
+
+const IDENTITY = [1, 0, 0, 1, 0, 0];
+
+/** A character a person could see: not white space, not a combining mark, not an unseen one. */
+const isSeen = (ch) => !/[\s\p{M}\p{C}]/u.test(ch);
+
+/**
+ * What one glyph says about being squeezed, from the text state in force when
+ * it is shown, so that it does not depend on how pdf.js joined it to its
+ * neighbours. `stretch` is how many times its letters are stretched or
+ * flattened out of shape (1 or more), and `step` is how far the pen moves
+ * along the line for it, in font sizes, or null when that is not known. The
+ * step is left unscaled, so that it answers only for character spacing: a
+ * narrow letter such as the hyphen at `Tz 30` is honest, and the stretch
+ * already speaks for the scales.
+ */
+function squeezeOf(state, glyph) {
+  if (state.tm === null) return { stretch: null, step: null };
+  const placed = compose(state.tm, state.ctm);
+  const along = Math.hypot(placed[0], placed[1]) * state.hScale;
+  const up = Math.hypot(placed[2], placed[3]);
+  if (!Number.isFinite(along)) return { stretch: null, step: null };
+  const stretch =
+    along > 0 && up > 0
+      ? Math.min(Math.max(along / up, up / along), MAX_REPORTED_STRETCH)
+      : MAX_REPORTED_STRETCH;
+  // A Type 3 font has its own units, and a vertical one moves the pen down.
+  const knowsAdvance =
+    !state.type3 &&
+    state.fontSize > 0 &&
+    typeof glyph.width === "number" &&
+    Number.isFinite(glyph.width) &&
+    glyph.vmetric === undefined;
+  const step = knowsAdvance
+    ? ((glyph.width / 1000) * state.fontSize + state.charSpacing) /
+      state.fontSize
+    : null;
+  return { stretch, step: Number.isFinite(step) ? step : null };
+}
+
 /** The box around a box that a matrix maps. */
 function boxUnder(m, [x0, y0, x1, y1]) {
   const xs = [];
@@ -102,8 +144,19 @@ function freshState() {
     // Until a font is set, and for a font that cannot be identified, its glyphs
     // are procedures this pass does not walk, so they may paint anything.
     type3: true,
+    // Text state, which the graphics state keeps and a restore brings back.
+    hScale: 1,
+    charSpacing: 0,
+    fontSize: Number.NaN,
+    // The text matrix is not part of it: it starts over at each text object.
+    tm: IDENTITY,
   };
 }
+
+const fontSizeOf = (size) =>
+  typeof size === "number" && Number.isFinite(size)
+    ? Math.abs(size)
+    : Number.NaN;
 
 /** Applies the keys of an ExtGState that change how paint is laid down. */
 function applyGState(state, pairs, isType3Font) {
@@ -128,8 +181,10 @@ function applyGState(state, pairs, isType3Font) {
     else if (key === "TR") state.transfer = value !== null;
     // An ExtGState can set the font too (`/Font [font size]`), and pdf.js
     // honours it, so a Type 3 font set this way must count as one.
-    else if (key === "Font")
+    else if (key === "Font") {
       state.type3 = !Array.isArray(value) || isType3Font(value[0]) !== false;
+      state.fontSize = fontSizeOf(Array.isArray(value) ? value[1] : undefined);
+    }
   }
 }
 
@@ -300,6 +355,17 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       state.fill = null;
     } else if (op === OPS.setFont) {
       state.type3 = isType3Font(args?.[0]) !== false;
+      state.fontSize = fontSizeOf(args?.[1]);
+    } else if (op === OPS.beginText) {
+      state.tm = IDENTITY;
+    } else if (op === OPS.setTextMatrix) {
+      const m = isMatrix(args?.[0]) ? args[0] : args;
+      state.tm = isMatrix(m) ? [...m] : null;
+    } else if (op === OPS.setHScale) {
+      state.hScale =
+        typeof args?.[0] === "number" ? Math.abs(args[0]) / 100 : Number.NaN;
+    } else if (op === OPS.setCharSpacing) {
+      state.charSpacing = typeof args?.[0] === "number" ? args[0] : Number.NaN;
     } else if (op === OPS.setTextRenderingMode) {
       state.mode = args?.[0] ?? 0;
     } else if (
@@ -310,6 +376,11 @@ export function walkPaint(operatorList, OPS, isType3Font) {
     ) {
       // Modes 4 to 7 add the glyphs to the clip: what follows is clipped.
       if (state.mode >= 4) state.clipped = true;
+      if (
+        op === OPS.nextLineSetSpacingShowText &&
+        typeof args?.[1] === "number"
+      )
+        state.charSpacing = args[1];
       // The text matrix is not tracked, so stroked or procedural glyphs cannot
       // be placed: they count as paint anywhere, which only removes backings.
       if (STROKED_MODES.has(state.mode) || state.type3) {
@@ -317,10 +388,14 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       }
       for (const glyph of glyphsOf(args) ?? []) {
         if (typeof glyph?.unicode !== "string") continue;
+        const squeeze = squeezeOf(state, glyph);
         for (const ch of glyph.unicode.normalize("NFKC")) {
           if (/\s/.test(ch)) continue;
+          const seen = isSeen(ch);
           painted.push({
             ch,
+            stretch: seen ? squeeze.stretch : null,
+            step: seen ? squeeze.step : null,
             fill: state.fill,
             invisible: state.mode === 3 || state.mode === 7,
             seq: i,

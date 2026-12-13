@@ -120,6 +120,8 @@ const reasonsOfSegment = (segment: Segment): string[] =>
   segment.flags.map((f) => (f.flag === "hidden" ? f.reason : f.flag));
 
 describe("the PDF reader process: squeezed text", () => {
+  const reasonsOfFound = (segment: Segment | undefined): string[] =>
+    segment === undefined ? ["no such segment"] : reasonsOfSegment(segment);
   const segmentsOf = async (bytes: Uint8Array) =>
     new TextLayerIndexer().index(await readOk(bytes))[0]?.segments ?? [];
   const segmentOf = (segments: readonly Segment[], text: string): Segment => {
@@ -234,6 +236,75 @@ describe("the PDF reader process: squeezed text", () => {
       expect(reasonsOfSegment(segment)).toEqual([]);
     }
   }, 60_000);
+
+  // pdf.js joins a piece set less than about half a font size after the plain
+  // words into the plain item, so its own scale and advance look plain: only
+  // the glyphs the page paints give the squeeze away.
+  // A text matrix is joined only at a gap of 0 on 6.5.438; the others up to 6.
+  it.each<
+    [
+      string,
+      { scaling?: number; matrixScale?: number; spacing?: number },
+      number[],
+    ]
+  >([
+    ["Tz 5", { scaling: 5 }, [0, 4, 6]],
+    ["a text matrix x scale of 0.05", { matrixScale: 0.05 }, [0]],
+    ["Tc -6.5", { spacing: -6.5 }, [0, 4, 6]],
+  ])(
+    "marks %s set directly after plain text, where pdf.js joins both into one item",
+    async (_label, tweak, gaps) => {
+      for (const gap of gaps) {
+        const pdf = await tweakedTextPdf(TWEAKED_WORDS, { ...tweak, gap });
+        const segments = await segmentsOf(pdf);
+        // The proof that this is the hard case: one segment holds both pieces.
+        const letters =
+          PLAIN_WORDS.replace(/\s/g, "").length + TWEAKED_WORDS.length;
+        const joined = segments.find(
+          (s) =>
+            s.text.startsWith(PLAIN_WORDS) &&
+            s.text.replace(/\s/g, "").length === letters,
+        );
+        expect(joined).toBeDefined();
+        expect(segments.filter((s) => s.row === joined?.row)).toHaveLength(1);
+        expect(reasonsOfFound(joined)).toEqual(["squeezed_text"]);
+      }
+    },
+    60_000,
+  );
+
+  it("marks one glyph whose negative spacing pulls the pen back, set directly after plain text, where no second item lies on it", async () => {
+    // Alone, the glyph has no neighbour to overlap, and pdf.js joins it into the
+    // plain item: only the step of its glyph (0.014 of a font size) gives it away.
+    for (const gap of [0, 6]) {
+      const segments = await segmentsOf(
+        await tweakedTextPdf("9", { spacing: -6.5, gap }),
+      );
+      const joined = segments.find(
+        (s) => s.text.replace(/\s/g, "") === "Quantity109",
+      );
+      expect(reasonsOfFound(joined)).toEqual(["squeezed_text"]);
+    }
+  }, 60_000);
+
+  it.each<[string, { scaling?: number; spacing?: number }]>([
+    ["Tz 50", { scaling: 50 }],
+    ["Tz 30, a condensed face", { scaling: 30 }],
+    ["Tc -2", { spacing: -2 }],
+  ])(
+    "leaves honest %s set directly after plain text with no flag",
+    async (_label, tweak) => {
+      for (const gap of [0, 4]) {
+        const segments = await segmentsOf(
+          await tweakedTextPdf(TWEAKED_WORDS, { ...tweak, gap }),
+        );
+        for (const segment of segments) {
+          expect(reasonsOfSegment(segment)).toEqual([]);
+        }
+      }
+    },
+    60_000,
+  );
 });
 
 describe("the PDF reader process: white text on a background", () => {

@@ -342,6 +342,48 @@ describe("TextLayerIndexer: squeezed text", () => {
     expect(p?.segments.map((s) => reasons(s.flags))).toEqual([[]]);
   });
 
+  it("measures the overlap against the narrower of the two items, with its edge at exactly half", () => {
+    const flagged = (secondAt: number) =>
+      index(
+        page([item("A", 100, 700, 6), item("B", secondAt, 700, 10)]),
+      )[0]?.segments.map((s) => reasons(s.flags));
+    // Overlap 4 of the 6 wide piece: two thirds of it, but only 40% of the 10 wide one.
+    expect(flagged(102)).toEqual([["squeezed_text"]]);
+    // Overlap 3 is exactly half of the narrower one: not more than half.
+    expect(flagged(103)).toEqual([[]]);
+  });
+
+  it("does not mark a plain item for lying under an item of no width, which is squeezed on its own", () => {
+    const [p] = index(
+      page([item("Quantity", 60, 700, 48), item("x", 70, 700, 0)]),
+    );
+    // A box of no width is off the page as well, so only the plain one is exact.
+    expect(reasons(p?.segments[0]?.flags ?? [])).toEqual([]);
+    expect(reasons(p?.segments[1]?.flags ?? [])).toContain("squeezed_text");
+  });
+
+  it("flags an item whose glyphs are squeezed though its own scale and advance look plain", () => {
+    // What pdf.js gives for a squeezed piece set close behind plain text: one
+    // item with the plain piece's transform, and the reader's glyph facts.
+    const [p] = index(
+      page([
+        item("Quantity 10PO-9999", 60, 700, 64, { glyphStretch: 20 }),
+        item("Quantity 10 pcs", 60, 680, 83),
+        item("Quantity 10PO9999-", 60, 660, 64, { glyphStep: 0.05 }),
+        item("Quantity 10 PO-9999", 60, 640, 64, {
+          glyphStretch: 3.9,
+          glyphStep: 0.3,
+        }),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.text, reasons(s.flags)])).toEqual([
+      ["Quantity 10PO-9999", ["squeezed_text"]],
+      ["Quantity 10 pcs", []],
+      ["Quantity 10PO9999-", ["squeezed_text"]],
+      ["Quantity 10 PO-9999", []],
+    ]);
+  });
+
   it("never judges an item with no visible character, such as a lone accent over a letter", () => {
     const [p] = index(
       page([item("e", 60, 700, 6), item("\u0301", 60, 700, 1)]),

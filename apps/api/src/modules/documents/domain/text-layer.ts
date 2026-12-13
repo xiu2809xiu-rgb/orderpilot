@@ -30,6 +30,16 @@ export interface RawTextItem {
   /** The painting order of the item's first and last glyph, or null when they were not found. */
   readonly firstSeq: number | null;
   readonly lastSeq: number | null;
+  /**
+   * The most that any visible glyph of the item is stretched out of shape (1 or
+   * more), and the least it advances along the line, in heights of the letter,
+   * as the page's text state set them. They are read glyph by glyph because
+   * pdf.js joins a squeezed piece set close behind plain text into the plain
+   * item, whose own scale and average advance then look plain. Left out, the
+   * reader gave none.
+   */
+  readonly glyphStretch?: number;
+  readonly glyphStep?: number | null;
 }
 
 export interface RawPage {

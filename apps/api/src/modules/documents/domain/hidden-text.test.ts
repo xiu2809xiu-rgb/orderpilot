@@ -205,6 +205,79 @@ describe("hiddenReasonsOf: squeezed text", () => {
       hiddenReasonsOf({ ...seen, horizontalScale: 1, advance: 60 }),
     ).toEqual(["squeezed_text"]);
   });
+
+  // The two numbers written out, so that a test of the rule does not follow the
+  // constant when someone moves it.
+  it.each<[number, string[]]>([
+    [3.9, []],
+    [4, []],
+    [4.1, ["squeezed_text"]],
+  ])(
+    "calls letters stretched %s times at 12 points %j, whatever the constants are called",
+    (times, reasons) => {
+      const along = 12 / times;
+      expect(
+        hiddenReasonsOf({
+          ...seen,
+          horizontalScale: along,
+          advance: along * 10,
+        }),
+      ).toEqual(reasons);
+    },
+  );
+
+  it.each<[number, string[]]>([
+    [0.099, ["squeezed_text"]],
+    [0.1, []],
+    [0.101, []],
+  ])(
+    "calls letters that advance %s of a font size each %j, for ten characters at 12 points",
+    (share, reasons) => {
+      expect(hiddenReasonsOf({ ...seen, advance: share * 12 * 10 })).toEqual(
+        reasons,
+      );
+    },
+  );
+
+  // The glyph facts catch a squeezed piece that pdf.js joined into plain text:
+  // the item's own scale and advance are then the plain piece's.
+  it.each<[number, string[]]>([
+    [1, []],
+    [3.9, []],
+    [4, []],
+    [4.1, ["squeezed_text"]],
+    [1_000_000, ["squeezed_text"]],
+  ])(
+    "calls a joined item whose widest glyph is stretched %s times %j",
+    (glyphStretch, reasons) => {
+      expect(hiddenReasonsOf({ ...seen, glyphStretch })).toEqual(reasons);
+    },
+  );
+
+  it.each<[number | null, string[]]>([
+    [null, []],
+    [0.101, []],
+    [0.1, []],
+    [0.099, ["squeezed_text"]],
+    [-4, ["squeezed_text"]],
+  ])(
+    "calls a joined item whose thinnest glyph steps %s of a font size %j",
+    (glyphStep, reasons) => {
+      expect(hiddenReasonsOf({ ...seen, glyphStep })).toEqual(reasons);
+    },
+  );
+
+  it("does not judge the glyph facts of a piece with no visible character", () => {
+    expect(
+      hiddenReasonsOf({
+        ...seen,
+        visibleCharacters: 0,
+        advance: 0,
+        glyphStretch: 50,
+        glyphStep: 0,
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe("visibleCharactersOf", () => {

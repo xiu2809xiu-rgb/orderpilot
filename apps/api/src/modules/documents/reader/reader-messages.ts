@@ -47,6 +47,8 @@ const itemSchema = z.object({
   unmatched: z.boolean(),
   firstSeq: z.int().min(0).nullable(),
   lastSeq: z.int().min(0).nullable(),
+  glyphStretch: finite.min(1),
+  glyphStep: finite.nullable(),
 });
 
 /** The most shapes one page may report: a page with more reports none, and none counts as a background. */

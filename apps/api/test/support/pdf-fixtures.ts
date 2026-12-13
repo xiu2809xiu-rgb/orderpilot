@@ -1410,6 +1410,8 @@ export interface TextTweak {
   readonly spacing?: number;
   /** The x scale of the text matrix (`Tm`), which pdf.js reads into the item's transform. */
   readonly matrixScale?: number;
+  /** Points between the plain words and these, on the line. Default 20, which pdf.js keeps apart. */
+  readonly gap?: number;
 }
 
 /** The plain words every squeezed-text PDF opens its line with. */
@@ -1419,10 +1421,10 @@ export const TWEAKED_WORDS = "PO-9999";
 
 /**
  * PLAIN_WORDS in plain type, then `words` on the same baseline in the same
- * font and size, set as the tweak says. The gap is wide because pdf.js joins a
- * piece set close behind the one before into the same item (found on 6.5.438:
- * a gap of a third of the font size is joined, a whole font size is not), and
- * what reaches the rules is then one item whose average hides the squeezed part.
+ * font and size, set as the tweak says. The gap is wide unless the tweak says
+ * otherwise, because pdf.js joins a piece set close behind the one before into
+ * the same item (found on 6.5.438: up to about half the font size is joined, 8
+ * points at 12 is not), and the item then carries the plain piece's own scale.
  */
 export async function tweakedTextPdf(
   words: string,
@@ -1432,7 +1434,8 @@ export async function tweakedTextPdf(
   const size = 12;
   page.drawText(PLAIN_WORDS, { x: 50, y: 700, size, font });
   addResource(page, "Font", "Sq", font.ref);
-  const startX = 50 + font.widthOfTextAtSize(PLAIN_WORDS, size) + 20;
+  const startX =
+    50 + font.widthOfTextAtSize(PLAIN_WORDS, size) + (tweak.gap ?? 20);
   const setup: PDFOperator[] = [
     PDFOperator.of(PDFOperatorNames.SetFontAndSize, [
       PDFName.of("Sq"),

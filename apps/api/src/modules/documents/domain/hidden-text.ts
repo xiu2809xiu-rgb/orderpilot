@@ -49,6 +49,15 @@ export interface PaintFacts {
   /** The characters a person could see: not white space, not a combining mark, not an unseen one. */
   readonly visibleCharacters: number;
   /**
+   * The same two facts read glyph by glyph from the page's text state: the most
+   * any visible glyph is stretched out of shape (1 or more), and the least one
+   * advances, in heights of the letter. They matter when pdf.js joined a
+   * squeezed piece into plain text, because the item's own facts then average
+   * the two. Left out, the rules rest on the item alone.
+   */
+  readonly glyphStretch?: number;
+  readonly glyphStep?: number | null;
+  /**
    * What was painted before the text, so that white text on a dark band is not
    * called hidden. Left out, nothing is known of the page beneath the text.
    */
@@ -64,13 +73,20 @@ export function visibleCharactersOf(text: string): number {
   return count;
 }
 
-/** Letters stretched out of shape, or laid on one another: a thin mark on the page. */
+/**
+ * Letters stretched out of shape, or laid on one another: a thin mark on the
+ * page. Either fact is enough for the item or for any one glyph in it.
+ */
 function isSqueezed(facts: PaintFacts): boolean {
   if (facts.visibleCharacters === 0) return false;
   const { horizontalScale: along, verticalScale: up } = facts;
-  const outOfShape = along * MAX_STRETCH < up || up * MAX_STRETCH < along;
+  const outOfShape =
+    along * MAX_STRETCH < up ||
+    up * MAX_STRETCH < along ||
+    (facts.glyphStretch ?? 1) > MAX_STRETCH;
   const onOneAnother =
-    facts.advance < MIN_ADVANCE * facts.fontSize * facts.visibleCharacters;
+    facts.advance < MIN_ADVANCE * facts.fontSize * facts.visibleCharacters ||
+    (facts.glyphStep ?? Number.POSITIVE_INFINITY) < MIN_ADVANCE;
   return outOfShape || onOneAnother;
 }
 
@@ -118,9 +134,14 @@ export function visibleShare(box: Box): number {
  * claims a smaller box than its glyphs fill (the box comes from the font's own
  * ascent, descent and widths), and a colour set through a pattern or a shading
  * (which reads as an unreadable colour, so it never counts as a background),
- * text squeezed to between a quarter and the full width, and a piece that
+ * text squeezed to between a quarter and the full width. The third sign is
+ * read only from horizontal rows, so text turned by more than about 2 degrees
+ * is judged by its own item and glyph facts alone, and a letter wide enough to
+ * stay above them gets only `rotated`. A piece that
  * pdf.js joins to the plain text before it (a gap under about half the font
- * size) into one item, whose average then looks plain.
+ * size) is caught by its glyphs (`glyphStretch`, `glyphStep`), and the whole
+ * joined item is then flagged, the plain words with it: pdf.js leaves no way to
+ * tell them apart.
  */
 export function hiddenReasonsOf(facts: PaintFacts): HiddenReason[] {
   const reasons: HiddenReason[] = [];
