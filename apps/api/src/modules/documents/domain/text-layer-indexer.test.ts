@@ -403,6 +403,28 @@ describe("TextLayerIndexer: squeezed text", () => {
     expect(p?.segments.map((s) => reasons(s.flags))).toEqual([[], []]);
   });
 
+  it.each<[string, Matrix]>([
+    ["narrow, by the first column of the transform", [2.5, 0, 0, 12, 140, 700]],
+    ["wide, by the first column of the transform", [60, 0, 0, 12, 140, 700]],
+  ])(
+    "flags letters drawn %s, though the advance of the item is normal for its letters",
+    (_label, transform) => {
+      // Seven letters at a third of a font size each: only the scales say so.
+      const [p] = index(page([item("PO-9999", 140, 700, 28, { transform })]));
+      expect(reasons(p?.segments[0]?.flags ?? [])).toContain("squeezed_text");
+    },
+  );
+
+  it("does not flag letters drawn at exactly four times", () => {
+    const [p] = index(
+      page([
+        item("PO-9999", 140, 700, 28, { transform: [3, 0, 0, 12, 140, 700] }),
+        item("PO-9999", 240, 700, 28, { transform: [48, 0, 0, 12, 240, 700] }),
+      ]),
+    );
+    expect(p?.segments.flatMap((s) => reasons(s.flags))).toEqual([]);
+  });
+
   it("keeps the other reasons beside it", () => {
     const [p] = index(
       page([
