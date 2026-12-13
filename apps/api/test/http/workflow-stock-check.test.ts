@@ -665,9 +665,20 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
 
         expect(theirs.map((row) => row.orderNo)).toContain(order.orderNo);
         expect(pm.map((row) => row.orderNo)).not.toContain(order.orderNo);
+        // Held for the revised PO, it stays on the stock step, waiting on Support.
         const res = await flowOf(order.orderNo);
         expect(res.status, res.text).toBe(200);
-        expect(stateOf(res)["stock-checked"]).toBe("done");
+        const steps = (
+          res.body as {
+            data: {
+              steps: { key: string; state: string; ownerRole: string }[];
+            };
+          }
+        ).data.steps;
+        expect(steps.find((step) => step.state === "current")).toMatchObject({
+          key: "stock-checked",
+          ownerRole: "SUPPORT",
+        });
       });
     });
   });
