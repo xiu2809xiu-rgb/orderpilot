@@ -255,7 +255,7 @@
         "off_page": "it lies outside the page",
         "invisible_mode": "it is drawn invisible",
         "unverified_colour": "its colour could not be checked",
-        "squeezed_text": "it is squeezed too narrow to read"
+        "squeezed_text": "its letters are squashed out of shape or lie on one another"
       }
     },
     "failed": {
