@@ -390,11 +390,10 @@ describe("a model that fails, and reading it again", () => {
     await t.close();
   });
 
-  // The gateway reads an object through the provider's stream.
+  // The gateway reads an object through the tool loop, which asks the
+  // provider for a step: stubbing its stream would never be hit.
   const failWith = (error: Error) =>
-    vi.spyOn(t.app.get(LlmProvider), "stream").mockImplementation(() => ({
-      [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(error) }),
-    }));
+    vi.spyOn(t.app.get(LlmProvider), "step").mockRejectedValue(error);
 
   it("ends FAILED with ai_unavailable, and Try again goes to EXTRACTING, keeps the pages and the read times, and ends at NEEDS_REVIEW", async () => {
     const failing = failWith(AiProviderError.fromHttpStatus(400));
@@ -447,19 +446,14 @@ describe("a model that fails, and reading it again", () => {
   });
 
   it("ends FAILED with ai_bad_answer when the answer is not the shape asked for", async () => {
-    const bad = vi
-      .spyOn(t.app.get(LlmProvider), "stream")
-      .mockImplementation(async function* () {
-        await Promise.resolve();
-        yield { type: "text-delta", text: "this is not JSON" } as const;
-        yield {
-          type: "finish",
-          model: "test-model",
-          inputTokens: 10,
-          outputTokens: 5,
-          finishReason: "stop",
-        } as const;
-      });
+    const bad = vi.spyOn(t.app.get(LlmProvider), "step").mockResolvedValue({
+      text: "this is not JSON",
+      toolCalls: [],
+      model: "test-model",
+      inputTokens: 10,
+      outputTokens: 5,
+      finishReason: "stop",
+    });
     const id = await upload(t, support, await plainPdf());
     const failed = await waitFor(t, support, id, ["FAILED"]);
     bad.mockRestore();
