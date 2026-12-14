@@ -147,7 +147,7 @@ export class DocumentAuditor {
   // ---- Reading the text (P-18, step 2) ------------------------------------
   // Flat scalars only, as above: counts and codes, never the text and never the name.
 
-  /** Joins the caller's transaction, so the row says READ exactly when its pages are stored. */
+  /** Joins the caller's transaction, so the row says the pages are stored exactly when READING moves to EXTRACTING. */
   async read(
     document: DocumentRecord,
     counts: DocumentCounts,

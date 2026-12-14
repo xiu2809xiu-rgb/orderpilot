@@ -160,8 +160,9 @@ model Document {
   /// documents/<yyyy>/<mm>/<uuid>.pdf, made by the server.
   objectKey        String              @unique
   status           DocumentStatus      @default(UPLOADED)
-  /// The person stated the file is synthetic demo data. Only a statement: nothing
-  /// decides a data origin from it in this step.
+  /// The person stated the file is synthetic demo data. Only a statement: the
+  /// server decides the origin (documentOriginOf), and calls it synthetic only
+  /// when this is true and DATA_ORIGIN is synthetic.
   attested         Boolean
   /// Who made the statement. Set exactly when attested is true.
   attestedById     String?             @db.Uuid
@@ -193,7 +194,8 @@ model Document {
   retryCount       Int                 @default(0)
   readStartedAt    DateTime?           @db.Timestamptz(3)
   readFinishedAt   DateTime?           @db.Timestamptz(3)
-  /// What reading found, set with the status READ. Never the text.
+  /// What reading found, set in the transaction that moves READING to EXTRACTING.
+  /// Never the text.
   pageCount        Int?
   segmentCount     Int?
   charCount        Int?
@@ -216,8 +218,8 @@ model Document {
 /// The text of one page of a document that was read (P-18, step 2): the page's
 /// size in points and its segments as JSON, each with an id, a box as fractions
 /// of the page from its top left, the text, the font size and its flags. Written
-/// in one transaction with the status READ, so a half-read document never has
-/// pages. Rows are deleted with their document.
+/// in the one transaction that moves READING to EXTRACTING, so a half-read
+/// document never has pages. Rows are deleted with their document.
 model DocumentPage {
   id         String   @id @default(uuid(7)) @db.Uuid
   documentId String   @db.Uuid
