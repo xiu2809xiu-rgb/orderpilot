@@ -317,8 +317,7 @@
       "requires": "Requires approval",
       "select": "Show {{label}} on the page",
       "notOnPage": "Not found on the page",
-      "readerSaid": "The reader said: {{text}}",
-      "requiredMissing": "A required field, and it is missing"
+      "readerSaid": "The reader said: {{text}}"
     },
     "bands": {
       "high": "Confident",

@@ -104,11 +104,6 @@ export function FoundFieldRow({
           {t("found.row.readerSaid", { text: field.claimed })}
         </p>
       ) : null}
-      {field.required && missing ? (
-        <p className="fs-14 text-foreground">
-          {t("found.row.requiredMissing")}
-        </p>
-      ) : null}
       {field.uncertain ? (
         <div className="flex flex-col items-start gap-1.5">
           <Badge variant="warning" size="lg">

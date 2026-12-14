@@ -210,8 +210,10 @@ describe("the fields found on a document that needs review", () => {
     ).toBeVisible();
     expect(within(absent).queryByText(/A required field/)).toBeNull();
     const missing = (await row(/^Unit price/)).closest("li") as HTMLElement;
+    // Said once, by the reason the server gave, and not again above it.
+    expect(within(missing).getAllByText(/A required field/)).toHaveLength(1);
     expect(
-      within(missing).getByText("A required field, and it is missing"),
+      within(missing).getByText("A required field, and it was not found."),
     ).toBeVisible();
   });
 });
