@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 import {
   beginText,
@@ -49,6 +50,10 @@ interface Made {
 
 async function start(): Promise<Made> {
   const doc = await PDFDocument.create();
+  // A mark no person sees and no reader counts as text: two uploads of these
+  // files never share bytes. A file sent again at NEEDS_REVIEW returns its
+  // document, so a test that wants a new document must send a new file.
+  doc.setSubject(`synthetic-fixture-${randomUUID()}`);
   const page = doc.addPage([595, 842]);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   page.drawText("Purchase order PO-1234", { x: 50, y: 780, size: 14, font });

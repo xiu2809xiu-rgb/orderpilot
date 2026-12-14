@@ -138,6 +138,9 @@ describe("the stored file of a document, for drawing", () => {
       "EXTRACTING",
       "NEEDS_REVIEW",
       "CONFIRMED",
+      // The pages are stored, so a person whose fields could not be read still sees their page.
+      "UNSUPPORTED",
+      "FAILED",
     ]);
     for (const status of DOCUMENT_STATUSES) {
       const { id } = await stored({ status });
@@ -161,7 +164,24 @@ describe("the stored file of a document, for drawing", () => {
     });
   });
 
-  it("answers 409 for the two kinds of unsupported document, and for a blocked one", async () => {
+  it("serves the page of a document that is too long or too long in lines to read, and still not one that is blocked or refused", async () => {
+    for (const reasonCode of ["too_long", "too_many_lines"]) {
+      const { id, bytes } = await stored({ status: "UNSUPPORTED" });
+      await prismaOf(t).document.update({
+        where: { id },
+        data: { reasonCode },
+      });
+      const res = await getDocumentFile(t, support, id);
+      expect(res.status, reasonCode).toBe(200);
+      expect((res.body as Buffer).equals(bytes)).toBe(true);
+    }
+    for (const status of ["BLOCKED_BY_POLICY", "REFUSED"] as const) {
+      const { id } = await stored({ status });
+      expect((await getDocumentFile(t, support, id)).status, status).toBe(409);
+    }
+  });
+
+  it("answers 409 for the two kinds of unsupported document with no pages, and for a blocked one", async () => {
     for (const reasonCode of ["no_text_layer", "not_attested"]) {
       const { id } = await stored({ status: "UNSUPPORTED", counts: false });
       await prismaOf(t).document.update({
