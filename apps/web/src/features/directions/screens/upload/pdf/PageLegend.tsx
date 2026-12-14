@@ -22,26 +22,38 @@ function reasonsOf(segments: readonly Segment[]) {
  * says the text was found by the server's checks, and never that the page is
  * safe: a page with no flags says nothing about the file.
  */
-export function PageLegend({ segments }: { segments: readonly Segment[] }) {
+export function PageLegend({
+  segments,
+  plain = true,
+}: {
+  segments: readonly Segment[];
+  /** False under the boxes of the fields: the plain and the rotated outlines are not drawn then, so the legend leaves them out. */
+  plain?: boolean;
+}) {
   const { t } = useTranslation("directions-intake");
   if (segments.length === 0) return null;
   const reasons = reasonsOf(segments);
-  const rotated = segments.some((segment) =>
-    segment.flags.some((flag) => flag.flag === "rotated"),
-  );
+  if (!plain && reasons.length === 0) return null;
+  const rotated =
+    plain &&
+    segments.some((segment) =>
+      segment.flags.some((flag) => flag.flag === "rotated"),
+    );
   return (
     <section
       aria-label={t("pageView.legend.title")}
       className="flex flex-col gap-s2"
     >
       <p className="fs-14 text-muted-foreground">
-        {t("pageView.legend.intro")}
+        {t(plain ? "pageView.legend.intro" : "pageView.legend.introHidden")}
       </p>
       <ul className="fs-14 flex flex-col gap-s1">
-        <li className="flex items-center gap-s2">
-          <span aria-hidden="true" className="dx-pdf-swatch" />
-          {t("pageView.legend.found")}
-        </li>
+        {plain ? (
+          <li className="flex items-center gap-s2">
+            <span aria-hidden="true" className="dx-pdf-swatch" />
+            {t("pageView.legend.found")}
+          </li>
+        ) : null}
         {rotated ? (
           <li className="flex items-center gap-s2">
             <span

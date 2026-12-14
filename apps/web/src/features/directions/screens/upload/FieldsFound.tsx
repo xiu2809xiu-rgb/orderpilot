@@ -1,0 +1,99 @@
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { useDocumentsFields } from "@/lib/api/generated/endpoints/documents/documents";
+import type { DocumentsRead200Data } from "@/lib/api/generated/model";
+import { FieldBoxes } from "./FieldBoxes";
+import { FieldsHead } from "./FieldsHead";
+import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
+import { FoundFieldList } from "./FoundFieldList";
+import { PageView } from "./pdf/PageView";
+import { useFieldSelection } from "./useFieldSelection";
+
+/**
+ * A document whose fields were read: the page on the left with a box on every
+ * field found (it stays in view on a wide screen), and on the right the list of
+ * fields, the ones to check first. Choosing a field lights its box and turns
+ * the page to it, and choosing a box lights its field. The fields are asked
+ * for once, here, because a document only gets here at NEEDS_REVIEW. The page
+ * is drawn whatever becomes of that ask, so that a person whose fields cannot
+ * be shown still sees their file. `demo` is true for one of the two sample
+ * files, whose scripted review stays one press away, labelled as a demo.
+ */
+export function FieldsFound({
+  document,
+  demo,
+  onDemo,
+}: {
+  document: DocumentsRead200Data;
+  demo: boolean;
+  onDemo: () => void;
+}) {
+  const { t } = useTranslation("directions-intake");
+  const query = useDocumentsFields(document.id, { query: { retry: false } });
+  const result = query.data?.data;
+  const { selection, page, setPage, choose, revealed } = useFieldSelection();
+  if (!document.counts) return null;
+
+  const fields = result?.fields ?? [];
+  return (
+    <div className="flex flex-col gap-4">
+      <FieldsHead counts={document.counts} result={result} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
+        <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
+          <PageView
+            documentId={document.id}
+            name={document.name}
+            page={page}
+            onPage={setPage}
+            layer={
+              fields.length > 0
+                ? (pageNo) => (
+                    <FieldBoxes
+                      fields={fields}
+                      pageNo={pageNo}
+                      selection={selection}
+                      onChoose={(field) => {
+                        choose(field, "box");
+                      }}
+                      onRevealed={revealed}
+                    />
+                  )
+                : undefined
+            }
+          />
+        </div>
+        {query.isError ? (
+          <FieldsFailed
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : !result ? (
+          <FieldsLoading />
+        ) : fields.length === 0 ? (
+          <FieldsEmpty />
+        ) : (
+          <FoundFieldList
+            fields={fields}
+            selection={selection}
+            onChoose={(field) => {
+              choose(field, "list");
+            }}
+            onRevealed={revealed}
+          />
+        )}
+      </div>
+      {demo ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className="fs-14 text-muted-foreground">{t("found.demoNote")}</p>
+          <Button
+            type="button"
+            onClick={onDemo}
+            className="pointer-coarse:h-11"
+          >
+            {t("readText.demoOpen")}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
