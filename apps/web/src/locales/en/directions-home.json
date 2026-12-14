@@ -79,7 +79,8 @@
     },
     "next": {
       "PACK_ORDER": "Support makes the invoice and packing list next.",
-      "ADD_SHIPPING_DOCUMENTS": "That was the order's last step."
+      "ADD_SHIPPING_DOCUMENTS": "That was the order's last step.",
+      "REQUEST_PO_REVISION": "The order stays on hold until the customer sends a revised PO."
     }
   },
   "timeline": {
