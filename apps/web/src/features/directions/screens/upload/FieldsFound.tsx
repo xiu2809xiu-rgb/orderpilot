@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { useDocumentsFields } from "@/lib/api/generated/endpoints/documents/documents";
@@ -32,6 +33,15 @@ export function FieldsFound({
   const query = useDocumentsFields(document.id, { query: { retry: false } });
   const result = query.data?.data;
   const { selection, page, setPage, choose, revealed } = useFieldSelection();
+  // Try again removes the button that had focus, and focus would fall to the
+  // page body: once the retry has come back with the fields, it moves here.
+  const column = useRef<HTMLDivElement>(null);
+  const retrying = useRef(false);
+  useEffect(() => {
+    if (!retrying.current || query.isFetching) return;
+    retrying.current = false;
+    if (query.isSuccess) column.current?.focus();
+  }, [query.isFetching, query.isSuccess]);
   if (!document.counts) return null;
 
   const fields = result?.fields ?? [];
@@ -62,25 +72,30 @@ export function FieldsFound({
             }
           />
         </div>
-        {query.isError ? (
-          <FieldsFailed
-            error={query.error}
-            onRetry={() => void query.refetch()}
-          />
-        ) : !result ? (
-          <FieldsLoading />
-        ) : fields.length === 0 ? (
-          <FieldsEmpty />
-        ) : (
-          <FoundFieldList
-            fields={fields}
-            selection={selection}
-            onChoose={(field) => {
-              choose(field, "list");
-            }}
-            onRevealed={revealed}
-          />
-        )}
+        <div ref={column} tabIndex={-1} className="outline-none">
+          {query.isError ? (
+            <FieldsFailed
+              error={query.error}
+              onRetry={() => {
+                retrying.current = true;
+                void query.refetch();
+              }}
+            />
+          ) : !result ? (
+            <FieldsLoading />
+          ) : fields.length === 0 ? (
+            <FieldsEmpty />
+          ) : (
+            <FoundFieldList
+              fields={fields}
+              selection={selection}
+              onChoose={(field) => {
+                choose(field, "list");
+              }}
+              onRevealed={revealed}
+            />
+          )}
+        </div>
       </div>
       {demo ? (
         <div className="flex flex-col items-start gap-2">

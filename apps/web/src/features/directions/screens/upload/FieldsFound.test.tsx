@@ -317,6 +317,8 @@ describe("the boxes on the page and the list, chosen both ways", () => {
     const pick = await row(/^Incoterms/);
     await user.click(pick);
     expect(pick).toHaveAttribute("aria-pressed", "true");
+    // Not by the faint tint alone: a mark that shows with no box on the page.
+    expect(pick.closest("li")?.className).toContain("var(--ring)");
     expect(screen.getByText("Page 1 of 2")).toBeVisible();
     const lit = within(await boxes())
       .getAllByRole("button")
@@ -372,6 +374,22 @@ describe("the other states of the fields", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await list()).toBeVisible();
     expect(screen.queryByText("Could not load the fields")).toBeNull();
+  });
+
+  it("puts focus on the fields column when Try again brings the list, not on the page body", async () => {
+    const user = userEvent.setup();
+    serveFields({ status: 503, traceId: "trace-fields-8" });
+    servePages(TWO_PAGES);
+    mount();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    serveFields();
+    retry.focus();
+    await user.keyboard("{Enter}");
+    const group = await list();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(group.parentElement);
+    });
+    expect(document.activeElement).not.toBe(document.body);
   });
 
   it("tells a role that may not see prices, and does not offer Try again", async () => {

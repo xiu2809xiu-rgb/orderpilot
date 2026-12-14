@@ -59,7 +59,9 @@ export function FoundFieldRow({
       data-selected={selected}
       className={cn(
         "dx-field flex flex-col gap-2 border-b border-border px-3 py-2.5 last:border-b-0",
-        selected && "bg-accent",
+        // The tint alone is too faint to tell a chosen row from the rest, and a
+        // field with no box on the page has nothing else to show it.
+        selected && "bg-accent shadow-[inset_3px_0_0_0_var(--ring)]",
       )}
     >
       <button
