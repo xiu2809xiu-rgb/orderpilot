@@ -46,9 +46,8 @@ function Part({
 
 /**
  * The fields the reader found, in two parts: the ones to check first, then the
- * ones it is sure of. Each part keeps the server's review order. A part with
- * nothing in it is not drawn, except the "Sure of" heading, which always says
- * how many. "Found" is left to the head, which counts every field with a value.
+ * rest. Each part keeps the server's review order. A part with nothing in it is
+ * not drawn, except the heading of the rest, which always says how many. "Found" is left to the head, which counts every field with a value.
  */
 export function FoundFieldList(props: ListProps) {
   const { t } = useTranslation("directions-intake");

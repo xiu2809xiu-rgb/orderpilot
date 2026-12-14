@@ -308,7 +308,7 @@
     "list": {
       "label": "Fields found",
       "toCheck": "To check ({{count}})",
-      "sure": "Sure of ({{count}})"
+      "sure": "The rest ({{count}})"
     },
     "row": {
       "line": "Line {{number}}",
