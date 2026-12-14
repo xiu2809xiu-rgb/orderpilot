@@ -3864,9 +3864,33 @@
                                 ],
                                 "additionalProperties": false
                               }
+                            },
+                            "cancellable": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["stockCoversOrder", "lines"],
+                          "required": [
+                            "stockCoversOrder",
+                            "lines",
+                            "cancellable"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "cancelled": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["reason", "at"],
                           "additionalProperties": false
                         },
                         "payment": {
@@ -4553,6 +4577,81 @@
           }
         },
         "summary": "Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited",
+        "tags": ["Workflows"]
+      }
+    },
+    "/api/v1/workflows/orders/{orderNo}/cancel": {
+      "post": {
+        "operationId": "Workflows_cancelShortOrder",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SO-0003"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": ["reason"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean",
+                          "enum": [true]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "orderNo": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]{1,30}$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["Cancelled"]
+                        }
+                      },
+                      "required": ["applied", "message", "orderNo", "status"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited",
         "tags": ["Workflows"]
       }
     },

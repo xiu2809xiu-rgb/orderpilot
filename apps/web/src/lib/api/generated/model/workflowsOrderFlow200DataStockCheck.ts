@@ -14,4 +14,5 @@ export type WorkflowsOrderFlow200DataStockCheck = {
   /** @nullable */
   stockCoversOrder: boolean | null;
   lines: WorkflowsOrderFlow200DataStockCheckLinesItem[];
+  cancellable: boolean;
 } | null;

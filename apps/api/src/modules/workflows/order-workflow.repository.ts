@@ -25,6 +25,13 @@ const factsSchema = z.object({
   orderTotal: decimalStringSchema.optional(),
   /** The customer's PO version the order runs on (ADR 0072); absent counts as 1. */
   poVersionNo: z.int().min(1).optional(),
+  /** Where a cancelled order stopped, and why (#251, point 5). */
+  cancelled: z
+    .object({
+      atStep: z.string().min(1).nullable(),
+      reason: z.string().min(1),
+    })
+    .optional(),
 });
 
 export interface StoredOrder {
@@ -239,5 +246,8 @@ function factsOf(state: OrderSnapshot): Prisma.InputJsonObject {
     ...(state.poVersionNo === undefined
       ? {}
       : { poVersionNo: state.poVersionNo }),
+    ...(state.cancelled === undefined
+      ? {}
+      : { cancelled: { ...state.cancelled } }),
   };
 }

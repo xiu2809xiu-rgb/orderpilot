@@ -1079,6 +1079,23 @@ describe("cancelling", () => {
     expect(event.reason).toBe("The customer withdrew the PO");
   });
 
+  it("keeps where a short order stopped, and why, once it is cancelled", () => {
+    const { state } = machine.apply(
+      snapshot("OnHold", {
+        resumeTo: "StockChecked",
+        stockCoversOrder: false,
+        holds: ["stock"],
+      }),
+      { type: "CANCELLED", reason: "  The customer will not revise the PO  " },
+      support,
+      AT,
+    );
+    expect(state.cancelled).toEqual({
+      atStep: "stock-checked",
+      reason: "The customer will not revise the PO",
+    });
+  });
+
   it("refuses to cancel without a reason", () => {
     const error = refusal(() =>
       machine.apply(

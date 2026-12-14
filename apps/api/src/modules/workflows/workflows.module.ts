@@ -25,6 +25,7 @@ import { PaymentConfirmationRepository } from "./payment-confirmation.repository
 import { PiIssueService } from "./pi-issue.service.js";
 import { SalesApprovalService } from "./sales-approval.service.js";
 import { StockCheckService } from "./stock-check.service.js";
+import { ShortStockCancelService } from "./short-stock-cancel.service.js";
 import { PiRecordRepository } from "./pi-record.repository.js";
 import { RunningPayments } from "./running-payments.js";
 import { RunningTaskActions } from "./running-task-actions.js";
@@ -86,6 +87,7 @@ import { WorkflowsService } from "./workflows.service.js";
     PiIssueService,
     SalesApprovalService,
     StockCheckService,
+    ShortStockCancelService,
     WorkflowOrderHandoff,
     RunningPayments,
     CommandReplayService,

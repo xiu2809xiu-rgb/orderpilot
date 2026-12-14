@@ -31,6 +31,7 @@ import {
   type TaskKind,
   type TaskSlaChange,
   pageQuerySchema,
+  orderCancelInputSchema,
   orderParamsSchema,
   paymentConfirmationInputSchema,
   piReissueInputSchema,
@@ -43,6 +44,7 @@ import {
   taskParamsSchema,
   tasksQuerySchema,
   type InboxRole,
+  type OrderCancelInput,
   type PageQuery,
   type PaymentConfirmationInput,
   type PiReissueInput,
@@ -66,6 +68,7 @@ import {
 } from "./mock/mock-workflow-actions.js";
 import {
   documentConfigResponseSchema,
+  orderCancelResponseSchema,
   openRulesResponseSchema,
   orderFlowResponseSchema,
   paymentResponseSchema,
@@ -87,6 +90,7 @@ import {
 import { PiIssueService } from "./pi-issue.service.js";
 import { SalesApprovalService } from "./sales-approval.service.js";
 import { SprApprovalService } from "./spr-approval.service.js";
+import { ShortStockCancelService } from "./short-stock-cancel.service.js";
 import { StockCheckService } from "./stock-check.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { WorkflowsService } from "./workflows.service.js";
@@ -159,6 +163,8 @@ export class WorkflowsController {
     private readonly sales: SalesApprovalService,
     @Inject(StockCheckService)
     private readonly stockChecks: StockCheckService,
+    @Inject(ShortStockCancelService)
+    private readonly cancels: ShortStockCancelService,
   ) {}
 
   @Get("tasks")
@@ -466,6 +472,33 @@ export class WorkflowsController {
   ) {
     return {
       data: await this.stockChecks.undo(params.orderNo, auth, infoOf(req)),
+    };
+  }
+
+  @Post("orders/:orderNo/cancel")
+  @HttpCode(200)
+  @RequirePermission("tasks.complete")
+  @orderParam
+  @ApiOperation({
+    summary:
+      "Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited",
+  })
+  @ApiBody({ schema: openApiSchema(orderCancelInputSchema) })
+  @ApiOkResponse({ schema: openApiSchema(orderCancelResponseSchema) })
+  async cancelShortOrder(
+    @Param(new ZodValidationPipe(orderParamsSchema))
+    params: { orderNo: string },
+    @Body(new ZodValidationPipe(orderCancelInputSchema)) body: OrderCancelInput,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.cancels.cancel(
+        params.orderNo,
+        body.reason,
+        auth,
+        infoOf(req),
+      ),
     };
   }
 

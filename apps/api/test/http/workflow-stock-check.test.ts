@@ -734,6 +734,160 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
           ownerRole: "SUPPORT",
         });
       });
+
+      describe("Support's cancel of a short-stock hold (step 5)", () => {
+        const WHY = "The customer will not revise the PO";
+        const cancel = (role: Role, orderNo: string, reason = WHY) =>
+          send(role, `${W}/orders/${orderNo}/cancel`, { reason });
+        const refusals = (orderNo: string) =>
+          eventsOf(orderNo, "workflow.transition.refused");
+        async function heldShort(): Promise<SalesOrderDetail> {
+          const order = await submitted();
+          const short = await check("PRODUCT_MANAGER", order.orderNo, false);
+          expect(short.status, short.text).toBe(200);
+          return order;
+        }
+
+        it("cancels the held order with Support's reason, cancels its open tasks and keeps where it stopped", async () => {
+          const order = await heldShort();
+
+          const res = await cancel("SUPPORT", order.orderNo);
+
+          expect(res.status, res.text).toBe(200);
+          expect((res.body as { data: unknown }).data).toEqual({
+            applied: true,
+            message: "Cancelled.",
+            orderNo: order.orderNo,
+            status: "Cancelled",
+          });
+          expect(await workflow().statusOf(order.orderNo)).toMatchObject({
+            status: "Cancelled",
+            holds: [],
+            open: false,
+            cancelled: { atStep: "stock-checked", reason: WHY },
+          });
+          expect(await tasksOf(order.orderNo)).toMatchObject([
+            { kind: "CHECK_STOCK", status: "DONE" },
+            { kind: "REQUEST_PO_REVISION", status: "CANCELLED" },
+          ]);
+          const [moved] = (
+            await eventsOf(order.orderNo, "workflow.transition")
+          ).filter((event) => event.summary.includes("CANCELLED"));
+          expect(moved?.changes).toMatchObject({
+            from: "OnHold",
+            to: "Cancelled",
+            reason: WHY,
+          });
+
+          const flow = await flowOf(order.orderNo);
+          expect(flow.status, flow.text).toBe(200);
+          const data = (
+            flow.body as {
+              data: {
+                cancelled: { reason: string } | null;
+                stockCheck: unknown;
+              };
+            }
+          ).data;
+          expect(data.cancelled?.reason).toBe(WHY);
+          expect(data.stockCheck).toBeNull();
+          expect(stateOf(flow)).toMatchObject({
+            "po-received": "done",
+            "fields-confirmed": "done",
+            "stock-checked": "skipped",
+            "pi-sent": "skipped",
+          });
+          expect(
+            (await rowsOf("SUPPORT", "REQUEST_PO_REVISION")).map(
+              (row) => row.orderNo,
+            ),
+          ).not.toContain(order.orderNo);
+        });
+
+        it("offers the cancel on the flow only while the short-stock hold alone keeps the order", async () => {
+          const order = await heldShort();
+          const cancellable = async () =>
+            (
+              (await flowOf(order.orderNo)).body as {
+                data: { stockCheck: { cancellable: boolean } | null };
+              }
+            ).data.stockCheck?.cancellable;
+
+          expect(await cancellable()).toBe(true);
+          await workflow().apply(
+            order.orderNo,
+            {
+              type: "HOLD_RAISED",
+              source: "payment",
+              reason: "The bank details changed",
+            },
+            { kind: "system", name: "bank-detail control" },
+            INFO,
+          );
+          expect(await cancellable()).toBe(false);
+        });
+
+        it("refuses a cancel with no reason, on an order not held, and on a hold of another source, auditing each refusal with no figure", async () => {
+          const blank = await heldShort();
+          const noReason = await cancel("SUPPORT", blank.orderNo, "   ");
+          expect(noReason.status, noReason.text).toBe(400);
+          expect(await workflow().statusOf(blank.orderNo)).toMatchObject({
+            status: "OnHold",
+          });
+
+          const open = await submitted();
+          const notHeld = await cancel("SUPPORT", open.orderNo);
+          expect(notHeld.status, notHeld.text).toBe(409);
+          expect(errorOf(notHeld).message).not.toMatch(/\d/);
+          expect(await refusals(open.orderNo)).toHaveLength(1);
+          expect(await workflow().statusOf(open.orderNo)).toMatchObject({
+            status: "Confirmed",
+          });
+
+          const both = await heldShort();
+          await workflow().apply(
+            both.orderNo,
+            {
+              type: "HOLD_RAISED",
+              source: "payment",
+              reason: "The bank details changed",
+            },
+            { kind: "system", name: "bank-detail control" },
+            INFO,
+          );
+          const twoHolds = await cancel("SUPPORT", both.orderNo);
+          expect(twoHolds.status, twoHolds.text).toBe(409);
+          expect(errorOf(twoHolds).message).not.toMatch(/\d/);
+          expect(await refusals(both.orderNo)).toHaveLength(1);
+          expect(await workflow().statusOf(both.orderNo)).toMatchObject({
+            status: "OnHold",
+            holds: ["stock", "payment"],
+          });
+          expect(await openKinds(both.orderNo)).toEqual([
+            "REQUEST_PO_REVISION",
+          ]);
+
+          const sample = await cancel("SUPPORT", refused.sample);
+          expect(sample.status, sample.text).toBe(404);
+        });
+
+        it("lets only Support cancel, refusing anyone else first whether or not the order is held", async () => {
+          const held = await heldShort();
+          const open = await submitted();
+
+          for (const order of [held, open]) {
+            const res = await cancel("PRODUCT_MANAGER", order.orderNo);
+            expect(res.status, res.text).toBe(403);
+            expect(await refusals(order.orderNo)).toHaveLength(1);
+          }
+          expect(await workflow().statusOf(held.orderNo)).toMatchObject({
+            status: "OnHold",
+          });
+          expect(await openKinds(held.orderNo)).toEqual([
+            "REQUEST_PO_REVISION",
+          ]);
+        });
+      });
     });
   });
 });

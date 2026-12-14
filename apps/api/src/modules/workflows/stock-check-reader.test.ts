@@ -116,6 +116,7 @@ describe("StockCheckReader.of", () => {
           availableStock: null,
         },
       ],
+      cancellable: false,
     });
     expect(JSON.stringify(check)).not.toContain("unitPrice");
   });
@@ -124,7 +125,20 @@ describe("StockCheckReader.of", () => {
     const { read } = reader(
       snapshot({ status: "OnHold", holds: ["stock"], stockCoversOrder: false }),
     );
-    expect((await read.of(ORDER))?.stockCoversOrder).toBe(false);
+    const check = await read.of(ORDER);
+    expect(check?.stockCoversOrder).toBe(false);
+    expect(check?.cancellable).toBe(true);
+  });
+
+  it("is not Support's to cancel while another hold keeps the order too", async () => {
+    const { read } = reader(
+      snapshot({
+        status: "OnHold",
+        holds: ["stock", "payment"],
+        stockCoversOrder: false,
+      }),
+    );
+    expect((await read.of(ORDER))?.cancellable).toBe(false);
   });
 
   it("is null for an order the machine does not run, or one past its check", async () => {

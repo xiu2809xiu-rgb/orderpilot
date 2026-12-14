@@ -132,7 +132,8 @@
       "done": "Done",
       "current": "Waiting here",
       "upcoming": "To come",
-      "skipped": "Not needed"
+      "skipped": "Not needed",
+      "cancelled": "Not done: cancelled"
     },
     "by": "{{name}}",
     "notFoundTitle": "This order is not in the sample data",
@@ -320,6 +321,26 @@
       "covered": "Stock check on {{orderNo}}: the stock covers it",
       "short": "Stock check on {{orderNo}}: short, so the order is held",
       "failed": "The answer was not saved. Reload the page and try again."
+    }
+  },
+  "cancel": {
+    "when": "If the customer will not revise the PO, Support may cancel the order.",
+    "start": "Cancel order",
+    "title": "Cancel {{orderNo}}?",
+    "body": "Cancel only when the customer will not revise the PO. This cannot be undone here: the order and its open tasks are cancelled, and your reason is kept on the order and in the audit trail.",
+    "reason": "Why is it cancelled?",
+    "reasonHint": "Every team that opens the order reads this. Leave out prices and bank details.",
+    "reasonRequired": "Say why the order is cancelled.",
+    "keep": "Keep the order",
+    "confirm": "Cancel the order",
+    "sending": "Cancelling",
+    "notice": {
+      "title": "Cancelled on {{date}}",
+      "reason": "Reason: {{reason}}"
+    },
+    "toast": {
+      "done": "{{orderNo}} is cancelled, with its open tasks.",
+      "failed": "The order was not cancelled."
     }
   }
 }

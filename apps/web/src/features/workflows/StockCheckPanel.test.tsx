@@ -60,7 +60,13 @@ function flow(stockCoversOrder: boolean | null, withCheck = true) {
       documents: [],
       payment: { prepaymentPercent: "0", amountDue: null, confirmations: [] },
       pi: null,
-      stockCheck: withCheck ? { stockCoversOrder, lines: LINES } : null,
+      stockCheck: withCheck
+        ? {
+            stockCoversOrder,
+            lines: LINES,
+            cancellable: stockCoversOrder === false,
+          }
+        : null,
     },
   });
 }

@@ -1,4 +1,5 @@
 import { SearchX } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { PageHeader, SectionCard, StatePanel } from "@/components/common";
@@ -6,6 +7,7 @@ import { useWorkflowsOrderFlow } from "@/lib/api/generated/endpoints/workflows/w
 import { ApiError } from "@/lib/api/errors";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { BackToInbox } from "./BackToInbox";
+import { CancelledNotice } from "./CancelledNotice";
 import { formatDate } from "./format";
 import { MockBadges } from "./MockBadges";
 import { PaymentPanel } from "./PaymentPanel";
@@ -22,6 +24,7 @@ export default function OrderStepsPage() {
   const session = useSessionStore((state) => state.session);
   const query = useWorkflowsOrderFlow(orderNo);
   const flow = query.data?.data;
+  const [justCancelled, setJustCancelled] = useState(false);
   const canConfirm = hasPermission(session, "payments.confirm");
   const payment = flow ? (
     <SectionCard
@@ -74,6 +77,12 @@ export default function OrderStepsPage() {
                 on screen. The two columns keep their places from lg up. */}
             {canConfirm ? payment : null}
             <div className="space-y-s3 lg:col-start-1 lg:row-start-1">
+              {flow.cancelled ? (
+                <CancelledNotice
+                  cancelled={flow.cancelled}
+                  focusOnMount={justCancelled}
+                />
+              ) : null}
               {/* While it stands, the stock check is what the page is for. */}
               {flow.stockCheck ? (
                 <SectionCard
@@ -83,6 +92,9 @@ export default function OrderStepsPage() {
                   <StockCheckPanel
                     orderNo={flow.order.no}
                     check={flow.stockCheck}
+                    onCancelled={() => {
+                      setJustCancelled(true);
+                    }}
                   />
                 </SectionCard>
               ) : null}
@@ -90,7 +102,10 @@ export default function OrderStepsPage() {
                 title={t("order.stepsHeading")}
                 description={t("order.stepsDescription")}
               >
-                <StepList steps={flow.steps} />
+                <StepList
+                  steps={flow.steps}
+                  cancelled={Boolean(flow.cancelled)}
+                />
               </SectionCard>
               {flow.pi ? (
                 <SectionCard

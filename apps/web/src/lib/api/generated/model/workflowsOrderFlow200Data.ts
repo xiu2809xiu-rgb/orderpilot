@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { WorkflowsOrderFlow200DataCancelled } from './workflowsOrderFlow200DataCancelled.ts';
 import type { WorkflowsOrderFlow200DataDocumentsItem } from './workflowsOrderFlow200DataDocumentsItem.ts';
 import type { WorkflowsOrderFlow200DataOrder } from './workflowsOrderFlow200DataOrder.ts';
 import type { WorkflowsOrderFlow200DataPayment } from './workflowsOrderFlow200DataPayment.ts';
@@ -22,5 +23,7 @@ export type WorkflowsOrderFlow200Data = {
   pi?: WorkflowsOrderFlow200DataPi;
   /** @nullable */
   stockCheck?: WorkflowsOrderFlow200DataStockCheck;
+  /** @nullable */
+  cancelled?: WorkflowsOrderFlow200DataCancelled;
   payment: WorkflowsOrderFlow200DataPayment;
 };

@@ -4,6 +4,7 @@ import { decimalStringSchema } from "../money.js";
 import { documentTypeSchema } from "../order.js";
 import { roleSchema } from "../roles.js";
 import { orderNoSchema } from "./common.js";
+import { orderCancellationSchema } from "./order-cancel.js";
 import { paymentRecordSchema } from "./payment.js";
 import { orderPiSchema } from "./pi.js";
 
@@ -118,6 +119,8 @@ export const orderStockCheckSchema = z.object({
   /** The answer; null while the check is open. */
   stockCoversOrder: z.boolean().nullable(),
   lines: z.array(stockCheckLineSchema),
+  /** Whether Support may cancel the order now: only while the short-stock hold alone keeps it. */
+  cancellable: z.boolean(),
 });
 export type OrderStockCheck = z.infer<typeof orderStockCheckSchema>;
 
@@ -137,6 +140,8 @@ const orderFlowShape = {
   pi: orderPiSchema.nullable().optional(),
   /** The stock check while it is open or its answer stands, on an order the state machine runs. */
   stockCheck: orderStockCheckSchema.nullable().optional(),
+  /** Why and when the order was cancelled, on an order the state machine runs. */
+  cancelled: orderCancellationSchema.nullable().optional(),
 };
 
 /** The flow with its payment figures in full. Never leaves the server: the name says so. */

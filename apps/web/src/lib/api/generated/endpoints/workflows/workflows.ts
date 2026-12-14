@@ -25,6 +25,8 @@ import type {
   WorkflowsApproveBody,
   WorkflowsApproveSale200,
   WorkflowsApproveSaleBody,
+  WorkflowsCancelShortOrder200,
+  WorkflowsCancelShortOrderBody,
   WorkflowsChangeSla200,
   WorkflowsChangeSlaBody,
   WorkflowsCheckStock200,
@@ -1605,6 +1607,107 @@ export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof wor
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getWorkflowsUndoStockCheckQueryOptions(orderNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited
+ */
+export const workflowsCancelShortOrder = (
+    orderNo: string,
+    workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<WorkflowsCancelShortOrder200>(
+      {url: `/api/v1/workflows/orders/${orderNo}/cancel`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: workflowsCancelShortOrderBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getWorkflowsCancelShortOrderQueryKey = (orderNo: string,
+    workflowsCancelShortOrderBody?: WorkflowsCancelShortOrderBody,) => {
+    return [
+    'POST', `/api/v1/workflows/orders/${orderNo}/cancel`, workflowsCancelShortOrderBody
+    ] as const;
+    }
+
+
+export const getWorkflowsCancelShortOrderQueryOptions = <TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(orderNo: string,
+    workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getWorkflowsCancelShortOrderQueryKey(orderNo,workflowsCancelShortOrderBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof workflowsCancelShortOrder>>> = ({ signal }) => workflowsCancelShortOrder(orderNo,workflowsCancelShortOrderBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type WorkflowsCancelShortOrderQueryResult = NonNullable<Awaited<ReturnType<typeof workflowsCancelShortOrder>>>
+export type WorkflowsCancelShortOrderQueryError = ErrorType<unknown>
+
+
+export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsCancelShortOrder>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsCancelShortOrder>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof workflowsCancelShortOrder>>,
+          TError,
+          Awaited<ReturnType<typeof workflowsCancelShortOrder>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited
+ */
+
+export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getWorkflowsCancelShortOrderQueryOptions(orderNo,workflowsCancelShortOrderBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -5,7 +5,10 @@ import {
   ORDER_DIRECTORY,
   type OrderDirectory,
 } from "../orders/domain/order-directory.js";
-import type { OrderSnapshot } from "./domain/order-state-machine.js";
+import {
+  heldOnlyForStock,
+  type OrderSnapshot,
+} from "./domain/order-state-machine.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 
 /**
@@ -55,6 +58,8 @@ export class StockCheckReader {
         quantity: line.quantity,
         availableStock: available.get(line.itemNo) ?? null,
       })),
+      // A hold of another source is not Support's to end by cancelling (#251, point 5).
+      cancellable: heldOnlyForStock(state),
     };
   }
 }

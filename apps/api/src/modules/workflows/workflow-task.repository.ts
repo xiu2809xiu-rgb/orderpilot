@@ -301,6 +301,14 @@ export class WorkflowTaskRepository {
     });
   }
 
+  /** A cancelled order's open tasks are cancelled with it; done ones stay done. */
+  async cancelOpen(orderRef: string, now: Date): Promise<void> {
+    await this.database.client.workflowTask.updateMany({
+      where: { status: "OPEN", instance: { orderRef } },
+      data: { status: "CANCELLED", completedAt: now },
+    });
+  }
+
   async slas(): Promise<TaskSla[]> {
     const rows = await this.database.client.workflowTaskSla.findMany({
       orderBy: { taskKind: "asc" },

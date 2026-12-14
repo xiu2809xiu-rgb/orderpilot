@@ -65,6 +65,8 @@ export interface OrderStatusView {
   readonly since: Date;
   /** False once nothing is left to do on the order. */
   readonly open: boolean;
+  /** Where a cancelled order stopped, and why; absent on any other. */
+  readonly cancelled?: OrderSnapshot["cancelled"];
 }
 
 /** What the machine needs to start an order: see `OrderStateMachine.start`. */
@@ -286,6 +288,11 @@ export class OrderWorkflowService {
     );
   }
 
+  /** Whether the machine lets this actor make the move at all, so a caller can keep the role first. */
+  mayMake(type: OrderCommand["type"], actor: OrderActor): boolean {
+    return this.machine.mayMake(type, actor);
+  }
+
   /** Whether the order has a workflow row at all, a seeded sample's included. */
   async hasWorkflow(orderRef: string): Promise<boolean> {
     return (await this.repository.find(orderRef)) !== null;
@@ -339,6 +346,7 @@ export class OrderWorkflowService {
       ownerRole: waitingOn?.role ?? null,
       since: new Date(state.enteredAt),
       open: state.status !== "Closed" && state.status !== "Cancelled",
+      ...(state.cancelled ? { cancelled: state.cancelled } : {}),
     };
   }
 
