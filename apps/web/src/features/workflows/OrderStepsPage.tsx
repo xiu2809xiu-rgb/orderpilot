@@ -12,9 +12,10 @@ import { PaymentPanel } from "./PaymentPanel";
 import { PiPanel } from "./PiPanel";
 import { QueryBoundary } from "./QueryBoundary";
 import { StepList } from "./StepList";
+import { StockCheckPanel } from "./StockCheckPanel";
 import { Timeline } from "./Timeline";
 
-/** An order's steps, its timeline and its payment. */
+/** An order's steps, its stock check while it stands, its timeline and its payment. */
 export default function OrderStepsPage() {
   const { t } = useTranslation(["workflows", "common"]);
   const { orderNo = "" } = useParams();
@@ -73,6 +74,18 @@ export default function OrderStepsPage() {
                 on screen. The two columns keep their places from lg up. */}
             {canConfirm ? payment : null}
             <div className="space-y-s3 lg:col-start-1 lg:row-start-1">
+              {/* While it stands, the stock check is what the page is for. */}
+              {flow.stockCheck ? (
+                <SectionCard
+                  title={t("stockCheck.heading")}
+                  description={t("stockCheck.description")}
+                >
+                  <StockCheckPanel
+                    orderNo={flow.order.no}
+                    check={flow.stockCheck}
+                  />
+                </SectionCard>
+              ) : null}
               <SectionCard
                 title={t("order.stepsHeading")}
                 description={t("order.stepsDescription")}

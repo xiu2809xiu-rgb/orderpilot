@@ -3820,6 +3820,55 @@
                           ],
                           "additionalProperties": false
                         },
+                        "stockCheck": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "stockCoversOrder": {
+                              "nullable": true,
+                              "type": "boolean"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "lineNo": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "itemNo": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "string",
+                                    "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                  },
+                                  "availableStock": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                                  }
+                                },
+                                "required": [
+                                  "lineNo",
+                                  "itemNo",
+                                  "description",
+                                  "quantity",
+                                  "availableStock"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["stockCoversOrder", "lines"],
+                          "additionalProperties": false
+                        },
                         "payment": {
                           "type": "object",
                           "properties": {

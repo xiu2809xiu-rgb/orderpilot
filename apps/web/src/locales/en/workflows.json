@@ -297,5 +297,29 @@
       "reissued": "{{recordNo}} reissued as issue {{issue}}",
       "failed": "The PI was not reissued. Reload the page and try again."
     }
+  },
+  "stockCheck": {
+    "heading": "Stock check",
+    "description": "The product manager says whether the stock covers the order. Available is Business Central's figure for each item.",
+    "lines": {
+      "caption": "The order's lines, with the stock available for each item",
+      "item": "Item",
+      "ordered": "Ordered",
+      "available": "Available",
+      "less": "Less than ordered",
+      "unknown": "Not in master data"
+    },
+    "question": "Does the stock on hand cover this order?",
+    "yes": "Yes, it covers the order",
+    "no": "No, the stock is short",
+    "sending": "Saving the answer",
+    "waiting": "Waiting on the product manager to answer.",
+    "covered": "Answered: the stock covers the order. Support checks and sends the PI next.",
+    "short": "Answered: the stock is short. The order is held until the customer sends a revised PO, and Support asks for it.",
+    "toast": {
+      "covered": "Stock check on {{orderNo}}: the stock covers it",
+      "short": "Stock check on {{orderNo}}: short, so the order is held",
+      "failed": "The answer was not saved. Reload the page and try again."
+    }
   }
 }

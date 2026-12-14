@@ -63,7 +63,9 @@ export function StepList({ steps }: { steps: readonly OrderStep[] }) {
                 {t("order.owner", {
                   role: t(`roles.${step.ownerRole}`, { ns: "common" }),
                 })}
-                {step.state === "skipped" ? null : (
+                {/* A stored order's steps have no due time until a task sets one. */}
+                {step.state === "skipped" ||
+                (!step.completedAt && !step.dueAt) ? null : (
                   <>
                     {" · "}
                     {step.completedAt

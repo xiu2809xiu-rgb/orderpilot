@@ -98,6 +98,29 @@ export const orderFlowDocumentSchema = z.object({
 });
 export type OrderFlowDocument = z.infer<typeof orderFlowDocumentSchema>;
 
+/** One line as the product manager judges it at the stock check: what it asks for, beside what is available. */
+export const stockCheckLineSchema = z.object({
+  lineNo: z.number().int().nonnegative(),
+  itemNo: z.string().min(1),
+  description: z.string(),
+  quantity: decimalStringSchema,
+  /** Business Central's available stock for the item; null when master data has no such item. */
+  availableStock: decimalStringSchema.nullable(),
+});
+export type StockCheckLine = z.infer<typeof stockCheckLineSchema>;
+
+/**
+ * The product manager's stock check (#251, point 4), on an order the state
+ * machine runs, while the check is open or its answer still stands: before the
+ * PI goes, or while the short-stock hold keeps the order. It carries no price.
+ */
+export const orderStockCheckSchema = z.object({
+  /** The answer; null while the check is open. */
+  stockCoversOrder: z.boolean().nullable(),
+  lines: z.array(stockCheckLineSchema),
+});
+export type OrderStockCheck = z.infer<typeof orderStockCheckSchema>;
+
 const orderFlowShape = {
   order: z.object({
     no: orderNoSchema,
@@ -112,6 +135,8 @@ const orderFlowShape = {
   documents: z.array(orderFlowDocumentSchema),
   /** The PI once it has been sent, on an order the state machine runs. */
   pi: orderPiSchema.nullable().optional(),
+  /** The stock check while it is open or its answer stands, on an order the state machine runs. */
+  stockCheck: orderStockCheckSchema.nullable().optional(),
 };
 
 /** The flow with its payment figures in full. Never leaves the server: the name says so. */

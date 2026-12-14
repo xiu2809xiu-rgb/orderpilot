@@ -949,6 +949,8 @@ export * from './workflowsOrderFlow200DataPiReversalsItem.ts';
 export * from './workflowsOrderFlow200DataStepsItem.ts';
 export * from './workflowsOrderFlow200DataStepsItemOwnerRole.ts';
 export * from './workflowsOrderFlow200DataStepsItemState.ts';
+export * from './workflowsOrderFlow200DataStockCheck.ts';
+export * from './workflowsOrderFlow200DataStockCheckLinesItem.ts';
 export * from './workflowsOrderFlow200DataTimelineItem.ts';
 export * from './workflowsOrderFlow200DataTimelineItemActor.ts';
 export * from './workflowsOrderFlow200DataTimelineItemActorKind.ts';

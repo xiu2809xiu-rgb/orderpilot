@@ -626,6 +626,43 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
         expect(flow.documents).toEqual([]);
       });
 
+      it("gives the stock check its lines beside the stock available, then the answer while it stands", async () => {
+        const order = await submitted();
+        interface Check {
+          stockCoversOrder: boolean | null;
+          lines: {
+            itemNo: string;
+            quantity: string;
+            availableStock: string | null;
+          }[];
+        }
+        const checkOf = async (role: Role = "PRODUCT_MANAGER") => {
+          const res = await get(role, `${W}/orders/${order.orderNo}/flow`);
+          expect(res.status, res.text).toBe(200);
+          return (res.body as { data: { stockCheck: Check | null } }).data
+            .stockCheck;
+        };
+
+        const open = await checkOf();
+        expect(open?.stockCoversOrder).toBeNull();
+        expect(open?.lines).toHaveLength(1);
+        expect(open?.lines[0]).toMatchObject({ itemNo: item.no });
+        expect(Number(open?.lines[0]?.quantity)).toBe(5);
+        expect(open?.lines[0]?.availableStock).toMatch(/^-?\d+(\.\d+)?$/);
+        // No price goes with it, to any role.
+        expect(JSON.stringify(await checkOf("WAREHOUSE"))).not.toContain(
+          "12.5",
+        );
+
+        const short = await check("PRODUCT_MANAGER", order.orderNo, false);
+        expect(short.status, short.text).toBe(200);
+        expect((await checkOf())?.stockCoversOrder).toBe(false);
+
+        const back = await undo("PRODUCT_MANAGER", order.orderNo);
+        expect(back.status, back.text).toBe(200);
+        expect((await checkOf())?.stockCoversOrder).toBeNull();
+      });
+
       it("has the Orders API name the team that holds it, with the stage, and move it on with the stock check", async () => {
         const order = await submitted();
         const read = async () =>

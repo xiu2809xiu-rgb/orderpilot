@@ -32,6 +32,7 @@ import { SprApprovalService } from "./spr-approval.service.js";
 import { SprRaiseService } from "./spr-raise.service.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { StockCheckReader } from "./stock-check-reader.js";
 import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
@@ -111,6 +112,7 @@ import { WorkflowsService } from "./workflows.service.js";
     },
     MockWorkflowReadModel,
     StoredWorkflowReadModel,
+    StockCheckReader,
     { provide: WorkflowReadModel, useClass: CompositeWorkflowReadModel },
     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
   ],

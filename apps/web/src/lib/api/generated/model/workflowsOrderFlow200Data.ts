@@ -10,6 +10,7 @@ import type { WorkflowsOrderFlow200DataOrder } from './workflowsOrderFlow200Data
 import type { WorkflowsOrderFlow200DataPayment } from './workflowsOrderFlow200DataPayment.ts';
 import type { WorkflowsOrderFlow200DataPi } from './workflowsOrderFlow200DataPi.ts';
 import type { WorkflowsOrderFlow200DataStepsItem } from './workflowsOrderFlow200DataStepsItem.ts';
+import type { WorkflowsOrderFlow200DataStockCheck } from './workflowsOrderFlow200DataStockCheck.ts';
 import type { WorkflowsOrderFlow200DataTimelineItem } from './workflowsOrderFlow200DataTimelineItem.ts';
 
 export type WorkflowsOrderFlow200Data = {
@@ -19,5 +20,7 @@ export type WorkflowsOrderFlow200Data = {
   documents: WorkflowsOrderFlow200DataDocumentsItem[];
   /** @nullable */
   pi?: WorkflowsOrderFlow200DataPi;
+  /** @nullable */
+  stockCheck?: WorkflowsOrderFlow200DataStockCheck;
   payment: WorkflowsOrderFlow200DataPayment;
 };
