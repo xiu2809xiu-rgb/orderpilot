@@ -177,7 +177,7 @@ describe("the fields found on a document that needs review", () => {
     ).toBeVisible();
     expect(
       within(toCheck as HTMLElement).getByText(
-        "The reader was unsure: two different values were possible.",
+        "The reader was unsure: it chose between values, or the value was hard to read.",
       ),
     ).toBeVisible();
     const sure = (await row(/^Customer name/)).closest("li") as HTMLElement;
