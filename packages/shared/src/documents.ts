@@ -262,6 +262,7 @@ export const DOCUMENT_HIDDEN_REASONS = [
   "off_page",
   "invisible_mode",
   "unverified_colour",
+  "squeezed_text",
 ] as const;
 export type DocumentHiddenReason = (typeof DOCUMENT_HIDDEN_REASONS)[number];
 

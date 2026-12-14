@@ -81,13 +81,19 @@ const FLOW = getWorkflowsOrderFlowResponseMock({
     documents: [],
     payment: {
       prepaymentPercent: "50",
-      amountDue: "2500.00",
+      amountDue: {
+        field: "item.unitPrice",
+        classification: "confidential",
+        masked: false,
+        value: "2500.00",
+        reason: null,
+      },
       confirmations: [],
     },
   },
 });
 
-function openOrder(role: "FINANCE" | "SUPPORT") {
+function openOrder(role: "FINANCE" | "SUPPORT" | "WAREHOUSE") {
   return renderWorkflowPage(<OrderStepsPage />, {
     role,
     route: "/orders/SO-0004",
@@ -111,6 +117,49 @@ describe("an order's steps and timeline", () => {
     expect(screen.getByText("50%")).toBeInTheDocument();
     expect(screen.getByText("2,500.00 USD")).toBeInTheDocument();
     expect(screen.getByText("Mock")).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("draws a payment figure and reference the server hid as masks, and puts no number in the page (#275)", async () => {
+    const hidden = {
+      field: "item.unitPrice",
+      classification: "confidential",
+      masked: true,
+      value: null,
+      reason: "price",
+    } as const;
+    server.use(
+      getWorkflowsOrderFlowMockHandler({
+        ...FLOW,
+        data: {
+          ...FLOW.data,
+          payment: {
+            prepaymentPercent: "50",
+            amountDue: hidden,
+            confirmations: [
+              {
+                id: "00000000-0000-4000-8000-0000000000b1",
+                orderNo: "SO-0004",
+                paymentType: "prepayment",
+                amount: hidden,
+                currencyCode: "USD",
+                reference: hidden,
+                paidOn: "2026-11-02",
+                confirmedAt: "2026-11-02T03:00:00.000Z",
+                confirmedBy: "Finance demo",
+              },
+            ],
+          },
+        },
+      }),
+    );
+    const { container } = openOrder("WAREHOUSE");
+    // The amount due, the confirmed amount and the bank reference.
+    expect(
+      await screen.findAllByRole("button", { name: /hidden|reason|price/i }),
+    ).toHaveLength(3);
+    expect(screen.queryByText(/2,500|2500/)).not.toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\d{1,3}(,\d{3})*\.\d{2} (USD)/);
     expect(await axeViolations(container)).toEqual([]);
   });
 

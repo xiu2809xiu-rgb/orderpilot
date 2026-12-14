@@ -2,17 +2,18 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useSessionStore } from "@/stores/session";
 import {
+  HIDDEN_PRICE,
   loadHomeNamespaces,
   makeTask,
+  price,
   renderHome,
   serveHome,
 } from "./homeTestKit";
 
 /**
  * Every figure on a row says what it is, and a role whose prices are masked
- * sees none. Whether prices may be seen is the server's own answer on the
- * orders list, so each case serves that answer, as Warehouse and Logistics
- * receive it today.
+ * sees none. Whether prices may be seen is the server's own answer, on each
+ * task (#275), so each case serves the task as that role receives it.
  */
 beforeAll(async () => {
   await loadHomeNamespaces();
@@ -37,14 +38,13 @@ function rowOf(title: string): HTMLElement {
 describe("the amount on a task row", () => {
   it("calls an SPR's figure the SPR amount, not the order's", async () => {
     serveHome({
-      prices: true,
       tasks: [
         makeTask({
           kind: "RAISE_SPR",
           assigneeRole: "PRODUCT_MANAGER",
           orderNo: "SO-0082",
           ref: { recordNo: "SPR-20261115-0006", navisionNo: null },
-          amount: "34614.72",
+          amount: price("34614.72"),
         }),
       ],
     });
@@ -56,14 +56,13 @@ describe("the amount on a task row", () => {
 
   it("calls the figure of an SPR to approve the SPR amount too", async () => {
     serveHome({
-      prices: true,
       tasks: [
         makeTask({
           kind: "APPROVE_SPR",
           assigneeRole: "APPROVER",
           orderNo: "SO-0083",
           ref: { recordNo: "SPR-20261115-0007", navisionNo: null },
-          amount: "1200.50",
+          amount: price("1200.50"),
         }),
       ],
     });
@@ -76,16 +75,15 @@ describe("the amount on a task row", () => {
 
   it("says what is due and the order's whole total on a payment", async () => {
     serveHome({
-      prices: true,
       tasks: [
         makeTask({
           kind: "CONFIRM_PAYMENT",
           assigneeRole: "FINANCE",
           orderNo: "SO-0300",
-          amount: "16864.74",
+          amount: price("16864.74"),
           expectedPayment: {
             paymentType: "prepayment",
-            amount: "8432.37",
+            amount: price("8432.37"),
             currencyCode: "USD",
           },
         }),
@@ -102,16 +100,15 @@ describe("the amount on a task row", () => {
 
   it("does not say 'of' when what is due is the whole", async () => {
     serveHome({
-      prices: true,
       tasks: [
         makeTask({
           kind: "CONFIRM_PAYMENT",
           assigneeRole: "FINANCE",
           orderNo: "SO-0301",
-          amount: "500.00",
+          amount: price("500.00"),
           expectedPayment: {
             paymentType: "full-payment",
-            amount: "500.00",
+            amount: price("500.00"),
             currencyCode: "USD",
           },
         }),
@@ -129,7 +126,6 @@ describe("the amount on a task row", () => {
 
   it("calls any other figure the order value", async () => {
     serveHome({
-      prices: true,
       tasks: [makeTask({ kind: "SEND_PI", assigneeRole: "SUPPORT" })],
     });
     renderHome("SUPPORT");
@@ -141,7 +137,7 @@ describe("the amount on a task row", () => {
   });
 
   it("keeps tabular figures", async () => {
-    serveHome({ prices: true, tasks: [makeTask({ assigneeRole: "SUPPORT" })] });
+    serveHome({ tasks: [makeTask({ assigneeRole: "SUPPORT" })] });
     renderHome("SUPPORT");
     const label = await screen.findByText("Order value");
     expect(label.parentElement?.className).toContain("numeral");
@@ -150,17 +146,13 @@ describe("the amount on a task row", () => {
   it.each(["WAREHOUSE", "LOGISTICS"] as const)(
     "shows %s the Orders page's mask with its reason, and no figure",
     async (role) => {
-      const served = serveHome({
-        prices: false,
-        tasks: [makeTask({ assigneeRole: role })],
+      serveHome({
+        tasks: [makeTask({ assigneeRole: role, amount: HIDDEN_PRICE })],
       });
       renderHome(role);
       await within(
         await screen.findByRole("region", { name: "Needs you" }),
       ).findByText("Pack the order");
-      await waitFor(() => {
-        expect(served.calls).toContain("GET /api/v1/orders");
-      });
       const row = await waitFor(() => {
         const found = rowOf("Pack the order");
         // The mask is a button with the reason as its description, as on the Orders page.
@@ -182,14 +174,13 @@ describe("the amount on a task row", () => {
 
   it("draws the mask where an SPR amount would be, for a role that may not see prices", async () => {
     serveHome({
-      prices: false,
       tasks: [
         makeTask({
           kind: "RAISE_SPR",
           assigneeRole: "PRODUCT_MANAGER",
           orderNo: "SO-0082",
           ref: { recordNo: "SPR-20261115-0006", navisionNo: null },
-          amount: "34614.72",
+          amount: HIDDEN_PRICE,
         }),
       ],
     });
@@ -203,28 +194,43 @@ describe("the amount on a task row", () => {
     expect(row).not.toHaveTextContent("34,614");
   });
 
-  it.each(["empty", "failed"] as const)(
-    "shows neither a figure nor a mask when the orders list is %s, so a mask is never drawn on a guess",
-    async (orders) => {
-      // A role that may see prices loses its figure here, because the answer is
-      // read from the first order: with none (or no answer) it is not known.
-      const served = serveHome({
-        orders,
-        tasks: [makeTask({ assigneeRole: "SUPPORT" })],
-      });
-      renderHome("SUPPORT");
-      await within(
-        await screen.findByRole("region", { name: "Needs you" }),
-      ).findByText("Pack the order");
-      await waitFor(() => {
-        expect(served.calls).toContain("GET /api/v1/orders");
-      });
-      // Let the answer land before looking for what must not be there.
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      const row = rowOf("Pack the order");
-      expect(within(row).queryByText(/USD/)).toBeNull();
-      expect(within(row).queryByText("Order value")).toBeNull();
-      expect(within(row).queryByRole("button", { name: /Hidden/ })).toBeNull();
-    },
-  );
+  it("draws the mask where a payment's figures would be, and no 'of'", async () => {
+    serveHome({
+      tasks: [
+        makeTask({
+          kind: "CONFIRM_PAYMENT",
+          assigneeRole: "FINANCE",
+          orderNo: "SO-0302",
+          amount: HIDDEN_PRICE,
+          expectedPayment: {
+            paymentType: "prepayment",
+            amount: HIDDEN_PRICE,
+            currencyCode: "USD",
+          },
+        }),
+      ],
+    });
+    renderHome("FINANCE");
+    const row = await waitFor(() => {
+      const found = rowOf("Confirm the payment");
+      within(found).getByRole("button", { name: /Hidden/ });
+      return found;
+    });
+    expect(row).toHaveTextContent("Due");
+    expect(row).not.toHaveTextContent(" of ");
+    expect(within(row).queryByText(/USD/)).toBeNull();
+  });
+
+  it("draws neither a label nor a mask when the task carries no amount", async () => {
+    const task = makeTask({ assigneeRole: "SUPPORT" });
+    delete task.amount;
+    serveHome({ tasks: [task] });
+    renderHome("SUPPORT");
+    await within(
+      await screen.findByRole("region", { name: "Needs you" }),
+    ).findByText("Pack the order");
+    const row = rowOf("Pack the order");
+    expect(within(row).queryByText("Order value")).toBeNull();
+    expect(within(row).queryByRole("button", { name: /Hidden/ })).toBeNull();
+  });
 });
