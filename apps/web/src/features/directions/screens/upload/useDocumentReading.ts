@@ -1,0 +1,46 @@
+import { isUnfinishedDocument, type DocumentStatus } from "@orderpilot/shared";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  documentsRetry,
+  getDocumentsReadQueryKey,
+  useDocumentsRead,
+} from "@/lib/api/generated/endpoints/documents/documents";
+
+/** How often the server is asked how reading is going, until it has finished. */
+export const READING_POLL_MS = 1_000;
+
+/** True while the server is still working on the document: keep asking. */
+export function isStillWorking(status: DocumentStatus | undefined): boolean {
+  return status === undefined || isUnfinishedDocument(status);
+}
+
+/**
+ * Follows one stored document until its reading has finished (the id is in the
+ * address, so a reload picks it up again), and starts a new run of a failed one.
+ * The retry is a mutation over the generated call, because orval makes a query
+ * of a POST with no body.
+ */
+export function useDocumentReading(documentId: string) {
+  const client = useQueryClient();
+  const query = useDocumentsRead(documentId, {
+    query: {
+      refetchInterval: (q) =>
+        isStillWorking(q.state.data?.data.status) ? READING_POLL_MS : false,
+      retry: 1,
+    },
+  });
+  const retry = useMutation({
+    mutationFn: () => documentsRetry(documentId),
+    onSuccess: () =>
+      client.invalidateQueries({
+        queryKey: getDocumentsReadQueryKey(documentId),
+      }),
+  });
+  return {
+    query,
+    retry: () => {
+      retry.mutate();
+    },
+    retrying: retry,
+  };
+}

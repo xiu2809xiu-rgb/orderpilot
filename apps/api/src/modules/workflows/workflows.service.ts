@@ -5,20 +5,25 @@ import type {
   InboxRole,
   OpenRule,
   OrderFlow,
+  UnmaskedOrderFlow,
   PageMeta,
   PageQuery,
+  Role,
   SprDetail,
   TasksQuery,
   WorkflowReminder,
+  UnmaskedWorkflowTask,
   WorkflowTask,
 } from "@orderpilot/shared";
 import { NotFoundError } from "../../common/domain-error.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
+import { toTaskView } from "./domain/task-view.js";
 import { DocumentConfigRepository } from "./document-config.repository.js";
 import { mockOpenRules } from "./mock/mock-open-rules.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
 import { PiRecordRepository } from "./pi-record.repository.js";
+import { maskFlow } from "./domain/flow-view.js";
 import { runningFlowOf } from "./running-flow.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
@@ -41,7 +46,7 @@ function paged<T>(all: readonly T[], query: PageQuery): Page<T> {
 const PRIORITY_RANK = { high: 0, normal: 1, low: 2 } as const;
 
 /** Overdue first, then high priority, then the soonest due. */
-function byUrgency(a: WorkflowTask, b: WorkflowTask): number {
+function byUrgency(a: UnmaskedWorkflowTask, b: UnmaskedWorkflowTask): number {
   if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
   const byPriority =
     PRIORITY_RANK[a.priority ?? "normal"] -
@@ -78,8 +83,17 @@ export class WorkflowsService {
     private readonly pis?: PiRecordRepository,
   ) {}
 
-  /** A role's tasks, filtered and paged on the server so a long inbox stays quick. */
-  async tasks(role: InboxRole, query: TasksQuery): Promise<Page<WorkflowTask>> {
+  /**
+   * A role's tasks, filtered and paged on the server so a long inbox stays
+   * quick. `viewer` is the role of the person asking, which decides what of
+   * the money they see (#275): it differs from `role` when an inbox is read by
+   * someone who oversees it.
+   */
+  async tasks(
+    role: InboxRole,
+    query: TasksQuery,
+    viewer: Role,
+  ): Promise<Page<WorkflowTask>> {
     const open = await this.openTasks(role);
     const shown = open.filter(
       (task) =>
@@ -87,7 +101,11 @@ export class WorkflowsService {
         (!query.kind || task.kind === query.kind) &&
         (!query.priority || task.priority === query.priority),
     );
-    return paged(shown.sort(byUrgency), query);
+    const page = paged(shown.sort(byUrgency), query);
+    return {
+      ...page,
+      items: page.items.map((task) => toTaskView(task, viewer)),
+    };
   }
 
   /**
@@ -103,7 +121,7 @@ export class WorkflowsService {
    * The inbox reads from the mock until a story binds a real read model, but a
    * decided SPR is real and must not come back after a restart.
    */
-  private async openTasks(role: InboxRole): Promise<WorkflowTask[]> {
+  private async openTasks(role: InboxRole): Promise<UnmaskedWorkflowTask[]> {
     const tasks = await this.model.tasksFor(role);
     const orders = tasks.flatMap((task) =>
       task.kind === "APPROVE_SPR" && task.orderNo ? [task.orderNo] : [],
@@ -123,8 +141,8 @@ export class WorkflowsService {
    */
   private async withRunningTasks(
     role: InboxRole,
-    sample: WorkflowTask[],
-  ): Promise<WorkflowTask[]> {
+    sample: UnmaskedWorkflowTask[],
+  ): Promise<UnmaskedWorkflowTask[]> {
     if (!this.storedTasks) return sample;
     const stored = await this.storedTasks.forRole(role);
     const byId = new Map(stored.map((task) => [task.id, task]));
@@ -172,8 +190,16 @@ export class WorkflowsService {
     return Boolean(await this.orders?.statusOf(orderNo));
   }
 
+  /**
+   * An order's flow for the role of the person asking (#275): the payment
+   * figures are masked as the Orders page masks an order's amount.
+   */
+  async flow(orderNo: string, viewer: Role): Promise<OrderFlow> {
+    return maskFlow(await this.unmaskedFlow(orderNo), viewer);
+  }
+
   /** On an order the state machine runs, the machine says where it stands and whose move it is. */
-  async flow(orderNo: string): Promise<OrderFlow> {
+  private async unmaskedFlow(orderNo: string): Promise<UnmaskedOrderFlow> {
     const flow = await this.model.flowOf(orderNo);
     if (!flow) throw new NotFoundError(`Order ${orderNo}`);
     const view = await this.orders?.statusOf(orderNo);

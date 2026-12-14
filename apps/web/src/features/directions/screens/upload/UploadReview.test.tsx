@@ -221,7 +221,7 @@ describe("the end of the review", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getByText(/Nothing was saved and no order was made/),
+      screen.getByText(/Your review was not saved and no order was made/),
     ).toHaveTextContent("SO-0082");
   });
 
