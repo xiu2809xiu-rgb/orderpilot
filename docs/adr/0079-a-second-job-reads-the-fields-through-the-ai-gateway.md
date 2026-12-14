@@ -67,7 +67,7 @@ Step 2 reads the text of a stored PDF. Step 5's first part (ADR 0078) wrote the 
 - **A document read before this step rests on READ** and has no fields. The page shows it as it did.
 - **A run lost with its process** stays EXTRACTING until the sweep, two minutes if it was never claimed and the limit of decision 6 if it was.
 - **The Mock AI is not a model.** It reads a layout its words know. A PO that lays out its labels in ways the tables do not name comes back with fewer fields, each one lower in confidence or absent. The numbers say so and a person fills the rest in step 6. Step 8 measures it.
-- **The tests that need a database were written and not run on the machine that wrote them.** A later step runs them.
+- **The end-to-end specs were written and not run.** The API tests that need a database ran on 14 Dec and pass: the documents files for the fields, the reading, the file and the upload. A later step runs the end-to-end specs.
 - **A real model gets the document's text** only when the data rule allows it. Today it does not, for any data that is not synthetic, and the default provider is the mock.
 
 ## Not built
