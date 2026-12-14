@@ -147,7 +147,7 @@ describe("the fields found on a document that needs review", () => {
     const parts = within(fields).getAllByRole("heading", { level: 3 });
     expect(parts.map((part) => part.textContent)).toEqual([
       "To check (4)",
-      "Found (4)",
+      "Sure of (4)",
     ]);
     const toCheck = within(
       within(fields).getByRole("region", { name: "To check (4)" }),
@@ -157,7 +157,7 @@ describe("the fields found on a document that needs review", () => {
       toCheck.getByRole("button", { name: /^Payment terms/ }),
     ).toBeVisible();
     const found = within(
-      within(fields).getByRole("region", { name: "Found (4)" }),
+      within(fields).getByRole("region", { name: "Sure of (4)" }),
     );
     expect(found.getByRole("button", { name: /^Customer name/ })).toBeVisible();
     expect(found.queryByRole("button", { name: /^Payment terms/ })).toBeNull();
