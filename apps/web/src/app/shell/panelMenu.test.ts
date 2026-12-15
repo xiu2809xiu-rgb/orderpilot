@@ -1,23 +1,16 @@
-import { ROLES, type Permission, type Session } from "@orderpilot/shared";
+import { ROLES } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { menuFor } from "@/features/nav";
 import { sessionFor } from "@/test/fixtures";
 import {
   GROUP_IDS,
-  ORDERS_ENTRY_ID,
-  TRACKER_ENTRY_ID,
   currentGroup,
   currentRow,
   isRowCurrent,
   panelMenu,
 } from "./panelMenu";
 
-function without(session: Session, permission: Permission): Session {
-  return {
-    ...session,
-    permissions: session.permissions.filter((held) => held !== permission),
-  };
-}
+const ORDERS_ENTRY_ID = "orders.orders";
 
 const at = (pathname: string, search = "") => ({ pathname, search });
 
@@ -33,21 +26,9 @@ describe.each(ROLES)("the panel menu of %s", (role) => {
     expect(new Set(covered).size).toBe(covered.length);
   });
 
-  it("shows Orders once where the role has Orders and the order tracker", () => {
-    const ids = rows.map((row) => row.entry.id);
-    const both =
-      real.includes(ORDERS_ENTRY_ID) && real.includes(TRACKER_ENTRY_ID);
-    if (both) {
-      expect(ids.filter((id) => id === ORDERS_ENTRY_ID)).toHaveLength(1);
-      expect(ids).not.toContain(TRACKER_ENTRY_ID);
-    }
+  it("gives every row exactly the one entry it opens", () => {
     for (const row of rows) {
-      const stands = row.covers.map((entry) => entry.id);
-      expect(stands).toEqual(
-        both && row.entry.id === ORDERS_ENTRY_ID
-          ? [ORDERS_ENTRY_ID, TRACKER_ENTRY_ID]
-          : [row.entry.id],
-      );
+      expect(row.covers.map((entry) => entry.id)).toEqual([row.entry.id]);
     }
   });
 
@@ -90,28 +71,13 @@ describe("the panel menu in detail", () => {
     ]);
   });
 
-  it("keeps the tracker's own row for a role that may not read orders", () => {
-    const session = without(sessionFor("WAREHOUSE"), "orders.read");
-    const ids = panelMenu(session)
-      .flatMap((group) => group.rows)
-      .map((row) => row.entry.id);
-    expect(ids).toContain(TRACKER_ENTRY_ID);
-    expect(ids).not.toContain(ORDERS_ENTRY_ID);
-  });
-
-  it("keeps Orders current on an order, a new order and the tracker's pages", () => {
+  it("keeps Orders current on an order and a new order", () => {
     const groups = panelMenu(sessionFor("SUPPORT"));
     const orders = groups
       .flatMap((group) => group.rows)
       .find((row) => row.entry.id === ORDERS_ENTRY_ID);
     if (!orders) throw new Error("Support has no Orders row");
-    for (const pathname of [
-      "/orders",
-      "/orders/new",
-      "/orders/SO-0001",
-      "/order-tracker",
-      "/order-tracker/SO-0001",
-    ]) {
+    for (const pathname of ["/orders", "/orders/new", "/orders/SO-0001"]) {
       expect(isRowCurrent(orders, at(pathname)), pathname).toBe(true);
     }
     expect(isRowCurrent(orders, at("/"))).toBe(false);

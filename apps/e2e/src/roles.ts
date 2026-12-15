@@ -7,7 +7,6 @@ export interface SmokePage {
 }
 
 const home: SmokePage = { path: "/", name: "Home" };
-const tracker: SmokePage = { path: "/order-tracker", name: "Order tracker" };
 const workflows: SmokePage = { path: "/workflows", name: "Workflows" };
 const orders: SmokePage = { path: "/orders", name: "Orders" };
 const newOrder: SmokePage = { path: "/orders/new", name: "New order" };
@@ -28,17 +27,17 @@ export const SMOKE_PAGES: Readonly<Record<Role, readonly SmokePage[]>> = {
     { path: "/governance", name: "Governance" },
     { path: "/settings", name: "Settings" },
   ],
-  PRODUCT_MANAGER: [home, tracker, workflows, orders, newOrder],
-  APPROVER: [home, workflows, tracker, orders],
-  SUPPORT: [home, workflows, tracker, orders, newOrder],
-  WAREHOUSE: [home, workflows, tracker, orders],
+  PRODUCT_MANAGER: [home, workflows, orders, newOrder],
+  APPROVER: [home, workflows, orders],
+  SUPPORT: [home, workflows, orders, newOrder],
+  WAREHOUSE: [home, workflows, orders],
   FINANCE: [
     home,
     workflows,
     { path: "/exceptions", name: "Exceptions" },
     orders,
   ],
-  LOGISTICS: [home, workflows, tracker, orders],
-  MANAGEMENT: [home, tracker, { path: "/insights", name: "Insights" }, orders],
-  AUDITOR: [home, { path: "/audit", name: "Audit" }, tracker, orders],
+  LOGISTICS: [home, workflows, orders],
+  MANAGEMENT: [home, { path: "/insights", name: "Insights" }, orders],
+  AUDITOR: [home, { path: "/audit", name: "Audit" }, orders],
 };

@@ -351,10 +351,7 @@ describe("the type scale", () => {
   });
 
   /** Files whose own area owns a size outside the scale. They are named, not hidden. */
-  const NOT_OURS = new Set([
-    "features/order-tracker/DocsBadges.tsx",
-    "features/order-tracker/trackerColumns.tsx",
-  ]);
+  const NOT_OURS = new Set<string>();
 
   it("is the only scale anywhere in the app's styles and components", () => {
     const stray: string[] = [];

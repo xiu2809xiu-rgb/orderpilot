@@ -18,8 +18,6 @@ const PAGES = [
   "features/insights/InsightsPage.tsx",
   "features/master-data/RecordState.tsx",
   "features/monitoring/MonitoringPage.tsx",
-  "features/order-tracker/OrderDetailPage.tsx",
-  "features/order-tracker/OrderTrackerPage.tsx",
   "features/workflows/OrderStepsPage.tsx",
   "features/workflows/RemindersPage.tsx",
   "features/workflows/SprApprovalPage.tsx",

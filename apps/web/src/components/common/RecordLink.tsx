@@ -6,7 +6,7 @@ export interface RecordLinkProps extends Omit<
   LinkProps,
   "to" | "onAuxClick" | "onMouseDown"
 > {
-  /** The record page's address, such as `/order-tracker/SO-26-0001`. */
+  /** The record page's address, such as `/orders/SO-26-0001`. */
   to: string;
 }
 
