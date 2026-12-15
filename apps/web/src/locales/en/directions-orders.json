@@ -59,6 +59,29 @@
     "statusesOn_one": "{{count}} status is on",
     "statusesOn_other": "{{count}} statuses are on"
   },
+  "list": {
+    "stages": {
+      "draft": "Draft",
+      "pendingApproval": "Pending approval",
+      "processing": "Processing",
+      "shipped": "Shipped",
+      "completed": "Completed"
+    },
+    "statuses": {
+      "sample-po-received": "PO received",
+      "sample-extracted-awaiting-review": "Fields awaiting review",
+      "sample-short-stock": "Short on stock",
+      "sample-pending-approval": "Waiting for approval",
+      "sample-pi-to-send": "Proforma invoice to send",
+      "sample-awaiting-payment": "Waiting for payment",
+      "sample-ready-to-pick": "Ready to pick",
+      "sample-packing-list-mismatch": "Packing list differs from the PO",
+      "sample-awb-overdue": "Shipped, AWB overdue",
+      "sample-shipped": "Shipped",
+      "sample-invoiced": "Invoiced",
+      "sample-closed": "Closed"
+    }
+  },
   "applied": {
     "label": "Filters in force",
     "remove": "Remove filter: {{filter}}",
@@ -453,5 +476,31 @@
     "price": "prices are for roles that work with pricing",
     "bankDetails": "bank details are for roles that handle payments",
     "policy": "a data policy hides this figure"
+  },
+  "detail": {
+    "checks": {
+      "expected": "Expected",
+      "found": "Found",
+      "tolerance": "Tolerance",
+      "pass": "Pass",
+      "fail": "Fail",
+      "pending": "Pending",
+      "overdue": "Overdue",
+      "evidence": "Evidence",
+      "details": "Details",
+      "item": "{{doc}} Item",
+      "qty": "{{doc}} Qty",
+      "price": "{{doc}} Price",
+      "amount": "{{doc}} Amount",
+      "field": "Field",
+      "onDoc": "On {{doc}}",
+      "result": "Result",
+      "lineMatch": "Match",
+      "lineMismatch": "Mismatch",
+      "mismatchCount_one": "{{count}} mismatch",
+      "mismatchCount_other": "{{count}} mismatches",
+      "mismatchNotes": ": {{notes}}",
+      "mismatchNotesMore": ": {{notes}}, and {{more}} more"
+    }
   }
 }
