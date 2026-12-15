@@ -16,10 +16,6 @@ registerAction({
   },
 });
 
-// The tracker's filters use the sample data's status codes, never area 2's
-// state machine: area 2's API replaces them along with the mock reader.
-const READY_TO_PICK = "sample-ready-to-pick";
-
 const OrderDetailPage = lazy(() => import("./OrderDetailPage"));
 
 export default defineFeature({
@@ -36,38 +32,10 @@ export default defineFeature({
       icon: Truck,
     },
   ],
-  cues: [
-    {
-      id: "openOrders",
-      roles: ["PRODUCT_MANAGER", "APPROVER", "SUPPORT", "MANAGEMENT"],
-      to: "/order-tracker?open=true",
-      api: "/tracker/orders?open=true",
-    },
-    {
-      id: "overdue",
-      roles: ["MANAGEMENT"],
-      to: "/order-tracker?overdue=true",
-      api: "/tracker/orders?overdue=true",
-    },
-    {
-      id: "waitingForApproval",
-      roles: ["PRODUCT_MANAGER"],
-      to: "/order-tracker?status=sample-pending-approval",
-      api: "/tracker/orders?status=sample-pending-approval",
-    },
-    {
-      id: "documentsToConfirm",
-      roles: ["SUPPORT"],
-      to: "/order-tracker?documentToConfirm=true",
-      api: "/tracker/orders?documentToConfirm=true",
-    },
-    {
-      id: "readyToPick",
-      roles: ["WAREHOUSE", "LOGISTICS", "MANAGEMENT"],
-      to: `/order-tracker?status=${READY_TO_PICK}`,
-      api: `/tracker/orders?status=${READY_TO_PICK}`,
-    },
-  ],
+  // The home tiles that used to list here moved to Orders (#269): Orders
+  // opens the same lists, and a role that reaches them always holds
+  // orders.read too.
+  cues: [],
   Page: lazy(() => import("./OrderTrackerPage")),
   // The order's own page shares the feature's guard.
   children: [

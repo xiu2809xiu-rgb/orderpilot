@@ -5,7 +5,6 @@ import i18n from "@/i18n";
 import { cuesFor } from "@/features/nav";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
-import { ordersAddressOf } from "./homeLinks";
 import {
   OVERDUE_ORDER,
   REFUSED_EVENT,
@@ -224,12 +223,7 @@ describe("the home page of each role", () => {
             name.startsWith(label) &&
             /^\s*[\d,]+$/.test(name.slice(label.length)),
         });
-        // The tracker's lists open in Orders for a role that may read them.
-        const inOrders = session.permissions.includes("orders.read");
-        expect(tile).toHaveAttribute(
-          "href",
-          (inOrders ? ordersAddressOf(cue.to) : null) ?? cue.to,
-        );
+        expect(tile).toHaveAttribute("href", cue.to);
       }
       // Nothing else is a tile: the count of links is the count of cues.
       expect(within(numbers).getAllByRole("listitem")).toHaveLength(
