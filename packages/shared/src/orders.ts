@@ -77,8 +77,9 @@ export const salesOrderRowSchema = z.object({
   workflowStatus: z.string().min(1).nullable(),
   /**
    * The team that holds the order in area 2's workflow, read with the label.
-   * Null wherever the label is null. The tracker knows only the samples, so
-   * this is how the list, the peek and the page name who holds a stored order.
+   * Null wherever the label is null, and once the order is cancelled or closed.
+   * The tracker knows only the samples, so this is how the list, the peek and
+   * the page name who holds a stored order.
    */
   workflowOwnerRole: roleSchema.nullable(),
   /** Masked with the selling price: a total gives the prices away. */

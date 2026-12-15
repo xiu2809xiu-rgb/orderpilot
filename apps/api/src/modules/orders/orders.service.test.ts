@@ -61,6 +61,7 @@ function service(
               {
                 status: { code: "Received", label: held[no] },
                 ownerRole: "PRODUCT_MANAGER",
+                open: held[no] !== "Cancelled",
               },
             ]),
         ),
@@ -299,6 +300,18 @@ describe("the orders service", () => {
       const free = await svc.one("SO-20261108-0011", "SUPPORT");
       expect(free.workflowStatus).toBeNull();
       expect(free.workflowOwnerRole).toBeNull();
+    });
+
+    it("names no team for an order the workflow has finished with, while its label stays", async () => {
+      const { svc } = service(
+        [submitted("SO-20261108-0010")],
+        {},
+        {},
+        { "SO-20261108-0010": "Cancelled" },
+      );
+      const done = await svc.one("SO-20261108-0010", "SUPPORT");
+      expect(done.workflowStatus).toBe("Cancelled");
+      expect(done.workflowOwnerRole).toBeNull();
     });
 
     it("asks the workflow once for the submitted stored orders of the page it shows, and not at all when there is none", async () => {

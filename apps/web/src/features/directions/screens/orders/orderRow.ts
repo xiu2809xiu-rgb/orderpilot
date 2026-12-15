@@ -106,9 +106,13 @@ export function isHeldUp(row: OrderRow): boolean {
   return row.overdue?.overdue === true || row.openExceptions > 0;
 }
 
-/** Still moving: not finished and, for an entered order, not voided. */
+/**
+ * Still moving: not finished and, for an entered order, not voided. An entered
+ * order the workflow has finished with keeps its label and has no team.
+ */
 export function isOpen(row: OrderRow): boolean {
   if (row.step !== null) return row.step < ALL_DONE;
+  if (isInFlowHere(row)) return row.ownerRole !== null;
   return row.captureState !== "void";
 }
 
@@ -132,9 +136,9 @@ export function isTypedHere(row: EntryFacts): boolean {
 }
 
 /**
- * An order entered here that a team holds: area 2 runs it, but the tracker
- * follows only the demo orders for now, so its steps are on area 2's steps
- * page and not in a journey.
+ * An order entered here that area 2 runs, or ran until it was cancelled or
+ * closed. The tracker follows only the demo orders for now, so its steps are
+ * on area 2's steps page and not in a journey.
  */
 export function isInFlowHere(row: EntryFacts): boolean {
   return row.source === "stored" && row.workflowStatus !== null;

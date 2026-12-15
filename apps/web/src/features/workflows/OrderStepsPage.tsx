@@ -35,6 +35,7 @@ export default function OrderStepsPage() {
       <PaymentPanel
         orderNo={flow.order.no}
         payment={flow.payment}
+        step={flow.steps.find((s) => s.key === "payment-confirmed")?.state}
         canConfirm={canConfirm}
       />
     </SectionCard>

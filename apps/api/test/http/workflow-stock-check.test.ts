@@ -791,6 +791,12 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
           ).data;
           expect(data.cancelled?.reason).toBe(WHY);
           expect(data.stockCheck).toBeNull();
+          // The Orders page keeps the label, and no team holds the order now.
+          const row = await get("SUPPORT", `${API}/orders/${order.orderNo}`);
+          expect((row.body as { data: unknown }).data).toMatchObject({
+            workflowStatus: "Cancelled",
+            workflowOwnerRole: null,
+          });
           expect(stateOf(flow)).toMatchObject({
             "po-received": "done",
             "fields-confirmed": "done",

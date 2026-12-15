@@ -202,6 +202,15 @@ describe("who holds an order the tracker does not know (prompt 020)", () => {
     expect(row?.ownerRole).toBe("APPROVER");
   });
 
+  it("counts an order a team holds as open, and a cancelled one, which nobody holds, as finished", () => {
+    const [held, cancelled] = join([
+      stored(),
+      stored({ workflowStatus: "Cancelled", workflowOwnerRole: null }),
+    ]);
+    expect(held && isOpen(held)).toBe(true);
+    expect(cancelled && isOpen(cancelled)).toBe(false);
+  });
+
   it("names nobody for an order no team holds", () => {
     const [row] = join([
       stored({ workflowStatus: null, workflowOwnerRole: null }),

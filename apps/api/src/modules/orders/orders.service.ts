@@ -107,20 +107,22 @@ export class OrdersService {
       .map(({ facts }) => facts.orderNo);
     if (submitted.length === 0) return [...entries];
     const held = await this.workflow.statusOfMany(submitted);
-    return entries.map((entry) =>
-      entry.facts.source === "stored" &&
-      entry.facts.captureState === "submitted"
-        ? {
-            ...entry,
-            facts: {
-              ...entry.facts,
-              workflowStatus:
-                held.get(entry.facts.orderNo)?.status.label ?? null,
-            },
-            workflowOwnerRole: held.get(entry.facts.orderNo)?.ownerRole ?? null,
-          }
-        : entry,
-    );
+    return entries.map((entry) => {
+      if (
+        entry.facts.source !== "stored" ||
+        entry.facts.captureState !== "submitted"
+      ) {
+        return entry;
+      }
+      const report = held.get(entry.facts.orderNo);
+      return {
+        ...entry,
+        facts: { ...entry.facts, workflowStatus: report?.status.label ?? null },
+        // The report names a team to ask even for a cancelled or closed order,
+        // but no team holds one.
+        workflowOwnerRole: report?.open ? report.ownerRole : null,
+      };
+    });
   }
 
   /** The names of the customers on the rows being shown, from master data by number. */
