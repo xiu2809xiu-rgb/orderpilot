@@ -6,7 +6,13 @@ import { Amount } from "./Amount";
 import { shortSentence } from "./stockText";
 import { ageInDays, type OrderRow } from "./orderRow";
 
-/** How old the order is in days, with a chip when the tracker says it is past due. */
+/**
+ * How old the order is in days, with a chip when the tracker says it is
+ * past due. The chip is a warning, not a destructive one, the same colour
+ * the Stage cell's own late flag moves here as (StageCell.tsx's own
+ * comment): red stays for the Alerts column's exceptions, so a row this
+ * column and an open exception both apply to still shows only one red chip.
+ */
 export function AgeCell({ row, today }: { row: OrderRow; today: string }) {
   const { t } = useTranslation("directions-orders");
   const days = ageInDays(row.orderDate, today);
@@ -15,7 +21,7 @@ export function AgeCell({ row, today }: { row: OrderRow; today: string }) {
     <span className="od-age">
       <span className="numeral">{t("cells.days", { count: days })}</span>
       {late ? (
-        <StatusChip kind="destructive" icon={Clock}>
+        <StatusChip kind="warning" icon={Clock}>
           {t("cells.late", { count: late.daysOverdue })}
         </StatusChip>
       ) : null}
@@ -58,21 +64,50 @@ export function StockCell({ row }: { row: OrderRow }) {
 }
 
 /**
- * The documents column says only what the data says: a document waits for a
- * person to confirm it, or the order has open exceptions. The row carries the
- * count of its exceptions, not what each one is, so the chip says "open
- * exception": a late bill of lading and a packing list that differs from the
- * PO are both that, and "Differs" would be wrong for the first. The order
- * page lists each exception by name. Anything else is a dash, because nothing
- * here proves a document was checked.
+ * Alerts: the one place a row's alerts are said, so a person reads each at
+ * most once, never beside the order number or under the stage too. It says
+ * only what the data says: a document waits for a person to confirm it, or
+ * the order has open exceptions. The row carries the count of its
+ * exceptions, not what each one is, so the chip says "exception": a late
+ * bill of lading and a packing list that differs from the PO are both that,
+ * and "Differs" would be wrong for the first. The order page lists each
+ * exception by name. With neither, the row has nothing waiting on a person,
+ * but only when the tracker has actually said so: an order entered here that
+ * the tracker never heard of, or every row while the tracker itself is down,
+ * reads as not yet read, a dash, rather than the false all-clear "No
+ * issues" (`answered`, worked out by the caller: orderColumns.tsx and
+ * FoldedFacts.tsx both read `isUntracked` and the tracker's own
+ * `trackerMissing` the same way). An early order, such as one still short on
+ * stock, has not reached the documents this column watches yet, so a known
+ * answer of nothing is said in quiet words, not a green pill: a pill of its
+ * own colour would read as a result, and there is none yet to report. The
+ * muted text also keeps the actionable pills (an exception, a document to
+ * confirm) the only colour on the column.
  */
-export function DocsCell({ row }: { row: OrderRow }) {
+export function DocsCell({
+  row,
+  answered = true,
+}: {
+  row: OrderRow;
+  /** False when the tracker has not said, for this row or at all (isUntracked, trackerMissing). */
+  answered?: boolean;
+}) {
   const { t } = useTranslation("directions-orders");
+  if (!answered) {
+    return (
+      <span
+        className="font-medium text-muted-foreground"
+        aria-label={t("cells.notReadDetail")}
+        title={t("cells.notReadDetail")}
+      >
+        {t("cells.notRead")}
+      </span>
+    );
+  }
   if (!row.toConfirm && row.openExceptions === 0) {
     return (
-      <span className="text-muted-foreground">
-        <span aria-hidden="true">-</span>
-        <span className="sr-only">{t("cells.docsNone")}</span>
+      <span className="font-medium text-muted-foreground">
+        {t("cells.noIssues")}
       </span>
     );
   }

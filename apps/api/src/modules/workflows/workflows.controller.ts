@@ -47,6 +47,7 @@ import {
   type PiReissueInput,
   type SalesApprovalInput,
   type RemindersQuery,
+  type Role,
   type SprDecisionInput,
   type TasksQuery,
 } from "@orderpilot/shared";
@@ -163,25 +164,21 @@ export class WorkflowsController {
     @Auth() auth: AuthContext,
     @Query(new ZodValidationPipe(tasksQuerySchema)) query: TasksQuery,
   ) {
-    return this.tasksOf(InboxScope.own(auth.user.role), query);
+    return this.tasksOf(InboxScope.own(auth.user.role), query, auth.user.role);
   }
 
   @Get("tasks/handed-to-me")
   @RequirePermission("workflows.read")
   @ApiOperation({
     summary:
-      "The SPRs the approval chain has handed to the caller, whatever their role (tasks from mock data, the routing is real)",
+      "The SPRs handed to the caller. Empty under the approver group (ADR 0056), where an SPR stays with all the approvers; the route goes with its screen (#251)",
   })
   @openApiQuery(pageQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(handedTaskListResponseSchema) })
   async handedToMe(
-    @Auth() auth: AuthContext,
     @Query(new ZodValidationPipe(pageQuerySchema)) query: PageQuery,
   ) {
-    const page = await this.workflows.handedTo(
-      { userId: auth.user.id, role: auth.user.role },
-      query,
-    );
+    const page = await this.workflows.handedTo(query);
     return { data: page.items, meta: { ...page.meta, ...MOCK } };
   }
 
@@ -234,8 +231,10 @@ export class WorkflowsController {
     @Param(new ZodValidationPipe(inboxParamsSchema))
     params: { role: InboxRole },
     @Query(new ZodValidationPipe(tasksQuerySchema)) query: TasksQuery,
+    @Auth() auth: AuthContext,
   ) {
-    return this.tasksOf(params.role, query);
+    // Masked for the person reading, not for the role whose inbox it is (#275).
+    return this.tasksOf(params.role, query, auth.user.role);
   }
 
   @Get("reminders")
@@ -323,8 +322,9 @@ export class WorkflowsController {
     params: {
       orderNo: string;
     },
+    @Auth() auth: AuthContext,
   ) {
-    const data = await this.workflows.flow(params.orderNo);
+    const data = await this.workflows.flow(params.orderNo, auth.user.role);
     return {
       data,
       meta: { mock: !(await this.workflows.runsOnMachine(params.orderNo)) },
@@ -349,7 +349,7 @@ export class WorkflowsController {
     @Auth() auth: AuthContext,
     @Req() req: Request,
   ) {
-    await this.workflows.flow(params.orderNo);
+    await this.workflows.flow(params.orderNo, auth.user.role);
     return {
       data: await this.actions.confirmPayment(
         params.orderNo,
@@ -469,10 +469,9 @@ export class WorkflowsController {
   @ApiOkResponse({ schema: openApiSchema(sprResponseSchema) })
   async spr(
     @Param(new ZodValidationPipe(sprParamsSchema)) params: { recordNo: string },
-    @Auth() auth: AuthContext,
   ) {
     return {
-      data: await this.workflows.spr(params.recordNo, auth.user.id),
+      data: await this.workflows.spr(params.recordNo),
       meta: MOCK,
     };
   }
@@ -578,8 +577,8 @@ export class WorkflowsController {
     return { data: await this.workflows.openRules(), meta: MOCK };
   }
 
-  private async tasksOf(role: InboxRole, query: TasksQuery) {
-    const page = await this.workflows.tasks(role, query);
+  private async tasksOf(role: InboxRole, query: TasksQuery, viewer: Role) {
+    const page = await this.workflows.tasks(role, query, viewer);
     return { data: page.items, meta: { ...page.meta, ...MOCK } };
   }
 

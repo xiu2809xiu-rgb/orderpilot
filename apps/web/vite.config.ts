@@ -83,7 +83,19 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         // zod-setup must run before any shared schema is built, even when the
         // bundler puts the two in different chunks (ADR 0015).
-        output: { strictExecutionOrder: true },
+        output: {
+          strictExecutionOrder: true,
+          // pdf.js's worker is emitted as .mjs, a type the web server's table
+          // does not have: it would send octet-stream, and with nosniff the
+          // browser refuses the worker (the Docker build shows it; vite dev
+          // and preview send .mjs as a script and hide it). Named .js, the
+          // server types it. A types block in the nginx template would replace
+          // the whole inherited table, so the name is changed here instead.
+          assetFileNames: (asset) =>
+            asset.names.some((name) => name.endsWith(".mjs"))
+              ? "assets/[name]-[hash].js"
+              : "assets/[name]-[hash][extname]",
+        },
       },
     },
     test: {
