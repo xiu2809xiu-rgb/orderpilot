@@ -8,7 +8,7 @@
 
 An administrator's reset (`POST /users/:id/two-step/reset`, ADR 0068 decision 9) cannot reach the administrator's own account, because a second person has to do it, and the demo data has one administrator. A sole administrator who turned two-step on with a password and then lost both the phone and the recovery codes has no way back in through the app. In production the route also refuses until the person is told (issue 390), so there it is no way back for anyone.
 
-Someone who can run a command on the server and reach its database can already do far more than clear a second step: they can read the table, change the password hash or rewrite the audit trail's host. A script gives that person the one narrow thing they need, with a record, instead of hand-written SQL.
+Someone who can run a command on the server and reach its database can already do far more than clear a second step: they can read every table and change a password hash directly. A script gives that person the one narrow thing they need, with a record, instead of hand-written SQL.
 
 ## Decision
 
@@ -32,5 +32,5 @@ Someone who can run a command on the server and reach its database can already d
 ## Consequences
 
 - A locked-out sole administrator has a documented way back, which leaves one audit event and ends their sessions.
-- Anyone who can run the script can clear anyone's two-step, and the person is not told until issue 390 exists. The control is access to the server and the database.
+- Anyone who can run the script can clear anyone's two-step, and the person is not told until the notice of issue 390 is built. The control is access to the server and the database.
 - A change to the route's reset (for example a notice) has to be made here too, or the two drift apart.

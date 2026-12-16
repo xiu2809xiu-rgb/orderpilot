@@ -478,7 +478,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #32   | The AI gateway, with a person in the loop             | `feat/area1-ai-gateway`          | This pull request. One gateway, the mock by default, and a destination check        |
 | #349  | The settings page: sections, rows a user needs        | `feat/area1-settings-page`       | This pull request. A list of sections, one at a time, each a card of plain rows     |
 | #380  | Two-step sign-in with an authenticator app            | `feat/area1-two-step-sign-in`    | This pull request. A second step at sign-in, a recovery path, an admin reset        |
-| #389  | An operator script resets two-step                    | The branch of this pull request  | This pull request. A script that clears a locked-out account's two-step             |
+| #389  | An operator script resets two-step                    | `feat/area1-operator-reset`      | This pull request. A script that clears a locked-out account's two-step             |
 
 ## Prompt 003: the product pass
 
