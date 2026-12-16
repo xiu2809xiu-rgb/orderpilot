@@ -14,6 +14,7 @@ import type {
   AiStepResult,
   AiStreamPart,
   AiToolCall,
+  AiReplayPart,
   AiToolResultPart,
   JsonValue,
 } from "./llm-provider.js";
@@ -101,6 +102,7 @@ class ScriptedProvider {
       inputTokens: result.inputTokens,
       outputTokens: result.outputTokens,
       finishReason: result.finishReason,
+      ...(result.replay === undefined ? {} : { replay: result.replay }),
     };
   }
 }
@@ -726,6 +728,61 @@ describe("the tool loop", () => {
         status: "refused",
       });
       expect(h.refusals[0]?.kind).toBe("unknown-tool");
+    });
+  });
+
+  describe("a replay part", () => {
+    const readAll = async (events: AsyncIterable<unknown>): Promise<void> => {
+      for await (const event of events) expect(event).toBeDefined();
+    };
+
+    const replay: AiReplayPart = {
+      type: "replay",
+      provider: "anthropic",
+      data: [
+        { type: "thinking", thinking: "Check the stock.", signature: "sig-1" },
+        { type: "tool_use", id: "call-stock_lookup", name: "stock_lookup" },
+      ],
+    };
+
+    async function secondRequestOf(
+      run: "step" | "stream",
+    ): Promise<readonly AiMessage[]> {
+      const provider = new ScriptedProvider([
+        { ...asksFor(call("stock_lookup", { itemNo: "IT-1" })), replay },
+        step({ text: "Four." }),
+      ]);
+      const h = harness(provider);
+      const { loopInput } = h.input(provider, [
+        stockTool(() => Promise.resolve({ onHand: 4 })),
+      ]);
+      if (run === "step") await h.loop.run(loopInput);
+      else await readAll(h.loop.stream(loopInput));
+      return provider.requests[1]?.messages ?? [];
+    }
+
+    it.each(["step", "stream"] as const)(
+      "is carried first and unchanged in the assistant turn that asked for a tool (%s)",
+      async (run) => {
+        const messages = await secondRequestOf(run);
+        const assistant = messages[1];
+        expect(assistant?.role).toBe("assistant");
+        expect(assistant?.parts[0]).toBe(replay);
+        expect(assistant?.parts[1]).toMatchObject({
+          type: "tool-call",
+          id: "call-stock_lookup",
+        });
+      },
+    );
+
+    it("is left out of an assistant turn that asked for nothing", async () => {
+      const provider = new ScriptedProvider([
+        { ...step({ text: "Hello." }), replay },
+      ]);
+      const h = harness(provider);
+      const { loopInput } = h.input(provider, []);
+      const result = await h.loop.run(loopInput);
+      expect(JSON.stringify(result.messages)).not.toContain("sig-1");
     });
   });
 });

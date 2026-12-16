@@ -15,4 +15,5 @@ export const SparkRead200DataMessagesItemProviderProvider = {
   groq: 'groq',
   'openai-compatible': 'openai-compatible',
   bedrock: 'bedrock',
+  anthropic: 'anthropic',
 } as const;
