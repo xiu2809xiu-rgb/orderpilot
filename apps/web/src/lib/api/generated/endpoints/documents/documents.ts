@@ -21,6 +21,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DocumentsFields200,
   DocumentsPages200,
   DocumentsRead200,
   DocumentsRetry200
@@ -220,6 +221,98 @@ export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPag
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDocumentsPagesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why. In the order to review them, never confirmed. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored
+ */
+export const documentsFields = (
+    id: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentsFields200>(
+      {url: `/api/v1/documents/${id}/fields`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentsFieldsQueryKey = (id: string,) => {
+    return [
+    `/api/v1/documents/${id}/fields`
+    ] as const;
+    }
+
+
+export const getDocumentsFieldsQueryOptions = <TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentsFieldsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentsFields>>> = ({ signal }) => documentsFields(id, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentsFieldsQueryResult = NonNullable<Awaited<ReturnType<typeof documentsFields>>>
+export type DocumentsFieldsQueryError = ErrorType<unknown>
+
+
+export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsFields>>,
+          TError,
+          Awaited<ReturnType<typeof documentsFields>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsFields>>,
+          TError,
+          Awaited<ReturnType<typeof documentsFields>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why. In the order to review them, never confirmed. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored
+ */
+
+export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentsFieldsQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

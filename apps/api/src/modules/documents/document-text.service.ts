@@ -3,6 +3,7 @@ import type { DocumentCounts, DocumentReason } from "@orderpilot/shared";
 import { Database } from "../../database/database.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentQueue } from "./document-queue.js";
 import { DocumentStore } from "./document-store.js";
 import type { DocumentRecord } from "./document-types.js";
 import { DocumentRepository, type RunEnd } from "./document.repository.js";
@@ -45,7 +46,9 @@ export function visibleCharactersOf(pages: readonly IndexedPage[]): number {
  * One run of the read job (ADR 0076): takes the document, opens the stored
  * file only when its uploader stated it is synthetic demo data, has the reader
  * process parse it, and ends the run in one of five ways. Every ending is one
- * transaction with its audit row, so a row never says READ without its pages.
+ * transaction with its audit row, so a row never says EXTRACTING without its
+ * pages. A read that finds text goes on to the fields job (ADR 0079), which is
+ * added after the commit that stores the pages.
  *
  * A run that finds the row on another run, or no longer waiting, does nothing:
  * that is how a stale job, a duplicate and a retry stay harmless.
@@ -62,6 +65,7 @@ export class DocumentTextService {
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
     @Inject(PdfReaderProcess) private readonly reader: PdfReaderProcess,
+    @Inject(DocumentQueue) private readonly queue: DocumentQueue,
   ) {}
 
   async run(
@@ -74,8 +78,9 @@ export class DocumentTextService {
       return "skipped";
     }
 
-    // Origin rule of this step: only a file its uploader stated to be synthetic
-    // demo data is opened. The rule of a later step (DATA_ORIGIN) replaces this.
+    // A file its uploader did not state to be synthetic demo data is never
+    // opened, whatever DATA_ORIGIN says: opening it is the first use of its
+    // bytes. The fields job adds the server's own half of the rule (ADR 0079).
     if (!waiting.attested) {
       return this.end(waiting, traceId, "not_attested", "UNSUPPORTED");
     }
@@ -156,7 +161,7 @@ export class DocumentTextService {
       const done = await this.documents.endRun(
         document.id,
         document.runNo,
-        this.endOf(status, reasonCode, null, traceId),
+        this.endOf(status, reasonCode, traceId),
       );
       if (!done) return false;
       if (status === "FAILED") {
@@ -180,7 +185,7 @@ export class DocumentTextService {
       const done = await this.documents.endRun(
         document.id,
         document.runNo,
-        this.endOf("REFUSED", reasonCode, null, traceId),
+        this.endOf("REFUSED", reasonCode, traceId),
       );
       if (!done) return false;
       await this.auditor.refused(document, reasonCode, findings, traceId);
@@ -215,25 +220,33 @@ export class DocumentTextService {
   ): Promise<RunOutcome> {
     const counts = countsOf(pages);
     const ended = await this.database.transaction(async () => {
-      const done = await this.documents.endRun(
+      // READING to EXTRACTING: READ is passed over (ADR 0079), and a late read finds the row moved.
+      const done = await this.documents.endReading(
         document.id,
         document.runNo,
-        this.endOf("READ", null, counts, traceId),
+        {
+          counts,
+          traceId,
+          now: this.clock.now(),
+        },
       );
       if (!done) return false;
       await this.documents.insertPages(document.id, pages);
       await this.auditor.read(document, counts, traceId);
       return true;
     });
-    return ended ? "read" : "skipped";
+    if (!ended) return "skipped";
+    // After the commit, so the job never runs before the pages exist. A job
+    // that is not added leaves the row EXTRACTING and unclaimed: the sweep adds it.
+    await this.queue.enqueueFields(document.id, document.runNo, traceId);
+    return "read";
   }
 
   private endOf(
     status: RunEnd["status"],
     reasonCode: DocumentReason | null,
-    counts: DocumentCounts | null,
     traceId: string,
   ): RunEnd {
-    return { status, reasonCode, counts, traceId, now: this.clock.now() };
+    return { status, reasonCode, traceId, now: this.clock.now() };
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDocumentsPages } from "@/lib/api/generated/endpoints/documents/documents";
@@ -18,16 +18,32 @@ const A4 = "595.28 / 841.89";
  * page's shape and pieces, the file route gives the bytes, and pdf.js loads
  * only once the bytes have arrived: a file that is refused (403) or missing
  * (404) never fetches it. The summary and counts above stay in every state.
+ *
+ * With a `layer` (the boxes of the fields found) the faint outlines of every
+ * piece are left out, so that the boxes are what the eye finds; the outlines
+ * of hidden text stay. With `page` and `onPage` a parent can turn the page, for
+ * example to the page a chosen field is on, and still see the person turn it.
  */
 export function PageView({
   documentId,
   name,
+  page: shown,
+  onPage,
+  layer,
 }: {
   documentId: string;
   name: string;
+  page?: number;
+  onPage?: (page: number) => void;
+  layer?: (pageNo: number) => ReactNode;
 }) {
   const { t } = useTranslation("directions-intake");
-  const [pageNo, setPageNo] = useState(1);
+  const [own, setOwn] = useState(1);
+  const pageNo = shown ?? own;
+  const setPageNo = (next: number) => {
+    setOwn(next);
+    onPage?.(next);
+  };
   const file = useDocumentFile(documentId);
   const pages = useDocumentsPages(documentId);
   const pdf = usePdfDocument(file.data);
@@ -61,13 +77,14 @@ export function PageView({
             page={page}
             state={file.data ? pdf.state : { status: "loading" }}
             onRetry={pdf.retry}
+            layer={layer?.(pageNo)}
           />
           <PageControls
             page={pageNo}
             total={layout.length}
             onPage={setPageNo}
           />
-          <PageLegend segments={page.segments} />
+          <PageLegend segments={page.segments} plain={layer === undefined} />
         </>
       ) : (
         <Skeleton

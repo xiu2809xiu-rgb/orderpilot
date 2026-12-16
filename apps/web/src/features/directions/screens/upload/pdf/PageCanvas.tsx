@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery, REDUCED_MOTION } from "@/lib/useMediaQuery";
 import type { DocumentsPages200DataPagesItem } from "@/lib/api/generated/model";
@@ -25,11 +25,14 @@ export function PageCanvas({
   page,
   state,
   onRetry,
+  layer,
 }: {
   name: string;
   page: DocumentsPages200DataPagesItem;
   state: PdfDocumentState;
   onRetry: () => void;
+  /** Drawn over the page once it is drawn, as the outlines are. When there is one, only the outlines of hidden text stay. */
+  layer?: ReactNode;
 }) {
   const { t } = useTranslation("directions-intake");
   const box = useRef<HTMLDivElement>(null);
@@ -92,7 +95,13 @@ export function PageCanvas({
           />
         )}
         {drawing.drawn && !failure ? (
-          <OutlineLayer segments={page.segments} />
+          <>
+            <OutlineLayer
+              segments={page.segments}
+              onlyHidden={layer !== undefined}
+            />
+            {layer}
+          </>
         ) : null}
         {drawing.drawn || failure ? null : (
           <div

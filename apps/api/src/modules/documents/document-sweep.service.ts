@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
+import { AppConfig } from "../../config/app-config.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
 import { DocumentQueue } from "./document-queue.js";
@@ -6,6 +7,9 @@ import { DocumentRepository } from "./document.repository.js";
 import { DocumentTextService } from "./document-text.service.js";
 import { Database } from "../../database/database.js";
 import {
+  EXTRACTING_GRACE_MS,
+  fieldsJobIdOf,
+  fieldsRunLimitMs,
   READING_LIMIT_MS,
   UPLOADED_GRACE_MS,
 } from "./domain/document-lifecycle.js";
@@ -16,6 +20,10 @@ const BATCH = 50;
 export interface SweepReport {
   readonly requeued: number;
   readonly timedOut: number;
+  /** Rows EXTRACTING that no job had claimed, given a new run and a new job. */
+  readonly fieldsRequeued: number;
+  /** Rows EXTRACTING whose claimed run passed its limit, failed as timed out. */
+  readonly fieldsTimedOut: number;
   readonly objectsDeleted: number;
 }
 
@@ -23,7 +31,9 @@ export interface SweepReport {
  * What mends a read that lost its job or its process (ADR 0076). The queue has
  * no outbox until P-15, so a crash between the commit of a row and the add of
  * its job leaves the row UPLOADED, and a crash during a read leaves it
- * READING. Run at start-up and every minute, in each API that serves requests.
+ * READING. A crash between the commit that stores the pages and the add of the
+ * fields job leaves the row EXTRACTING and unclaimed, and a crash during the
+ * model call leaves it claimed. Run at start-up and every minute, in each API that serves requests.
  * Every change is conditional on the row still being where the sweep saw it,
  * so two APIs sweeping at once do no harm.
  */
@@ -38,6 +48,7 @@ export class DocumentSweepService {
     @Inject(DocumentTextService) private readonly text: DocumentTextService,
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
+    @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
   async sweep(): Promise<SweepReport> {
@@ -45,6 +56,8 @@ export class DocumentSweepService {
     return {
       requeued: await this.requeueLost(now),
       timedOut: await this.timeOutStuck(now),
+      fieldsRequeued: await this.requeueLostFields(now),
+      fieldsTimedOut: await this.timeOutFields(now),
       objectsDeleted: await this.deleteLeftovers(),
     };
   }
@@ -84,11 +97,63 @@ export class DocumentSweepService {
         const done = await this.documents.endRun(row.id, row.runNo, {
           status: "FAILED",
           reasonCode: "timed_out",
-          counts: null,
           traceId,
           now,
         });
         if (done) await this.auditor.readFailed(document, "timed_out", traceId);
+        return done;
+      });
+      if (ended) timedOut += 1;
+    }
+    return timedOut;
+  }
+
+  /** A row EXTRACTING that nobody claimed after the grace gets a new run, and with it a job id that is free. */
+  private async requeueLostFields(now: Date): Promise<number> {
+    const rows = await this.documents.extractingUnclaimedSince(
+      new Date(now.getTime() - EXTRACTING_GRACE_MS),
+      BATCH,
+    );
+    let requeued = 0;
+    for (const row of rows) {
+      const runNo = await this.documents.bumpFieldsRun(row.id, row.runNo);
+      if (runNo === null) continue;
+      await this.queue.enqueueFields(
+        row.id,
+        runNo,
+        `sweep-${fieldsJobIdOf(row.id, runNo)}`,
+      );
+      requeued += 1;
+    }
+    return requeued;
+  }
+
+  /**
+   * A claimed run past its limit lost its process: failed as timed out, so its
+   * uploader may try again. The limit comes from the AI settings, so a longer
+   * AI_TIMEOUT_MS lengthens it.
+   */
+  private async timeOutFields(now: Date): Promise<number> {
+    const limit = fieldsRunLimitMs(this.config.ai);
+    const rows = await this.documents.extractingClaimedSince(
+      new Date(now.getTime() - limit),
+      BATCH,
+    );
+    let timedOut = 0;
+    for (const row of rows) {
+      const document = await this.documents.findById(row.id);
+      if (document === null) continue;
+      const traceId = `sweep-${fieldsJobIdOf(row.id, row.runNo)}`;
+      const ended = await this.database.transaction(async () => {
+        const done = await this.documents.endFields(row.id, row.runNo, {
+          status: "FAILED",
+          reasonCode: "ai_timed_out",
+          traceId,
+          now,
+        });
+        if (done) {
+          await this.auditor.readFailed(document, "ai_timed_out", traceId);
+        }
         return done;
       });
       if (ended) timedOut += 1;
