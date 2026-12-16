@@ -1,5 +1,10 @@
 import { deflateSync } from "node:zlib";
-import { PDFName } from "pdf-lib";
+import {
+  PDFName,
+  drawObject,
+  popGraphicsState,
+  pushGraphicsState,
+} from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import {
   A4,
@@ -440,6 +445,31 @@ describe("a scanned PDF page drawn for the vision model (ADR 0085)", () => {
       pdf: { ...SETTINGS.pdf, maxImagePixels: 1_000 },
     }).readPdfPage(pdf, 1);
     expect(result).toMatchObject({ kind: "refused", code: "image_too_large" });
+  });
+
+  it("draws an image inside a form XObject under the form's own matrix", async () => {
+    const pdf = await scanPage(async (doc, page) => {
+      const image = await doc.embedJpg(jpegPattern(400, 566));
+      const form = doc.context.register(
+        doc.context.stream("q 595 0 0 842 0 0 cm /Im Do Q", {
+          Type: "XObject",
+          Subtype: "Form",
+          BBox: [0, 0, 595, 842],
+          // Half size, at the foot of the page.
+          Matrix: [0.5, 0, 0, 0.5, 0, 0],
+          Resources: { XObject: { Im: image.ref } },
+        }),
+      );
+      const name = page.node.newXObject("Fm1", form);
+      page.pushOperators(
+        pushGraphicsState(),
+        drawObject(name),
+        popGraphicsState(),
+      );
+    });
+    const picture = await drawn(pdf);
+    expectColor(picture, 0.1, 0.75, RED, "bottom left quarter");
+    expectColor(picture, 0.75, 0.25, WHITE, "top right stays paper");
   });
 
   it("refuses a JPEG whose own header declares far more pixels than its dictionary does", async () => {
