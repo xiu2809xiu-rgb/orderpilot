@@ -3,7 +3,7 @@ import { setupServer } from "msw/node";
 
 /**
  * The shell asks for the signed-in person's availability whenever it draws, and
- * the Spark panel asks for the person's recent conversations when it opens, so
+ * the Spark panel asks for the person's recent conversations and for dictation's rule when it opens, so
  * a test that names no handler for it would send a real request: to whatever
  * answers on the jsdom address, such as a developer's own API, which counts the
  * call and may be slow. The availability answers say Available and the list of
@@ -29,6 +29,10 @@ const availabilityDefaults = [
       data: [],
       meta: { page: 1, pageSize: 5, total: 0 },
     }),
+  ),
+  // Dictation's rule: no speech service, which is the safe answer for a test that does not care.
+  http.get("*/api/v1/spark/dictation", () =>
+    HttpResponse.json({ data: { browserService: false } }),
   ),
 ];
 

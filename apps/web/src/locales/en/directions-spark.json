@@ -26,7 +26,38 @@
     "placeholder": "Ask about orders or stock",
     "help": "Enter sends. Shift and Enter start a new line.",
     "send": "Send question",
-    "stop": "Stop answering"
+    "stop": "Stop answering",
+    "dictation": {
+      "button": "Dictate your question",
+      "notice": {
+        "title": "Before you dictate",
+        "device": "This browser can turn speech into text on this computer, so the sound stays here. It downloads its English speech files once.",
+        "service": "This browser sends the sound of your voice to its maker's online speech service, which sends back the text. Do not speak real customer or bank details.",
+        "always": "Spark receives only the text, and only when you press Send.",
+        "setUp": "Set up on this computer",
+        "useService": "Use the speech service",
+        "later": "Not now"
+      },
+      "status": {
+        "preparing": "Setting up dictation on this computer.",
+        "waiting": "Waiting for the microphone. If the browser asks, choose Allow.",
+        "listeningDevice": "Listening on this computer. Press the microphone or Escape to stop.",
+        "listeningService": "Listening through the browser's speech service. Press the microphone or Escape to stop.",
+        "done": "Check the words, then press Enter to send. Press the microphone to add more."
+      },
+      "problem": {
+        "blocked": "The microphone is blocked for this site. Allow it in the browser's site settings, then try again.",
+        "noMicrophone": "No microphone was found, or another app is using it.",
+        "noSpeech": "No speech was heard. Press the microphone to try again.",
+        "network": "The speech service could not be reached. Try again, or type your question.",
+        "unsupported": "This browser cannot turn speech into text here. Type your question instead.",
+        "deviceSetup": "Dictation could not be set up on this computer.",
+        "deviceSetupEnd": "Dictation could not be set up on this computer. Type your question instead.",
+        "timeLimit": "Dictation stops after 60 seconds. Press the microphone to add more.",
+        "textLimit": "Dictation stopped: a question holds up to 2,000 characters.",
+        "unexpected": "Dictation stopped unexpectedly. Try again, or type your question."
+      }
+    }
   },
   "thread": {
     "label": "Conversation with Spark",
