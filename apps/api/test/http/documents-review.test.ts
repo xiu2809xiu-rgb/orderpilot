@@ -992,11 +992,13 @@ describe("a person's decisions about the fields of a read document", () => {
     // The same account signed in by password is another scope than a demo visitor.
     const samePerson = await passwordSignIn(t, await emailForRole("SUPPORT"));
     const answers: { status: number; message: string }[] = [];
-    const note = (res: { status: number; body: unknown }) =>
+    const note = (res: { status: number; body: unknown }) => {
+      expect(res.status).toBe(404);
       answers.push({
         status: res.status,
         message: errorEnvelopeSchema.parse(res.body).error.message,
       });
+    };
     for (const b of [otherVisitor, samePerson]) {
       note(
         await putField(b, id, "poNumber", {
