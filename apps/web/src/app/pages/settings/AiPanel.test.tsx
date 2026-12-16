@@ -69,6 +69,18 @@ describe("the AI assistant section", () => {
     expect(screen.queryByText("Mock AI")).toBeNull();
   });
 
+  it("names Claude and its model", async () => {
+    status({
+      provider: "anthropic",
+      kind: "anthropic",
+      model: "claude-opus-5-5",
+      mock: false,
+    });
+    renderSettings(<AiPanel />);
+    expect(await screen.findByText("Claude (Anthropic)")).toBeInTheDocument();
+    expect(screen.getByText("Model claude-opus-5-5")).toBeInTheDocument();
+  });
+
   it("falls back to the provider's own name when it has no wording yet", async () => {
     status({ ...GEMINI, provider: "someone-new" });
     renderSettings(<AiPanel />);
