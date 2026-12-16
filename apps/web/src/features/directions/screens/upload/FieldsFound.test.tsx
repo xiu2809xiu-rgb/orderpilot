@@ -312,6 +312,24 @@ describe("the boxes on the page and the list, chosen both ways", () => {
     expect(scrolledTo().filter((one) => one.id === lit.id)).toHaveLength(times);
   });
 
+  it("pads the boxes on a page of a PDF that the AI read from its picture, and only there", async () => {
+    const user = userEvent.setup();
+    serveFields();
+    servePages([TWO_PAGES[0], { ...TWO_PAGES[1], readBy: "MODEL" }]);
+    mount();
+    await drawnPage(1);
+    expect(await box("PO number: PO-DEMO-1001")).toHaveAttribute(
+      "data-approximate",
+      "false",
+    );
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await drawnPage(2);
+    expect(await box("Total: 5,000.00")).toHaveAttribute(
+      "data-approximate",
+      "true",
+    );
+  });
+
   it("lights only the row for a field that is not on the page, and leaves the page where it is", async () => {
     const user = userEvent.setup();
     serveFields();
