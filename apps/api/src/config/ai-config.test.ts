@@ -35,6 +35,7 @@ describe("AI settings", () => {
       model: null,
       visionModel: null,
       structuredOutput: "json_schema",
+      effort: "medium",
       timeoutMs: 60_000,
       maxAttempts: 3,
       maxToolSteps: 5,
@@ -126,6 +127,25 @@ describe("AI settings", () => {
     });
   });
 
+  it("read Claude, which the policy sees as its own kind, with its key and effort", () => {
+    const { ai } = AppConfig.fromEnv({
+      ...valid,
+      AI_PROVIDER: "anthropic",
+      ANTHROPIC_API_KEY: key,
+      AI_MODEL: "claude-opus-5-5",
+      AI_EFFORT: "high",
+      GROQ_API_KEY: "another-SECRET",
+    });
+    expect(ai).toMatchObject({
+      provider: "anthropic",
+      kind: "anthropic",
+      apiKey: key,
+      baseUrl: null,
+      model: "claude-opus-5-5",
+      effort: "high",
+    });
+  });
+
   it("read the limits and the prices", () => {
     const { ai } = AppConfig.fromEnv({
       ...valid,
@@ -151,7 +171,8 @@ describe("AI settings", () => {
   });
 
   it.each([
-    ["AI_PROVIDER", "anthropic"],
+    ["AI_PROVIDER", "claude"],
+    ["AI_EFFORT", "extreme"],
     ["AI_STRUCTURED_OUTPUT", "xml"],
     ["AI_TIMEOUT_MS", "10"],
     ["AI_MAX_ATTEMPTS", "0"],
@@ -172,6 +193,11 @@ describe("a chosen AI provider with something missing", () => {
   const rules: [string, Record<string, string>, string[]][] = [
     ["gemini", { AI_PROVIDER: "gemini" }, ["GEMINI_API_KEY", "AI_MODEL"]],
     ["groq", { AI_PROVIDER: "groq" }, ["GROQ_API_KEY", "AI_MODEL"]],
+    [
+      "anthropic",
+      { AI_PROVIDER: "anthropic" },
+      ["ANTHROPIC_API_KEY", "AI_MODEL"],
+    ],
     [
       "openai-compatible",
       { AI_PROVIDER: "openai-compatible" },
@@ -228,6 +254,7 @@ describe("a chosen AI provider with something missing", () => {
       "SECRET-HOST",
       "SECRET-MODEL-ID",
       "SECRET-TIMEOUT",
+      "SECRET-EFFORT",
       "SECRET-PASS",
     ];
     const messages = [
@@ -237,6 +264,13 @@ describe("a chosen AI provider with something missing", () => {
         GROQ_API_KEY: key,
         AI_MODEL: "SECRET-MODEL-ID",
         AI_TIMEOUT_MS: "SECRET-TIMEOUT",
+      }),
+      messageFor({
+        ...valid,
+        AI_PROVIDER: "anthropic",
+        ANTHROPIC_API_KEY: key,
+        AI_MODEL: "SECRET-MODEL-ID",
+        AI_EFFORT: "SECRET-EFFORT",
       }),
       messageFor({
         ...valid,
@@ -271,6 +305,7 @@ describe("AI settings in production", () => {
     APP_ENV: "production",
     CORS_ORIGINS: "https://app.example.com",
     JWT_SECRET: "a-long-random-secret-for-this-test-only-0123456789",
+    DATA_ORIGIN: "synthetic",
     AI_PROVIDER: "openai-compatible",
     AI_MODEL: "model-c",
   });

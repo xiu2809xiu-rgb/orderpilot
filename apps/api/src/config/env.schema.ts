@@ -1,4 +1,4 @@
-import { AI_PROVIDER_SETTINGS } from "@orderpilot/shared";
+import { AI_PROVIDER_SETTINGS, DATA_ORIGINS } from "@orderpilot/shared";
 import { z } from "zod";
 
 /** Where the API runs. Separate from NODE_ENV: a demo stack runs in production mode. */
@@ -117,6 +117,9 @@ export const AI_STRUCTURED_OUTPUTS = [
   "json_object",
   "prompt",
 ] as const;
+
+/** How hard Claude thinks (output_config.effort). Only the anthropic provider reads it. */
+export const AI_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 /**
  * The JWT secret the API falls back to outside production, and the value
@@ -296,6 +299,7 @@ export const envSchema = z
     ),
     GEMINI_API_KEY: optionalSecret,
     GROQ_API_KEY: optionalSecret,
+    ANTHROPIC_API_KEY: optionalSecret,
     // For openai-compatible only: OpenRouter, NVIDIA NIM, Ollama and the like.
     // The gemini and groq presets know their own addresses.
     AI_BASE_URL: baseUrlText,
@@ -306,6 +310,11 @@ export const envSchema = z
     AI_STRUCTURED_OUTPUT: z.preprocess(
       unsetWhenEmpty,
       z.enum(AI_STRUCTURED_OUTPUTS).default("json_schema"),
+    ),
+    // Claude only: how much it thinks before answering. More costs more.
+    AI_EFFORT: z.preprocess(
+      unsetWhenEmpty,
+      z.enum(AI_EFFORTS).default("medium"),
     ),
     AI_TIMEOUT_MS: boundedInt(1000, 300_000, 60_000),
     AI_MAX_ATTEMPTS: boundedInt(1, 5, 3),
@@ -321,6 +330,17 @@ export const envSchema = z
     AI_BEDROCK_ACCESS_KEY_ID: optionalSecret,
     AI_BEDROCK_SECRET_ACCESS_KEY: optionalSecret,
     AI_BEDROCK_SESSION_TOKEN: optionalSecret,
+
+    // What the stored data is (P-95). Spark tells the destination check from
+    // this, so it is the one switch between "synthetic" and a deployment that
+    // holds a real customer's data. Unset or blank is left undefined here, and
+    // AppConfig reads it as synthetic anywhere but production, where the rule
+    // below requires it. Any other word than the two is refused at start-up,
+    // and only Spark itself treats a value it cannot read as real.
+    DATA_ORIGIN: z.preprocess(unsetWhenEmpty, z.enum(DATA_ORIGINS).optional()),
+    // Spark's cost limits: questions a person may ask in a minute, and in a day.
+    SPARK_QUESTIONS_PER_MINUTE: boundedInt(1, 10_000, 6),
+    SPARK_QUESTIONS_PER_DAY: boundedInt(1, 100_000, 100),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "local" && !env.COOKIE_SECURE) {
@@ -367,6 +387,16 @@ export const envSchema = z
         message: "Demo mode must be false when APP_ENV is production",
       });
     }
+    // An unset line reads as synthetic everywhere else, so a deployment that
+    // holds real data and forgot it would tell the policy its data is synthetic.
+    if (env.DATA_ORIGIN === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DATA_ORIGIN"],
+        message:
+          "Set DATA_ORIGIN to synthetic or real when APP_ENV is production",
+      });
+    }
     if (env.CORS_ORIGINS.some((origin) => origin.startsWith("http://"))) {
       ctx.addIssue({
         code: "custom",
@@ -401,6 +431,10 @@ function requireAiSettings(env: Env, ctx: z.core.$RefinementCtx): void {
     case "groq":
       need("GROQ_API_KEY", "AI_PROVIDER is groq");
       need("AI_MODEL", "AI_PROVIDER is groq and no model id is assumed");
+      return;
+    case "anthropic":
+      need("ANTHROPIC_API_KEY", "AI_PROVIDER is anthropic");
+      need("AI_MODEL", "AI_PROVIDER is anthropic and no model id is assumed");
       return;
     case "openai-compatible":
       need("AI_BASE_URL", "AI_PROVIDER is openai-compatible");

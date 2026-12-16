@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { baseEnv } from "../../../../test/support/base-env.js";
 import { AppConfig } from "../../../config/app-config.js";
+import { AnthropicLlmProvider } from "./anthropic-llm-provider.js";
 import { BedrockLlmProvider } from "./bedrock-llm-provider.js";
 import { MockLlmProvider } from "./mock-llm-provider.js";
 import { MockScriptRegistry } from "./mock-scripts.js";
@@ -42,6 +43,21 @@ describe("the provider factory", () => {
     },
   );
 
+  it("builds the Claude provider", () => {
+    const provider = build({
+      AI_PROVIDER: "anthropic",
+      ANTHROPIC_API_KEY: "k",
+      AI_MODEL: "claude-opus-5-5",
+    });
+    expect(provider).toBeInstanceOf(AnthropicLlmProvider);
+    expect(provider).toMatchObject({
+      name: "anthropic",
+      kind: "anthropic",
+      model: "claude-opus-5-5",
+      mock: false,
+    });
+  });
+
   it("builds the Bedrock provider", () => {
     const provider = build({
       AI_PROVIDER: "bedrock",
@@ -63,6 +79,7 @@ describe("the provider factory", () => {
     ["gemini", { GEMINI_API_KEY: "k" }, "AI_MODEL"],
     ["groq", { AI_MODEL: "m" }, "GROQ_API_KEY"],
     ["openai-compatible", { AI_MODEL: "m" }, "AI_BASE_URL"],
+    ["anthropic", { AI_MODEL: "m" }, "ANTHROPIC_API_KEY"],
     [
       "bedrock",
       { AI_MODEL: "m", AI_BEDROCK_REGION: "ap-southeast-1" },
