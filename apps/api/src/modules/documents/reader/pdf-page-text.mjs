@@ -30,7 +30,83 @@ const UNMATCHED = {
   unmatched: true,
   firstSeq: null,
   lastSeq: null,
+  glyphStretch: 1,
+  glyphStep: null,
 };
+
+/**
+ * The characters of a text, in the one form both sides are compared in. NFKD
+ * and not NFKC: pdf.js composes a base letter with its mark ("e" and an acute
+ * accent, or a half-width kana and its voicing mark) into one character, while
+ * the glyphs are painted one by one, and composed text never matches them.
+ */
+const lettersOf = (text) =>
+  [...text.normalize("NFKD")].filter((c) => !/\s/.test(c));
+
+/**
+ * Text that bidi runs right to left. Chromium paints such a word glyph by
+ * glyph in visual order, which is the reverse of the order pdf.js reports, and
+ * digits or Latin inside the line keep their own direction, so no single
+ * order fits: the item is matched as a set of characters instead.
+ */
+const RTL_LETTERS = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+const isRightToLeft = (item) =>
+  item.dir === "rtl" || RTL_LETTERS.test(item.str);
+
+/**
+ * Finds an item's characters in the painted ones from `from` on, in order, and
+ * returns their indexes, or null when one is missing. Characters that are not
+ * found are skipped, as the search always has: glyphs that pdf.js drops sit
+ * between them.
+ */
+function findInOrder(chars, painted, from, budget) {
+  const found = [];
+  let at = from;
+  for (const ch of chars) {
+    let hit = -1;
+    for (
+      let k = at;
+      k < painted.length && budget.steps < MAX_SEARCH_STEPS;
+      k += 1
+    ) {
+      budget.steps += 1;
+      if (painted[k].ch === ch) {
+        hit = k;
+        break;
+      }
+    }
+    if (hit === -1) continue;
+    found.push(hit);
+    at = hit + 1;
+  }
+  return found.length === chars.length ? found : null;
+}
+
+/**
+ * The same, in any order within one run: the run starts at the first painted
+ * glyph that is one of the item's characters and ends when each has been
+ * taken once. Glyphs of other characters inside the run are skipped, which is
+ * all that the ordered search allows too, so a character that is not painted
+ * after the start still leaves the item unmatched.
+ */
+function findAsRun(chars, painted, from, budget) {
+  const wanted = new Map();
+  for (const ch of chars) wanted.set(ch, (wanted.get(ch) ?? 0) + 1);
+  const found = [];
+  for (
+    let k = from;
+    k < painted.length && budget.steps < MAX_SEARCH_STEPS;
+    k += 1
+  ) {
+    budget.steps += 1;
+    const left = wanted.get(painted[k].ch) ?? 0;
+    if (left === 0) continue;
+    wanted.set(painted[k].ch, left - 1);
+    found.push(k);
+    if (found.length === chars.length) return found;
+  }
+  return null;
+}
 
 /**
  * Lines up the text items (in the order pdf.js gives them, which is painting
@@ -40,13 +116,15 @@ const UNMATCHED = {
  * one item even when the colour changes between them. `invisible` is true when
  * any character was painted in an invisible render mode. An item whose
  * characters cannot all be found is `unmatched`: its colour is not known, and
- * the rules treat that as a reason to flag it, not as a clean bill.
+ * the rules treat that as a reason to flag it, not as a clean bill. An item
+ * that is not found leaves the search position where it was, so that one
+ * unreadable item does not push every item after it out of reach.
  */
 function paintOfItems(items, painted) {
   let at = 0;
-  let steps = 0;
+  const budget = { steps: 0 };
   return items.map((item) => {
-    const chars = [...item.str.normalize("NFKC")].filter((c) => !/\s/.test(c));
+    const chars = lettersOf(item.str);
     if (chars.length === 0) {
       return {
         fill: null,
@@ -55,32 +133,42 @@ function paintOfItems(items, painted) {
         unmatched: false,
         firstSeq: null,
         lastSeq: null,
+        glyphStretch: 1,
+        glyphStep: null,
       };
     }
-    const seen = [];
-    for (const ch of chars) {
-      let found = -1;
-      for (let k = at; k < painted.length && steps < MAX_SEARCH_STEPS; k += 1) {
-        steps += 1;
-        if (painted[k].ch === ch) {
-          found = k;
-          break;
-        }
-      }
-      if (found === -1) continue;
-      seen.push(painted[found]);
-      at = found + 1;
+    const find = isRightToLeft(item) ? findAsRun : findInOrder;
+    const indexes = find(chars, painted, at, budget);
+    if (indexes === null) return UNMATCHED;
+    at = indexes[indexes.length - 1] + 1;
+    const seen = indexes.map((k) => painted[k]);
+    // Folded one by one: an item may hold as many characters as the file allows,
+    // and spreading them into Math.max would overflow the stack.
+    let stretch = 1;
+    let step = null;
+    for (const p of seen) {
+      if (p.stretch !== null && p.stretch > stretch) stretch = p.stretch;
+      if (p.step !== null && (step === null || p.step < step)) step = p.step;
     }
-    if (seen.length !== chars.length) return UNMATCHED;
     const fills = [...new Set(seen.map((p) => p.fill))];
+    const seq = { first: seen[0].seq, last: seen[0].seq };
+    for (const p of seen) {
+      if (p.seq < seq.first) seq.first = p.seq;
+      if (p.seq > seq.last) seq.last = p.seq;
+    }
     return {
       fill: fills.length === 1 ? fills[0] : null,
       fills: fills.filter((fill) => fill !== null),
       invisible: seen.some((p) => p.invisible),
       unmatched: false,
-      // Found in painting order, so the first and last are the ends.
-      firstSeq: seen[0].seq,
-      lastSeq: seen[seen.length - 1].seq,
+      // The ends in painting order: a run found in any order has them anywhere.
+      firstSeq: seq.first,
+      lastSeq: seq.last,
+      // pdf.js joins a squeezed piece into the plain text before it when it
+      // starts close behind, and the item's own scale then reads as plain: the
+      // glyphs are the only place left where the squeeze shows.
+      glyphStretch: stretch,
+      glyphStep: step,
     };
   });
 }
@@ -157,6 +245,8 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
         unmatched: paint[i].unmatched,
         firstSeq: paint[i].firstSeq,
         lastSeq: paint[i].lastSeq,
+        glyphStretch: paint[i].glyphStretch,
+        glyphStep: paint[i].glyphStep,
       };
     }),
     shapes,
