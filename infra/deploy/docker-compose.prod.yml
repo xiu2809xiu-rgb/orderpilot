@@ -20,7 +20,6 @@ x-app-env: &app-env
   DATA_ORIGIN: ${DATA_ORIGIN:-synthetic}
   JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is missing from .env}
   BANK_FINGERPRINT_KEY: ${BANK_FINGERPRINT_KEY:?BANK_FINGERPRINT_KEY is missing from .env}
-  METRICS_TOKEN: ${METRICS_TOKEN:-}
   COOKIE_SECURE: "true"
   LOG_LEVEL: ${LOG_LEVEL:-info}
   SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
@@ -42,7 +41,10 @@ x-app-env: &app-env
   DOCUMENT_READ_HEAP_MB: ${DOCUMENT_READ_HEAP_MB:-192}
   DOCUMENT_VISION_HEAP_MB: ${DOCUMENT_VISION_HEAP_MB:-384}
   DOCUMENT_VISION_CONCURRENCY: ${DOCUMENT_VISION_CONCURRENCY:-1}
-  SENTRY_DSN: ${SENTRY_DSN:-}
+  # No value: compose forwards these only when the server's .env sets them. The
+  # schema rejects an empty string for a URL or a token, so ":-" would break boot.
+  SENTRY_DSN:
+  METRICS_TOKEN:
   AI_PROVIDER: ${AI_PROVIDER:-mock}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
@@ -181,7 +183,7 @@ services:
       - no-new-privileges:true
 
   # One shot after the dump: copies it to the separate backup bucket with a key
-  # that cannot reach the documents bucket. It also prunes the copies there.
+  # that cannot reach the documents bucket. The bucket is not pruned, so this key needs no delete right.
   backup-upload:
     image: amazon/aws-cli:2.44.1@sha256:376715c9991e3370ee6580edaf4eaf488a4d9a04274b35bd9db76771f9e0d959
     profiles: ["tools"]
