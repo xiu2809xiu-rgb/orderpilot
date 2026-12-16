@@ -118,6 +118,9 @@ export const AI_STRUCTURED_OUTPUTS = [
   "prompt",
 ] as const;
 
+/** How hard Claude thinks (output_config.effort). Only the anthropic provider reads it. */
+export const AI_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+
 /**
  * The JWT secret the API falls back to outside production, and the value
  * `.env.example` ships. It is public, so production refuses it.
@@ -296,6 +299,7 @@ export const envSchema = z
     ),
     GEMINI_API_KEY: optionalSecret,
     GROQ_API_KEY: optionalSecret,
+    ANTHROPIC_API_KEY: optionalSecret,
     // For openai-compatible only: OpenRouter, NVIDIA NIM, Ollama and the like.
     // The gemini and groq presets know their own addresses.
     AI_BASE_URL: baseUrlText,
@@ -306,6 +310,11 @@ export const envSchema = z
     AI_STRUCTURED_OUTPUT: z.preprocess(
       unsetWhenEmpty,
       z.enum(AI_STRUCTURED_OUTPUTS).default("json_schema"),
+    ),
+    // Claude only: how much it thinks before answering. More costs more.
+    AI_EFFORT: z.preprocess(
+      unsetWhenEmpty,
+      z.enum(AI_EFFORTS).default("medium"),
     ),
     AI_TIMEOUT_MS: boundedInt(1000, 300_000, 60_000),
     AI_MAX_ATTEMPTS: boundedInt(1, 5, 3),
@@ -422,6 +431,10 @@ function requireAiSettings(env: Env, ctx: z.core.$RefinementCtx): void {
     case "groq":
       need("GROQ_API_KEY", "AI_PROVIDER is groq");
       need("AI_MODEL", "AI_PROVIDER is groq and no model id is assumed");
+      return;
+    case "anthropic":
+      need("ANTHROPIC_API_KEY", "AI_PROVIDER is anthropic");
+      need("AI_MODEL", "AI_PROVIDER is anthropic and no model id is assumed");
       return;
     case "openai-compatible":
       need("AI_BASE_URL", "AI_PROVIDER is openai-compatible");

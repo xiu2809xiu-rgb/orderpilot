@@ -1,5 +1,6 @@
 import type { AppConfig } from "../../../config/app-config.js";
 import type { LlmProvider } from "../domain/llm-provider.js";
+import { AnthropicLlmProvider } from "./anthropic-llm-provider.js";
 import { BedrockLlmProvider } from "./bedrock-llm-provider.js";
 import { MockLlmProvider } from "./mock-llm-provider.js";
 import type { MockScriptRegistry } from "./mock-scripts.js";
@@ -20,6 +21,8 @@ export class LlmProviderFactory {
       case "groq":
       case "openai-compatible":
         return new OpenAiCompatibleLlmProvider(settings);
+      case "anthropic":
+        return new AnthropicLlmProvider(settings);
       case "bedrock":
         return new BedrockLlmProvider(settings);
     }

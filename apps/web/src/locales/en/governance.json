@@ -217,7 +217,8 @@
     "providers": {
       "mock": "Mock",
       "openai-compatible": "OpenAI-compatible",
-      "bedrock": "Bedrock"
+      "bedrock": "Bedrock",
+      "anthropic": "Claude"
     },
     "checkTitle": "Try a request",
     "check": "Check",
