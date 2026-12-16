@@ -201,8 +201,11 @@ export class DocumentRepository {
         dedupeScope,
         status: { in: [...DOCUMENT_UNFINISHED_STATUSES] },
       },
+      include: {
+        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
+      },
     });
-    return row ? toRecord(row) : null;
+    return row ? toRecord(row, row._count.pages) : null;
   }
 
   /**
