@@ -16,7 +16,7 @@
 # clone (a new base digest, say) takes seconds, and CI keeps the layers between
 # runs (the "Docker images" job). Base images are pinned by digest.
 
-FROM golang:1.27.4-alpine3.24@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS build
 ARG MINIO_TAG=RELEASE.2025-10-15T17-29-55Z
 ARG MINIO_COMMIT=9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a
 RUN apk add --no-cache git
@@ -40,8 +40,8 @@ github.com/klauspost/compress@v1.20.2 \
 github.com/prometheus/prometheus@v0.311.3 \
 github.com/rabbitmq/amqp091-go@v1.13.0 \
 go.opentelemetry.io/otel/sdk@v1.44.0 \
-golang.org/x/crypto@v0.58.0 \
-golang.org/x/net@v0.62.0 \
+golang.org/x/crypto@v0.60.0 \
+golang.org/x/net@v0.64.0 \
 google.golang.org/grpc@v1.83.2"
 RUN --mount=type=cache,id=orderpilot-go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=orderpilot-go-build,target=/root/.cache/go-build \
@@ -49,7 +49,7 @@ RUN --mount=type=cache,id=orderpilot-go-mod,target=/go/pkg/mod \
  && GOTOOLCHAIN=local go mod tidy -e \
  && CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -ldflags "-s -w" -o /out/minio .
 
-FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 # Upstream rebuilds its images days after Alpine ships a fix, so the packages are
 # brought up to date here. The "Docker images" job fails on what this misses.
 RUN apk upgrade --no-cache

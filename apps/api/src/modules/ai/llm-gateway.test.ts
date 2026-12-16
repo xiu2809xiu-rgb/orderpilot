@@ -654,6 +654,50 @@ describe("the gateway: tools", () => {
     expect(h.rows).toHaveLength(1);
   });
 
+  it("never puts a replay part in the usage record, the audit rows or a log line", async () => {
+    const secret = "SECRET-REASONING-b41c";
+    const replay = {
+      type: "replay" as const,
+      provider: "groq" as const,
+      data: [{ type: "thinking", thinking: secret, signature: secret }],
+    };
+    const provider = new ScriptedProvider([
+      {
+        ...answer(""),
+        finishReason: "tool-calls",
+        toolCalls: [{ id: "c1", name: "approve_spr", input: {} }],
+        replay,
+      },
+      { ...answer("done"), replay },
+    ]);
+    const h = harness({ provider });
+    const logged: unknown[] = [];
+    for (const level of ["log", "warn", "error", "debug"] as const) {
+      vi.spyOn(Logger.prototype, level).mockImplementation((...args) => {
+        logged.push(args);
+      });
+    }
+
+    const result = await h.gateway.generateText(
+      context,
+      toolInput(() => Promise.resolve(1)),
+    );
+
+    // The loop did carry it to the provider (that is its job) and nothing else kept it.
+    expect(JSON.stringify(provider.requests[1]?.messages)).toContain(secret);
+    expect(h.toolRefusals).toHaveLength(1);
+    for (const kept of [
+      h.rows,
+      h.toolRefusals,
+      h.destinationRefusals,
+      h.decisions,
+      logged,
+      result,
+    ]) {
+      expect(JSON.stringify(kept)).not.toContain(secret);
+    }
+  });
+
   it("refuses a tool name that was not given to this call, runs nothing, and audits it", async () => {
     const h = harness();
     // Arguments that would fit the listed tool: only the name is wrong.

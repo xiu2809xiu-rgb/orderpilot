@@ -1,0 +1,155 @@
+import type Anthropic from "@anthropic-ai/sdk";
+import { transformJSONSchema } from "@anthropic-ai/sdk/lib/transform-json-schema";
+import type { AppConfig } from "../../../config/app-config.js";
+import type {
+  AiMessage,
+  AiStepRequest,
+  AiToolSpec,
+  JsonSchema,
+  JsonValue,
+} from "../domain/llm-provider.js";
+
+// The gateway's request in the Messages API's words. Only what Claude Opus 5.5
+// accepts is ever set: no `thinking` (it always runs, adaptive), no sampling
+// parameters, no forced tool choice and no prefill, because each of those is
+// refused with a 400 and would fail every call.
+
+type Params = Anthropic.Messages.MessageCreateParamsNonStreaming;
+type Block = Anthropic.Messages.ContentBlockParam;
+
+/** A tool's input is an object. The loop sends `null` for arguments that were not valid JSON, and the API refuses that. */
+function objectOf(input: JsonValue): Record<string, unknown> {
+  return typeof input === "object" && input !== null && !Array.isArray(input)
+    ? Object.fromEntries(Object.entries(input))
+    : {};
+}
+
+function messageOf(message: AiMessage): Anthropic.Messages.MessageParam {
+  switch (message.role) {
+    case "user":
+      return {
+        role: "user",
+        content: message.parts.flatMap((part): Block[] =>
+          part.type === "image"
+            ? [
+                {
+                  type: "image",
+                  source: {
+                    type: "base64",
+                    media_type: part.mediaType,
+                    data: part.dataBase64,
+                  },
+                },
+              ]
+            : // An empty text block is a 400.
+              part.text === ""
+              ? []
+              : [{ type: "text", text: part.text }],
+        ),
+      };
+    case "assistant": {
+      const replay = message.parts.find(
+        (part) => part.type === "replay" && part.provider === "anthropic",
+      );
+      // The API checks that the blocks of a tool-use turn, thinking and
+      // signatures included, come back exactly as they were sent, so they are
+      // not rebuilt, reordered or filtered.
+      if (replay?.type === "replay" && Array.isArray(replay.data)) {
+        return {
+          role: "assistant",
+          // The provider wrote this array from the API's own response.
+          content: replay.data as unknown as Block[],
+        };
+      }
+      return {
+        role: "assistant",
+        content: message.parts.flatMap((part): Block[] =>
+          part.type === "replay"
+            ? []
+            : part.type === "tool-call"
+              ? [
+                  {
+                    type: "tool_use",
+                    id: part.id,
+                    name: part.name,
+                    input: objectOf(part.input),
+                  },
+                ]
+              : part.text === ""
+                ? []
+                : [{ type: "text", text: part.text }],
+        ),
+      };
+    }
+    case "tool":
+      // A tool's answer goes back as a user turn, and an error is told to the model.
+      return {
+        role: "user",
+        content: message.parts.map((part): Block => ({
+          type: "tool_result",
+          tool_use_id: part.id,
+          content: part.output,
+          is_error: part.isError,
+        })),
+      };
+  }
+}
+
+/**
+ * A schema in the form the strict modes accept: every object closed, and the
+ * constraints Claude does not enforce moved into the description. Null when
+ * the schema cannot be made so. The gateway's zod check still decides whether
+ * an answer is valid, so this only helps the model.
+ */
+function strictSchemaOf(schema: JsonSchema): Record<string, unknown> | null {
+  try {
+    return transformJSONSchema({ ...schema });
+  } catch {
+    return null;
+  }
+}
+
+function toolOf(spec: AiToolSpec): Anthropic.Messages.Tool {
+  const strict = strictSchemaOf(spec.inputSchema);
+  if (strict !== null && strict.type === "object") {
+    return {
+      name: spec.name,
+      description: spec.description,
+      input_schema: { ...strict, type: "object" },
+      strict: true,
+    };
+  }
+  return {
+    name: spec.name,
+    description: spec.description,
+    input_schema: { ...spec.inputSchema, type: "object" },
+  };
+}
+
+export function paramsOf(
+  request: AiStepRequest,
+  settings: Pick<AppConfig["ai"], "effort">,
+  model: string,
+): Params {
+  // A schema that cannot be made strict is still sent as it is: the model is
+  // better asked in the schema's own words than not at all.
+  const format =
+    request.jsonOutput === undefined
+      ? null
+      : (strictSchemaOf(request.jsonOutput.schema) ?? {
+          ...request.jsonOutput.schema,
+        });
+  return {
+    model,
+    max_tokens: request.maxOutputTokens,
+    system: request.instructions,
+    messages: request.messages.map(messageOf),
+    ...(request.tools.length === 0 ? {} : { tools: request.tools.map(toolOf) }),
+    output_config: {
+      effort: settings.effort,
+      ...(format === null
+        ? {}
+        : { format: { type: "json_schema", schema: format } }),
+    },
+  };
+}

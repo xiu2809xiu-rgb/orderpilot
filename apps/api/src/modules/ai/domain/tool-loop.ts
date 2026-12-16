@@ -9,6 +9,7 @@ import {
 import { jsonSchemaOf } from "./json-schema.js";
 import type {
   AiMessage,
+  AiReplayPart,
   AiStepRequest,
   AiStreamPart,
   AiToolCall,
@@ -194,6 +195,7 @@ export class ToolLoop {
         inputTokens: step.inputTokens,
         outputTokens: step.outputTokens,
         finishReason: step.finishReason,
+        ...(step.replay === undefined ? {} : { replay: step.replay }),
       };
     };
     for await (const event of this.drive(input, asParts)) {
@@ -245,6 +247,7 @@ export class ToolLoop {
       let text = "";
       const calls: AiToolCall[] = [];
       let finishReason: FinishReason | null = null;
+      let replay: AiReplayPart | undefined;
       const request: AiStepRequest = {
         ...input.request,
         messages: [...messages],
@@ -260,6 +263,7 @@ export class ToolLoop {
           meter.addTokens(part.inputTokens, part.outputTokens);
           meter.noteModel(part.model);
           finishReason = part.finishReason;
+          replay = part.replay;
         }
       }
       // A stream that stops without its final part may have been cut off.
@@ -280,6 +284,9 @@ export class ToolLoop {
       messages.push({
         role: "assistant",
         parts: [
+          // First and untouched: a provider that asked for it needs the turn's
+          // blocks back exactly as they came, and the loop never opens it.
+          ...(replay === undefined ? [] : [replay]),
           ...(text === "" ? [] : [{ type: "text" as const, text }]),
           ...calls.map((call) => ({ type: "tool-call" as const, ...call })),
         ],

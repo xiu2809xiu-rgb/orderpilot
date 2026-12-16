@@ -252,6 +252,195 @@ describe("TextLayerIndexer: text a person cannot see", () => {
   });
 });
 
+describe("TextLayerIndexer: squeezed text", () => {
+  const reasons = (flags: readonly { flag: string; reason?: string }[]) =>
+    flags.map((f) => f.reason ?? f.flag);
+
+  it("flags an item squeezed by its transform, which a plain item beside it on the row does not share", () => {
+    const [p] = index(
+      page([
+        item("Quantity 10", 60, 700, 61),
+        item("PO-9999", 140, 700, 2.4, {
+          transform: [0.6, 0, 0, 12, 140, 700],
+        }),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.text, reasons(s.flags)])).toEqual([
+      ["Quantity 10", []],
+      ["PO-9999", ["squeezed_text"]],
+    ]);
+  });
+
+  it("flags an item whose letters advance too little, with no stretch in its transform", () => {
+    const [p] = index(
+      page([item("Quantity 10", 60, 700, 61), item("PO-9999", 140, 700, 2.4)]),
+    );
+    expect(p?.segments.map((s) => [s.text, reasons(s.flags)])).toEqual([
+      ["Quantity 10", []],
+      ["PO-9999", ["squeezed_text"]],
+    ]);
+  });
+
+  it("flags a run of glyph items that start on one another, and keeps it apart from the plain text beside it", () => {
+    // pdf.js gives one item a glyph with strong negative spacing: each of its
+    // own width, each starting 1.5 points after the one before.
+    const glyph = (text: string, x: number) => item(text, x, 700, 6.7);
+    const [p] = index(
+      page([
+        item("Quantity 10", 60, 700, 61),
+        glyph("P", 140),
+        glyph("O", 141.5),
+        glyph("9", 143),
+        glyph("9", 144.5),
+        item("pcs", 160, 700, 18),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.text, reasons(s.flags)])).toEqual([
+      ["Quantity 10", []],
+      ["PO99", ["squeezed_text"]],
+      ["pcs", []],
+    ]);
+  });
+
+  it("marks both items of a pair, and not an item that only touches the one before", () => {
+    const [p] = index(
+      page([
+        item("AB", 60, 700, 14),
+        item("CD", 74, 700, 14),
+        item("EF", 80, 700, 14),
+      ]),
+    );
+    // CD starts where AB ends, so it is clear. EF starts 8 points inside CD,
+    // more than half of the 14 wide.
+    expect(p?.segments.map((s) => [s.text, reasons(s.flags)])).toEqual([
+      ["AB", []],
+      ["CDEF", ["squeezed_text"]],
+    ]);
+  });
+
+  it("measures an item against the one reaching furthest right, not only the one before it", () => {
+    const [p] = index(
+      page([
+        item("WIDE WORD", 60, 700, 90),
+        item("a", 62, 700, 6),
+        item("b", 80, 700, 6),
+      ]),
+    );
+    expect(p?.segments.map((s) => reasons(s.flags))).toEqual([
+      ["squeezed_text"],
+    ]);
+  });
+
+  it("does not mark items that overlap by half their width or less, or that only touch", () => {
+    const [p] = index(
+      page([
+        item("AB", 60, 700, 14),
+        item("CD", 67, 700, 14),
+        item("EF", 81, 700, 14),
+      ]),
+    );
+    expect(p?.segments.map((s) => reasons(s.flags))).toEqual([[]]);
+  });
+
+  it("measures the overlap against the narrower of the two items, with its edge at exactly half", () => {
+    const flagged = (secondAt: number) =>
+      index(
+        page([item("A", 100, 700, 6), item("B", secondAt, 700, 10)]),
+      )[0]?.segments.map((s) => reasons(s.flags));
+    // Overlap 4 of the 6 wide piece: two thirds of it, but only 40% of the 10 wide one.
+    expect(flagged(102)).toEqual([["squeezed_text"]]);
+    // Overlap 3 is exactly half of the narrower one: not more than half.
+    expect(flagged(103)).toEqual([[]]);
+  });
+
+  it("does not mark a plain item for lying under an item of no width, which is squeezed on its own", () => {
+    const [p] = index(
+      page([item("Quantity", 60, 700, 48), item("x", 70, 700, 0)]),
+    );
+    // A box of no width is off the page as well, so only the plain one is exact.
+    expect(reasons(p?.segments[0]?.flags ?? [])).toEqual([]);
+    expect(reasons(p?.segments[1]?.flags ?? [])).toContain("squeezed_text");
+  });
+
+  it("flags an item whose glyphs are squeezed though its own scale and advance look plain", () => {
+    // What pdf.js gives for a squeezed piece set close behind plain text: one
+    // item with the plain piece's transform, and the reader's glyph facts.
+    const [p] = index(
+      page([
+        item("Quantity 10PO-9999", 60, 700, 64, { glyphStretch: 20 }),
+        item("Quantity 10 pcs", 60, 680, 83),
+        item("Quantity 10PO9999-", 60, 660, 64, { glyphStep: 0.05 }),
+        item("Quantity 10 PO-9999", 60, 640, 64, {
+          glyphStretch: 3.9,
+          glyphStep: 0.3,
+        }),
+      ]),
+    );
+    expect(p?.segments.map((s) => [s.text, reasons(s.flags)])).toEqual([
+      ["Quantity 10PO-9999", ["squeezed_text"]],
+      ["Quantity 10 pcs", []],
+      ["Quantity 10PO9999-", ["squeezed_text"]],
+      ["Quantity 10 PO-9999", []],
+    ]);
+  });
+
+  it("never judges an item with no visible character, such as a lone accent over a letter", () => {
+    const [p] = index(
+      page([item("e", 60, 700, 6), item("\u0301", 60, 700, 1)]),
+    );
+    expect(p?.segments.map((s) => reasons(s.flags))).toEqual([[]]);
+  });
+
+  it("leaves a line of thin letters and stops, and text at half its width, plain", () => {
+    const [p] = index(
+      page([
+        item("l i . : ' | 1", 60, 700, 28),
+        item("Quantity", 200, 700, 24, {
+          transform: [6, 0, 0, 12, 200, 700],
+        }),
+      ]),
+    );
+    expect(p?.segments.map((s) => reasons(s.flags))).toEqual([[], []]);
+  });
+
+  it.each<[string, Matrix]>([
+    ["narrow, by the first column of the transform", [2.5, 0, 0, 12, 140, 700]],
+    ["wide, by the first column of the transform", [60, 0, 0, 12, 140, 700]],
+  ])(
+    "flags letters drawn %s, though the advance of the item is normal for its letters",
+    (_label, transform) => {
+      // Seven letters at a third of a font size each: only the scales say so.
+      const [p] = index(page([item("PO-9999", 140, 700, 28, { transform })]));
+      expect(reasons(p?.segments[0]?.flags ?? [])).toContain("squeezed_text");
+    },
+  );
+
+  it("does not flag letters drawn at exactly four times", () => {
+    const [p] = index(
+      page([
+        item("PO-9999", 140, 700, 28, { transform: [3, 0, 0, 12, 140, 700] }),
+        item("PO-9999", 240, 700, 28, { transform: [48, 0, 0, 12, 240, 700] }),
+      ]),
+    );
+    expect(p?.segments.flatMap((s) => reasons(s.flags))).toEqual([]);
+  });
+
+  it("keeps the other reasons beside it", () => {
+    const [p] = index(
+      page([
+        item("PO-9999", 140, 700, 2.4, {
+          fill: "#ffffff",
+          fills: ["#ffffff"],
+        }),
+      ]),
+    );
+    expect(reasons(p?.segments[0]?.flags ?? [])).toEqual([
+      "white_text",
+      "squeezed_text",
+    ]);
+  });
+});
+
 describe("TextLayerIndexer: white text on a background", () => {
   // The item's box in page space is x 60 to 108, and y 700 - 0.2 * 12 to
   // 700 + 0.9 * 12, before the viewport turns it over.
