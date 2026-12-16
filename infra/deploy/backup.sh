@@ -33,7 +33,8 @@ file="db-${stamp}.dump"
 "${COMPOSE[@]}" run --rm --no-deps --user "$USER_ID" backup-upload \
   s3 cp "/backups/${file}" "s3://${BACKUP_S3_BUCKET}/db/${file}" --only-show-errors
 
-# Seven days on this server. The bucket's own lifecycle rule keeps its copies
-# (docs/deploy.md), so no key here needs permission to delete there.
+# Seven days on this server. The copies in the bucket are not pruned here, so the
+# key needs no permission to delete there; a dump is small, and docs/deploy.md
+# says to clear old ones by hand now and then.
 find /var/backups/orderpilot -name 'db-*.dump' -mtime +7 -delete
 echo "Backup ${file} done."
