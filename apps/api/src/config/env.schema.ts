@@ -190,6 +190,13 @@ export const envSchema = z
     DOCUMENT_UPLOADS_PER_HOUR: boundedInt(1, 10_000, 10),
     DOCUMENT_UPLOADS_PER_DAY: boundedInt(1, 100_000, 50),
 
+    // The largest body the upload takes for each kind of file, in MiB (ADR
+    // 0082). A bigger body is refused with 413 before it is read to the end.
+    DOCUMENT_MAX_PDF_MB: boundedInt(1, 100, 10),
+    DOCUMENT_MAX_IMAGE_MB: boundedInt(1, 100, 8),
+    DOCUMENT_MAX_XLSX_MB: boundedInt(1, 100, 5),
+    DOCUMENT_MAX_CSV_MB: boundedInt(1, 100, 2),
+
     // Reading a stored PDF (P-18, step 2, ADR 0076). The job runs in the API
     // process that serves requests, and parses in a child process it kills at
     // the deadline. A file over a cap is refused, never cut.
@@ -197,6 +204,10 @@ export const envSchema = z
     DOCUMENT_READ_MAX_PAGES: boundedInt(1, 200, 20),
     DOCUMENT_READ_MAX_CHARS: boundedInt(1_000, 5_000_000, 200_000),
     DOCUMENT_READ_MAX_ITEMS_PER_PAGE: boundedInt(10, 100_000, 5_000),
+    // A spreadsheet or CSV is read by the same rules: its sheets count as
+    // pages, and these two cap the rows of a sheet and the cells of all.
+    DOCUMENT_READ_MAX_ROWS: boundedInt(10, 1_000_000, 10_000),
+    DOCUMENT_READ_MAX_CELLS: boundedInt(100, 5_000_000, 100_000),
     // The most one compressed stream, and all of them together, may unpack to.
     DOCUMENT_READ_MAX_STREAM_MB: boundedInt(1, 1_024, 64),
     DOCUMENT_READ_MAX_UNPACKED_MB: boundedInt(1, 4_096, 256),

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { AiProvider } from "@orderpilot/shared";
+import type { AiProvider, DocumentKind } from "@orderpilot/shared";
 import { ConfigError } from "./config-error.js";
 import { envSchema, type Env } from "./env.schema.js";
 
@@ -108,6 +108,8 @@ export class AppConfig {
   readonly documents: {
     readonly uploadsPerHour: number;
     readonly uploadsPerDay: number;
+    /** The largest body the upload takes for each kind of file (ADR 0082). */
+    readonly maxBytes: Readonly<Record<DocumentKind, number>>;
     /** Reading the text of a stored PDF (P-18, step 2). */
     readonly read: {
       /** False: nothing consumes the read job and no sweep runs. A test turns it on itself. */
@@ -115,6 +117,9 @@ export class AppConfig {
       readonly maxPages: number;
       readonly maxChars: number;
       readonly maxItemsPerPage: number;
+      /** For a spreadsheet or CSV: the most rows of one sheet, and cells of all of them. */
+      readonly maxRows: number;
+      readonly maxCells: number;
       readonly maxStreamBytes: number;
       readonly maxUnpackedBytes: number;
       readonly timeoutMs: number;
@@ -180,11 +185,20 @@ export class AppConfig {
     this.documents = {
       uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,
       uploadsPerDay: env.DOCUMENT_UPLOADS_PER_DAY,
+      maxBytes: {
+        pdf: env.DOCUMENT_MAX_PDF_MB * 1_048_576,
+        png: env.DOCUMENT_MAX_IMAGE_MB * 1_048_576,
+        jpeg: env.DOCUMENT_MAX_IMAGE_MB * 1_048_576,
+        xlsx: env.DOCUMENT_MAX_XLSX_MB * 1_048_576,
+        csv: env.DOCUMENT_MAX_CSV_MB * 1_048_576,
+      },
       read: {
         enabled: env.DOCUMENT_READ_ENABLED,
         maxPages: env.DOCUMENT_READ_MAX_PAGES,
         maxChars: env.DOCUMENT_READ_MAX_CHARS,
         maxItemsPerPage: env.DOCUMENT_READ_MAX_ITEMS_PER_PAGE,
+        maxRows: env.DOCUMENT_READ_MAX_ROWS,
+        maxCells: env.DOCUMENT_READ_MAX_CELLS,
         maxStreamBytes: env.DOCUMENT_READ_MAX_STREAM_MB * 1_048_576,
         maxUnpackedBytes: env.DOCUMENT_READ_MAX_UNPACKED_MB * 1_048_576,
         timeoutMs: env.DOCUMENT_READ_TIMEOUT_SECONDS * 1_000,
