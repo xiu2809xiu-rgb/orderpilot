@@ -92,11 +92,13 @@ describe("the upload screen", () => {
       new File([""], "empty.csv"),
     ]);
     const list = await screen.findByRole("list", { name: "Files to read" });
+    // Each file is read on its own, so po.pdf can be ready while invoice.pdf
+    // is still being read: wait until every file has been judged.
     await waitFor(() => {
       expect(within(list).getByText("Ready")).toBeVisible();
+      // Only the file that was taken is in the list.
+      expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     });
-    // Only the file that was taken is in the list.
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(within(list).queryByText(/invoice.pdf/)).toBeNull();
     // The others leave a message each, in a place of their own.
     const notes = await screen.findByRole("list", {
