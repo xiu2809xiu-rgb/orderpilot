@@ -54,7 +54,7 @@ export function makeOrderSchema(t: TFunction<"gallery">) {
     quantity: z
       .string()
       .refine((value) => WHOLE.test(value) && Number(value) > 0, {
-        message: t("form.errors.quantity"),
+        error: t("form.errors.quantity"),
       }),
   });
   const header = z.object({

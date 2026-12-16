@@ -142,12 +142,13 @@ function setup(options: Setup = {}) {
   const service = new DocumentFieldsService(
     repository as unknown as DocumentRepository,
     auditor as unknown as DocumentAuditor,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     { now: () => NOW },
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,
     h.gateway,
-    { dataOrigin: options.origin ?? "synthetic" } as AppConfig,
+    { dataOrigin: options.origin ?? "synthetic" } as unknown as AppConfig,
   );
   return { service, h, repository, auditor, ends, extractions, audits };
 }

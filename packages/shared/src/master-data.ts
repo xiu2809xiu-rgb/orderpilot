@@ -342,7 +342,7 @@ export const availableStockQuerySchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9-]{1,20}(,[A-Za-z0-9-]{1,20})*$/)
     .refine((value) => value.split(",").length <= AVAILABLE_STOCK_MAX_ITEMS, {
-      message: `Ask for at most ${String(AVAILABLE_STOCK_MAX_ITEMS)} items at once`,
+      error: `Ask for at most ${String(AVAILABLE_STOCK_MAX_ITEMS)} items at once`,
     }),
 });
 export type AvailableStockQuery = z.infer<typeof availableStockQuerySchema>;

@@ -67,7 +67,7 @@ export const documentRefSchema = z
   })
   .refine((ref) => ref.stage === undefined || isStagedDocumentType(ref.type), {
     path: ["stage"],
-    message: "Only an AWB or a bill of lading has a draft or final stage",
+    error: "Only an AWB or a bill of lading has a draft or final stage",
   });
 export type DocumentRef = z.infer<typeof documentRefSchema>;
 

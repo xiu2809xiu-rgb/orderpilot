@@ -171,7 +171,7 @@ export const createSalesOrderFields = z.object({
 
 export const createSalesOrderSchema = createSalesOrderFields.refine(
   (body) => !shipmentIsBeforeOrder(body.orderDate, body.shipmentDate),
-  { path: ["shipmentDate"], message: SHIPMENT_BEFORE_ORDER_MESSAGE },
+  { path: ["shipmentDate"], error: SHIPMENT_BEFORE_ORDER_MESSAGE },
 );
 export type CreateSalesOrderBody = z.infer<typeof createSalesOrderSchema>;
 
@@ -184,11 +184,11 @@ export const patchSalesOrderSchema = createSalesOrderFields
   .partial()
   .extend({ version: z.int().min(1) })
   .refine((body) => Object.keys(body).some((key) => key !== "version"), {
-    message: "Send at least one field to change",
+    error: "Send at least one field to change",
   })
   .refine((body) => !shipmentIsBeforeOrder(body.orderDate, body.shipmentDate), {
     path: ["shipmentDate"],
-    message: SHIPMENT_BEFORE_ORDER_MESSAGE,
+    error: SHIPMENT_BEFORE_ORDER_MESSAGE,
   });
 export type PatchSalesOrderBody = z.infer<typeof patchSalesOrderSchema>;
 

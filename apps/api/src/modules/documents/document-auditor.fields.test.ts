@@ -29,6 +29,7 @@ function setup() {
       return Promise.resolve();
     },
   } as unknown as AuditService;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
   const auditor = new DocumentAuditor(audit, {
     now: () => NOW,
   });

@@ -10,7 +10,6 @@ import type {
   PictureCheckOutcome,
   PictureCheckService,
 } from "./picture-check.service.js";
-import type { PictureClock } from "./picture-clock.js";
 import type { PictureOwnerService } from "./picture-owner.service.js";
 import type { PictureStore } from "./picture-store.js";
 import type { PictureUploadGuard } from "./picture-upload-guard.js";
@@ -179,7 +178,7 @@ function setup(options: Setup = {}) {
   const owner = {
     mine: () => Promise.resolve(MINE),
   } as unknown as PictureOwnerService;
-  const clock: PictureClock = { now: () => NOW };
+  const clock = { now: () => NOW };
   const database = {
     transaction: async <T>(work: () => Promise<T>) => {
       log.push("begin");
@@ -195,6 +194,7 @@ function setup(options: Setup = {}) {
     check,
     auditor,
     owner,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     clock,
     database,
   );

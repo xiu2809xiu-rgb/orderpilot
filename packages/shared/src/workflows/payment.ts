@@ -9,7 +9,7 @@ import { decimalStringSchema } from "../money.js";
 export const paymentConfirmationInputSchema = z.object({
   paymentType: paymentTypeSchema,
   amount: decimalStringSchema.refine((value) => Number(value) > 0, {
-    message: "The amount must be more than zero",
+    error: "The amount must be more than zero",
   }),
   currencyCode: z.string().length(3),
   /** The bank's reference for the transfer. */

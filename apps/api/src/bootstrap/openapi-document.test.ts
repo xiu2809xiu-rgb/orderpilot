@@ -13,6 +13,7 @@ async function documentOf(demoMode = true) {
     AppModule.register(
       AppConfig.fromEnv(baseEnv({ DEMO_MODE: String(demoMode) })),
     ),
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
     { preview: true, logger: false },
   );
   applyRouting(app);

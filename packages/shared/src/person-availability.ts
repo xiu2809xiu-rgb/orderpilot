@@ -77,7 +77,7 @@ export const availabilityLookupQuerySchema = z.object({
         );
       },
       {
-        message: `Ask for 1 to ${String(PERSON_AVAILABILITY_LOOKUP_MAX_IDS)} user ids, separated by commas`,
+        error: `Ask for 1 to ${String(PERSON_AVAILABILITY_LOOKUP_MAX_IDS)} user ids, separated by commas`,
       },
     ),
 });

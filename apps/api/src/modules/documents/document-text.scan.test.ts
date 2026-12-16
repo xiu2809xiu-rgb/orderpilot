@@ -215,6 +215,7 @@ function setup(options: {
     repository as unknown as DocumentRepository,
     { read: () => Promise.resolve(options.bytes) } as unknown as DocumentStore,
     auditor as unknown as DocumentAuditor,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     { now: () => NOW },
     {
       transaction: (work: () => Promise<unknown>) => work(),
