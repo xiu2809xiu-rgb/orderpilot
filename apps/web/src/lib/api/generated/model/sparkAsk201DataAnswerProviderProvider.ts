@@ -15,4 +15,5 @@ export const SparkAsk201DataAnswerProviderProvider = {
   groq: 'groq',
   'openai-compatible': 'openai-compatible',
   bedrock: 'bedrock',
+  anthropic: 'anthropic',
 } as const;

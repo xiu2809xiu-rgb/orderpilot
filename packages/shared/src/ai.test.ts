@@ -29,18 +29,19 @@ const probe = {
 } as const;
 
 describe("the AI provider setting", () => {
-  it("names the five values of AI_PROVIDER", () => {
+  it("names the six values of AI_PROVIDER", () => {
     expect([...AI_PROVIDER_SETTINGS]).toEqual([
       "mock",
       "gemini",
       "groq",
       "openai-compatible",
       "bedrock",
+      "anthropic",
     ]);
   });
 
   it("refuses a name nobody planned", () => {
-    expect(aiProviderSettingSchema.safeParse("anthropic").success).toBe(false);
+    expect(aiProviderSettingSchema.safeParse("claude").success).toBe(false);
   });
 });
 

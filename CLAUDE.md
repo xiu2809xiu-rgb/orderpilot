@@ -123,7 +123,7 @@ OrderPilot is an AI-assisted order-automation layer **beside** Business Central,
 - Every extracted field keeps its confidence and source. AI output is a draft until a person confirms it.
 - Match customers, vendors and items on their Business Central numbers, never on names. A look-alike name is shown as a possible match.
 - Open business rules are configuration until Spectra confirms them: the PI sequence and the approver group's limits, which are switchable and have none set. There is no delegation or substitute: any one of the three approvers decides. The SPR trigger is settled: a person raises it from stock and run rate.
-- No Spectra document goes to a third-party AI without their written OK. On the recording of 5 Nov, Spectra said it has no restrictions on AI for the proof of concept, but that is not in writing, so until one written line arrives, samples go only to the mock AI. After it arrives, samples may go to a cloud AI service that does not train on inputs, in a named region, and still only from `samples/` on one machine, never into Git (A-31). Area 4's policy keeps refusing real data until Angelyn reviews the change. The one exception is the briefing material: it stays outside the repository, and coding tools may read it on Richie's PC.
+- Spectra's files stay on Richie's PC (`orderpilot-context` and `samples/`), never in Git and never on a public demo site. On 16 Dec 2026 Richie lifted the condition of a written OK (A-31, ADR 0083): our coding tools may read them, and they may be tried with a cloud AI service that does not train on inputs, from one machine. Inside the app, area 4's policy keeps refusing real data until Angelyn reviews a change.
 
 ### Targets
 
@@ -214,7 +214,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Tests                   | Vitest, Testing Library, and Playwright 1.64.1 with `@axe-core/playwright` 4.14.0, Chromium only ([ADR 0034](docs/adr/0034-playwright-end-to-end-tests.md))                    | Today (P-8, P-11, P-14)              |
 | Events and live updates | A typed domain event bus, a transactional outbox, idempotency keys and SSE                                                                                                     | Planned: P-15                        |
 | Diagrams                | Mermaid sources rendered to SVG                                                                                                                                                | Planned: P-16                        |
-| AI                      | `LlmGateway` with three providers: mock (the default, offline), OpenAI-compatible (Gemini and Groq as presets), and optional Bedrock                                           | Today (P-17)                         |
+| AI                      | `LlmGateway` with four providers: mock (default, offline), OpenAI-compatible (Gemini and Groq as presets), Claude (`@anthropic-ai/sdk`), and optional Bedrock                  | Today (P-17)                         |
 | Document processing     | pdfjs-dist 6.5.438, the legacy build: PDF text read in a child process (ADR 0076), pages drawn in the browser (ADR 0077). Page images for the vision models are planned (P-18) | Today (P-18 steps 2 and 3)           |
 | Demo documents          | `pdf-lib` and `@pdf-lib/fontkit` write PDFs in pure JavaScript, with the position of every field ([ADR 0033](docs/adr/0033-pdf-lib-for-the-demo-documents.md))                 | Today (P-52)                         |
 | Mock ERP                | `services/mock-business-central`: an OData-style API, labelled "Mock" wherever it's used                                                                                       | Planned: P-19                        |
@@ -226,7 +226,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Generated API client    | orval 8.44.0 turns the API's OpenAPI spec into typed TanStack Query hooks and MSW 2.15.0 mocks, used by every area base                                                        | Today (P-26, ADR 0019)               |
 | Database image          | The `pgvector/pgvector` 0.8.6 PostgreSQL 18 image, with the `pgvector` and `pg_trgm` extensions                                                                                | Today (P-9, ADR 0017)                |
 | Email in development    | Mailpit v1.32.0, the only place OrderPilot sends email in development and demos                                                                                                | Today (P-9): no mail sender yet      |
-| AI SDK                  | The Vercel AI SDK under `LlmGateway` (`ai` 7.0.165, `@ai-sdk/openai-compatible` 3.0.87, `@ai-sdk/amazon-bedrock` 5.0.135); the gateway keeps cost and policy                   | Today (P-17)                         |
+| AI SDK                  | The Vercel AI SDK under `LlmGateway` (`ai` 7.0.165, `@ai-sdk/openai-compatible` 3.0.87, `@ai-sdk/amazon-bedrock` 5.0.135) and `@anthropic-ai/sdk` 1.18.0 for Claude (ADR 0081) | Today (P-17)                         |
 | AI evaluation           | promptfoo for the accuracy set and the prompt-injection tests, run in CI                                                                                                       | Planned: E-2, E-3                    |
 | Document output         | React-PDF and ExcelJS 4.4.0 for the template engine                                                                                                                            | Today (P-12): table export; B-3 rest |
 | Optional observability  | Grafana's `otel-lgtm` image 0.38.1 as a compose profile for traces, metrics and logs, and Sentry 11.9.0 for errors in the web app and the API. Both stay off unless configured | Today (G-1, ADRs 0021 and 0022)      |
@@ -408,7 +408,7 @@ Built with P-11, and restyled as Spectra in P-107:
    - Synthetic data only.
    - Licence keys live only in `apps/web/.env.local`, and AI keys only in the root `.env`. Richie puts them there himself.
    - Never print, echo or ask for a key in chat.
-8. **The repository is private since 5 Nov 2026** (P-81, [ADR 0040](docs/adr/0040-what-going-private-changed.md)). React Bits Pro and ReUI Pro code still waits for P-22, which starts once Richie says the licence keys are in `apps/web/.env.local`. Until then, free kits only.
+8. **The repository is public, by Richie's choice of 16 Dec 2026** ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md); it was private from 5 Nov, ADR 0040). Anyone can read it, so no key, no Spectra file or figure, and no paid UI kit source goes into it.
 9. **Ask Richie first** before anything destructive or irreversible, and before any change to this plan.
 10. **Honesty:** run the commands and report their real results. If something cannot be done, say so and propose the nearest alternative.
 
