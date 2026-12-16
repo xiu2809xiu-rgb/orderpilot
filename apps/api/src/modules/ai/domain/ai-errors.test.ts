@@ -48,6 +48,29 @@ describe("a provider failure", () => {
     expect(error.outcome).toBe("error");
   });
 
+  it.each([401, 403])(
+    "gives a %i its own code, because a refused key never passes on its own",
+    (status) => {
+      const error = AiProviderError.fromHttpStatus(status);
+      expect(error.reasonCode).toBe("ai_key_refused");
+      expect(error.outcome).toBe("error");
+      expect(error.message).toBe("The AI provider refused the key.");
+      expect(outcomeOfError(error)).toEqual({
+        outcome: "error",
+        reasonCode: "ai_key_refused",
+      });
+    },
+  );
+
+  it.each([400, 404, 429, 500, 503])(
+    "keeps the status as the code for a %i",
+    (status) => {
+      expect(AiProviderError.fromHttpStatus(status).reasonCode).toBe(
+        `provider-http-${String(status)}`,
+      );
+    },
+  );
+
   it("says nothing of the provider's reply in its message", () => {
     const error = AiProviderError.fromHttpStatus(500);
     expect(error.message).toBe("The AI provider could not answer.");

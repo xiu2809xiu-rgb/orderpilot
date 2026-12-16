@@ -1,6 +1,7 @@
 import type { SparkErrorCode } from "@orderpilot/shared";
 import {
   AiDestinationRefusedError,
+  KEY_REFUSED_REASON,
   outcomeOfError,
   type AiCallOutcome,
 } from "../../ai/domain/ai-errors.js";
@@ -34,6 +35,7 @@ function codeOf(
   if (outcome === "timeout") return "timeout";
   if (reasonCode === "invalid-output") return "invalid-output";
   if (reasonCode === "tool-steps-exceeded") return "too-many-steps";
+  if (reasonCode === KEY_REFUSED_REASON) return "ai_key_refused";
   if (
     reasonCode.startsWith("provider-") ||
     reasonCode === "mock-script-missing"

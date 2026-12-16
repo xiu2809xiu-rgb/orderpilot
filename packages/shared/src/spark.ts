@@ -36,6 +36,9 @@ export const SPARK_ERROR_CODES = [
   "refused",
   "timeout",
   "provider-error",
+  // The provider refused the key. A wait will not help, so it is told apart
+  // from an outage, and the person is pointed to the System admin's probe.
+  "ai_key_refused",
   "invalid-output",
   "too-many-steps",
   "internal",

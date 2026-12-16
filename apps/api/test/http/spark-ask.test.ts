@@ -485,6 +485,34 @@ describe("a question and its answer, with a provider the test controls", () => {
     });
   });
 
+  describe("a provider that refuses the key", () => {
+    it("stores the failed answer as ai_key_refused, and the usage row says the same", async () => {
+      const id = await start(t, support);
+      fake.failWith = AiProviderError.fromHttpStatus(401);
+      const requestId = nextId("key-refused");
+      const res = await ask(t, support, id, "Is the key right?", requestId);
+      fake.failWith = null;
+      expect(res.status, res.text).toBe(201);
+      const { answer } = sparkAskResponseSchema.parse(res.body).data;
+      expect(answer).toMatchObject({
+        status: "FAILED",
+        errorCode: "ai_key_refused",
+      });
+      const stored = await db(t).sparkMessage.findFirst({
+        where: { conversationId: id, role: "ASSISTANT" },
+      });
+      const usage = await db(t).aiUsageRecord.findMany({
+        where: { traceId: stored?.traceId ?? "none" },
+      });
+      expect(usage).toHaveLength(1);
+      expect(usage[0]).toMatchObject({
+        status: "error",
+        reasonCode: "ai_key_refused",
+        attempts: 1,
+      });
+    });
+  });
+
   describe("the sequence number", () => {
     it("lets only one of two writes of the same number in: the other is a conflict, not a 500", async () => {
       const id = await start(t, support);

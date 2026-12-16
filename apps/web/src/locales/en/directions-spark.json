@@ -144,6 +144,7 @@
     "refused": "Spark could not answer that: a lookup it needed was refused, and it does not guess.",
     "timeout": "Spark took too long to answer.",
     "provider-error": "The AI service did not answer. Try again in a moment.",
+    "ai_key_refused": "The AI service refused the key. A System admin can check it with the AI probe.",
     "invalid-output": "Spark's answer could not be read.",
     "too-many-steps": "Spark needed too many lookups for that question. Try a narrower one.",
     "internal": "Something went wrong while Spark was answering.",

@@ -23,6 +23,9 @@ export class AiDestinationRefusedError extends DomainError {
   }
 }
 
+/** The reason code, in the usage record and every layer above it, of a key the provider refused. */
+export const KEY_REFUSED_REASON = "ai_key_refused";
+
 /** How a failed provider request ended, in the words of the usage record's status. */
 export type AiFailureOutcome = "error" | "timeout";
 
@@ -44,11 +47,23 @@ export class AiProviderError extends DomainError {
     status: number,
     retryAfterMs: number | null = null,
   ): AiProviderError {
+    // A 401 or 403 is the provider refusing the key: it fails the same way
+    // every time, and "try again" is the wrong advice, so it has its own code.
+    if (status === 401 || status === 403) return AiProviderError.keyRefused();
     return new AiProviderError(
       `provider-http-${String(status)}`,
       "error",
       "The AI provider could not answer.",
       retryAfterMs,
+    );
+  }
+
+  /** The provider refused the key (401 or 403). Never retried. */
+  static keyRefused(): AiProviderError {
+    return new AiProviderError(
+      KEY_REFUSED_REASON,
+      "error",
+      "The AI provider refused the key.",
     );
   }
 
