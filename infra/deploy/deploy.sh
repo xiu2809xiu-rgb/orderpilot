@@ -56,10 +56,17 @@ case "${1:-}" in
     ;;
   rollback)
     prev=$(previous_tag)
-    if [ -z "$prev" ]; then echo "No previous release is recorded." >&2; exit 1; fi
     cur=$(current_tag)
+    # "none" is what a first release records, and the same tag twice means the
+    # same commit was released again: neither is a release to go back to.
+    if [ -z "$prev" ] || [ "$prev" = "none" ] || [ "$prev" = "$cur" ]; then
+      echo "No previous release is recorded." >&2
+      exit 1
+    fi
     set_tag "$prev"
-    start_stack
+    # On failure put the tag back, so a later plain `docker compose up` is not
+    # left pointing at an image that did not start.
+    start_stack || { set_tag "$cur"; echo "Roll-back to $prev failed." >&2; exit 1; }
     printf '%s\n%s\n' "$prev" "$cur" >"$RELEASE_FILE"
     echo "Rolled back to $prev."
     exit 0
@@ -101,4 +108,22 @@ set_tag "$tag"
 start_stack || fail "start or health check"
 
 printf '%s\n%s\n' "$tag" "$old" >"$RELEASE_FILE"
+
+# The 2 GB server has a small disk and main deploys many times a day. Rollback
+# needs only the previous tag, so every other tag of our three images is removed
+# (by tag, not by age: an image's age is its build time, and the previous release
+# may be older than any cut-off). Best effort: a failure never fails a release.
+prefix=$(sed -n 's/^REGISTRY_PREFIX=//p' .env | head -n1)
+if [ -n "$prefix" ]; then
+  for image in api migrate web; do
+    docker image ls --format '{{.Tag}}' "${prefix}-${image}" 2>/dev/null \
+      | while read -r t; do
+          if [ "$t" != "$tag" ] && [ "$t" != "$old" ]; then
+            docker image rm "${prefix}-${image}:${t}" >/dev/null 2>&1 || true
+          fi
+        done
+  done
+  docker image prune -f >/dev/null 2>&1 || true
+fi
+
 echo "Released $tag (previous: $old)."
