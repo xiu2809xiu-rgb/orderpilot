@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { DocumentCounts, DocumentReason } from "@orderpilot/shared";
+import { AppConfig } from "../../config/app-config.js";
 import { Database } from "../../database/database.js";
 import { LlmGateway } from "../ai/llm-gateway.js";
 import { DocumentAuditor } from "./document-auditor.js";
@@ -11,7 +12,7 @@ import { DocumentRepository, type RunEnd } from "./document.repository.js";
 import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { canMove } from "./domain/document-lifecycle.js";
 import { GridIndexer } from "./domain/grid-layer.js";
-import type { IndexedPage } from "./domain/text-layer.js";
+import type { IndexedPage, RawPage } from "./domain/text-layer.js";
 import { TextLayerIndexer } from "./domain/text-layer-indexer.js";
 import {
   PdfReaderProcess,
@@ -21,6 +22,29 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 
 /** Under this many visible characters in all, a PDF has no text layer: it is a scan. */
 export const NO_TEXT_LAYER_CHARS = 20;
+
+/**
+ * The pages of a PDF that a vision model is to read: fewer than
+ * NO_TEXT_LAYER_CHARS visible characters and a picture painted on the page,
+ * one pdf.js left out for its size included. A page with no picture and
+ * little text is blank and is never sent, and a page with a text layer is read
+ * from its text. Page numbers, counting from 1.
+ */
+export function scanPageNumbersOf(
+  raw: readonly RawPage[],
+  indexed: readonly IndexedPage[],
+): number[] {
+  const visible = new Map(
+    indexed.map((page) => [page.pageNo, visibleCharactersOf([page])]),
+  );
+  return raw
+    .filter(
+      (page) =>
+        (page.images ?? 0) > 0 &&
+        (visible.get(page.pageNo) ?? 0) < NO_TEXT_LAYER_CHARS,
+    )
+    .map((page) => page.pageNo);
+}
 
 /** A PNG or JPEG is one picture, and so one page. */
 const PICTURES_PER_IMAGE = 1;
@@ -76,6 +100,7 @@ export class DocumentTextService {
     @Inject(SheetReaderProcess) private readonly sheets: SheetReaderProcess,
     @Inject(DocumentQueue) private readonly queue: DocumentQueue,
     @Inject(LlmGateway) private readonly gateway: LlmGateway,
+    @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
   async run(
@@ -133,6 +158,13 @@ export class DocumentTextService {
     }
 
     const pages = this.indexer.index(result.pages);
+    // Only a provider that can look at a picture has any use for a scan page.
+    const scanNos = this.gateway.readsPictures
+      ? scanPageNumbersOf(result.pages, pages)
+      : [];
+    if (scanNos.length > 0) {
+      return this.queueScanPages(claimed, traceId, result.pages, scanNos);
+    }
     if (visibleCharactersOf(pages) < NO_TEXT_LAYER_CHARS) {
       return this.end(claimed, traceId, "no_text_layer", "UNSUPPORTED");
     }
@@ -162,6 +194,47 @@ export class DocumentTextService {
       PICTURES_PER_IMAGE,
       this.clock.now(),
     );
+    if (!queued) return "skipped";
+    await this.queue.enqueueVision(claimed.id, claimed.runNo, traceId);
+    return "queued";
+  }
+
+  /**
+   * A PDF with scan pages (ADR 0085): the pages that have a text layer, and
+   * the blank ones, are stored now from their text, so that a mixed PDF pays
+   * only for its scan pages. The row is then marked as a vision run, and the
+   * vision job is added after the commit. A PDF with more scan pages than the
+   * cap ends UNSUPPORTED, and is never cut: nothing is stored for it.
+   */
+  private async queueScanPages(
+    claimed: DocumentRecord,
+    traceId: string,
+    raw: readonly RawPage[],
+    scanNos: readonly number[],
+  ): Promise<RunOutcome> {
+    if (scanNos.length > this.config.documents.vision.maxPages) {
+      return this.end(claimed, traceId, "scan_too_long", "UNSUPPORTED");
+    }
+    const scans = new Set(scanNos);
+    // Indexed on their own, so that their segment ids run on without a gap:
+    // the vision job numbers the lines it reads after the last of them.
+    const textPages = this.indexer.index(
+      raw.filter((page) => !scans.has(page.pageNo)),
+    );
+    const queued = await this.database.transaction(async () => {
+      // A retry finds the pages it stored before: they stay, and are not stored twice.
+      const stored = new Set(
+        (await this.documents.pagesOf(claimed.id)).map((page) => page.pageNo),
+      );
+      const fresh = textPages.filter((page) => !stored.has(page.pageNo));
+      if (fresh.length > 0) await this.documents.insertPages(claimed.id, fresh);
+      return this.documents.queueVision(
+        claimed.id,
+        claimed.runNo,
+        scanNos.length,
+        this.clock.now(),
+      );
+    });
     if (!queued) return "skipped";
     await this.queue.enqueueVision(claimed.id, claimed.runNo, traceId);
     return "queued";
