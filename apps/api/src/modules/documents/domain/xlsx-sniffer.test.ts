@@ -93,6 +93,46 @@ describe("XlsxSniffer", () => {
     );
   });
 
+  it("refuses an archive whose end record hides a second directory in its comment", () => {
+    // The real end record's comment holds a second end record that points at a directory
+    // listing a macro. JSZip, which ExcelJS uses, takes the LAST end record in the file, so
+    // the sniffer must not judge a different directory than the one the parser opens.
+    const withMacro = makeWorkbook([sheet], {
+      extraEntries: [{ name: "xl/vbaProject.bin", data: "macro" }],
+    });
+    const fakeEnd = withMacro.subarray(withMacro.length - 22);
+    const directoryAt = fakeEnd.readUInt32LE(16);
+    const directory = withMacro.subarray(directoryAt, withMacro.length - 22);
+    // Keep only the five records of the directory as the "real" one.
+    let cut = 0;
+    for (let i = 0; i < 5; i += 1) {
+      cut +=
+        46 +
+        directory.readUInt16LE(cut + 28) +
+        directory.readUInt16LE(cut + 30) +
+        directory.readUInt16LE(cut + 32);
+    }
+    const shown = directory.subarray(0, cut);
+    const realEnd = Buffer.from(fakeEnd);
+    realEnd.writeUInt16LE(5, 8);
+    realEnd.writeUInt16LE(5, 10);
+    realEnd.writeUInt32LE(cut, 12);
+    realEnd.writeUInt32LE(directoryAt + directory.length, 16);
+    const trailing = Buffer.alloc(5, 0x20);
+    realEnd.writeUInt16LE(fakeEnd.length + trailing.length, 20);
+    const hidden = Buffer.concat([
+      withMacro.subarray(0, directoryAt + directory.length),
+      shown,
+      realEnd,
+      fakeEnd,
+      trailing,
+    ]);
+    expect(sniffer.sniff(hidden)).toMatchObject({
+      ok: false,
+      code: "not_xlsx",
+    });
+  });
+
   it("refuses a zip bomb: sizes past the cap, a ratio past the cap, too many entries, an archive inside", () => {
     const hugeDeclared = makeWorkbook([sheet], {
       extraEntries: [

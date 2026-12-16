@@ -11,23 +11,25 @@ const LOCAL_SIGNATURE = 0x04034b50;
 const END_SIZE = 22;
 const DIRECTORY_ENTRY_SIZE = 46;
 const LOCAL_HEADER_SIZE = 30;
-/** The comment after the end record is at most 65535 bytes, so the record is within this of the end. */
-const END_WINDOW = END_SIZE + 0xffff;
 
 function view(bytes) {
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
-/** The position of the end-of-directory record, or -1. */
+/**
+ * The position of the end-of-directory record, or -1. It takes the LAST end
+ * signature anywhere in the file, as JSZip (under ExcelJS) does, and then
+ * demands its comment reach the end of the file. Taking any earlier record
+ * that fits would let a second directory hide in a comment: the checks here
+ * would judge one directory and the parser would open another.
+ */
 function findEnd(bytes) {
   const data = view(bytes);
-  const lowest = Math.max(0, bytes.length - END_WINDOW);
-  for (let at = bytes.length - END_SIZE; at >= lowest; at -= 1) {
+  for (let at = bytes.length - END_SIZE; at >= 0; at -= 1) {
     if (data.getUint32(at, true) !== END_SIGNATURE) continue;
-    // The record's own comment length must reach exactly the end of the file.
-    if (at + END_SIZE + data.getUint16(at + 20, true) === bytes.length) {
-      return at;
-    }
+    return at + END_SIZE + data.getUint16(at + 20, true) === bytes.length
+      ? at
+      : -1;
   }
   return -1;
 }
