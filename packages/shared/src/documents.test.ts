@@ -14,6 +14,9 @@ import {
   DOCUMENT_STEP_KEYS,
   DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_HIDDEN_REASONS,
+  DOCUMENT_LEGIBILITIES,
+  documentPageLayoutSchema,
+  documentSegmentFlagSchema,
   DOCUMENT_KINDS,
   documentKindOf,
   documentReasonSchema,
@@ -256,6 +259,7 @@ describe("the upload route", () => {
       "status",
       "steps",
       "traceId",
+      "vision",
     ]);
   });
 
@@ -268,5 +272,46 @@ describe("the upload route", () => {
     expect(DOCUMENT_FILE_MEDIA_TYPE).toBe("application/pdf");
     // The upload takes the same type: one constant for what goes in and what comes out.
     expect(documentRoutes.upload.rawContentType).toBe(DOCUMENT_FILE_MEDIA_TYPE);
+  });
+});
+
+describe("the reasons and flags of a document read from a picture (ADR 0085)", () => {
+  it("names the new reasons, each in one list only", () => {
+    expect(DOCUMENT_REFUSED_REASONS).toContain("image_too_large");
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("scan_too_long");
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("nothing_legible");
+    for (const code of [
+      "image_too_large",
+      "scan_too_long",
+      "nothing_legible",
+    ]) {
+      expect(documentReasonSchema.safeParse(code).success, code).toBe(true);
+    }
+  });
+
+  it("carries the legibility of a line a model read, and nothing else", () => {
+    for (const legibility of DOCUMENT_LEGIBILITIES) {
+      expect(
+        documentSegmentFlagSchema.safeParse({ flag: "model_read", legibility })
+          .success,
+      ).toBe(true);
+    }
+    expect(
+      documentSegmentFlagSchema.safeParse({
+        flag: "model_read",
+        legibility: "excellent",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("reads a page stored before the vision reader as read from the text layer", () => {
+    const page = documentPageLayoutSchema.parse({
+      pageNo: 1,
+      widthPt: 595,
+      heightPt: 842,
+      rotation: 0,
+      segments: [],
+    });
+    expect(page.readBy).toBe("TEXT_LAYER");
   });
 });

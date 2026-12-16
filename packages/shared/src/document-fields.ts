@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
-import { documentStatusSchema } from "./documents.js";
+import { documentLegibilitySchema, documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
 
 // The fields of a customer purchase order, as the extraction rules (ADR 0078)
@@ -166,6 +166,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "not_found_on_page",
   "hidden_text",
   "instruction_text",
+  "line_unsure",
   "date_ambiguous",
   "number_ambiguous",
   "bad_format",
@@ -175,6 +176,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "line_rows_differ",
   "total_does_not_add_up",
   "same_text_in_two_lines",
+  "line_faint",
   "close_match",
   "reader_probable",
   "found_elsewhere",
@@ -183,6 +185,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "total_not_checked",
   "document_hidden_text",
   "document_instruction_text",
+  "text_read_by_model",
   "matched_ignoring_spacing",
   "ids_dropped",
   "found_where_pointed",
@@ -301,6 +304,24 @@ export const documentLineStateSchema = z.object({
 export type DocumentLineState = z.infer<typeof documentLineStateSchema>;
 
 /** The fields of one document, in the order a person reviews them. */
+/** One line a vision model read from a picture, as the list "Text the AI read" shows it. */
+export const documentModelLineSchema = z.object({
+  segmentId: z.string().regex(/^s[1-9][0-9]*$/),
+  page: z.int().min(1),
+  text: z.string(),
+  legibility: documentLegibilitySchema,
+});
+export type DocumentModelLine = z.infer<typeof documentModelLineSchema>;
+
+export const documentModelReadSchema = z.object({
+  model: z.string(),
+  promptVersion: z.string(),
+  /** Lines the model returned that could not be placed on the page, and were left out. */
+  linesLeftOut: z.int().min(0),
+  lines: z.array(documentModelLineSchema),
+});
+export type DocumentModelRead = z.infer<typeof documentModelReadSchema>;
+
 export const documentFieldsSchema = z.object({
   documentId: z.uuid(),
   status: documentStatusSchema,
@@ -314,6 +335,8 @@ export const documentFieldsSchema = z.object({
   lines: z.int().min(0),
   warnings: z.array(z.enum(DOCUMENT_EXTRACTION_WARNINGS)),
   fields: z.array(documentFoundFieldSchema),
+  /** Set when a vision model read pictures of this document, with every line it read. */
+  modelRead: documentModelReadSchema.nullable(),
 });
 export type DocumentFields = z.infer<typeof documentFieldsSchema>;
 export const documentFieldsResponseSchema = dataEnvelope(documentFieldsSchema);
