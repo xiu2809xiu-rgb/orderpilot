@@ -1,0 +1,10 @@
+# TLS and nothing else. Caddy gets a certificate for DEPLOY_DOMAIN by itself and
+# hands every request to nginx in the web container, which serves the app and
+# proxies /api/. nginx and the API already set the CSP and the other security
+# headers, so they are not repeated here. For the sslip.io fallback, DEPLOY_DOMAIN
+# is the static IP with dashes, for example 203-0-113-10.sslip.io.
+{$DEPLOY_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080
+}
