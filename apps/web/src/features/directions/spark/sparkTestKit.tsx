@@ -175,7 +175,7 @@ export function panel(onOpenChange = vi.fn()) {
           path="/directions/:direction/:screen"
           element={<SparkPanel open onOpenChange={onOpenChange} />}
         />
-        <Route path="/orders/:no" element={<p>An order page</p>} />
+        <Route path="/orders/:no" element={<p data-testid="order-page" />} />
       </Routes>
     </MemoryRouter>,
   );
