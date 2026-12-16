@@ -14,6 +14,7 @@ import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { fieldsView, foundField, serveFields } from "./fieldsHarness";
 import {
   answer,
   documentView,
@@ -252,6 +253,60 @@ describe("what the page says of a stored file of each kind", () => {
     expect(
       await screen.findByText("Read 1 sheet and 1 cell with text"),
     ).toBeVisible();
+  });
+
+  it("lists a spreadsheet's fields beside its sheets once they are read, and draws nothing", async () => {
+    const fileRoute = vi.fn();
+    server.use(
+      http.get("*/api/v1/documents/:id/file", () => {
+        fileRoute();
+        return new HttpResponse(null, { status: 409 });
+      }),
+    );
+    serveView(
+      documentView({
+        name: "book.xlsx",
+        status: "NEEDS_REVIEW",
+        counts: { pages: 1, segments: 6, characters: 23, hidden: 0 },
+      }),
+    );
+    servePages([
+      {
+        widthPt: 3,
+        heightPt: 2,
+        segments: [0, 1, 2, 3, 4, 5].map((n) => ({
+          box: [n / 6, 0, 0.1, 0.5],
+        })),
+      },
+    ]);
+    serveFields({
+      view: fieldsView({
+        fields: [
+          foundField({
+            id: "lines.partNumber[0]",
+            key: "lines.partNumber",
+            group: "lines",
+            lineIndex: 0,
+            required: true,
+            value: "SYN-1001",
+            printed: "SYN-1001",
+            box: [0, 0.5, 0.33333, 0.5],
+          }),
+        ],
+      }),
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText("Read 1 sheet and 6 cells with text"),
+    ).toBeVisible();
+    expect(
+      await screen.findByText("Sheet 1: 6 cells, in 2 rows and 3 columns"),
+    ).toBeVisible();
+    expect(await screen.findByText("SYN-1001")).toBeVisible();
+    // A sheet has no page to draw, so no box is drawn over one either.
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(fileRoute).not.toHaveBeenCalled();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("words a refused workbook for sheets and cells, not for pages", async () => {

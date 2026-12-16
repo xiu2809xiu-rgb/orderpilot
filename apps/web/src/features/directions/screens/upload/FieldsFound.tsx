@@ -8,6 +8,8 @@ import { FieldsHead } from "./FieldsHead";
 import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
 import { FoundFieldList } from "./FoundFieldList";
 import { PageView } from "./pdf/PageView";
+import { SheetSummary } from "./SheetSummary";
+import { isSheetName } from "./uploadRules";
 import { useFieldSelection } from "./useFieldSelection";
 
 /**
@@ -17,7 +19,9 @@ import { useFieldSelection } from "./useFieldSelection";
  * the page to it, and choosing a box lights its field. The fields are asked
  * for once, here, because a document only gets here at NEEDS_REVIEW. The page
  * is drawn whatever becomes of that ask, so that a person whose fields cannot
- * be shown still sees their file. `demo` is true for one of the two sample
+ * be shown still sees their file. A spreadsheet or CSV has nothing to draw, so
+ * its sheets are shown by their counts in the page's place, with no boxes
+ * (ADR 0082). `demo` is true for one of the two sample
  * files, whose scripted review stays one press away, labelled as a demo.
  */
 export function FieldsFound({
@@ -45,32 +49,37 @@ export function FieldsFound({
   if (!document.counts) return null;
 
   const fields = result?.fields ?? [];
+  const sheet = isSheetName(document.name);
   return (
     <div className="flex flex-col gap-4">
-      <FieldsHead counts={document.counts} result={result} />
+      <FieldsHead counts={document.counts} sheet={sheet} result={result} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
-          <PageView
-            documentId={document.id}
-            name={document.name}
-            page={page}
-            onPage={setPage}
-            layer={
-              fields.length > 0
-                ? (pageNo) => (
-                    <FieldBoxes
-                      fields={fields}
-                      pageNo={pageNo}
-                      selection={selection}
-                      onChoose={(field) => {
-                        choose(field, "box");
-                      }}
-                      onRevealed={revealed}
-                    />
-                  )
-                : undefined
-            }
-          />
+          {sheet ? (
+            <SheetSummary documentId={document.id} name={document.name} />
+          ) : (
+            <PageView
+              documentId={document.id}
+              name={document.name}
+              page={page}
+              onPage={setPage}
+              layer={
+                fields.length > 0
+                  ? (pageNo) => (
+                      <FieldBoxes
+                        fields={fields}
+                        pageNo={pageNo}
+                        selection={selection}
+                        onChoose={(field) => {
+                          choose(field, "box");
+                        }}
+                        onRevealed={revealed}
+                      />
+                    )
+                  : undefined
+              }
+            />
+          )}
         </div>
         <div ref={column} tabIndex={-1} className="outline-none">
           {query.isError ? (
