@@ -105,6 +105,23 @@ export class AppConfig {
     readonly salesApproval: boolean;
   };
 
+  readonly documents: {
+    readonly uploadsPerHour: number;
+    readonly uploadsPerDay: number;
+    /** Reading the text of a stored PDF (P-18, step 2). */
+    readonly read: {
+      /** False: nothing consumes the read job and no sweep runs. A test turns it on itself. */
+      readonly enabled: boolean;
+      readonly maxPages: number;
+      readonly maxChars: number;
+      readonly maxItemsPerPage: number;
+      readonly maxStreamBytes: number;
+      readonly maxUnpackedBytes: number;
+      readonly timeoutMs: number;
+      readonly heapMb: number;
+    };
+  };
+
   readonly storage: {
     /** Null means AWS S3 itself. */
     readonly endpoint: string | null;
@@ -159,6 +176,20 @@ export class AppConfig {
     this.workflows = {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",
+    };
+    this.documents = {
+      uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,
+      uploadsPerDay: env.DOCUMENT_UPLOADS_PER_DAY,
+      read: {
+        enabled: env.DOCUMENT_READ_ENABLED,
+        maxPages: env.DOCUMENT_READ_MAX_PAGES,
+        maxChars: env.DOCUMENT_READ_MAX_CHARS,
+        maxItemsPerPage: env.DOCUMENT_READ_MAX_ITEMS_PER_PAGE,
+        maxStreamBytes: env.DOCUMENT_READ_MAX_STREAM_MB * 1_048_576,
+        maxUnpackedBytes: env.DOCUMENT_READ_MAX_UNPACKED_MB * 1_048_576,
+        timeoutMs: env.DOCUMENT_READ_TIMEOUT_SECONDS * 1_000,
+        heapMb: env.DOCUMENT_READ_HEAP_MB,
+      },
     };
     this.storage = {
       endpoint: env.S3_ENDPOINT ?? null,

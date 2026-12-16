@@ -212,6 +212,21 @@ describe("the Orders workspace keeps what the old list gave", () => {
     ]);
   });
 
+  it("sorts by the ship date from the Sort menu: it folds under the order number at every width, so it never draws a header of its own to click", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await bodyRows();
+    expect(
+      screen.queryByRole("columnheader", { name: "Ship date" }),
+    ).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Sort" }));
+    await user.click(screen.getByRole("menuitem", { name: "Ship date" }));
+    await waitFor(() => {
+      expect(here()).toContain("sort=shipmentDate&dir=asc");
+    });
+  });
+
   it("pages through the list, at a page size the person chooses, and keeps both in the address", async () => {
     stubApi({ specs: MANY });
     const user = userEvent.setup();

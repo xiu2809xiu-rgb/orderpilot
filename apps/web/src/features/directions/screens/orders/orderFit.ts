@@ -6,13 +6,13 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
  * what the one before could still show, and the facts of a column that is left
  * out move under the order's number, so a narrow window loses no information.
  *
- * - `dots`: from 1440 px, the whole default view with the nine stage dots.
- * - `full`: from 1366 px, the same without the dots. The side panel takes 318
- *   px, so the table has 1048 px here and every default column fits it.
- * - `mid`: from 1100 px. Held at, ship date and value move under the number.
- * - `small`: from 820 px, a tablet. The PO number moves there too.
- * - `tiny`: under 820 px. The documents move there as well; below 768 px the
- *   table itself folds the customer and the stage under the number.
+ * - `dots`: from 1440 px, the nine stage dots; held at and the ship date
+ *   move under the number, the widths they would need past that point.
+ * - `full`: from 1366 px, the same without the dots.
+ * - `mid`: from 1100 px. The value and the PO number move there too.
+ * - `small`: from 820 px, a tablet. The documents move there as well.
+ * - `tiny`: under 820 px; below 768 px the table itself folds the customer
+ *   and the stage under the number too.
  *
  * The queries say "max-width", so a test run with no matchMedia gets `dots`.
  */
@@ -36,10 +36,10 @@ export function useFit(): Fit {
 
 /** The columns left out at each fit, in the order their facts are written under the number. */
 const FOLDED: Readonly<Record<Fit, readonly string[]>> = {
-  dots: [],
-  full: [],
-  mid: ["heldAt", "shipmentDate", "amount"],
-  small: ["externalDocumentNo", "heldAt", "shipmentDate", "amount"],
+  dots: ["heldAt", "shipmentDate"],
+  full: ["heldAt", "shipmentDate"],
+  mid: ["heldAt", "shipmentDate", "amount", "externalDocumentNo"],
+  small: ["externalDocumentNo", "heldAt", "shipmentDate", "amount", "docs"],
   tiny: ["externalDocumentNo", "heldAt", "shipmentDate", "amount", "docs"],
 };
 

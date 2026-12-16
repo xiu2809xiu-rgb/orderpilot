@@ -157,3 +157,9 @@ audit:
 # A transitive dependency may not come from a git URL or a tarball link, only
 # from the registry. Semgrep's pnpm rules check for this.
 blockExoticSubdeps: true
+
+# pdfjs-dist, which the API uses to read the text of a PDF, lists the native
+# canvas package as an optional dependency, for drawing pages. The API only
+# reads text, so the native binary stays out of the install and the image.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"

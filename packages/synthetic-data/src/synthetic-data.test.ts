@@ -9,7 +9,7 @@ import {
   salesHeaderSchema,
   salesLineSchema,
   workflowReminderSchema,
-  workflowTaskSchema,
+  unmaskedWorkflowTaskSchema,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import {
@@ -487,7 +487,9 @@ describe("one story across the screens", () => {
   it("gives one open task to each order that has work waiting, valid against the contract", () => {
     const seen = new Set<string>();
     for (const task of data.tasks) {
-      expect(workflowTaskSchema.safeParse(task).success, task.id).toBe(true);
+      expect(unmaskedWorkflowTaskSchema.safeParse(task).success, task.id).toBe(
+        true,
+      );
       expect(task.status).toBe("OPEN");
       expect(task.orderNo && seen.has(task.orderNo)).toBe(false);
       if (task.orderNo) seen.add(task.orderNo);

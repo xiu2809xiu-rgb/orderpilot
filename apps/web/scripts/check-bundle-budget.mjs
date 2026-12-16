@@ -8,7 +8,9 @@
 // from the report bundle-report.ts writes at build time.
 //
 // It also checks that the developers-only text of unbuilt screens
-// (src/locales/en/planned.json) is in no file of the build.
+// (src/locales/en/planned.json) is in no file of the build, that no initial
+// file holds pdf.js (it loads only when a page of a document is drawn), and
+// that dist holds no .mjs file (the web server has no type for one).
 //
 // Usage: node scripts/check-bundle-budget.mjs [distDir] [--files]
 
@@ -70,6 +72,30 @@ function filesUnder(dir) {
       ? filesUnder(path.join(dir, entry.name))
       : [path.join(dir, entry.name)],
   );
+}
+
+/**
+ * The text that is in pdf.js's own error message and survives minifying, so a
+ * file that holds it holds pdf.js. Our own wrapper sets the same property.
+ */
+export const PDFJS_MARK = "GlobalWorkerOptions.workerSrc";
+
+/** The initial files that hold pdf.js: it must load only when a page is drawn. */
+export function findPdfJsInInitial(distDir, files) {
+  return files
+    .map(({ file }) => file)
+    .filter((file) =>
+      readFileSync(path.join(distDir, file), "utf8").includes(PDFJS_MARK),
+    );
+}
+
+/**
+ * Every .mjs file in a build. The web server's type table has no entry for
+ * one, so a browser would refuse it as a worker: the build names such an asset
+ * .js (vite.config.ts), and this finds one that slipped through.
+ */
+export function findModuleFiles(distDir) {
+  return filesUnder(distDir).filter((file) => file.endsWith(".mjs"));
 }
 
 /** The files of a build that contain text meant for developers only. */
@@ -177,7 +203,21 @@ function main() {
       ? "No developers-only text in the build."
       : `Developers-only text found in: ${leaks.join(", ")}`,
   );
-  if (over || leaks.length > 0) process.exit(1);
+  const pdfJs = findPdfJsInInitial(dist, files);
+  console.log(
+    pdfJs.length === 0
+      ? "No pdf.js in the initial files."
+      : `pdf.js found in the initial files: ${pdfJs.join(", ")}`,
+  );
+  const modules = findModuleFiles(dist);
+  console.log(
+    modules.length === 0
+      ? "No .mjs file in the build."
+      : `.mjs files in the build: ${modules.join(", ")}`,
+  );
+  if (over || leaks.length > 0 || pdfJs.length > 0 || modules.length > 0) {
+    process.exit(1);
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

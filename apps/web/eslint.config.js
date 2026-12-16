@@ -89,6 +89,12 @@ export default defineConfig(
               allowTypeImports: true,
             },
             {
+              group: ["pdfjs-dist", "pdfjs-dist/**"],
+              message:
+                "pdf.js and its worker load only when a page of a document is drawn (the upload screen's pdf/pdfjsModule). A static import puts about 150 KB gzip in the entry chunk.",
+              allowTypeImports: true,
+            },
+            {
               // The availability picker's lazy files, by the name an entry
               // file in the same folder would import them by, and by its path.
               group: lazyPickerFiles.flatMap((file) => [
@@ -97,6 +103,33 @@ export default defineConfig(
               ]),
               message:
                 "The pill, its choices, its caption and its spring load when the menu opens or on idle (pickerModule). A static import puts them in the entry chunk.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The upload screen is a route chunk. A value import of its own pdfjs.ts
+    // (or of pdfjs-dist) from any other file there would load pdf.js with the
+    // route, before a page is drawn: the entry-chunk rule and the budget script
+    // look only at the first load. pdfjsModule.ts reaches it with import().
+    name: "orderpilot-web/upload-pdfjs",
+    files: ["src/features/directions/screens/upload/**/*.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "src/features/directions/screens/upload/pdf/pdfjs.ts",
+    ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["pdfjs-dist", "pdfjs-dist/**", "**/pdfjs"],
+              message:
+                "pdf.js loads only when a page is drawn: reach it through pdfjsModule.load(), and use import type here.",
               allowTypeImports: true,
             },
           ],
