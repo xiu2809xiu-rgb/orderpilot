@@ -1,6 +1,6 @@
 # ADR 0079: A second job reads a document's fields through the AI gateway, and the Mock AI reads by rules
 
-- **Status:** Proposed. The job, the tables and the route are area 1's. Richie accepts or declines it in review, and Angelyn is asked to look at the origin rule (decision 5), the price gate on the fields route (decision 7) and the audit rows (decision 8).
+- **Status:** Accepted on 16 Dec 2026: Richie asked for the text extraction to work, and left the technical calls to the lead. Angelyn may still look at the origin rule (decision 5), the price gate on the fields route (decision 7) and the audit rows (decision 8).
 - **Date:** 2026-12-14
 - **Story:** [#503](https://github.com/xiu2809xiu-rgb/orderpilot/issues/503), step 5 of plan [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486) (second part), a slice of A-2 ([#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65)), after [ADR 0076](0076-reading-the-text-of-a-stored-pdf.md) and [ADR 0078](0078-evidence-capped-confidence.md)
 
