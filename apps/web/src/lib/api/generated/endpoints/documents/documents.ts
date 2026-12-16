@@ -333,7 +333,7 @@ export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFi
 
 
 /**
- * @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review
+ * @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review
  */
 export const documentsDecideField = (
     id: string,
@@ -418,7 +418,7 @@ export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof docume
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review
+ * @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review
  */
 
 export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof documentsDecideField>>, TError = ErrorType<unknown>>(
@@ -441,7 +441,7 @@ export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof docume
 
 
 /**
- * @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. Idempotent per documentVersion. 404 for an unknown line, 409 for a stale version or a document not in review
+ * @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review
  */
 export const documentsDecideLine = (
     id: string,
@@ -526,7 +526,7 @@ export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documen
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. Idempotent per documentVersion. 404 for an unknown line, 409 for a stale version or a document not in review
+ * @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review
  */
 
 export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documentsDecideLine>>, TError = ErrorType<unknown>>(

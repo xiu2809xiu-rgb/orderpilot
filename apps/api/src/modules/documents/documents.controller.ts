@@ -253,7 +253,7 @@ export class DocumentsController {
   @documentFieldDoc
   @ApiOperation({
     summary:
-      "Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review",
+      "Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review",
   })
   @ApiBody({ schema: openApiSchema(documentFieldDecisionBodySchema) })
   @ApiOkResponse({ schema: openApiSchema(documentFieldDecisionResponseSchema) })
@@ -282,7 +282,7 @@ export class DocumentsController {
   @documentLineDoc
   @ApiOperation({
     summary:
-      "Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. Idempotent per documentVersion. 404 for an unknown line, 409 for a stale version or a document not in review",
+      "Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review",
   })
   @ApiBody({ schema: openApiSchema(documentLineDecisionBodySchema) })
   @ApiOkResponse({ schema: openApiSchema(documentLineDecisionResponseSchema) })

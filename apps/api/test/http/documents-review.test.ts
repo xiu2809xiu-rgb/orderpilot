@@ -319,6 +319,22 @@ describe("a person's decisions about the fields of a read document", () => {
     });
   });
 
+  it("answers a reopen of a field nobody decided with 200 and writes nothing: no new version, no audit row", async () => {
+    const { browser, id } = await fresh();
+    const before = await fieldRow(id, "poNumber");
+    const res = await putField(browser, id, "poNumber", {
+      action: "reopen",
+      fieldVersion: 1,
+    });
+    expect(res.status).toBe(200);
+    expect(await fieldRow(id, "poNumber")).toEqual(before);
+    expect(
+      (await rowsOf("document.field-reopened")).filter(
+        (e) => e.entityId === id,
+      ),
+    ).toHaveLength(0);
+  });
+
   it("answers a wrong version with 409 stale and writes nothing but, at most, its refusal row", async () => {
     const { browser, id } = await fresh();
     const before = await fieldRow(id, "poNumber");
@@ -584,6 +600,23 @@ describe("a person's decisions about the fields of a read document", () => {
       (await putLine(browser, id, 1, { action: "drop", documentVersion: v }))
         .status,
     ).toBe(200);
+    expect(
+      (await auditEvents(t)).filter(
+        (e) => e.entityId === id && e.action === "document.line-dropped",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("answers a late duplicate of a line decision with 200 even when a field decision moved the version in between", async () => {
+    const { browser, id } = await fresh();
+    const v = (await fieldsOf(browser, id)).documentVersion;
+    const drop = { action: "drop", documentVersion: v } as const;
+    expect((await putLine(browser, id, 1, drop)).status).toBe(200);
+    await putField(browser, id, "poNumber", {
+      action: "confirm",
+      fieldVersion: 1,
+    });
+    expect((await putLine(browser, id, 1, drop)).status).toBe(200);
     expect(
       (await auditEvents(t)).filter(
         (e) => e.entityId === id && e.action === "document.line-dropped",

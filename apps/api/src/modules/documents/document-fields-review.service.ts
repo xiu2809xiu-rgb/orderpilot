@@ -54,6 +54,10 @@ const refuse = (
   extra: Pick<Refusal, "fieldId" | "details"> = {},
 ): Refusal => ({ ok: false, code, ...extra });
 
+/** An impossible state under the lock: thrown, so the transaction rolls back what was written. */
+const vanished = (): RangeError =>
+  new RangeError("The locked document or its fields vanished.");
+
 const VALUE_CODES: readonly string[] = DOCUMENT_VALUE_CODES;
 
 const CONFLICT_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
@@ -248,6 +252,10 @@ export class DocumentFieldsReviewService {
       }
       return refuse("stale", { fieldId });
     }
+    // Reopening what nobody decided changes nothing: no new version and no trail row that claims it did.
+    if (action.action === "reopen" && field.reviewStatus === "PENDING") {
+      return done(this.fieldAnswer(locked, extraction, fieldId));
+    }
     const decision = this.review.decide(field, action);
     if (!decision.ok) return refuse(decision.code, { fieldId });
 
@@ -262,12 +270,15 @@ export class DocumentFieldsReviewService {
         reviewedAt: decision.status === "PENDING" ? null : this.clock.now(),
       },
     );
-    if (!written) return refuse("stale", { fieldId });
+    // The row is locked and the version was just read under that lock, so a false here is a bug.
+    // A returned refusal commits what was written, so after a write it must throw to roll back.
+    if (!written)
+      throw new RangeError("The locked field changed under the lock.");
     await this.documents.bumpVersion(id);
 
     const after = await this.documents.findById(id);
     const stored = await this.documents.extractionOf(id);
-    if (after === null || stored === null) return refuse("not_found");
+    if (after === null || stored === null) throw vanished();
     const change: FieldChange =
       decision.status === "PENDING"
         ? "reopened"
@@ -332,12 +343,10 @@ export class DocumentFieldsReviewService {
       cleared: this.projection.clearedList(current),
     });
 
-    // Already as asked: at the version they saw, nothing to write; one after it, a second delivery.
+    // Already as asked: nothing to write, whatever version they saw. The wish is met, so a late
+    // second delivery after another decision moved the version is answered, not refused.
     if (dropped.has(lineIndex) === wantDropped) {
-      const sameCall =
-        locked.version === body.documentVersion ||
-        locked.version === body.documentVersion + 1;
-      return sameCall ? done(answer(locked, extraction)) : refuse("stale");
+      return done(answer(locked, extraction));
     }
     if (locked.version !== body.documentVersion) return refuse("stale");
 
@@ -350,7 +359,7 @@ export class DocumentFieldsReviewService {
     await this.documents.bumpVersion(id);
     const after = await this.documents.findById(id);
     const stored = await this.documents.extractionOf(id);
-    if (after === null || stored === null) return refuse("not_found");
+    if (after === null || stored === null) throw vanished();
     await this.auditor.lineChanged(
       actor,
       wantDropped,
@@ -408,9 +417,10 @@ export class DocumentFieldsReviewService {
       locked.version,
       { userId: actor.userId, at },
     );
-    if (!moved) return refuse("stale");
+    if (!moved)
+      throw new RangeError("The locked document changed under the lock.");
     const after = await this.documents.findById(id);
-    if (after === null) return refuse("not_found");
+    if (after === null) throw vanished();
     await this.auditor.documentConfirmed(
       actor,
       {
@@ -439,9 +449,10 @@ export class DocumentFieldsReviewService {
       locked.version,
       null,
     );
-    if (!moved) return refuse("stale");
+    if (!moved)
+      throw new RangeError("The locked document changed under the lock.");
     const after = await this.documents.findById(id);
-    if (after === null) return refuse("not_found");
+    if (after === null) throw vanished();
     await this.auditor.documentReopened(
       actor,
       { documentId: id, documentVersion: after.version },
