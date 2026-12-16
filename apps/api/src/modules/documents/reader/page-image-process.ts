@@ -6,6 +6,7 @@ import type { ReaderFailure } from "./reader-messages.js";
 import {
   pageImageResultSchema,
   type PageImageCaps,
+  type PageImagePdfLimits,
   type PageImageResult,
 } from "./page-image-messages.js";
 
@@ -17,11 +18,19 @@ const EXIT_WAIT_MS = 5_000;
 export interface PageImageSettings extends PageImageCaps {
   readonly timeoutMs: number;
   readonly heapMb: number;
+  /** What a PDF page is opened under: the reader's own limits. */
+  readonly pdf: PageImagePdfLimits;
 }
 
+/** What the child is asked to do: turn a picture, or draw one page of a PDF. */
+type PageImageRequest =
+  | { readonly kind: "png" | "jpeg" }
+  | { readonly kind: "pdf"; readonly pageNo: number };
+
 /**
- * Turns a PNG or a JPEG into the picture a vision model is shown, in a child
- * process, as the PDF reader reads a PDF (ADR 0076, ADR 0085): the bytes are parsed there and nowhere else, the child
+ * Turns a PNG or a JPEG, or one page of a scanned PDF, into the picture a
+ * vision model is shown, in a child process, as the PDF reader reads a PDF
+ * (ADR 0076, ADR 0085): the bytes are parsed there and nowhere else, the child
  * lives for one read, has an empty environment, and is killed when it has
  * answered, at the deadline, when it exits with no answer, or when it sends
  * anything the schema does not accept. Reads take turns.
@@ -37,20 +46,32 @@ export class PageImageProcess {
   ) {}
 
   read(kind: "png" | "jpeg", bytes: Uint8Array): Promise<PageImageResult> {
+    return this.queued({ kind }, bytes);
+  }
+
+  /** One page of a PDF, counting from 1. Its checks run in the child before anything is drawn. */
+  readPdfPage(bytes: Uint8Array, pageNo: number): Promise<PageImageResult> {
+    return this.queued({ kind: "pdf", pageNo }, bytes);
+  }
+
+  private queued(
+    request: PageImageRequest,
+    bytes: Uint8Array,
+  ): Promise<PageImageResult> {
     const run = this.tail.then(
-      () => this.readOne(kind, bytes),
-      () => this.readOne(kind, bytes),
+      () => this.readOne(request, bytes),
+      () => this.readOne(request, bytes),
     );
     this.tail = run.catch(() => undefined);
     return run;
   }
 
   private readOne(
-    kind: "png" | "jpeg",
+    request: PageImageRequest,
     bytes: Uint8Array,
   ): Promise<PageImageResult> {
     return new Promise<PageImageResult>((resolve, reject) => {
-      const { timeoutMs, heapMb, ...limits } = this.settings;
+      const { timeoutMs, heapMb, pdf, ...limits } = this.settings;
       const child = fork(fileURLToPath(this.entry), [], {
         execArgv: [`--max-old-space-size=${String(heapMb)}`],
         stdio: ["ignore", "ignore", "ignore", "ipc"],
@@ -84,7 +105,11 @@ export class PageImageProcess {
           fail("reader_error", message.code);
         } else if (message.outcome === "refused") {
           finish(() => {
-            resolve({ kind: "refused", code: message.code });
+            resolve({
+              kind: "refused",
+              code: message.code,
+              findings: message.findings ?? [],
+            });
           });
         } else {
           finish(() => {
@@ -112,7 +137,13 @@ export class PageImageProcess {
         );
       });
       child.send(
-        { type: "read", kind, bytes: new Uint8Array(bytes), caps: limits },
+        {
+          type: "read",
+          ...request,
+          bytes: new Uint8Array(bytes),
+          caps: limits,
+          limits: pdf,
+        },
         (error) => {
           if (error) fail("crashed", `${error.name} sending the bytes`);
         },

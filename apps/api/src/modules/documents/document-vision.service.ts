@@ -13,7 +13,11 @@ import { DocumentClock } from "./document-clock.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentStore } from "./document-store.js";
 import type { DocumentRecord } from "./document-types.js";
-import { DocumentRepository, type RunEnd } from "./document.repository.js";
+import {
+  DocumentRepository,
+  type RunEnd,
+  type StoredPage,
+} from "./document.repository.js";
 import { DocumentTextService, countsOf } from "./document-text.service.js";
 import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { documentOriginOf } from "./domain/document-origin.js";
@@ -51,6 +55,38 @@ function failureCodeOf(error: unknown): DocumentReason | null {
     return error.outcome === "timeout" ? "ai_timed_out" : "ai_unavailable";
   }
   return null;
+}
+
+/** The highest segment number stored on any page: ids are s1, s2 and so on across the document. */
+function highestSegmentNo(pages: readonly StoredPage[]): number {
+  let highest = 0;
+  for (const page of pages) {
+    for (const segment of page.segments) {
+      const number = Number(/^s(\d+)$/.exec(segment.id)?.[1] ?? 0);
+      if (number > highest) highest = number;
+    }
+  }
+  return highest;
+}
+
+/**
+ * The pages a run is to read, in order. A run keeps no list of them: the pages
+ * with a text layer were stored before the run was queued, and `scanPages` is
+ * how many of the others there are, so the document has that many pages more
+ * than those stored from text, and the ones with no stored page yet are the
+ * ones to read. A picture has one page.
+ */
+export function pagesToRead(
+  scanPages: number,
+  stored: readonly StoredPage[],
+): number[] {
+  const fromText = stored.filter((page) => page.readBy !== "MODEL").length;
+  const done = new Set(stored.map((page) => page.pageNo));
+  const pages: number[] = [];
+  for (let pageNo = 1; pageNo <= fromText + scanPages; pageNo += 1) {
+    if (!done.has(pageNo)) pages.push(pageNo);
+  }
+  return pages;
 }
 
 interface PageRead {
@@ -124,8 +160,7 @@ export class DocumentVisionService {
     traceId: string,
   ): Promise<VisionOutcome> {
     const kind = kindOfObjectKey(document.objectKey);
-    // Scanned PDFs are not read here yet (ADR 0085): they end as they always did.
-    if (kind !== "png" && kind !== "jpeg") {
+    if (kind !== "png" && kind !== "jpeg" && kind !== "pdf") {
       return this.stop(document, traceId, "UNSUPPORTED", "needs_vision");
     }
     const bytes = await this.bytesOf(document, traceId);
@@ -133,26 +168,32 @@ export class DocumentVisionService {
       return this.stop(document, traceId, "FAILED", "storage_error");
     }
 
-    const total = document.visionPages ?? 1;
     const already = await this.documents.pagesOf(document.id);
-    const done = new Set(already.map((page) => page.pageNo));
-    let nextSegmentNo =
-      1 + already.reduce((sum, page) => sum + page.segments.length, 0);
+    // Ids run on from the highest stored, so that a mixed PDF's text pages and
+    // the lines read from its scans never share one.
+    let nextSegmentNo = 1 + highestSegmentNo(already);
     const blankThisRun: boolean[] = [];
     const startedAt = this.clock.now().getTime();
     const settings = this.config.documents.vision;
 
-    for (let pageNo = 1; pageNo <= total; pageNo += 1) {
-      if (done.has(pageNo)) continue;
+    for (const pageNo of pagesToRead(document.visionPages ?? 1, already)) {
       // Pages already stored stay: a retry pays only for the rest.
       if (this.clock.now().getTime() - startedAt > settings.budgetMs) {
         return this.stop(document, traceId, "FAILED", "ai_timed_out");
       }
       let image: PageImage;
       try {
-        const rendered = await this.pictures.read(kind, bytes);
+        const rendered =
+          kind === "pdf"
+            ? await this.pictures.readPdfPage(bytes, pageNo)
+            : await this.pictures.read(kind, bytes);
         if (rendered.kind === "refused") {
-          return await this.refuse(document, traceId, rendered.code);
+          return await this.refuse(
+            document,
+            traceId,
+            rendered.code,
+            rendered.findings,
+          );
         }
         image = rendered.image;
       } catch (error) {
@@ -283,12 +324,15 @@ export class DocumentVisionService {
         allBlank ? "no_text_layer" : "nothing_legible",
       );
     }
+    // Only a document read by the model alone is judged by its lines: a mixed
+    // PDF has text it can stand on, and its unsure lines stay capped and marked.
+    const modelOnly = pages.every((page) => page.readBy === "MODEL");
     const unsure = lines.filter((segment) =>
       segment.flags.some(
         (flag) => flag.flag === "model_read" && flag.legibility === "unsure",
       ),
     ).length;
-    if (unsure * 2 > lines.length) {
+    if (modelOnly && unsure * 2 > lines.length) {
       return this.stop(document, traceId, "UNSUPPORTED", "nothing_legible");
     }
     const model = pages.find((page) => page.readBy === "MODEL")?.readModel;
@@ -436,6 +480,7 @@ export class DocumentVisionService {
     document: DocumentRecord,
     traceId: string,
     reasonCode: DocumentReason,
+    findings: readonly string[] = [],
   ): Promise<VisionOutcome> {
     const ended = await this.database.transaction(async () => {
       const done = await this.documents.endRun(document.id, document.runNo, {
@@ -445,7 +490,7 @@ export class DocumentVisionService {
         now: this.clock.now(),
       });
       if (!done) return false;
-      await this.auditor.refused(document, reasonCode, [], traceId);
+      await this.auditor.refused(document, reasonCode, findings, traceId);
       return true;
     });
     if (!ended) return "skipped";

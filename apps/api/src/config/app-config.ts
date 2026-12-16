@@ -141,6 +141,8 @@ export class AppConfig {
       readonly maxCells: number;
       readonly maxStreamBytes: number;
       readonly maxUnpackedBytes: number;
+      /** The most pixels one image of a PDF may declare, from the vision megapixel cap (ADR 0085). */
+      readonly maxImagePixels: number;
       readonly timeoutMs: number;
       readonly heapMb: number;
     };
@@ -237,6 +239,7 @@ export class AppConfig {
         maxCells: env.DOCUMENT_READ_MAX_CELLS,
         maxStreamBytes: env.DOCUMENT_READ_MAX_STREAM_MB * 1_048_576,
         maxUnpackedBytes: env.DOCUMENT_READ_MAX_UNPACKED_MB * 1_048_576,
+        maxImagePixels: env.DOCUMENT_VISION_MAX_MEGAPIXELS * 1_000_000,
         timeoutMs: env.DOCUMENT_READ_TIMEOUT_SECONDS * 1_000,
         heapMb: env.DOCUMENT_READ_HEAP_MB,
       },

@@ -160,12 +160,16 @@ function setup(options: Setup = {}) {
     notRead: note("not-read"),
     refused: note("refused"),
   };
+  const drawn = () =>
+    options.picture instanceof Error
+      ? Promise.reject(options.picture)
+      : Promise.resolve(options.picture ?? PICTURE);
   const pictures = {
-    read: vi.fn(() =>
-      options.picture instanceof Error
-        ? Promise.reject(options.picture)
-        : Promise.resolve(options.picture ?? PICTURE),
-    ),
+    read: vi.fn(drawn),
+    readPdfPage:
+      vi.fn<(bytes: Uint8Array, pageNo: number) => ReturnType<typeof drawn>>(
+        drawn,
+      ),
   };
   const queue = {
     enqueueFields: vi.fn(() => {
@@ -478,7 +482,7 @@ describe("DocumentVisionService.run", () => {
     const provider = new ScriptedProvider([answer(GOOD)]);
     const t = setup({
       harness: { provider },
-      picture: { kind: "refused", code: "image_too_large" },
+      picture: { kind: "refused", code: "image_too_large", findings: [] },
     });
     expect(await t.service.run(ID, 1, "t")).toBe("refused");
     expect(provider.requests).toHaveLength(0);
@@ -533,9 +537,9 @@ describe("DocumentVisionService.run", () => {
     expect(t.insertedPages).toHaveLength(1);
   });
 
-  it("stays out of a document that is not a picture: a scanned PDF ends as it did", async () => {
+  it("stays out of a document that is neither a picture nor a PDF: it ends as it always did", async () => {
     const t = setup({
-      document: record({ objectKey: "documents/2026/12/x.pdf" }),
+      document: record({ objectKey: "documents/2026/12/x.xlsx" }),
     });
     expect(await t.service.run(ID, 1, "t")).toBe("unsupported");
     expect(t.ends[0]).toMatchObject({
@@ -543,5 +547,137 @@ describe("DocumentVisionService.run", () => {
       reasonCode: "needs_vision",
     });
     expect(t.pictures.read).not.toHaveBeenCalled();
+    expect(t.pictures.readPdfPage).not.toHaveBeenCalled();
+  });
+});
+
+// A scanned PDF (ADR 0085): the pages with a text layer were stored before the
+// run was queued, and the run reads the others.
+describe("DocumentVisionService.run on a scanned PDF", () => {
+  const PDF_KEY = { objectKey: "documents/2026/12/x.pdf" };
+  const textPage = (pageNo: number, firstId: number): StoredPage => ({
+    pageNo,
+    widthPt: 595,
+    heightPt: 842,
+    rotation: 0,
+    characters: 20,
+    readBy: "TEXT_LAYER",
+    readModel: null,
+    readPromptVersion: null,
+    linesLeftOut: 0,
+    segments: [0, 1].map((n) => ({
+      id: `s${String(firstId + n)}`,
+      row: n,
+      text: "A line of the text layer",
+      box: [0.1, 0.1 + n * 0.1, 0.5, 0.05],
+      fontSize: 0.02,
+      flags: [],
+    })),
+  });
+  const modelPage = (pageNo: number): StoredPage => ({
+    ...textPage(pageNo, 90),
+    readBy: "MODEL",
+    readModel: "some-model",
+    readPromptVersion: "read-page/1",
+    segments: [
+      {
+        id: "s5",
+        row: 0,
+        text: "Read earlier",
+        box: [0.1, 0.1, 0.5, 0.05],
+        fontSize: 0.02,
+        flags: [{ flag: "model_read", legibility: "clear" }],
+      },
+    ],
+  });
+
+  it("draws and reads each scan page of a mixed PDF, in order, and numbers its lines after the text pages", async () => {
+    const provider = new ScriptedProvider([answer(GOOD), answer(GOOD)]);
+    const t = setup({
+      harness: { provider },
+      document: record({ ...PDF_KEY, visionPages: 2 }),
+      stored: [textPage(1, 1), textPage(3, 3)],
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("read");
+    expect(t.pictures.read).not.toHaveBeenCalled();
+    expect(t.pictures.readPdfPage.mock.calls.map((call) => call[1])).toEqual([
+      2, 4,
+    ]);
+    expect(provider.requests).toHaveLength(2);
+    expect(t.insertedPages.map((page) => page.pageNo)).toEqual([2, 4]);
+    // The text pages hold s1 to s4: the first line read is s5, and the next page goes on.
+    expect(t.insertedPages[0]?.segments.map((s) => s.id)).toEqual([
+      "s5",
+      "s6",
+      "s7",
+    ]);
+    expect(t.insertedPages[1]?.segments[0]?.id).toBe("s8");
+    // The text pages are not read by a model, and cost nothing.
+    expect(t.h.rows).toHaveLength(2);
+    expect(t.queue.enqueueFields).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a retry reads only the scan page that is not stored yet: one call, one page", async () => {
+    const provider = new ScriptedProvider([answer(GOOD)]);
+    const t = setup({
+      harness: { provider },
+      document: record({ ...PDF_KEY, visionPages: 2 }),
+      stored: [textPage(1, 1), modelPage(2), textPage(3, 6)],
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("read");
+    expect(t.pictures.readPdfPage.mock.calls.map((call) => call[1])).toEqual([
+      4,
+    ]);
+    expect(provider.requests).toHaveLength(1);
+    // Ids continue after the highest stored, not after the number of lines.
+    expect(t.insertedPages[0]?.segments[0]?.id).toBe("s8");
+  });
+
+  it("refuses a PDF whose page the child will not draw, with its findings in the audit row, and deletes the copy", async () => {
+    const provider = new ScriptedProvider([answer(GOOD)]);
+    const t = setup({
+      harness: { provider },
+      document: record({ ...PDF_KEY, visionPages: 1 }),
+      picture: {
+        kind: "refused",
+        code: "active_content",
+        findings: ["javascript"],
+      },
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("refused");
+    expect(provider.requests).toHaveLength(0);
+    expect(t.ends[0]).toMatchObject({
+      status: "REFUSED",
+      reasonCode: "active_content",
+    });
+    expect(t.audits.find((a) => a.name === "refused")?.args[2]).toEqual([
+      "javascript",
+    ]);
+    expect(t.text.deleteObject).toHaveBeenCalled();
+  });
+
+  it("does not end a mixed PDF as nothing_legible because its scan lines are unsure: its text stands", async () => {
+    const unsure = JSON.stringify({
+      kind: "document",
+      lines: [
+        line("???", [100, 100, 300, 140], "unsure"),
+        line("?!?", [100, 200, 300, 240], "unsure"),
+        line("???", [100, 300, 300, 340], "unsure"),
+      ],
+    });
+    // Three of the five lines are unsure: more than half, as a whole.
+    const mixed = setup({
+      harness: { provider: new ScriptedProvider([answer(unsure)]) },
+      document: record({ ...PDF_KEY, visionPages: 1 }),
+      stored: [textPage(1, 1)],
+    });
+    expect(await mixed.service.run(ID, 1, "t")).toBe("read");
+    // The same answer for a document read by the model alone ends it.
+    const alone = setup({
+      harness: { provider: new ScriptedProvider([answer(unsure)]) },
+      document: record({ ...PDF_KEY, visionPages: 1 }),
+    });
+    expect(await alone.service.run(ID, 1, "t")).toBe("unsupported");
+    expect(alone.ends[0]).toMatchObject({ reasonCode: "nothing_legible" });
   });
 });

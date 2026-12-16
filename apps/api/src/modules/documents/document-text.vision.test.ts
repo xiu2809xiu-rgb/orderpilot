@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { AppConfig } from "../../config/app-config.js";
 import type { Database } from "../../database/database.js";
 import type { LlmGateway } from "../ai/llm-gateway.js";
 import type { DocumentAuditor } from "./document-auditor.js";
@@ -93,6 +94,7 @@ function setup(options: { document?: DocumentRecord; vision?: boolean } = {}) {
     sheets as unknown as SheetReaderProcess,
     queue as unknown as DocumentQueue,
     { readsPictures: options.vision ?? true } as unknown as LlmGateway,
+    { documents: { vision: { maxPages: 6 } } } as unknown as AppConfig,
   );
   return { service, repository, queue, ends, order, store, pdf, sheets };
 }
