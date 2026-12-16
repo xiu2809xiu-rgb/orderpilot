@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import type { DocumentsFields200Data } from "@/lib/api/generated/model";
+import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
+import { FieldsProgress } from "./FieldsProgress";
+import type { FoundField } from "./foundFields";
+import { FoundFieldList } from "./FoundFieldList";
+import { FoundLines } from "./FoundLines";
+import { ConfirmDocument } from "./ConfirmDocument";
+import { useTranslation } from "react-i18next";
+import { droppedLines, type Progress } from "./reviewState";
+import type { RowReview } from "./reviewTypes";
+import type { Selection } from "./useFieldSelection";
+
+/** What a person who may decide gets beside the list. Absent, the list is only read. */
+export interface Decisions {
+  progress: Progress;
+  busy: boolean;
+  rowReview: (field: FoundField) => RowReview | undefined;
+  onDrop: (lineIndex: number) => void;
+  onRestore: (lineIndex: number) => void;
+  onConfirm: () => void;
+  /** The words of a refusal of a line, and of the document. Null when there is none. */
+  lineRefusal: ReactNode;
+  documentRefusal: ReactNode;
+}
+
+/**
+ * The right-hand side of the review: the fields, or why there are none. With
+ * decisions it adds the count of what is left above the list, and the lines
+ * and Confirm the document at its end. Without them (a role that may not
+ * decide, or a confirmed document) it is the same list, read only, and a role
+ * that may not decide is told who does.
+ */
+export function FoundColumn({
+  query,
+  result,
+  retry,
+  selection,
+  onChoose,
+  onRevealed,
+  decisions,
+  readOnlyNote,
+}: {
+  query: { isError: boolean; error: unknown };
+  result: DocumentsFields200Data | undefined;
+  retry: () => void;
+  selection: Selection | null;
+  onChoose: (field: FoundField) => void;
+  onRevealed: (what: "row", n: number) => void;
+  decisions: Decisions | null;
+  readOnlyNote: boolean;
+}) {
+  const { t } = useTranslation("directions-intake");
+  if (query.isError)
+    return <FieldsFailed error={query.error} onRetry={retry} />;
+  if (!result) return <FieldsLoading />;
+  if (result.fields.length === 0) return <FieldsEmpty />;
+  return (
+    <>
+      {decisions ? (
+        <div className="mb-3">
+          <FieldsProgress progress={decisions.progress} />
+        </div>
+      ) : readOnlyNote ? (
+        <p className="fs-14 mb-3 text-muted-foreground">
+          {t("found.noDecide")}
+        </p>
+      ) : null}
+      <FoundFieldList
+        fields={result.fields}
+        selection={selection}
+        onChoose={onChoose}
+        onRevealed={onRevealed}
+        dropped={droppedLines(result.lineStates)}
+        rowReview={decisions?.rowReview}
+      >
+        <FoundLines
+          fields={result.fields}
+          lineStates={result.lineStates}
+          busy={decisions?.busy ?? false}
+          onDrop={decisions?.onDrop}
+          onRestore={decisions?.onRestore}
+        />
+        {decisions?.lineRefusal ? (
+          <div className="border-t border-border px-3 py-2">
+            {decisions.lineRefusal}
+          </div>
+        ) : null}
+        {decisions ? (
+          <ConfirmDocument
+            progress={decisions.progress}
+            warnings={result.warnings}
+            busy={decisions.busy}
+            refusal={decisions.documentRefusal}
+            onConfirm={decisions.onConfirm}
+          />
+        ) : null}
+      </FoundFieldList>
+    </>
+  );
+}

@@ -9,11 +9,13 @@ import type { FoundField } from "./foundFields";
 
 type Counts = NonNullable<DocumentsRead200Data["counts"]>;
 
-/** Fields with a value are the ones found; the ones to check first are the uncertain ones, found or not. */
+/** Fields with a value are the ones found; the ones to check first are the uncertain ones nobody has decided yet, found or not. */
 export function countFields(fields: readonly FoundField[]) {
   return {
     found: fields.filter((field) => field.value !== null).length,
-    toCheck: fields.filter((field) => field.uncertain).length,
+    toCheck: fields.filter(
+      (field) => field.uncertain && field.review.status === "PENDING",
+    ).length,
   };
 }
 
@@ -70,7 +72,13 @@ export function FieldsHead({
           <AlertDescription>{t("found.confidenceNote")}</AlertDescription>
         </>
       ) : null}
-      <AlertDescription>{t("found.notConfirmed")}</AlertDescription>
+      <AlertDescription>
+        {t(
+          result?.fields.some((field) => field.review.status !== "PENDING")
+            ? "found.notConfirmedSome"
+            : "found.notConfirmed",
+        )}
+      </AlertDescription>
     </ReadAlert>
   );
 }
