@@ -60,6 +60,12 @@ cat >/etc/apt/apt.conf.d/20auto-upgrades <<'AUTO'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 AUTO
+# Kernel fixes need a reboot. 19:00 UTC is 03:00 in Singapore; the containers
+# restart by themselves (restart: unless-stopped), so the demo is back in a minute.
+cat >/etc/apt/apt.conf.d/52orderpilot-reboot <<'REBOOT'
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "19:00";
+REBOOT
 
 echo "5/8 a 2 GB swap file"
 if ! swapon --show=NAME --noheadings | grep -q '^/swapfile$'; then
@@ -88,8 +94,12 @@ fi
 usermod -aG docker deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
 touch /home/deploy/.ssh/authorized_keys
-grep -qxF "$DEPLOY_PUBLIC_KEY" /home/deploy/.ssh/authorized_keys \
-  || echo "$DEPLOY_PUBLIC_KEY" >>/home/deploy/.ssh/authorized_keys
+# "restrict" turns off port, agent and X11 forwarding and the terminal for this
+# key. Commands, scp and sftp still work, which is all the workflow uses. The
+# deploy user can run docker, so a leaked key is worth limiting.
+KEY_LINE="restrict $DEPLOY_PUBLIC_KEY"
+grep -qxF "$KEY_LINE" /home/deploy/.ssh/authorized_keys \
+  || echo "$KEY_LINE" >>/home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 install -d -m 755 -o deploy -g deploy "$APP_DIR"

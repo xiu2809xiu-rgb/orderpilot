@@ -36,5 +36,6 @@ file="db-${stamp}.dump"
 # Seven days on this server. The copies in the bucket are not pruned here, so the
 # key needs no permission to delete there; a dump is small, and docs/deploy.md
 # says to clear old ones by hand now and then.
-find /var/backups/orderpilot -name 'db-*.dump' -mtime +7 -delete
+# A .partial is what a failed dump leaves behind.
+find /var/backups/orderpilot \( -name 'db-*.dump' -o -name 'db-*.partial' \) -mtime +7 -delete
 echo "Backup ${file} done."
