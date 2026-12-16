@@ -244,6 +244,46 @@ describe("configureAiKey", () => {
     assert.equal(readFileSync(envPath(), "utf8"), "KEEP=1\n");
   });
 
+  it("refuses a key pasted twice, says so, keeps .env as it was and never prints it", async () => {
+    const claude = "sk-ant-fake-test-key-0001";
+    const gemini = "AIzaFakeTestKeyForTests01";
+    const groq = "gsk_fake_test_key_for_tests_01";
+    const plain = "plainfakekeyvalue01";
+    const cases = [
+      ["anthropic", claude + claude],
+      ["gemini", gemini + gemini],
+      ["groq", groq + groq],
+      // Same text twice, whatever the provider's prefix is.
+      ["groq", plain + plain],
+      // A prefix twice with something between the two.
+      ["anthropic", `${claude}-${claude}`],
+    ];
+    for (const [provider, doubled] of cases) {
+      writeFileSync(envPath(), "KEEP=1\n");
+      lines = [];
+      assert.equal(await run([provider ?? "", doubled ?? "", "m"]), 1);
+      assert.match(output(), /pasted twice/);
+      assert.match(output(), /once/);
+      assert.match(output(), /Nothing was changed/);
+      assert.ok(!output().includes(doubled ?? ""));
+      assert.equal(readFileSync(envPath(), "utf8"), "KEEP=1\n");
+    }
+  });
+
+  it("trims spaces and quote marks around a key, and writes it bare", async () => {
+    for (const wrapped of [
+      `  ${FAKE_KEY}  `,
+      `"${FAKE_KEY}"`,
+      `'${FAKE_KEY}'`,
+      ` "${FAKE_KEY}" `,
+    ]) {
+      rmSync(envPath(), { force: true });
+      assert.equal(await run(["gemini", wrapped, "m"]), 0);
+      const text = readFileSync(envPath(), "utf8").split("\n");
+      assert.ok(text.includes(`GEMINI_API_KEY=${FAKE_KEY}`), wrapped);
+    }
+  });
+
   it("changes nothing for an unknown provider, an empty model or a bad one", async () => {
     writeFileSync(envPath(), "KEEP=1\n");
     assert.equal(await run(["openrouter", FAKE_KEY, "m"]), 1);
