@@ -20383,12 +20383,15 @@
                             "too_much_text",
                             "too_large_unpacked",
                             "unreadable",
+                            "image_too_large",
                             "no_text_layer",
                             "not_attested",
                             "needs_vision",
                             "no_cells",
                             "too_long",
                             "too_many_lines",
+                            "scan_too_long",
+                            "nothing_legible",
                             "ai_not_allowed",
                             "timed_out",
                             "crashed",
@@ -20478,6 +20481,24 @@
                         },
                         "canRetry": {
                           "type": "boolean"
+                        },
+                        "vision": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "pagesRead": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "pagesTotal": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["pagesRead", "pagesTotal"],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -20493,7 +20514,8 @@
                         "objectDeleted",
                         "steps",
                         "counts",
-                        "canRetry"
+                        "canRetry",
+                        "vision"
                       ],
                       "additionalProperties": false
                     }
@@ -20559,6 +20581,11 @@
                                 "type": "integer",
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
+                              },
+                              "readBy": {
+                                "default": "TEXT_LAYER",
+                                "type": "string",
+                                "enum": ["TEXT_LAYER", "MODEL"]
                               },
                               "segments": {
                                 "type": "array",
@@ -20635,6 +20662,25 @@
                                             },
                                             "required": ["flag"],
                                             "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "flag": {
+                                                "type": "string",
+                                                "enum": ["model_read"]
+                                              },
+                                              "legibility": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "clear",
+                                                  "faint",
+                                                  "unsure"
+                                                ]
+                                              }
+                                            },
+                                            "required": ["flag", "legibility"],
+                                            "additionalProperties": false
                                           }
                                         ]
                                       }
@@ -20656,6 +20702,7 @@
                               "widthPt",
                               "heightPt",
                               "rotation",
+                              "readBy",
                               "segments"
                             ],
                             "additionalProperties": false
@@ -20925,6 +20972,7 @@
                                     "not_found_on_page",
                                     "hidden_text",
                                     "instruction_text",
+                                    "line_unsure",
                                     "date_ambiguous",
                                     "number_ambiguous",
                                     "bad_format",
@@ -20934,6 +20982,7 @@
                                     "line_rows_differ",
                                     "total_does_not_add_up",
                                     "same_text_in_two_lines",
+                                    "line_faint",
                                     "close_match",
                                     "reader_probable",
                                     "found_elsewhere",
@@ -20942,6 +20991,7 @@
                                     "total_not_checked",
                                     "document_hidden_text",
                                     "document_instruction_text",
+                                    "text_read_by_model",
                                     "matched_ignoring_spacing",
                                     "ids_dropped",
                                     "found_where_pointed",
@@ -20989,6 +21039,7 @@
                                         "not_found_on_page",
                                         "hidden_text",
                                         "instruction_text",
+                                        "line_unsure",
                                         "date_ambiguous",
                                         "number_ambiguous",
                                         "bad_format",
@@ -20998,6 +21049,7 @@
                                         "line_rows_differ",
                                         "total_does_not_add_up",
                                         "same_text_in_two_lines",
+                                        "line_faint",
                                         "close_match",
                                         "reader_probable",
                                         "found_elsewhere",
@@ -21006,6 +21058,7 @@
                                         "total_not_checked",
                                         "document_hidden_text",
                                         "document_instruction_text",
+                                        "text_read_by_model",
                                         "matched_ignoring_spacing",
                                         "ids_dropped",
                                         "found_where_pointed",
@@ -21047,6 +21100,61 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "modelRead": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "model": {
+                              "type": "string"
+                            },
+                            "promptVersion": {
+                              "type": "string"
+                            },
+                            "linesLeftOut": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "segmentId": {
+                                    "type": "string",
+                                    "pattern": "^s[1-9][0-9]*$"
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "legibility": {
+                                    "type": "string",
+                                    "enum": ["clear", "faint", "unsure"]
+                                  }
+                                },
+                                "required": [
+                                  "segmentId",
+                                  "page",
+                                  "text",
+                                  "legibility"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "model",
+                            "promptVersion",
+                            "linesLeftOut",
+                            "lines"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -21059,7 +21167,8 @@
                         "reader",
                         "lines",
                         "warnings",
-                        "fields"
+                        "fields",
+                        "modelRead"
                       ],
                       "additionalProperties": false
                     }
@@ -21291,6 +21400,7 @@
                                   "not_found_on_page",
                                   "hidden_text",
                                   "instruction_text",
+                                  "line_unsure",
                                   "date_ambiguous",
                                   "number_ambiguous",
                                   "bad_format",
@@ -21300,6 +21410,7 @@
                                   "line_rows_differ",
                                   "total_does_not_add_up",
                                   "same_text_in_two_lines",
+                                  "line_faint",
                                   "close_match",
                                   "reader_probable",
                                   "found_elsewhere",
@@ -21308,6 +21419,7 @@
                                   "total_not_checked",
                                   "document_hidden_text",
                                   "document_instruction_text",
+                                  "text_read_by_model",
                                   "matched_ignoring_spacing",
                                   "ids_dropped",
                                   "found_where_pointed",
@@ -21351,6 +21463,7 @@
                                       "not_found_on_page",
                                       "hidden_text",
                                       "instruction_text",
+                                      "line_unsure",
                                       "date_ambiguous",
                                       "number_ambiguous",
                                       "bad_format",
@@ -21360,6 +21473,7 @@
                                       "line_rows_differ",
                                       "total_does_not_add_up",
                                       "same_text_in_two_lines",
+                                      "line_faint",
                                       "close_match",
                                       "reader_probable",
                                       "found_elsewhere",
@@ -21368,6 +21482,7 @@
                                       "total_not_checked",
                                       "document_hidden_text",
                                       "document_instruction_text",
+                                      "text_read_by_model",
                                       "matched_ignoring_spacing",
                                       "ids_dropped",
                                       "found_where_pointed",
@@ -21432,6 +21547,7 @@
                                     "not_found_on_page",
                                     "hidden_text",
                                     "instruction_text",
+                                    "line_unsure",
                                     "date_ambiguous",
                                     "number_ambiguous",
                                     "bad_format",
@@ -21441,6 +21557,7 @@
                                     "line_rows_differ",
                                     "total_does_not_add_up",
                                     "same_text_in_two_lines",
+                                    "line_faint",
                                     "close_match",
                                     "reader_probable",
                                     "found_elsewhere",
@@ -21449,6 +21566,7 @@
                                     "total_not_checked",
                                     "document_hidden_text",
                                     "document_instruction_text",
+                                    "text_read_by_model",
                                     "matched_ignoring_spacing",
                                     "ids_dropped",
                                     "found_where_pointed",
@@ -21568,6 +21686,7 @@
                                     "not_found_on_page",
                                     "hidden_text",
                                     "instruction_text",
+                                    "line_unsure",
                                     "date_ambiguous",
                                     "number_ambiguous",
                                     "bad_format",
@@ -21577,6 +21696,7 @@
                                     "line_rows_differ",
                                     "total_does_not_add_up",
                                     "same_text_in_two_lines",
+                                    "line_faint",
                                     "close_match",
                                     "reader_probable",
                                     "found_elsewhere",
@@ -21585,6 +21705,7 @@
                                     "total_not_checked",
                                     "document_hidden_text",
                                     "document_instruction_text",
+                                    "text_read_by_model",
                                     "matched_ignoring_spacing",
                                     "ids_dropped",
                                     "found_where_pointed",
@@ -21915,12 +22036,15 @@
                             "too_much_text",
                             "too_large_unpacked",
                             "unreadable",
+                            "image_too_large",
                             "no_text_layer",
                             "not_attested",
                             "needs_vision",
                             "no_cells",
                             "too_long",
                             "too_many_lines",
+                            "scan_too_long",
+                            "nothing_legible",
                             "ai_not_allowed",
                             "timed_out",
                             "crashed",
@@ -22010,6 +22134,24 @@
                         },
                         "canRetry": {
                           "type": "boolean"
+                        },
+                        "vision": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "pagesRead": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "pagesTotal": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["pagesRead", "pagesTotal"],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -22025,7 +22167,8 @@
                         "objectDeleted",
                         "steps",
                         "counts",
-                        "canRetry"
+                        "canRetry",
+                        "vision"
                       ],
                       "additionalProperties": false
                     }

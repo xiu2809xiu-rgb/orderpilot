@@ -44,7 +44,7 @@ describe("the audit rows of reading a document's fields", () => {
       lines: 2,
       mock: true,
       model: "mock-llm-1",
-      promptVersion: "extract-po/1",
+      promptVersion: "extract-po/2",
     });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -62,7 +62,7 @@ describe("the audit rows of reading a document's fields", () => {
         lines: 2,
         mock: true,
         model: "mock-llm-1",
-        promptVersion: "extract-po/1",
+        promptVersion: "extract-po/2",
       },
     });
     expect(JSON.stringify(rows)).not.toContain("a-private-name");

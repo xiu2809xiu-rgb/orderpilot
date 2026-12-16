@@ -13,6 +13,8 @@ import {
   fieldsRunLimitMs,
   jobIdOf,
   sourcesOf,
+  visionJobIdOf,
+  visionRunLimitMs,
   stepsOf,
   type LifecycleFacts,
 } from "./document-lifecycle.js";
@@ -43,6 +45,7 @@ const MOVES: readonly (readonly [DocumentStatus, DocumentStatus])[] = [
   ["READING", "EXTRACTING"],
   ["EXTRACTING", "NEEDS_REVIEW"],
   ["EXTRACTING", "UNSUPPORTED"],
+  ["READING", "BLOCKED_BY_POLICY"],
   ["EXTRACTING", "BLOCKED_BY_POLICY"],
   ["EXTRACTING", "FAILED"],
   ["FAILED", "EXTRACTING"],
@@ -97,7 +100,8 @@ describe("the moves between statuses", () => {
   });
 
   it("ends the fields only from EXTRACTING", () => {
-    expect(sourcesOf("BLOCKED_BY_POLICY")).toEqual(["EXTRACTING"]);
+    // READING too: the vision job sends a picture, and the data rule can refuse it (ADR 0085).
+    expect(sourcesOf("BLOCKED_BY_POLICY")).toEqual(["READING", "EXTRACTING"]);
     expect(canMove("READING", "NEEDS_REVIEW")).toBe(false);
     expect(canMove("EXTRACTING", "NEEDS_REVIEW")).toBe(true);
   });
@@ -292,5 +296,29 @@ describe("the steps of a document", () => {
       startedAt: fieldsStarted.toISOString(),
       finishedAt: null,
     });
+  });
+});
+
+describe("the vision job (ADR 0085)", () => {
+  it("has a job id of its own, with the run number in it", () => {
+    const id = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
+    expect(visionJobIdOf(id, 3)).toBe(`${id}-v3`);
+    expect(visionJobIdOf(id, 3)).not.toBe(jobIdOf(id, 3));
+    expect(visionJobIdOf(id, 3)).not.toBe(fieldsJobIdOf(id, 3));
+    expect(visionJobIdOf(id, 3)).not.toContain(":");
+  });
+
+  it("allows each page the rounds of asking again, twice, and two minutes beyond", () => {
+    const settings = { timeoutMs: 60_000, maxAttempts: 3 };
+    const oneRound = 3 * 60_000 + 30_000;
+    expect(visionRunLimitMs(settings, 1)).toBe(2 * 3 * oneRound + 120_000);
+    expect(visionRunLimitMs(settings, 6)).toBe(6 * 2 * 3 * oneRound + 120_000);
+  });
+
+  it("grows with a longer timeout, so a slow model is never failed under its own limit", () => {
+    const settings = { timeoutMs: 60_000, maxAttempts: 3 };
+    expect(
+      visionRunLimitMs({ ...settings, timeoutMs: 120_000 }, 2),
+    ).toBeGreaterThan(visionRunLimitMs(settings, 2));
   });
 });

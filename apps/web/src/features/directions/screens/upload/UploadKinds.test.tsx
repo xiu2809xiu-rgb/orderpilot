@@ -167,7 +167,7 @@ function serveView(view: Record<string, unknown>) {
 }
 
 describe("what the page says of a stored file of each kind", () => {
-  it("says a photo or scan is stored and not read in this version", async () => {
+  it("says a photo or scan with no vision model is stored and not read", async () => {
     serveView(
       documentView({
         name: "scan.png",
@@ -179,7 +179,9 @@ describe("what the page says of a stored file of each kind", () => {
     upload(undefined, ADDRESS);
     expect(await screen.findByText("Stored and not read")).toBeVisible();
     expect(
-      screen.getByText(/text cannot be read without a vision model/),
+      screen.getByText(
+        /A vision model is needed to read it, and none is set up here/,
+      ),
     ).toBeVisible();
     expect(await axeViolations(document.body)).toEqual([]);
   });

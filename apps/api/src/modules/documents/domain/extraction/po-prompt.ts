@@ -17,7 +17,7 @@ import type { Segment } from "../text-layer.js";
 
 export const EXTRACT_PO_FEATURE = "extract-po";
 /** Changes with any word of the call: the fingerprint test pins the whole of it. */
-export const EXTRACT_PO_PROMPT_VERSION = "extract-po/1";
+export const EXTRACT_PO_PROMPT_VERSION = "extract-po/2";
 export const PO_DOCUMENT_LABEL = "document:po";
 
 /** What each field is, in the words the model reads. A new key does not compile without one. */
@@ -61,6 +61,7 @@ export const EXTRACT_PO_INSTRUCTIONS: string = [
   '- "=== page P of N ===" starts a page.',
   '- Every other line is one printed row. "rR" is the row\'s number on its page. Each "[sID@X]" starts a piece of text: sID is its id, and X is its left edge in percent of the page width, so pieces in one table column have about the same X.',
   '- "[sID@X hidden]" marks a piece that a person may not be able to see on the page.',
+  '- "[sID@X model-read]" marks a piece that a vision model read from a picture of the page. It may hold a misread character: copy it exactly as shown and never correct it.',
   "- Brackets in the document's own text are shown as round brackets, and its line breaks and invisible characters as spaces.",
   "",
   "For every field return:",
@@ -113,7 +114,8 @@ const percentOf = (segment: Segment): number =>
 
 function tagOf(segment: Segment): string {
   const hidden = segment.flags.some((flag) => flag.flag === "hidden");
-  return `[${segment.id}@${String(percentOf(segment))}${hidden ? " hidden" : ""}] ${promptTextOf(segment.text)}`;
+  const modelRead = segment.flags.some((flag) => flag.flag === "model_read");
+  return `[${segment.id}@${String(percentOf(segment))}${hidden ? " hidden" : ""}${modelRead ? " model-read" : ""}] ${promptTextOf(segment.text)}`;
 }
 
 /**

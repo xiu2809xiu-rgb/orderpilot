@@ -29,10 +29,29 @@ export function ReadingFailed({
   onRetry: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
+  // A picture that no model finished reading has no text stored yet, so the
+  // words about "the text is read and kept" would be false for it (ADR 0085).
+  const picture = document.vision !== null && document.counts === null;
+  const words =
+    picture && code.startsWith("ai_")
+      ? `readText.failedPicture.${code}`
+      : `readText.failed.${code}`;
+  const partial =
+    picture && document.vision && document.vision.pagesRead > 0
+      ? document.vision
+      : null;
   return (
     <Alert variant="destructive">
       <AlertTitle>{t("readText.failed.title")}</AlertTitle>
-      <AlertDescription>{t(`readText.failed.${code}`)}</AlertDescription>
+      <AlertDescription>{t(words)}</AlertDescription>
+      {partial ? (
+        <AlertDescription>
+          {t("readText.vision.partial", {
+            count: partial.pagesRead,
+            total: partial.pagesTotal,
+          })}
+        </AlertDescription>
+      ) : null}
       <AlertDescription>
         {t("readText.failed.code")} <code data-numeric>{code}</code>
       </AlertDescription>

@@ -19,11 +19,17 @@ import { DocumentStore } from "./document-store.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
 import { DocumentTextJob } from "./document-text.job.js";
 import { DocumentTextService } from "./document-text.service.js";
+import { DocumentVisionJob } from "./document-vision.job.js";
+import {
+  DocumentVisionService,
+  pictureCapsOf,
+} from "./document-vision.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { DocumentsController } from "./documents.controller.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
+import { PageImageProcess } from "./reader/page-image-process.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
 import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 
@@ -57,6 +63,23 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentTextJob,
     DocumentFieldsService,
     DocumentFieldsJob,
+    DocumentVisionService,
+    DocumentVisionJob,
+    {
+      // The one picture turner: one child at a time. Sized for the vision
+      // model's tier, so that the boxes it returns are pixels of what is sent.
+      provide: PageImageProcess,
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) =>
+        new PageImageProcess({
+          ...pictureCapsOf(
+            config.documents.vision,
+            config.ai.visionModel ?? config.ai.model ?? "",
+          ),
+          timeoutMs: config.documents.vision.renderTimeoutMs,
+          heapMb: config.documents.vision.heapMb,
+        }),
+    },
     {
       // The one reader of the API process: one child at a time.
       provide: PdfReaderProcess,

@@ -13,6 +13,10 @@ export const READ_DOCUMENT_JOB = "read-document";
 export const DOCUMENT_FIELDS_QUEUE = "document-fields";
 export const READ_FIELDS_JOB = "read-fields";
 
+/** The third queue and its job: the pictures of a document, read by a vision model (ADR 0085). */
+export const DOCUMENT_VISION_QUEUE = "document-vision";
+export const READ_PAGES_JOB = "read-pages";
+
 /** A row still UPLOADED after this long lost its job, and gets a new one. */
 export const UPLOADED_GRACE_MS = 2 * 60_000;
 
@@ -76,7 +80,8 @@ const SOURCES: Partial<Record<DocumentStatus, readonly DocumentStatus[]>> = {
   NEEDS_REVIEW: ["EXTRACTING", "CONFIRMED"],
   CONFIRMED: ["NEEDS_REVIEW"],
   UNSUPPORTED: ["UPLOADED", "READING", "EXTRACTING"],
-  BLOCKED_BY_POLICY: ["EXTRACTING"],
+  // From READING too: the vision job sends a picture, and the data rule can refuse it (ADR 0085).
+  BLOCKED_BY_POLICY: ["READING", "EXTRACTING"],
   REFUSED: ["READING"],
   FAILED: ["READING", "EXTRACTING"],
   UPLOADED: ["FAILED"],
@@ -98,6 +103,32 @@ export function canMove(from: DocumentStatus, to: DocumentStatus): boolean {
  */
 export function jobIdOf(documentId: string, runNo: number): string {
   return `${documentId}-r${String(runNo)}`;
+}
+
+/** The id of the vision job of one run: a letter of its own, so that no two jobs share an id. */
+export function visionJobIdOf(documentId: string, runNo: number): string {
+  return `${documentId}-v${String(runNo)}`;
+}
+
+/** A vision run that no job claimed after this long lost its job, and gets a new one. */
+export const VISION_GRACE_MS = 2 * 60_000;
+
+/**
+ * How long a claimed vision run may last before the sweep calls it timed out:
+ * for each page, the rounds of asking again for an invalid answer, twice (the
+ * service asks once more when the assembler refuses the answer), each round
+ * the tries times the timeout plus the wait between them; two minutes of slack
+ * for the rest of the run. Worked out from the settings like `fieldsRunLimitMs`,
+ * so that a longer `AI_TIMEOUT_MS` lengthens it. The run also keeps its own
+ * budget (DOCUMENT_VISION_BUDGET_SECONDS), which normally ends it long before.
+ */
+export function visionRunLimitMs(
+  settings: { readonly timeoutMs: number; readonly maxAttempts: number },
+  pages: number,
+): number {
+  const { timeoutMs, maxAttempts } = settings;
+  const oneRound = maxAttempts * timeoutMs + BETWEEN_ATTEMPTS_MS;
+  return pages * 2 * maxAttempts * oneRound + FIELDS_LIMIT_SLACK_MS;
 }
 
 /**

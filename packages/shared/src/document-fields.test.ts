@@ -37,7 +37,7 @@ const lists: readonly (readonly string[])[] = [
 describe("the fields of a customer PO", () => {
   it("has no duplicate in any list", () => {
     for (const list of lists) expect(new Set(list).size).toBe(list.length);
-    expect(DOCUMENT_FIELD_REASONS).toHaveLength(27);
+    expect(DOCUMENT_FIELD_REASONS).toHaveLength(30);
     expect(PO_DOCUMENT_FIELD_KEYS).toEqual([
       ...PO_DOCUMENT_HEADER_KEYS,
       ...PO_DOCUMENT_LINE_KEYS.map((key) => `lines.${key}`),
@@ -174,6 +174,7 @@ describe("the fields route's answer", () => {
       lines: 1,
       warnings: ["lines_do_not_add_up"],
       fields: [field],
+      modelRead: null,
     };
     expect(documentFieldsSchema.parse(answer)).toEqual(answer);
     expect(documentFieldsPath("abc")).toBe("/api/v1/documents/abc/fields");

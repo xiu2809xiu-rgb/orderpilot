@@ -7,6 +7,7 @@
  */
 import type { DocumentsFields200DataFieldsItem } from './documentsFields200DataFieldsItem.ts';
 import type { DocumentsFields200DataLineStatesItem } from './documentsFields200DataLineStatesItem.ts';
+import type { DocumentsFields200DataModelRead } from './documentsFields200DataModelRead.ts';
 import type { DocumentsFields200DataReader } from './documentsFields200DataReader.ts';
 import type { DocumentsFields200DataStatus } from './documentsFields200DataStatus.ts';
 import type { DocumentsFields200DataWarningsItem } from './documentsFields200DataWarningsItem.ts';
@@ -39,4 +40,6 @@ export type DocumentsFields200Data = {
   lines: number;
   warnings: DocumentsFields200DataWarningsItem[];
   fields: DocumentsFields200DataFieldsItem[];
+  /** @nullable */
+  modelRead: DocumentsFields200DataModelRead;
 };

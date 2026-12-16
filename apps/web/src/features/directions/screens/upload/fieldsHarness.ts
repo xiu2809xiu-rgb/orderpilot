@@ -139,6 +139,7 @@ export function fieldsView(
     warnings?: readonly string[];
     mock?: boolean;
     model?: string;
+    modelRead?: unknown;
   } = {},
 ) {
   return {
@@ -157,6 +158,7 @@ export function fieldsView(
     lines: 1,
     warnings: over.warnings ?? [],
     fields: over.fields ?? SAMPLE_FIELDS,
+    modelRead: over.modelRead ?? null,
   };
 }
 

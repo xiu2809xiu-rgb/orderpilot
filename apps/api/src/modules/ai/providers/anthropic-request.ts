@@ -157,6 +157,7 @@ export function paramsOf(
 ): Params {
   // A schema that cannot be made strict is still sent as it is: the model is
   // better asked in the schema's own words than not at all.
+  const effort = request.effort ?? settings.effort;
   const format =
     request.jsonOutput === undefined
       ? null
@@ -166,14 +167,14 @@ export function paramsOf(
   return {
     model,
     max_tokens: Math.min(
-      request.maxOutputTokens + THINKING_ROOM_TOKENS[settings.effort],
+      request.maxOutputTokens + THINKING_ROOM_TOKENS[effort],
       MODEL_MAX_OUTPUT_TOKENS,
     ),
     system: request.instructions,
     messages: request.messages.map(messageOf),
     ...(request.tools.length === 0 ? {} : { tools: request.tools.map(toolOf) }),
     output_config: {
-      effort: settings.effort,
+      effort,
       ...(format === null
         ? {}
         : { format: { type: "json_schema", schema: format } }),

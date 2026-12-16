@@ -73,6 +73,15 @@ const priceText = z.preprocess(
     .default("0"),
 );
 
+const optionalPriceText = z.preprocess(
+  unsetWhenEmpty,
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,6}(\.\d{1,6})?$/, "Must be a plain decimal such as 3")
+    .optional(),
+);
+
 /** Where an OpenAI-compatible provider is reached: http or https, and no key in the URL. */
 const baseUrlText = z.preprocess(
   unsetWhenEmpty,
@@ -219,6 +228,18 @@ export const envSchema = z
     // the unpacked caps and the deadline.
     DOCUMENT_READ_HEAP_MB: boundedInt(64, 4_096, 256),
 
+    // Pictures read by a vision model (ADR 0085). A picture or a scan over a
+    // cap ends with its own reason, and is never cut. The long edge is also
+    // held to the limit of the model's tier.
+    DOCUMENT_VISION_MAX_PAGES: boundedInt(1, 20, 6),
+    DOCUMENT_VISION_LONG_EDGE: boundedInt(784, 2_576, 1_568),
+    DOCUMENT_VISION_MAX_MEGAPIXELS: boundedInt(1, 50, 24),
+    DOCUMENT_VISION_MAX_IMAGE_KB: boundedInt(100, 20_000, 3_000),
+    DOCUMENT_VISION_RENDER_SECONDS: boundedInt(1, 300, 30),
+    DOCUMENT_VISION_HEAP_MB: boundedInt(128, 4_096, 512),
+    DOCUMENT_VISION_BUDGET_SECONDS: boundedInt(30, 3_600, 600),
+    DOCUMENT_VISION_CONCURRENCY: boundedInt(1, 4, 1),
+
     // Redis, with the database number at the end (redis://host:6379/0).
     REDIS_URL: z
       .string()
@@ -335,6 +356,11 @@ export const envSchema = z
     // Prices drift, so they are configuration and the cost is an estimate.
     AI_PRICE_INPUT_USD_PER_MTOK: priceText,
     AI_PRICE_OUTPUT_USD_PER_MTOK: priceText,
+    // The prices of a call that carries page images, when the vision model is
+    // not the text model. Both or neither: with neither, such a call is costed
+    // at the prices above (ADR 0085).
+    AI_VISION_PRICE_INPUT_USD_PER_MTOK: optionalPriceText,
+    AI_VISION_PRICE_OUTPUT_USD_PER_MTOK: optionalPriceText,
     // Bedrock reads no ambient credentials: AppConfig is the only reader of
     // the environment.
     AI_BEDROCK_REGION: optionalText,
@@ -383,6 +409,17 @@ export const envSchema = z
       });
     }
     requireAiSettings(env, ctx);
+    if (
+      (env.AI_VISION_PRICE_INPUT_USD_PER_MTOK === undefined) !==
+      (env.AI_VISION_PRICE_OUTPUT_USD_PER_MTOK === undefined)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AI_VISION_PRICE_OUTPUT_USD_PER_MTOK"],
+        message:
+          "Set both vision prices or neither: one alone would cost half of every call at the wrong price",
+      });
+    }
     if (env.APP_ENV !== "production") return;
     if (env.DEMO_PASSWORD !== undefined) {
       ctx.addIssue({

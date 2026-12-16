@@ -7,9 +7,8 @@ import {
   spoken,
   type FoundField,
 } from "./foundFields";
+import { exact, padded, percent } from "./boxPadding";
 import type { Selection } from "./useFieldSelection";
-
-const percent = (fraction: number) => `${String(fraction * 100)}%`;
 
 /**
  * One button over the page for each field found on it, where its text is
@@ -25,12 +24,15 @@ export function FieldBoxes({
   selection,
   onChoose,
   onRevealed,
+  approximate = false,
 }: {
   fields: readonly FoundField[];
   pageNo: number;
   selection: Selection | null;
   onChoose: (field: FoundField) => void;
   onRevealed: (what: "box", n: number) => void;
+  /** The boxes were placed by a model on a picture, so each is grown a little (ADR 0085). */
+  approximate?: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
   const here = useMemo(
@@ -54,7 +56,9 @@ export function FieldBoxes({
       className="pointer-events-none absolute inset-0"
     >
       {here.map((field) => {
-        const [x = 0, y = 0, width = 0, height = 0] = field.box ?? [];
+        const [x, y, width, height] = (approximate ? padded : exact)(
+          field.box ?? [],
+        );
         return (
           <button
             key={field.id}
@@ -67,6 +71,7 @@ export function FieldBoxes({
             })}
             data-selected={selection?.id === field.id}
             data-uncertain={field.uncertain}
+            data-approximate={approximate}
             data-confirmed={field.review.status !== "PENDING"}
             onClick={() => {
               onChoose(field);

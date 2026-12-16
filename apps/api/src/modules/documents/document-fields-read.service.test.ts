@@ -31,7 +31,7 @@ const extraction: StoredExtraction = {
   runNo: 1,
   mock: true,
   model: "mock-llm-1",
-  promptVersion: "extract-po/1",
+  promptVersion: "extract-po/2",
   lineCount: 1,
   warnings: ["lines_do_not_add_up"],
   createdAt: NOW,
@@ -82,6 +82,7 @@ function setup(
         } as DocumentRecord);
   const repository = {
     findById: vi.fn(() => Promise.resolve(document)),
+    pagesOf: vi.fn(() => Promise.resolve([])),
     extractionOf: vi.fn(() =>
       Promise.resolve(
         options.extraction === undefined ? extraction : options.extraction,
@@ -111,11 +112,12 @@ describe("DocumentFieldsReadService.fields", () => {
       reader: {
         mock: true,
         model: "mock-llm-1",
-        promptVersion: "extract-po/1",
+        promptVersion: "extract-po/2",
         readAt: NOW.toISOString(),
       },
       lines: 1,
       warnings: ["lines_do_not_add_up"],
+      modelRead: null,
       fields: [
         {
           id: "poNumber",

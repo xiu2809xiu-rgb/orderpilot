@@ -7,6 +7,7 @@ import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
 import { ReadingSteps } from "./ReadingSteps";
 import { sizeText } from "./sizeText";
+import { VisionProgress } from "./VisionProgress";
 import { isStillWorking, useDocumentReading } from "./useDocumentReading";
 
 /**
@@ -85,6 +86,9 @@ export function ReadingStage({
               document.status === "REFUSED" || document.status === "FAILED"
             }
           />
+          {document.vision && isStillWorking(document.status) ? (
+            <VisionProgress vision={document.vision} />
+          ) : null}
         </div>
         {isStillWorking(document.status) ? null : (
           <ReadingOutcome

@@ -18,6 +18,7 @@ import type {
 } from "./document-types.js";
 import { DocumentRepository } from "./document.repository.js";
 import { isInScope } from "./domain/document-scope.js";
+import { modelReadOf } from "./domain/review/model-read-list.js";
 import { ReviewProjection } from "./domain/review/review-view.js";
 
 /**
@@ -103,6 +104,7 @@ export class DocumentFieldsReadService {
         "The fields of this document have not been read.",
       );
     }
-    return this.projection.fields(document, extraction);
+    const modelRead = modelReadOf(await this.documents.pagesOf(id));
+    return this.projection.fields(document, extraction, modelRead);
   }
 }

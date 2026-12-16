@@ -141,7 +141,7 @@ describe("the file list, before anything is read", () => {
     ]);
     expect(
       screen.getByText(
-        "To be stored. A photo or scan is not read in this version: its text needs a vision model.",
+        "To be stored. A photo or scan is read by a vision model when one is set up: without one it is stored and not read.",
       ),
     ).toBeVisible();
   });
