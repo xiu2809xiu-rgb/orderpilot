@@ -25,6 +25,15 @@ export function foundField(over: Partial<FoundField> = {}): FoundField {
     confidence: 0.98,
     uncertain: false,
     reasons: ["found_where_pointed"],
+    // Nobody has decided anything yet: the page of the decisions is step 6b.
+    review: {
+      status: "PENDING",
+      finalValue: null,
+      reviewedAt: null,
+      fieldVersion: 1,
+      mustBeTyped: false,
+      clearedReasons: [],
+    },
     ...over,
   };
 }
@@ -134,6 +143,11 @@ export function fieldsView(
 ) {
   return {
     documentId: "0192b2b0-0000-7000-8000-000000000a01",
+    status: "NEEDS_REVIEW",
+    documentVersion: 1,
+    confirmedAt: null,
+    confirmedById: null,
+    lineStates: [{ lineIndex: 0, dropped: false }],
     reader: {
       mock: over.mock ?? true,
       model: over.model ?? "mock-ai-rules",

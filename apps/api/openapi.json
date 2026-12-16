@@ -475,6 +475,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -582,6 +583,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -724,6 +726,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -1290,6 +1293,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -1448,6 +1452,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -12840,6 +12845,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -12892,6 +12898,7 @@
                                     "aiUsage.read",
                                     "documents.read",
                                     "documents.upload",
+                                    "documents.review",
                                     "orders.read",
                                     "orders.create",
                                     "orders.edit",
@@ -12951,6 +12958,7 @@
                                   "aiUsage.read",
                                   "documents.read",
                                   "documents.upload",
+                                  "documents.review",
                                   "orders.read",
                                   "orders.create",
                                   "orders.edit",
@@ -13104,6 +13112,7 @@
                 "aiUsage.read",
                 "documents.read",
                 "documents.upload",
+                "documents.review",
                 "orders.read",
                 "orders.create",
                 "orders.edit",
@@ -13199,6 +13208,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -13388,6 +13398,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -13581,6 +13592,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -15880,6 +15892,7 @@
                                 "aiUsage.read",
                                 "documents.read",
                                 "documents.upload",
+                                "documents.review",
                                 "orders.read",
                                 "orders.create",
                                 "orders.edit",
@@ -16027,6 +16040,7 @@
                               "aiUsage.read",
                               "documents.read",
                               "documents.upload",
+                              "documents.review",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -20690,6 +20704,57 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "UPLOADED",
+                            "READING",
+                            "READ",
+                            "CLASSIFYING",
+                            "EXTRACTING",
+                            "NEEDS_REVIEW",
+                            "CONFIRMED",
+                            "FAILED",
+                            "REFUSED",
+                            "BLOCKED_BY_POLICY",
+                            "UNSUPPORTED"
+                          ]
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "confirmedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "confirmedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "lineStates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lineIndex": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "dropped": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["lineIndex", "dropped"],
+                            "additionalProperties": false
+                          }
+                        },
                         "reader": {
                           "type": "object",
                           "properties": {
@@ -20882,6 +20947,81 @@
                                     "total_adds_up"
                                   ]
                                 }
+                              },
+                              "review": {
+                                "type": "object",
+                                "properties": {
+                                  "status": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING",
+                                      "CONFIRMED",
+                                      "CORRECTED"
+                                    ]
+                                  },
+                                  "finalValue": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reviewedAt": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  },
+                                  "fieldVersion": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "mustBeTyped": {
+                                    "type": "boolean"
+                                  },
+                                  "clearedReasons": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "enum": [
+                                        "required_missing",
+                                        "not_found_on_page",
+                                        "hidden_text",
+                                        "instruction_text",
+                                        "date_ambiguous",
+                                        "number_ambiguous",
+                                        "bad_format",
+                                        "customer_is_supplier",
+                                        "reader_unsure",
+                                        "line_does_not_multiply",
+                                        "line_rows_differ",
+                                        "total_does_not_add_up",
+                                        "same_text_in_two_lines",
+                                        "close_match",
+                                        "reader_probable",
+                                        "found_elsewhere",
+                                        "currency_from_symbol",
+                                        "line_not_checked",
+                                        "total_not_checked",
+                                        "document_hidden_text",
+                                        "document_instruction_text",
+                                        "matched_ignoring_spacing",
+                                        "ids_dropped",
+                                        "found_where_pointed",
+                                        "format_checked",
+                                        "line_adds_up",
+                                        "total_adds_up"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "status",
+                                  "finalValue",
+                                  "reviewedAt",
+                                  "fieldVersion",
+                                  "mustBeTyped",
+                                  "clearedReasons"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -20899,7 +21039,8 @@
                               "box",
                               "confidence",
                               "uncertain",
-                              "reasons"
+                              "reasons",
+                              "review"
                             ],
                             "additionalProperties": false
                           }
@@ -20907,6 +21048,11 @@
                       },
                       "required": [
                         "documentId",
+                        "status",
+                        "documentVersion",
+                        "confirmedAt",
+                        "confirmedById",
+                        "lineStates",
                         "reader",
                         "lines",
                         "warnings",
@@ -20922,7 +21068,772 @@
             }
           }
         },
-        "summary": "The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why. In the order to review them, never confirmed. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored",
+        "summary": "The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/fields/{fieldId}/review": {
+      "put": {
+        "operationId": "Documents_decideField",
+        "parameters": [
+          {
+            "name": "fieldId",
+            "required": true,
+            "in": "path",
+            "description": "A field id such as \"poNumber\" or \"lines.unitPrice[0]\".",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": ["confirm"]
+                      },
+                      "fieldVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": ["action", "fieldVersion"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": ["correct"]
+                      },
+                      "fieldVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "value": {
+                        "type": "string",
+                        "maxLength": 2000
+                      }
+                    },
+                    "required": ["action", "fieldVersion", "value"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": ["reopen"]
+                      },
+                      "fieldVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": ["action", "fieldVersion"],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "key": {
+                              "type": "string",
+                              "enum": [
+                                "customerName",
+                                "customerNumber",
+                                "poNumber",
+                                "poDate",
+                                "requiredDate",
+                                "currency",
+                                "incoterms",
+                                "paymentTerms",
+                                "billTo",
+                                "shipTo",
+                                "buyerContact",
+                                "lines.partNumber",
+                                "lines.description",
+                                "lines.quantity",
+                                "lines.unitPrice",
+                                "lines.amount",
+                                "subtotal",
+                                "tax",
+                                "freight",
+                                "total"
+                              ]
+                            },
+                            "group": {
+                              "type": "string",
+                              "enum": ["header", "lines", "totals"]
+                            },
+                            "lineIndex": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "required": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "printed": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "claimed": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "evidence": {
+                              "type": "string",
+                              "enum": [
+                                "exact",
+                                "normalised",
+                                "relocated",
+                                "close",
+                                "absent",
+                                "not_printed"
+                              ]
+                            },
+                            "segmentIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "page": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "box": {
+                              "nullable": true,
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "minItems": 4,
+                              "maxItems": 4
+                            },
+                            "confidence": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1,
+                              "exclusiveMaximum": true
+                            },
+                            "uncertain": {
+                              "type": "boolean"
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "required_missing",
+                                  "not_found_on_page",
+                                  "hidden_text",
+                                  "instruction_text",
+                                  "date_ambiguous",
+                                  "number_ambiguous",
+                                  "bad_format",
+                                  "customer_is_supplier",
+                                  "reader_unsure",
+                                  "line_does_not_multiply",
+                                  "line_rows_differ",
+                                  "total_does_not_add_up",
+                                  "same_text_in_two_lines",
+                                  "close_match",
+                                  "reader_probable",
+                                  "found_elsewhere",
+                                  "currency_from_symbol",
+                                  "line_not_checked",
+                                  "total_not_checked",
+                                  "document_hidden_text",
+                                  "document_instruction_text",
+                                  "matched_ignoring_spacing",
+                                  "ids_dropped",
+                                  "found_where_pointed",
+                                  "format_checked",
+                                  "line_adds_up",
+                                  "total_adds_up"
+                                ]
+                              }
+                            },
+                            "review": {
+                              "type": "object",
+                              "properties": {
+                                "status": {
+                                  "type": "string",
+                                  "enum": ["PENDING", "CONFIRMED", "CORRECTED"]
+                                },
+                                "finalValue": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "reviewedAt": {
+                                  "nullable": true,
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "fieldVersion": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 9007199254740991
+                                },
+                                "mustBeTyped": {
+                                  "type": "boolean"
+                                },
+                                "clearedReasons": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "required_missing",
+                                      "not_found_on_page",
+                                      "hidden_text",
+                                      "instruction_text",
+                                      "date_ambiguous",
+                                      "number_ambiguous",
+                                      "bad_format",
+                                      "customer_is_supplier",
+                                      "reader_unsure",
+                                      "line_does_not_multiply",
+                                      "line_rows_differ",
+                                      "total_does_not_add_up",
+                                      "same_text_in_two_lines",
+                                      "close_match",
+                                      "reader_probable",
+                                      "found_elsewhere",
+                                      "currency_from_symbol",
+                                      "line_not_checked",
+                                      "total_not_checked",
+                                      "document_hidden_text",
+                                      "document_instruction_text",
+                                      "matched_ignoring_spacing",
+                                      "ids_dropped",
+                                      "found_where_pointed",
+                                      "format_checked",
+                                      "line_adds_up",
+                                      "total_adds_up"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "status",
+                                "finalValue",
+                                "reviewedAt",
+                                "fieldVersion",
+                                "mustBeTyped",
+                                "clearedReasons"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "key",
+                            "group",
+                            "lineIndex",
+                            "required",
+                            "value",
+                            "printed",
+                            "claimed",
+                            "evidence",
+                            "segmentIds",
+                            "page",
+                            "box",
+                            "confidence",
+                            "uncertain",
+                            "reasons",
+                            "review"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "cleared": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fieldId": {
+                                "type": "string"
+                              },
+                              "reasons": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "required_missing",
+                                    "not_found_on_page",
+                                    "hidden_text",
+                                    "instruction_text",
+                                    "date_ambiguous",
+                                    "number_ambiguous",
+                                    "bad_format",
+                                    "customer_is_supplier",
+                                    "reader_unsure",
+                                    "line_does_not_multiply",
+                                    "line_rows_differ",
+                                    "total_does_not_add_up",
+                                    "same_text_in_two_lines",
+                                    "close_match",
+                                    "reader_probable",
+                                    "found_elsewhere",
+                                    "currency_from_symbol",
+                                    "line_not_checked",
+                                    "total_not_checked",
+                                    "document_hidden_text",
+                                    "document_instruction_text",
+                                    "matched_ignoring_spacing",
+                                    "ids_dropped",
+                                    "found_where_pointed",
+                                    "format_checked",
+                                    "line_adds_up",
+                                    "total_adds_up"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": ["fieldId", "reasons"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["field", "documentVersion", "cleared"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/lines/{lineIndex}/review": {
+      "put": {
+        "operationId": "Documents_decideLine",
+        "parameters": [
+          {
+            "name": "lineIndex",
+            "required": true,
+            "in": "path",
+            "description": "The line's number from 0.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": ["drop", "restore"]
+                  },
+                  "documentVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": ["action", "documentVersion"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lineIndex": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "dropped": {
+                          "type": "boolean"
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "cleared": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fieldId": {
+                                "type": "string"
+                              },
+                              "reasons": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "required_missing",
+                                    "not_found_on_page",
+                                    "hidden_text",
+                                    "instruction_text",
+                                    "date_ambiguous",
+                                    "number_ambiguous",
+                                    "bad_format",
+                                    "customer_is_supplier",
+                                    "reader_unsure",
+                                    "line_does_not_multiply",
+                                    "line_rows_differ",
+                                    "total_does_not_add_up",
+                                    "same_text_in_two_lines",
+                                    "close_match",
+                                    "reader_probable",
+                                    "found_elsewhere",
+                                    "currency_from_symbol",
+                                    "line_not_checked",
+                                    "total_not_checked",
+                                    "document_hidden_text",
+                                    "document_instruction_text",
+                                    "matched_ignoring_spacing",
+                                    "ids_dropped",
+                                    "found_where_pointed",
+                                    "format_checked",
+                                    "line_adds_up",
+                                    "total_adds_up"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": ["fieldId", "reasons"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "lineIndex",
+                        "dropped",
+                        "documentVersion",
+                        "cleared"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. Idempotent per documentVersion. 404 for an unknown line, 409 for a stale version or a document not in review",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/confirm": {
+      "post": {
+        "operationId": "Documents_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "documentVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": ["documentVersion"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "UPLOADED",
+                            "READING",
+                            "READ",
+                            "CLASSIFYING",
+                            "EXTRACTING",
+                            "NEEDS_REVIEW",
+                            "CONFIRMED",
+                            "FAILED",
+                            "REFUSED",
+                            "BLOCKED_BY_POLICY",
+                            "UNSUPPORTED"
+                          ]
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "confirmedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "confirmedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "confirmedAsRead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "status",
+                        "documentVersion",
+                        "confirmedAt",
+                        "confirmedById",
+                        "confirmedAsRead"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
+        "tags": ["Documents"]
+      }
+    },
+    "/api/v1/documents/{id}/reopen": {
+      "post": {
+        "operationId": "Documents_reopen",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "documentVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": ["documentVersion"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "UPLOADED",
+                            "READING",
+                            "READ",
+                            "CLASSIFYING",
+                            "EXTRACTING",
+                            "NEEDS_REVIEW",
+                            "CONFIRMED",
+                            "FAILED",
+                            "REFUSED",
+                            "BLOCKED_BY_POLICY",
+                            "UNSUPPORTED"
+                          ]
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "confirmedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "confirmedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "confirmedAsRead": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "status",
+                        "documentVersion",
+                        "confirmedAt",
+                        "confirmedById",
+                        "confirmedAsRead"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile",
         "tags": ["Documents"]
       }
     },

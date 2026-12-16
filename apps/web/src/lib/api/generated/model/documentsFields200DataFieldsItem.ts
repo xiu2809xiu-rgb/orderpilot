@@ -9,6 +9,7 @@ import type { DocumentsFields200DataFieldsItemEvidence } from './documentsFields
 import type { DocumentsFields200DataFieldsItemGroup } from './documentsFields200DataFieldsItemGroup.ts';
 import type { DocumentsFields200DataFieldsItemKey } from './documentsFields200DataFieldsItemKey.ts';
 import type { DocumentsFields200DataFieldsItemReasonsItem } from './documentsFields200DataFieldsItemReasonsItem.ts';
+import type { DocumentsFields200DataFieldsItemReview } from './documentsFields200DataFieldsItemReview.ts';
 
 export type DocumentsFields200DataFieldsItem = {
   id: string;
@@ -48,4 +49,5 @@ export type DocumentsFields200DataFieldsItem = {
   confidence: number;
   uncertain: boolean;
   reasons: DocumentsFields200DataFieldsItemReasonsItem[];
+  review: DocumentsFields200DataFieldsItemReview;
 };

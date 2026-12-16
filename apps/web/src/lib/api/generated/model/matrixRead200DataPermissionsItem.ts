@@ -19,6 +19,7 @@ export const MatrixRead200DataPermissionsItem = {
   aiUsageread: 'aiUsage.read',
   documentsread: 'documents.read',
   documentsupload: 'documents.upload',
+  documentsreview: 'documents.review',
   ordersread: 'orders.read',
   orderscreate: 'orders.create',
   ordersedit: 'orders.edit',
