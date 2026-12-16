@@ -5,3 +5,8 @@
 6358a9ceb8e9a0c236eea5f36c29870e34e9869c:apps/api/test/http/ai.test.ts:generic-api-key:29
 87c0d0c5f3502c39c922aff2bb99d6ccedd86341:apps/api/src/config/ai-config.test.ts:generic-api-key:7
 a5452360cf44c3546f7f9978f7ace0f1fee8a2b7:apps/api/src/modules/ai/providers/bedrock-llm-provider.test.ts:generic-api-key:25
+#
+# #522, Claude as a provider (ADR 0081). Made-up values in tests: a planted marker that must never reach a usage
+# record, an audit row or a log line, and a model id the key script must refuse. Neither is a key. Review on 2027-06-16.
+681f35bda373928cefb017f5554ccd34eb4d113c:apps/api/src/modules/ai/llm-gateway.test.ts:generic-api-key:658
+943d5d6dd438687f2f6318572f0774ea4c5e3fb9:scripts/ai-key.test.mjs:generic-api-key:374
