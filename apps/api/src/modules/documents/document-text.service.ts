@@ -6,13 +6,16 @@ import { DocumentClock } from "./document-clock.js";
 import { DocumentStore } from "./document-store.js";
 import type { DocumentRecord } from "./document-types.js";
 import { DocumentRepository, type RunEnd } from "./document.repository.js";
+import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { canMove } from "./domain/document-lifecycle.js";
+import { GridIndexer } from "./domain/grid-layer.js";
 import type { IndexedPage } from "./domain/text-layer.js";
 import { TextLayerIndexer } from "./domain/text-layer-indexer.js";
 import {
   PdfReaderProcess,
   ReaderFailedError,
 } from "./reader/pdf-reader-process.js";
+import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 
 /** Under this many visible characters in all, a PDF has no text layer: it is a scan. */
 export const NO_TEXT_LAYER_CHARS = 20;
@@ -54,6 +57,7 @@ export function visibleCharactersOf(pages: readonly IndexedPage[]): number {
 export class DocumentTextService {
   private readonly logger = new Logger(DocumentTextService.name);
   private readonly indexer = new TextLayerIndexer();
+  private readonly grids = new GridIndexer();
 
   constructor(
     @Inject(DocumentRepository) private readonly documents: DocumentRepository,
@@ -62,6 +66,7 @@ export class DocumentTextService {
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
     @Inject(PdfReaderProcess) private readonly reader: PdfReaderProcess,
+    @Inject(SheetReaderProcess) private readonly sheets: SheetReaderProcess,
   ) {}
 
   async run(
@@ -80,6 +85,13 @@ export class DocumentTextService {
       return this.end(waiting, traceId, "not_attested", "UNSUPPORTED");
     }
 
+    // A photo or a scan has no text a program can read without a vision
+    // model: it stays stored, and is never opened (ADR 0082).
+    const kind = kindOfObjectKey(waiting.objectKey);
+    if (kind === "png" || kind === "jpeg") {
+      return this.end(waiting, traceId, "needs_vision", "UNSUPPORTED");
+    }
+
     const claimed = await this.documents.claimRun(
       documentId,
       runNo,
@@ -91,28 +103,15 @@ export class DocumentTextService {
     if (bytes === null)
       return this.end(claimed, traceId, "storage_error", "FAILED");
 
+    if (kind === "xlsx" || kind === "csv") {
+      return this.readSheets(claimed, traceId, kind, bytes);
+    }
+
     let result;
     try {
       result = await this.reader.read(bytes);
     } catch (error) {
-      const code: DocumentReason =
-        error instanceof ReaderFailedError ? error.code : "reader_error";
-      this.logger.warn(
-        { traceId, documentId, runNo, code },
-        "Reading a document ended without a result",
-      );
-      // A crash or an unusable answer on any run after a retry is taken to be
-      // the file, not the machine, whatever ended the run before it (a retry
-      // clears the earlier reason): it is refused and its stored copy goes,
-      // instead of staying for the next retry. A timeout is not counted,
-      // because the sweep gives the same code to a run whose process was lost.
-      if (
-        claimed.retryCount >= 1 &&
-        (code === "crashed" || code === "bad_output")
-      ) {
-        return this.refuse(claimed, traceId, "unreadable", [code]);
-      }
-      return this.end(claimed, traceId, code, "FAILED");
+      return this.readerEnded(claimed, traceId, error);
     }
 
     if (result.kind === "refused") {
@@ -124,6 +123,60 @@ export class DocumentTextService {
       return this.end(claimed, traceId, "no_text_layer", "UNSUPPORTED");
     }
     return this.finishRead(claimed, traceId, pages);
+  }
+
+  /** A spreadsheet or CSV: each sheet becomes a page and each non-empty cell a segment (ADR 0082). */
+  private async readSheets(
+    claimed: DocumentRecord,
+    traceId: string,
+    kind: "xlsx" | "csv",
+    bytes: Uint8Array,
+  ): Promise<RunOutcome> {
+    let result;
+    try {
+      result = await this.sheets.read(kind, bytes);
+    } catch (error) {
+      return this.readerEnded(claimed, traceId, error);
+    }
+    if (result.kind === "refused") {
+      return this.refuse(claimed, traceId, result.code, []);
+    }
+    const pages = this.grids.index(result.pages);
+    if (visibleCharactersOf(pages) === 0) {
+      return this.end(claimed, traceId, "no_cells", "UNSUPPORTED");
+    }
+    return this.finishRead(claimed, traceId, pages);
+  }
+
+  /** A reader that gave no answer: a failure, or after a retry a file taken to be unreadable. */
+  private async readerEnded(
+    claimed: DocumentRecord,
+    traceId: string,
+    error: unknown,
+  ): Promise<RunOutcome> {
+    const code: DocumentReason =
+      error instanceof ReaderFailedError ? error.code : "reader_error";
+    this.logger.warn(
+      {
+        traceId,
+        documentId: claimed.id,
+        runNo: claimed.runNo,
+        code,
+      },
+      "Reading a document ended without a result",
+    );
+    // A crash or an unusable answer on any run after a retry is taken to be
+    // the file, not the machine, whatever ended the run before it (a retry
+    // clears the earlier reason): it is refused and its stored copy goes,
+    // instead of staying for the next retry. A timeout is not counted,
+    // because the sweep gives the same code to a run whose process was lost.
+    if (
+      claimed.retryCount >= 1 &&
+      (code === "crashed" || code === "bad_output")
+    ) {
+      return this.refuse(claimed, traceId, "unreadable", [code]);
+    }
+    return this.end(claimed, traceId, code, "FAILED");
   }
 
   private async bytesOf(
