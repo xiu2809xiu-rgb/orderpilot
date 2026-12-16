@@ -17,6 +17,50 @@ export const DOCUMENT_LIMITS = {
   fingerprintLength: 12,
 } as const;
 
+/**
+ * The kinds of file the upload takes (CLAUDE.md, section 5; ADR 0082). A row
+ * is the media type the caller must send, the extensions a display name may
+ * carry (the first is the storage key's), and the default size limit, which
+ * the API's configuration may change. The page reads the same table, so what
+ * it offers and what the server takes cannot drift.
+ */
+export const DOCUMENT_KINDS = {
+  pdf: {
+    mediaType: "application/pdf",
+    extensions: ["pdf"],
+    defaultMaxBytes: 10 * 1_048_576,
+  },
+  png: {
+    mediaType: "image/png",
+    extensions: ["png"],
+    defaultMaxBytes: 8 * 1_048_576,
+  },
+  jpeg: {
+    mediaType: "image/jpeg",
+    extensions: ["jpg", "jpeg"],
+    defaultMaxBytes: 8 * 1_048_576,
+  },
+  xlsx: {
+    mediaType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    extensions: ["xlsx"],
+    defaultMaxBytes: 5 * 1_048_576,
+  },
+  csv: {
+    mediaType: "text/csv",
+    extensions: ["csv"],
+    defaultMaxBytes: 2 * 1_048_576,
+  },
+} as const;
+export type DocumentKind = keyof typeof DOCUMENT_KINDS;
+
+/** The kind whose media type this is, matched exactly, or undefined. */
+export function documentKindOf(mediaType: string): DocumentKind | undefined {
+  return (Object.keys(DOCUMENT_KINDS) as DocumentKind[]).find(
+    (kind) => DOCUMENT_KINDS[kind].mediaType === mediaType,
+  );
+}
+
 /** The request headers of the upload, besides the content type. */
 export const DOCUMENT_HEADERS = {
   /** The display name, percent-encoded by the browser. */
@@ -82,6 +126,16 @@ export const DOCUMENT_REFUSALS = [
   "active_content",
   "encrypted",
   "rate_limited",
+  "not_png",
+  "not_jpeg",
+  "not_xlsx",
+  "not_csv",
+  /** A workbook that declares far more than it should unpack to, or an archive inside it. */
+  "zip_bomb",
+  /** A workbook with macros or embedded objects. */
+  "macro",
+  /** A CSV cell that starts like a formula, and would run if the file were opened in Excel. */
+  "formula_in_csv",
 ] as const;
 export const documentRefusalSchema = z.enum(DOCUMENT_REFUSALS);
 export type DocumentRefusal = z.infer<typeof documentRefusalSchema>;
@@ -107,6 +161,10 @@ export const DOCUMENT_UNSUPPORTED_REASONS = [
   "no_text_layer",
   /** The uploader did not state the file is synthetic demo data. Stored, never opened. */
   "not_attested",
+  /** A photo or a scan: its text cannot be read without a vision model. Stored, not read in this version. */
+  "needs_vision",
+  /** A spreadsheet or CSV with no cell that holds text. */
+  "no_cells",
 ] as const;
 export const DOCUMENT_FAILED_REASONS = [
   "timed_out",
