@@ -60,3 +60,30 @@ Asked four questions, Azri chose:
 - Moving the samples to the hold, once P-90 lands.
 - A general cancel (P-50).
 - Reminders for stored tasks: the reminder list reads the samples' reminders, and the SLA sweep already sends notices for stored tasks.
+
+## As built
+
+All eight steps are in, with step 7 built before step 3 so the submit tests could be seen passing early. What differs from the plan:
+
+- **Who holds a stored order is on the Orders API, not read from the flow** (step 2). Area 1's list and page already read area 2's status in one query, so `workflowOwnerRole` travels with the label, and the list, the peek, the board and the page name the same team without a request each. It is null when no team holds the order.
+- **A held notice follows a submit** (step 7). Once the old notice went, focus had nowhere to land after the submit. Azri chose a short notice, shown only straight after it, that names the team holding the order and says it is not approved.
+- **The available stock is beside each line** (step 3), from master data's `StockLookup`, so the product manager answers from figures and not from memory. A person still answers. The panel sits at the top of the steps page's left column.
+- **The steps page could not open for a stored order.** Its steps have no due date, and the list tried to format one. A test now opens that page with none.
+- **The task links needed little** (step 4). My tasks and the order page already opened the steps page, so only Home's row changed, and Support's toast now says that the hold stays.
+- **A cancelled order keeps where it stopped** (step 5). A cancelled order waits on no step, so the first version drew every step as done. The state machine now keeps the step and the reason, and the later steps read "Not done: cancelled". The reason is the event's own reason, not part of its data.
+- **The role is checked before the hold** (step 5), so a role that may not cancel learns nothing about why the order is held.
+- **The script is in `src/modules/workflows/hand-over/`, not `scripts/`** (step 6), because the Docker image holds only the built code. It prints a third count, the orders it left, names each with its reason, and then exits with 1.
+- **The submitter is read from the audit trail, never guessed** (step 6). An order has no submitted-by field. One with no `order.submitted` row is left, because a wrong name could let a person approve their own order.
+- **An old order's stock check opens already overdue** (step 6). Its time counts from the real submit, since the order has been waiting since then.
+
+Three faults were found in the browser while taking the pictures, and fixed:
+
+- A cancelled order still said "Held at Support", and the Orders list counted it as open. It now says "Nobody".
+- The payment card said "None outstanding" on an unpaid order that asks for 100% prepayment. It now says "Not due yet" until the order reaches the payment step, for the samples too.
+- The steps card said that its steps come from sample data.
+
+**Tests.** Unit tests for the read model, the composite, the stock-check reader, the state machine and the running flow; HTTP tests for the flow, the task rows, the stock check, the cancel and the script; page tests with axe for the panel, the cancel dialog and the order page. 37 rules broken on purpose were each caught. The pictures, light and dark, are `stock-check-*` and `cancel-*` in `docs/design/screenshots/area-2`.
+
+**End-to-end.** The whole suite passed on a local Docker build after step 7 (14 Dec, 130 tests), including the four that fail on #500 alone. It has to run again on the finished branch before the pull request. The extra test in the plan (submit, answer short, Support sees the request) is not written; the HTTP tests cover that path.
+
+**For Richie to review,** in area 1's folders: the Orders API's new field, the order page, list and Home changes above, the two Spark test samples that gained the field, and the script (ADR 0073, decision 14). The script has run on the test database only.
