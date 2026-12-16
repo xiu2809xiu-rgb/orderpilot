@@ -1,9 +1,14 @@
-import { Module } from "@nestjs/common";
+import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { AppConfig } from "../../config/app-config.js";
 import { QueueModule } from "../../queue/queue.module.js";
+import { AiModule } from "../ai/ai.module.js";
+import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
+import { DocumentFieldsJob } from "./document-fields.job.js";
+import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentReadService } from "./document-read.service.js";
@@ -14,19 +19,23 @@ import { DocumentTextJob } from "./document-text.job.js";
 import { DocumentTextService } from "./document-text.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
+import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { DocumentsController } from "./documents.controller.js";
+import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
 import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 
 /**
  * Area 1, document AI and integration: a person's own document, uploaded and
  * stored (P-18, step 1, ADR 0075) and then read for its text and the position
- * of every piece (step 2, ADR 0076). Storage, the database, Redis and the queue
- * are global modules; the guards are the app's. Nothing here classifies a
- * document or sends it to an AI.
+ * of every piece (step 2, ADR 0076), and then its fields are read through the AI
+ * gateway by a second job (step 5, ADR 0079). Storage, the database, Redis and
+ * the queue are global modules; the guards are the app's. Nothing here
+ * classifies a document. The module registers the Mock AI's rules for reading
+ * the fields of a PO, which the gateway runs when the fields job asks.
  */
 @Module({
-  imports: [AuditModule, QueueModule],
+  imports: [AuditModule, QueueModule, AiModule],
   controllers: [DocumentsController],
   providers: [
     { provide: DocumentClock, useClass: SystemDocumentClock },
@@ -36,11 +45,14 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentUploadService,
     DocumentReadService,
     DocumentFileService,
+    DocumentFieldsReadService,
     DocumentRetryService,
     DocumentQueue,
     DocumentTextService,
     DocumentSweepService,
     DocumentTextJob,
+    DocumentFieldsService,
+    DocumentFieldsJob,
     {
       // The one reader of the API process: one child at a time.
       provide: PdfReaderProcess,
@@ -57,4 +69,13 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     },
   ],
 })
-export class DocumentsModule {}
+export class DocumentsModule implements OnModuleInit {
+  constructor(
+    @Inject(MockScriptRegistry) private readonly scripts: MockScriptRegistry,
+  ) {}
+
+  /** The Mock AI's answer for reading a PO, registered here as AiModule documents. */
+  onModuleInit(): void {
+    this.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
+  }
+}

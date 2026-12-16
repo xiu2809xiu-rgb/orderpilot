@@ -1,5 +1,6 @@
 import {
   DOCUMENT_RETRIES_MAX,
+  type DocumentCounts,
   type DocumentStatus,
   type DocumentStep,
 } from "@orderpilot/shared";
@@ -8,26 +9,70 @@ import {
 export const DOCUMENTS_QUEUE = "documents";
 export const READ_DOCUMENT_JOB = "read-document";
 
+/** The second queue and its job: the fields of a document whose text is read (ADR 0079). */
+export const DOCUMENT_FIELDS_QUEUE = "document-fields";
+export const READ_FIELDS_JOB = "read-fields";
+
 /** A row still UPLOADED after this long lost its job, and gets a new one. */
 export const UPLOADED_GRACE_MS = 2 * 60_000;
 
 /** A row still READING after this long was lost with its process, and is failed. */
 export const READING_LIMIT_MS = 5 * 60_000;
 
+/** A row EXTRACTING that no job has claimed after this long lost its job, and gets a new one. */
+export const EXTRACTING_GRACE_MS = 2 * 60_000;
+
+const FIELDS_LIMIT_FLOOR_MS = 10 * 60_000;
+const FIELDS_LIMIT_SLACK_MS = 2 * 60_000;
+const BETWEEN_ATTEMPTS_MS = 30_000;
+
 /**
- * Where a status may come from. The one table of the moves this step makes:
- * the repository's conditional updates are built from it, so a job of an old
- * run, or a second delivery of one, finds the row has moved and does nothing.
+ * How long a claimed fields run may last before the sweep calls it timed out.
+ * The gateway tries a provider request up to `maxAttempts` times and, apart
+ * from that, asks again for an invalid answer up to `maxAttempts` rounds, so
+ * the worst honest call is the rounds times (the tries times the timeout, plus
+ * 30 seconds between them). Two minutes of slack for the rest of the run, and
+ * never under ten minutes. Computed from the settings, so that a longer
+ * `AI_TIMEOUT_MS` lengthens it and a slow model is never failed under its own
+ * limit.
+ */
+export function fieldsRunLimitMs(settings: {
+  readonly timeoutMs: number;
+  readonly maxAttempts: number;
+}): number {
+  const { timeoutMs, maxAttempts } = settings;
+  const oneRound = maxAttempts * timeoutMs + BETWEEN_ATTEMPTS_MS;
+  return Math.max(
+    FIELDS_LIMIT_FLOOR_MS,
+    maxAttempts * oneRound + FIELDS_LIMIT_SLACK_MS,
+  );
+}
+
+/**
+ * Where a status may come from. The one table of the moves of reading a
+ * document: the repository's conditional updates are built from it, so a job
+ * of an old run, or a second delivery of one, finds the row has moved and does
+ * nothing.
  *
  * UPLOADED goes to UNSUPPORTED directly for a file nobody stated to be
  * synthetic, so that it is never opened and never shows as being read.
+ *
+ * READ is passed over: the end of a reading goes from READING to EXTRACTING.
+ * READ is outside the partial unique index and EXTRACTING is inside it, so a
+ * document resting on READ could be sent again and the move would break the
+ * index. READ stays in the enum for documents read before the fields step.
+ *
+ * FAILED goes back to UPLOADED when its pages are not stored (read it again)
+ * and to EXTRACTING when they are (read its fields again).
  */
 const SOURCES: Partial<Record<DocumentStatus, readonly DocumentStatus[]>> = {
   READING: ["UPLOADED", "READING"],
-  READ: ["READING"],
-  UNSUPPORTED: ["UPLOADED", "READING"],
+  EXTRACTING: ["READING", "FAILED"],
+  NEEDS_REVIEW: ["EXTRACTING"],
+  UNSUPPORTED: ["UPLOADED", "READING", "EXTRACTING"],
+  BLOCKED_BY_POLICY: ["EXTRACTING"],
   REFUSED: ["READING"],
-  FAILED: ["READING"],
+  FAILED: ["READING", "EXTRACTING"],
   UPLOADED: ["FAILED"],
 };
 
@@ -49,6 +94,14 @@ export function jobIdOf(documentId: string, runNo: number): string {
   return `${documentId}-r${String(runNo)}`;
 }
 
+/**
+ * The id of the fields job of one run: the same three values as the read job,
+ * and a letter of its own so that the two never share an id.
+ */
+export function fieldsJobIdOf(documentId: string, runNo: number): string {
+  return `${documentId}-f${String(runNo)}`;
+}
+
 /** What the lifecycle needs of a row. */
 export interface LifecycleFacts {
   readonly status: DocumentStatus;
@@ -56,6 +109,10 @@ export interface LifecycleFacts {
   readonly createdAt: Date;
   readonly readStartedAt: Date | null;
   readonly readFinishedAt: Date | null;
+  readonly fieldsStartedAt: Date | null;
+  readonly fieldsFinishedAt: Date | null;
+  /** Set once the pages are stored. Whether they are is `counts !== null`, and nothing after the reading clears it. */
+  readonly counts: DocumentCounts | null;
 }
 
 /** A failed document may be read again until the person has used their retries. */
@@ -68,7 +125,10 @@ const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
 /**
  * The steps a document went through, as the page shows them. "Stored" is done
  * as soon as the row exists. "Read" waits, runs, is done, or stopped without a
- * result (not read, refused or failed). Later steps add their own entries.
+ * result (not read, refused or failed). "Fields" follows the same words, and is
+ * not listed for a document that was read before the fields step (READ) or
+ * refused. A document that stopped with its pages stored stopped at the fields;
+ * one that stopped without them stopped at the read.
  */
 export function stepsOf(facts: LifecycleFacts): DocumentStep[] {
   const stored: DocumentStep = {
@@ -77,21 +137,38 @@ export function stepsOf(facts: LifecycleFacts): DocumentStep[] {
     startedAt: iso(facts.createdAt),
     finishedAt: iso(facts.createdAt),
   };
-  const times = {
+  const read = (state: DocumentStep["state"]): DocumentStep => ({
+    key: "read",
+    state,
     startedAt: iso(facts.readStartedAt),
     finishedAt: iso(facts.readFinishedAt),
-  };
+  });
+  const fields = (state: DocumentStep["state"]): DocumentStep => ({
+    key: "fields",
+    state,
+    startedAt: iso(facts.fieldsStartedAt),
+    finishedAt: iso(facts.fieldsFinishedAt),
+  });
   switch (facts.status) {
     case "UPLOADED":
-      return [stored, { key: "read", state: "waiting", ...times }];
+      return [stored, read("waiting"), fields("waiting")];
     case "READING":
-      return [stored, { key: "read", state: "active", ...times }];
-    case "UNSUPPORTED":
+      return [stored, read("active"), fields("waiting")];
+    case "EXTRACTING":
+      return [stored, read("done"), fields("active")];
+    case "NEEDS_REVIEW":
+    case "CONFIRMED":
+      return [stored, read("done"), fields("done")];
     case "REFUSED":
+      return [stored, read("stopped")];
+    case "UNSUPPORTED":
     case "FAILED":
     case "BLOCKED_BY_POLICY":
-      return [stored, { key: "read", state: "stopped", ...times }];
+      return facts.counts === null
+        ? [stored, read("stopped"), fields("waiting")]
+        : [stored, read("done"), fields("stopped")];
     default:
-      return [stored, { key: "read", state: "done", ...times }];
+      // READ, and CLASSIFYING which nothing writes yet: read before the fields step.
+      return [stored, read("done")];
   }
 }

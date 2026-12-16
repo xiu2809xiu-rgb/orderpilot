@@ -14,6 +14,9 @@ import {
   PO_DOCUMENT_REQUIRED_KEYS,
   PO_DOCUMENT_TOTAL_KEYS,
   documentFieldId,
+  documentFieldsPath,
+  documentFieldsSchema,
+  documentFoundFieldSchema,
   poDocumentFieldKeySchema,
 } from "./document-fields.js";
 
@@ -93,5 +96,73 @@ describe("the fields of a customer PO", () => {
     expect(() => documentFieldId("total", 0)).toThrow(RangeError);
     expect(() => documentFieldId("lines.amount", -1)).toThrow(RangeError);
     expect(() => documentFieldId("lines.amount", 1.5)).toThrow(RangeError);
+  });
+});
+
+describe("the fields route's answer", () => {
+  const field = {
+    id: "lines.unitPrice[0]",
+    key: "lines.unitPrice",
+    group: "lines",
+    lineIndex: 0,
+    required: true,
+    value: "64.30",
+    printed: "64.30",
+    claimed: null,
+    evidence: "exact",
+    segmentIds: ["s12"],
+    page: 1,
+    box: [0.1, 0.2, 0.1, 0.02],
+    confidence: 0.92,
+    uncertain: false,
+    reasons: ["format_checked"],
+  };
+
+  it("takes a field with a box, and one that is missing, with a null page and box", () => {
+    expect(documentFoundFieldSchema.safeParse(field).success).toBe(true);
+    const absent = {
+      ...field,
+      value: null,
+      printed: null,
+      evidence: "not_printed",
+      segmentIds: [],
+      page: null,
+      box: null,
+      confidence: 0,
+      uncertain: true,
+      reasons: ["required_missing"],
+    };
+    expect(documentFoundFieldSchema.safeParse(absent).success).toBe(true);
+  });
+
+  it("refuses a confidence of 1, a key that is not a field of a PO and a reason that is not a known one", () => {
+    expect(
+      documentFoundFieldSchema.safeParse({ ...field, confidence: 1 }).success,
+    ).toBe(false);
+    expect(
+      documentFoundFieldSchema.safeParse({ ...field, key: "lines.colour" })
+        .success,
+    ).toBe(false);
+    expect(
+      documentFoundFieldSchema.safeParse({ ...field, reasons: ["because"] })
+        .success,
+    ).toBe(false);
+  });
+
+  it("names the reader and the lines, and builds its path", () => {
+    const answer = {
+      documentId: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+      reader: {
+        mock: true,
+        model: "mock-ai",
+        promptVersion: "extract-po/1",
+        readAt: "2026-12-14T08:00:00.000Z",
+      },
+      lines: 1,
+      warnings: ["lines_do_not_add_up"],
+      fields: [field],
+    };
+    expect(documentFieldsSchema.parse(answer)).toEqual(answer);
+    expect(documentFieldsPath("abc")).toBe("/api/v1/documents/abc/fields");
   });
 });

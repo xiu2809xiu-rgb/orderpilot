@@ -331,7 +331,7 @@ export const envSchema = z
     AI_MAX_ATTEMPTS: boundedInt(1, 5, 3),
     AI_MAX_TOOL_STEPS: boundedInt(1, 10, 5),
     AI_MAX_IMAGES_PER_REQUEST: boundedInt(1, 10, 3),
-    AI_MAX_OUTPUT_TOKENS: boundedInt(1, 131_072, 4096),
+    AI_MAX_OUTPUT_TOKENS: boundedInt(1, 131_072, 8192),
     // Prices drift, so they are configuration and the cost is an estimate.
     AI_PRICE_INPUT_USD_PER_MTOK: priceText,
     AI_PRICE_OUTPUT_USD_PER_MTOK: priceText,

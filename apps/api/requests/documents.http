@@ -1,8 +1,9 @@
 ### Area 1: a person's own documents, uploaded and stored (P-18, step 1, ADR 0075;
 ### PNG, JPEG, XLSX and CSV too, ADR 0082), then read for their text and the
-### position of every piece (step 2, ADR 0076).
-### Sign in first (requests/auth.http, as a Support user), then paste the
-### op_csrf cookie value below. Nothing sends the document to an AI.
+### position of every piece (step 2, ADR 0076; a sheet's cells, ADR 0082), and then
+### their fields are read through the AI gateway (step 5, ADR 0079): the Mock AI
+### by default, which needs no key. Sign in first (requests/auth.http, as a Support
+### user), then paste the op_csrf cookie value below.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
 @documentId = paste a document id from the answer to the upload
@@ -93,17 +94,22 @@ SYN-1002,Synthetic adapter,-12.50
 ### and how many segments may not be visible) and why it stopped. The server reads
 ### a file only when its uploader stated it is synthetic demo data: any other file
 ### ends UNSUPPORTED with reasonCode not_attested and is never opened. The status
-### goes UPLOADED, READING, then READ, or UNSUPPORTED (no_text_layer, not_attested,
-### needs_vision for a PNG or JPEG, no_cells for a sheet with no text),
+### goes UPLOADED, READING, EXTRACTING (the text is read, its fields are being read),
+### then NEEDS_REVIEW (the fields are stored, nothing is confirmed), or UNSUPPORTED
+### (no_text_layer, not_attested, needs_vision for a PNG or JPEG, no_cells for a sheet
+### with no text, too_long, too_many_lines), BLOCKED_BY_POLICY (ai_not_allowed),
 ### REFUSED (active_content, encrypted, too_many_pages, too_much_text,
 ### too_large_unpacked, unreadable) or FAILED (timed_out, crashed, bad_output,
-### reader_error, storage_error). A refused file's stored copy is deleted and its
+### reader_error, storage_error, ai_unavailable, ai_timed_out, ai_bad_answer,
+### fields_error). READ is only where a document read before the fields step
+### rests. steps has a third entry, fields. A refused file's stored copy is deleted and its
 ### row kept (objectDeleted says when it is gone). traceId is the trace id of the run
 ### that ended the document, to quote: it finds the audit row. A crash or an unusable
 ### answer on any run after a retry, whatever ended the run before it, ends REFUSED
 ### (unreadable); a timeout on that run still ends FAILED (timed_out).
-### Poll this about once a second until the status is not UPLOADED or
-### READING. In a demo, only the sign-in that sent it can read it. Anyone else gets
+### Poll this about once a second until the status is not UPLOADED, READING or
+### EXTRACTING. Sending the same file again while its document is NEEDS_REVIEW
+### returns that document, with "duplicate": true. In a demo, only the sign-in that sent it can read it. Anyone else gets
 ### 404, as for an unknown id.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}
 
@@ -118,7 +124,9 @@ GET {{baseUrl}}/api/v1/documents/{{documentId}}/pages
 ### Reads a failed document again (documents.upload, the uploader only): a new run,
 ### at most 3 retries a document. 409 for a document that did not fail, or that has
 ### used its retries, or whose file was sent again since and is being read. Answers
-### 202 with the document, now UPLOADED. Audited as document.retried.
+### 202 with the document: now UPLOADED when its pages were not stored, or now
+### EXTRACTING, with its read times and counts kept, when they were (only its fields
+### are read again). Audited as document.retried.
 POST {{baseUrl}}/api/v1/documents/{{documentId}}/retry
 X-CSRF-Token: {{csrf}}
 
@@ -133,7 +141,23 @@ X-CSRF-Token: {{csrf}}
 ### (an unknown one too), and every such refusal is audited as document.file-refused.
 ### 401 when you are not signed in. 404 for someone else's document, as for an unknown
 ### id, and when the stored copy is gone or no longer matches its SHA-256. 409 "This
-### document has not been read." for a document that is not READ, CLASSIFYING,
-### EXTRACTING, NEEDS_REVIEW or CONFIRMED, or whose stored copy was deleted.
+### document has not been read." for a document whose pages are not stored, that is
+### REFUSED or BLOCKED_BY_POLICY, or whose stored copy was deleted. A document
+### whose fields could not be read (UNSUPPORTED too_long, FAILED) still has its page.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}/file
 Accept: application/pdf
+
+### The fields read from a document (documents.read, and a role that may see prices):
+### the reader (mock: true for the Mock AI, the model's name, the prompt version, when
+### it was read), the item lines kept, the warnings, and the fields in the order to
+### review them: what must be entered first, then the uncertain ones from the lowest
+### confidence up, then the rest. Each field has id ("poNumber", "lines.unitPrice[0]"),
+### key, group, lineIndex, required, value (read from the page by rule, null when
+### absent or when it reads two ways), printed (the page's own text), claimed (the
+### reader's words, only when the value was not found on the page), evidence, segmentIds,
+### page, box ([x, y, width, height] as fractions of the page), confidence (0 to 0.98,
+### never 1), uncertain and reasons. Nothing is confirmed. Warehouse and Logistics get
+### 403 FORBIDDEN before anything is looked up, for any id, audited as
+### document.fields-refused. 404 for someone else's document, as for an unknown id.
+### 409 while no fields are stored. 401 when you are not signed in.
+GET {{baseUrl}}/api/v1/documents/{{documentId}}/fields

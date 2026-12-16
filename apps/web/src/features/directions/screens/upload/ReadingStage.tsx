@@ -78,12 +78,21 @@ export function ReadingStage({
           })}
         </p>
         <div role="status" aria-live="polite">
-          <ReadingSteps steps={document.steps} name={document.name} />
+          <ReadingSteps
+            steps={document.steps}
+            name={document.name}
+            failed={
+              document.status === "REFUSED" || document.status === "FAILED"
+            }
+          />
         </div>
         {isStillWorking(document.status) ? null : (
           <ReadingOutcome
             document={document}
-            demo={sample !== null && document.status === "READ"}
+            demo={
+              sample !== null &&
+              (document.status === "READ" || document.status === "NEEDS_REVIEW")
+            }
             retrying={retrying.isPending}
             retryFailed={retrying.isError}
             onRetry={retry}

@@ -13,10 +13,10 @@ const SERVED: Record<DocumentStatus, boolean> = {
   EXTRACTING: true,
   NEEDS_REVIEW: true,
   CONFIRMED: true,
-  FAILED: false,
+  FAILED: true,
   REFUSED: false,
   BLOCKED_BY_POLICY: false,
-  UNSUPPORTED: false,
+  UNSUPPORTED: true,
 };
 
 describe("DocumentFileGate", () => {
@@ -36,9 +36,21 @@ describe("DocumentFileGate", () => {
   );
 
   it("never serves a document with no counts, even one in a served status", () => {
-    expect(
-      gate.canServe({ status: "READ", counts: null, objectDeletedAt: null }),
-    ).toBe(false);
+    for (const status of ["READ", "UNSUPPORTED", "FAILED"] as const) {
+      expect(
+        gate.canServe({ status, counts: null, objectDeletedAt: null }),
+        status,
+      ).toBe(false);
+    }
+  });
+
+  it("serves the pages of a document whose fields could not be read, and not a blocked one", () => {
+    const served = (status: DocumentStatus) =>
+      gate.canServe({ status, counts: COUNTS, objectDeletedAt: null });
+    expect(served("UNSUPPORTED")).toBe(true);
+    expect(served("FAILED")).toBe(true);
+    expect(served("BLOCKED_BY_POLICY")).toBe(false);
+    expect(served("REFUSED")).toBe(false);
   });
 
   it("never serves a document whose stored copy was deleted", () => {

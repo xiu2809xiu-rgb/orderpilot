@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkFile,
+  isSheetName,
   kindOfName,
   maxBytesOf,
   mediaTypeOf,
@@ -64,6 +65,15 @@ describe("refusing a file by its name and size alone", () => {
     );
     expect(kindOfName("Scan.JPG")).toBe("jpeg");
     expect(kindOfName("notes")).toBeNull();
+  });
+
+  it("tells a spreadsheet or CSV by its name, whatever the case of its extension", () => {
+    expect(isSheetName("book.XLSX")).toBe(true);
+    expect(isSheetName("rows.csv")).toBe(true);
+    expect(isSheetName("po.pdf")).toBe(false);
+    expect(isSheetName("scan.png")).toBe(false);
+    // A name with no extension is drawn as a PDF is (ADR 0082, decision 10).
+    expect(isSheetName("PO 4501")).toBe(false);
   });
 });
 

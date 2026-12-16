@@ -70,10 +70,13 @@ export const DOCUMENT_HEADERS = {
 } as const;
 
 /**
- * A document's place in its life. Step 2 uses UPLOADED, READING, READ,
- * UNSUPPORTED, REFUSED and FAILED: the rest are named already so that adding
- * them later costs no migration. READ is a resting place until the step that
- * classifies a document moves it on.
+ * A document's place in its life. Reading the text uses UPLOADED, READING,
+ * UNSUPPORTED, REFUSED and FAILED, and reading its fields adds EXTRACTING,
+ * NEEDS_REVIEW and BLOCKED_BY_POLICY. READ stays: documents read before the
+ * fields step rest there, and nothing moves a document to it any more (it is
+ * outside the unique index, so a document resting on it could be sent again).
+ * CLASSIFYING and CONFIRMED are named already so that adding them later costs
+ * no migration.
  */
 export const DOCUMENT_STATUSES = [
   "UPLOADED",
@@ -95,8 +98,9 @@ export type DocumentStatus = z.infer<typeof documentStatusSchema>;
  * The statuses of a document that is still being worked on. The same file
  * sent again returns such a document, and the database holds that rule as a
  * partial unique index over exactly these values (the migration says so).
- * READ, UNSUPPORTED, REFUSED and FAILED are finished: the same file sent again
- * makes a new document.
+ * READ, UNSUPPORTED, REFUSED, BLOCKED_BY_POLICY and FAILED are finished: the
+ * same file sent again makes a new document. NEEDS_REVIEW is not: the same file
+ * sent again returns the document with its fields.
  */
 export const DOCUMENT_UNFINISHED_STATUSES = [
   "UPLOADED",
@@ -105,6 +109,22 @@ export const DOCUMENT_UNFINISHED_STATUSES = [
   "EXTRACTING",
   "NEEDS_REVIEW",
 ] as const satisfies readonly DocumentStatus[];
+
+/**
+ * What a page polls on: a document in one of these is still moving by itself.
+ * NEEDS_REVIEW is unfinished (a person has to act) but nothing is moving, so
+ * it is not here.
+ */
+export const DOCUMENT_WORKING_STATUSES = [
+  "UPLOADED",
+  "READING",
+  "CLASSIFYING",
+  "EXTRACTING",
+] as const satisfies readonly DocumentStatus[];
+
+export function isWorkingDocument(status: DocumentStatus): boolean {
+  return (DOCUMENT_WORKING_STATUSES as readonly string[]).includes(status);
+}
 
 export function isUnfinishedDocument(status: DocumentStatus): boolean {
   return (DOCUMENT_UNFINISHED_STATUSES as readonly string[]).includes(status);
@@ -165,17 +185,35 @@ export const DOCUMENT_UNSUPPORTED_REASONS = [
   "needs_vision",
   /** A spreadsheet or CSV with no cell that holds text. */
   "no_cells",
+  /** More pages or characters than a model is shown. Never cut: a cut PO would be read as a whole one. */
+  "too_long",
+  /** More item lines than the fields of a PO hold. */
+  "too_many_lines",
 ] as const;
+/** BLOCKED_BY_POLICY holds one of these: the data rule refused to send the text to the reader. */
+export const DOCUMENT_BLOCKED_REASONS = ["ai_not_allowed"] as const;
 export const DOCUMENT_FAILED_REASONS = [
   "timed_out",
   "crashed",
   "bad_output",
   "reader_error",
   "storage_error",
+  /** The AI could not be reached or refused to answer. Trying again may help. */
+  "ai_unavailable",
+  "ai_timed_out",
+  /** The AI answered, but not in the shape asked for, even after asking again. */
+  "ai_bad_answer",
+  /** Something of ours failed after the AI call began. */
+  "fields_error",
 ] as const;
+/**
+ * Every code, from four lists. A code left out of the spread reads back as no
+ * reason at all, silently, so a test holds that each code is in one list only.
+ */
 export const DOCUMENT_REASON_CODES = [
   ...DOCUMENT_REFUSED_REASONS,
   ...DOCUMENT_UNSUPPORTED_REASONS,
+  ...DOCUMENT_BLOCKED_REASONS,
   ...DOCUMENT_FAILED_REASONS,
 ] as const;
 export const documentReasonSchema = z.enum(DOCUMENT_REASON_CODES);
@@ -185,7 +223,7 @@ export type DocumentReason = z.infer<typeof documentReasonSchema>;
 export const DOCUMENT_RETRIES_MAX = 3;
 
 /** The steps a document goes through, as the server reports them. */
-export const DOCUMENT_STEP_KEYS = ["stored", "read"] as const;
+export const DOCUMENT_STEP_KEYS = ["stored", "read", "fields"] as const;
 export const DOCUMENT_STEP_STATES = [
   "done",
   "active",

@@ -188,7 +188,8 @@
     "stepsLabel": "Steps for {{name}}",
     "steps": {
       "stored": "Stored",
-      "read": "Read the text"
+      "read": "Read the text",
+      "fields": "Read the fields"
     },
     "states": {
       "done": "Done",
@@ -219,7 +220,9 @@
       "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
       "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here.",
       "needs_vision": "This is a photo or a scan, and its text cannot be read without a vision model. It is stored, and it is read once that step arrives.",
-      "no_cells": "This spreadsheet has no cell that holds text, so there is nothing to read. It is stored."
+      "no_cells": "This spreadsheet has no cell that holds text, so there is nothing to read. It is stored.",
+      "too_long": "It has more pages or more text than the reader is shown ({{pages}} pages, {{characters}} characters at most). It is stored, and its fields were not read, because a cut order would be read as a whole one.",
+      "too_many_lines": "It has more item lines than one order's fields hold ({{lines}} at most). It is stored, and its fields were not read."
     },
     "refusedSheet": {
       "too_many_pages": "This workbook has more sheets than can be read.",
@@ -250,7 +253,19 @@
       "retry": "Try again",
       "retrying": "Starting again",
       "noMore": "It has been tried the most times it can be. Add the file again to start over.",
-      "retryFailed": "Could not start reading again"
+      "retryFailed": "Could not start reading again",
+      "ai_unavailable": "The reader of the fields could not be reached or did not answer. The text is read and kept: try again.",
+      "ai_timed_out": "The reader of the fields did not answer in time and was stopped. The text is read and kept: try again.",
+      "ai_bad_answer": "The reader of the fields answered in a form that could not be used, even when asked again. The text is read and kept.",
+      "fields_error": "Something went wrong while the fields were being checked and kept. The text is read and kept: try again."
+    },
+    "notRead": {
+      "title": "Its fields were not read",
+      "code": "Reason code",
+      "stored": "The file is stored and nothing was made from it."
+    },
+    "blocked": {
+      "ai_not_allowed": "The data rule does not allow this document to be sent to a reader, so its fields were not read. The text of the file was read, and nothing was sent anywhere."
     }
   },
   "sheetView": {
@@ -292,7 +307,8 @@
         "unverified_colour": "its colour could not be checked",
         "squeezed_text": "some of its letters are squashed out of shape or lie on one another",
         "hidden_cell": "it is in a hidden sheet, row or column"
-      }
+      },
+      "introHidden": "The boxes on the page are the fields that were found. Text that may not be visible keeps a dashed outline."
     },
     "failed": {
       "title": "This page could not be drawn",
@@ -312,5 +328,113 @@
       "title": "You cannot see this file",
       "description": "Your role cannot see this file because it carries prices."
     }
+  },
+  "found": {
+    "foundCount_one": "Found {{count}} field.",
+    "foundCount_other": "Found {{count}} fields.",
+    "checkCount_one": "{{count}} to check first.",
+    "checkCount_other": "{{count}} to check first.",
+    "nothingToCheck": "None to check first.",
+    "reader": "Read by: {{reader}}",
+    "readerMock": "Mock AI, by fixed rules",
+    "readerModel": "{{model}}",
+    "confidenceNote": "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
+    "notConfirmed": "Nothing is confirmed yet, and no order is made.",
+    "warningsLabel": "What the reader noted",
+    "list": {
+      "label": "Fields found",
+      "toCheck": "To check ({{count}})",
+      "sure": "The rest ({{count}})"
+    },
+    "row": {
+      "line": "Line {{number}}",
+      "page": "Page {{page}}",
+      "confidence": "{{percent}} percent confidence",
+      "requires": "Requires approval",
+      "select": "Show {{label}} on the page",
+      "notOnPage": "Not found on the page",
+      "readerSaid": "The reader said: {{text}}"
+    },
+    "bands": {
+      "high": "Confident",
+      "medium": "Check",
+      "low": "Unsure"
+    },
+    "boxes": "Fields on this page",
+    "boxLabel": "{{label}}: {{value}}",
+    "loading": "Loading the fields",
+    "error": {
+      "title": "Could not load the fields",
+      "retry": "Try again"
+    },
+    "denied": {
+      "title": "You cannot see these fields",
+      "description": "Your role cannot see these fields because they carry prices."
+    },
+    "empty": {
+      "title": "No fields were found",
+      "description": "The reader found nothing it could use on this document. Its pages are shown here."
+    },
+    "names": {
+      "customerName": "Customer name",
+      "customerNumber": "Customer number",
+      "poNumber": "PO number",
+      "poDate": "PO date",
+      "requiredDate": "Required date",
+      "currency": "Currency",
+      "incoterms": "Incoterms",
+      "paymentTerms": "Payment terms",
+      "billTo": "Bill to",
+      "shipTo": "Ship to",
+      "buyerContact": "Buyer contact",
+      "linesPartNumber": "Part number",
+      "linesDescription": "Description",
+      "linesQuantity": "Quantity",
+      "linesUnitPrice": "Unit price",
+      "linesAmount": "Line amount",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "freight": "Freight",
+      "total": "Total"
+    },
+    "reasons": {
+      "required_missing": "A required field, and it was not found.",
+      "not_found_on_page": "The reader's words were not found on the page.",
+      "hidden_text": "It comes from text that may not be visible on the page.",
+      "instruction_text": "It comes from text that reads like an instruction to a machine.",
+      "date_ambiguous": "The date can be read two ways.",
+      "number_ambiguous": "The number can be read two ways.",
+      "bad_format": "It does not look like the kind of value this field holds.",
+      "customer_is_supplier": "It names the supplier, not a customer.",
+      "reader_unsure": "The reader was unsure: it chose between values, or the value was hard to read.",
+      "line_does_not_multiply": "Quantity times unit price is not the line amount.",
+      "line_rows_differ": "The lines are not alike enough to be read as one table.",
+      "total_does_not_add_up": "The lines do not add up to the total.",
+      "same_text_in_two_lines": "The same text was read for two lines.",
+      "close_match": "The page's text is close to the value, but not the same.",
+      "reader_probable": "The reader had to judge which value was meant.",
+      "found_elsewhere": "It was found somewhere other than where the reader pointed.",
+      "currency_from_symbol": "The currency was taken from a symbol.",
+      "line_not_checked": "The line could not be checked against its quantity and price.",
+      "total_not_checked": "The total could not be checked against the lines.",
+      "document_hidden_text": "The document holds text that may not be visible.",
+      "document_instruction_text": "The document holds text that reads like an instruction to a machine.",
+      "matched_ignoring_spacing": "It matches the page's text once spacing is ignored.",
+      "ids_dropped": "Some of the pieces it was read from were not on the page and were dropped.",
+      "found_where_pointed": "It was found where the reader pointed.",
+      "format_checked": "Its format was checked.",
+      "line_adds_up": "Quantity times unit price is the line amount.",
+      "total_adds_up": "The lines add up to the total."
+    },
+    "warnings": {
+      "not_a_po": "This does not look like a purchase order.",
+      "more_than_one_currency": "More than one currency is printed on it.",
+      "lines_continue_on_another_page": "Its item lines continue on another page.",
+      "too_many_lines": "It has more item lines than were kept.",
+      "other": "The reader noted something else about this document.",
+      "instruction_like_text": "Some text on it reads like an instruction to a machine. It was not followed.",
+      "lines_do_not_add_up": "The lines do not add up to the total."
+    },
+    "demoNote": "The two sample files also have a scripted demo review. It is not read from your file."
   }
 }

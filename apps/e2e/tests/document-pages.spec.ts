@@ -10,8 +10,10 @@ import {
   test,
 } from "../src/index.js";
 
-// P-18, step 3 (#490): a Support user's own PDF is drawn on the Upload page, a
-// page at a time, with the pieces of text the server found outlined faintly.
+// P-18, steps 3 and 5 (#490, #503): a Support user's own PDF is drawn on the
+// Upload page, a page at a time. Once its fields are read, a box lies over each
+// field found, and the faint outlines of plain text are left out; the checks
+// below hold that every box (or outline, where there is none) lies over ink.
 // The two-page demo PO is sent under another file name, so the page's two
 // scripted samples do not take it. The bytes get a comment after the end
 // marker, which a PDF reader ignores, so each run sends a file the server has
@@ -29,6 +31,10 @@ const DEMO_PDF = path.resolve(
 const drawnBox = (page: Page): Locator =>
   page.locator('[data-slot="page-sheet"][data-drawn="true"]');
 
+/** The layer of boxes over the page, once the fields are read and the page is drawn. */
+const fieldBoxes = (page: Page): Locator =>
+  page.getByRole("group", { name: "Fields on this page" });
+
 interface Measured {
   readonly canvasPx: { width: number; height: number };
   readonly cssBox: { width: number; height: number };
@@ -42,7 +48,7 @@ interface Measured {
     left: number;
     top: number;
   };
-  /** Outlines without data-hidden, and how many of them lie over no ink. */
+  /** Marks over the page, and how many of them lie over no ink: the field boxes, or the outlines without data-hidden. */
   readonly plain: number;
   readonly bare: { index: number; box: number[] }[];
 }
@@ -73,8 +79,12 @@ async function measure(page: Page): Promise<Measured> {
       if (r < 255 || g < 255 || b < 255) ink += 1;
     }
     const scale = canvas.width / rect.width;
+    // Under the field boxes the plain outlines are not drawn (ADR 0079), so the boxes are the marks.
+    const sheet = layer.closest('[data-slot="page-sheet"]');
     const plain = [
-      ...layer.querySelectorAll(".dx-pdf-outline:not([data-hidden])"),
+      ...(sheet?.querySelectorAll(
+        '.dx-pdf-outline:not([data-hidden]), [data-slot="field-boxes"] .dx-box',
+      ) ?? []),
     ];
     const bare: { index: number; box: number[] }[] = [];
     plain.forEach((outline, index) => {
@@ -152,11 +162,10 @@ function expectDrawnWell(measured: Measured, label: string) {
     Math.abs(measured.outlineBox.top),
     `${label}: outline layer top`,
   ).toBeLessThanOrEqual(1);
-  expect(measured.plain, `${label}: there are outlines`).toBeGreaterThan(0);
-  expect(
-    measured.bare,
-    `${label}: every outline lies over printed text`,
-  ).toEqual([]);
+  expect(measured.plain, `${label}: there are marks`).toBeGreaterThan(0);
+  expect(measured.bare, `${label}: every mark lies over printed text`).toEqual(
+    [],
+  );
 }
 
 async function drawsOwnPdf(page: Page) {
@@ -206,6 +215,8 @@ async function drawsOwnPdf(page: Page) {
   ).toBeVisible({ timeout: 30_000 });
   await expect(drawnBox(page)).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  // The fields are read after the text: the boxes come with them.
+  await expect(fieldBoxes(page)).toBeVisible({ timeout: 30_000 });
 
   // A real worker, served as a script by the site: pdf.js's fallback, which
   // runs on the page and starts no worker, would not show here.
@@ -233,6 +244,7 @@ async function drawsOwnPdf(page: Page) {
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await expect(drawnBox(page)).toBeVisible();
+  await expect(fieldBoxes(page)).toBeVisible();
   expectDrawnWell(await measure(page), "page 2");
 
   // Axe in a real browser, and no sideways scroll at 390 px: the widths also

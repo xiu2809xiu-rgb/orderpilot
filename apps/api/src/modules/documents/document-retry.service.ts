@@ -15,8 +15,11 @@ import { isInScope } from "./domain/document-scope.js";
 
 /**
  * Reading a failed document again: a new run, started by the person who
- * uploaded it, at most three times a document. A document in someone else's
- * scope answers exactly as an unknown id does.
+ * uploaded it, at most three times a document. A document whose pages are
+ * stored has its fields read again (back to EXTRACTING, the read times and
+ * counts kept); one whose pages are not stored is read again from the start
+ * (back to UPLOADED). A document in someone else's scope answers exactly as an
+ * unknown id does.
  */
 @Injectable()
 export class DocumentRetryService {
@@ -44,10 +47,14 @@ export class DocumentRetryService {
         `A document can be read again ${String(DOCUMENT_RETRIES_MAX)} times, and this one has used them.`,
       );
     }
+    // Whether the pages are stored is counts !== null, and nothing after the reading clears it.
+    const fieldsOnly = document.counts !== null;
     let restarted;
     try {
       restarted = await this.database.transaction(async () => {
-        const next = await this.documents.restart(id);
+        const next = fieldsOnly
+          ? await this.documents.restartFields(id)
+          : await this.documents.restart(id);
         if (next !== null) await this.auditor.retried(actor, next, request);
         return next;
       });
@@ -64,7 +71,15 @@ export class DocumentRetryService {
     if (restarted === null) {
       throw new ConflictError("This document is not waiting to be read again.");
     }
-    await this.queue.enqueue(restarted.id, restarted.runNo, request.traceId);
+    if (fieldsOnly) {
+      await this.queue.enqueueFields(
+        restarted.id,
+        restarted.runNo,
+        request.traceId,
+      );
+    } else {
+      await this.queue.enqueue(restarted.id, restarted.runNo, request.traceId);
+    }
     return toView(restarted);
   }
 }

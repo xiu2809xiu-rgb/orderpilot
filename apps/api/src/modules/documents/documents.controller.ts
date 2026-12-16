@@ -18,6 +18,7 @@ import {
 import {
   DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_HEADERS,
+  documentFieldsResponseSchema,
   documentPagesResponseSchema,
   documentViewResponseSchema,
 } from "@orderpilot/shared";
@@ -33,6 +34,7 @@ import {
 } from "../../common/read-bounded-body.js";
 import { actorOf, requestOf } from "./document-actor.js";
 import { documentIdDoc, documentIdParams } from "./document-params.js";
+import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentReadService } from "./document-read.service.js";
 import { DocumentRetryService } from "./document-retry.service.js";
@@ -92,6 +94,8 @@ export class DocumentsController {
     private readonly uploads: DocumentUploadService,
     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
     @Inject(DocumentFileService) private readonly files: DocumentFileService,
+    @Inject(DocumentFieldsReadService)
+    private readonly fieldReads: DocumentFieldsReadService,
     @Inject(DocumentRetryService)
     private readonly retries: DocumentRetryService,
   ) {}
@@ -216,6 +220,28 @@ export class DocumentsController {
     @Auth() auth: AuthContext,
   ) {
     return { data: await this.reads.pages(actorOf(auth), params.id) };
+  }
+
+  @Get(":id/fields")
+  @RequirePermission("documents.read")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why. In the order to review them, never confirmed. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentFieldsResponseSchema) })
+  async fields(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.fieldReads.fields(
+        actorOf(auth),
+        params.id,
+        requestOf(req),
+      ),
+    };
   }
 
   /**

@@ -50,6 +50,15 @@ export function kindOfName(name: string): AcceptedKind | null {
   return EXTENSION_KIND[extensionOf(name)] ?? null;
 }
 
+/**
+ * Whether a stored document is a spreadsheet or CSV, told by its name: a sheet
+ * has cells and nothing to draw, so the page shows it by its counts (ADR 0082).
+ */
+export function isSheetName(name: string): boolean {
+  const kind = kindOfName(name);
+  return kind === "xlsx" || kind === "csv";
+}
+
 const startsWith = (head: Uint8Array, bytes: readonly number[]) =>
   bytes.every((byte, index) => head[index] === byte);
 
