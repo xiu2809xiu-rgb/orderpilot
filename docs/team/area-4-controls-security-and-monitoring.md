@@ -495,12 +495,23 @@ The system admin can change its own role, and from ADR 0058's step 6 it is the o
 - **The approvers are told.** When the System admin role gains a permission on one cell, or anything in a copy onto it, a `GovernanceNotice` is written in the same transaction, and the grant's audit row names it (`noticeId`). A revocation, another role, or a grant already held writes nothing.
   - **Who reads them:** only `approvals.decide` holders, at `GET /governance/notices` and `POST /governance/notices/:id/read`. The system admin never holds it.
   - **Read state** is per person, and marking one read is audited once (`governance.notice.read`).
-  - **On screen:** the bell adds the unread notices to its count and lists them first, each with "Mark as read". The section is `features/governance/notices/AdminNotices.tsx`, and the bell calls `useAdminNotices` only for a role that decides approvals.
+  - **On screen:** the bell adds the unread notices to its count and lists them first, each with "Mark as read". Its name holds the number on its badge, then both counts: "Notifications: 10 (8 reminders, 2 notices)". A mark that fails says the server's reason and its trace ID in a toast, as the Users tab does, and the notice stays unread. The section is `features/governance/notices/AdminNotices.tsx`, and the bell calls `useAdminNotices` only for a role that decides approvals.
 - **The approver keeps `approvals.decide`,** locked on, so the administrator cannot take it away to hide its notices. A copy onto the approver role from a role without it is refused too.
 - **The seed repairs a broken lock:** a never-cell held, or an always-cell missing, from a script or an older database. Each repair has its own audit row by the seed, and a second run records nothing (`repairLockedCells` in `role-permission-seed.ts`, `lockRepairs` in `matrix-rules.ts`).
 - **No route changes an account's role.** The Users tab only disables and enables. A test pins this, so a story that adds a role change has to think about the notice.
 - **Code:** `governance-notice.repository.ts`, `governance-notice.service.ts`, `governance-notice.controller.ts`, and `tellApprovers` in `matrix.service.ts`. The contract is `packages/shared/src/governance/notices.ts`.
 - **Tests:** `test/http/governance-admin-notices.test.ts` (ten cases, including a grant that does not commit and leaves no notice, and a copy refused by each new lock), `governance-controls.test.ts` (the two locks at the guard and the policy), `governance-domain.test.ts` (the lock repairs), `AdminNotices.test.tsx` and `Notifications.test.tsx`.
+
+## Task and flow amounts (#275)
+
+Warehouse and Logistics could read an order's amount on a task and in an order's flow while the Orders page hid it. The rule is one: an amount built from the selling price follows `item.unitPrice`'s rule, whichever page shows it.
+
+- **One function:** `maskAmount(role, value)` in `masking.ts`. A missing role is nobody, so a field with a rule is hidden from it.
+- **Tasks:** `toTaskView` in area 2 masks a task's amount and expected payment with the role of the person asking, never the role whose inbox is read.
+- **Flow:** `maskFlow` in `workflows/domain/flow-view.ts` is pure: a new object, the input untouched, a missing or unknown role masked. The route passes the role of the person asking. The amount due and each confirmed amount are masked fields.
+- **Timeline text:** a payment's line says it was confirmed and not how much, since the line reaches every role.
+- **Finance's confirm route** returns the plain record the caller just entered. Only `payments.confirm` opens it: Finance by default, and never the system admin.
+- **Not done here:** the audit row for a confirmed payment keeps `changes.amount` in plain form, and the trail's masking has no rule for it. It is area 4's own gap, tracked apart from #275 in [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480).
 
 ## Options to consider, not built
 

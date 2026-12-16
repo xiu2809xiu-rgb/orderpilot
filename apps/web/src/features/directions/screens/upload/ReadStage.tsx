@@ -94,7 +94,7 @@ export function ReadStage({
           doneLabel={t("reading.done")}
           steps={all.slice(0, shown)}
           timer={timer}
-          toggleLabel={t("reading.toggle")}
+          toggleHint={t("reading.toggle")}
         />
         <LatticeLoader
           label={t("reading.mock")}

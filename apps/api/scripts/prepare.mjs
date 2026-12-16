@@ -7,12 +7,21 @@
 //   deps    @orderpilot/shared and @orderpilot/synthetic-data, which the API
 //           imports from their build output, rebuilt when a source file is
 //           newer than it. Without this, a fresh checkout breaks with TS2307.
+//   reader  the PDF reader's plain .mjs files, copied from src to dist, because
+//           tsc only emits what it compiles and the reader runs as a child
+//           process from its own file (ADR 0076).
 //
 // Each check compares file times and does nothing when the output is current,
 // so running it before every command costs a few milliseconds.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,17 +99,40 @@ export function ensureWorkspaceBuilt() {
   }
 }
 
+/** The folder, under src and under dist, that holds the reader's plain JavaScript files. */
+const READER_FOLDER = "modules/documents/reader";
+
+/**
+ * Copies the reader's .mjs files (the folder's own, not its test fixtures)
+ * next to where tsc writes the compiled code, so `dist` holds everything the
+ * reader needs. A file is copied only when the one in dist is older.
+ */
+export function ensureReaderFiles(apiRoot = API_ROOT) {
+  const from = join(apiRoot, "src", READER_FOLDER);
+  const to = join(apiRoot, "dist", READER_FOLDER);
+  mkdirSync(to, { recursive: true });
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".mjs")) continue;
+    const source = join(from, entry.name);
+    const target = join(to, entry.name);
+    if (isStale([source], target)) copyFileSync(source, target);
+  }
+}
+
 const TARGETS = {
   client: [ensurePrismaClient],
   deps: [ensureWorkspaceBuilt],
-  all: [ensurePrismaClient, ensureWorkspaceBuilt],
+  reader: [ensureReaderFiles],
+  all: [ensurePrismaClient, ensureWorkspaceBuilt, ensureReaderFiles],
 };
 
 if (import.meta.main) {
   const target = process.argv[2] ?? "all";
   const steps = TARGETS[target];
   if (!steps) {
-    console.error(`Unknown target "${target}". Use client, deps or all.`);
+    console.error(
+      `Unknown target "${target}". Use client, deps, reader or all.`,
+    );
     process.exit(2);
   }
   for (const step of steps) step();

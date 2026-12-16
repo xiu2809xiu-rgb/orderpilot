@@ -67,6 +67,7 @@ export function FieldRow({
     }
     onEdit(text);
   };
+  const hintId = `field-hint-${field.id}`;
   const editButtonLabel = t("review.editField", { label: field.label });
 
   return (
@@ -84,7 +85,7 @@ export function FieldRow({
           type="button"
           id={`field-pick-${field.id}`}
           aria-pressed={selected}
-          aria-label={t("review.select", { label: field.label })}
+          aria-describedby={hintId}
           onClick={onSelect}
           className="flex w-full min-w-0 items-start justify-between gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
         >
@@ -105,6 +106,11 @@ export function FieldRow({
             <span aria-hidden="true">{percent}%</span>
           </span>
         </button>
+        {/* What a press does. The button is named by the words it shows, so a
+            person who says them to voice control finds it (WCAG 2.5.3). */}
+        <span id={hintId} hidden>
+          {t("review.select", { label: field.label })}
+        </span>
         {!waiting && !editing ? (
           <Button
             ref={opener}

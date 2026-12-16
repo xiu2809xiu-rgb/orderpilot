@@ -13,6 +13,7 @@ import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import OrdersScreen from "./OrdersScreen";
 import {
+  daysAgo,
   loadNamespaces,
   LocationProbe,
   manySpecs,
@@ -142,8 +143,10 @@ describe("the date range", () => {
 
   it("says nothing on the button for a range in order", async () => {
     stubApi();
-    open("?from=2026-11-01&to=2026-11-10");
-    await bodyRows();
+    // Counted back from today, as the sample orders are dated: of the four,
+    // the range holds the two placed 14 and 15 days ago, whatever the day.
+    open(`?from=${daysAgo(20)}&to=${daysAgo(10)}`);
+    expect(await bodyRows()).toHaveLength(2);
     expect(screen.queryByText("Dates not in order")).toBeNull();
   });
 
@@ -191,17 +194,17 @@ describe("a narrow window", () => {
     },
   );
 
-  it("at 820 px keeps the Documents column, and at 390 px folds it too", async () => {
+  it("folds the Alerts column from 820 px down, same as at 390 px", async () => {
     stubWindow(820, true);
     stubApi();
     const wide = open();
     await bodyRows();
-    expect(heads()).toContain("Documents");
+    expect(heads()).not.toContain("Alerts");
     wide.unmount();
     stubWindow(390, true);
     open();
     await bodyRows();
-    expect(heads()).not.toContain("Documents");
+    expect(heads()).not.toContain("Alerts");
   });
 
   it("can reach all four tabs at 390 px", async () => {
@@ -232,16 +235,13 @@ describe("a narrow window", () => {
     expect(
       screen.queryByRole("list", { name: "Sales order journey" }),
     ).toBeNull();
-    // Every default column is still there at 1366 px.
+    // Held at and the ship date fold here too (orderFit.ts), so the columns
+    // still fit 1366 px; the rest of the default view stays.
     expect(heads()).toEqual(
-      expect.arrayContaining([
-        "PO number",
-        "Held at",
-        "Ship date",
-        "Value",
-        "Documents",
-      ]),
+      expect.arrayContaining(["PO number", "Value", "Alerts"]),
     );
+    expect(heads()).not.toContain("Held at");
+    expect(heads()).not.toContain("Ship date");
   });
 });
 

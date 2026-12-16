@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { baseEnv } from "../../../test/support/base-env.js";
 import { FakeChatServer } from "../../../test/support/fake-chat-server.js";
+import {
+  FakeRuntime,
+  NONCE,
+  ScriptedProvider,
+  answer,
+  harness,
+  limits,
+} from "../../../test/support/gateway-harness.js";
 import { AppConfig } from "../../config/app-config.js";
 import { DomainError } from "../../common/domain-error.js";
-import type {
-  AiRefusalAuditor,
-  DestinationRefusal,
-} from "./ai-refusal.auditor.js";
-import type { AiUsageEntry } from "./ai-usage.tracker.js";
 import type { AiActor, AiCallContext } from "./domain/ai-call-context.js";
 import {
   AiCallInTransactionError,
@@ -20,18 +23,10 @@ import {
   AiToolStepsExceededError,
   AiToolsNeedActorError,
 } from "./domain/ai-errors.js";
-import type { AiRuntime } from "./domain/ai-runtime.js";
-import {
-  LlmProvider,
-  type AiStepRequest,
-  type AiStepResult,
-  type AiStreamPart,
-  type JsonValue,
-} from "./domain/llm-provider.js";
+import type { AiStepResult, JsonValue } from "./domain/llm-provider.js";
 import { PromptGuard } from "./domain/prompt-guard.js";
 import { defineReadOnlyTool } from "./domain/read-only-tool.js";
-import type { ToolRefusal } from "./domain/tool-loop.js";
-import { LlmGateway, type AiGatewayLimits } from "./llm-gateway.js";
+import { LlmGateway } from "./llm-gateway.js";
 import { MockLlmProvider } from "./providers/mock-llm-provider.js";
 import { OpenAiCompatibleLlmProvider } from "./providers/openai-compatible-llm-provider.js";
 import {
@@ -41,8 +36,6 @@ import {
   mockText,
   mockToolCalls,
 } from "./providers/mock-scripts.js";
-
-const NONCE = "abcdef0123456789";
 
 const support: AiActor = {
   userId: "0190a1b2-0000-7000-8000-000000000001",
@@ -58,177 +51,6 @@ const context: AiCallContext = {
   traceId: "trace-gateway",
   documentId: "doc-1",
 };
-
-const limits: AiGatewayLimits = {
-  maxAttempts: 3,
-  maxToolSteps: 3,
-  maxImagesPerRequest: 2,
-  maxOutputTokens: 256,
-  timeoutMs: 5_000,
-};
-
-class FakeRuntime implements AiRuntime {
-  readonly waits: number[] = [];
-  private clock = 1_000;
-  now(): number {
-    this.clock += 7;
-    return this.clock;
-  }
-  random(): number {
-    return 0.5;
-  }
-  sleep(ms: number): Promise<void> {
-    this.waits.push(ms);
-    return Promise.resolve();
-  }
-}
-
-type Behaviour = AiStepResult | Error | "hang";
-
-const answer = (text: string, tokens = 10): AiStepResult => ({
-  text,
-  toolCalls: [],
-  model: "some-model",
-  inputTokens: tokens,
-  outputTokens: tokens / 2,
-  finishReason: "stop",
-});
-
-/** A provider that is NOT the mock: plays what it is told and keeps every request. */
-class ScriptedProvider extends LlmProvider {
-  readonly name = "groq" as const;
-  readonly kind = "openai-compatible" as const;
-  readonly model = "some-model";
-  readonly mock = false;
-  readonly requests: AiStepRequest[] = [];
-  readonly signals: AbortSignal[] = [];
-
-  constructor(private readonly behaviours: readonly Behaviour[]) {
-    super();
-  }
-
-  private next(request: AiStepRequest, signal: AbortSignal): Behaviour {
-    this.requests.push(request);
-    this.signals.push(signal);
-    const behaviour =
-      this.behaviours[
-        Math.min(this.requests.length - 1, this.behaviours.length - 1)
-      ];
-    return behaviour ?? answer("");
-  }
-
-  step(request: AiStepRequest, signal: AbortSignal): Promise<AiStepResult> {
-    const behaviour = this.next(request, signal);
-    if (behaviour === "hang") return new Promise(() => undefined);
-    if (behaviour instanceof Error) return Promise.reject(behaviour);
-    return Promise.resolve(behaviour);
-  }
-
-  async *stream(
-    request: AiStepRequest,
-    signal: AbortSignal,
-  ): AsyncIterable<AiStreamPart> {
-    const behaviour = this.next(request, signal);
-    await Promise.resolve();
-    if (behaviour === "hang") await new Promise(() => undefined);
-    if (behaviour instanceof Error) throw behaviour;
-    if (behaviour === "hang") return;
-    for (const part of behaviour.text.match(/.{1,4}/gs) ?? []) {
-      yield { type: "text-delta", text: part };
-    }
-    yield {
-      type: "finish",
-      model: behaviour.model,
-      inputTokens: behaviour.inputTokens,
-      outputTokens: behaviour.outputTokens,
-      finishReason: behaviour.finishReason,
-    };
-  }
-}
-
-interface Options {
-  readonly provider?: LlmProvider;
-  readonly decision?: { allowed: boolean; rule: string; reason: string };
-  readonly policyThrows?: boolean;
-  readonly inTransaction?: boolean;
-  readonly allowTools?: boolean;
-  readonly limits?: Partial<AiGatewayLimits>;
-}
-
-function harness(options: Options = {}) {
-  const scripts = new MockScriptRegistry();
-  const provider = options.provider ?? new MockLlmProvider(scripts);
-  const rows: AiUsageEntry[] = [];
-  const decisions: unknown[] = [];
-  const destinationRefusals: DestinationRefusal[] = [];
-  const toolRefusals: ToolRefusal[] = [];
-  const asked: { role: string; permission: string; userId: string }[] = [];
-  const runtime = new FakeRuntime();
-  const decision = options.decision ?? {
-    allowed: true,
-    rule: "provider-rule",
-    reason: "fine",
-  };
-  const database = { inTransaction: options.inTransaction ?? false };
-
-  const gateway = new LlmGateway(
-    provider,
-    {
-      decide: (request) => {
-        decisions.push(request);
-        return options.policyThrows
-          ? Promise.reject(new Error("policy store down"))
-          : Promise.resolve(decision);
-      },
-    },
-    {
-      record: (entry) => {
-        rows.push(entry);
-        return Promise.resolve();
-      },
-    },
-    {
-      destinationRefused: (refusal) => {
-        destinationRefusals.push(refusal);
-        return Promise.resolve();
-      },
-      toolRefused: (refusal) => {
-        toolRefusals.push(refusal);
-        return Promise.resolve();
-      },
-    } satisfies Pick<AiRefusalAuditor, "destinationRefused" | "toolRefused">,
-    {
-      ask: (request) => {
-        asked.push({
-          role: request.actor.role,
-          permission: request.permission,
-          userId: request.actor.userId,
-        });
-        return Promise.resolve(
-          options.allowTools === false
-            ? { allowed: false, reason: "role-lacks-permission" }
-            : { allowed: true },
-        );
-      },
-    },
-    database,
-    new PromptGuard(() => NONCE),
-    { ...limits, ...options.limits },
-    runtime,
-  );
-  return {
-    gateway,
-    provider,
-    scripts,
-    rows,
-    decisions,
-    destinationRefusals,
-    toolRefusals,
-    asked,
-    runtime,
-    database,
-  };
-}
 
 const call = (name: string, input: JsonValue) => ({ name, input });
 
@@ -486,6 +308,42 @@ describe("the gateway: the destination check", () => {
       }),
     ).rejects.toBeInstanceOf(AiDestinationRefusedError);
     expect(provider.requests).toHaveLength(0);
+  });
+
+  it("mayReceive returns the policy's verdict and rule, and writes no audit row and no usage record", async () => {
+    const provider = new ScriptedProvider([answer("never")]);
+    const h = harness({ provider, decision: refused });
+    const verdict = await h.gateway.mayReceive({ ...context, origin: "real" });
+    expect(verdict).toEqual({ allowed: false, rule: "synthetic-data-only" });
+    // The reason names the provider: a caller is not told it.
+    expect(Object.keys(verdict)).toEqual(["allowed", "rule"]);
+    expect(h.decisions).toEqual([
+      {
+        provider: "openai-compatible",
+        classification: context.classification,
+        origin: "real",
+      },
+    ]);
+    expect(h.destinationRefusals).toHaveLength(0);
+    expect(h.rows).toHaveLength(0);
+    expect(provider.requests).toHaveLength(0);
+
+    const allowed = harness();
+    await expect(allowed.gateway.mayReceive(context)).resolves.toEqual({
+      allowed: true,
+      rule: "provider-rule",
+    });
+    expect(allowed.rows).toHaveLength(0);
+  });
+
+  it("mayReceive treats a policy that throws as not allowed, with the rule policy-unavailable", async () => {
+    const h = harness({ policyThrows: true });
+    await expect(h.gateway.mayReceive(context)).resolves.toEqual({
+      allowed: false,
+      rule: "policy-unavailable",
+    });
+    expect(h.destinationRefusals).toHaveLength(0);
+    expect(h.rows).toHaveLength(0);
   });
 });
 

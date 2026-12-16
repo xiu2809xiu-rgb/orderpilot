@@ -315,7 +315,12 @@ describe("what takes over when the GPU does not", () => {
     });
     expect(cssOrb(orb())).not.toBeNull();
     expect(orb()).toHaveAttribute("data-showing", "css");
-    expect(told).toHaveBeenLastCalledWith("still");
+    // The orb tells its parent in an effect, which React runs after the commit
+    // that wrote the attribute: the report can come a moment after the wait
+    // above has ended.
+    await waitFor(() => {
+      expect(told).toHaveBeenLastCalledWith("still");
+    });
   });
 
   it("hands over to the WebGL orb where there is no WebGPU: CSS first, then the drawn orb, then the CSS orb leaves", () => {

@@ -1,9 +1,9 @@
 import {
   INBOX_ROLES,
-  orderFlowSchema,
+  unmaskedOrderFlowSchema,
   sprDetailSchema,
   workflowReminderSchema,
-  workflowTaskSchema,
+  unmaskedWorkflowTaskSchema,
 } from "@orderpilot/shared";
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
@@ -11,7 +11,6 @@ import type { DocumentConfigRepository } from "./document-config.repository.js";
 import { SprSuggestion } from "./domain/spr-suggestion.js";
 import { MockApprovalPolicy } from "./mock/mock-approval-policy.js";
 import { MockWorkflowReadModel } from "./mock-workflow-read-model.js";
-import type { AuthorisationService } from "../governance/authorisation.service.js";
 import type { SprRecordRepository } from "./spr-record.repository.js";
 import type { SprRoutingService } from "./spr-routing.service.js";
 import { WorkflowsService } from "./workflows.service.js";
@@ -26,7 +25,10 @@ describe("the mock read model", () => {
       const tasks = await model.tasksFor(role);
       expect(tasks.length, role).toBeGreaterThanOrEqual(8);
       for (const task of tasks) {
-        expect(workflowTaskSchema.safeParse(task).success, task.id).toBe(true);
+        expect(
+          unmaskedWorkflowTaskSchema.safeParse(task).success,
+          task.id,
+        ).toBe(true);
         expect(task.assigneeRole).toBe(role);
         expect(task.customerName).toBeTruthy();
         expect(task.priority).toBeTruthy();
@@ -37,9 +39,10 @@ describe("the mock read model", () => {
   it("builds a valid flow for every sample order, with one current step at most", async () => {
     for (const order of orders) {
       const flow = await model.flowOf(order.header.no);
-      expect(orderFlowSchema.safeParse(flow).success, order.header.no).toBe(
-        true,
-      );
+      expect(
+        unmaskedOrderFlowSchema.safeParse(flow).success,
+        order.header.no,
+      ).toBe(true);
       const current = flow?.steps.filter((step) => step.state === "current");
       expect(current?.length).toBeLessThanOrEqual(1);
     }
@@ -203,9 +206,8 @@ describe("the service over the mock", () => {
       findByOrder: () => Promise.resolve(null),
       settled: () => Promise.resolve(new Set<string>()),
     } as unknown as SprRecordRepository,
-    {} as unknown as AuthorisationService,
     {
-      handovers: () => Promise.resolve(new Map()),
+      groupOf: () => Promise.resolve({ approvers: [], reason: null }),
     } as unknown as SprRoutingService,
   );
   const sprNo = dataset.sprs[0]?.recordNo ?? "";
@@ -241,46 +243,70 @@ describe("the service over the mock", () => {
   });
 
   it("puts overdue tasks first, then high priority", async () => {
-    const page = await service.tasks("LOGISTICS", { page: 1, pageSize: 25 });
+    const page = await service.tasks(
+      "LOGISTICS",
+      { page: 1, pageSize: 25 },
+      "LOGISTICS",
+    );
     expect(page.items[0]?.overdue).toBe(true);
     const overdue = page.items.filter((t) => t.overdue);
     expect(page.items.slice(0, overdue.length)).toEqual(overdue);
   });
 
   it("pages, and filters by kind, priority and overdue, on the server", async () => {
-    const all = await service.tasks("FINANCE", { page: 1, pageSize: 5 });
+    const all = await service.tasks(
+      "FINANCE",
+      { page: 1, pageSize: 5 },
+      "FINANCE",
+    );
     expect(all.items).toHaveLength(5);
     expect(all.meta.total).toBe(
       dataset.tasks.filter((t) => t.assigneeRole === "FINANCE").length,
     );
-    const second = await service.tasks("FINANCE", { page: 2, pageSize: 5 });
+    const second = await service.tasks(
+      "FINANCE",
+      { page: 2, pageSize: 5 },
+      "FINANCE",
+    );
     expect(second.items[0]?.id).not.toBe(all.items[0]?.id);
 
-    const high = await service.tasks("FINANCE", {
-      page: 1,
-      pageSize: 25,
-      priority: "high",
-    });
+    const high = await service.tasks(
+      "FINANCE",
+      {
+        page: 1,
+        pageSize: 25,
+        priority: "high",
+      },
+      "FINANCE",
+    );
     expect(high.items.every((t) => t.priority === "high")).toBe(true);
     expect(high.meta.total).toBeGreaterThan(0);
 
-    const late = await service.tasks("FINANCE", {
-      page: 1,
-      pageSize: 25,
-      overdue: "true",
-    });
+    const late = await service.tasks(
+      "FINANCE",
+      {
+        page: 1,
+        pageSize: 25,
+        overdue: "true",
+      },
+      "FINANCE",
+    );
     expect(late.items.every((t) => t.overdue)).toBe(true);
 
-    const kind = await service.tasks("FINANCE", {
-      page: 1,
-      pageSize: 25,
-      kind: "PACK_ORDER",
-    });
+    const kind = await service.tasks(
+      "FINANCE",
+      {
+        page: 1,
+        pageSize: 25,
+        kind: "PACK_ORDER",
+      },
+      "FINANCE",
+    );
     expect(kind.meta.total).toBe(0);
   });
 
   it("refuses an unknown SPR or order", async () => {
     await expect(service.spr("SPR-20261102-9999")).rejects.toThrow();
-    await expect(service.flow("SO-9999")).rejects.toThrow();
+    await expect(service.flow("SO-9999", "FINANCE")).rejects.toThrow();
   });
 });

@@ -1,0 +1,79 @@
+/* The drawn page of a person's own PDF, and the outlines of the text the server
+   found on it. The paper's colours are in upload.css, where the reason they do
+   not follow the theme is. The outlines are told apart by their line, not by
+   colour alone: solid for text found, dashed for text that may be hidden,
+   dotted for text that is not horizontal. */
+.dx-pdf-sheet {
+  background-color: var(--paper-white);
+}
+
+.dx-pdf-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--paper-ink);
+  background: none;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.dx-pdf-outline[data-rotated] {
+  border-style: dotted;
+}
+
+/* A flag worth noticing: stronger than the faint outline of ordinary text. */
+.dx-pdf-outline[data-hidden] {
+  border-color: var(--paper-amber);
+  border-style: dashed;
+  opacity: 0.9;
+}
+
+/* The legend's samples show each outline's line pattern at full strength, on a
+   white chip. The outlines on the page are fainter (0.35, and 0.9 for hidden)
+   so that they do not hide the text; the opacity is not on the swatch, since in
+   a dark theme it would fade the chip against the card. */
+.dx-pdf-swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.75rem;
+  flex: none;
+  background: var(--paper-white);
+  border: 1px solid var(--paper-ink);
+}
+
+.dx-pdf-swatch[data-rotated] {
+  border-style: dotted;
+}
+
+.dx-pdf-swatch[data-hidden] {
+  border-color: var(--paper-amber);
+  border-style: dashed;
+}
+
+/* The drawn page fades in. A person who asked for less motion gets it at once. */
+.dx-pdf-canvas {
+  opacity: 0;
+}
+
+.dx-pdf-canvas[data-drawn="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dx-pdf-canvas[data-fade="true"] {
+    transition: opacity var(--motion-fast) var(--ease-out);
+  }
+}
+
+/* The page's shape while it is drawn: a still light block with the words on it. */
+.dx-pdf-skeleton {
+  background: var(--paper-grey);
+  color: var(--paper-ink);
+}
+
+/* The shimmer class sets position: relative, and motion.css has no layer, so it
+   would beat Tailwind's absolute utility and leave the skeleton a one-line strip
+   at the top of the page. Two classes outrank it whatever order the CSS loads in. */
+.dx-pdf-skeleton.dx-shimmer {
+  position: absolute;
+  inset: 0;
+}

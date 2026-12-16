@@ -62,7 +62,7 @@ The licence-key guard reads the real values from `apps/web/.env.local` on your m
 Every finding gets one of three outcomes. The person whose pull request it blocks proposes one, and the owner of the code agrees it in review: the area's owner, or for shared files the reviewers that `docs/team/module-ownership.md` lists (planned: P-4; Richie until then).
 
 1. **Fix it.** The default. Upgrade the dependency, change the code, or remove the secret. A real secret that reached a pushed commit is also **rotated at once** and reported to Richie, because the history keeps it.
-2. **Accept it,** when the risk is real but does not apply to how we use the code, and no fix is available yet. Record it where the tool reads it, with a reason and a review date, and add it to the table below.
+2. **Accept it,** when the risk is real but does not apply to how we use the code, and no fix is available yet. Record it where the tool reads it, with a reason and a review date, and add it under "Accepted and dismissed findings" below.
 3. **Dismiss it,** when the finding is wrong (a false positive). Record why, with a review date, in the same places.
 
 Where to record an accepted or dismissed finding:
@@ -83,9 +83,9 @@ Where to record an accepted or dismissed finding:
 
 ### Accepted and dismissed findings
 
-| Finding                                               | Tool              | Outcome  | Reason                                                                                                                                                                                                                                                                                                 | Recorded                                              | Review     |
-| ----------------------------------------------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ---------- |
-| GHSA-g3hv-75wg-m249, minimatch below 11.0.1, moderate | OSV, `pnpm audit` | Accepted | Denial of service through an attacker-supplied glob pattern. Only dev tools reach it (ESLint, Prettier and others), and they match patterns we write; nothing ships. The fix is a new major, published 2026-10-27, inside our 7-day release-age window, and the tools still ask for minimatch 3 and 10 | `osv-scanner.toml`, `pnpm-workspace.yaml`, 2026-10-31 | 2026-11-28 |
+None today. The last accepted finding, GHSA-g3hv-75wg-m249 (minimatch below 11.0.1, moderate), was accepted on 2026-10-31, renewed once, and left `osv-scanner.toml` and the `audit.ignore` list of `pnpm-workspace.yaml` on 2026-12-02: a forced version now moves the ESLint tools from minimatch 10 to 11 (11.0.10 since 2026-12-10, for GHSA-3924-r96c-gp9w), and the whole lint run passes on it.
+
+When a finding is accepted or dismissed, record it here in a table with these columns: Finding, Tool, Outcome, Reason, Recorded, Review.
 
 ## Since the repository went private
 

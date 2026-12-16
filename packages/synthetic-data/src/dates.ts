@@ -26,9 +26,42 @@ export function todayInSingapore(now: Date = new Date()): string {
     .slice(0, 10);
 }
 
+/**
+ * The day a moment falls on in Singapore, which is the day the business
+ * counts it on. Most moments here sit between 01:00 and 10:00 UTC, where it is
+ * the UTC date, but a moment at the start of a Singapore day (see
+ * `pastMomentOn`) is 16:00 UTC the day before: cutting its UTC text would
+ * date it a day early.
+ */
+export function dateInSingapore(moment: string): string {
+  return todayInSingapore(new Date(moment));
+}
+
 /** A moment on `date`, at `hour` UTC (1 to 10 UTC is 9 to 18 in Singapore). */
 export function atHour(date: string, hour: number): string {
   return `${date}T${String(hour).padStart(2, "0")}:00:00.000Z`;
+}
+
+/**
+ * A moment that has already happened: `date` at `hour` UTC, unless that is
+ * not past yet. The generator reads no clock, so it cannot know the hour of
+ * the day it runs; the one moment it knows has passed is the start of the
+ * reference date in Singapore (16:00 UTC the day before), because the data is
+ * made for a day that is today there. An event on an earlier day keeps its
+ * working hour, and one on the reference date or later lands on that start,
+ * so a row made early on a Singapore morning is never dated in the future.
+ * Use it for what happened (created, opened, sent, decided, paid). A moment
+ * still to come, such as a due time, keeps `atHour`.
+ */
+export function pastMomentOn(
+  date: string,
+  hour: number,
+  referenceDate: string,
+): string {
+  const startOfReference = atHour(addDays(referenceDate, -1), 16);
+  const moment = atHour(date, hour);
+  // Both are UTC ISO strings of one width, so text order is time order.
+  return moment < startOfReference ? moment : startOfReference;
 }
 
 /** The Monday on or before `date`. */

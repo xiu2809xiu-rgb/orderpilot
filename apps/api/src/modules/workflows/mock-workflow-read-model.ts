@@ -1,10 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import type {
   InboxRole,
-  OrderFlow,
+  UnmaskedOrderFlow,
   TaskKind,
   WorkflowReminder,
-  WorkflowTask,
+  UnmaskedWorkflowTask,
 } from "@orderpilot/shared";
 import type { SyntheticDataset } from "@orderpilot/synthetic-data";
 import {
@@ -20,7 +20,7 @@ import type { RoleTask } from "./workflow-task.repository.js";
 
 interface View {
   readonly dataset: SyntheticDataset;
-  readonly tasks: readonly WorkflowTask[];
+  readonly tasks: readonly UnmaskedWorkflowTask[];
   readonly sprs: ReadonlyMap<string, SprRecord>;
   readonly orders: ReadonlyMap<string, SyntheticDataset["orders"][number]>;
   readonly customers: ReadonlyMap<string, string>;
@@ -34,7 +34,9 @@ const SPR_KINDS: ReadonlySet<TaskKind> = new Set([
 ]);
 
 /** What an SPR task would buy, from the SPR it is about. */
-function sprSummaryOf(spr: SprRecord): NonNullable<WorkflowTask["spr"]> {
+function sprSummaryOf(
+  spr: SprRecord,
+): NonNullable<UnmaskedWorkflowTask["spr"]> {
   return {
     itemNo: spr.item.no,
     itemDescription: spr.item.description,
@@ -50,7 +52,7 @@ function sprSummaryOf(spr: SprRecord): NonNullable<WorkflowTask["spr"]> {
 function tasksOf(
   dataset: SyntheticDataset,
   sprs: ReadonlyMap<string, SprRecord>,
-): WorkflowTask[] {
+): UnmaskedWorkflowTask[] {
   return dataset.tasks.map((task) => {
     const spr = task.ref ? sprs.get(task.ref.recordNo) : undefined;
     if (task.kind === "APPROVE_SPR" && spr) {
@@ -112,7 +114,7 @@ export class MockWorkflowReadModel extends WorkflowReadModel {
     return this.cached;
   }
 
-  tasksFor(role: InboxRole): Promise<WorkflowTask[]> {
+  tasksFor(role: InboxRole): Promise<UnmaskedWorkflowTask[]> {
     return Promise.resolve(
       this.view().tasks.filter(
         (task) => task.assigneeRole === role && !this.overlay.isClosed(task.id),
@@ -120,13 +122,13 @@ export class MockWorkflowReadModel extends WorkflowReadModel {
     );
   }
 
-  taskById(id: string): Promise<WorkflowTask | null> {
+  taskById(id: string): Promise<UnmaskedWorkflowTask | null> {
     return Promise.resolve(
       this.view().tasks.find((task) => task.id === id) ?? null,
     );
   }
 
-  flowOf(orderNo: string): Promise<OrderFlow | null> {
+  flowOf(orderNo: string): Promise<UnmaskedOrderFlow | null> {
     const { dataset, orders, customers } = this.view();
     const order = orders.get(orderNo);
     if (!order) return Promise.resolve(null);
@@ -149,7 +151,7 @@ export class MockWorkflowReadModel extends WorkflowReadModel {
     return spr ? this.sprByRecordNo(spr.ref.recordNo) : Promise.resolve(null);
   }
 
-  describe(task: RoleTask, now: Date): Promise<WorkflowTask | null> {
+  describe(task: RoleTask, now: Date): Promise<UnmaskedWorkflowTask | null> {
     const { orders, customers, sprs } = this.view();
     const order = orders.get(task.orderRef);
     if (!order) return Promise.resolve(null);

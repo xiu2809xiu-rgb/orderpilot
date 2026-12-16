@@ -17,16 +17,23 @@ import {
  * below until the owner confirms or replaces them.
  */
 
-/** A field with no rule is shown. Add a rule to hide it. */
+/**
+ * A field with no rule is shown. Add a rule to hide it.
+ * A field with no rule is shown to every role by design, and routes need sign-in, so a missing role sees nothing more than any signed-in user.
+ */
 export function mask(
   rules: readonly MaskingRule[],
-  role: Role,
+  role: Role | null | undefined,
   field: string,
   value: string,
   fallback: Classification = "internal",
 ): MaskedField {
   const rule = rules.find((candidate) => candidate.field === field);
-  if (!rule || rule.visibleTo.includes(role)) {
+  // A missing role is nobody, so a field with a rule is hidden from it.
+  if (
+    !rule ||
+    (role !== null && role !== undefined && rule.visibleTo.includes(role))
+  ) {
     return {
       field,
       classification: rule?.classification ?? fallback,
@@ -136,6 +143,20 @@ export const SAMPLE_RULES: readonly MaskingRule[] = [
   accountRule("customer.balanceLcy", "Customer balance"),
   accountRule("vendor.balanceLcy", "Vendor balance"),
 ];
+
+/**
+ * An amount built from the selling price: an order's total, a task's value, a
+ * payment. It follows the selling price's rule, the one the Orders page uses,
+ * so a role sees the same thing on every page that shows the figure (#275).
+ * Mask with the role of the person asking, never the role whose inbox or page
+ * is being read. One function for every area, so the rule changes in one place.
+ */
+export function maskAmount(
+  role: Role | null | undefined,
+  value: string,
+): MaskedField {
+  return mask(SAMPLE_RULES, role, "item.unitPrice", value);
+}
 
 const bankHoldRule = (field: string, label: string): MaskingRule => ({
   field,

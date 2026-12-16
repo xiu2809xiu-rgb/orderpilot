@@ -1,7 +1,7 @@
 import {
   DEMO_PERSONAS,
   ROLE_LABELS,
-  type OrderFlow,
+  type UnmaskedOrderFlow,
   type OrderStep,
   type OrderTimelineEvent,
   type PaymentRecord,
@@ -82,7 +82,7 @@ function doneOn(order: SampleOrder, key: string, due: string, asOf: string) {
  * after the later steps are done, and a balance due keeps it open as well.
  */
 function paymentState(
-  payment: OrderFlow["payment"],
+  payment: UnmaskedOrderFlow["payment"],
   byPosition: OrderStep["state"],
 ): OrderStep["state"] {
   if (payment.amountDue !== null) return "current";
@@ -92,7 +92,7 @@ function paymentState(
 
 function stepsOf(
   order: SampleOrder,
-  payment: OrderFlow["payment"],
+  payment: UnmaskedOrderFlow["payment"],
   asOf: string,
 ): OrderStep[] {
   const now = mockNow(asOf);
@@ -139,7 +139,7 @@ function paymentOf(
   order: SampleOrder,
   payments: readonly SamplePayment[],
   confirmedNow: readonly PaymentRecord[],
-): OrderFlow["payment"] {
+): UnmaskedOrderFlow["payment"] {
   const mine = payments.filter((p) => p.orderNo === order.header.no);
   const confirmations: PaymentRecord[] = mine.flatMap((p) =>
     p.status === "confirmed" && p.reference && p.paidOn && p.confirmedAt
@@ -173,7 +173,7 @@ function paymentOf(
 function timelineOf(
   order: SampleOrder,
   steps: OrderStep[],
-  payment: OrderFlow["payment"],
+  payment: UnmaskedOrderFlow["payment"],
 ): OrderTimelineEvent[] {
   const base = 400_000 + Number(order.header.no.slice(3)) * 100;
   let n = 0;
@@ -245,7 +245,8 @@ function timelineOf(
         paid.confirmedAt,
         "payment.confirmed",
         person("FINANCE"),
-        `${PAYMENT_WORDS[paid.paymentType]} of ${paid.currencyCode} ${grouped(paid.amount)} confirmed`,
+        // No figure: the line reaches every role (#275).
+        `${PAYMENT_WORDS[paid.paymentType]} confirmed`,
       ),
     );
   }
@@ -260,20 +261,13 @@ const PAYMENT_WORDS: Record<PaymentRecord["paymentType"], string> = {
   "full-payment": "Full payment",
 };
 
-/** "2580.11" as "2,580.11", as money is written on every screen. */
-function grouped(amount: string): string {
-  const [whole = "0", fraction] = amount.split(".");
-  const digits = whole.replace(/B(?=(d{3})+(?!d))/g, ",");
-  return fraction ? `${digits}.${fraction}` : digits;
-}
-
 export function buildFlow(
   order: SampleOrder,
   customerName: string,
   payments: readonly SamplePayment[],
   asOf: string,
   confirmedNow: readonly PaymentRecord[] = [],
-): OrderFlow {
+): UnmaskedOrderFlow {
   const payment = paymentOf(order, payments, confirmedNow);
   const steps = stepsOf(order, payment, asOf);
   return {

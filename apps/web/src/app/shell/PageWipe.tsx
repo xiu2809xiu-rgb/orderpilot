@@ -2,11 +2,11 @@
 // with its band taken out, adapted to React Router and the shell's page key.
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { useTranslation } from "react-i18next";
 import { NavigationType, useMatches, useNavigationType } from "react-router";
 import { recordCrumb } from "@/lib/records";
 import type { CrumbHandle } from "./Breadcrumbs";
 import { usePageKey } from "./pageKey";
+import { useCrumbLabels } from "./useCrumbLabels";
 
 /** One glide of the name, in milliseconds. */
 export const WIPE_MS = 850;
@@ -24,16 +24,17 @@ function canAnimate(): boolean {
 
 /** The name that glides: a record's number, or else the page's own name. */
 function usePageName(): string {
-  const { t } = useTranslation();
   const matches = useMatches();
   const record = recordCrumb(matches);
-  if (record) return record.no;
   const crumbs = matches.flatMap((match) => {
     const { crumb } = (match.handle ?? {}) as CrumbHandle;
     return crumb ? [crumb] : [];
   });
+  // Only the last crumb names the page, and a record's number replaces it.
   const last = crumbs.at(-1);
-  return last ? t(last) : "";
+  const [label] = useCrumbLabels(last ? [last] : []);
+  if (record) return record.no;
+  return label ?? "";
 }
 
 /** In fast, a short glide past the title, out fast, as on a race broadcast. */

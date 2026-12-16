@@ -3,8 +3,11 @@ import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { matchesShortcut, shortcut } from "@/app/shell/shortcutRegistry";
 import { useSaveReason, type SaveOptions } from "./useSaveReason";
 
+// A lookup's list is a popover that Radix marks as a dialog, but it covers
+// nothing and is open exactly while a person is typing in the field Ctrl+S is
+// pressed from. Counting it would drop that press in silence.
 const OPEN_DIALOG =
-  '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]';
+  '[role="dialog"][data-state="open"]:not([data-lookup-list]), [role="alertdialog"][data-state="open"]';
 
 function isSaveKey(event: KeyboardEvent): boolean {
   return !event.shiftKey && matchesShortcut(shortcut("save"), event);

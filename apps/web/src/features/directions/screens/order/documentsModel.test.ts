@@ -189,3 +189,48 @@ describe("withPending", () => {
     expect(withPending(po, undefined)).toEqual(po);
   });
 });
+
+describe("the tone of a document that differs", () => {
+  const withKind = (
+    id: string,
+    kind: CheckResult["chipKind"],
+    docs: [string, DocumentType][],
+  ): CheckResult => {
+    const base = check(id, "fail", docs);
+    return kind ? { ...base, chipKind: kind } : base;
+  };
+
+  it("is amber when every check that did not pass is a warning", () => {
+    const [po] = documentsOf(
+      [
+        withKind("1", "warning", [["po", "CUSTOMER_PO"]]),
+        check("2", "pass", [["po", "CUSTOMER_PO"]]),
+      ],
+      OPTIONS,
+    );
+    expect(po).toMatchObject({ state: "differs", tone: "warning" });
+    expect(po?.rules.find((rule) => rule.id === "1")?.kind).toBe("warning");
+    expect(po?.rules.find((rule) => rule.id === "2")?.kind).toBe("success");
+  });
+
+  it("is red when one of them is a failure, whatever else is a warning", () => {
+    const [po] = documentsOf(
+      [
+        withKind("1", "warning", [["po", "CUSTOMER_PO"]]),
+        withKind("2", undefined, [["po", "CUSTOMER_PO"]]),
+      ],
+      OPTIONS,
+    );
+    expect(po).toMatchObject({ state: "differs", tone: "destructive" });
+  });
+
+  it("is none for a document that matches or was never checked", () => {
+    const [po] = documentsOf(
+      [check("1", "pass", [["po", "CUSTOMER_PO"]])],
+      OPTIONS,
+    );
+    expect(po).toMatchObject({ state: "matches", tone: null });
+    const [unread] = documentsOf([], OPTIONS);
+    expect(unread).toMatchObject({ state: "unchecked", tone: null });
+  });
+});

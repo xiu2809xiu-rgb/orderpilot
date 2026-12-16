@@ -1,5 +1,9 @@
 import { CONFIDENCE_HIGH } from "@orderpilot/shared";
-import { AS_OF, createSyntheticDataset } from "@orderpilot/synthetic-data";
+import {
+  AS_OF,
+  createSyntheticDataset,
+  dateInSingapore,
+} from "@orderpilot/synthetic-data";
 import { beforeAll, describe, expect, it } from "vitest";
 import { DEMO_FILES, pickDemoFiles, type GroundTruth } from "./demo.js";
 import { layoutForCustomer } from "./facts-data.js";
@@ -128,7 +132,9 @@ describe("the dates and numbers the files print", () => {
       expect(
         value(truthOf(file.stem), ISSUE_ID[file.kind] ?? ""),
         file.stem,
-      ).toBe(document?.receivedAt?.slice(0, 10));
+      ).toBe(
+        document?.receivedAt ? dateInSingapore(document.receivedAt) : undefined,
+      );
     }
   });
 

@@ -1,5 +1,5 @@
 import { addDecimal, multiplyDecimal, roundToCents } from "@orderpilot/shared";
-import { atHour } from "./dates.js";
+import { pastMomentOn } from "./dates.js";
 import type { Journey } from "./journey.js";
 import { syntheticId } from "./records.js";
 import {
@@ -17,6 +17,7 @@ import {
 export function makePayments(
   orders: readonly SampleOrder[],
   journeys: readonly Journey[],
+  reference: string,
 ): SamplePayment[] {
   const payments: SamplePayment[] = [];
   let n = 0;
@@ -48,7 +49,7 @@ export function makePayments(
         dueOn: journey.dueOn ?? journey.enteredOn,
         reference: paidOn ? `TT-${suffix}-PRE` : null,
         paidOn,
-        confirmedAt: paidOn ? atHour(paidOn, 6) : null,
+        confirmedAt: paidOn ? pastMomentOn(paidOn, 6, reference) : null,
         confirmedBy: paidOn ? owners.finance : null,
       });
     }
@@ -63,7 +64,7 @@ export function makePayments(
         dueOn: journey.dueOn ?? journey.enteredOn,
         reference: paidOn ? `TT-${suffix}-BAL` : null,
         paidOn,
-        confirmedAt: paidOn ? atHour(paidOn, 7) : null,
+        confirmedAt: paidOn ? pastMomentOn(paidOn, 7, reference) : null,
         confirmedBy: paidOn ? owners.finance : null,
       });
     }
