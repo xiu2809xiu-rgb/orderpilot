@@ -1,0 +1,183 @@
+# Deploying the live demo
+
+Status: **written, not live yet.** The files exist (P-24 part 1). Nothing runs until Richie has done sections 1 to 8. The decisions are in [ADR 0086](adr/0086-the-deployment.md), the files in [`infra/deploy/`](../infra/deploy/README.md).
+
+The live demo holds synthetic data only. Never put a real Spectra document, a real bank detail or a key in Git, a chat or a workflow log. The screens of AWS, Neon, Cloudflare and GitHub change from time to time, so a button may be named a little differently from the one here.
+
+## What you will have
+
+| Part      | Choice                                                                     |
+| --------- | -------------------------------------------------------------------------- |
+| Server    | Amazon Lightsail, Singapore, Ubuntu 24.04, US$12 plan (2 GB, 2 vCPU)       |
+| Database  | Neon, region `aws-ap-southeast-1`                                          |
+| Documents | A Lightsail bucket in Singapore                                            |
+| Queue     | Redis in a container on the server                                         |
+| HTTPS     | Caddy, for `orderpilotapp.com`, or an `sslip.io` name of the IP until then |
+| Images    | GitHub Container Registry (GHCR), the last five versions of each           |
+| Deploys   | `.github/workflows/deploy.yml`, after CI passes on `main`                  |
+
+## Setting up, once
+
+### 1. The Lightsail server
+
+1. Sign in to the AWS console, search for **Lightsail** and open it.
+2. **Create instance.** Region: **Singapore** (zone A). Platform: **Linux/Unix**. Blueprint: **OS only, Ubuntu 24.04 LTS**.
+3. Plan: **US$12** (2 GB memory, 2 vCPU). Name it `orderpilot-prod`. Create it.
+4. **Networking** tab of the instance, **Create static IP**, attach it to `orderpilot-prod` and name it `orderpilot-ip`. Write down the address.
+5. Still under **Networking**, **IPv4 Firewall**: keep SSH 22, HTTP 80 and HTTPS 443 only. Delete any other rule.
+6. On your PC, make a key made for deploying only (press Enter for no passphrase, since the workflow must use it):
+
+   ```
+   ssh-keygen -t ed25519 -f %USERPROFILE%\.ssh\orderpilot_deploy -C orderpilot-deploy
+   ```
+
+   `orderpilot_deploy.pub` is the public half and may be shown. `orderpilot_deploy` is the private half and goes only into GitHub (section 7).
+
+7. Download the instance's default SSH key from **Account, SSH keys** in Lightsail, or use the browser-based SSH button for the first login.
+
+### 2. Set up the server
+
+1. Log in as `ubuntu` (the browser SSH button, or `ssh -i <default key> ubuntu@<IP>`).
+2. Get the repository's `infra/deploy` folder onto the server. The simplest way, since the repository is public:
+
+   ```
+   sudo apt-get update && sudo apt-get install -y git
+   git clone --depth 1 https://github.com/xiu2809xiu-rgb/orderpilot.git /tmp/op
+   ```
+
+3. Run the bootstrap with your public key (paste the whole line of `orderpilot_deploy.pub` between the quotes):
+
+   ```
+   cd /tmp/op/infra/deploy
+   sudo DEPLOY_PUBLIC_KEY="ssh-ed25519 AAAA... orderpilot-deploy" bash bootstrap.sh
+   ```
+
+   It installs Docker, turns on the host firewall, fail2ban, automatic security updates and a 2 GB swap file, makes the `deploy` user, turns off SSH passwords and root login, and installs the backup timer. It prints no secret. You may run it again.
+
+4. From your PC, check you can log in as the new user: `ssh -i %USERPROFILE%\.ssh\orderpilot_deploy deploy@<IP>`.
+5. Get the server's host key, which GitHub will pin: on your PC run `ssh-keyscan -t ed25519 <IP>` and keep the one line it prints (for section 7). Compare its fingerprint with the one the browser SSH shows if you want to be sure.
+6. On the server as `deploy`, write the settings file: `bash /opt/orderpilot/init-env.sh`. It makes `/opt/orderpilot/.env` (mode 600) with generated secrets that are never shown, and lists the names you still have to fill in. Leave it open for the next sections: `nano /opt/orderpilot/.env`.
+
+### 3. Neon (the database)
+
+1. Sign up at neon.com and **Create project**. Name `orderpilot`, region **AWS Asia Pacific (Singapore) `aws-ap-southeast-1`**, the newest PostgreSQL offered.
+2. In the project, **Connect**. Switch **Connection pooling** on and copy that string: its host has `-pooler`. It is `DATABASE_URL` in `.env`.
+3. Switch pooling off and copy the string again. That is `DIRECT_URL`.
+4. Both end in `?sslmode=require`. Keep that. Paste them into the server's `.env` yourself. Never into chat.
+5. Neon's free plan puts the database to sleep when idle, so the first click after a quiet spell waits a second or more. That is normal.
+6. Neon keeps its own history of changes, but for how long depends on the plan, so the nightly dump (section 9) is the copy this runbook relies on.
+
+### 4. The buckets
+
+1. In Lightsail, **Storage**, **Create bucket**. Region **Singapore**. Plan: the smallest. Name it (for example `orderpilot-docs-<something unique>`). Create it. Keep **Block all public access** on.
+2. Open the bucket, **Permissions**, **Access keys**, **Create new access key**. Download or copy the key id and the secret once, and paste them into `.env` as `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Set `S3_BUCKET` to the bucket's name.
+3. **Versioning**: in the bucket, turn **Bucket versioning** on, so a deleted or overwritten document can be got back.
+4. Create a second bucket, `orderpilot-backups-<something unique>`, the same way, with its own access key, and put it in `.env` as `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`. In Lightsail the bucket's access keys reach that bucket only. Nothing prunes this bucket: a dump is small, so delete old ones by hand every few weeks.
+
+   A Lightsail bucket is an S3 bucket in Singapore, so the app needs only the region (`S3_REGION=ap-southeast-1`, already in `.env`) and the three values above. The bucket is made here, not by the app.
+
+### 5. The domain
+
+1. At Cloudflare, buy `orderpilotapp.com` (Domain Registration).
+2. **DNS**, **Add record**: type **A**, name `@`, IPv4 address = the static IP, and **Proxy status: DNS only** (grey cloud). The orange cloud would stop Caddy from getting its certificate.
+3. Wait until `nslookup orderpilotapp.com` gives the IP.
+4. Until then use the fallback: `DEPLOY_DOMAIN` is the IP with dashes and `.sslip.io`, for example `203-0-113-10.sslip.io`. Nothing is bought for it.
+5. To switch from the fallback to the domain: in `.env` change `DEPLOY_DOMAIN`, set the GitHub variable `DEPLOY_DOMAIN` (section 7) to the same, run the **Deploy** workflow again. Caddy gets the new certificate by itself.
+
+### 6. The rest of the server's `.env`
+
+In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). For the AI, `AI_PROVIDER=mock` is the default and needs no key. To use a real provider, add its key line yourself in an editor (for example `GEMINI_API_KEY=` and the value) and set `AI_PROVIDER`. The live demo holds synthetic data only. Then `bash init-env.sh` again: it must say `Nothing is empty.` Check the file with `docker compose --env-file .env -f docker-compose.prod.yml config -q`, which prints nothing when all is well.
+
+### 7. GitHub
+
+1. Repository **Settings, Environments, New environment**: `production`. Under **Deployment branches and tags** choose **Selected branches and tags** and add `main`.
+2. In that environment, **Environment secrets**:
+
+   | Secret               | Value                                                                         |
+   | -------------------- | ----------------------------------------------------------------------------- |
+   | `DEPLOY_HOST`        | the static IP                                                                 |
+   | `DEPLOY_USER`        | `deploy`                                                                      |
+   | `DEPLOY_SSH_KEY`     | the whole private key file `orderpilot_deploy`, with its first and last lines |
+   | `DEPLOY_KNOWN_HOSTS` | the line `ssh-keyscan` printed in section 2                                   |
+
+3. **Environment variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`).
+4. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, the workflow skips.
+5. GHCR: the first run makes the images private packages of the repository's owner. Nothing to set up. Pulling uses the run's own token.
+
+### 8. The first deploy
+
+1. Run **Actions, Deploy, Run workflow** on `main` (or merge a pull request). Watch it: build and push, copy files, release, smoke test.
+2. **The database starts empty.** After the first release succeeds, run the seed once, as `deploy` on the server. It is meant to be safe to run again, but that is not checked on a database holding edited data, so run it only on this first empty database:
+
+   ```
+   cd /opt/orderpilot
+   docker compose --env-file .env -f docker-compose.prod.yml --profile tools run --rm migrate node dist/database/seed/seed.js
+   ```
+
+3. Open `https://<DEPLOY_DOMAIN>`, choose a role and look around. Tell Richie, then the README gets its live link.
+4. If the smoke test fails on the database, the pooled URL may not suit the app. Say so, and the app will be pointed at the direct URL (ADR 0086).
+
+### 9. Check the nightly backup
+
+On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl status orderpilot-backup.service` and `ls -l /var/backups/orderpilot`. The dump should also be in the backup bucket under `db/`.
+
+## Every day
+
+### Deploy
+
+Merge to `main`. When CI passes, Deploy runs by itself. By hand: **Actions, Deploy, Run workflow, release**.
+
+A release pulls the images, applies the migrations to Neon, starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red.
+
+**Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later.
+
+### Roll back
+
+Fastest: **Actions, Deploy, Run workflow, action: rollback**. Or on the server: `bash /opt/orderpilot/deploy.sh rollback`. `deploy.sh status` shows the current and previous tags.
+
+### Read logs
+
+```
+cd /opt/orderpilot
+docker compose --env-file .env -f docker-compose.prod.yml logs --tail 200 api
+docker compose --env-file .env -f docker-compose.prod.yml logs -f worker caddy
+docker stats --no-stream
+```
+
+Logs hold about 30 MB per container. Record `docker stats` after the first busy day: the memory limits in the compose file are a budget, not a measurement.
+
+### Rotate a secret
+
+- `JWT_SECRET`: replace the line with `openssl rand -hex 32`, written straight into the file (`sed -i` or an editor, never printed), then `docker compose ... up -d api worker`. Everyone is signed out.
+- `METRICS_TOKEN`, `BANK_FINGERPRINT_KEY`: the same. A new bank fingerprint key changes every stored fingerprint, so only do it on the demo.
+- Bucket, Neon or AI keys: make the new key at the provider, change the line, `up -d api worker`, then delete the old key at the provider.
+- `DEPLOY_SSH_KEY`: make a new key pair, add its public half to `/home/deploy/.ssh/authorized_keys`, replace the GitHub secret, run Deploy, then remove the old public line.
+
+### Restore a backup
+
+1. Find the dump: `ls /var/backups/orderpilot`, or in the backup bucket under `db/`.
+2. In Neon make a **new branch** or project to restore into. Never restore over the live one without a fresh dump first.
+3. On the server, run `pg_restore` from the same image as the backup, with the direct URL of the target in `RESTORE_URL` (typed into the shell, not saved):
+
+   ```
+   docker run --rm -e RESTORE_URL -v /var/backups/orderpilot:/backups:ro postgres:18-alpine \
+     sh -c 'pg_restore --no-owner --clean --if-exists --dbname="$RESTORE_URL" /backups/db-YYYY-MM-DD.dump'
+   ```
+
+4. Point `DATABASE_URL` and `DIRECT_URL` at the restored branch and `up -d api worker`.
+5. Documents: the documents bucket keeps old versions. In the bucket's page, show versions and restore the one you want.
+
+## Shut everything down after the module
+
+Do these in order, and keep what you want first:
+
+1. Download the last dump from `/var/backups/orderpilot` and any document you want to keep.
+2. GitHub: set `DEPLOY_ENABLED` to `false`, delete the `production` environment, and delete the `orderpilot-*` packages in the account's **Packages**.
+3. Lightsail: delete the instance `orderpilot-prod`, **release** the static IP `orderpilot-ip` (an unattached one is billed), delete both buckets (empty them first) and their access keys.
+4. Neon: delete the project.
+5. Cloudflare: delete the A record, and turn off the domain's auto-renewal.
+6. Check the AWS **Billing** page the next day for anything still running.
+
+## What is not done yet (part 2)
+
+The OWASP ZAP baseline scan of the live URL, the SARIF upload of the Trivy scans and Trivy over the pulled third-party images are part 2 of P-24.
