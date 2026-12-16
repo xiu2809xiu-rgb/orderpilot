@@ -43,6 +43,8 @@ test("a change to docs, Markdown or repository scripts needs neither job", () =>
     ".githooks/pre-commit",
     "eslint.config.js",
     "docker-compose.samples.yml",
+    "infra/deploy/docker-compose.prod.yml",
+    ".github/workflows/deploy.yml",
   ]) {
     assert.deepEqual(decide("pull_request", [file]), neither, file);
     assert.deepEqual(decide("push", [file]), neither, file);
@@ -79,11 +81,7 @@ test("a change to the code or the build needs both jobs", () => {
 });
 
 test("anything nobody has listed runs both, so a new folder fails safe", () => {
-  for (const file of [
-    "infra/deploy/docker-compose.prod.yml",
-    "assets-src/3d/scene.py",
-    "new-file",
-  ]) {
+  for (const file of ["assets-src/3d/scene.py", "new-file"]) {
     assert.deepEqual(decide("pull_request", [file]), both, file);
   }
 });
