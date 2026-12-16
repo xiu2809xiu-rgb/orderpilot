@@ -135,13 +135,13 @@ describe("the file list, before anything is read", () => {
     ).toBeEnabled();
   });
 
-  it("says a photo or scan is stored and read once the vision step arrives", async () => {
+  it("says a photo or scan is stored and not read in this version", async () => {
     await addFiles([
       new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0])], "scan.png"),
     ]);
     expect(
       screen.getByText(
-        "To be stored. A photo or scan is read once the vision step arrives.",
+        "To be stored. A photo or scan is not read in this version: its text needs a vision model.",
       ),
     ).toBeVisible();
   });

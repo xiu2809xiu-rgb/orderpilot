@@ -167,7 +167,7 @@ function serveView(view: Record<string, unknown>) {
 }
 
 describe("what the page says of a stored file of each kind", () => {
-  it("says a photo or scan is stored and read once the vision step arrives", async () => {
+  it("says a photo or scan is stored and not read in this version", async () => {
     serveView(
       documentView({
         name: "scan.png",

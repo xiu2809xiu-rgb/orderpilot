@@ -31,7 +31,7 @@
     "sample": "Sample: {{document}}",
     "noSample": "To be stored.",
     "notRead": "Not sent: only the first file is sent",
-    "image": "To be stored. A photo or scan is read once the vision step arrives.",
+    "image": "To be stored. A photo or scan is not read in this version: its text needs a vision model.",
     "sheet": "To be stored. Its sheets and cells are read as text."
   },
   "refused": {
@@ -219,7 +219,7 @@
       "title": "Stored and not read",
       "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
       "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here.",
-      "needs_vision": "This is a photo or a scan, and its text cannot be read without a vision model. It is stored, and it is read once that step arrives.",
+      "needs_vision": "This is a photo or a scan, and its text cannot be read without a vision model. It is stored, and not read in this version.",
       "no_cells": "This spreadsheet has no cell that holds text, so there is nothing to read. It is stored.",
       "too_long": "It has more pages or more text than the reader is shown ({{pages}} pages, {{characters}} characters at most). It is stored, and its fields were not read, because a cut order would be read as a whole one.",
       "too_many_lines": "It has more item lines than one order's fields hold ({{lines}} at most). It is stored, and its fields were not read."
