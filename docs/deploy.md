@@ -72,7 +72,7 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 1. In Lightsail, **Storage**, **Create bucket**. Region **Singapore**. Plan: the smallest. Name it (for example `orderpilot-docs-<something unique>`). Create it. Keep **Block all public access** on.
 2. Open the bucket, **Permissions**, **Access keys**, **Create new access key**. Download or copy the key id and the secret once, and paste them into `.env` as `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. Set `S3_BUCKET` to the bucket's name.
 3. **Versioning**: in the bucket, turn **Bucket versioning** on, so a deleted or overwritten document can be got back.
-4. Create a second bucket, `orderpilot-backups-<something unique>`, the same way, with its own access key, and put it in `.env` as `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`. In Lightsail the bucket's access keys reach that bucket only. Nothing prunes this bucket: a dump is small, so delete old ones by hand every few weeks.
+4. Create a second bucket, `orderpilot-backups-<something unique>`, the same way, with its own access key, and put it in `.env` as `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`. Lightsail bucket keys are meant to be limited to one bucket, but that is not confirmed: check on the key's page that it reaches this bucket only. Nothing prunes this bucket: a dump is small, so delete old ones by hand every few weeks.
 
    A Lightsail bucket is an S3 bucket in Singapore, so the app needs only the region (`S3_REGION=ap-southeast-1`, already in `.env`) and the three values above. The bucket is made here, not by the app.
 
@@ -102,7 +102,7 @@ In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). For the AI, `AI_PROVI
 
 3. **Environment variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`).
 4. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, the workflow skips.
-5. GHCR: the first run makes the images private packages of the repository's owner. Nothing to set up. Pulling uses the run's own token.
+5. GHCR: the first run makes the images private packages of the repository's owner. The images carry a source label that links each package to the repository, so the run's own token can push and pull them. This is not confirmed until the first run: if the push or the pull is refused, open the package's settings on GitHub and add the repository under Manage Actions access.
 
 ### 8. The first deploy
 
@@ -133,7 +133,9 @@ A release pulls the images, applies the migrations to Neon, starts the API and w
 
 ### Roll back
 
-Fastest: **Actions, Deploy, Run workflow, action: rollback**. Or on the server: `bash /opt/orderpilot/deploy.sh rollback`. `deploy.sh status` shows the current and previous tags.
+Fastest: **Actions, Deploy, Run workflow, action: rollback**. Or on the server: `bash /opt/orderpilot/deploy.sh rollback`. `deploy.sh status` shows the current and previous tags. A release removes every other image tag, so the server keeps two releases. Now and then run `docker system df` on the server: if the disk is filling, say so.
+
+The server reboots by itself at 03:00 Singapore time when an update needs it, and the containers start again.
 
 ### Read logs
 
@@ -157,7 +159,13 @@ Logs hold about 30 MB per container. Record `docker stats` after the first busy 
 
 1. Find the dump: `ls /var/backups/orderpilot`, or in the backup bucket under `db/`.
 2. In Neon make a **new branch** or project to restore into. Never restore over the live one without a fresh dump first.
-3. On the server, run `pg_restore` from the same image as the backup, with the direct URL of the target in `RESTORE_URL` (typed into the shell, not saved):
+3. On the server, run `pg_restore` from the same image as the backup, with the direct URL of the target exported as `RESTORE_URL` (typed into the shell, not saved):
+
+   ```
+   read -rs RESTORE_URL && export RESTORE_URL
+   ```
+
+   Then:
 
    ```
    docker run --rm -e RESTORE_URL -v /var/backups/orderpilot:/backups:ro postgres:18-alpine \
