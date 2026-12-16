@@ -17,7 +17,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "db:seed": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/database/seed/seed.js"
+    "db:seed": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/database/seed/seed.js",
+    "two-step:reset": "node scripts/prepare.mjs && tsc -p tsconfig.build.json && node dist/users/operator/two-step-reset.js"
   },
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "5.0.135",
