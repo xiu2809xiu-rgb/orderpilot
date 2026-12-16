@@ -99,5 +99,5 @@ The page-image child opens a PDF through the same function as the reader (`openC
 - A very small or very large placement matrix, and a flipped image, are drawn by the same inverse mapping but were not given cases of their own beyond the quarter turn.
 - A Flate image over `DOCUMENT_READ_MAX_STREAM_MB` (64 by default) is refused by the structure scan as `too_large_unpacked`, as it is for the reader. A colour 300 dpi A4 scan stored as raw Flate is about 26 MB, so it passes. A DCT scan is not measured.
 - A scan is read at the resolution of its best image: a 150 dpi scan is sent at 150 dpi, and the model reads what is there.
-- The page chooses picture or PDF from the file name. A PDF with model-read pages is drawn as a PDF, and the boxes of its model-read pages are not padded as approximate: a small follow-up in the page, not made here.
+- The page chooses picture or PDF from the file name. A PDF with model-read pages is drawn as a PDF. Since #550 the boxes on its model-read pages are padded as approximate, as a photo's are, and the words under such a page say the AI read its lines from the picture, in place of the legend of the server's checks.
 - Real scanned PDFs are untested. The tests use pages made in code and a scripted model.
