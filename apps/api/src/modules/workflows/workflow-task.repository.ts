@@ -32,6 +32,9 @@ const ON_A_RUNNING_ORDER = { instance: { facts: { not: Prisma.DbNull } } };
  * row here as the machine starts creating their tasks.
  */
 const ACTIONABLE_IN: Partial<Record<TaskKind, readonly OrderStatus[]>> = {
+  CHECK_STOCK: ["Confirmed"],
+  // The short-stock hold is the one hold someone can act on: Support asks for the revised PO.
+  REQUEST_PO_REVISION: ["OnHold"],
   RAISE_SPR: ["StockChecked"],
   APPROVE_SPR: ["AwaitingSpr"],
   PLACE_VENDOR_PO: ["SprApproved"],
@@ -276,6 +279,25 @@ export class WorkflowTaskRepository {
       data: open
         ? { status: "OPEN", completedAt: null }
         : { status: "DONE", completedAt: now },
+    });
+  }
+
+  /**
+   * Closes the open tasks of these kinds on an order. A task already done keeps
+   * its own completion time, unlike `setOpen` (#402).
+   */
+  async closeIfOpen(
+    orderRef: string,
+    kinds: readonly TaskKind[],
+    now: Date,
+  ): Promise<void> {
+    await this.database.client.workflowTask.updateMany({
+      where: {
+        kind: { in: [...kinds] },
+        status: "OPEN",
+        instance: { orderRef },
+      },
+      data: { status: "DONE", completedAt: now },
     });
   }
 

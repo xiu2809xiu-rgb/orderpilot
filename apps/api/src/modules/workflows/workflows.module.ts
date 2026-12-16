@@ -21,6 +21,7 @@ import { OrderWorkflowRepository } from "./order-workflow.repository.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
 import { PiIssueService } from "./pi-issue.service.js";
 import { SalesApprovalService } from "./sales-approval.service.js";
+import { StockCheckService } from "./stock-check.service.js";
 import { PiRecordRepository } from "./pi-record.repository.js";
 import { RunningPayments } from "./running-payments.js";
 import { RunningTaskActions } from "./running-task-actions.js";
@@ -32,6 +33,7 @@ import { OrderWorkflowService } from "./order-workflow.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
 import { WorkflowCheckReporter } from "./workflow-check-reporter.js";
+import { WorkflowOrderHandoff } from "./workflow-order-handoff.js";
 import { WorkflowCommandRepository } from "./workflow-command.repository.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import { WorkflowSweepJob } from "./workflow-sweep.job.js";
@@ -70,6 +72,8 @@ import { WorkflowsService } from "./workflows.service.js";
     PiRecordRepository,
     PiIssueService,
     SalesApprovalService,
+    StockCheckService,
+    WorkflowOrderHandoff,
     RunningPayments,
     CommandReplayService,
     WorkflowCommandRepository,
@@ -101,6 +105,7 @@ import { WorkflowsService } from "./workflows.service.js";
     OrderWorkflowService,
     WorkflowOrderStatusReader,
     WorkflowCheckReporter,
+    WorkflowOrderHandoff,
   ],
 })
 export class WorkflowsModule {}

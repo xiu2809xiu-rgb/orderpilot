@@ -32,6 +32,8 @@
     },
     "kind": {
       "REVIEW_FIELDS": "Confirm the fields read from the PO",
+      "CHECK_STOCK": "Check the stock",
+      "REQUEST_PO_REVISION": "Ask the customer for a revised PO",
       "RAISE_SPR": "Raise an SPR",
       "APPROVE_SPR": "Approve the SPR",
       "PLACE_VENDOR_PO": "Place the vendor PO",
@@ -53,6 +55,8 @@
     "sprRef": "SPR {{recordNo}}",
     "actions": {
       "REVIEW_FIELDS": "Open order",
+      "CHECK_STOCK": "Check stock",
+      "REQUEST_PO_REVISION": "Mark as asked",
       "RAISE_SPR": "Raise",
       "APPROVE_SPR": "Review",
       "PLACE_VENDOR_PO": "Mark as placed",

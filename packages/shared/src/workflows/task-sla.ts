@@ -58,6 +58,8 @@ const draft = (
 
 export const DEFAULT_TASK_SLAS: readonly TaskSla[] = [
   draft("REVIEW_FIELDS", 8, 2, 8),
+  draft("CHECK_STOCK", 8, 2, 8),
+  draft("REQUEST_PO_REVISION", 24, 4, 24),
   draft("RAISE_SPR", 24, 4, 24),
   draft("APPROVE_SPR", 24, 4, 0, "MANAGEMENT"),
   draft("PLACE_VENDOR_PO", 24, 4, 24),

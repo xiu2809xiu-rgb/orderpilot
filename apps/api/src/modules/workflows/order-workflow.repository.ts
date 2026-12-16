@@ -23,6 +23,8 @@ const factsSchema = z.object({
   /** Who started the workflow, so raised the order; absent on the seeded samples. */
   raisedByUserId: z.uuid().optional(),
   orderTotal: decimalStringSchema.optional(),
+  /** The customer's PO version the order runs on (ADR 0072); absent counts as 1. */
+  poVersionNo: z.int().min(1).optional(),
 });
 
 export interface StoredOrder {
@@ -222,5 +224,8 @@ function factsOf(state: OrderSnapshot): Prisma.InputJsonObject {
       ? {}
       : { raisedByUserId: state.raisedByUserId }),
     ...(state.orderTotal === undefined ? {} : { orderTotal: state.orderTotal }),
+    ...(state.poVersionNo === undefined
+      ? {}
+      : { poVersionNo: state.poVersionNo }),
   };
 }

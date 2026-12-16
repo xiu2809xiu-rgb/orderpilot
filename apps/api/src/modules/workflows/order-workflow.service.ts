@@ -67,6 +67,9 @@ export interface OrderStatusView {
   readonly open: boolean;
 }
 
+/** What the machine needs to start an order: see `OrderStateMachine.start`. */
+type StartFacts = Parameters<OrderStateMachine["start"]>[2];
+
 function auditActorOf(actor: OrderActor): AuditActor {
   return actor.kind === "user"
     ? { kind: "user", userId: actor.userId, role: actor.role }
@@ -98,7 +101,7 @@ export class OrderWorkflowService {
 
   async start(
     orderRef: string,
-    facts: { readonly prepaymentDue: string | null; readonly total?: string },
+    facts: StartFacts,
     actor: OrderActor,
     info: RequestInfo,
     now: Date = new Date(),
@@ -110,7 +113,7 @@ export class OrderWorkflowService {
 
   private async startDecision(
     orderRef: string,
-    facts: { readonly prepaymentDue: string | null; readonly total?: string },
+    facts: StartFacts,
     actor: OrderActor,
     info: RequestInfo,
     now: Date,
@@ -281,6 +284,11 @@ export class OrderWorkflowService {
       askPolicy,
       alongside,
     );
+  }
+
+  /** Whether the order has a workflow row at all, a seeded sample's included. */
+  async hasWorkflow(orderRef: string): Promise<boolean> {
+    return (await this.repository.find(orderRef)) !== null;
   }
 
   /** The order's facts as the machine holds them; null for one it does not run. */
