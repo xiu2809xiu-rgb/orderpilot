@@ -77,7 +77,8 @@ const handoffShape = {
  * The data of `document.confirmed`, published through the outbox in the
  * transaction that confirms the document. Only `finalValue` of a field or a
  * line may feed a check: `readValue`, `confidence` and `reviewStatus` are
- * evidence only, and dropped lines are left out.
+ * evidence only. Leaving out dropped lines is the publisher's rule: this schema
+ * cannot tell a dropped line's fields from a kept one's.
  */
 export const documentConfirmedDataSchema = z.object(handoffShape);
 export type DocumentConfirmedData = z.infer<typeof documentConfirmedDataSchema>;
