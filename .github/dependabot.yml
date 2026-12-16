@@ -91,8 +91,9 @@ updates:
           - version-update:semver-major
 
   # The images compose pulls (PostgreSQL with pgvector, Redis, Mailpit, otel-lgtm).
-  # Trivy does not scan them yet: P-24 does (see the backlog), so these proposals
-  # are the only signal until then. No majors.
+  # The "Pulled images" job in docker.yml scans them weekly and reports what it
+  # finds (P-24 part 2); these proposals are how they move to fixed builds. No
+  # majors.
   - package-ecosystem: docker-compose
     directory: /
     schedule:

@@ -31,14 +31,13 @@ We are a student team, so we reply as soon as we can. There is no bug bounty. On
 | Trivy over every image we build, failing on fixable HIGH or CRITICAL findings                                                   | Required check `Docker images`                                                                                  |
 | Trivy config over every Dockerfile                                                                                              | Required check `IaC and Dockerfile scan`                                                                        |
 
-### Coming with later stories
+### Not required checks
 
-None of these run yet. Until the second one does, Dependabot proposes new versions of the pulled images monthly, and nothing scans them.
-
-| Control                                                            | Story |
-| ------------------------------------------------------------------ | ----- |
-| OWASP ZAP baseline scan of the live URL, weekly and on demand      | P-24  |
-| Trivy over the images the stack pulls (PostgreSQL, Redis, Mailpit) | P-24  |
+| Control                                                                             | Where                                                                             |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Trivy over the images both stacks pull, reporting fixable HIGH or CRITICAL findings | `Pulled images` in `docker.yml`: weekly, by hand, and when a compose file changes |
+| Trivy's image findings in the repository's Security tab                             | Both Trivy image jobs upload SARIF outside pull requests                          |
+| OWASP ZAP baseline scan of the live demo, weekly and on demand                      | `dast.yml`, written, and off until the demo is live                               |
 
 [Security testing](docs/security/security-testing.md) says what runs where and how we triage findings.
 

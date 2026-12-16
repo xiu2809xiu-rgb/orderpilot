@@ -25,10 +25,11 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 3. Plan: **US$12** (2 GB memory, 2 vCPU). Name it `orderpilot-prod`. Create it.
 4. **Networking** tab of the instance, **Create static IP**, attach it to `orderpilot-prod` and name it `orderpilot-ip`. Write down the address.
 5. Still under **Networking**, **IPv4 Firewall**: keep SSH 22, HTTP 80 and HTTPS 443 only. Delete any other rule.
-6. On your PC, make a key made for deploying only (press Enter for no passphrase, since the workflow must use it):
+6. On your PC, in PowerShell (the Windows Terminal default), make a key made for deploying only (press Enter for no passphrase, since the workflow must use it):
 
    ```
-   ssh-keygen -t ed25519 -f %USERPROFILE%\.ssh\orderpilot_deploy -C orderpilot-deploy
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.ssh" | Out-Null
+   ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\orderpilot_deploy" -C orderpilot-deploy
    ```
 
    `orderpilot_deploy.pub` is the public half and may be shown. `orderpilot_deploy` is the private half and goes only into GitHub (section 7).
@@ -54,7 +55,7 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 
    It installs Docker, turns on the host firewall, fail2ban, automatic security updates and a 2 GB swap file, makes the `deploy` user, turns off SSH passwords and root login, and installs the backup timer. It prints no secret. You may run it again.
 
-4. From your PC, check you can log in as the new user: `ssh -i %USERPROFILE%\.ssh\orderpilot_deploy deploy@<IP>`.
+4. From your PC, check you can log in as the new user: `ssh -i "$env:USERPROFILE\.ssh\orderpilot_deploy" deploy@<IP>`.
 5. Get the server's host key, which GitHub will pin: on your PC run `ssh-keyscan -t ed25519 <IP>` and keep the one line it prints (for section 7). Compare its fingerprint with the one the browser SSH shows if you want to be sure.
 6. On the server as `deploy`, write the settings file: `bash /opt/orderpilot/init-env.sh`. It makes `/opt/orderpilot/.env` (mode 600) with generated secrets that are never shown, and lists the names you still have to fill in. Leave it open for the next sections: `nano /opt/orderpilot/.env`.
 
@@ -100,8 +101,8 @@ In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). For the AI, `AI_PROVI
    | `DEPLOY_SSH_KEY`     | the whole private key file `orderpilot_deploy`, with its first and last lines |
    | `DEPLOY_KNOWN_HOSTS` | the line `ssh-keyscan` printed in section 2                                   |
 
-3. **Environment variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`).
-4. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, the workflow skips.
+3. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`). It is a repository variable, not an environment one, because the weekly ZAP scan reads it too, and it is not a secret.
+4. In the same place: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, Deploy and the ZAP scan skip.
 5. GHCR: the first run makes the images private packages of the repository's owner. The images carry a source label that links each package to the repository, so the run's own token can push and pull them. This is not confirmed until the first run: if the push or the pull is refused, open the package's settings on GitHub and add the repository under Manage Actions access.
 
 ### 8. The first deploy
@@ -186,6 +187,8 @@ Do these in order, and keep what you want first:
 5. Cloudflare: delete the A record, and turn off the domain's auto-renewal.
 6. Check the AWS **Billing** page the next day for anything still running.
 
-## What is not done yet (part 2)
+## The scans of the live demo (part 2)
 
-The OWASP ZAP baseline scan of the live URL, the SARIF upload of the Trivy scans and Trivy over the pulled third-party images are part 2 of P-24.
+- **ZAP.** Every Monday at 07:00 Singapore time, and by hand (**Actions, DAST, Run workflow**), `dast.yml` runs OWASP ZAP's baseline scan against `https://<DEPLOY_DOMAIN>`: it spiders the site and runs passive checks only. The run's page shows the summary, and the HTML, JSON and Markdown reports are kept for 30 days as the artifact `zap-baseline`. Warnings do not fail it; read them after each run and record what you decide in `docs/security/security-testing.md`.
+- **The pulled images.** The job "Pulled images" in `docker.yml` scans Caddy, Redis, PostgreSQL and the AWS CLI from `docker-compose.prod.yml`, and the local stack's pulled images, every Monday and when a compose file changes. It reports and does not fail. When its log or the Security tab shows a finding that a newer image fixes, move to that image (tag and digest) in a pull request: the job runs on it and shows what the move fixes.
+- **The Security tab.** Outside pull requests (a merge to `main`, the weekly run, a run by hand), both Trivy image jobs upload their findings to code scanning, so they show under the repository's **Security, Code scanning**.
