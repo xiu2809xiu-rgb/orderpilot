@@ -32,6 +32,8 @@ import type {
   SparkCreate201,
   SparkCreate403,
   SparkCreateBody,
+  SparkDictation200,
+  SparkDictation403,
   SparkList200,
   SparkList403,
   SparkListParams,
@@ -60,6 +62,98 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+/**
+ * @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control
+ */
+export const sparkDictation = (
+
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<SparkDictation200>(
+      {url: `/api/v1/spark/dictation`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getSparkDictationQueryKey = () => {
+    return [
+    `/api/v1/spark/dictation`
+    ] as const;
+    }
+
+
+export const getSparkDictationQueryOptions = <TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSparkDictationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sparkDictation>>> = ({ signal }) => sparkDictation(signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SparkDictationQueryResult = NonNullable<Awaited<ReturnType<typeof sparkDictation>>>
+export type SparkDictationQueryError = ErrorType<SparkDictation403>
+
+
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sparkDictation>>,
+          TError,
+          Awaited<ReturnType<typeof sparkDictation>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sparkDictation>>,
+          TError,
+          Awaited<ReturnType<typeof sparkDictation>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control
+ */
+
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSparkDictationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 /**
  * @summary The caller's own conversations, newest first

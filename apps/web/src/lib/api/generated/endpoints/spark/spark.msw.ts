@@ -20,10 +20,13 @@ import type {
 import type {
   SparkAsk201,
   SparkCreate201,
+  SparkDictation200,
   SparkList200,
   SparkRead200
 } from '../../model';
 
+
+export const getSparkDictationResponseMock = (overrideResponse: Partial<Extract<SparkDictation200, object>> = {}): SparkDictation200 => ({data: {browserService: faker.datatype.boolean()}, ...overrideResponse})
 
 export const getSparkListResponseMock = (overrideResponse: Partial<Extract<SparkList200, object>> = {}): SparkList200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), title: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', messageCount: faker.number.int({min: 0, max: 9007199254740991})})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
@@ -33,6 +36,18 @@ export const getSparkReadResponseMock = (overrideResponse: Partial<Extract<Spark
 
 export const getSparkAskResponseMock = (overrideResponse: Partial<Extract<SparkAsk201, object>> = {}): SparkAsk201 => ({data: {question: {id: faker.string.uuid(), conversationId: faker.string.uuid(), seq: faker.number.int({min: 1, max: 9007199254740991}), role: faker.helpers.arrayElement(['USER','ASSISTANT'] as const), status: faker.helpers.arrayElement(['OK','FAILED','STOPPED'] as const), text: faker.string.alpha({length: {min: 10, max: 20}}), sources: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({kind: faker.helpers.arrayElement(['order','item','exception','kpi','query','document'] as const), id: faker.string.alpha({length: {min: 1, max: 64}}), label: faker.string.alpha({length: {min: 1, max: 200}})})), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({tool: faker.string.alpha({length: {min: 1, max: 64}}), status: faker.helpers.arrayElement(['ran','refused','failed'] as const), durationMs: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), undefined])})), provider: faker.helpers.arrayElement([{provider: faker.helpers.arrayElement(['mock','gemini','groq','openai-compatible','bedrock','anthropic'] as const), model: faker.string.alpha({length: {min: 1, max: 20}}), mock: faker.datatype.boolean()},null,]), errorCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['refused','timeout','provider-error','ai_key_refused','invalid-output','too-many-steps','internal','abandoned'] as const), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}, answer: {id: faker.string.uuid(), conversationId: faker.string.uuid(), seq: faker.number.int({min: 1, max: 9007199254740991}), role: faker.helpers.arrayElement(['USER','ASSISTANT'] as const), status: faker.helpers.arrayElement(['OK','FAILED','STOPPED'] as const), text: faker.string.alpha({length: {min: 10, max: 20}}), sources: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({kind: faker.helpers.arrayElement(['order','item','exception','kpi','query','document'] as const), id: faker.string.alpha({length: {min: 1, max: 64}}), label: faker.string.alpha({length: {min: 1, max: 200}})})), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({tool: faker.string.alpha({length: {min: 1, max: 64}}), status: faker.helpers.arrayElement(['ran','refused','failed'] as const), durationMs: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), undefined])})), provider: faker.helpers.arrayElement([{provider: faker.helpers.arrayElement(['mock','gemini','groq','openai-compatible','bedrock','anthropic'] as const), model: faker.string.alpha({length: {min: 1, max: 20}}), mock: faker.datatype.boolean()},null,]), errorCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['refused','timeout','provider-error','ai_key_refused','invalid-output','too-many-steps','internal','abandoned'] as const), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}}, ...overrideResponse})
 
+
+export const getSparkDictationMockHandler = (overrideResponse?: SparkDictation200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SparkDictation200> | SparkDictation200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/spark/dictation', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSparkDictationResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
 export const getSparkListMockHandler = (overrideResponse?: SparkList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SparkList200> | SparkList200), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/spark/conversations', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
@@ -92,6 +107,7 @@ export const getSparkAskMockHandler = (overrideResponse?: SparkAsk201 | ((info: 
   }, options)
 }
 export const getSparkMock = () => [
+  getSparkDictationMockHandler(),
   getSparkListMockHandler(),
   getSparkCreateMockHandler(),
   getSparkReadMockHandler(),
