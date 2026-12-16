@@ -329,6 +329,7 @@ describe("an answer that failed", () => {
         refused: /a lookup it needed was refused/,
         timeout: /took too long/,
         "provider-error": /AI service did not answer/,
+        ai_key_refused: /AI service refused the key.*System admin.*probe/,
         "invalid-output": /could not be read/,
         "too-many-steps": /too many lookups/,
         internal: /Something went wrong/,

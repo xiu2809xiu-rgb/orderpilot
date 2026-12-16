@@ -256,6 +256,7 @@
       "retryFailed": "Could not start reading again",
       "ai_unavailable": "The reader of the fields could not be reached or did not answer. The text is read and kept: try again.",
       "ai_timed_out": "The reader of the fields did not answer in time and was stopped. The text is read and kept: try again.",
+      "ai_key_refused": "The AI service refused the key, so the fields were not read. The text is read and kept. A System admin can check the key with the AI probe, then try again.",
       "ai_bad_answer": "The reader of the fields answered in a form that could not be used, even when asked again. The text is read and kept.",
       "fields_error": "Something went wrong while the fields were being checked and kept. The text is read and kept: try again."
     },

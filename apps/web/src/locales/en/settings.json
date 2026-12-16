@@ -462,6 +462,7 @@
       "ok": "The AI answered in {{ms}} ms.",
       "okTokens": "The AI answered in {{ms}} ms. It read {{input}} tokens and wrote {{output}}.",
       "error": "The AI did not answer. Reason: {{code}}.",
+      "keyRefused": "The AI service refused the key. Run pnpm ai:key again and paste the key once, then restart the API. Reason: {{code}}.",
       "refused": "The request was refused before it was sent. Reason: {{code}}.",
       "timeout": "The AI took too long to answer. Reason: {{code}}.",
       "failed": "The test could not run. Trace id {{traceId}}.",

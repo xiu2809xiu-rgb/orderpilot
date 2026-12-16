@@ -186,6 +186,7 @@ describe("a document whose fields could not be read", () => {
   it.each([
     ["ai_unavailable", /could not be reached or did not answer/],
     ["ai_timed_out", /did not answer in time/],
+    ["ai_key_refused", /refused the key.*System admin/],
     ["ai_bad_answer", /answered in a form that could not be used/],
     ["fields_error", /went wrong while the fields were being checked/],
   ])(
