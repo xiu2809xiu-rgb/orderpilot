@@ -43,6 +43,7 @@ export class DocumentReadService {
         widthPt: page.widthPt,
         heightPt: page.heightPt,
         rotation: page.rotation,
+        readBy: page.readBy,
         segments: page.segments.map(
           ({ id: segmentId, row, box, fontSize, flags }) => ({
             id: segmentId,

@@ -56,3 +56,18 @@ describe("the Claude request's token limit", () => {
     expect(params.max_tokens).toBe(MODEL_MAX_OUTPUT);
   });
 });
+
+describe("a call's own effort (ADR 0085)", () => {
+  it("replaces the setting for the room, the budget and the request, and only for that call", () => {
+    const asked = paramsOf(
+      { ...requestOf(8192), effort: "low" },
+      { effort: "high" },
+      "claude-opus-5-5",
+    );
+    expect(asked.output_config?.effort).toBe("low");
+    expect(asked.max_tokens).toBe(8192 + THINKING_ROOM_TOKENS.low);
+    const plain = paramsOf(requestOf(8192), { effort: "high" }, "m");
+    expect(plain.output_config?.effort).toBe("high");
+    expect(plain.max_tokens).toBe(8192 + THINKING_ROOM_TOKENS.high);
+  });
+});

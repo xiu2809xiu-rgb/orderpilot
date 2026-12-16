@@ -1,4 +1,7 @@
-import type { DocumentHiddenReason } from "@orderpilot/shared";
+import type {
+  DocumentHiddenReason,
+  DocumentLegibility,
+} from "@orderpilot/shared";
 import type { PaintedShape } from "./background-behind.js";
 
 /**
@@ -65,7 +68,13 @@ export type HiddenReason = DocumentHiddenReason;
 export type SegmentFlag =
   | { readonly flag: "hidden"; readonly reason: HiddenReason }
   /** Not horizontal on the page: its box is right, but it is not merged into rows. */
-  | { readonly flag: "rotated" };
+  | { readonly flag: "rotated" }
+  /**
+   * A vision model read this line from a picture. What it holds is a claim
+   * about the paper, not the paper: a ceiling caps any value cited from it
+   * (ADR 0085).
+   */
+  | { readonly flag: "model_read"; readonly legibility: DocumentLegibility };
 
 /** [x, y, width, height] as fractions of the page, from its top left corner. */
 export type Box = readonly [number, number, number, number];

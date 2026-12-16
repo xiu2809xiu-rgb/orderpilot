@@ -24,6 +24,7 @@ import {
   LlmProvider,
   type AiImagePart,
   type AiMessage,
+  type AiRequestEffort,
   type AiStepRequest,
   type AiTextPart,
   type FinishReason,
@@ -82,6 +83,12 @@ export interface AiCallInput {
   readonly messages?: readonly AiInputMessage[];
   readonly documents?: readonly AiDocument[];
   readonly images?: readonly AiImagePart[];
+  /**
+   * Asks for less (or more) thinking than AI_EFFORT for this call. A page
+   * transcription copies what it sees and needs little: the setting stays for
+   * the calls that reason (ADR 0085).
+   */
+  readonly effort?: AiRequestEffort;
   /** The tools this ONE call may use. A call with no person behind it may not have any. */
   readonly tools?: readonly ReadOnlyTool[];
 }
@@ -320,6 +327,8 @@ export class LlmGateway {
     if (images.length > this.limits.maxImagesPerRequest) {
       throw new AiImageLimitError(this.limits.maxImagesPerRequest);
     }
+    // So that the usage record is costed at the vision prices, when there are any.
+    if (images.length > 0) scope.carriesImages();
     const tools = input.tools ?? [];
     if (tools.length > 0 && context.actor === null) {
       throw new AiToolsNeedActorError();
@@ -360,6 +369,7 @@ export class LlmGateway {
           instructions: fence.withRules(input.instructions),
           maxOutputTokens: this.limits.maxOutputTokens,
           ...(jsonOutput ? { jsonOutput } : {}),
+          ...(input.effort ? { effort: input.effort } : {}),
         },
         messages: this.messagesOf(input, fence),
         tools,

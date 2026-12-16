@@ -35,6 +35,16 @@ export interface DocumentRecord {
   /** Set once the pages are stored, and never cleared after that. */
   readonly counts: DocumentCounts | null;
   readonly objectDeletedAt: Date | null;
+  /**
+   * The vision job (ADR 0085): queued when the read finds pictures to show a
+   * model, claimed by the job, ended with the run. Pages is how many pictures
+   * the run shows, and pagesRead how many are stored so far.
+   */
+  readonly visionQueuedAt: Date | null;
+  readonly visionStartedAt: Date | null;
+  readonly visionFinishedAt: Date | null;
+  readonly visionPages: number | null;
+  readonly visionPagesRead: number;
   readonly updatedAt: Date;
   /** Set with the status CONFIRMED, by the person who confirmed; cleared by reopening. */
   readonly confirmedAt: Date | null;

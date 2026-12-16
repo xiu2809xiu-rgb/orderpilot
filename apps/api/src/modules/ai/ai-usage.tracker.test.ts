@@ -34,6 +34,7 @@ const entry: AiUsageEntry = {
   provider: "groq",
   model: "some-model",
   mock: false,
+  images: false,
   inputTokens: 1_000_000,
   outputTokens: 500_000,
   attempts: 2,
@@ -161,5 +162,25 @@ describe("the usage tracker", () => {
       ).resolves.toBeUndefined();
       expect(repository.rows).toEqual([]);
     });
+  });
+});
+
+describe("the usage tracker and page images (ADR 0085)", () => {
+  it("costs a call that carried images at the vision prices", async () => {
+    const repository = new FakeRepository();
+    const visionTracker = new AiUsageTracker(
+      repository as unknown as AiUsageRecordRepository,
+      new AiPricing(
+        { inputUsdPerMtok: "0.10", outputUsdPerMtok: "0.40" },
+        { inputUsdPerMtok: "1", outputUsdPerMtok: "4" },
+      ),
+    );
+    await visionTracker.record({ ...entry, images: true });
+    await visionTracker.record(entry);
+    // 1 Mtok at 1 plus 0.5 Mtok at 4, then the text prices.
+    expect(repository.rows.map((row) => row.costUsd)).toEqual([
+      "3.0000",
+      "0.3000",
+    ]);
   });
 });

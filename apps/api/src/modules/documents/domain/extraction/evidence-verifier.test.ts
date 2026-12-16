@@ -516,3 +516,49 @@ describe("the evidence for a cited value", () => {
     ).toBe("ZZ-1");
   });
 });
+
+describe("the evidence on a page a model read from a picture (ADR 0085)", () => {
+  const modelPage = (
+    text: string,
+    legibility: "clear" | "faint" | "unsure",
+  ) => [
+    page(1, [
+      segment(1, 0, text, at(0.1, 0, 0.3), [
+        { flag: "model_read", legibility },
+      ]),
+    ]),
+  ];
+
+  it("finds a value the first read holds, as exact, and says how legible it was", () => {
+    const evidence = verify(modelPage("PO-ZZ-1001", "faint"), "PO-ZZ-1001", [
+      "s1",
+    ]);
+    expect(evidence.outcome).toBe("exact");
+    expect(evidence.modelRead).toBe("faint");
+  });
+
+  it("does not find a value the first read lacks: the second model cannot invent one", () => {
+    const evidence = verify(modelPage("PO-ZZ-1001", "clear"), "PO-ZZ-1007", [
+      "s1",
+    ]);
+    expect(evidence.outcome).toBe("absent");
+  });
+
+  it("takes the least legible of the lines a value is cited from", () => {
+    const pages = [
+      page(1, [
+        segment(1, 0, "12", at(0.1, 0, 0.1), [
+          { flag: "model_read", legibility: "clear" },
+        ]),
+        segment(2, 0, "34", at(0.25, 0, 0.1), [
+          { flag: "model_read", legibility: "unsure" },
+        ]),
+      ]),
+    ];
+    expect(verify(pages, "12 34", ["s1", "s2"]).modelRead).toBe("unsure");
+  });
+
+  it("says nothing about a text-layer page", () => {
+    expect(verify(FIXTURE_PO, "PO-ZZ-1001", ["s3"]).modelRead).toBeNull();
+  });
+});

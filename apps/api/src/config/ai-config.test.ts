@@ -43,6 +43,7 @@ describe("AI settings", () => {
       maxOutputTokens: 8192,
       priceInputUsdPerMtok: "0",
       priceOutputUsdPerMtok: "0",
+      visionPrices: null,
       bedrock: null,
     });
   });
@@ -181,11 +182,31 @@ describe("AI settings", () => {
     ["AI_MAX_IMAGES_PER_REQUEST", "0"],
     ["AI_PRICE_INPUT_USD_PER_MTOK", "-1"],
     ["AI_PRICE_OUTPUT_USD_PER_MTOK", "cheap"],
+    ["AI_VISION_PRICE_INPUT_USD_PER_MTOK", "-1"],
     ["AI_BASE_URL", "not a url"],
     ["AI_BASE_URL", "ftp://example.test/v1"],
     ["AI_BASE_URL", withLogin("https://example.test/v1", "pass")],
   ])("refuse %s=%s, and name the variable", (name, value) => {
     expect(messageFor({ ...valid, [name]: value })).toContain(`${name}:`);
+  });
+});
+
+describe("the prices of a call with page images (ADR 0085)", () => {
+  it("are read as a pair, and are none when neither is set", () => {
+    expect(AppConfig.fromEnv(valid).ai.visionPrices).toBeNull();
+    expect(
+      AppConfig.fromEnv({
+        ...valid,
+        AI_VISION_PRICE_INPUT_USD_PER_MTOK: "3",
+        AI_VISION_PRICE_OUTPUT_USD_PER_MTOK: "15",
+      }).ai.visionPrices,
+    ).toEqual({ inputUsdPerMtok: "3", outputUsdPerMtok: "15" });
+  });
+
+  it("refuse one without the other, naming the one that is missing", () => {
+    expect(
+      messageFor({ ...valid, AI_VISION_PRICE_INPUT_USD_PER_MTOK: "3" }),
+    ).toContain("AI_VISION_PRICE_OUTPUT_USD_PER_MTOK:");
   });
 });
 

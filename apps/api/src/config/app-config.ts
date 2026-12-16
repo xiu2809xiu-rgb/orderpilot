@@ -90,6 +90,11 @@ export class AppConfig {
     /** Decimal strings, USD per million tokens. */
     readonly priceInputUsdPerMtok: string;
     readonly priceOutputUsdPerMtok: string;
+    /** The prices of a call with page images, or null to cost it at the prices above. */
+    readonly visionPrices: {
+      readonly inputUsdPerMtok: string;
+      readonly outputUsdPerMtok: string;
+    } | null;
     /** Null unless the provider is bedrock. */
     readonly bedrock: {
       readonly region: string;
@@ -138,6 +143,18 @@ export class AppConfig {
       readonly maxUnpackedBytes: number;
       readonly timeoutMs: number;
       readonly heapMb: number;
+    };
+    /** Pictures read by a vision model (ADR 0085). */
+    readonly vision: {
+      readonly maxPages: number;
+      readonly longEdge: number;
+      readonly maxMegapixels: number;
+      readonly maxImageBytes: number;
+      readonly renderTimeoutMs: number;
+      readonly heapMb: number;
+      /** How long one run may spend over all its pages before it stops and keeps what it stored. */
+      readonly budgetMs: number;
+      readonly concurrency: number;
     };
   };
 
@@ -223,6 +240,16 @@ export class AppConfig {
         timeoutMs: env.DOCUMENT_READ_TIMEOUT_SECONDS * 1_000,
         heapMb: env.DOCUMENT_READ_HEAP_MB,
       },
+      vision: {
+        maxPages: env.DOCUMENT_VISION_MAX_PAGES,
+        longEdge: env.DOCUMENT_VISION_LONG_EDGE,
+        maxMegapixels: env.DOCUMENT_VISION_MAX_MEGAPIXELS,
+        maxImageBytes: env.DOCUMENT_VISION_MAX_IMAGE_KB * 1_000,
+        renderTimeoutMs: env.DOCUMENT_VISION_RENDER_SECONDS * 1_000,
+        heapMb: env.DOCUMENT_VISION_HEAP_MB,
+        budgetMs: env.DOCUMENT_VISION_BUDGET_SECONDS * 1_000,
+        concurrency: env.DOCUMENT_VISION_CONCURRENCY,
+      },
     };
     this.storage = {
       endpoint: env.S3_ENDPOINT ?? null,
@@ -298,6 +325,14 @@ function aiSettings(env: Env): AppConfig["ai"] {
     maxOutputTokens: env.AI_MAX_OUTPUT_TOKENS,
     priceInputUsdPerMtok: env.AI_PRICE_INPUT_USD_PER_MTOK,
     priceOutputUsdPerMtok: env.AI_PRICE_OUTPUT_USD_PER_MTOK,
+    visionPrices:
+      env.AI_VISION_PRICE_INPUT_USD_PER_MTOK !== undefined &&
+      env.AI_VISION_PRICE_OUTPUT_USD_PER_MTOK !== undefined
+        ? {
+            inputUsdPerMtok: env.AI_VISION_PRICE_INPUT_USD_PER_MTOK,
+            outputUsdPerMtok: env.AI_VISION_PRICE_OUTPUT_USD_PER_MTOK,
+          }
+        : null,
     bedrock,
   };
 }
