@@ -67,4 +67,6 @@ try {
   process.stderr.write(`The reset could not run. ${reason}\n`);
   code = EXIT.failed;
 }
-process.exitCode = code;
+// An explicit exit: a failure after a pool or Redis connection opened could
+// otherwise leave the process alive, and an operator script must end.
+process.exit(code);
