@@ -283,6 +283,8 @@ export const DOCUMENT_HIDDEN_REASONS = [
   "invisible_mode",
   "unverified_colour",
   "squeezed_text",
+  /** A cell of a hidden sheet, row or column of a spreadsheet. */
+  "hidden_cell",
 ] as const;
 export type DocumentHiddenReason = (typeof DOCUMENT_HIDDEN_REASONS)[number];
 

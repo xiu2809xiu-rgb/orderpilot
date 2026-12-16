@@ -10,6 +10,7 @@ import {
   DOCUMENT_STATUSES,
   DOCUMENT_UNFINISHED_STATUSES,
   DOCUMENT_FILE_MEDIA_TYPE,
+  DOCUMENT_HIDDEN_REASONS,
   DOCUMENT_KINDS,
   documentKindOf,
   documentFilePath,
@@ -114,6 +115,7 @@ describe("the kinds of file the upload takes", () => {
     }
     expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("needs_vision");
     expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("no_cells");
+    expect(DOCUMENT_HIDDEN_REASONS).toContain("hidden_cell");
   });
 });
 
