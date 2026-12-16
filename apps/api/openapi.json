@@ -18865,6 +18865,8 @@
                             "unreadable",
                             "no_text_layer",
                             "not_attested",
+                            "needs_vision",
+                            "no_cells",
                             "timed_out",
                             "crashed",
                             "bad_output",
@@ -19088,7 +19090,8 @@
                                                   "off_page",
                                                   "invisible_mode",
                                                   "unverified_colour",
-                                                  "squeezed_text"
+                                                  "squeezed_text",
+                                                  "hidden_cell"
                                                 ]
                                               }
                                             },
@@ -19224,6 +19227,8 @@
                             "unreadable",
                             "no_text_layer",
                             "not_attested",
+                            "needs_vision",
+                            "no_cells",
                             "timed_out",
                             "crashed",
                             "bad_output",

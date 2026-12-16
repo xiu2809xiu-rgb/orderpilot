@@ -21,6 +21,8 @@ export const DocumentsRetry200DataReasonCode = {
   unreadable: 'unreadable',
   no_text_layer: 'no_text_layer',
   not_attested: 'not_attested',
+  needs_vision: 'needs_vision',
+  no_cells: 'no_cells',
   timed_out: 'timed_out',
   crashed: 'crashed',
   bad_output: 'bad_output',
