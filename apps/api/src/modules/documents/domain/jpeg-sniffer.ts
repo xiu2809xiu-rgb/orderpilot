@@ -15,7 +15,7 @@ const isFrame = (marker: number): boolean =>
 
 /**
  * A JPEG by its bytes: SOI, then segments each with a marker and a length
- * until the frame header, whose precision, width and height are read, and EOI
+ * until the frame header, whose width and height are read, then the start of scan, and EOI
  * as the very last bytes. Ending exactly at EOI refuses a picture with a
  * program or an archive appended. The scan itself is not decoded.
  */
@@ -31,6 +31,7 @@ export class JpegSniffer {
       return refused;
     }
     let at = 2;
+    let framed = false;
     while (at + 4 <= bytes.length) {
       if (bytes[at] !== 0xff) return refused;
       const marker = bytes[at + 1] ?? 0;
@@ -39,14 +40,17 @@ export class JpegSniffer {
         at += 1;
         continue;
       }
-      if (marker === SOS || marker === 0xd9) return refused;
+      // A scan after the frame is what a decoder needs: a frame alone is no picture.
+      if (marker === SOS) return framed ? { ok: true } : refused;
+      if (marker === 0xd9) return refused;
       const length = bytes.readUInt16BE(at + 2);
       if (length < 2 || at + 2 + length > bytes.length) return refused;
       if (isFrame(marker)) {
-        if (length < 8) return refused;
+        if (framed || length < 8) return refused;
         const height = bytes.readUInt16BE(at + 5);
         const width = bytes.readUInt16BE(at + 7);
-        return pictureFits(width, height, this.caps) ? { ok: true } : refused;
+        if (!pictureFits(width, height, this.caps)) return refused;
+        framed = true;
       }
       at += 2 + length;
     }

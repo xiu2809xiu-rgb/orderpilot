@@ -46,6 +46,16 @@ describe("JpegSniffer", () => {
     expect(sniffer.sniff(noFrame)).toEqual({ ok: false, code: "not_jpeg" });
   });
 
+  it("refuses a JPEG with a frame header but no start of scan", () => {
+    const whole = makeJpeg();
+    const scanAt = whole.indexOf(Buffer.from([0xff, 0xda]));
+    const frameOnly = Buffer.concat([
+      whole.subarray(0, scanAt),
+      Buffer.from([0xff, 0xd9]),
+    ]);
+    expect(sniffer.sniff(frameOnly)).toEqual({ ok: false, code: "not_jpeg" });
+  });
+
   it("refuses a width or height of zero, or past the caps", () => {
     for (const size of [
       { width: 0, height: 10 },
