@@ -65,6 +65,19 @@ export class AiProviderError extends DomainError {
     return new AiProviderError("provider-bad-response");
   }
 
+  /**
+   * The model declined (Claude's stop_reason "refusal"). Its own code, so the
+   * usage record tells it from an outage, and never retried: asking the same
+   * question again gets the same refusal and costs the same.
+   */
+  static refusal(): AiProviderError {
+    return new AiProviderError(
+      "provider-refusal",
+      "error",
+      "The AI provider declined to answer this request.",
+    );
+  }
+
   /** The connection never produced a response. */
   static network(): AiProviderError {
     return new AiProviderError("provider-network");

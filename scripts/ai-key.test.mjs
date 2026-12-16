@@ -15,6 +15,8 @@ import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
 import {
+  ANTHROPIC_DEFAULT_MODEL,
+  ANTHROPIC_MODELS,
   Answers,
   configureAiKey,
   HiddenInputUnavailable,
@@ -33,7 +35,10 @@ const EXAMPLE = [
   "AI_PROVIDER=mock",
   "# GEMINI_API_KEY=",
   "# GROQ_API_KEY=",
+  "# ANTHROPIC_API_KEY=",
   "# AI_MODEL=",
+  "# AI_PRICE_INPUT_USD_PER_MTOK=",
+  "# AI_PRICE_OUTPUT_USD_PER_MTOK=",
   "# AI_TIMEOUT_MS=60000",
   "LAST=1",
   "",
@@ -272,6 +277,114 @@ describe("configureAiKey", () => {
     writeFileSync(join(root, "apps", "api", ".env"), "X=1\n");
     await run(["gemini", FAKE_KEY, "m"]);
     assert.match(output(), /apps\/api\/\.env exists/);
+  });
+});
+
+describe("configureAiKey with anthropic", () => {
+  it("writes the five lines on a new file, with the default model and its list prices", async () => {
+    assert.equal(existsSync(envPath()), false);
+    assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+    const text = readFileSync(envPath(), "utf8").split("\n");
+    for (const line of [
+      "AI_PROVIDER=anthropic",
+      `ANTHROPIC_API_KEY=${FAKE_KEY}`,
+      "AI_MODEL=claude-opus-5-5",
+      "AI_PRICE_INPUT_USD_PER_MTOK=4",
+      "AI_PRICE_OUTPUT_USD_PER_MTOK=20",
+    ]) {
+      assert.ok(text.includes(line), line);
+    }
+    assert.match(output(), /Created /);
+    assert.equal(ANTHROPIC_DEFAULT_MODEL, "claude-opus-5-5");
+    assert.ok(!output().includes(FAKE_KEY));
+  });
+
+  it("writes the prices of the model that was chosen", async () => {
+    for (const [model, prices] of Object.entries(ANTHROPIC_MODELS)) {
+      assert.equal(await run(["anthropic", FAKE_KEY, model]), 0);
+      const text = readFileSync(envPath(), "utf8").split("\n");
+      assert.ok(text.includes(`AI_MODEL=${model}`));
+      assert.ok(text.includes(`AI_PRICE_INPUT_USD_PER_MTOK=${prices.input}`));
+      assert.ok(text.includes(`AI_PRICE_OUTPUT_USD_PER_MTOK=${prices.output}`));
+    }
+    assert.deepEqual(ANTHROPIC_MODELS["claude-haiku-5-5"], {
+      input: "0.10",
+      output: "0.50",
+    });
+  });
+
+  it("keeps every other line of an existing file, and replaces what was set before", async () => {
+    writeFileSync(
+      envPath(),
+      "MY_OWN=keep\nAI_PROVIDER=gemini\nGEMINI_API_KEY=old-gemini-key-value\nAI_PRICE_INPUT_USD_PER_MTOK=0.15\nZ=9\n",
+    );
+    assert.equal(await run(["anthropic", FAKE_KEY, "claude-sonnet-5-5"]), 0);
+    assert.equal(
+      readFileSync(envPath(), "utf8"),
+      [
+        "MY_OWN=keep",
+        "AI_PROVIDER=anthropic",
+        "GEMINI_API_KEY=old-gemini-key-value",
+        "AI_PRICE_INPUT_USD_PER_MTOK=2",
+        "Z=9",
+        `ANTHROPIC_API_KEY=${FAKE_KEY}`,
+        "AI_MODEL=claude-sonnet-5-5",
+        "AI_PRICE_OUTPUT_USD_PER_MTOK=10",
+        "",
+      ].join("\n"),
+    );
+    assert.match(output(), /Changed /);
+  });
+
+  it("changes nothing the second time it runs with the same answers", async () => {
+    await run(["anthropic", FAKE_KEY, ""]);
+    const first = readFileSync(envPath(), "utf8");
+    lines = [];
+    assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+    assert.equal(readFileSync(envPath(), "utf8"), first);
+  });
+
+  it("changes only its five variables on the real .env.example", async () => {
+    writeFileSync(
+      join(root, ".env.example"),
+      readFileSync(REAL_EXAMPLE, "utf8"),
+    );
+    assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+    const before = readFileSync(REAL_EXAMPLE, "utf8").split("\n");
+    const after = readFileSync(envPath(), "utf8").split("\n");
+    assert.deepEqual(
+      after.filter((line) => !before.includes(line)).sort(),
+      [
+        "AI_MODEL=claude-opus-5-5",
+        "AI_PRICE_INPUT_USD_PER_MTOK=4",
+        "AI_PRICE_OUTPUT_USD_PER_MTOK=20",
+        "AI_PROVIDER=anthropic",
+        `ANTHROPIC_API_KEY=${FAKE_KEY}`,
+      ].sort(),
+    );
+    assert.deepEqual(
+      before.filter((line) => !after.includes(line)),
+      ["AI_PROVIDER=mock"],
+    );
+  });
+
+  it("refuses a model whose price it does not know, and changes nothing", async () => {
+    writeFileSync(envPath(), "KEEP=1\n");
+    assert.equal(
+      await run(["anthropic", FAKE_KEY, "claude-opus-5-5-20261001"]),
+      1,
+    );
+    assert.equal(await run(["anthropic", FAKE_KEY, "some-other-model"]), 1);
+    assert.equal(readFileSync(envPath(), "utf8"), "KEEP=1\n");
+    assert.match(output(), /Nothing was changed/);
+  });
+
+  it("never prints the key, nor any part of it", async () => {
+    await run(["anthropic", FAKE_KEY, ""]);
+    const text = output().split(root).join("<folder>");
+    for (let start = 0; start + 6 <= FAKE_KEY.length; start += 1) {
+      assert.ok(!text.includes(FAKE_KEY.slice(start, start + 6)));
+    }
   });
 });
 

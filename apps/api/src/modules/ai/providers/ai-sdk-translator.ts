@@ -71,6 +71,11 @@ function describeSchema(schema: JsonSchema): string {
   ].join("\n");
 }
 
+type AssistantContent = Exclude<
+  Extract<ModelMessage, { role: "assistant" }>["content"],
+  string
+>[number];
+
 function messagesOf(messages: readonly AiMessage[]): ModelMessage[] {
   return messages.map((message): ModelMessage => {
     switch (message.role) {
@@ -91,15 +96,20 @@ function messagesOf(messages: readonly AiMessage[]): ModelMessage[] {
       case "assistant":
         return {
           role: "assistant",
-          content: message.parts.map((part) =>
-            part.type === "text"
-              ? { type: "text" as const, text: part.text }
-              : {
-                  type: "tool-call" as const,
-                  toolCallId: part.id,
-                  toolName: part.name,
-                  input: part.input,
-                },
+          // A replay part is for the one provider it names, and not this one.
+          content: message.parts.flatMap((part): AssistantContent[] =>
+            part.type === "replay"
+              ? []
+              : part.type === "text"
+                ? [{ type: "text", text: part.text }]
+                : [
+                    {
+                      type: "tool-call",
+                      toolCallId: part.id,
+                      toolName: part.name,
+                      input: part.input,
+                    },
+                  ],
           ),
         };
       case "tool":
