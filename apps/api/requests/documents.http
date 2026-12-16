@@ -45,7 +45,7 @@ X-Synthetic-Attested: true
 ### Use synthetic files only; the file paths below are yours to make.
 
 ### Upload a PNG. It is stored and ends UNSUPPORTED with reasonCode needs_vision:
-### its text cannot be read until the vision step (#522).
+### its text cannot be read until the vision step (#525).
 POST {{baseUrl}}/api/v1/documents
 Content-Type: image/png
 X-CSRF-Token: {{csrf}}
