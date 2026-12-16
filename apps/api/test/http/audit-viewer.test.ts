@@ -346,6 +346,7 @@ describe("audit viewer: reading the trail over HTTP", () => {
       );
       return {
         res,
+        id: withReason?.id,
         change: withReason?.changes.find((c) => c.field === "reason"),
       };
     };
@@ -362,7 +363,10 @@ describe("audit viewer: reading the trail over HTTP", () => {
     describe("a role that may read the trail but is not an unmasked reader", () => {
       // No default role is both, so the matrix is given the read for the test.
       // WAREHOUSE stands for any role the administrator might one day grant
-      // audit.read to.
+      // audit.read to, and it stays after the cut. This is the masked half of
+      // the F-9 end-to-end test (governance.spec.ts), kept here because the
+      // grant changes the matrix for everyone signed in, and these files run
+      // one after another while the end-to-end specs run side by side.
       beforeAll(async () => {
         await t.app
           .get(RolePermissionRepository, { strict: false })
@@ -375,14 +379,17 @@ describe("audit viewer: reading the trail over HTTP", () => {
       });
 
       it("hides it, with a reason, and the value is not in the body", async () => {
-        const { res, change } = await secret("WAREHOUSE");
+        const { res, id, change } = await secret("WAREHOUSE");
         expect(change).toMatchObject({
           masked: true,
           reason: "policy",
           before: null,
           after: null,
         });
-        const auditorValue = (await secret("AUDITOR")).change?.after ?? "";
+        // The auditor reads the same event in full.
+        const auditor = await secret("AUDITOR");
+        expect(auditor.id).toBe(id);
+        const auditorValue = auditor.change?.after ?? "";
         expect(auditorValue.length).toBeGreaterThan(0);
         expect(res.text).not.toContain(`"${auditorValue}"`);
       });
