@@ -1,0 +1,87 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import i18n from "@/i18n";
+import {
+  failureWords,
+  problemWords,
+  providerWords,
+  sourceLink,
+  stepWords,
+} from "./sparkWords";
+
+beforeAll(async () => {
+  await i18n.loadNamespaces(["directions-spark"]);
+});
+
+const t = (key: string, options?: Record<string, unknown>) =>
+  i18n.t(`directions-spark:${key}`, options);
+
+describe("where a source opens", () => {
+  it("is the app's own page for an order and an item, with the id made safe", () => {
+    expect(sourceLink({ kind: "order", id: "SO-1", label: "x" })).toBe(
+      "/orders/SO-1",
+    );
+    expect(sourceLink({ kind: "item", id: "I-0025", label: "x" })).toBe(
+      "/master-data/items/I-0025",
+    );
+    expect(sourceLink({ kind: "order", id: "../admin?x=1", label: "x" })).toBe(
+      "/orders/..%2Fadmin%3Fx%3D1",
+    );
+  });
+
+  it.each(["exception", "kpi", "query", "document"] as const)(
+    "is nothing for a %s, which has no page yet",
+    (kind) => {
+      expect(sourceLink({ kind, id: "x", label: "x" })).toBeNull();
+    },
+  );
+});
+
+describe("the words of a tool step", () => {
+  it.each([
+    ["check_stock", "ran", "Looked up the stock"],
+    ["find_orders", "ran", "Searched the orders"],
+    ["get_order", "ran", "Read the order"],
+    ["check_stock", "refused", "Was not allowed to look up the stock"],
+    ["get_order", "failed", "Could not read the order"],
+    ["made_up_tool", "ran", "Used a tool"],
+    ["constructor", "failed", "A tool request failed"],
+    ["__proto__", "refused", "A tool request was refused"],
+  ] as const)("%s that %s reads %j", (tool, status, words) => {
+    expect(stepWords(t, { tool, status })).toBe(words);
+  });
+});
+
+describe("who answered", () => {
+  it("is Mock AI for the mock, whatever its model is called", () => {
+    expect(
+      providerWords(t, { provider: "mock", model: "mock-llm", mock: true }),
+    ).toBe("Mock AI");
+  });
+
+  it("is the model's own name for a real provider", () => {
+    expect(
+      providerWords(t, { provider: "gemini", model: "gemini-x", mock: false }),
+    ).toBe("gemini-x");
+  });
+
+  it("is nothing when the answer has no provider", () => {
+    expect(providerWords(t, null)).toBeNull();
+  });
+});
+
+describe("why an answer failed", () => {
+  it("reads a code this app does not know as the general failure", () => {
+    expect(failureWords(t, "a-new-code")).toBe(failureWords(t, "internal"));
+    expect(failureWords(t, null)).toBe(failureWords(t, "internal"));
+  });
+});
+
+describe("what a failed call says", () => {
+  it("names the wait for a limit when the API gave one, in the singular too", () => {
+    const limited = (retryAfterSeconds: number | null) =>
+      problemWords(t, { kind: "limited", traceId: null, retryAfterSeconds });
+    expect(limited(1)).toContain("in 1 second.");
+    expect(limited(30)).toContain("in 30 seconds.");
+    expect(limited(null)).toContain("Try again later");
+  });
+});

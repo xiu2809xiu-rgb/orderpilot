@@ -11,7 +11,7 @@ import {
 } from "react";
 import { usePrepareOrbAhead } from "@/features/directions/spark/orb/prepareAhead";
 import { useSessionStore } from "@/stores/session";
-import { useDemoParts } from "./demoParts";
+import { useSparkEntry } from "./demoParts";
 import { matchesShortcut, shortcut } from "./shortcutRegistry";
 
 interface SparkControl {
@@ -52,7 +52,7 @@ function isSparkKey(event: KeyboardEvent): boolean {
  * the first open does not wait for it.
  */
 export function SparkPanelProvider({ children }: { children: ReactNode }) {
-  const available = useDemoParts();
+  const available = useSparkEntry();
   const person = useSessionStore((state) => state.session?.user.id);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);

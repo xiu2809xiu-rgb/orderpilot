@@ -25,3 +25,14 @@ describe("the test server's own answers for availability", () => {
     });
   });
 });
+
+describe("the test server's own answer for Spark's recent conversations", () => {
+  it("answers an empty list", async () => {
+    const answer = await fetch(`${BASE}/spark/conversations?page=1&pageSize=5`);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({
+      data: [],
+      meta: { page: 1, pageSize: 5, total: 0 },
+    });
+  });
+});

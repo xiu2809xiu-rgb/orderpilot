@@ -37,7 +37,7 @@ import { SparkPanelProvider, useSparkPanel } from "./sparkPanel";
 const demo = vi.hoisted(() => ({ available: true }));
 vi.mock("./demoParts", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useDemoParts: () => demo.available,
+  useSparkEntry: () => demo.available,
 }));
 vi.mock("@/features/directions/spark/orb/orbGpu", () => ({
   prepareOrbGpu: () => Promise.resolve(null),

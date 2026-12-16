@@ -26,15 +26,13 @@ const LAST = ["theme.light", "theme.dark", "session.signOut"];
 export const SPARK_ENTRY_ID = "spark.open";
 
 /**
- * The two demo tools of the top bar, with the labels it uses. They are not
- * places of the menu, so they never join "Go to": that list is the menu and
- * nothing else (ADR 0036, and the end-to-end test of every role's menu). They
- * get a group of their own. A real deployment has neither.
+ * The demo tool of the top bar, with the label it uses. It is not a place of
+ * the menu, so it never joins "Go to": that list is the menu and nothing else
+ * (ADR 0036, and the end-to-end test of every role's menu). It gets a group of
+ * its own. A real deployment does not have it.
  */
 export interface DemoPlaces {
   upload: boolean;
-  spark: boolean;
-  openSpark: () => void;
 }
 
 /** The places of the side panel, in its order, then Settings. */
@@ -65,35 +63,44 @@ export function pageEntries(
 
 /** What a demo session adds to the palette, under its own heading. */
 export function demoEntries(t: TFunction, demo: DemoPlaces): PlainEntry[] {
-  return [
-    ...(demo.upload
-      ? [
-          {
-            id: "upload",
-            label: t("shell.upload"),
-            icon: Upload,
-            keywords: ["document", "purchase order", "read"],
-            to: UPLOAD_PATH,
-          },
-        ]
-      : []),
-    ...(demo.spark
-      ? [
-          {
+  return demo.upload
+    ? [
+        {
+          id: "upload",
+          label: t("shell.upload"),
+          icon: Upload,
+          keywords: ["document", "purchase order", "read"],
+          to: UPLOAD_PATH,
+        },
+      ]
+    : [];
+}
+
+/**
+ * Spark, for whoever holds `spark.use` in any deployment, so under a heading
+ * of its own and not under Demo. It is not a place of the menu either.
+ */
+export function sparkEntries(
+  t: TFunction,
+  available: boolean,
+  openSpark: () => void,
+): PlainEntry[] {
+  return available
+    ? [
+        {
+          id: SPARK_ENTRY_ID,
+          label: t("shell.spark"),
+          icon: Sparkles,
+          keywords: ["ask", "stock", "orders"],
+          action: {
             id: SPARK_ENTRY_ID,
-            label: t("shell.spark"),
+            label: "shell.spark",
             icon: Sparkles,
-            keywords: ["ask", "stock", "sales"],
-            action: {
-              id: SPARK_ENTRY_ID,
-              label: "shell.spark",
-              icon: Sparkles,
-              run: demo.openSpark,
-            },
+            run: openSpark,
           },
-        ]
-      : []),
-  ];
+        },
+      ]
+    : [];
 }
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
