@@ -21,7 +21,11 @@ export function DictationNotice({ offers, onChoose }: DictationNoticeProps) {
   useEffect(() => {
     first.current?.focus();
     return () => {
-      document.getElementById(SPARK_DICTATE_ID)?.focus();
+      // Only when focus was lost with the notice: a person who went on typing keeps the field.
+      const now = document.activeElement;
+      if (now === null || now === document.body) {
+        document.getElementById(SPARK_DICTATE_ID)?.focus();
+      }
     };
   }, []);
   const device = offers.includes("device");

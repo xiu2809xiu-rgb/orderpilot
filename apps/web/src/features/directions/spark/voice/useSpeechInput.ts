@@ -260,8 +260,18 @@ export function useSpeechInput(options: Options): Dictation {
     const mine = ++run.current;
     setProblem(null);
     if (offer === "service") {
-      keepChoice(person, "service");
-      begin("service", mine);
+      // The notice may have stood open while the rule changed: a stale yes is never acted on.
+      void (async () => {
+        serviceOk.current = await recheckService();
+        if (mine !== run.current) return;
+        if (!serviceOk.current) {
+          setOffers([]);
+          giveUp("unsupported");
+          return;
+        }
+        keepChoice(person, "service");
+        begin("service", mine);
+      })();
       return;
     }
     void setUp(mine);
@@ -281,6 +291,8 @@ export function useSpeechInput(options: Options): Dictation {
     const running =
       session.current !== null || phaseRef.current === "preparing";
     if (running && !written.current.has(text)) cancel();
+    // The words on screen are no longer the ones dictation wrote.
+    else if (!running && !written.current.has(text)) setDone(false);
   };
 
   useEffect(() => {

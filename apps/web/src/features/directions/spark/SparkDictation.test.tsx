@@ -11,7 +11,9 @@ import {
   it,
   vi,
 } from "vitest";
+import { HttpResponse, http } from "msw";
 import { axeViolations } from "@/test/axe";
+import { server } from "@/test/server";
 import SparkPanel from "./SparkPanel";
 import {
   loadSparkWords,
@@ -315,6 +317,46 @@ describe("the notice and the browser's speech service", () => {
     const { user, dialog } = await start(true);
     await user.click(await within(dialog).findByRole("button", MIC));
     expect(await within(dialog).findByText("Before you dictate")).toBeVisible();
+  });
+
+  it("asks the rule again at the click, and starts nothing when it now says no", async () => {
+    const browser = installFakeSpeech();
+    const { user, dialog } = await start(true);
+    await user.click(await within(dialog).findByRole("button", MIC));
+    await within(dialog).findByText("Before you dictate");
+    server.use(
+      http.get("*/api/v1/spark/dictation", () =>
+        HttpResponse.json({ data: { browserService: false } }),
+      ),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Use the speech service" }),
+    );
+    await waitFor(() => {
+      expect(within(dialog).queryByText("Before you dictate")).toBeNull();
+    });
+    expect(browser.instances).toHaveLength(0);
+    expect(localStorage.getItem(`op.spark.dictation.${SUPPORT_ID}`)).toBeNull();
+  });
+
+  it("keeps focus in the field when a question is sent while the notice is open", async () => {
+    installFakeSpeech();
+    const { user, dialog, field } = await start(true);
+    await user.click(await within(dialog).findByRole("button", MIC));
+    await within(dialog).findByText("Before you dictate");
+    await user.type(field, "how many monitors{Enter}");
+    await within(dialog).findByText("An answer.");
+    expect(within(dialog).queryByText("Before you dictate")).toBeNull();
+    expect(field).toHaveFocus();
+  });
+
+  it("takes the check-the-words message away once the person edits the words", async () => {
+    const { browser, user, dialog, field } = await dictating();
+    hear(browser, ["how many monitors", true]);
+    finish(browser);
+    expect(within(dialog).getByText(DONE)).toBeVisible();
+    await user.type(field, "?");
+    expect(within(dialog).queryByText(DONE)).toBeNull();
   });
 
   it("treats Escape in the notice as Not now, and does not close Spark", async () => {
@@ -688,6 +730,14 @@ describe("dictation has no accessibility violations", () => {
     act(() => {
       browser.latest().fail("network");
     });
+    expect(await axeViolations(dialog)).toEqual([]);
+  });
+
+  it("with the words checked after listening", async () => {
+    const { browser, dialog } = await dictating();
+    hear(browser, ["how many monitors", true]);
+    finish(browser);
+    expect(within(dialog).getByText(DONE)).toBeVisible();
     expect(await axeViolations(dialog)).toEqual([]);
   });
 });
