@@ -54,15 +54,18 @@ jobs:
     env:
       COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
       ACTION: ${{ inputs.action || 'release' }}
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
       DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
     steps:
       # Names only, never values. With anything missing the run ends here, green.
       - name: Check the environment is set up
         id: ready
+        # Only this step, Prepare SSH, the copy and the ssh steps see the secrets,
+        # never the third-party actions.
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           missing=""
           for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DEPLOY_DOMAIN; do
@@ -75,15 +78,30 @@ jobs:
             echo "ready=true" >>"$GITHUB_OUTPUT"
           fi
 
+      # Two quick merges can finish CI out of order. Only the head of main deploys,
+      # so an older commit never goes live over a newer one. A manual run is on main
+      # by the job's condition, so it passes unless main has moved on.
+      - name: Stop if this commit is no longer the head of main
+        id: head
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          head=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          if [ "$head" != "$COMMIT" ]; then
+            echo "::notice title=Deploy skipped::${COMMIT:0:12} is not the head of main (${head:0:12}); the newer commit deploys."
+            echo "stale=true" >>"$GITHUB_OUTPUT"
+          fi
+
       - name: Check out the commit that passed CI
-        if: steps.ready.outputs.ready == 'true'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.COMMIT }}
           persist-credentials: false
 
       - name: Name the images
-        if: steps.ready.outputs.ready == 'true'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true'
         id: names
         run: |
           owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
@@ -91,11 +109,11 @@ jobs:
           echo "tag=${COMMIT:0:12}" >>"$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to GHCR
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -105,7 +123,7 @@ jobs:
       # The same Dockerfiles and targets as the CI images job. They are not changed
       # here, so what runs live is what CI built and scanned.
       - name: Build and push the API image
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -119,7 +137,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=deploy-api
 
       - name: Build and push the migrate image
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -132,7 +150,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=deploy-api
 
       - name: Build and push the web image
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -144,7 +162,10 @@ jobs:
           cache-to: type=gha,mode=max,scope=deploy-web
 
       - name: Prepare SSH
-        if: steps.ready.outputs.ready == 'true'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
           umask 077
@@ -153,7 +174,10 @@ jobs:
 
       # The files travel with each deploy, so the server never runs a stale script.
       - name: Copy the deploy files
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             infra/deploy/docker-compose.prod.yml infra/deploy/Caddyfile \
@@ -162,8 +186,10 @@ jobs:
 
       # The token goes in on stdin, never on a command line or into a file.
       - name: Release on the server
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.names.outputs.tag }}
         run: |
@@ -172,13 +198,16 @@ jobs:
             "GHCR_USER='${GITHUB_ACTOR}' bash /opt/orderpilot/deploy.sh release '${TAG}'"
 
       - name: Roll back on the server
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'rollback'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'rollback'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             "${DEPLOY_USER}@${DEPLOY_HOST}" "bash /opt/orderpilot/deploy.sh rollback"
 
       - name: Set up Node.js
-        if: steps.ready.outputs.ready == 'true'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -186,12 +215,12 @@ jobs:
       # From outside, as a browser would: HTTPS, the app, the API through nginx,
       # and a demo sign-in. It fails the run if the live site is not working.
       - name: Smoke test the live site
-        if: steps.ready.outputs.ready == 'true'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true'
         run: node scripts/stack-smoke.mjs "https://${DEPLOY_DOMAIN}"
 
       # Best effort: the images are already live. Keeps the five newest versions.
       - name: Keep five versions of each image
-        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        if: steps.ready.outputs.ready == 'true' && steps.head.outputs.stale != 'true' && env.ACTION == 'release'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
