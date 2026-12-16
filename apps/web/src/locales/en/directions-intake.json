@@ -8,7 +8,7 @@
     "switch": "Switch to Support",
     "failed": "Could not switch. Try the Demo role menu in the top bar."
   },
-  "preview": "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
+  "preview": "Demo: a file you send here is stored on the server, and Spark reads what it can: the text of a PDF or a sheet, and a photo or scan only when an AI model is set up. Only synthetic demo data may be used here.",
   "drop": {
     "title": "Drop documents here",
     "or": "or",

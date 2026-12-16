@@ -59,7 +59,7 @@ describe("the upload screen", () => {
     // The line says it is a demo on synthetic documents (ADR 0054 decision 6).
     expect(
       screen.getByText(
-        "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
+        "Demo: a file you send here is stored on the server, and Spark reads what it can: the text of a PDF or a sheet, and a photo or scan only when an AI model is set up. Only synthetic demo data may be used here.",
       ),
     ).toBeVisible();
     // Nothing to read yet: the primary button is off and says what to do.
