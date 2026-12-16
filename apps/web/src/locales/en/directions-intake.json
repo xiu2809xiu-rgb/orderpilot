@@ -353,7 +353,20 @@
       "requires": "Requires approval",
       "select": "Show {{label}} on the page",
       "notOnPage": "Not found on the page",
-      "readerSaid": "The reader said: {{text}}"
+      "readerSaid": "The reader said: {{text}}",
+      "reading": "Reading {{percent}}%",
+      "confirmed": "Confirmed by you, {{time}}",
+      "corrected": "Corrected by you, {{time}}",
+      "typed": "Typed by you, {{time}}",
+      "readAs": "Read as: {{text}}",
+      "readAsNothing": "Read as: nothing found",
+      "notConfirmedYet": "Not confirmed yet",
+      "mustType": "This was read from text that may be hidden, or that reads like an instruction. It cannot be confirmed as it stands: type what the page shows.",
+      "noValue": "There is no value to confirm. Type one.",
+      "reason": "{{reason}} ({{when}})",
+      "afterCorrection": "checked after your correction",
+      "firstReading": "from the first reading",
+      "droppedLine": "This line is marked as not a line. Restore it to decide its fields."
     },
     "bands": {
       "high": "Confident",
@@ -435,6 +448,106 @@
       "instruction_like_text": "Some text on it reads like an instruction to a machine. It was not followed.",
       "lines_do_not_add_up": "The lines do not add up to the total."
     },
-    "demoNote": "The two sample files also have a scripted demo review. It is not read from your file."
+    "demoNote": "The two sample files also have a scripted demo review. It is not read from your file.",
+    "notConfirmedSome": "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+    "noDecide": "You can see these fields but you cannot decide them. Support decides the fields of a document.",
+    "act": {
+      "nameLine": "{{name}}, line {{line}}",
+      "confirm": "Confirm",
+      "edit": "Edit",
+      "reopen": "Reopen",
+      "confirmLabel": "Confirm {{label}}",
+      "editLabel": "Edit {{label}}",
+      "reopenLabel": "Reopen {{label}}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saveLabel": "Save {{label}}",
+      "cancelLabel": "Cancel the edit of {{label}}"
+    },
+    "edit": {
+      "label": "Value of {{label}}",
+      "emptyNote": "The text that was read is not offered here, on purpose.",
+      "keys": "Enter saves. Escape cancels.",
+      "hint": {
+        "text": "Type the value as the page shows it.",
+        "address": "Type the address as the page shows it. Shift and Enter start a new line.",
+        "date": "Type a date as year, month, day, such as 2026-04-03.",
+        "money": "Type an amount in digits with a point, such as 1234.00.",
+        "quantity": "Type a number in digits with a point, such as 12 or 2.5.",
+        "currency": "Type a three-letter currency code, such as USD."
+      }
+    },
+    "refusal": {
+      "blank": "Type a value.",
+      "too_long": "That is too long for this field.",
+      "line_break": "This field takes one line. Remove the line break.",
+      "unseen_character": "That holds a character you cannot see. Type it again.",
+      "bad_format": "That does not look like the kind of value this field holds.",
+      "date_ambiguous": "That date can be read two ways. Type it as year, month, day, such as 2026-04-03.",
+      "number_ambiguous": "That number can be read two ways. Type the digits with a point, such as 1234.00.",
+      "currency_ambiguous": "A symbol alone can mean many currencies. Type a three-letter code, such as USD.",
+      "must_be_typed": "This field was read from text that cannot be confirmed. Type what the page shows.",
+      "nothing_to_confirm": "There is no value to confirm. Type one.",
+      "same_as_hidden_text": "That is the hidden text itself. Type what you can see on the page.",
+      "stale": "This field was changed elsewhere. Here is its current state.",
+      "staleDocument": "This document was changed elsewhere. Here is its current state.",
+      "not_in_review": "This document is not waiting for review.",
+      "fields_left": "Some fields still need a decision: {{list}}.",
+      "noLineLeft": "keep at least one item line",
+      "warning_blocks_confirm": "This document cannot be confirmed while it carries this warning: {{warning}}",
+      "already_stored": "The same file is already being read as another document, so this one cannot be reopened.",
+      "other": "That was not saved."
+    },
+    "live": {
+      "confirmed": "{{label}} confirmed.",
+      "corrected": "{{label}} corrected.",
+      "reopened": "{{label}} reopened.",
+      "dropped": "Line {{line}} marked as not a line.",
+      "restored": "Line {{line}} restored.",
+      "left_one": "{{count}} left.",
+      "left_other": "{{count}} left.",
+      "noneLeft": "None left.",
+      "confirmedDocument": "The document is confirmed.",
+      "reopenedDocument": "The document is open for review again."
+    },
+    "progress": {
+      "label": "Your decisions",
+      "decided": "{{decided}} of {{total}} decided.",
+      "left": "Still to decide: {{list}}.",
+      "more": "{{list}} and {{count}} more",
+      "done": "Everything that needs you is decided."
+    },
+    "lines": {
+      "title": "Item lines ({{count}})",
+      "line": "Line {{number}}",
+      "lineWith": "Line {{number}}: {{text}}",
+      "noWords": "no part number read",
+      "drop": "Not a line",
+      "restore": "Restore",
+      "dropLabel": "Mark line {{number}} as not a line",
+      "restoreLabel": "Restore line {{number}}",
+      "dropped": "Not a line",
+      "addNote": "Adding a line the reader missed is not possible yet."
+    },
+    "confirm": {
+      "button": "Confirm the document",
+      "asRead_one": "The {{count}} field that reads clearly will be confirmed as read.",
+      "asRead_other": "The {{count}} fields that read clearly will be confirmed as read.",
+      "asReadNone": "No other field is left to confirm as read.",
+      "left_one": "{{count}} field still needs your decision before you can confirm the document.",
+      "left_other": "{{count}} fields still need your decision before you can confirm the document.",
+      "noLine": "Keep at least one item line before you confirm the document.",
+      "warning": "This document cannot be confirmed: {{warning}}",
+      "wait": "Saving your decision."
+    },
+    "confirmedView": {
+      "title": "Confirmed by you",
+      "other": "Confirmed",
+      "when": "{{time}}",
+      "noOrder": "No order has been made from it yet.",
+      "reopen": "Reopen",
+      "reopenNote": "Reopening takes it back to review, with your decisions kept.",
+      "fields": "The final values"
+    }
   }
 }

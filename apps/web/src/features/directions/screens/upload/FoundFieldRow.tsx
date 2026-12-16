@@ -1,17 +1,18 @@
 import { confidenceBand } from "@orderpilot/shared";
-import { Sparkles } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/kit/Badge";
 import { cn } from "@/lib/utils";
+import { FieldDecisionBar } from "./FieldDecisionBar";
 import {
   bringIntoView,
   lineOf,
-  lowering,
   nameKey,
   rowId,
   type FoundField,
 } from "./foundFields";
+import { FoundFieldEdit } from "./FoundFieldEdit";
+import { FoundFieldStatus } from "./FoundFieldStatus";
+import type { RowReview } from "./reviewTypes";
 import type { Selection } from "./useFieldSelection";
 
 /**
@@ -25,11 +26,16 @@ import type { Selection } from "./useFieldSelection";
 export function FoundFieldRow({
   field,
   selection,
+  dropped = false,
+  review,
   onChoose,
   onRevealed,
 }: {
   field: FoundField;
   selection: Selection | null;
+  /** On a line the person marked "Not a line": shown dimmed, with no decisions. */
+  dropped?: boolean;
+  review?: RowReview;
   onChoose: () => void;
   onRevealed: (what: "row", n: number) => void;
 }) {
@@ -49,8 +55,9 @@ export function FoundFieldRow({
     field.page === null ? null : t("found.row.page", { page: field.page }),
   ].filter((part) => part !== null);
   const percent = Math.round(field.confidence * 100);
-  const missing = field.value === null;
-  const reasons = field.uncertain ? lowering(field) : [];
+  // A decided field shows what the person stands behind, and keeps the read value under it.
+  const shown = field.review.finalValue ?? field.value;
+  const missing = shown === null;
   const hintId = `found-hint-${field.id}`;
 
   return (
@@ -62,6 +69,7 @@ export function FoundFieldRow({
         // The tint alone is too faint to tell a chosen row from the rest, and a
         // field with no box on the page has nothing else to show it.
         selected && "bg-accent shadow-[inset_3px_0_0_0_var(--ring)]",
+        dropped && "opacity-60",
       )}
     >
       <button
@@ -81,7 +89,7 @@ export function FoundFieldRow({
             </span>
           ) : (
             <span className="fs-14 break-words whitespace-pre-line text-foreground">
-              {field.value}
+              {shown}
             </span>
           )}
         </span>
@@ -91,7 +99,7 @@ export function FoundFieldRow({
             {", "}
             {t(`found.bands.${confidenceBand(field.confidence)}`)}
           </span>
-          <span aria-hidden="true">{percent}%</span>
+          <span aria-hidden="true">{t("found.row.reading", { percent })}</span>
         </span>
       </button>
       {/* What a press does. The button is named by the words it shows, so a
@@ -104,20 +112,36 @@ export function FoundFieldRow({
           {t("found.row.readerSaid", { text: field.claimed })}
         </p>
       ) : null}
-      {field.uncertain ? (
-        <div className="flex flex-col items-start gap-1.5">
-          <Badge variant="warning" size="lg">
-            <Sparkles aria-hidden="true" />
-            {t("found.row.requires")}
-          </Badge>
-          {reasons.length > 0 ? (
-            <ul className="fs-14 flex flex-col gap-0.5 text-muted-foreground">
-              {reasons.map((reason) => (
-                <li key={reason}>{t(`found.reasons.${reason}`)}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
+      {dropped ? (
+        <p className="fs-14 text-muted-foreground">
+          {t("found.row.droppedLine")}
+        </p>
+      ) : (
+        <FoundFieldStatus field={field} />
+      )}
+      {review && !dropped ? (
+        review.editing ? (
+          <FoundFieldEdit
+            field={field}
+            busy={review.busy}
+            refused={review.refusal !== null}
+            words={review.refusal ?? (() => null)}
+            onSave={review.onSave}
+            onCancel={review.onCancel}
+            onTyping={review.onTyping}
+          />
+        ) : (
+          <>
+            <FieldDecisionBar
+              field={field}
+              busy={review.busy}
+              onConfirm={review.onConfirm}
+              onEdit={review.onEdit}
+              onReopen={review.onReopen}
+            />
+            {review.refusal?.(`found-refusal-${field.id}`)}
+          </>
+        )
       ) : null}
     </li>
   );

@@ -5,10 +5,11 @@ import { useDocumentsFields } from "@/lib/api/generated/endpoints/documents/docu
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { FieldBoxes } from "./FieldBoxes";
 import { FieldsHead } from "./FieldsHead";
-import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
-import { FoundFieldList } from "./FoundFieldList";
+import { ConfirmedHead } from "./ConfirmedHead";
+import { FoundColumn } from "./FoundColumn";
 import { PageView } from "./pdf/PageView";
 import { SheetSummary } from "./SheetSummary";
+import { useFoundDecisions } from "./useFoundDecisions";
 import { isSheetName } from "./uploadRules";
 import { useFieldSelection } from "./useFieldSelection";
 
@@ -21,7 +22,9 @@ import { useFieldSelection } from "./useFieldSelection";
  * is drawn whatever becomes of that ask, so that a person whose fields cannot
  * be shown still sees their file. A spreadsheet or CSV has nothing to draw, so
  * its sheets are shown by their counts in the page's place, with no boxes
- * (ADR 0082). `demo` is true for one of the two sample
+ * (ADR 0082). A person who may decide (Support) gets Confirm and Edit on each
+ * field, Not a line on each line and Confirm the document; a confirmed
+ * document is read only, with Reopen. `demo` is true for one of the two sample
  * files, whose scripted review stays one press away, labelled as a demo.
  */
 export function FieldsFound({
@@ -46,13 +49,35 @@ export function FieldsFound({
     retrying.current = false;
     if (query.isSuccess) column.current?.focus();
   }, [query.isFetching, query.isSuccess]);
+  const confirmed = (result?.status ?? document.status) === "CONFIRMED";
+  const decide = useFoundDecisions(document.id, result, confirmed);
   if (!document.counts) return null;
 
-  const fields = result?.fields ?? [];
   const sheet = isSheetName(document.name);
+  const fields = result?.fields ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <FieldsHead counts={document.counts} sheet={sheet} result={result} />
+      {/* What was decided and how many are left, said politely once per decision. */}
+      <p
+        role="status"
+        aria-live="polite"
+        data-slot="review-live"
+        className="sr-only"
+      >
+        {decide.announcement}
+      </p>
+      {confirmed ? (
+        <ConfirmedHead
+          by={result?.confirmedById ?? null}
+          at={result?.confirmedAt ?? null}
+          busy={decide.busy}
+          canReopen={decide.can}
+          refusal={decide.reopenRefusal}
+          onReopen={decide.reopenDocument}
+        />
+      ) : (
+        <FieldsHead counts={document.counts} sheet={sheet} result={result} />
+      )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
           {sheet ? (
@@ -82,28 +107,21 @@ export function FieldsFound({
           )}
         </div>
         <div ref={column} tabIndex={-1} className="outline-none">
-          {query.isError ? (
-            <FieldsFailed
-              error={query.error}
-              onRetry={() => {
-                retrying.current = true;
-                void query.refetch();
-              }}
-            />
-          ) : !result ? (
-            <FieldsLoading />
-          ) : fields.length === 0 ? (
-            <FieldsEmpty />
-          ) : (
-            <FoundFieldList
-              fields={fields}
-              selection={selection}
-              onChoose={(field) => {
-                choose(field, "list");
-              }}
-              onRevealed={revealed}
-            />
-          )}
+          <FoundColumn
+            query={query}
+            result={result}
+            retry={() => {
+              retrying.current = true;
+              void query.refetch();
+            }}
+            selection={selection}
+            onChoose={(field) => {
+              choose(field, "list");
+            }}
+            onRevealed={revealed}
+            decisions={decide.decisions}
+            readOnlyNote={!decide.can && !confirmed}
+          />
         </div>
       </div>
       {demo ? (
