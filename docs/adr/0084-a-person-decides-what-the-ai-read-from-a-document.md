@@ -1,6 +1,6 @@
 # ADR 0084: A person decides what the AI read from a document
 
-- **Status:** Proposed. The decisions are area 1's, built on the server. Richie accepts or declines them in review. Angelyn is asked to look at the permission (decision 1), the price gate (decision 9), the audit rows and which refusals are sampled (decisions 14 and 15), and the residual risk of decision 6.
+- **Status:** Accepted on 16 Dec 2026: Richie asked for the text extraction to work with a person confirming what the AI read, and left the technical calls to the lead. Angelyn may still look at the permission (decision 1), the price gate (decision 9), the audit rows and which refusals are sampled (decisions 14 and 15), and the residual risk of decision 6.
 - **Date:** 2026-12-16
 - **Story:** [#520](https://github.com/xiu2809xiu-rgb/orderpilot/issues/520), step 6a of plan [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486), for E-1 ([#73](https://github.com/xiu2809xiu-rgb/orderpilot/issues/73)), after [ADR 0078](0078-evidence-capped-confidence.md) and [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md). The page is step 6b ([#521](https://github.com/xiu2809xiu-rgb/orderpilot/issues/521)).
 
