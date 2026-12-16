@@ -30,6 +30,8 @@ export interface ReaderLimits {
   readonly maxStreamBytes: number;
   /** The most all Flate streams of the file together may unpack to, in bytes. */
   readonly maxUnpackedBytes: number;
+  /** The most pixels one image may declare: pdf.js leaves a larger one out, and the page counts it as seen. */
+  readonly maxImagePixels: number;
 }
 
 const finite = z.number().refine(Number.isFinite);
@@ -69,6 +71,8 @@ const pageSchema = z.object({
   viewTransform: matrix,
   items: z.array(itemSchema),
   shapes: z.array(shapeSchema).max(MAX_SHAPES_PER_PAGE),
+  /** The pictures painted on the page, and those pdf.js left out for their size or because they would not decode. */
+  images: z.int().min(0),
 });
 
 /** The one message the child may send, checked before anything in it is used. */

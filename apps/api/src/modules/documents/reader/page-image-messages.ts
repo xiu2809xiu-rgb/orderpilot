@@ -12,8 +12,28 @@ export interface PageImageCaps {
   readonly maxBytes: number;
 }
 
-/** Why a picture was given up on. `image_too_large` is the cap, `unreadable` a file that will not decode. */
-export const PAGE_IMAGE_REFUSALS = ["image_too_large", "unreadable"] as const;
+/** The limits a PDF page is read under: the reader's own, so that no file is opened here that it would refuse. */
+export interface PageImagePdfLimits {
+  readonly maxPages: number;
+  readonly maxStreamBytes: number;
+  readonly maxUnpackedBytes: number;
+  /** The most pixels one image may declare: a larger one is refused, never decoded. */
+  readonly maxImagePixels: number;
+}
+
+/**
+ * Why a picture was given up on. `image_too_large` is the cap, `unreadable` a
+ * file that will not decode. The rest are the PDF reader's refusals, found by
+ * the same checks before a page is drawn.
+ */
+export const PAGE_IMAGE_REFUSALS = [
+  "image_too_large",
+  "unreadable",
+  "active_content",
+  "encrypted",
+  "too_many_pages",
+  "too_large_unpacked",
+] as const;
 
 /** The one message the child may send, checked before anything in it is used. */
 export const pageImageResultSchema = z.discriminatedUnion("outcome", [
@@ -33,6 +53,7 @@ export const pageImageResultSchema = z.discriminatedUnion("outcome", [
     type: z.literal("result"),
     outcome: z.literal("refused"),
     code: z.enum(PAGE_IMAGE_REFUSALS),
+    findings: z.array(z.string().max(40)).max(32).optional(),
   }),
   z.object({
     type: z.literal("result"),
@@ -56,4 +77,6 @@ export type PageImageResult =
   | {
       readonly kind: "refused";
       readonly code: (typeof PAGE_IMAGE_REFUSALS)[number];
+      /** What the PDF checks found, in short words. Never bytes from the file. */
+      readonly findings: readonly string[];
     };

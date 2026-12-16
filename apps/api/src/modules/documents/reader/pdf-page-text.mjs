@@ -4,6 +4,7 @@
 // process, which hands the result back as plain data. The indexer and the
 // hidden-text rules are TypeScript in the API; this file only gathers facts.
 
+import { watchImages } from "./pdf-image-watch.mjs";
 import { walkPaint } from "./pdf-page-paint.mjs";
 
 /** A refusal raised while reading, with the code the job stores. */
@@ -173,6 +174,22 @@ function paintOfItems(items, painted) {
   });
 }
 
+/** The operators that put a picture on the page. A solid-colour mask is a filled box, not a picture. */
+function imagesPainted(operatorList, OPS) {
+  const imageOps = new Set([
+    OPS.paintImageXObject,
+    OPS.paintInlineImageXObject,
+    OPS.paintImageMaskXObject,
+    OPS.paintImageXObjectRepeat,
+    OPS.paintImageMaskXObjectRepeat,
+    OPS.paintInlineImageXObjectGroup,
+    OPS.paintImageMaskXObjectGroup,
+  ]);
+  let count = 0;
+  for (const op of operatorList.fnArray) if (imageOps.has(op)) count += 1;
+  return count;
+}
+
 /**
  * @param {import("pdfjs-dist").PDFDocumentProxy} pdf
  * @param {number} pageNo
@@ -204,8 +221,13 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
 
   let paint = items.map(() => UNMATCHED);
   let shapes = [];
+  let images = 0;
   try {
-    const operatorList = await page.getOperatorList();
+    const watched = await watchImages(() => page.getOperatorList());
+    const operatorList = watched.value;
+    // An image pdf.js left out still counts: a page whose only picture was too
+    // large to open must not look blank (ADR 0085).
+    images = imagesPainted(operatorList, OPS) + watched.tooLarge + watched.lost;
     // A font that cannot be looked up counts as Type 3: the walker then treats
     // its glyphs as paint that can cover anything, which is the strict side.
     const isType3Font = (fontId) => {
@@ -250,6 +272,7 @@ export async function readPageText(pdf, pageNo, caps, used, OPS) {
       };
     }),
     shapes,
+    images,
   };
   page.cleanup();
   return result;

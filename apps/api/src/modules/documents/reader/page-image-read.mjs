@@ -65,7 +65,7 @@ function decode(kind, bytes, caps) {
   };
 }
 
-function encode(rgba, width, height, maxBytes) {
+export function encode(rgba, width, height, maxBytes) {
   for (const quality of QUALITY_STEPS) {
     const encoded = jpeg.encode({ data: rgba, width, height }, quality);
     if (encoded.data.length <= maxBytes) return new Uint8Array(encoded.data);
