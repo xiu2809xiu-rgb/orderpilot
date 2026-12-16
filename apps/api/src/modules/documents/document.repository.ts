@@ -10,17 +10,18 @@ import {
   DOCUMENT_UNFINISHED_STATUSES,
   type DocumentCounts,
   type DocumentExtractionWarning,
-  type DocumentFoundField,
   type DocumentReason,
+  type DocumentReviewStatus,
 } from "@orderpilot/shared";
 import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { Document as DocumentRow } from "../../generated/prisma/client.js";
 import type { DocumentRecord, NewDocument } from "./document-types.js";
-import { sourcesOf } from "./domain/document-lifecycle.js";
+import { canMove, sourcesOf } from "./domain/document-lifecycle.js";
 import { groupOf } from "./domain/extraction/field-order.js";
 import type { ExtractedField } from "./domain/extraction/po-extraction.js";
+import type { StoredField } from "./domain/review/review-view.js";
 import type { IndexedPage, Segment } from "./domain/text-layer.js";
 
 /** The unique index said a second unfinished document of the same file and scope exists. */
@@ -70,6 +71,8 @@ function toRecord(row: DocumentRow): DocumentRecord {
     counts,
     objectDeletedAt: row.objectDeletedAt,
     updatedAt: row.updatedAt,
+    confirmedAt: row.confirmedAt,
+    confirmedById: row.confirmedById,
   };
 }
 
@@ -128,7 +131,17 @@ export interface StoredExtraction {
   readonly lineCount: number;
   readonly warnings: readonly DocumentExtractionWarning[];
   readonly createdAt: Date;
-  readonly fields: readonly DocumentFoundField[];
+  /** Lines a person marked "Not a line", from 0, ascending. */
+  readonly droppedLines: readonly number[];
+  readonly fields: readonly StoredField[];
+}
+
+/** What a decision writes to one field. */
+export interface FieldDecisionWrite {
+  readonly status: DocumentReviewStatus;
+  readonly finalValue: string | null;
+  readonly reviewedById: string | null;
+  readonly reviewedAt: Date | null;
 }
 
 /** A row a sweep looks at: its id and the run it is on. */
@@ -523,8 +536,9 @@ export class DocumentRepository {
         .array(z.enum(DOCUMENT_EXTRACTION_WARNINGS))
         .parse(row.warnings),
       createdAt: row.createdAt,
-      fields: row.fields.map((field) =>
-        documentFoundFieldSchema.parse({
+      droppedLines: [...row.droppedLines].sort((a, b) => a - b),
+      fields: row.fields.map((field) => ({
+        ...documentFoundFieldSchema.omit({ review: true }).parse({
           id: field.fieldId,
           key: field.key,
           group: groupOf(poDocumentFieldKeySchema.parse(field.key)),
@@ -541,8 +555,142 @@ export class DocumentRepository {
           uncertain: isUncertain(field.confidence.toNumber()),
           reasons: field.reasons,
         }),
-      ),
+        reviewStatus: field.reviewStatus,
+        finalValue: field.finalValue,
+        reviewedById: field.reviewedById,
+        reviewedAt: field.reviewedAt,
+        fieldVersion: field.fieldVersion,
+      })),
     };
+  }
+
+  // ---- Deciding the fields (P-18, step 6) -----------------------------------
+
+  /**
+   * Takes the row's lock until the transaction ends and answers the row as it
+   * is now. Every decision starts here: two decisions on one document take
+   * turns, so a confirm can never read fields a reopen is changing. Call it
+   * inside a transaction. Null when there is no such row.
+   */
+  async lock(id: string): Promise<DocumentRecord | null> {
+    await this.database.client
+      .$queryRaw`SELECT id FROM "Document" WHERE id = ${id}::uuid FOR UPDATE`;
+    return this.findById(id);
+  }
+
+  /**
+   * Writes a decision on one field, only if the field is still at the version
+   * the person saw, and counts the version up. False when it is not, and
+   * nothing was written.
+   */
+  async decideField(
+    documentId: string,
+    fieldId: string,
+    seenVersion: number,
+    write: FieldDecisionWrite,
+  ): Promise<boolean> {
+    const done = await this.database.client.documentField.updateMany({
+      where: {
+        extraction: { documentId },
+        fieldId,
+        fieldVersion: seenVersion,
+      },
+      data: {
+        reviewStatus: write.status,
+        finalValue: write.finalValue,
+        reviewedById: write.reviewedById,
+        reviewedAt: write.reviewedAt,
+        fieldVersion: { increment: 1 },
+      },
+    });
+    return done.count === 1;
+  }
+
+  /**
+   * Confirms the given undecided fields as read: the final value is the value
+   * read, the person and the time are the confirmer's. Only fields still
+   * PENDING with a value are touched. Returns how many were.
+   */
+  async confirmAsRead(
+    documentId: string,
+    fieldIds: readonly string[],
+    by: { readonly userId: string; readonly at: Date },
+  ): Promise<number> {
+    if (fieldIds.length === 0) return 0;
+    return this.database.client.$executeRaw`
+      UPDATE "DocumentField" AS f
+      SET "reviewStatus" = 'CONFIRMED'::"DocumentFieldReview",
+          "finalValue" = f."value",
+          "reviewedById" = ${by.userId}::uuid,
+          "reviewedAt" = ${by.at},
+          "fieldVersion" = f."fieldVersion" + 1
+      FROM "DocumentExtraction" AS e
+      WHERE f."extractionId" = e."id"
+        AND e."documentId" = ${documentId}::uuid
+        AND f."fieldId" = ANY(${[...fieldIds]}::text[])
+        AND f."reviewStatus" = 'PENDING'::"DocumentFieldReview"
+        AND f."value" IS NOT NULL`;
+  }
+
+  /** Replaces the lines marked "Not a line". Call it under the document's lock. */
+  async setDroppedLines(
+    documentId: string,
+    lines: readonly number[],
+  ): Promise<void> {
+    await this.database.client.documentExtraction.update({
+      where: { documentId },
+      data: { droppedLines: [...lines] },
+    });
+  }
+
+  /** Counts the document's version up for a change to its fields or lines. Call it under the lock. */
+  async bumpVersion(id: string): Promise<void> {
+    await this.database.client.document.update({
+      where: { id },
+      data: { version: { increment: 1 } },
+    });
+  }
+
+  /**
+   * Moves a document between the two statuses a person's decision moves it
+   * through, only if it is still in `from` and at the version they saw, and
+   * counts the version up. `confirmed` is set with CONFIRMED and null with the
+   * move back (the database holds that pair as a CHECK). False when the row
+   * moved, and nothing was written. Throws DocumentAlreadyStoredError when
+   * reopening hits the partial unique index: the same file was sent again
+   * while this one rested on CONFIRMED.
+   */
+  async moveReview(
+    id: string,
+    move: { from: DocumentRecord["status"]; to: DocumentRecord["status"] },
+    seenVersion: number,
+    confirmed: { readonly userId: string; readonly at: Date } | null,
+  ): Promise<boolean> {
+    if (!canMove(move.from, move.to)) {
+      throw new RangeError(
+        `A document does not move from ${move.from} to ${move.to}.`,
+      );
+    }
+    try {
+      const done = await this.database.client.document.updateMany({
+        where: { id, status: move.from, version: seenVersion },
+        data: {
+          status: move.to,
+          version: { increment: 1 },
+          confirmedAt: confirmed?.at ?? null,
+          confirmedById: confirmed?.userId ?? null,
+        },
+      });
+      return done.count === 1;
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw new DocumentAlreadyStoredError();
+      }
+      throw error;
+    }
   }
 
   /** Rows EXTRACTING that nobody claimed since before a moment: their job was lost. */

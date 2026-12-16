@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
+import { documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
 
 // The fields of a customer purchase order, as the extraction rules (ADR 0078)
@@ -219,6 +220,39 @@ export const DOCUMENT_EXTRACTION_LIMITS = {
 
 // ---- What the fields route answers (P-18, step 5) -------------------------------
 
+// ---- What a person decided (P-18, step 6) -----------------------------------------
+
+/** Where a field stands with the person: untouched, confirmed as read, or typed over. */
+export const DOCUMENT_REVIEW_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "CORRECTED",
+] as const;
+export const documentReviewStatusSchema = z.enum(DOCUMENT_REVIEW_STATUSES);
+export type DocumentReviewStatus = z.infer<typeof documentReviewStatusSchema>;
+
+/**
+ * What a person decided about one field. The reader's own answer stays beside
+ * it, untouched: `finalValue` is what the person stands behind.
+ */
+export const documentFieldReviewSchema = z.object({
+  status: documentReviewStatusSchema,
+  /** Null while PENDING. Else the read value (CONFIRMED) or the typed one (CORRECTED). */
+  finalValue: z.string().nullable(),
+  reviewedAt: z.iso.datetime().nullable(),
+  /** Counted up by every write to this field. A decision names the one it saw. */
+  fieldVersion: z.int().min(1),
+  /** The reading came from hidden or instruction-like text: it cannot be confirmed, only typed. */
+  mustBeTyped: z.boolean(),
+  /**
+   * Reasons of the first reading that the decided values no longer hold, after
+   * the checks of the whole PO ran again. The rest of `reasons` stay as they
+   * were read.
+   */
+  clearedReasons: z.array(z.enum(DOCUMENT_FIELD_REASONS)),
+});
+export type DocumentFieldReview = z.infer<typeof documentFieldReviewSchema>;
+
 /**
  * One field found on a document, as the page shows it. Named "found" because
  * `DocumentField` and `documentFieldSchema` belong to the workflow's document
@@ -245,7 +279,9 @@ export const documentFoundFieldSchema = z.object({
   /** From 0 to 0.98, never 1. */
   confidence: z.number().min(0).lt(1),
   uncertain: z.boolean(),
+  /** Why the reader scored it so, from the first reading. A decision never changes these. */
   reasons: z.array(z.enum(DOCUMENT_FIELD_REASONS)),
+  review: documentFieldReviewSchema,
 });
 export type DocumentFoundField = z.infer<typeof documentFoundFieldSchema>;
 
@@ -257,9 +293,22 @@ export const documentFieldsReaderSchema = z.object({
   readAt: z.iso.datetime(),
 });
 
+/** Whether a person marked one line "Not a line". */
+export const documentLineStateSchema = z.object({
+  lineIndex: z.int().min(0),
+  dropped: z.boolean(),
+});
+export type DocumentLineState = z.infer<typeof documentLineStateSchema>;
+
 /** The fields of one document, in the order a person reviews them. */
 export const documentFieldsSchema = z.object({
   documentId: z.uuid(),
+  status: documentStatusSchema,
+  /** Counted up by every change to the document, its fields and its lines. A document decision names the one it saw. */
+  documentVersion: z.int().min(1),
+  confirmedAt: z.iso.datetime().nullable(),
+  confirmedById: z.uuid().nullable(),
+  lineStates: z.array(documentLineStateSchema),
   reader: documentFieldsReaderSchema,
   /** The item lines kept. */
   lines: z.int().min(0),

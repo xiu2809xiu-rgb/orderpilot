@@ -15,6 +15,7 @@ const ATTEMPT: Readonly<Record<Permission, string>> = {
   "aiUsage.read": "viewing the AI use",
   "documents.read": "viewing a document",
   "documents.upload": "uploading a document",
+  "documents.review": "confirming what was read from a document",
   "orders.read": "viewing an order",
   "orders.create": "creating an order",
   "orders.edit": "changing a draft order",

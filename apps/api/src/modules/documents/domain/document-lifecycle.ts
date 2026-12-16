@@ -62,13 +62,19 @@ export function fieldsRunLimitMs(settings: {
  * document resting on READ could be sent again and the move would break the
  * index. READ stays in the enum for documents read before the fields step.
  *
+ * NEEDS_REVIEW and CONFIRMED move between each other by a person's decision
+ * (ADR 0084). A reopened document is inside the unique index again, so the
+ * move can be refused by it when the same file was sent again meanwhile.
+ *
  * FAILED goes back to UPLOADED when its pages are not stored (read it again)
  * and to EXTRACTING when they are (read its fields again).
  */
 const SOURCES: Partial<Record<DocumentStatus, readonly DocumentStatus[]>> = {
   READING: ["UPLOADED", "READING"],
   EXTRACTING: ["READING", "FAILED"],
-  NEEDS_REVIEW: ["EXTRACTING"],
+  // A person confirms a document that needs review, and may reopen it until an order is made from it.
+  NEEDS_REVIEW: ["EXTRACTING", "CONFIRMED"],
+  CONFIRMED: ["NEEDS_REVIEW"],
   UNSUPPORTED: ["UPLOADED", "READING", "EXTRACTING"],
   BLOCKED_BY_POLICY: ["EXTRACTING"],
   REFUSED: ["READING"],

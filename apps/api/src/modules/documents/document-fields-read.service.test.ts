@@ -5,6 +5,7 @@ import {
   NotFoundError,
 } from "../../common/domain-error.js";
 import type { DocumentAuditor } from "./document-auditor.js";
+import type { DocumentReviewAuditor } from "./document-review-auditor.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import type { DocumentActor, DocumentRecord } from "./document-types.js";
 import type {
@@ -34,6 +35,7 @@ const extraction: StoredExtraction = {
   lineCount: 1,
   warnings: ["lines_do_not_add_up"],
   createdAt: NOW,
+  droppedLines: [],
   fields: [
     {
       id: "poNumber",
@@ -51,6 +53,11 @@ const extraction: StoredExtraction = {
       confidence: 0.93,
       uncertain: false,
       reasons: ["found_where_pointed"],
+      reviewStatus: "PENDING",
+      finalValue: null,
+      reviewedById: null,
+      reviewedAt: null,
+      fieldVersion: 1,
     },
   ],
 };
@@ -67,6 +74,10 @@ function setup(
       : ({
           id: ID,
           dedupeScope: `user:${USER}`,
+          status: "NEEDS_REVIEW",
+          version: 3,
+          confirmedAt: null,
+          confirmedById: null,
           ...options.document,
         } as DocumentRecord);
   const repository = {
@@ -78,11 +89,13 @@ function setup(
     ),
   };
   const auditor = { fieldsRefused: vi.fn(() => Promise.resolve()) };
+  const reviewAuditor = { refused: vi.fn(() => Promise.resolve()) };
   const service = new DocumentFieldsReadService(
     repository as unknown as DocumentRepository,
     auditor as unknown as DocumentAuditor,
+    reviewAuditor as unknown as DocumentReviewAuditor,
   );
-  return { service, repository, auditor };
+  return { service, repository, auditor, reviewAuditor };
 }
 
 describe("DocumentFieldsReadService.fields", () => {
@@ -90,6 +103,11 @@ describe("DocumentFieldsReadService.fields", () => {
     const t = setup();
     expect(await t.service.fields(actor(), ID, REQUEST)).toEqual({
       documentId: ID,
+      status: "NEEDS_REVIEW",
+      documentVersion: 3,
+      confirmedAt: null,
+      confirmedById: null,
+      lineStates: [{ lineIndex: 0, dropped: false }],
       reader: {
         mock: true,
         model: "mock-llm-1",
@@ -98,7 +116,33 @@ describe("DocumentFieldsReadService.fields", () => {
       },
       lines: 1,
       warnings: ["lines_do_not_add_up"],
-      fields: extraction.fields,
+      fields: [
+        {
+          id: "poNumber",
+          key: "poNumber",
+          group: "header",
+          lineIndex: null,
+          required: true,
+          value: "QB-1001",
+          printed: "QB-1001",
+          claimed: null,
+          evidence: "exact",
+          segmentIds: ["s3"],
+          page: 1,
+          box: [0.08, 0.1, 0.1, 0.02],
+          confidence: 0.93,
+          uncertain: false,
+          reasons: ["found_where_pointed"],
+          review: {
+            status: "PENDING",
+            finalValue: null,
+            reviewedAt: null,
+            fieldVersion: 1,
+            mustBeTyped: false,
+            clearedReasons: [],
+          },
+        },
+      ],
     });
   });
 
@@ -125,6 +169,21 @@ describe("DocumentFieldsReadService.fields", () => {
       other.service.fields(actor(), ID, REQUEST),
     ).rejects.toBeInstanceOf(NotFoundError);
     expect(other.repository.extractionOf).not.toHaveBeenCalled();
+    // Each is written every time, with its own reason: a probe is never sampled.
+    expect(unknown.reviewAuditor.refused).toHaveBeenCalledWith(
+      expect.anything(),
+      ID,
+      "not_found",
+      "fields.read",
+      REQUEST,
+    );
+    expect(other.reviewAuditor.refused).toHaveBeenCalledWith(
+      expect.anything(),
+      ID,
+      "out_of_scope",
+      "fields.read",
+      REQUEST,
+    );
   });
 
   it("answers 409 when no fields are stored", async () => {

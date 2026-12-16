@@ -113,7 +113,8 @@
     },
     "documents": {
       "read": "Read documents",
-      "upload": "Upload documents"
+      "upload": "Upload documents",
+      "review": "Confirm what was read from documents"
     },
     "orders": {
       "read": "Read orders",

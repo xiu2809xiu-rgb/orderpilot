@@ -31,7 +31,9 @@ export const DEFAULT_DATA_SCOPES: Record<Role, DataScope> = {
 /**
  * The system admin configures the platform and never does the work itself.
  * Routing an SPR and taking in a document joined the list in #383: an
- * administrator could otherwise give them to its own role alone.
+ * administrator could otherwise give them to its own role alone. Deciding
+ * what the AI read from a document joined them in P-18 step 6: confirming a
+ * field is work the system admin never does.
  */
 export const NEVER_FOR_SYSTEM_ADMIN = [
   "approvals.decide",
@@ -42,6 +44,7 @@ export const NEVER_FOR_SYSTEM_ADMIN = [
   "orders.edit",
   "spr.route",
   "documents.upload",
+  "documents.review",
 ] as const satisfies readonly Permission[];
 
 /** Kept on the system admin role, so the matrix can always be edited. */

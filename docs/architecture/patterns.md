@@ -462,6 +462,20 @@ The decision is recorded in [ADR 0079](../adr/0079-a-second-job-reads-the-fields
 | One selection for two views, revealed once                | `useFieldSelection.ts`                                                 | The list and the boxes light together. A choice brings its twin into view when the twin exists, and a box only exists once its page is drawn, so turning back to a page does not scroll again.  |
 | An outcome for each kind of ending                        | `ReadingOutcome.tsx`, `ReadingNotRead.tsx`, `ReadingFailed.tsx`        | A document that is too long or held by the data rule is no fault, so it has a neutral icon and no Try again; a failure keeps both. The page stays drawn wherever the pages are stored.          |
 
+## A person's decisions about a document's fields (#520)
+
+The decision is recorded in [ADR 0084](../adr/0084-a-person-decides-what-the-ai-read-from-a-document.md). The code is under `apps/api/src/modules/documents/`.
+
+| Pattern                                                            | Where                                                                  | Why                                                                                                                                                                  |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A refusal returned out of the transaction, thrown after it         | `document-fields-review.service.ts`                                    | A throw rolls back the transaction and its audit row with it. The work returns a refusal, the audit row is written outside, and the answer is thrown after           |
+| The document row's lock before any check                           | `document.repository.ts` (`lock`), `document-fields-review.service.ts` | A confirm and a reopen take turns, so a document is never CONFIRMED with an undecided field. The conditional updates on the versions stay as a second layer          |
+| A decision beside the reading, never over it                       | `DocumentField` (`reviewStatus`, `finalValue`), `review-view.ts`       | The AI's value and confidence stay as read, so step 8 can measure them against what people decided                                                                   |
+| A domain class for what a person may decide                        | `domain/review/field-review.ts`, `document-confirmation.ts`            | The rules (must be typed, nothing to confirm, a second delivery, what Confirm the document needs) are testable with no HTTP and no database                          |
+| A value judged by a schema of its kind, then by the reader's rules | `document-review.ts` (shared), `domain/extraction/correction-value.ts` | The page's form and the server share the shape check. A typed date or amount is stored the way a read one is, and one that reads two ways is refused                 |
+| A rerun of the pure checks over the decided values                 | `domain/review/decided-checks.ts`                                      | A correction that fixes a line is answered as clearing the reasons it held, and the reasons of the first reading stay as they were                                   |
+| Refusals sampled by kind                                           | `document-review-auditor.ts`                                           | A bad value, a stale version and fields left are one row a minute for a person and a reason. A probe, a price-blind role and a state conflict leave a row every time |
+
 ## Availability (#385)
 
 The decision is recorded in [ADR 0070](../adr/0070-availability-on-the-avatar.md). The API is under `apps/api/src/modules/availability/` and the part is `apps/web/src/components/kit/availability-picker/`.

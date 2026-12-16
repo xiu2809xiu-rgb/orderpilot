@@ -246,7 +246,8 @@
         },
         "documents": {
           "read": "view",
-          "upload": "upload"
+          "upload": "upload",
+          "review": "check what was read from"
         },
         "tracker": {
           "read": "follow orders in the tracker"
