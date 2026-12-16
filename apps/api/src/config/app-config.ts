@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { AiProvider, DocumentKind } from "@orderpilot/shared";
+import type { AiProvider, DataOrigin, DocumentKind } from "@orderpilot/shared";
 import { ConfigError } from "./config-error.js";
 import { envSchema, type Env } from "./env.schema.js";
 
@@ -80,6 +80,8 @@ export class AppConfig {
     /** Falls back to the model. */
     readonly visionModel: string | null;
     readonly structuredOutput: Env["AI_STRUCTURED_OUTPUT"];
+    /** Claude only: output_config.effort. */
+    readonly effort: Env["AI_EFFORT"];
     readonly timeoutMs: number;
     readonly maxAttempts: number;
     readonly maxToolSteps: number;
@@ -95,6 +97,18 @@ export class AppConfig {
       readonly secretAccessKey: string;
       readonly sessionToken: string | null;
     } | null;
+  };
+
+  /**
+   * What the stored data is: DATA_ORIGIN, and "synthetic" when it is unset or
+   * blank, which APP_ENV=production refuses. Spark declares it to the AI
+   * destination check, so it must be true.
+   */
+  readonly dataOrigin: DataOrigin;
+
+  readonly spark: {
+    readonly questionsPerMinute: number;
+    readonly questionsPerDay: number;
   };
 
   readonly database: { readonly url: string };
@@ -176,6 +190,11 @@ export class AppConfig {
       approvalLimits: env.APPROVAL_LIMITS === "on",
     };
     this.ai = aiSettings(env);
+    this.dataOrigin = env.DATA_ORIGIN ?? "synthetic";
+    this.spark = {
+      questionsPerMinute: env.SPARK_QUESTIONS_PER_MINUTE,
+      questionsPerDay: env.SPARK_QUESTIONS_PER_DAY,
+    };
     this.database = { url: env.DATABASE_URL };
     this.redis = { url: env.REDIS_URL };
     this.workflows = {
@@ -242,6 +261,7 @@ function aiSettings(env: Env): AppConfig["ai"] {
     groq: env.GROQ_API_KEY ?? null,
     "openai-compatible": env.AI_API_KEY ?? null,
     bedrock: null,
+    anthropic: env.ANTHROPIC_API_KEY ?? null,
   } as const;
   const bedrock =
     provider === "bedrock" &&
@@ -258,7 +278,7 @@ function aiSettings(env: Env): AppConfig["ai"] {
   return {
     provider,
     kind:
-      provider === "mock" || provider === "bedrock"
+      provider === "mock" || provider === "bedrock" || provider === "anthropic"
         ? provider
         : "openai-compatible",
     apiKey: apiKeys[provider],
@@ -270,6 +290,7 @@ function aiSettings(env: Env): AppConfig["ai"] {
         ? null
         : (env.AI_VISION_MODEL ?? env.AI_MODEL ?? null),
     structuredOutput: env.AI_STRUCTURED_OUTPUT,
+    effort: env.AI_EFFORT,
     timeoutMs: env.AI_TIMEOUT_MS,
     maxAttempts: env.AI_MAX_ATTEMPTS,
     maxToolSteps: env.AI_MAX_TOOL_STEPS,

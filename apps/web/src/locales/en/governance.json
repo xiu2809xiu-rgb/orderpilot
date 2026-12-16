@@ -99,6 +99,9 @@
     "masking": {
       "customerNote": "See the sample customer note"
     },
+    "spark": {
+      "use": "Ask Spark"
+    },
     "settings": {
       "manage": "Change settings"
     },
@@ -214,7 +217,8 @@
     "providers": {
       "mock": "Mock",
       "openai-compatible": "OpenAI-compatible",
-      "bedrock": "Bedrock"
+      "bedrock": "Bedrock",
+      "anthropic": "Claude"
     },
     "checkTitle": "Try a request",
     "check": "Check",
