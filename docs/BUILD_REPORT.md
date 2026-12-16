@@ -430,6 +430,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #429  | The press tilt on Home's count tiles                  | `feat/area1-press-tilt`          | This pull request. A pressed Button and Home tile answer under the finger           |
 | #404  | The PO version contract                               | `feat/area1-po-version-contract` | This pull request. A name and a port with a stand-in, no caller, no table, no route |
 | #506  | Honest accented, right-to-left, CJK text              | `fix/area1-honest-script-text`   | This pull request. Both sides in one form, and a right-to-left word in any order    |
+| #353  | Seven roles, step 4: the approver's reads             | `feat/area4-approver-reads`      | This pull request. The approver takes Management's reads and cost view              |
 | #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`      | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
 | P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`          | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
 | P-13  | Docker images and the IaC scan                        | `ci/docker`                      | Merged, [#172](https://github.com/xiu2809xiu-rgb/orderpilot/pull/172)               |
@@ -480,6 +481,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #32   | The AI gateway, with a person in the loop             | `feat/area1-ai-gateway`          | This pull request. One gateway, the mock by default, and a destination check        |
 | #349  | The settings page: sections, rows a user needs        | `feat/area1-settings-page`       | This pull request. A list of sections, one at a time, each a card of plain rows     |
 | #380  | Two-step sign-in with an authenticator app            | `feat/area1-two-step-sign-in`    | This pull request. A second step at sign-in, a recovery path, an admin reset        |
+| #345  | Spark, step 1: the API core                           | `feat/area1-spark-api-core`      | This pull request. Conversations, a permission and three read-only tools, API only  |
 
 ## Prompt 003: the product pass
 
