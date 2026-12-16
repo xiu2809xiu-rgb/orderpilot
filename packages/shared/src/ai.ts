@@ -17,6 +17,7 @@ export const AI_PROVIDER_SETTINGS = [
   "groq",
   "openai-compatible",
   "bedrock",
+  "anthropic",
 ] as const;
 export const aiProviderSettingSchema = z.enum(AI_PROVIDER_SETTINGS);
 export type AiProviderSetting = z.infer<typeof aiProviderSettingSchema>;

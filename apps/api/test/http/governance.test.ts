@@ -498,7 +498,7 @@ describe("governance: the role-permission matrix over HTTP", () => {
       );
       expect(res.status).toBe(200);
       const rules = (res.body as { data: { origins: string[] }[] }).data;
-      expect(rules).toHaveLength(3);
+      expect(rules).toHaveLength(4);
       for (const rule of rules) expect(rule.origins).toEqual(["synthetic"]);
     });
 
@@ -513,6 +513,17 @@ describe("governance: the role-permission matrix over HTTP", () => {
       ).toBe(true);
       const refused = await check({
         provider: "bedrock",
+        classification: "internal",
+        origin: "real",
+      });
+      expect(
+        (refused.body as { data: { allowed: boolean; rule: string } }).data,
+      ).toMatchObject({ allowed: false, rule: "synthetic-data-only" });
+    });
+
+    it("treats Claude as the others: synthetic data only", async () => {
+      const refused = await check({
+        provider: "anthropic",
         classification: "internal",
         origin: "real",
       });
