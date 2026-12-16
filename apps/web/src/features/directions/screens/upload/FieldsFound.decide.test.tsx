@@ -217,6 +217,45 @@ describe("the edit", () => {
     expect(stand.calls.field).toBe(0);
   });
 
+  it("keeps Cancel and Escape out of the way while a save is on its way", async () => {
+    const user = userEvent.setup();
+    const stand = serveReview();
+    stand.delay = 300;
+    mountReview();
+    await user.click(await button("Edit PO number"));
+    await user.type(screen.getByRole("textbox"), "-B{Enter}");
+    const cancel = screen.getByRole("button", {
+      name: "Cancel the edit of PO number",
+    });
+    expect(cancel).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    await screen.findByText(/^Corrected by you,/);
+  });
+
+  it("tabs through a row one button at a time, and sizes each for a coarse pointer", async () => {
+    const user = userEvent.setup();
+    serveReview();
+    mountReview();
+    const row = rowOf(await button("Confirm PO number"));
+    // The row's own toggle for its trace is sized by min-h; the decision buttons are the ones in question.
+    const buttons = within(row).getAllByRole("button", {
+      name: /^(Confirm|Edit|Reopen)/,
+    });
+    expect(buttons.length).toBeGreaterThan(1);
+    for (const each of buttons)
+      expect(each.className).toContain("pointer-coarse:h-11");
+    buttons[0]?.focus();
+    const stops: (Element | null)[] = [document.activeElement];
+    for (let i = 0; i < buttons.length - 1; i += 1) {
+      await user.tab();
+      stops.push(document.activeElement);
+    }
+    expect(stops).toEqual(buttons);
+    await user.tab();
+    expect(row.contains(document.activeElement)).toBe(false);
+  });
+
   it("returns focus to the Edit button after a saved edit", async () => {
     const user = userEvent.setup();
     serveReview();
