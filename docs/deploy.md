@@ -100,8 +100,8 @@ In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). For the AI, `AI_PROVI
    | `DEPLOY_SSH_KEY`     | the whole private key file `orderpilot_deploy`, with its first and last lines |
    | `DEPLOY_KNOWN_HOSTS` | the line `ssh-keyscan` printed in section 2                                   |
 
-3. **Environment variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`).
-4. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, the workflow skips.
+3. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`). It is a repository variable, not an environment one, because the weekly ZAP scan reads it too, and it is not a secret.
+4. In the same place: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, Deploy and the ZAP scan skip.
 5. GHCR: the first run makes the images private packages of the repository's owner. The images carry a source label that links each package to the repository, so the run's own token can push and pull them. This is not confirmed until the first run: if the push or the pull is refused, open the package's settings on GitHub and add the repository under Manage Actions access.
 
 ### 8. The first deploy
@@ -186,6 +186,8 @@ Do these in order, and keep what you want first:
 5. Cloudflare: delete the A record, and turn off the domain's auto-renewal.
 6. Check the AWS **Billing** page the next day for anything still running.
 
-## What is not done yet (part 2)
+## The scans of the live demo (part 2)
 
-The OWASP ZAP baseline scan of the live URL, the SARIF upload of the Trivy scans and Trivy over the pulled third-party images are part 2 of P-24.
+- **ZAP.** Every Monday at 07:00 Singapore time, and by hand (**Actions, DAST, Run workflow**), `dast.yml` runs OWASP ZAP's baseline scan against `https://<DEPLOY_DOMAIN>`: it spiders the site and runs passive checks only. The run's page shows the summary, and the HTML, JSON and Markdown reports are kept for 30 days as the artifact `zap-baseline`. Warnings do not fail it; read them after each run and record what you decide in `docs/security/security-testing.md`.
+- **The pulled images.** The job "Pulled images" in `docker.yml` scans Caddy, Redis, PostgreSQL and the AWS CLI from `docker-compose.prod.yml`, and the local stack's pulled images, every Monday and when a compose file changes. When it fails, move the image to a fixed version (tag and digest) in a pull request.
+- **The Security tab.** On `main`, weekly and by hand, both Trivy image jobs upload their findings to code scanning, so they show under the repository's **Security, Code scanning**.

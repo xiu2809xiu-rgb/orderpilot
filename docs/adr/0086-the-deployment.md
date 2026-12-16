@@ -2,7 +2,7 @@
 
 - **Status:** Accepted on 16 Dec 2026: Richie chose Neon, the US$12 Lightsail plan and the domain, and asked how the AWS deployment works. The lead made the technical calls below.
 - **Date:** 2026-12-17
-- **Story:** [#53](https://github.com/xiu2809xiu-rgb/orderpilot/issues/53) (P-24), part 1: the files, the workflow and the runbook. The ZAP scan and the Trivy extras are part 2.
+- **Story:** [#53](https://github.com/xiu2809xiu-rgb/orderpilot/issues/53) (P-24), part 1: the files, the workflow and the runbook. Part 2 ([#552](https://github.com/xiu2809xiu-rgb/orderpilot/issues/552)), the scans, is the section "Part 2: the scans" below.
 - **Amends:** item 7 of [ADR 0031](0031-docker-and-the-deployment-target.md) (`APP_ENV=production` on the server) and the consequence of [ADR 0011](0011-s3-compatible-document-storage.md) that the demo keeps documents in MinIO.
 
 ## Context
@@ -29,11 +29,21 @@ The brief asks for a live demo on Amazon Lightsail in Singapore over HTTPS, depl
 - The first request after Neon has been idle waits for its compute to wake, about a second or more.
 - Whether Prisma's `pg` adapter works through Neon's pooler with no extra settings is unconfirmed. The first deploy's smoke test is the check. If it fails, the app uses the direct URL too.
 - A change to `infra/` no longer runs the heavy CI jobs (`scripts/ci/changed-inputs.mjs`).
-- Part 2 adds the OWASP ZAP baseline scan of the live URL, SARIF uploads of the Trivy scans, and Trivy over the pulled third-party images.
+- Part 2 adds the OWASP ZAP baseline scan of the live URL, SARIF uploads of the Trivy scans, and Trivy over the pulled third-party images (below).
 - The live link is added to the README only once the first deploy succeeds.
+
+## Part 2: the scans (17 Dec 2026)
+
+13. **ZAP from its own image.** `dast.yml` runs `zap-baseline.py` from ZAP 2.17.1's image, pinned by digest, every Monday at 07:00 Singapore time and by hand, never on a pull request. It adds the AJAX spider (`-j`), because the site is a single-page app whose links a plain spider does not see. Warnings do not fail it (`-I`); the summary goes on the run's page and the reports are kept 30 days. It runs only when the repository variables `DEPLOY_ENABLED` is `true` and `DEPLOY_DOMAIN` is set.
+14. **`DEPLOY_DOMAIN` is a repository variable**, not a variable of the `production` environment: a job's condition cannot read an environment's variables, and the ZAP job needs no environment and no secret. Deploy reads it the same way. It is a domain name, not a secret.
+15. **The pulled images are their own job, not a required check.** Trivy reads every image named in `docker-compose.yml` and `infra/deploy/docker-compose.prod.yml` from the registry (`scripts/ci/pulled-images.mjs`), except Grafana's `otel-lgtm`, which runs only on a developer's machine. A fixable HIGH or CRITICAL fails it, as for the images we build. It is not required because an advisory in an upstream image would otherwise block every pull request until a fixed image exists; it runs weekly, by hand, and when a compose file, `.trivyignore`, `docker.yml` or the list script changes.
+16. **Code scanning gets one run per job.** Outside pull requests, each Trivy image job writes SARIF for every image and merges them into one run under one category (`trivy-built-images`, `trivy-pulled-images`; `scripts/ci/merge-sarif.mjs`). With one category per job, every upload replaces the last, so a fixed finding closes and a new image tag leaves no category behind. Only these two jobs get `security-events: write`.
 
 ## Alternatives considered
 
 - **PostgreSQL in a container on the server:** rejected, memory, and backups become ours to run.
 - **Blue-green on one 2 GB server:** rejected, two copies of the API do not fit.
 - **A GHCR token stored on the server:** rejected, the run's own token does the same job and expires.
+- **ZAP's GitHub Action** instead of its image: rejected, it adds a third-party script to the job (as with Trivy in ADR 0031).
+- **One code-scanning category per image:** rejected, an image that moves to a new tag would leave its old category with open alerts that no upload closes.
+- **The pulled images in the required `Docker images` job:** rejected, as decision 15 says.

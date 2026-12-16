@@ -37,6 +37,17 @@ The licence-key guard reads the real values from `apps/web/.env.local` on your m
 
 `Docker images` and `End-to-end smoke` skip on a pull request or a merge that touches none of their inputs, such as a docs change, and a skipped job counts as passed for a required check. `scripts/ci/changed-inputs.mjs` decides, and any doubt runs the job ([ADR 0039](../adr/0039-heavy-ci-jobs-skip-by-job-condition.md)). The weekly run always builds and scans the images.
 
+### In CI, weekly and when their inputs change (not required)
+
+| Workflow     | Job           | What it does                                                                                                                                                                                  | Status                        |
+| ------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `docker.yml` | Pulled images | Trivy over the images the two stacks pull, read from `docker-compose.yml` and `infra/deploy/docker-compose.prod.yml` by `scripts/ci/pulled-images.mjs`, failing on a fixable HIGH or CRITICAL | Today (P-24)                  |
+| `dast.yml`   | ZAP baseline  | OWASP ZAP's baseline scan of the live demo, from an image pinned by digest: a spider, the AJAX spider and passive checks only. The reports are kept 30 days; warnings do not fail it          | Written; off until it is live |
+
+Pulled images runs every Monday at 06:45 Singapore time, by hand, and on a pull request or merge that changes a compose file, `.trivyignore`, `docker.yml` or the list script. It is not required, so a new advisory in an upstream image does not block every pull request: it fails this job until the image moves to a fixed version. Grafana's `otel-lgtm` is left out: it runs only on a developer's machine, under a compose profile. The ZAP scan runs every Monday at 07:00 and by hand, once the repository variables `DEPLOY_ENABLED` and `DEPLOY_DOMAIN` are set.
+
+On `main`, weekly and by hand, both Trivy image jobs also write their findings as SARIF and upload them to code scanning, so they show in the repository's Security tab. Each job's images are merged into one run under one category, `trivy-built-images` or `trivy-pulled-images` (`scripts/ci/merge-sarif.mjs`), so a fixed finding closes at the next upload. Pull requests do not upload.
+
 ### On GitHub
 
 | Control                                                                                      | Status                                                                                                                   |
@@ -49,13 +60,11 @@ The licence-key guard reads the real values from `apps/web/.env.local` on your m
 
 ### Later
 
-| Control                                                                          | Status        |
-| -------------------------------------------------------------------------------- | ------------- |
-| End-to-end tests with axe, and `expectRefused` for server-side refusals          | Today (P-14)  |
-| E2E #3's own spec: a direct call refused, and the refusal in the audit viewer    | Today (F-8)   |
-| OWASP ZAP baseline scan of the live URL, weekly and on demand                    | Planned: P-24 |
-| Lighthouse at each release                                                       | Planned: P-24 |
-| Trivy over the images the stack pulls (PostgreSQL with pgvector, Redis, Mailpit) | Planned: P-24 |
+| Control                                                                       | Status        |
+| ----------------------------------------------------------------------------- | ------------- |
+| End-to-end tests with axe, and `expectRefused` for server-side refusals       | Today (P-14)  |
+| E2E #3's own spec: a direct call refused, and the refusal in the audit viewer | Today (F-8)   |
+| Lighthouse at each release                                                    | Planned: P-24 |
 
 ## Triage
 
@@ -93,4 +102,4 @@ Richie made the repository private on 5 Nov 2026 ([ADR 0040](../adr/0040-what-go
 
 ## The deploy workflow (P-24 part 1)
 
-`.github/workflows/deploy.yml` runs after CI passes on a push to `main`, and by hand. It asks for `contents: read` for the whole workflow and adds `packages: write` only to its one job, to push the images and prune old versions. Its secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`) live only in the GitHub environment `production`, limited to `main`, and it does nothing until the repository variable `DEPLOY_ENABLED` is `true`. The server's host key is pinned. The server logs in to GHCR with the run's own token on stdin and logs out again, so it keeps no GitHub credential. On the server, `.env` is mode 600 with generated secrets that are never printed, only Caddy publishes ports, and `scripts/deploy/check-deploy-files.mjs` (in `pnpm test`) guards that. `trivy config` scans `infra/deploy` with the rest of the repository. The ZAP scan of the live URL stays Planned for part 2.
+`.github/workflows/deploy.yml` runs after CI passes on a push to `main`, and by hand. It asks for `contents: read` for the whole workflow and adds `packages: write` only to its one job, to push the images and prune old versions. Its secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`) live only in the GitHub environment `production`, limited to `main`, and it does nothing until the repository variable `DEPLOY_ENABLED` is `true`. The server's host key is pinned. The server logs in to GHCR with the run's own token on stdin and logs out again, so it keeps no GitHub credential. On the server, `.env` is mode 600 with generated secrets that are never printed, only Caddy publishes ports, and `scripts/deploy/check-deploy-files.mjs` (in `pnpm test`) guards that. `trivy config` scans `infra/deploy` with the rest of the repository. Part 2 adds the ZAP scan of the live URL and the pulled-images job, described above.
