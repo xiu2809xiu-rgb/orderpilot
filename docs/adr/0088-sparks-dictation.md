@@ -51,5 +51,6 @@ The browser's own speech recognition (`SpeechRecognition`, or `webkitSpeechRecog
 - Where no on-computer path exists and the data is declared real, there is no dictation, by design.
 - CI never runs real recognition. The end-to-end test uses a stand-in recogniser and tests Spark's flow only. Real recognition was tried by hand only where noted in the pull request.
 - Not confirmed, and to be tried on a real Chrome, Edge and iPad Safari before this is accepted: that `start()` alone makes the browser ask for the microphone; what a browser does under `microphone=()` and under `microphone=(self)`; where the sound goes in each browser; `permissions.query` for the microphone in Safari and Firefox; and en-SG.
+- The kept choice of the speech service is stored per user id. A demo session signs every tester of a role in as one user (the Spark controller says so), so a second tester in the same browser inherits the first one's kept choice and skips the notice. The server's rule still gates the service, and in a real deployment each person has their own id, so only the demo is affected.
 - The size of the English speech files that "Set up on this computer" fetches is unknown.
 - Open for Richie and Angelyn: is a notice enough for staff voices, or should the service stay off by default; and should area 4's policy own a destination for browser speech.
