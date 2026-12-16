@@ -9,7 +9,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { ReadSummary } from "./ReadSummary";
 import { TraceLine } from "./TraceLine";
+import { kindOfName } from "./uploadRules";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
+
+/** The refusals whose words differ for a spreadsheet or CSV: a sheet has cells, not pages. */
+const SHEET_REFUSALS: ReadonlySet<string> = new Set([
+  "too_many_pages",
+  "too_much_text",
+  "too_large_unpacked",
+  "unreadable",
+]);
 
 /**
  * What became of the reading, once it has finished: the counts, or the plain
@@ -34,6 +43,13 @@ export function ReadingOutcome({
 }) {
   const { t } = useTranslation("directions-intake");
   const code = document.reasonCode;
+  // A sheet is refused for its own reasons, worded for sheets and cells and not for pages (ADR 0082).
+  const kind = kindOfName(document.name);
+  const sheet = kind === "xlsx" || kind === "csv";
+  const refusedKey = (reason: string) =>
+    sheet && SHEET_REFUSALS.has(reason)
+      ? `readText.refusedSheet.${reason}`
+      : `readText.refused.${reason}`;
 
   if (document.status === "READ" && document.counts) {
     return <ReadSummary document={document} demo={demo} onDemo={onDemo} />;
@@ -50,7 +66,7 @@ export function ReadingOutcome({
     return (
       <Alert variant="destructive">
         <AlertTitle>{t("readText.refused.title")}</AlertTitle>
-        <AlertDescription>{t(`readText.refused.${code}`)}</AlertDescription>
+        <AlertDescription>{t(refusedKey(code))}</AlertDescription>
         <AlertDescription>
           <span className="flex flex-wrap items-center gap-s2">
             <span>{t("readText.refused.code")}</span>

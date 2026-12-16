@@ -3,6 +3,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { PageView } from "./pdf/PageView";
+import { SheetSummary } from "./SheetSummary";
+import { kindOfName } from "./uploadRules";
 
 /**
  * A document that was read: what the server found, and the stored file drawn
@@ -22,25 +24,39 @@ export function ReadSummary({
   const { t } = useTranslation("directions-intake");
   if (!document.counts) return null;
   const { pages, segments, hidden } = document.counts;
+  // A spreadsheet or CSV has sheets and cells, and nothing to draw (ADR 0082).
+  const kind = kindOfName(document.name);
+  const sheet = kind === "xlsx" || kind === "csv";
   return (
     <div className="flex flex-col gap-4">
       <Alert variant="success">
         <AlertTitle>
-          {t("readText.done", {
-            pages: t("readText.pages", { count: pages }),
-            pieces: t("readText.pieces", { count: segments }),
-          })}
+          {sheet
+            ? t("readText.doneSheets", {
+                sheets: t("readText.sheets", { count: pages }),
+                cells: t("readText.cells", { count: segments }),
+              })
+            : t("readText.done", {
+                pages: t("readText.pages", { count: pages }),
+                pieces: t("readText.pieces", { count: segments }),
+              })}
         </AlertTitle>
         {hidden > 0 ? (
           <AlertDescription>
-            {t("readText.hidden", { count: hidden })}
+            {t(sheet ? "readText.hiddenCells" : "readText.hidden", {
+              count: hidden,
+            })}
           </AlertDescription>
         ) : null}
         <AlertDescription>
           {demo ? t("readText.demoNote") : t("readText.fieldsLater")}
         </AlertDescription>
       </Alert>
-      <PageView documentId={document.id} name={document.name} />
+      {sheet ? (
+        <SheetSummary documentId={document.id} name={document.name} />
+      ) : (
+        <PageView documentId={document.id} name={document.name} />
+      )}
       {demo ? (
         <div>
           <Button

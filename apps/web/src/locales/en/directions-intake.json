@@ -14,7 +14,7 @@
     "or": "or",
     "choose": "Choose files",
     "inputLabel": "Documents to upload",
-    "limits": "PDF, PNG, JPEG, XLSX or CSV. Up to {{size}} MB each, up to {{count}} files.",
+    "limits": "PDF up to {{pdf}} MB, PNG or JPEG up to {{image}} MB, XLSX up to {{xlsx}} MB, CSV up to {{csv}} MB. Up to {{count}} files.",
     "dragging": "Release to add the files",
     "demo": "Use the demo purchase order"
   },
@@ -31,7 +31,8 @@
     "sample": "Sample: {{document}}",
     "noSample": "To be stored.",
     "notRead": "Not sent: only the first file is sent",
-    "notPdf": "Not sent: only PDF files are stored for now"
+    "image": "To be stored. A photo or scan is read once the vision step arrives.",
+    "sheet": "To be stored. Its sheets and cells are read as text."
   },
   "refused": {
     "label": "Files that were not added",
@@ -55,7 +56,6 @@
   "start": "Read with Spark",
   "startNeeds": "Add a file or use the demo purchase order first.",
   "startOrigin": "Say whether the file is synthetic demo data first.",
-  "startNoPdf": "Only PDF files are stored for now. Add a PDF, or use the demo purchase order.",
   "reading": {
     "title": "Spark is reading the document",
     "label": "Reading the document",
@@ -162,15 +162,22 @@
     "failed": "The file could not be sent",
     "retry": "Try again",
     "refusals": {
-      "wrong_type": "Only PDF files can be stored here. This file was not sent as a PDF.",
+      "wrong_type": "Only PDF, PNG, JPEG, XLSX and CSV files are stored here, and the file name must end the way the file is: a PDF as .pdf, a workbook as .xlsx. A macro workbook (.xlsm) is not taken.",
       "too_large": "This file is larger than {{size}} MB.",
-      "empty": "This file is empty or too small to be a PDF.",
+      "empty": "This file is empty or too small to be what its name says.",
       "not_pdf": "This file is not a PDF, whatever its name says.",
       "cut_off": "This PDF is cut off: it has no end. Save it again from where it came from.",
       "interrupted": "The upload stopped before the whole file arrived. Try again.",
       "active_content": "This PDF holds a script, a launch action or an attachment, so it was not stored.",
       "encrypted": "This PDF is protected with a password or encryption. Remove that and try again.",
-      "rate_limited": "You have sent as many documents as are allowed for now. Try again later."
+      "rate_limited": "You have sent as many documents as are allowed for now. Try again later.",
+      "not_png": "This file is not a PNG, or its width or height is past the limit, whatever its name says.",
+      "not_jpeg": "This file is not a JPEG, or its width or height is past the limit, whatever its name says.",
+      "not_xlsx": "This file is not an XLSX workbook, whatever its name says. Save it again as .xlsx from Excel.",
+      "not_csv": "This file is not CSV text: it is not UTF-8, holds control characters, or is past the limit on lines, columns or line length.",
+      "zip_bomb": "This workbook unpacks to far more data than a workbook should, or holds an archive inside it, so it was not stored.",
+      "macro": "This workbook holds a macro or an embedded object, so it was not stored. Save a copy without macros as .xlsx.",
+      "formula_in_csv": "A cell in this CSV starts with = + - or @ and would run as a formula when opened in Excel, so it was not stored. Plain numbers such as -12.50 are fine."
     }
   },
   "readText": {
@@ -193,6 +200,13 @@
     "pages_other": "{{count}} pages",
     "pieces_one": "{{count}} piece of text",
     "pieces_other": "{{count}} pieces of text",
+    "sheets_one": "{{count}} sheet",
+    "sheets_other": "{{count}} sheets",
+    "cells_one": "{{count}} cell with text",
+    "cells_other": "{{count}} cells with text",
+    "doneSheets": "Read {{sheets}} and {{cells}}",
+    "hiddenCells_one": "{{count}} cell is in a hidden sheet, row or column. It is marked, not removed.",
+    "hiddenCells_other": "{{count}} cells are in a hidden sheet, row or column. They are marked, not removed.",
     "done": "Read {{pages}} and {{pieces}}",
     "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, squeezed, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
     "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, squeezed, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
@@ -203,7 +217,15 @@
     "unsupported": {
       "title": "Stored and not read",
       "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
-      "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here."
+      "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here.",
+      "needs_vision": "This is a photo or a scan, and its text cannot be read without a vision model. It is stored, and it is read once that step arrives.",
+      "no_cells": "This spreadsheet has no cell that holds text, so there is nothing to read. It is stored."
+    },
+    "refusedSheet": {
+      "too_many_pages": "This workbook has more sheets than can be read.",
+      "too_much_text": "This file has more rows, cells or text than can be read.",
+      "too_large_unpacked": "A part of this workbook unpacks to far more data than it says, so it was not read.",
+      "unreadable": "This file could not be opened as a workbook or as UTF-8 CSV text."
     },
     "refused": {
       "title": "This file was refused",
@@ -231,6 +253,19 @@
       "retryFailed": "Could not start reading again"
     }
   },
+  "sheetView": {
+    "region": "Sheets read from {{name}}",
+    "loading": "Loading the sheets",
+    "failed": "Could not load the list of sheets.",
+    "retry": "Try again",
+    "sheet": "Sheet {{number}}: {{cells}}, in {{rows}} and {{columns}}",
+    "cells_one": "{{count}} cell",
+    "cells_other": "{{count}} cells",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "columns_one": "{{count}} column",
+    "columns_other": "{{count}} columns"
+  },
   "pageView": {
     "region": "The pages of {{name}}",
     "status": "Page {{page}} of {{total}}",
@@ -255,7 +290,8 @@
         "off_page": "it lies outside the page",
         "invisible_mode": "it is drawn invisible",
         "unverified_colour": "its colour could not be checked",
-        "squeezed_text": "some of its letters are squashed out of shape or lie on one another"
+        "squeezed_text": "some of its letters are squashed out of shape or lie on one another",
+        "hidden_cell": "it is in a hidden sheet, row or column"
       }
     },
     "failed": {

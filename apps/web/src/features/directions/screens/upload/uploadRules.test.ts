@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checkFile, MAX_BYTES, precheck, sniff } from "./uploadRules";
+import {
+  checkFile,
+  kindOfName,
+  maxBytesOf,
+  mediaTypeOf,
+  precheck,
+  sniff,
+} from "./uploadRules";
 
 const bytes = (...values: number[]) => new Uint8Array(values);
 const PDF = bytes(0x25, 0x50, 0x44, 0x46, 0x2d);
@@ -30,8 +37,33 @@ describe("refusing a file by its name and size alone", () => {
 
   it("refuses an empty file and one over the limit", () => {
     expect(precheck("a.pdf", 0)).toBe("empty");
-    expect(precheck("a.pdf", MAX_BYTES + 1)).toBe("size");
-    expect(precheck("a.pdf", MAX_BYTES)).toBeNull();
+    expect(precheck("a.pdf", maxBytesOf("pdf") + 1)).toBe("size");
+    expect(precheck("a.pdf", maxBytesOf("pdf"))).toBeNull();
+  });
+
+  it("holds each kind to its own limit: 10 MB, 8 MB, 5 MB and 2 MB", () => {
+    const MB = 1024 * 1024;
+    expect(maxBytesOf("pdf")).toBe(10 * MB);
+    for (const [name, mb] of [
+      ["a.png", 8],
+      ["a.jpg", 8],
+      ["a.jpeg", 8],
+      ["a.xlsx", 5],
+      ["a.csv", 2],
+    ] as const) {
+      expect(precheck(name, mb * MB), name).toBeNull();
+      expect(precheck(name, mb * MB + 1), name).toBe("size");
+    }
+  });
+
+  it("names the media type the server wants for each kind, and finds a kind by a name", () => {
+    expect(mediaTypeOf("png")).toBe("image/png");
+    expect(mediaTypeOf("csv")).toBe("text/csv");
+    expect(mediaTypeOf("xlsx")).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(kindOfName("Scan.JPG")).toBe("jpeg");
+    expect(kindOfName("notes")).toBeNull();
   });
 });
 
