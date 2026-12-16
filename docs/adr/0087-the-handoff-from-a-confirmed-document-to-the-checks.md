@@ -12,21 +12,21 @@ Area 1 reads a document and a person confirms it. Area 3 compares documents with
 Four facts shape the handoff:
 
 - Two shapes of one field exist in `packages/shared`. `documentFoundFieldSchema` is the one the code uses. `fieldValue` and `extractedOrderSchema` in `order.ts` are used only by a shared test.
-- The guides of area 1 and area 3 call the event `fields.confirmed`. The code, and ADR 0084, call it `document.confirmed`. `check.completed` has a schema in `checks.ts` but is not in `EVENT_NAMES`.
+- The guides of area 1 and area 3 call the event `fields.confirmed`. The code calls it `document.confirmed` (`EVENT_NAMES` in `events.ts`), and ADR 0084 names the audit action `document.confirmed`. `check.completed` has a schema in `checks.ts` but is not in `EVENT_NAMES`.
 - A PO prints a part number. Orders and area 3 match on the Business Central item No.
 - "AI reads, rules decide, people approve" says no confidence score and no model output may change a pass or a fail.
 
 ## Decision
 
-1. **One event name, `document.confirmed`,** published through the outbox (P-15) in the same transaction that moves a document to CONFIRMED. Reopening publishes `document.reopened`. Both names, and `check.completed`, are now in `EVENT_NAMES`. The data of the first two is `documentConfirmedDataSchema` and `documentReopenedDataSchema` in `packages/shared/src/document-handoff.ts`; the data of `check.completed` stays `checkCompletedSchema` in `checks.ts`.
+1. **One event name, `document.confirmed`,** published through the outbox (P-15) in the same transaction that moves a document to CONFIRMED. Reopening publishes `document.reopened`. `document.reopened` and `check.completed` are added to `EVENT_NAMES`; `document.confirmed` was already there. The data of the first two is `documentConfirmedDataSchema` and `documentReopenedDataSchema` in `packages/shared/src/document-handoff.ts`; the data of `check.completed` stays `checkCompletedSchema` in `checks.ts`.
 2. **The data shape.** `documentId` (uuid), `documentType`, `documentVersion`, `confirmedAt`, `confirmedById`, `orderNo` (null until the document is linked to an order), `currency`, `lines` (`lineIndex`, `partNumber`, `itemNo` or null, `matchStatus`, `quantity`, `unitPrice`, `amount`) and `fields` (`id`, `key`, `finalValue`, `readValue`, `confidence`, `reviewStatus`, `page`, `box`). Quantities and money are decimal strings. Dropped lines are left out.
 3. **Only `finalValue` is a rule input.** `readValue`, `confidence` and `reviewStatus` travel as evidence, to show and to audit. No confidence score and no model output changes a pass or a fail.
-4. **Reopening makes results stale.** On `document.reopened`, area 3 marks the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
+4. **Reopening makes results stale (proposed for area 3).** On `document.reopened`, area 3 would mark the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
 5. **Who checks what.** A check inside one document (quantity times price, totals, the customer is Spectra) is area 1's, in the documents module, and can only lower confidence. A check across documents is area 3's.
-6. **The four exact fields** (item No., quantity, unit price, currency) are compared as decimals, never with `Number()`, using `compareDecimal` from `packages/shared`. A line with no matched item No. fails, and never passes.
-7. **Evidence.** An evidence reference carries the document's uuid and area 1's field id, so the page and the box are found through area 1.
+6. **The four exact fields (proposed for area 3).** Item No., quantity, unit price and currency would be compared as decimals, never with `Number()`, using `compareDecimal` from `packages/shared`. A line with no matched item No. would fail, and never pass.
+7. **Evidence (proposed for area 3).** An evidence reference would carry the document's uuid and area 1's field id, so the page and the box are found through area 1.
 8. **One explanation feature.** One "explain a check difference" feature in area 1's AI gateway serves D-3 (#43) and P-98 (#236). It returns one sentence, labelled as AI. The logs stay the source of truth.
-9. **One confidence threshold.** The line lives only in area 1's `confidence.ts` (`packages/shared/src/confidence.ts`). Area 3 keeps none.
+9. **One confidence threshold.** The line lives only in area 1's `confidence.ts` (`packages/shared/src/confidence.ts`). Area 3 would keep none (proposed).
 10. **`fieldValue` and `extractedOrderSchema` are deprecated,** not removed, with a pointer to the shapes above.
 
 ## Consequences

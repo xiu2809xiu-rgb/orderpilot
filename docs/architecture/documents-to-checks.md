@@ -43,7 +43,7 @@ Each step and row says **built**, **mock** (it runs on planted sample data) or *
 | ------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Document type | only the kind of file                                                                                             | `DOCUMENT_TYPES` in `packages/shared/src/order.ts`                                                                                                                                           |
 | Field names   | `poNumber`, `customerNumber`, `currency`, `lines.partNumber`, `lines.quantity`, `lines.unitPrice`, `lines.amount` | order: `externalDocumentNo`, `sellToCustomerNo`, `currencyCode`, `no`, `quantity`, `unitPrice`, `lineAmount`; check lines: `fromItemNo`, `fromQuantity`, `fromPrice`, no currency            |
-| Field id      | `lines.quantity[1]`, lines counted from 0                                                                         | `EvidenceRef.location` is free text such as "line 2: quantity", counted from 1                                                                                                               |
+| Field id      | `lines.quantity[1]`, lines counted from 0                                                                         | `EvidenceRef.location` is free text: the schema's example is "line 2: quantity", and the mock writes "item <no>: quantity"                                                                   |
 | Document id   | a uuid                                                                                                            | `EvidenceRef.documentId` takes any string; the mock writes `SO-0001-customer-po`                                                                                                             |
 | Part number   | printed on the PO                                                                                                 | the Business Central item No.; nothing maps one to the other yet (`masterMatchSchema` fits)                                                                                                  |
 | Decimals      | reads money to 4 decimals, quantities as whole numbers, compares exactly                                          | an entered order keeps prices to 2 decimals; the mock compares with `Number()`                                                                                                               |
@@ -57,7 +57,7 @@ Each step and row says **built**, **mock** (it runs on planted sample data) or *
 - **The AI explanation of a difference.** D-3 (#43) and P-98 (#236) both claim it.
 - **Whether stock covers an order.** Judged in `orders/domain/shortage-calculator.ts`, in area 2's state machine, and in the mock live-inventory card.
 - **The side-by-side view.** D-4's criterion and P-91 both claim it. #253 asks to move it to P-91.
-- **Event names.** Both team guides said `fields.confirmed`. The code and ADR 0084 say `document.confirmed`.
+- **Event names.** The guides of area 1 and area 3 said `fields.confirmed`, and area 2's guide said it too. The event in `events.ts` is `document.confirmed`, and ADR 0084 names the audit action.
 
 ## The decisions
 
