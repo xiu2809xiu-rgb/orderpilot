@@ -41,8 +41,8 @@ updates:
           - ">=6.1.0"
       # pnpm refuses prisma 7.10.0 and 7.10.1 ("High-risk trust downgrade ...
       # possible package takeover", rechecked on 2026-12-17), and the client must
-      # match the CLI. The lead decided on 16 Dec to hold Prisma on 7.9.1.
-      # Every release from 7.10.0 is ignored until then. Review: 2027-01-15.
+      # match the CLI, so Prisma stays on 7.9.1 (#568). Every release from
+      # 7.10.0 is ignored. Review: 2027-01-15.
       - dependency-name: prisma
         versions:
           - ">=7.10.0"
