@@ -431,6 +431,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #404  | The PO version contract                               | `feat/area1-po-version-contract` | This pull request. A name and a port with a stand-in, no caller, no table, no route |
 | #506  | Honest accented, right-to-left, CJK text              | `fix/area1-honest-script-text`   | This pull request. Both sides in one form, and a right-to-left word in any order    |
 | #353  | Seven roles, step 4: the approver's reads             | `feat/area4-approver-reads`      | This pull request. The approver takes Management's reads and cost view              |
+| #523  | Upload PNG, JPEG, XLSX and CSV                        | `feat/area1-upload-types`        | This pull request. Five kinds, own limits, sheets read as cells                     |
 | #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`      | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
 | P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`          | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
 | P-13  | Docker images and the IaC scan                        | `ci/docker`                      | Merged, [#172](https://github.com/xiu2809xiu-rgb/orderpilot/pull/172)               |
