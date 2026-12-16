@@ -90,3 +90,7 @@ When a finding is accepted or dismissed, record it here in a table with these co
 ## Since the repository went private
 
 Richie made the repository private on 5 Nov 2026 ([ADR 0040](../adr/0040-what-going-private-changed.md)). As planned, GitHub secret scanning, push protection and private vulnerability reporting stopped. gitleaks, secretlint and Semgrep keep covering secrets and code, and none of our scans uploads to code scanning, so nothing else changed. The `Protect main` ruleset is still active on GitHub Pro, and `.github/rulesets/main.json` needed no change: `check-ruleset.mjs` finds no drift.
+
+## The deploy workflow (P-24 part 1)
+
+`.github/workflows/deploy.yml` runs after CI passes on a push to `main`, and by hand. It asks for `contents: read` for the whole workflow and adds `packages: write` only to its one job, to push the images and prune old versions. Its secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`) live only in the GitHub environment `production`, limited to `main`, and it does nothing until the repository variable `DEPLOY_ENABLED` is `true`. The server's host key is pinned. The server logs in to GHCR with the run's own token on stdin and logs out again, so it keeps no GitHub credential. On the server, `.env` is mode 600 with generated secrets that are never printed, only Caddy publishes ports, and `scripts/deploy/check-deploy-files.mjs` (in `pnpm test`) guards that. `trivy config` scans `infra/deploy` with the rest of the repository. The ZAP scan of the live URL stays Planned for part 2.
