@@ -81,10 +81,14 @@ test.describe("E2E #3: a direct call without the right", () => {
 
 test.describe("F-9: a refusal read in the audit viewer", () => {
   // The criterion asks for an auditor who sees a masked value. Every masking
-  // rule for audit events shows its field to the auditor, so the masked side
-  // is the system admin's, and the auditor sees the same value in full
-  // (ADR 0064). ADR 0058 changes both halves: its step 4 gives the unmasked
-  // view to the system admin, and its step 5 stops signing in as the auditor.
+  // rule for audit events once showed its field to the auditor only (ADR
+  // 0064). ADR 0058 step 4 shows it to the system admin as well (decision 2),
+  // so both roles that sign in here read the reason in full, and its step 5
+  // stops signing in as the auditor. The masked side is checked in the API
+  // integration tests instead (apps/api/test/http/audit-viewer.test.ts, "a
+  // role that may read the trail but is not an unmasked reader"): they give
+  // Warehouse audit.read for that block only, and those files run one after
+  // another. A grant made here could reach the specs that run beside it.
   // Warehouse never holds approvals.decide, so this call can never reject a
   // real SPR. The reject route keeps it apart from E2E #3's approve route,
   // which runs at the same time.
@@ -92,7 +96,7 @@ test.describe("F-9: a refusal read in the audit viewer", () => {
   const isOneEvent = (url: string) =>
     /\/api\/v1\/audit\/events\/[0-9a-f-]{36}$/.test(new URL(url).pathname);
 
-  test("filtered to refusals, the reason is masked with why for the system admin, and shown to the auditor", async ({
+  test("filtered to refusals, the reason is shown in full to the system admin and to the auditor", async ({
     page,
   }) => {
     const traceId = await expectRefused(
@@ -134,19 +138,16 @@ test.describe("F-9: a refusal read in the audit viewer", () => {
     await expect(details).toContainText(traceId);
     const admin = (await (await adminRead).json()) as { data: AuditEventView };
     expect(admin.data.traceId).toBe(traceId);
-    expect(admin.data.changes.find((c) => c.field === "reason")).toMatchObject({
-      masked: true,
-      reason: "policy",
-      after: null,
-    });
-    await details.getByRole("button", { name: "Why is this hidden?" }).click();
-    await expect(
-      page.getByText("A data policy hides this from the screen."),
-    ).toBeVisible();
+    const adminReason = admin.data.changes.find((c) => c.field === "reason");
+    expect(adminReason).toMatchObject({ masked: false });
+    const shown = adminReason?.after ?? "";
+    expect(shown.length).toBeGreaterThan(0);
+    await expect(details).toContainText(shown);
     await checkPage(page);
     const view = page.url();
 
-    // The auditor opens the same view and the same event.
+    // The auditor opens the same view and the same event, and reads the
+    // same reason.
     await page.context().clearCookies();
     await signInAs(page, "AUDITOR");
     const auditorRead = page.waitForResponse((res) => isOneEvent(res.url()));
@@ -154,12 +155,10 @@ test.describe("F-9: a refusal read in the audit viewer", () => {
     const auditor = (await (await auditorRead).json()) as {
       data: AuditEventView;
     };
-    const reason = auditor.data.changes.find((c) => c.field === "reason");
-    expect(reason).toMatchObject({ masked: false });
-    const shown = reason?.after ?? "";
-    expect(shown.length).toBeGreaterThan(0);
+    expect(
+      auditor.data.changes.find((c) => c.field === "reason"),
+    ).toMatchObject({ masked: false, after: shown });
     await expect(page.getByRole("dialog")).toContainText(shown);
-    expect(JSON.stringify(admin)).not.toContain(JSON.stringify(shown));
   });
 });
 
