@@ -154,6 +154,12 @@ describe("Confirm the document", () => {
     ).toBeNull();
     expect(screen.getAllByText(/^Confirmed by you,/).length).toBeGreaterThan(0);
     await liveSays("The document is open for review again.");
+    // Reopen is gone with the confirmed view, so focus goes to what needs the person next.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Confirm the document" }),
+      ).toHaveFocus();
+    });
   });
 
   it("lists the fields a refusal says are left, and the missing line, in words", async () => {
