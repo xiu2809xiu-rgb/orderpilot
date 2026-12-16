@@ -1,0 +1,210 @@
+# Deploys the live demo (P-24, ADR 0086, docs/deploy.md): after CI passes on a
+# push to main, it builds the three images, pushes them to GHCR, keeps the five
+# newest versions of each, then SSHes to the Lightsail server, which pulls them,
+# migrates Neon, checks health and rolls back by itself on failure.
+#
+# It holds no required check, so it has no path filter and may skip. It does
+# NOTHING until Richie has made the "production" environment and set the repository
+# variable DEPLOY_ENABLED to true; with a secret missing it says which and stops
+# before building. Secrets live only in the environment "production", limited to
+# main. The server keeps no GitHub credential: it logs in to GHCR with this run's
+# own token, which expires with the run, and logs out again.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: release (build and deploy this commit) or rollback (previous images)
+        type: choice
+        options: [release, rollback]
+        default: release
+
+permissions:
+  contents: read
+
+# One deploy at a time, and a running one is never cancelled halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production
+    # DEPLOY_ENABLED is a repository variable, readable here before any
+    # environment is entered. A skipped job is not a failure.
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (
+        (github.event_name == 'workflow_run'
+          && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push')
+        || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      # Push the images, and delete old versions of them.
+      packages: write
+    env:
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ACTION: ${{ inputs.action || 'release' }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+    steps:
+      # Names only, never values. With anything missing the run ends here, green.
+      - name: Check the environment is set up
+        id: ready
+        run: |
+          missing=""
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DEPLOY_DOMAIN; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning title=Deploy skipped::The production environment lacks:${missing}. See docs/deploy.md."
+            echo "ready=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the commit that passed CI
+        if: steps.ready.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+
+      - name: Name the images
+        if: steps.ready.outputs.ready == 'true'
+        id: names
+        run: |
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          echo "prefix=ghcr.io/${owner}/orderpilot" >>"$GITHUB_OUTPUT"
+          echo "tag=${COMMIT:0:12}" >>"$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The same Dockerfiles and targets as the CI images job. They are not changed
+      # here, so what runs live is what CI built and scanned.
+      - name: Build and push the API image
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: runtime
+          push: true
+          provenance: false
+          build-args: GIT_SHA=${{ env.COMMIT }}
+          tags: ${{ steps.names.outputs.prefix }}-api:${{ steps.names.outputs.tag }}
+          cache-from: type=gha,scope=deploy-api
+          cache-to: type=gha,mode=max,scope=deploy-api
+
+      - name: Build and push the migrate image
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          target: migrate
+          push: true
+          provenance: false
+          tags: ${{ steps.names.outputs.prefix }}-migrate:${{ steps.names.outputs.tag }}
+          cache-from: type=gha,scope=deploy-api
+          cache-to: type=gha,mode=max,scope=deploy-api
+
+      - name: Build and push the web image
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          provenance: false
+          tags: ${{ steps.names.outputs.prefix }}-web:${{ steps.names.outputs.tag }}
+          cache-from: type=gha,scope=deploy-web
+          cache-to: type=gha,mode=max,scope=deploy-web
+
+      - name: Prepare SSH
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" >~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >~/.ssh/known_hosts
+
+      # The files travel with each deploy, so the server never runs a stale script.
+      - name: Copy the deploy files
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            infra/deploy/docker-compose.prod.yml infra/deploy/Caddyfile \
+            infra/deploy/deploy.sh infra/deploy/backup.sh infra/deploy/init-env.sh \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:/opt/orderpilot/"
+
+      # The token goes in on stdin, never on a command line or into a file.
+      - name: Release on the server
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.names.outputs.tag }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            -o IdentitiesOnly=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "GHCR_USER='${GITHUB_ACTOR}' bash /opt/orderpilot/deploy.sh release '${TAG}'"
+
+      - name: Roll back on the server
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'rollback'
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" "bash /opt/orderpilot/deploy.sh rollback"
+
+      - name: Set up Node.js
+        if: steps.ready.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # From outside, as a browser would: HTTPS, the app, the API through nginx,
+      # and a demo sign-in. It fails the run if the live site is not working.
+      - name: Smoke test the live site
+        if: steps.ready.outputs.ready == 'true'
+        run: node scripts/stack-smoke.mjs "https://${DEPLOY_DOMAIN}"
+
+      # Best effort: the images are already live. Keeps the five newest versions.
+      - name: Keep five versions of each image
+        if: steps.ready.outputs.ready == 'true' && env.ACTION == 'release'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          for name in orderpilot-api orderpilot-migrate orderpilot-web; do
+            gh api --paginate "/users/${owner}/packages/container/${name}/versions" --jq '.[].id' \
+              | tail -n +6 \
+              | while read -r id; do
+                  gh api -X DELETE "/users/${owner}/packages/container/${name}/versions/${id}"
+                done
+          done
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
