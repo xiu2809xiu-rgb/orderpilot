@@ -23,7 +23,9 @@ import { pathToFileURL } from "node:url";
 /**
  * One SARIF log holding one run: the first run's tool, every rule once (by id) and
  * every result. A result keeps its ruleId and loses its ruleIndex, which pointed
- * into its own file's list of rules.
+ * into its own file's list of rules. A rule's help text is the first image's, as
+ * Trivy itself does for one advisory in two packages of one image; each result's
+ * message names its own package and versions.
  *
  * @param {Log[]} logs
  * @param {string} category

@@ -137,8 +137,12 @@ jobs:
           fi
           exit "$status"
 
+      # An upload that fails (code scanning unavailable, an API error) is shown
+      # on the step, but it never turns this required check red: the scan above
+      # is the control, and its own exit code already decided the job.
       - name: Upload the findings to code scanning
         if: ${{ !cancelled() && github.event_name != 'pull_request' && hashFiles('trivy-sarif/images.sarif') != '' }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-sarif/images.sarif
@@ -262,6 +266,7 @@ jobs:
 
       - name: Upload the findings to code scanning
         if: ${{ !cancelled() && github.event_name != 'pull_request' && hashFiles('trivy-sarif/pulled.sarif') != '' }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-sarif/pulled.sarif
