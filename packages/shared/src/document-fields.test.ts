@@ -116,6 +116,14 @@ describe("the fields route's answer", () => {
     confidence: 0.92,
     uncertain: false,
     reasons: ["format_checked"],
+    review: {
+      status: "PENDING",
+      finalValue: null,
+      reviewedAt: null,
+      fieldVersion: 1,
+      mustBeTyped: false,
+      clearedReasons: [],
+    },
   };
 
   it("takes a field with a box, and one that is missing, with a null page and box", () => {
@@ -152,6 +160,11 @@ describe("the fields route's answer", () => {
   it("names the reader and the lines, and builds its path", () => {
     const answer = {
       documentId: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+      status: "NEEDS_REVIEW",
+      documentVersion: 3,
+      confirmedAt: null,
+      confirmedById: null,
+      lineStates: [{ lineIndex: 0, dropped: false }],
       reader: {
         mock: true,
         model: "mock-ai",

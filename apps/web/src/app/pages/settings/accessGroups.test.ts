@@ -40,7 +40,7 @@ describe("describeAccess", () => {
   it("tells a support role's access one line to each kind of work", () => {
     expect(sentences(DEFAULT_ROLE_PERMISSIONS.SUPPORT)).toEqual({
       Orders: "View, create and edit draft orders",
-      Documents: "View and upload documents",
+      Documents: "View, upload and check what was read from documents",
       Tracking:
         "Follow orders in the tracker, check exceptions, see workflows and tasks and see stock purchase requests",
       "Tasks and approvals":

@@ -29,8 +29,12 @@ function refusalOf(attempt: () => unknown): unknown {
 }
 
 describe("matrix rules", () => {
-  it("never lets the system admin route an SPR or take in a document (#383)", () => {
-    for (const permission of ["spr.route", "documents.upload"] as const) {
+  it("never lets the system admin route an SPR, take in a document or confirm what was read from one (#383, P-18 step 6)", () => {
+    for (const permission of [
+      "spr.route",
+      "documents.upload",
+      "documents.review",
+    ] as const) {
       expect(
         refusalOf(() => {
           assertCanGrant("SYSTEM_ADMIN", permission);

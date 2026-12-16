@@ -16,6 +16,8 @@ export const PERMISSIONS = [
   "aiUsage.read",
   "documents.read",
   "documents.upload",
+  // P-18 step 6: confirming and correcting what the AI read from a document. Support only.
+  "documents.review",
   "orders.read",
   // P-49: making an order and editing a draft. The system admin never holds them.
   "orders.create",
@@ -110,6 +112,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "orders.edit",
     "documents.read",
     "documents.upload",
+    "documents.review",
     "tracker.read",
     "exceptions.read",
     "workflows.read",

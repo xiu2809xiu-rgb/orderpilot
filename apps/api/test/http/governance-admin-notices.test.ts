@@ -235,7 +235,11 @@ describe("governance: the administrator widening its own role (#383)", () => {
 
   describe("the two new locks, and the approvers' own", () => {
     it("refuses the administrator routing an SPR or taking in a document, and audits each refusal", async () => {
-      for (const permission of ["spr.route", "documents.upload"]) {
+      for (const permission of [
+        "spr.route",
+        "documents.upload",
+        "documents.review",
+      ]) {
         const res = await set("SYSTEM_ADMIN", permission, true);
         expect(res.status, permission).toBe(409);
         const refused = (await auditEvents(t))
@@ -261,7 +265,11 @@ describe("governance: the administrator widening its own role (#383)", () => {
       ];
       const permissionsOf = (role: Role) =>
         t.app.get(RolePermissionRepository).permissionsOf(role);
-      for (const permission of ["spr.route", "documents.upload"] as const) {
+      for (const permission of [
+        "spr.route",
+        "documents.upload",
+        "documents.review",
+      ] as const) {
         const given = [...extra, permission];
         for (const p of given) {
           expect((await set("AUDITOR", p, true)).status).toBe(200);

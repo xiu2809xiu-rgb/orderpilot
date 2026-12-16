@@ -32,7 +32,7 @@ const GROUPS: readonly GroupDef[] = [
   {
     id: "documents",
     style: "verbs",
-    permissions: ["documents.read", "documents.upload"],
+    permissions: ["documents.read", "documents.upload", "documents.review"],
   },
   {
     id: "tracking",
