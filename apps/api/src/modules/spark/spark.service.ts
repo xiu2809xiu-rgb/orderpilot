@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type {
   PageQuery,
   Role,
+  SparkDictation,
   SparkAskResult,
   SparkConversation,
   SparkConversationDetail,
@@ -29,6 +30,7 @@ import {
   SPARK_INSTRUCTIONS,
   SPARK_PROMPT_VERSION,
 } from "./domain/spark-instructions.js";
+import { dictationRuleOf } from "./domain/dictation-rule.js";
 import { declaredOrigin } from "./domain/spark-origin.js";
 import { QuestionWindow, windowKeyOf } from "./domain/question-window.js";
 import { SparkRateLimitedError } from "./domain/spark-rate-limited-error.js";
@@ -133,6 +135,11 @@ export class SparkService {
       config.spark.questionsPerMinute,
       MINUTE_MS,
     );
+  }
+
+  /** What the web app may offer for dictation: see dictationRuleOf. */
+  dictation(): SparkDictation {
+    return dictationRuleOf(() => this.config.dataOrigin);
   }
 
   async list(

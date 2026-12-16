@@ -157,3 +157,15 @@ export const sparkAskResultSchema = z.object({
 });
 export type SparkAskResult = z.infer<typeof sparkAskResultSchema>;
 export const sparkAskResponseSchema = dataEnvelope(sparkAskResultSchema);
+
+/**
+ * What the web app may offer for dictation. It is advice to the web app, not a
+ * policy control: the browser's own speech service is outside the AI gateway,
+ * and a browser could ignore the answer. A failed or missing answer counts as
+ * false on the web side.
+ */
+export const sparkDictationSchema = z.object({
+  browserService: z.boolean(),
+});
+export type SparkDictation = z.infer<typeof sparkDictationSchema>;
+export const sparkDictationResponseSchema = dataEnvelope(sparkDictationSchema);

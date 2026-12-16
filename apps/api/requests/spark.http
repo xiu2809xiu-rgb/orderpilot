@@ -60,3 +60,8 @@ DELETE {{baseUrl}}/api/v1/spark/conversations/{{conversationId}}
 X-CSRF-Token: {{csrf}}
 
 ### Refused (403): signed in as the System admin. The refusal is audited as auth.permission.refused.
+
+### Whether the web app may offer the browser's own speech service for dictation. True only when
+### DATA_ORIGIN is synthetic. It is advice to the web app, not a control: the sound of a voice
+### never passes through this API or the AI gateway, and the words reach Spark only when sent.
+GET {{baseUrl}}/api/v1/spark/dictation

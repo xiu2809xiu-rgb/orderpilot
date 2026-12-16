@@ -34,6 +34,7 @@ import {
   sparkConversationParamsSchema,
   sparkConversationResponseSchema,
   sparkCreateConversationSchema,
+  sparkDictationResponseSchema,
   type PageQuery,
   type SparkAsk,
   type SparkCreateConversation,
@@ -97,6 +98,16 @@ function callerOf(auth: AuthContext, req: RequestInfo): SparkCaller {
 })
 export class SparkController {
   constructor(@Inject(SparkService) private readonly spark: SparkService) {}
+
+  @Get("dictation")
+  @ApiOperation({
+    summary:
+      "Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control",
+  })
+  @ApiOkResponse({ schema: openApiSchema(sparkDictationResponseSchema) })
+  dictation() {
+    return { data: this.spark.dictation() };
+  }
 
   @Get("conversations")
   @ApiOperation({ summary: "The caller's own conversations, newest first" })
