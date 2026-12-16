@@ -46,7 +46,7 @@ The licence-key guard reads the real values from `apps/web/.env.local` on your m
 
 Pulled images runs every Monday at 06:45 Singapore time, by hand, and on a pull request or merge that changes a compose file, `.trivyignore`, `docker.yml` or the list script. It is not required, so a new advisory in an upstream image does not block every pull request: it fails this job until the image moves to a fixed version. Grafana's `otel-lgtm` is left out: it runs only on a developer's machine, under a compose profile. The ZAP scan runs every Monday at 07:00 and by hand, once the repository variables `DEPLOY_ENABLED` and `DEPLOY_DOMAIN` are set.
 
-On `main`, weekly and by hand, both Trivy image jobs also write their findings as SARIF and upload them to code scanning, so they show in the repository's Security tab. Each job's images are merged into one run under one category, `trivy-built-images` or `trivy-pulled-images` (`scripts/ci/merge-sarif.mjs`), so a fixed finding closes at the next upload. Pull requests do not upload.
+Outside pull requests (a merge to `main`, the weekly run, a run by hand), both Trivy image jobs also write their findings as SARIF and upload them to code scanning, so they show in the repository's Security tab. A failed upload is shown on its step and does not fail the job. Each job's images are merged into one run under one category, `trivy-built-images` or `trivy-pulled-images` (`scripts/ci/merge-sarif.mjs`), so a fixed finding closes at the next upload. Pull requests do not upload.
 
 ### On GitHub
 
