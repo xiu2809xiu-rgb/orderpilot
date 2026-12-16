@@ -109,7 +109,8 @@ export function PageView({
             total={layout.length}
             onPage={setPageNo}
           />
-          {picture ? null : (
+          {/* The legend speaks of what the server's checks found: a page the AI read from its picture says what it is under the page. */}
+          {picture || page.readBy === "MODEL" ? null : (
             <PageLegend segments={page.segments} plain={layer === undefined} />
           )}
         </>

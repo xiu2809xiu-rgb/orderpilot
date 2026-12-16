@@ -30,7 +30,8 @@ import { useFieldSelection } from "./useFieldSelection";
  * its sheets are shown by their counts in the page's place, with no boxes
  * (ADR 0082). A photo or a scan read by a vision model gets a banner and the
  * list "Text the AI read" above its fields, and its boxes are padded, since
- * the model placed them (ADR 0085). A person who may decide (Support) gets
+ * the model placed them (ADR 0085): on every page of a picture, and on the
+ * pages of a PDF that the model read. A person who may decide (Support) gets
  * Confirm and Edit on each field, Not a line on each line and Confirm the
  * document; a confirmed document is read only, with Reopen. `demo` is true for one of the two sample
  * files, whose scripted review stays one press away, labelled as a demo.
@@ -109,7 +110,11 @@ export function FieldsFound({
                           fields={fields}
                           pageNo={pageNo}
                           selection={selection}
-                          approximate={picture}
+                          approximate={
+                            picture ||
+                            layout.find((p) => p.pageNo === pageNo)?.readBy ===
+                              "MODEL"
+                          }
                           onChoose={(field) => {
                             choose(field, "box");
                           }}
