@@ -1,9 +1,10 @@
 import { Inbox } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PermissionDenied } from "@/components/common";
+import { useNavigate } from "react-router";
+import { FilePlus2 } from "lucide-react";
+import { PageHeader, PermissionDenied } from "@/components/common";
 import { EmptyState } from "@/components/parts/EmptyState";
-import { PageHeader } from "@/components/parts/PageHeader";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { NO_FILTERS } from "./ordersQuery";
 import { OrderPeek } from "./OrderPeek";
@@ -25,6 +26,7 @@ export default function OrdersScreen() {
   const { t } = useTranslation("directions-orders");
   const { t: tc } = useTranslation("common");
   const w = useOrdersWorkspace();
+  const navigate = useNavigate();
   const [peekNo, setPeekNo] = useState<string | null>(null);
   const { filtered, status } = w;
   const peekIndex = filtered.findIndex((row) => row.orderNo === peekNo);
@@ -40,9 +42,7 @@ export default function OrdersScreen() {
     <div className="od-page">
       <PageHeader
         title={t("title")}
-        intro={
-          status === "ready" ? t("intro", { count: w.data.total }) : undefined
-        }
+        {...(status === "ready" ? { total: w.data.total } : {})}
         meta={
           status === "ready" ? (
             <PastDueBadge
@@ -62,6 +62,18 @@ export default function OrdersScreen() {
           ) : null
         }
         actions={status === "forbidden" ? undefined : <OrdersActions />}
+        {...(mayCreate && status !== "forbidden"
+          ? {
+              primaryAction: {
+                label: t("actions.newOrder"),
+                icon: FilePlus2,
+                href: "/orders/new",
+                onRun: () => {
+                  void navigate("/orders/new");
+                },
+              },
+            }
+          : {})}
       />
       {status === "forbidden" ? (
         <PermissionDenied />
