@@ -47,8 +47,9 @@ describe("the synthetic demo data mark", () => {
     const mark = await screen.findByTestId("demo-mark");
     expect(mark).toHaveTextContent("Synthetic demo data");
     expect(screen.getAllByText("Synthetic demo data")).toHaveLength(1);
-    // It has a strip of its own: it is not inside the page and holds no control.
-    expect(mark.closest("main")).toBeNull();
+    // It is the last thing in the page's scroll, after the content, and holds no control.
+    expect(mark.closest("main")).toBe(screen.getByRole("main"));
+    expect(mark.parentElement?.lastElementChild).toBe(mark);
     expect(within(mark).queryByRole("button")).toBeNull();
     expect(within(mark).queryByRole("link")).toBeNull();
   });

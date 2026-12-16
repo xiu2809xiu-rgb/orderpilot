@@ -170,6 +170,15 @@ async function expectTabs(expected: string[]) {
   });
 }
 
+// With one record open there is no strip to read, so the store is the witness.
+async function expectHeld(expected: string[]) {
+  await waitFor(() => {
+    expect(useRecordTabs.getState().tabs.map((tab) => tab.no)).toEqual(
+      expected,
+    );
+  });
+}
+
 async function expectPath(
   router: { state: { location: { pathname: string } } },
   path: string,
@@ -184,6 +193,9 @@ async function expectPath(
 // act on the page, switch role, close or press Tab only after it.
 async function expectActive(title: string) {
   await waitFor(() => {
+    expect(screen.getByRole("heading", { name: /^An item/ })).toBeVisible();
+    // One record has no strip to read; the strip is the proof once a second opens.
+    if (useRecordTabs.getState().tabs.length < 2) return;
     const link = within(must(strip()))
       .getAllByRole("link")
       .find((each) => each.getAttribute("title") === title);
@@ -213,17 +225,49 @@ describe("record tabs", () => {
     expect(strip()).toBeNull();
   });
 
+  it("shows no strip for one open record, and the crumbs name it", async () => {
+    const { router } = mount();
+    await user.click(screen.getByRole("link", { name: "ITM-001" }));
+    await expectPath(router, "/items/ITM-001");
+    await expectHeld(["ITM-001"]);
+    expect(strip()).toBeNull();
+    const crumbs = screen.getByRole("navigation", { name: /breadcrumb/i });
+    expect(within(crumbs).getByText("ITM-001")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("shows the strip once a second record opens, and drops it when one is left", async () => {
+    const { router } = mount();
+    await user.click(screen.getByRole("link", { name: "ITM-001" }));
+    await expectHeld(["ITM-001"]);
+    expect(strip()).toBeNull();
+    await act(() => router.navigate("/items"));
+    await openByClick("ITM-002");
+    await expectTabs(["Item ITM-001", "Item ITM-002"]);
+    await user.click(
+      await screen.findByRole("button", { name: "Close Item ITM-001" }),
+    );
+    await waitFor(() => {
+      expect(strip()).toBeNull();
+    });
+    await expectHeld(["ITM-002"]);
+  });
+
   it("opens a record as the active tab and shows its number in the crumbs", async () => {
     const { router } = mount();
     await openByClick("ITM-001");
-    await expectPath(router, "/items/ITM-001");
+    await act(() => router.navigate("/items"));
+    await openByClick("ITM-002");
+    await expectPath(router, "/items/ITM-002");
     const nav = await screen.findByRole("navigation", {
       name: "Open records",
     });
-    const tab = within(nav).getByRole("link", { name: /ITM-001/ });
+    const tab = within(nav).getByRole("link", { name: /ITM-002/ });
     expect(tab).toHaveAttribute("aria-current", "page");
     const crumbs = screen.getByRole("navigation", { name: /breadcrumb/i });
-    expect(within(crumbs).getByText("ITM-001")).toHaveAttribute(
+    expect(within(crumbs).getByText("ITM-002")).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -234,7 +278,7 @@ describe("record tabs", () => {
     await openByClick("ITM-001");
     await act(() => router.navigate("/items"));
     await openByClick("ITM-001");
-    await expectTabs(["Item ITM-001"]);
+    await expectHeld(["ITM-001"]);
     await expectPath(router, "/items/ITM-001");
   });
 
@@ -244,10 +288,8 @@ describe("record tabs", () => {
     await user.click(screen.getByRole("link", { name: "ITM-002" }));
     await user.keyboard("{/Control}");
     await expectPath(router, "/items");
-    await expectTabs(["Item ITM-002"]);
-    expect(
-      within(must(strip())).getByRole("link", { name: /ITM-002/ }),
-    ).not.toHaveAttribute("aria-current");
+    await expectHeld(["ITM-002"]);
+    expect(strip()).toBeNull();
     expect(
       await screen.findByText("Item ITM-002 is open in a tab"),
     ).toBeInTheDocument();
@@ -259,7 +301,7 @@ describe("record tabs", () => {
     await user.click(screen.getByRole("link", { name: "ITM-002" }));
     await user.click(screen.getByRole("link", { name: "ITM-002" }));
     await user.keyboard("{/Meta}");
-    await expectTabs(["Item ITM-002"]);
+    await expectHeld(["ITM-002"]);
     expect(
       await screen.findByText("Item ITM-002 is already open in a tab"),
     ).toBeInTheDocument();
@@ -270,7 +312,7 @@ describe("record tabs", () => {
     const link = screen.getByRole("link", { name: "ITM-003" });
     await user.pointer({ keys: "[MouseMiddle]", target: link });
     await expectPath(router, "/items");
-    await expectTabs(["Item ITM-003"]);
+    await expectHeld(["ITM-003"]);
   });
 
   it("leaves a link that is not a record to the router", async () => {
@@ -287,7 +329,7 @@ describe("record tabs", () => {
     await user.click(within(row).getByText("ROW-1"));
     await user.keyboard("{/Control}");
     await expectPath(router, "/items");
-    await expectTabs(["Item ROW-1"]);
+    await expectHeld(["ROW-1"]);
     await user.click(within(row).getByText("ROW-1"));
     await expectActive("Item ROW-1");
     await expectPath(router, "/items/ROW-1");
@@ -313,12 +355,10 @@ describe("record tabs", () => {
       await screen.findByRole("button", { name: "Close Item ITM-002" }),
     );
     await expectPath(router, "/items/ITM-001");
-    await expectActive("Item ITM-001");
-    await user.click(
-      await screen.findByRole("button", { name: "Close Item ITM-001" }),
-    );
-    await expectPath(router, "/items");
-    expect(strip()).toBeNull();
+    await waitFor(() => {
+      expect(strip()).toBeNull();
+    });
+    await expectHeld(["ITM-001"]);
   });
 
   it("closing a background tab stays on the page", async () => {
@@ -330,7 +370,7 @@ describe("record tabs", () => {
       await screen.findByRole("button", { name: "Close Item ITM-001" }),
     );
     await expectPath(router, "/items/ITM-002");
-    await expectTabs(["Item ITM-002"]);
+    await expectHeld(["ITM-002"]);
   });
 
   it("closes the oldest tab when an eleventh opens, and says so", async () => {
@@ -391,14 +431,14 @@ describe("record tabs", () => {
 
   it("restores a tab at the address it was last seen", async () => {
     const first = mount("/items/ITM-004?tab=orders");
-    await expectTabs(["Item ITM-004"]);
+    await expectHeld(["ITM-004"]);
     first.unmount();
     useRecordTabs.setState({ owner: null, tabs: [] });
     mount("/items");
-    await expectTabs(["Item ITM-004"]);
-    expect(
-      within(must(strip())).getByRole("link", { name: /ITM-004/ }),
-    ).toHaveAttribute("href", "/items/ITM-004?tab=orders");
+    await expectHeld(["ITM-004"]);
+    expect(useRecordTabs.getState().tabs[0]?.to).toBe(
+      "/items/ITM-004?tab=orders",
+    );
   });
 
   it("keeps each role's tabs apart", async () => {
@@ -418,7 +458,7 @@ describe("record tabs", () => {
     act(() => {
       useSessionStore.getState().setSession(ROLE_A);
     });
-    await expectTabs(["Item ITM-001"]);
+    await expectHeld(["ITM-001"]);
   });
 
   it("does not turn the page left open by another role into a tab", async () => {
@@ -467,15 +507,19 @@ describe("record tabs", () => {
     });
   });
 
-  it("puts the focus on the page when the last tab closes", async () => {
-    mount();
+  it("puts the focus on the page when the strip goes away at one record", async () => {
+    const { router } = mount();
     await openByClick("ITM-001");
+    await act(() => router.navigate("/items"));
+    await openByClick("ITM-002");
     await user.tab();
     expect(
-      within(must(strip())).getByRole("link", { name: /ITM-001/ }),
+      within(must(strip())).getByRole("link", { name: /ITM-002/ }),
     ).toHaveFocus();
     await user.keyboard("{Delete}");
-    expect(strip()).toBeNull();
+    await waitFor(() => {
+      expect(strip()).toBeNull();
+    });
     await waitFor(() => {
       expect(screen.getByRole("main")).toHaveFocus();
     });
@@ -483,6 +527,12 @@ describe("record tabs", () => {
 
   it("asks before closing a tab with unsaved changes", async () => {
     mount("/items/form/ITM-005");
+    // The strip needs two records; the second one is open in the background.
+    act(() => {
+      useRecordTabs
+        .getState()
+        .open(must(resolveRecord("/items/ITM-009")), "/items/ITM-009");
+    });
     await waitFor(() => {
       expect(
         within(must(strip())).getByText(/unsaved changes/),
@@ -496,7 +546,7 @@ describe("record tabs", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Keep it open" }),
     );
-    await expectTabs(["Item ITM-005"]);
+    await expectTabs(["Item ITM-005", "Item ITM-009"]);
 
     await user.click(
       await screen.findByRole("button", { name: "Close Item ITM-005" }),
@@ -506,7 +556,10 @@ describe("record tabs", () => {
         name: "Close tab",
       }),
     );
-    expect(strip()).toBeNull();
+    await waitFor(() => {
+      expect(strip()).toBeNull();
+    });
+    await expectHeld(["ITM-009"]);
   });
 
   it("tells an order from its steps page when they share a number", async () => {
@@ -539,7 +592,7 @@ describe("record tabs", () => {
   it("works with a broken copy in storage", async () => {
     localStorage.setItem(storageKey(ROLE_A.user.id), "{not json");
     mount("/items/ITM-006");
-    await expectTabs(["Item ITM-006"]);
+    await expectHeld(["ITM-006"]);
   });
 
   it("works with a copy that has the wrong shape", async () => {
@@ -548,7 +601,7 @@ describe("record tabs", () => {
       JSON.stringify([{ key: 1 }]),
     );
     mount("/items/ITM-006");
-    await expectTabs(["Item ITM-006"]);
+    await expectHeld(["ITM-006"]);
   });
 
   it("works when storage refuses to read or write", async () => {
@@ -561,7 +614,7 @@ describe("record tabs", () => {
     const { router } = mount();
     await openByClick("ITM-001");
     await expectPath(router, "/items/ITM-001");
-    await expectTabs(["Item ITM-001"]);
+    await expectHeld(["ITM-001"]);
   });
 
   it("has no accessibility violations", async () => {
