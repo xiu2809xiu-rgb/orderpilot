@@ -193,6 +193,73 @@ test.describe("Spark answers through the API", () => {
     });
   }
 
+  // A stand-in for the browser's recogniser: CI has no microphone and no speech
+  // service, so this tests Spark's flow and not real recognition, which was only
+  // tried by hand. It sends its events in a browser's order and then ends.
+  test("Support dictates a question through the speech service, reads it in the field, and nothing is sent until Enter", async ({
+    page,
+  }) => {
+    await page.addInitScript((words) => {
+      class StandIn {
+        lang = "";
+        continuous = false;
+        interimResults = false;
+        maxAlternatives = 1;
+        onstart: (() => void) | null = null;
+        onaudiostart: (() => void) | null = null;
+        onspeechstart: (() => void) | null = null;
+        onresult: ((event: unknown) => void) | null = null;
+        onerror: ((event: unknown) => void) | null = null;
+        onend: (() => void) | null = null;
+        start() {
+          setTimeout(() => {
+            this.onstart?.();
+            this.onaudiostart?.();
+            const part = (isFinal: boolean) => ({
+              results: [{ isFinal, length: 1, 0: { transcript: words } }],
+            });
+            this.onresult?.(part(false));
+            this.onresult?.(part(true));
+            this.onend?.();
+          }, 50);
+        }
+        stop() {
+          // Nothing is running that could be stopped: the events are already timed.
+        }
+        abort() {
+          // As stop.
+        }
+      }
+      Reflect.deleteProperty(window, "SpeechRecognition");
+      Reflect.set(window, "webkitSpeechRecognition", StandIn);
+    }, QUESTION);
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/messages")) {
+        asked.push(request.url());
+      }
+    });
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Spark" });
+    await dialog.getByRole("button", { name: "Dictate your question" }).click();
+    await expect(dialog.getByText("Before you dictate")).toBeVisible();
+    await dialog
+      .getByRole("button", { name: "Use the speech service" })
+      .click();
+    const field = dialog.getByRole("textbox", { name: "Ask Spark" });
+    await expect(field).toHaveValue(QUESTION);
+    await expect(
+      dialog.getByText(/^Check the words, then press Enter to send/),
+    ).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await field.press("Enter");
+    await expect(dialog.getByRole("link", { name: /I-0025/ })).toBeVisible();
+    expect(asked).toHaveLength(1);
+  });
+
   test("a role without spark.use has no Spark button, and a direct call is refused", async ({
     page,
   }) => {
