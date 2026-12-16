@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useDemoMode } from "./useDemoMode";
 
 /**
- * "Synthetic demo data", once, under every signed-in page while demo mode is
- * on. It has a strip of its own below the page instead of floating over it,
- * so it never covers a control, and it is quiet: small muted text.
+ * "Synthetic demo data", once, as the last line of every signed-in page while
+ * demo mode is on. It sits in the page's own scroll, after the content, so it
+ * can never cover the last row or card, and it takes the page's left edge from
+ * the gutter. It is quiet: small muted text.
  */
 export function DemoMark() {
   const { t } = useTranslation("components");
@@ -15,7 +16,7 @@ export function DemoMark() {
     <p
       data-testid="demo-mark"
       title={t("badges.syntheticHint")}
-      className="fs-12 flex shrink-0 items-center gap-1.5 px-6 py-1 text-muted-foreground print:hidden max-sm:px-4"
+      className="fs-12 flex items-center gap-1.5 pt-6 text-muted-foreground print:hidden"
     >
       <FlaskConical className="size-3" aria-hidden="true" />
       {t("badges.synthetic")}

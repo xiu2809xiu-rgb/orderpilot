@@ -169,6 +169,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P7  | The initial JavaScript bundle                                                 | 250 KB gzip or less, 3D excluded                                    | CI check    | Today (P-11)                |
 | P8  | The extraction queue and the order endpoints under a smoke load               | No errors, and response times recorded                              | Load        | Planned, not yet in a story |
 | P9  | The site's `Permissions-Policy`                                               | The microphone is allowed for the site's own pages only             | Unit        | Today (#561)                |
+| P10 | The page frame: one record open, then two, then back to one                   | No strip for one record; the strip for two; focus to the page       | Component   | Today (#541)                |
+| P11 | A long list scrolled to its end, at 1440x900 and 390x844                      | The demo data line ends the page and covers no row                  | End-to-end  | Today (#541): not yet run   |
+| P12 | A failed load shown in an error panel                                         | Words and trace id read left to right; the copy button says Copy    | Component   | Today (#541)                |
 
 ## 5. Entry and exit
 

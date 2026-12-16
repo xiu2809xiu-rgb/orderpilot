@@ -50,7 +50,7 @@ export default function RecordTabStrip({
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [activeKey, tabs.length]);
 
-  if (tabs.length === 0) return null;
+  if (tabs.length < 2) return null;
 
   const rovingKey = tabs.some((tab) => tab.key === focused)
     ? focused
@@ -63,10 +63,10 @@ export default function RecordTabStrip({
     const next = tabs[index - 1] ?? tabs[index + 1] ?? null;
     closeTab(tab.key);
     setConfirming(null);
-    if (next) {
+    if (next && tabs.length > 2) {
       pendingFocus.current = next.key;
     } else {
-      // The last tab takes the whole strip with it, so there is no effect left to move the focus.
+      // Down to one record the strip goes away with it, so no effect is left to move the focus.
       document.getElementById("main")?.focus();
     }
     if (tab.key === activeKey) void navigate(next ? next.to : tab.listPath);

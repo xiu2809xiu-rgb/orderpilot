@@ -88,7 +88,7 @@ export function ErrorPanel({ error, onRetry }: ErrorPanelProps) {
         traceId={traceId}
         traceAction={
           traceId ? (
-            <CopyButton value={traceId} what={tc("errors.traceId")} />
+            <CopyButton value={traceId} what={tc("errors.traceId")} showLabel />
           ) : null
         }
       >

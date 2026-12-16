@@ -242,6 +242,28 @@ describe("page layout and states", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
+  it("error panel has a labelled copy button and is marked as a failure", () => {
+    render(
+      <ErrorPanel
+        error={new ApiError("INTERNAL_ERROR", "raw", 500, "trace-9")}
+      />,
+    );
+    const copy = screen.getByRole("button", { name: /^Copy .*ID$/i });
+    // The visible word is part of the accessible name (WCAG 2.5.3, label in name).
+    expect(copy).toHaveTextContent("Copy");
+    expect(screen.getByRole("alert").firstElementChild).toHaveAttribute(
+      "data-tone",
+      "danger",
+    );
+  });
+
+  it("copy button without a label stays an icon", () => {
+    render(<CopyButton value="x" what="trace ID" />);
+    expect(
+      screen.getByRole("button", { name: "Copy trace ID" }).textContent,
+    ).toBe("");
+  });
+
   it("partial says the data may be incomplete", () => {
     render(<PartialNotice />);
     expect(screen.getByRole("status")).toHaveTextContent(

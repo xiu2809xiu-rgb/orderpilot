@@ -95,6 +95,19 @@
   padding-top: 0.5rem;
 }
 
+/* A failure reads left to right, like any message: the heading, the words, the
+   trace id and the buttons start at the panel's left edge, which is the page's
+   one left edge. An empty list and a denied area stay centred in their field. */
+.st-panel[data-variant="inline"][data-tone="danger"] {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.st-panel[data-variant="inline"][data-tone="danger"] .st-trace,
+.st-panel[data-variant="inline"][data-tone="danger"] .st-actions {
+  justify-content: flex-start;
+}
+
 /* Some data arrived and some did not: a quiet strip above the list, not a state that replaces it. */
 .st-partial {
   display: flex;

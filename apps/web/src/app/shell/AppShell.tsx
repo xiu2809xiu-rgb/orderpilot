@@ -151,6 +151,7 @@ export function AppShell() {
               className="dx-main min-h-0 flex-1 overflow-y-auto outline-none"
             >
               <PageRegion />
+              <DemoMark />
             </main>
             <div
               role="status"
@@ -160,7 +161,6 @@ export function AppShell() {
             >
               {announcement}
             </div>
-            <DemoMark />
             <div ref={setDock} data-testid="consent-dock" className="dx-dock" />
           </div>
         </div>
