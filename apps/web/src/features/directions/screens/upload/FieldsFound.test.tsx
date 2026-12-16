@@ -148,6 +148,8 @@ describe("the fields found on a document that needs review", () => {
     expect(parts.map((part) => part.textContent)).toEqual([
       "To check (4)",
       "The rest (4)",
+      // The item lines close the card, with Not a line for each (step 6b).
+      "Item lines (1)",
     ]);
     const toCheck = within(
       within(fields).getByRole("region", { name: "To check (4)" }),

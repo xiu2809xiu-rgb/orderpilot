@@ -20,7 +20,7 @@ const FIELDS_NOT_READ = [
 
 /**
  * What became of the reading, once nothing is moving any more: the fields
- * found, or the plain reason there are none. A failed document offers Try again
+ * found (and, once a person has confirmed them, the confirmed document), or the plain reason there are none. A failed document offers Try again
  * while it has tries left. Where the pages are stored (the counts are there)
  * and the file may be served, the page is drawn under the message, so a person
  * whose fields could not be read still sees their file; a spreadsheet or CSV
@@ -46,7 +46,11 @@ export function ReadingOutcome({
   const code = document.reasonCode;
   const { status } = document;
 
-  if (status === "NEEDS_REVIEW" && document.counts) {
+  // A confirmed document is the same page, read only: FieldsFound draws it by the fields' own status.
+  if (
+    (status === "NEEDS_REVIEW" || status === "CONFIRMED") &&
+    document.counts
+  ) {
     return <FieldsFound document={document} demo={demo} onDemo={onDemo} />;
   }
   if (status === "READ" && document.counts) {

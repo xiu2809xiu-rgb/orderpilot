@@ -72,6 +72,7 @@ export function FieldBoxes({
             data-selected={selection?.id === field.id}
             data-uncertain={field.uncertain}
             data-approximate={approximate}
+            data-confirmed={field.review.status !== "PENDING"}
             onClick={() => {
               onChoose(field);
             }}
