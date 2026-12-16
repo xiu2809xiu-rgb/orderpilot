@@ -653,8 +653,13 @@ describe("DocumentVisionService.run on a scanned PDF", () => {
   it("does not end a mixed PDF as nothing_legible because its scan lines are unsure: its text stands", async () => {
     const unsure = JSON.stringify({
       kind: "document",
-      lines: [line("???", [100, 100, 300, 140], "unsure")],
+      lines: [
+        line("???", [100, 100, 300, 140], "unsure"),
+        line("?!?", [100, 200, 300, 240], "unsure"),
+        line("???", [100, 300, 300, 340], "unsure"),
+      ],
     });
+    // Three of the five lines are unsure: more than half, as a whole.
     const mixed = setup({
       harness: { provider: new ScriptedProvider([answer(unsure)]) },
       document: record({ ...PDF_KEY, visionPages: 1 }),

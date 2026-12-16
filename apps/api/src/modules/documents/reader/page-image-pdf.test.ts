@@ -9,6 +9,7 @@ import {
   GREEN,
   RED,
   WHITE,
+  jbig2BlackPage,
   jpegPattern,
   patternColor,
   pdfOfPages,
@@ -162,6 +163,11 @@ describe("a scanned PDF page drawn for the vision model (ADR 0085)", () => {
       place(page, image.ref, { matrix: FULL_PAGE });
     });
     expectPatternOverPage(await drawn(pdf));
+  });
+
+  it("draws a JBIG2 image, which pdf.js decodes with a wasm module from its own folder", async () => {
+    const picture = await drawn(await jbig2BlackPage());
+    expectColor(picture, 0.5, 0.5, BLACK, "the whole page is black");
   });
 
   it("draws a 1-bit grey image, a set bit being white", async () => {

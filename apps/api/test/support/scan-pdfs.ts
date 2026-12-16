@@ -7,6 +7,7 @@ import {
   endPath,
   PDFDocument,
   PDFName,
+  PDFRawStream,
   PDFString,
   popGraphicsState,
   pushGraphicsState,
@@ -166,5 +167,74 @@ export async function scanWithScript(): Promise<Uint8Array> {
     JS: PDFString.of("app.alert('x')"),
   });
   doc.catalog.set(PDFName.of("OpenAction"), action);
+  return doc.save({ useObjectStreams: false });
+}
+
+/**
+ * A page that is one JBIG2 image, 64 x 80, all black: an MMR-coded generic
+ * region. pdf.js decodes JBIG2 with a WebAssembly module, so this is the page
+ * that shows whether the wasm folder was found.
+ */
+export async function jbig2BlackPage(): Promise<Uint8Array> {
+  const width = 64;
+  const height = 80;
+  const bits: number[] = [];
+  const push = (text: string): void => {
+    for (const c of text) bits.push(Number(c));
+  };
+  // Row 0 in horizontal mode: white run 0, then a black run of 64.
+  push("001" + "00110101" + "0000001111" + "0000110111");
+  // Every other row repeats the one above it: vertical mode, twice.
+  for (let row = 1; row < height; row += 1) push("11");
+  push("000000000001000000000001"); // end of facsimile block
+  while (bits.length % 8 !== 0) bits.push(0);
+  const mmr = Buffer.alloc(bits.length / 8);
+  bits.forEach((bit, at) => {
+    if (bit) mmr[at >> 3] = (mmr[at >> 3] ?? 0) | (0x80 >> (at & 7));
+  });
+  const u32 = (n: number): Buffer => {
+    const out = Buffer.alloc(4);
+    out.writeUInt32BE(n);
+    return out;
+  };
+  const segment = (no: number, type: number, data: Buffer): Buffer =>
+    Buffer.concat([u32(no), Buffer.from([type, 0, 1]), u32(data.length), data]);
+  const pageInfo = Buffer.concat([
+    u32(width),
+    u32(height),
+    u32(0),
+    u32(0),
+    Buffer.from([0, 0, 0]),
+  ]);
+  const region = Buffer.concat([
+    u32(width),
+    u32(height),
+    u32(0),
+    u32(0),
+    Buffer.from([0, 1]),
+    mmr,
+  ]);
+  const stream = Buffer.concat([
+    segment(0, 48, pageInfo),
+    segment(1, 38, region),
+  ]);
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([...A4]);
+  const ref = doc.context.register(
+    PDFRawStream.of(
+      doc.context.obj({
+        Type: "XObject",
+        Subtype: "Image",
+        Width: width,
+        Height: height,
+        ColorSpace: "DeviceGray",
+        BitsPerComponent: 1,
+        Filter: "JBIG2Decode",
+        Length: stream.length,
+      }),
+      new Uint8Array(stream),
+    ),
+  );
+  place(page, ref, { matrix: FULL_PAGE });
   return doc.save({ useObjectStreams: false });
 }
