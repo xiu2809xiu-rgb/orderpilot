@@ -27,6 +27,17 @@ describe("the Claude request's token limit", () => {
     },
   );
 
+  it("holds the room ADR 0081's amendment states for each effort", () => {
+    // Changing a number here is a decision: the ADR says why each is what it is.
+    expect(THINKING_ROOM_TOKENS).toEqual({
+      low: 2048,
+      medium: 8192,
+      high: 16384,
+      xhigh: 24576,
+      max: 32768,
+    });
+  });
+
   it("gives more room to more effort", () => {
     const rooms = EFFORTS.map((effort) => THINKING_ROOM_TOKENS[effort]);
     expect(rooms).toEqual([...rooms].sort((a, b) => a - b));
