@@ -7,6 +7,8 @@ import { ReadingFailed } from "./ReadingFailed";
 import { ReadingNotRead } from "./ReadingNotRead";
 import { ReadingRefused } from "./ReadingRefused";
 import { ReadSummary } from "./ReadSummary";
+import { SheetSummary } from "./SheetSummary";
+import { isSheetName } from "./uploadRules";
 
 /** The reasons a document is stored and its fields are not read, as opposed to a scan or an unattested file. */
 const FIELDS_NOT_READ = ["too_long", "too_many_lines"];
@@ -16,7 +18,8 @@ const FIELDS_NOT_READ = ["too_long", "too_many_lines"];
  * found, or the plain reason there are none. A failed document offers Try again
  * while it has tries left. Where the pages are stored (the counts are there)
  * and the file may be served, the page is drawn under the message, so a person
- * whose fields could not be read still sees their file. `demo` is true for one
+ * whose fields could not be read still sees their file; a spreadsheet or CSV
+ * shows its sheets by their counts instead, as it has nothing to draw. `demo` is true for one
  * of the two sample files, whose scripted review follows, labelled as a demo.
  */
 export function ReadingOutcome({
@@ -76,7 +79,11 @@ export function ReadingOutcome({
   return document.counts ? (
     <div className="flex flex-col gap-4">
       {message}
-      <PageView documentId={document.id} name={document.name} />
+      {isSheetName(document.name) ? (
+        <SheetSummary documentId={document.id} name={document.name} />
+      ) : (
+        <PageView documentId={document.id} name={document.name} />
+      )}
     </div>
   ) : (
     message

@@ -13,6 +13,9 @@ import {
   DOCUMENT_WORKING_STATUSES,
   DOCUMENT_STEP_KEYS,
   DOCUMENT_FILE_MEDIA_TYPE,
+  DOCUMENT_HIDDEN_REASONS,
+  DOCUMENT_KINDS,
+  documentKindOf,
   documentReasonSchema,
   isWorkingDocument,
   documentFilePath,
@@ -90,6 +93,54 @@ describe("the document lists", () => {
       fileNameMax: 120,
       fingerprintLength: 12,
     });
+  });
+});
+
+describe("the kinds of file the upload takes", () => {
+  it("are the five of CLAUDE.md, each with its media type, extensions and default size limit", () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(DOCUMENT_KINDS).map(([kind, row]) => [
+          kind,
+          [row.mediaType, [...row.extensions], row.defaultMaxBytes],
+        ]),
+      ),
+    ).toEqual({
+      pdf: ["application/pdf", ["pdf"], 10 * 1_048_576],
+      png: ["image/png", ["png"], 8 * 1_048_576],
+      jpeg: ["image/jpeg", ["jpg", "jpeg"], 8 * 1_048_576],
+      xlsx: [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ["xlsx"],
+        5 * 1_048_576,
+      ],
+      csv: ["text/csv", ["csv"], 2 * 1_048_576],
+    });
+  });
+
+  it("are found by the media type, matched exactly", () => {
+    expect(documentKindOf("image/png")).toBe("png");
+    expect(documentKindOf("image/png; charset=x")).toBeUndefined();
+    expect(
+      documentKindOf("application/vnd.ms-excel.sheet.macroEnabled.12"),
+    ).toBeUndefined();
+  });
+
+  it("name the new refusals and reasons", () => {
+    for (const code of [
+      "not_png",
+      "not_jpeg",
+      "not_xlsx",
+      "not_csv",
+      "zip_bomb",
+      "macro",
+      "formula_in_csv",
+    ]) {
+      expect(DOCUMENT_REFUSALS).toContain(code);
+    }
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("needs_vision");
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("no_cells");
+    expect(DOCUMENT_HIDDEN_REASONS).toContain("hidden_cell");
   });
 });
 

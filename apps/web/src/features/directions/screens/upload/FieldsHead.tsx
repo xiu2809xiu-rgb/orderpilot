@@ -27,15 +27,17 @@ export function countFields(fields: readonly FoundField[]) {
  */
 export function FieldsHead({
   counts,
+  sheet = false,
   result,
 }: {
   counts: Counts;
+  sheet?: boolean;
   result: DocumentsFields200Data | undefined;
 }) {
   const { t } = useTranslation("directions-intake");
   const tally = result ? countFields(result.fields) : null;
   return (
-    <ReadAlert counts={counts}>
+    <ReadAlert counts={counts} sheet={sheet}>
       {result && tally ? (
         <>
           <AlertDescription>

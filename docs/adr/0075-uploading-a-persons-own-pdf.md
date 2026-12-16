@@ -3,6 +3,7 @@
 - **Status:** Proposed. The upload is area 1's. Richie accepts or declines it in review, and Angelyn is asked to look at the attestation (decision 7) and the audit rows (decision 11).
 - **Date:** 2026-12-10
 - **Story:** [#487](https://github.com/xiu2809xiu-rgb/orderpilot/issues/487), P-18 step 1 (plan: [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486))
+- **Amended:** 2026-12-16 by [ADR 0082](0082-uploading-png-jpeg-xlsx-and-csv.md): decision 3 now has five rows (PDF, PNG, JPEG, XLSX and CSV), the size limit of decision 1 is one for each kind, and decision 5 gains seven refusal codes.
 
 ## Context
 
