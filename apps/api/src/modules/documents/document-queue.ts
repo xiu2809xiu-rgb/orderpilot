@@ -4,11 +4,14 @@ import { AppConfig } from "../../config/app-config.js";
 import { QueueService } from "../../queue/queue.service.js";
 import {
   DOCUMENT_FIELDS_QUEUE,
+  DOCUMENT_VISION_QUEUE,
   DOCUMENTS_QUEUE,
   fieldsJobIdOf,
   jobIdOf,
   READ_DOCUMENT_JOB,
   READ_FIELDS_JOB,
+  READ_PAGES_JOB,
+  visionJobIdOf,
 } from "./domain/document-lifecycle.js";
 
 /**
@@ -28,6 +31,9 @@ export type ReadJobData = z.infer<typeof readJobDataSchema>;
 /** The fields job carries the same three values, checked the same way. */
 export const fieldsJobDataSchema = readJobDataSchema;
 export type FieldsJobData = ReadJobData;
+/** And the vision job (ADR 0085). */
+export const visionJobDataSchema = readJobDataSchema;
+export type VisionJobData = ReadJobData;
 
 /** Where one job goes: its queue, its name, its id and the words a log line uses for it. */
 interface JobKind {
@@ -85,6 +91,23 @@ export class DocumentQueue {
         name: READ_FIELDS_JOB,
         jobId: fieldsJobIdOf(documentId, runNo),
         what: "fields job",
+      },
+      { documentId, runNo, traceId },
+    );
+  }
+
+  /** The same for the vision job, called after the commit that marks the run as one. */
+  enqueueVision(
+    documentId: string,
+    runNo: number,
+    traceId: string,
+  ): Promise<boolean> {
+    return this.add(
+      {
+        queue: DOCUMENT_VISION_QUEUE,
+        name: READ_PAGES_JOB,
+        jobId: visionJobIdOf(documentId, runNo),
+        what: "vision job",
       },
       { documentId, runNo, traceId },
     );

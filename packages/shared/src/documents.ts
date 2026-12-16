@@ -321,6 +321,13 @@ export const DOCUMENT_PICTURE_MEDIA_TYPES = [
 export type DocumentPictureMediaType =
   (typeof DOCUMENT_PICTURE_MEDIA_TYPES)[number];
 
+/** Every media type the file route may answer with: the PDF, or a picture. */
+export const DOCUMENT_FILE_MEDIA_TYPES = [
+  DOCUMENT_FILE_MEDIA_TYPE,
+  ...DOCUMENT_PICTURE_MEDIA_TYPES,
+] as const;
+export type DocumentFileMediaType = (typeof DOCUMENT_FILE_MEDIA_TYPES)[number];
+
 /** What the web needs to call the upload, which is not generated (the body is raw bytes). */
 export const documentRoutes = {
   upload: {

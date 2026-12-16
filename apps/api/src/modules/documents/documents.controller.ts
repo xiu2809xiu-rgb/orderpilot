@@ -19,7 +19,6 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import {
-  DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_HEADERS,
   documentConfirmationResponseSchema,
   documentDecisionBodySchema,
@@ -395,18 +394,21 @@ export class DocumentsController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const bytes = await this.files.serve(
+    const { bytes, mediaType, downloadName } = await this.files.serve(
       actorOf(auth),
       params.id,
       requestOf(req),
     );
-    res.setHeader("Content-Type", DOCUMENT_FILE_MEDIA_TYPE);
+    res.setHeader("Content-Type", mediaType);
     res.setHeader("Content-Length", String(bytes.byteLength));
     res.setHeader("X-Content-Type-Options", "nosniff");
     // A file with prices stays out of the browser's disk cache: the web holds the bytes in memory for one view.
     res.setHeader("Cache-Control", "private, no-store");
     // A constant, because a stored name is a person's own words.
-    res.setHeader("Content-Disposition", 'attachment; filename="document.pdf"');
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${downloadName}"`,
+    );
     // Helmet says same-site: the web and the API share an origin through /api.
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     // A second policy beside helmet's own, which stays whole: the browser enforces both, and nothing is copied that could drift.

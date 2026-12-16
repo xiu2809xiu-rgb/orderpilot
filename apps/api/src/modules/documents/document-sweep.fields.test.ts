@@ -30,6 +30,8 @@ function setup(ai = { timeoutMs: 60_000, maxAttempts: 3 }) {
       return Promise.resolve([{ id: ID, runNo: 2 }]);
     }),
     bumpFieldsRun: vi.fn(() => Promise.resolve(2)),
+    visionUnclaimedSince: vi.fn(() => Promise.resolve([])),
+    visionClaimedSince: vi.fn(() => Promise.resolve([])),
     findById: vi.fn(() => Promise.resolve({ id: ID, runNo: 2 })),
     endFields: vi.fn((_id: string, _run: number, end: FieldsEnd) => {
       ends.push(end);
@@ -50,7 +52,7 @@ function setup(ai = { timeoutMs: 60_000, maxAttempts: 3 }) {
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,
-    { ai } as unknown as AppConfig,
+    { ai, documents: { vision: { maxPages: 6 } } } as unknown as AppConfig,
   );
   return { service, repository, queue, auditor, befores, ends };
 }

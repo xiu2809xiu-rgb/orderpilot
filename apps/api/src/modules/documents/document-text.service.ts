@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { DocumentCounts, DocumentReason } from "@orderpilot/shared";
 import { Database } from "../../database/database.js";
+import { LlmGateway } from "../ai/llm-gateway.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
 import { DocumentQueue } from "./document-queue.js";
@@ -21,9 +22,12 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 /** Under this many visible characters in all, a PDF has no text layer: it is a scan. */
 export const NO_TEXT_LAYER_CHARS = 20;
 
+/** A PNG or JPEG is one picture, and so one page. */
+const PICTURES_PER_IMAGE = 1;
+
 /** What one run of the read job came to. */
 export type RunOutcome =
-  "skipped" | "read" | "unsupported" | "refused" | "failed";
+  "skipped" | "read" | "queued" | "unsupported" | "refused" | "failed";
 
 /** The counts of what was read. Hidden is how many segments carry a hidden flag. */
 export function countsOf(pages: readonly IndexedPage[]): DocumentCounts {
@@ -71,6 +75,7 @@ export class DocumentTextService {
     @Inject(PdfReaderProcess) private readonly reader: PdfReaderProcess,
     @Inject(SheetReaderProcess) private readonly sheets: SheetReaderProcess,
     @Inject(DocumentQueue) private readonly queue: DocumentQueue,
+    @Inject(LlmGateway) private readonly gateway: LlmGateway,
   ) {}
 
   async run(
@@ -91,10 +96,14 @@ export class DocumentTextService {
     }
 
     // A photo or a scan has no text a program can read without a vision
-    // model: it stays stored, and is never opened (ADR 0082).
+    // model. With the mock it stays stored, and is never opened (ADR 0082).
+    // With a provider that can look at it, the vision job reads it (ADR 0085).
     const kind = kindOfObjectKey(waiting.objectKey);
     if (kind === "png" || kind === "jpeg") {
-      return this.end(waiting, traceId, "needs_vision", "UNSUPPORTED");
+      if (!this.gateway.readsPictures) {
+        return this.end(waiting, traceId, "needs_vision", "UNSUPPORTED");
+      }
+      return this.queueVision(waiting, traceId);
     }
 
     const claimed = await this.documents.claimRun(
@@ -128,6 +137,34 @@ export class DocumentTextService {
       return this.end(claimed, traceId, "no_text_layer", "UNSUPPORTED");
     }
     return this.finishRead(claimed, traceId, pages);
+  }
+
+  /**
+   * A picture: the run is claimed, marked as a vision run (one picture), and
+   * the vision job is added after the commit. The picture is not opened here:
+   * its own child process does that, so a picture too large is refused there.
+   * A job that is not added leaves the row READING and queued but unclaimed:
+   * the sweep adds it again.
+   */
+  private async queueVision(
+    waiting: DocumentRecord,
+    traceId: string,
+  ): Promise<RunOutcome> {
+    const claimed = await this.documents.claimRun(
+      waiting.id,
+      waiting.runNo,
+      this.clock.now(),
+    );
+    if (claimed === null) return "skipped";
+    const queued = await this.documents.queueVision(
+      claimed.id,
+      claimed.runNo,
+      PICTURES_PER_IMAGE,
+      this.clock.now(),
+    );
+    if (!queued) return "skipped";
+    await this.queue.enqueueVision(claimed.id, claimed.runNo, traceId);
+    return "queued";
   }
 
   /** A spreadsheet or CSV: each sheet becomes a page and each non-empty cell a segment (ADR 0082). */

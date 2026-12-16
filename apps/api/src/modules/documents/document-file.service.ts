@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
+  DOCUMENT_FILE_MEDIA_TYPE,
+  type DocumentFileMediaType,
+} from "@orderpilot/shared";
+import {
   ConflictError,
   DomainError,
   NotFoundError,
@@ -14,8 +18,21 @@ import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { DocumentFileGate } from "./domain/document-file-gate.js";
 import { isInScope } from "./domain/document-scope.js";
 
+/** What the file route sends: the bytes, and the type and download name its sniffed kind decides. */
+export interface ServedFile {
+  readonly bytes: Uint8Array;
+  readonly mediaType: DocumentFileMediaType;
+  readonly downloadName: string;
+}
+
+const SERVED_KINDS = {
+  pdf: { mediaType: DOCUMENT_FILE_MEDIA_TYPE, downloadName: "document.pdf" },
+  png: { mediaType: "image/png", downloadName: "document.png" },
+  jpeg: { mediaType: "image/jpeg", downloadName: "document.jpg" },
+} as const;
+
 /**
- * The stored PDF of a document, for the browser to draw. The checks run in a
+ * The stored PDF, PNG or JPEG of a document, for the browser to draw. The checks run in a
  * fixed order, each one before the next costs anything: the price rule before
  * any database read, then the row and the scope, then the state, then the bytes.
  */
@@ -35,7 +52,7 @@ export class DocumentFileService {
     actor: DocumentActor,
     id: string,
     request: DocumentRequest,
-  ): Promise<Uint8Array> {
+  ): Promise<ServedFile> {
     // A PDF carries prices. Checked first, so an unknown id gets the same 403 and the answer says nothing about what exists.
     if (!this.masking.canSeeAmount(actor.role)) {
       await this.auditor.fileRefused(actor, id, request);
@@ -48,9 +65,11 @@ export class DocumentFileService {
     if (!this.gate.canServe(document)) {
       throw new ConflictError("This document has not been read.");
     }
-    // Only a PDF is drawn: the route answers as a PDF, and a sheet is shown from its cells.
-    if (kindOfObjectKey(document.objectKey) !== "pdf") {
-      throw new ConflictError("Only a PDF can be drawn.");
+    // The type comes from the kind the server sniffed at upload, never from the
+    // name or the request. A sheet is shown from its cells, so it is not served.
+    const kind = kindOfObjectKey(document.objectKey);
+    if (kind !== "pdf" && kind !== "png" && kind !== "jpeg") {
+      throw new ConflictError("Only a PDF or a picture can be drawn.");
     }
     const bytes = await this.store.read(document.objectKey);
     if (bytes === null) {
@@ -76,6 +95,6 @@ export class DocumentFileService {
       );
       throw new NotFoundError("Document");
     }
-    return bytes;
+    return { bytes, ...SERVED_KINDS[kind] };
   }
 }

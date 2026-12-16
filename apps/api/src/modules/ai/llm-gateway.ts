@@ -176,6 +176,15 @@ export class LlmGateway {
     );
   }
 
+  /**
+   * Whether the provider can look at a picture: false for the mock, whose
+   * answers are scripted and never read one. A document that is a picture
+   * is read by a model only when this is true (ADR 0085).
+   */
+  get readsPictures(): boolean {
+    return !this.provider.mock;
+  }
+
   async generateText(
     context: AiCallContext,
     input: AiCallInput,

@@ -363,6 +363,76 @@ export class DocumentAuditor {
     });
   }
 
+  // ---- Reading pictures with a model (ADR 0085) --------------------------------
+  // Flat scalars only: counts and codes. Never a line, an image or an answer.
+
+  /** One picture was read by a model and its lines stored. Joins the caller's transaction. */
+  async pageReadByModel(
+    document: DocumentRecord,
+    traceId: string,
+    facts: {
+      readonly page: number;
+      readonly clear: number;
+      readonly faint: number;
+      readonly unsure: number;
+      readonly leftOut: number;
+      readonly model: string;
+      readonly promptVersion: string;
+      readonly inputTokens: number;
+      readonly outputTokens: number;
+    },
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.page-read-by-model",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "A page picture was read by a vision model",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        page: facts.page,
+        clear: facts.clear,
+        faint: facts.faint,
+        unsure: facts.unsure,
+        leftOut: facts.leftOut,
+        model: facts.model,
+        promptVersion: facts.promptVersion,
+        inputTokens: facts.inputTokens,
+        outputTokens: facts.outputTokens,
+      },
+      traceId,
+    });
+  }
+
+  /** Every picture of a document was read by a model, so the pages are stored exactly when READING moves to EXTRACTING. Joins the caller's transaction. */
+  async readByModel(
+    document: DocumentRecord,
+    counts: DocumentCounts,
+    traceId: string,
+    facts: { readonly model: string; readonly promptVersion: string },
+  ): Promise<void> {
+    await this.audit.record({
+      actor: READER,
+      action: "document.read-by-model",
+      entityType: "Document",
+      entityId: document.id,
+      summary: "A document was read by a vision model",
+      changes: {
+        documentId: document.id,
+        runNo: document.runNo,
+        uploadedById: document.uploadedById,
+        pages: counts.pages,
+        segments: counts.segments,
+        characters: counts.characters,
+        model: facts.model,
+        promptVersion: facts.promptVersion,
+      },
+      traceId,
+    });
+  }
+
   /**
    * The data rule refused to send a document's text to the AI. The gateway
    * writes its own refusal row; this one says what became of the document.

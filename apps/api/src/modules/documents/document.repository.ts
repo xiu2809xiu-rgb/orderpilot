@@ -107,7 +107,7 @@ export interface StoredPage {
  * may clear the counts of stored pages.
  */
 export interface RunEnd {
-  readonly status: "UNSUPPORTED" | "REFUSED" | "FAILED";
+  readonly status: "UNSUPPORTED" | "REFUSED" | "FAILED" | "BLOCKED_BY_POLICY";
   readonly reasonCode: DocumentReason | null;
   /** Kept on the row, so that the person can quote it and find the audit row of this run. */
   readonly traceId: string;

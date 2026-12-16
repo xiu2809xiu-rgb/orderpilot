@@ -167,7 +167,7 @@ describe("DocumentFieldsService.run", () => {
     expect(t.extractions).toHaveLength(1);
     const [extraction] = t.extractions;
     expect(extraction?.mock).toBe(true);
-    expect(extraction?.promptVersion).toBe("extract-po/1");
+    expect(extraction?.promptVersion).toBe("extract-po/2");
     expect(extraction?.lineCount).toBe(1);
     expect(extraction?.fields.find((f) => f.id === "poNumber")?.value).toBe(
       "QB-1001",
