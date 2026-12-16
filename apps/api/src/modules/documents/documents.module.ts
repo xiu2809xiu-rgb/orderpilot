@@ -23,6 +23,7 @@ import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { DocumentsController } from "./documents.controller.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
+import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 
 /**
  * Area 1, document AI and integration: a person's own document, uploaded and
@@ -58,6 +59,13 @@ import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
       inject: [AppConfig],
       useFactory: (config: AppConfig) =>
         new PdfReaderProcess(config.documents.read),
+    },
+    {
+      // The one spreadsheet reader: one child at a time, with its own queue of reads.
+      provide: SheetReaderProcess,
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) =>
+        new SheetReaderProcess(config.documents.read),
     },
   ],
 })

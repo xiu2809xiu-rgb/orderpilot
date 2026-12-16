@@ -126,6 +126,30 @@ function toolOf(spec: AiToolSpec): Anthropic.Messages.Tool {
   };
 }
 
+const MODEL_MAX_OUTPUT_TOKENS = 128_000;
+
+/**
+ * Claude Opus 5.5 always thinks before it answers, and its thinking counts
+ * toward max_tokens. A budget sized for the answer alone (forty PO lines of
+ * JSON) would be spent on thinking at the higher efforts, the answer would end
+ * with finish reason length, and the fields job would fail. So thinking gets
+ * its own room per effort level, added to the answer budget a caller asks for,
+ * which then stays the answer's. With the answer budgets in use (4096 to
+ * 16384) the largest sum is under 50K, well below the model's 128K maximum;
+ * a settings value so large that the sum would pass it is clamped, because the
+ * API refuses more. The room is a ceiling, not a spend: tokens thinking does
+ * not use are not billed.
+ */
+export const THINKING_ROOM_TOKENS: Readonly<
+  Record<AppConfig["ai"]["effort"], number>
+> = {
+  low: 2048,
+  medium: 8192,
+  high: 16384,
+  xhigh: 24576,
+  max: 32768,
+};
+
 export function paramsOf(
   request: AiStepRequest,
   settings: Pick<AppConfig["ai"], "effort">,
@@ -141,7 +165,10 @@ export function paramsOf(
         });
   return {
     model,
-    max_tokens: request.maxOutputTokens,
+    max_tokens: Math.min(
+      request.maxOutputTokens + THINKING_ROOM_TOKENS[settings.effort],
+      MODEL_MAX_OUTPUT_TOKENS,
+    ),
     system: request.instructions,
     messages: request.messages.map(messageOf),
     ...(request.tools.length === 0 ? {} : { tools: request.tools.map(toolOf) }),

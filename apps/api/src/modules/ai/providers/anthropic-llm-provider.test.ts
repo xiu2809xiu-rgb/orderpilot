@@ -12,6 +12,7 @@ import { RetryPolicy } from "../domain/retry-policy.js";
 import { AiStatusService } from "../ai-status.service.js";
 import { AnthropicLlmProvider } from "./anthropic-llm-provider.js";
 import { mapAnthropicError } from "./anthropic-errors.js";
+import { THINKING_ROOM_TOKENS } from "./anthropic-request.js";
 
 // The real SDK client runs here, with only its fetch replaced: the request is
 // what the SDK would put on the wire, and an error is the SDK's own class.
@@ -156,7 +157,7 @@ describe("the Claude provider's request", () => {
     expect(net.last.headers.get("authorization")).toBe(`Bearer ${KEY}`);
     expect(net.last.body).toEqual({
       model: "claude-opus-5-5",
-      max_tokens: 256,
+      max_tokens: 256 + THINKING_ROOM_TOKENS.medium,
       system: "You read purchase orders.",
       messages: [
         { role: "user", content: [{ type: "text", text: "Read this." }] },
@@ -655,6 +656,7 @@ describe("the Claude provider's stream", () => {
     const parts = await collect(provider.stream(requestOf(), SIGNAL));
 
     expect(net.last.body.stream).toBe(true);
+    expect(net.last.body.max_tokens).toBe(256 + THINKING_ROOM_TOKENS.medium);
     expect(parts).toEqual([
       { type: "text-delta", text: "Hel" },
       { type: "text-delta", text: "lo." },

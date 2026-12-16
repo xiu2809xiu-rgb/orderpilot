@@ -1,12 +1,30 @@
+import { DOCUMENT_KINDS } from "@orderpilot/shared";
 import { extensionOf } from "@/components/kit/FileType";
 
 /** What the preview accepts, written on the drop zone before anyone tries. */
 export const ACCEPTED_KINDS = ["pdf", "png", "jpeg", "xlsx", "csv"] as const;
 export type AcceptedKind = (typeof ACCEPTED_KINDS)[number];
 
-export const MAX_MB = 10;
-export const MAX_BYTES = MAX_MB * 1024 * 1024;
 export const MAX_FILES = 5;
+
+/**
+ * The size limit of each kind, in bytes. They are the server's defaults, from
+ * the table the server reads too; a server set to other limits is the one that
+ * answers 413, and the page words that.
+ */
+export function maxBytesOf(kind: AcceptedKind): number {
+  return DOCUMENT_KINDS[kind].defaultMaxBytes;
+}
+
+/** The same limit in whole megabytes, for the words on the page. */
+export function maxMbOf(kind: AcceptedKind): number {
+  return maxBytesOf(kind) / (1024 * 1024);
+}
+
+/** The content type the server wants for a kind: the one the upload is sent as. */
+export function mediaTypeOf(kind: AcceptedKind): string {
+  return DOCUMENT_KINDS[kind].mediaType;
+}
 
 /** The `accept` attribute of the file input: extensions and types. */
 export const ACCEPT = ".pdf,.png,.jpg,.jpeg,.xlsx,.csv";
@@ -26,6 +44,20 @@ const EXTENSION_KIND: Record<string, AcceptedKind> = {
   xlsx: "xlsx",
   csv: "csv",
 };
+
+/** The kind a file name claims, by its extension, or null. */
+export function kindOfName(name: string): AcceptedKind | null {
+  return EXTENSION_KIND[extensionOf(name)] ?? null;
+}
+
+/**
+ * Whether a stored document is a spreadsheet or CSV, told by its name: a sheet
+ * has cells and nothing to draw, so the page shows it by its counts (ADR 0082).
+ */
+export function isSheetName(name: string): boolean {
+  const kind = kindOfName(name);
+  return kind === "xlsx" || kind === "csv";
+}
 
 const startsWith = (head: Uint8Array, bytes: readonly number[]) =>
   bytes.every((byte, index) => head[index] === byte);
@@ -49,9 +81,10 @@ export function sniff(head: Uint8Array): AcceptedKind | "text" | null {
  * that is not accepted, an empty file, a file over the limit.
  */
 export function precheck(name: string, size: number): Refusal | null {
-  if (!EXTENSION_KIND[extensionOf(name)]) return "type";
+  const kind = kindOfName(name);
+  if (kind === null) return "type";
   if (size === 0) return "empty";
-  if (size > MAX_BYTES) return "size";
+  if (size > maxBytesOf(kind)) return "size";
   return null;
 }
 
