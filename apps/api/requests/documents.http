@@ -97,8 +97,88 @@ Accept: application/pdf
 ### absent or when it reads two ways), printed (the page's own text), claimed (the
 ### reader's words, only when the value was not found on the page), evidence, segmentIds,
 ### page, box ([x, y, width, height] as fractions of the page), confidence (0 to 0.98,
-### never 1), uncertain and reasons. Nothing is confirmed. Warehouse and Logistics get
+### never 1), uncertain and reasons (why the reader scored it so: never changed by a
+### decision), and review: status (PENDING, CONFIRMED or CORRECTED), finalValue, reviewedAt,
+### fieldVersion, mustBeTyped (read from hidden or instruction-like text: only typed) and
+### clearedReasons (reasons of the first reading that the decided values no longer hold).
+### The document has status, documentVersion, confirmedAt, confirmedById and lineStates
+### (which lines are marked not a line). Warehouse and Logistics get
 ### 403 FORBIDDEN before anything is looked up, for any id, audited as
 ### document.fields-refused. 404 for someone else's document, as for an unknown id.
 ### 409 while no fields are stored. 401 when you are not signed in.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}/fields
+
+###
+### Deciding the fields of your own document (P-18, step 6, ADR 0084). Every route needs
+### documents.review (Support only, never the system admin) and a role that may see
+### prices: Warehouse and Logistics get 403 before anything is looked up, even when
+### granted it. Someone else's document, an unknown id and an unknown field or line
+### all answer the same 404. Every refusal is audited as document.review-refused, and
+### no answer, audit row or log line ever holds a value you typed. A decision names the
+### version it saw: a stale one is 409 with details [{ path, message: "stale" }] and
+### nothing is written. Each decision is idempotent per version: the same call again
+### by the same person, at the version after the one they saw, answers 200 and writes
+### no second audit row. A document that is not NEEDS_REVIEW answers 409 not_in_review
+### for every one of these but reopen.
+
+### Confirm a field as read (fieldVersion from the fields), set a corrected value, or
+### reopen a decided field. A field read from hidden or instruction-like text cannot be
+### confirmed: 400 must_be_typed, and a correction equal to its read text is 400
+### same_as_hidden_text. A field with no value is 400 nothing_to_confirm. A corrected
+### value is checked by its kind and stored as a read one is ("6 Mar 2026" is
+### 2026-03-06); 400 with details [{ path: "value", message: <code> }], the code one of
+### blank, too_long, line_break, unseen_character, bad_format, date_ambiguous (03/04/2026:
+### send 2026-04-03), number_ambiguous (1,234: send 1234.00) and currency_ambiguous
+### (a bare $: send USD). The answer is the field with its review block, the
+### documentVersion and the reasons the decided values cleared on any field.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/fields/poNumber/review
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "confirm", "fieldVersion": 1 }
+
+###
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/fields/poDate/review
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "correct", "fieldVersion": 1, "value": "6 Mar 2026" }
+
+###
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/fields/poNumber/review
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "reopen", "fieldVersion": 2 }
+
+### Mark a whole line "Not a line" (drop) or keep it again (restore). A dropped line is
+### out of the required fields and out of the checks of the PO. Names the documentVersion
+### it saw. 404 for a line the document does not have.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/lines/1/review
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "drop", "documentVersion": 1 }
+
+### Confirm the document: NEEDS_REVIEW to CONFIRMED, when every uncertain field, every
+### required field, every hidden-text or instruction-like field, every field with no value
+### and every kept line's required fields is decided. The clear rest is confirmed as read in
+### the same transaction, and the answer says how many (confirmedAsRead). 409 fields_left
+### lists the undecided field ids as the path of each detail (ids only); 409
+### warning_blocks_confirm for a document that says it is not a PO or holds more than one
+### currency. Confirming twice by the same person answers 200.
+POST {{baseUrl}}/api/v1/documents/{{documentId}}/confirm
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "documentVersion": 1 }
+
+### Reopen a confirmed document, until an order is made from it: back to NEEDS_REVIEW,
+### with confirmedAt and confirmedById cleared and every decision kept. 409 already_stored
+### ("The same file is already being read as another document.") when the same file was
+### sent again while this one was confirmed.
+POST {{baseUrl}}/api/v1/documents/{{documentId}}/reopen
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "documentVersion": 1 }
