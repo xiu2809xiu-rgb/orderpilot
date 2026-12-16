@@ -1,15 +1,21 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { useDocumentsFields } from "@/lib/api/generated/endpoints/documents/documents";
+import {
+  useDocumentsFields,
+  useDocumentsPages,
+} from "@/lib/api/generated/endpoints/documents/documents";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
 import { FieldBoxes } from "./FieldBoxes";
 import { FieldsHead } from "./FieldsHead";
 import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
 import { FoundFieldList } from "./FoundFieldList";
+import { LineBox } from "./LineBox";
+import { ModelReadBanner } from "./ModelReadBanner";
+import { ModelReadLines } from "./ModelReadLines";
 import { PageView } from "./pdf/PageView";
 import { SheetSummary } from "./SheetSummary";
-import { isSheetName } from "./uploadRules";
+import { isPictureName, isSheetName } from "./uploadRules";
 import { useFieldSelection } from "./useFieldSelection";
 
 /**
@@ -21,7 +27,9 @@ import { useFieldSelection } from "./useFieldSelection";
  * is drawn whatever becomes of that ask, so that a person whose fields cannot
  * be shown still sees their file. A spreadsheet or CSV has nothing to draw, so
  * its sheets are shown by their counts in the page's place, with no boxes
- * (ADR 0082). `demo` is true for one of the two sample
+ * (ADR 0082). A photo or a scan read by a vision model gets a banner and the
+ * list "Text the AI read" above its fields, and its boxes are padded, since
+ * the model placed them (ADR 0085). `demo` is true for one of the two sample
  * files, whose scripted review stays one press away, labelled as a demo.
  */
 export function FieldsFound({
@@ -36,6 +44,11 @@ export function FieldsFound({
   const { t } = useTranslation("directions-intake");
   const query = useDocumentsFields(document.id, { query: { retry: false } });
   const result = query.data?.data;
+  const modelRead = result?.modelRead ?? null;
+  const picture = isPictureName(document.name);
+  // The same ask as the page's own: asked once, shared by the query cache.
+  const layout = useDocumentsPages(document.id).data?.data.pages ?? [];
+  const [line, setLine] = useState<string | null>(null);
   const { selection, page, setPage, choose, revealed } = useFieldSelection();
   // Try again removes the button that had focus, and focus would fall to the
   // page body: once the retry has come back with the fields, it moves here.
@@ -64,24 +77,50 @@ export function FieldsFound({
               page={page}
               onPage={setPage}
               layer={
-                fields.length > 0
+                fields.length > 0 || modelRead
                   ? (pageNo) => (
-                      <FieldBoxes
-                        fields={fields}
-                        pageNo={pageNo}
-                        selection={selection}
-                        onChoose={(field) => {
-                          choose(field, "box");
-                        }}
-                        onRevealed={revealed}
-                      />
+                      <>
+                        <FieldBoxes
+                          fields={fields}
+                          pageNo={pageNo}
+                          selection={selection}
+                          approximate={picture}
+                          onChoose={(field) => {
+                            choose(field, "box");
+                          }}
+                          onRevealed={revealed}
+                        />
+                        {modelRead ? (
+                          <LineBox
+                            page={layout.find((p) => p.pageNo === pageNo)}
+                            segmentId={line}
+                          />
+                        ) : null}
+                      </>
                     )
                   : undefined
               }
             />
           )}
         </div>
-        <div ref={column} tabIndex={-1} className="outline-none">
+        <div
+          ref={column}
+          tabIndex={-1}
+          className="flex flex-col gap-4 outline-none"
+        >
+          {modelRead ? (
+            <>
+              <ModelReadBanner modelRead={modelRead} />
+              <ModelReadLines
+                lines={modelRead.lines}
+                chosen={line}
+                onChoose={(chosen) => {
+                  setLine(chosen.segmentId);
+                  setPage(chosen.page);
+                }}
+              />
+            </>
+          ) : null}
           {query.isError ? (
             <FieldsFailed
               error={query.error}

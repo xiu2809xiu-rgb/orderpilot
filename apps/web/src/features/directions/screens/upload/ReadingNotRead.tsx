@@ -20,8 +20,14 @@ export function ReadingNotRead({
   code: string;
 }) {
   const { t } = useTranslation("directions-intake");
+  // A picture the data rule held back was never read: its words are not "the text was read".
+  const picture = document.vision !== null && document.counts === null;
   const group =
-    document.status === "BLOCKED_BY_POLICY" ? "blocked" : "unsupported";
+    document.status === "BLOCKED_BY_POLICY"
+      ? picture
+        ? "blockedPicture"
+        : "blocked"
+      : "unsupported";
   return (
     <Alert>
       <AlertTitle>{t("readText.notRead.title")}</AlertTitle>

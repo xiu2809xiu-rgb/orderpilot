@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDocumentsPages } from "@/lib/api/generated/endpoints/documents/documents";
 import { PageCanvas } from "./PageCanvas";
+import { isPictureName } from "../uploadRules";
 import { PageControls } from "./PageControls";
 import { PageFailure } from "./PageFailure";
 import { PageLegend } from "./PageLegend";
-import { useDocumentFile } from "./useDocumentFile";
+import { PictureCanvas } from "./PictureCanvas";
+import { fileMediaTypeOf, useDocumentFile } from "./useDocumentFile";
 import { usePdfDocument } from "./usePdfDocument";
 
 /** The shape of an A4 page, for the moment before the server has said what shape this one is. */
@@ -44,9 +46,11 @@ export function PageView({
     setOwn(next);
     onPage?.(next);
   };
-  const file = useDocumentFile(documentId);
+  // A photo or a scan is drawn as a picture, with no pdf.js (ADR 0085).
+  const picture = isPictureName(name);
+  const file = useDocumentFile(documentId, name);
   const pages = useDocumentsPages(documentId);
-  const pdf = usePdfDocument(file.data);
+  const pdf = usePdfDocument(picture ? undefined : file.data);
 
   const failure =
     file.isError || pages.isError
@@ -72,19 +76,42 @@ export function PageView({
         <PageFailure error={failure.error} onRetry={failure.retry} />
       ) : page ? (
         <>
-          <PageCanvas
-            name={name}
-            page={page}
-            state={file.data ? pdf.state : { status: "loading" }}
-            onRetry={pdf.retry}
-            layer={layer?.(pageNo)}
-          />
+          {picture ? (
+            file.data ? (
+              <PictureCanvas
+                name={name}
+                page={page}
+                bytes={file.data}
+                mediaType={fileMediaTypeOf(name)}
+                layer={layer?.(pageNo)}
+              />
+            ) : (
+              <Skeleton
+                role="status"
+                aria-label={t("pageView.drawing", { page: pageNo })}
+                style={{
+                  aspectRatio: `${String(page.widthPt)} / ${String(page.heightPt)}`,
+                }}
+                className="w-full"
+              />
+            )
+          ) : (
+            <PageCanvas
+              name={name}
+              page={page}
+              state={file.data ? pdf.state : { status: "loading" }}
+              onRetry={pdf.retry}
+              layer={layer?.(pageNo)}
+            />
+          )}
           <PageControls
             page={pageNo}
             total={layout.length}
             onPage={setPageNo}
           />
-          <PageLegend segments={page.segments} plain={layer === undefined} />
+          {picture ? null : (
+            <PageLegend segments={page.segments} plain={layer === undefined} />
+          )}
         </>
       ) : (
         <Skeleton

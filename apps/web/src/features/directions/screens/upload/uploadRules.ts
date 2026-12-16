@@ -59,6 +59,15 @@ export function isSheetName(name: string): boolean {
   return kind === "xlsx" || kind === "csv";
 }
 
+/**
+ * Whether a stored document is a photo or a scan, told by its name: it is drawn
+ * as a picture, and its boxes are the model's, so they are padded (ADR 0085).
+ */
+export function isPictureName(name: string): boolean {
+  const kind = kindOfName(name);
+  return kind === "png" || kind === "jpeg";
+}
+
 const startsWith = (head: Uint8Array, bytes: readonly number[]) =>
   bytes.every((byte, index) => head[index] === byte);
 
