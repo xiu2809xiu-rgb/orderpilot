@@ -631,7 +631,8 @@ describe("a tool the person may not use", () => {
       steps: [{ tool: "check_stock", status: "refused" }],
       sources: [],
     });
-    expect(JSON.stringify(answer)).not.toContain("999");
+    // The model's words, not its number: a random id in the answer can hold 999.
+    expect(JSON.stringify(answer)).not.toContain("of them");
 
     const events = (await auditEvents(t)).filter(
       (e) => e.traceId === requestId || e.traceId.startsWith(`${requestId}:`),
@@ -708,7 +709,8 @@ describe("a tool the permission matrix refuses, with the real policy", () => {
       steps: [{ tool: "check_stock", status: "refused" }],
       sources: [],
     });
-    expect(JSON.stringify(answer)).not.toContain("999");
+    // The model's words, not its number: a random id in the answer can hold 999.
+    expect(JSON.stringify(answer)).not.toContain("of them");
 
     const events = (await auditEvents(t)).filter(
       (e) => e.traceId === requestId || e.traceId.startsWith(`${requestId}:`),
