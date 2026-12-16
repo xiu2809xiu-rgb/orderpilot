@@ -80,7 +80,7 @@ export function FoundFieldEdit({
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      onCancel();
+      if (!busy) onCancel();
     } else if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       void save();
@@ -146,6 +146,8 @@ export function FoundFieldEdit({
           type="button"
           size="sm"
           variant="ghost"
+          // A save in flight cannot be taken back, and its refusal needs this form to land on.
+          disabled={busy}
           aria-label={t("found.act.cancelLabel", { label })}
           onClick={onCancel}
           className="pointer-coarse:h-11"
