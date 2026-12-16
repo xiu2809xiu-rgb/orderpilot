@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DOCUMENT_BLOCKED_REASONS,
   DOCUMENT_FAILED_REASONS,
   DOCUMENT_LIMITS,
   DOCUMENT_REASON_CODES,
@@ -9,7 +10,11 @@ import {
   DOCUMENT_UNSUPPORTED_REASONS,
   DOCUMENT_STATUSES,
   DOCUMENT_UNFINISHED_STATUSES,
+  DOCUMENT_WORKING_STATUSES,
+  DOCUMENT_STEP_KEYS,
   DOCUMENT_FILE_MEDIA_TYPE,
+  documentReasonSchema,
+  isWorkingDocument,
   documentFilePath,
   documentPath,
   documentRoutes,
@@ -33,7 +38,7 @@ describe("the document lists", () => {
     }
   });
 
-  it("call exactly the five working statuses unfinished, and READ, UNSUPPORTED, REFUSED and FAILED finished", () => {
+  it("call exactly the five statuses with a person or a job still to act unfinished, and READ, UNSUPPORTED, REFUSED, BLOCKED_BY_POLICY and FAILED finished", () => {
     expect([...DOCUMENT_UNFINISHED_STATUSES]).toEqual([
       "UPLOADED",
       "READING",
@@ -51,11 +56,31 @@ describe("the document lists", () => {
       "UNSUPPORTED",
       "REFUSED",
       "FAILED",
+      "BLOCKED_BY_POLICY",
     ] as const) {
       expect(isUnfinishedDocument(finished), finished).toBe(false);
     }
     expect(isUnfinishedDocument("CONFIRMED")).toBe(false);
     expect(isUnfinishedDocument("FAILED")).toBe(false);
+  });
+
+  it("call UPLOADED, READING, CLASSIFYING and EXTRACTING the working statuses a page polls on, and no resting one", () => {
+    expect([...DOCUMENT_WORKING_STATUSES]).toEqual([
+      "UPLOADED",
+      "READING",
+      "CLASSIFYING",
+      "EXTRACTING",
+    ]);
+    for (const status of DOCUMENT_STATUSES) {
+      expect(isWorkingDocument(status), status).toBe(
+        DOCUMENT_WORKING_STATUSES.some((s) => s === status),
+      );
+    }
+    expect(isWorkingDocument("NEEDS_REVIEW")).toBe(false);
+  });
+
+  it("list the three steps a page draws", () => {
+    expect([...DOCUMENT_STEP_KEYS]).toEqual(["stored", "read", "fields"]);
   });
 
   it("fix the limits the screens and the server share", () => {
@@ -74,7 +99,42 @@ describe("the reasons a document was not read", () => {
     expect(DOCUMENT_REASON_CODES).toHaveLength(
       DOCUMENT_REFUSED_REASONS.length +
         DOCUMENT_UNSUPPORTED_REASONS.length +
+        DOCUMENT_BLOCKED_REASONS.length +
         DOCUMENT_FAILED_REASONS.length,
+    );
+  });
+
+  it("parse every code, and name each in one list only: a code left out of the spread would read back as no reason", () => {
+    const lists = [
+      DOCUMENT_REFUSED_REASONS,
+      DOCUMENT_UNSUPPORTED_REASONS,
+      DOCUMENT_BLOCKED_REASONS,
+      DOCUMENT_FAILED_REASONS,
+    ] as const;
+    for (const code of DOCUMENT_REASON_CODES) {
+      expect(documentReasonSchema.safeParse(code).success, code).toBe(true);
+      expect(
+        lists.filter((list) => (list as readonly string[]).includes(code)),
+        code,
+      ).toHaveLength(1);
+    }
+    for (const list of lists) {
+      for (const code of list) expect(DOCUMENT_REASON_CODES).toContain(code);
+    }
+  });
+
+  it("put the new codes in the group of the status that holds them", () => {
+    expect([...DOCUMENT_UNSUPPORTED_REASONS]).toEqual(
+      expect.arrayContaining(["too_long", "too_many_lines"]),
+    );
+    expect([...DOCUMENT_BLOCKED_REASONS]).toEqual(["ai_not_allowed"]);
+    expect([...DOCUMENT_FAILED_REASONS]).toEqual(
+      expect.arrayContaining([
+        "ai_unavailable",
+        "ai_timed_out",
+        "ai_bad_answer",
+        "fields_error",
+      ]),
     );
   });
 

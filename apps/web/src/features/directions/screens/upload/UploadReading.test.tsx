@@ -48,7 +48,8 @@ describe("following the reading of a stored document", () => {
     );
     upload(undefined, ADDRESS);
     const list = await steps();
-    expect(within(list).getByText("Waiting")).toBeVisible();
+    // Once stored, two steps wait: the text, then the fields.
+    expect(within(list).getAllByText("Waiting")).toHaveLength(2);
     expect(screen.queryByText(/^Read \d+ page/)).toBeNull();
     await waitFor(
       () => {

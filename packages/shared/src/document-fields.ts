@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { apiPath } from "./auth-routes.js";
+import { dataEnvelope } from "./envelope.js";
 
 // The fields of a customer purchase order, as the extraction rules (ADR 0078)
 // name them. Names carry "DOCUMENT" or "PO_DOCUMENT" because FIELD_KINDS and
@@ -214,3 +216,60 @@ export const DOCUMENT_EXTRACTION_LIMITS = {
   maxCharacters: 60_000,
   maxLines: 40,
 } as const;
+
+// ---- What the fields route answers (P-18, step 5) -------------------------------
+
+/**
+ * One field found on a document, as the page shows it. Named "found" because
+ * `DocumentField` and `documentFieldSchema` belong to the workflow's document
+ * config. The value is what the rules read from the page's own text: never
+ * what a model said it was.
+ */
+export const documentFoundFieldSchema = z.object({
+  /** "poNumber", or "lines.unitPrice[0]". */
+  id: z.string(),
+  key: poDocumentFieldKeySchema,
+  group: z.enum(DOCUMENT_FIELD_GROUPS),
+  lineIndex: z.int().min(0).nullable(),
+  required: z.boolean(),
+  value: z.string().nullable(),
+  /** The page's own text of the value. Null when absent or not printed. */
+  printed: z.string().nullable(),
+  /** The reader's words, only when the value was not found on the page. Never a value. */
+  claimed: z.string().nullable(),
+  evidence: z.enum(DOCUMENT_EVIDENCE_OUTCOMES),
+  segmentIds: z.array(z.string()),
+  page: z.int().min(1).nullable(),
+  /** [x, y, width, height] as fractions of the page, from its top left corner. */
+  box: z.tuple([z.number(), z.number(), z.number(), z.number()]).nullable(),
+  /** From 0 to 0.98, never 1. */
+  confidence: z.number().min(0).lt(1),
+  uncertain: z.boolean(),
+  reasons: z.array(z.enum(DOCUMENT_FIELD_REASONS)),
+});
+export type DocumentFoundField = z.infer<typeof documentFoundFieldSchema>;
+
+/** Who read the fields, and when. `model` is the Mock AI's name for a mock reading. */
+export const documentFieldsReaderSchema = z.object({
+  mock: z.boolean(),
+  model: z.string(),
+  promptVersion: z.string(),
+  readAt: z.iso.datetime(),
+});
+
+/** The fields of one document, in the order a person reviews them. */
+export const documentFieldsSchema = z.object({
+  documentId: z.uuid(),
+  reader: documentFieldsReaderSchema,
+  /** The item lines kept. */
+  lines: z.int().min(0),
+  warnings: z.array(z.enum(DOCUMENT_EXTRACTION_WARNINGS)),
+  fields: z.array(documentFoundFieldSchema),
+});
+export type DocumentFields = z.infer<typeof documentFieldsSchema>;
+export const documentFieldsResponseSchema = dataEnvelope(documentFieldsSchema);
+
+/** The path of a document's fields: /api/v1/documents/<id>/fields. */
+export function documentFieldsPath(documentId: string): string {
+  return apiPath(`/documents/${documentId}/fields`);
+}
