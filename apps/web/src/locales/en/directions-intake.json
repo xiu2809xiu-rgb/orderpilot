@@ -311,6 +311,8 @@
     "foundHidden_one": "{{count}} of them is marked as possibly hidden.",
     "foundHidden_other": "{{count}} of them are marked as possibly hidden.",
     "noText": "No text was found on this page.",
+    "readByModel_one": "The AI read {{count}} line from the picture of this page, so each box is approximate.",
+    "readByModel_other": "The AI read {{count}} lines from the picture of this page, so each box is approximate.",
     "legend": {
       "title": "What the outlines mean",
       "intro": "Each outline is a piece of text that the server's checks found on this page. A page with no marked outline says nothing more about the file.",

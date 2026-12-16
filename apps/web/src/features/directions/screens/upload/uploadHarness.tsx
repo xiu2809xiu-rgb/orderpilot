@@ -196,6 +196,8 @@ export interface StandInPage {
   readonly widthPt?: number;
   readonly heightPt?: number;
   readonly rotation?: number;
+  /** Who read the page: its text layer (the default) or a vision model, from its picture. */
+  readonly readBy?: "TEXT_LAYER" | "MODEL";
   /** The segments' boxes and flags, in order; ids are s1, s2, ... across the document. */
   readonly segments?: readonly {
     readonly box: readonly [number, number, number, number];
@@ -221,6 +223,7 @@ export function servePages(pages: readonly StandInPage[]) {
             widthPt: page.widthPt ?? 595.28,
             heightPt: page.heightPt ?? 841.89,
             rotation: page.rotation ?? 0,
+            readBy: page.readBy ?? "TEXT_LAYER",
             segments: (page.segments ?? []).map((segment) => ({
               id: `s${String(next++)}`,
               row: 0,
