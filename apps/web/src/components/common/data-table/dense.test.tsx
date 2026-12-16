@@ -147,8 +147,14 @@ describe("empty state", () => {
     const strip = heading.closest(".st-panel");
     expect(strip?.className).not.toContain("p-s4");
     const buttons = screen.getAllByRole("button", { name: /New order/ });
-    // The header button and the empty state's own.
+    // The header button and the empty state's own: only the header's is primary.
     expect(buttons).toHaveLength(2);
+    expect(buttons.map((button) => button.dataset.variant)).toEqual(
+      expect.arrayContaining(["default", "outline"]),
+    );
+    expect(
+      buttons.filter((button) => button.dataset.variant === "default"),
+    ).toHaveLength(1);
   });
 
   it("still names a next step when the page has no primary action", () => {

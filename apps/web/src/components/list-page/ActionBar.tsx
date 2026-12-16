@@ -69,7 +69,6 @@ export function ActionBar<Row>({
         key={action.id}
         label={label}
         icon={action.icon ?? KIND_ICONS[action.kind]}
-        primary={action.kind === "new"}
         blocked={blockedReason(action, selection, t)}
         onRun={() => {
           onRun(action, selection);

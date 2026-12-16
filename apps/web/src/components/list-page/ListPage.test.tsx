@@ -203,6 +203,24 @@ describe("the action bar", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toBeVisible();
   });
 
+  it("draws a second New as a secondary button, so the head keeps the one primary", () => {
+    renderList(
+      { actions: [NEW, { ...NEW, id: "new-again", label: "New batch" }] },
+      { role: "SYSTEM_ADMIN" },
+    );
+    expect(screen.getByRole("button", { name: /New item/ })).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
+    const second = screen.getByRole("button", { name: "New batch" });
+    expect(second).toHaveAttribute("data-variant", "outline");
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter((button) => button.dataset.variant === "default"),
+    ).toHaveLength(1);
+  });
+
   it("draws nothing when the screen declares no actions", () => {
     renderList({ actions: [] });
     expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
