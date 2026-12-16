@@ -262,7 +262,8 @@ describe("DocumentVisionService.run", () => {
     expect(request?.promptVersion).toBe("read-page/1");
     expect(request?.instructions).toContain("1000 pixels wide");
     expect(request?.instructions).toContain("1400 pixels tall");
-    const parts = request?.messages.flatMap((m) => m.parts) ?? [];
+    const parts: readonly { type: string }[] =
+      request?.messages.flatMap((m) => [...m.parts]) ?? [];
     expect(parts.filter((p) => p.type === "image")).toHaveLength(1);
     expect(JSON.stringify(request)).not.toContain("a-private-name");
     expect(t.h.rows[0]?.context).toMatchObject({

@@ -192,7 +192,8 @@ describe("a picture read by a vision model", () => {
     const request = picture[0];
     expect(request?.tools).toEqual([]);
     expect(request?.effort).toBe("low");
-    const parts = request?.messages.flatMap((m) => m.parts) ?? [];
+    const parts: readonly { type: string }[] =
+      request?.messages.flatMap((m) => [...m.parts]) ?? [];
     expect(parts.filter((p) => p.type === "image")).toHaveLength(1);
     const image = parts.find((p) => p.type === "image");
     expect(image).toMatchObject({ mediaType: "image/jpeg" });
