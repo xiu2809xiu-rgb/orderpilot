@@ -207,9 +207,9 @@ model Document {
   /// a new run (Try again). The read times above are never touched by it.
   fieldsStartedAt  DateTime?           @db.Timestamptz(3)
   fieldsFinishedAt DateTime?           @db.Timestamptz(3)
-  /// When a person confirmed the document (P-18, step 6), and who. Set together
-  /// with the status CONFIRMED and cleared by reopening; the migration holds
-  /// both rules as CHECKs. No relation, as with uploadedById.
+  /// When a person confirmed the document (P-18, step 6), and who. Set by the
+  /// move to CONFIRMED and cleared by reopening; the migration holds that both
+  /// are set or neither. No relation, as with uploadedById.
   confirmedAt      DateTime?           @db.Timestamptz(3)
   confirmedById    String?             @db.Uuid
   pages            DocumentPage[]

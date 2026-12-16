@@ -46,6 +46,8 @@ const NO_SUCH = "0198f2c8-0000-7000-8000-000000000000";
 /** What is typed in the tests below: it must never come back in an answer, an audit row or a log line. */
 const TYPED = "TYPED-ZZ-7731";
 const FILE_NAME = "private-customer-name-4412.pdf";
+/** A user id for a column that has no relation. */
+const SOME_USER = "0198f2c8-0000-7000-8000-0000000000aa";
 /** Written as a code, never as a character in this file: an editor or a tool may drop an unseen one. */
 const ZERO_WIDTH_SPACE = String.fromCharCode(0x200b);
 
@@ -1111,6 +1113,41 @@ describe("a person's decisions about the fields of a read document", () => {
     expect(text).not.toContain(TYPED);
     expect(text).not.toContain(FILE_NAME);
     for (const value of valuesOf(PO)) expect(text).not.toContain(value);
+  });
+
+  // ---- what the database holds ------------------------------------------------------------------------
+
+  it("holds the rules of a decision in the database, whatever writes it", async () => {
+    const { id } = await fresh();
+    const database = prismaOf(t);
+    const field = await fieldRow(id, "poNumber");
+    const write = (data: object) =>
+      database.documentField.update({ where: { id: field.id }, data });
+    // Decided with nobody and no time, or undecided with a final value: never half of it.
+    await expect(write({ reviewStatus: "CONFIRMED" })).rejects.toThrow(
+      "DocumentField_review_is_whole",
+    );
+    await expect(
+      write({
+        reviewStatus: "CONFIRMED",
+        finalValue: "X",
+        reviewedById: SOME_USER,
+      }),
+    ).rejects.toThrow("DocumentField_review_is_whole");
+    await expect(write({ finalValue: "X" })).rejects.toThrow(
+      "DocumentField_review_is_whole",
+    );
+    await expect(write({ fieldVersion: 0 })).rejects.toThrow(
+      "DocumentField_version_from_one",
+    );
+    // A document says who confirmed it and when, or neither.
+    await expect(
+      database.document.update({
+        where: { id },
+        data: { confirmedAt: new Date() },
+      }),
+    ).rejects.toThrow("Document_confirmed_with_who_and_when");
+    expect((await fieldRow(id, "poNumber")).reviewStatus).toBe("PENDING");
   });
 
   // ---- taking turns ---------------------------------------------------------------------------------------

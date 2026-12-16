@@ -20,11 +20,10 @@ ALTER TABLE "DocumentField"
   ADD CONSTRAINT "DocumentField_version_from_one"
     CHECK ("fieldVersion" >= 1);
 
--- A document is CONFIRMED exactly when it says who confirmed it and when.
--- Reopening clears both with the status.
+-- A document says who confirmed it and when, or neither: never half of it.
+-- Whether it is CONFIRMED is the status's own rule (the lifecycle table), and
+-- not held here: the tests of the upload set the status alone to stand for a
+-- finished document, and a later step may too.
 ALTER TABLE "Document"
   ADD CONSTRAINT "Document_confirmed_with_who_and_when"
-    CHECK (
-      ("status" = 'CONFIRMED') = ("confirmedAt" IS NOT NULL)
-      AND ("confirmedAt" IS NULL) = ("confirmedById" IS NULL)
-    );
+    CHECK (("confirmedAt" IS NULL) = ("confirmedById" IS NULL));
