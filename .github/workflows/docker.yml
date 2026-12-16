@@ -1,10 +1,10 @@
 # The images and the scans of what builds them. Both job names, "Docker images"
 # and "IaC and Dockerfile scan", are required checks on main, so they never
-# change. A third job, "Pulled images", scans the images the two stacks pull and
-# is not required (P-24 part 2). Outside pull requests the image scans also go to
-# code scanning as SARIF, so their findings show in the Security tab. ADR 0031
-# records the choices; docs/security/security-testing.md says how a finding is
-# triaged.
+# change. A third job, "Pulled images", scans the images the two stacks pull,
+# reports what it finds and is not required (P-24 part 2). Outside pull
+# requests the image scans also go to code scanning as SARIF, so their findings
+# show in the Security tab. ADR 0031 records the choices;
+# docs/security/security-testing.md says how a finding is triaged.
 #
 # No path filters, for the same reason as ci.yml: "Docker images" skips with a
 # job-level condition instead (scripts/ci/changed-inputs.mjs, ADR 0039), and the
@@ -203,11 +203,13 @@ jobs:
 
   # The images the two stacks pull rather than build: PostgreSQL with pgvector,
   # Redis and Mailpit here, and Caddy, Redis, PostgreSQL and the AWS CLI on the
-  # server. Not a required check: a new advisory in an upstream image would
-  # otherwise block every pull request until a fixed image exists. It runs
-  # weekly, by hand, and when a compose file, .trivyignore or this workflow
-  # changes (scripts/ci/changed-inputs.mjs), and fails on a fixable HIGH or
-  # CRITICAL finding like the job above.
+  # server. Not a required check, and it reports rather than fails: we cannot
+  # fix a finding in someone else's image, only move to a newer one, and the
+  # first run found about 200 fixable findings, most in images with no newer
+  # build (ADR 0086, decision 15). The findings go to the log and, outside pull
+  # requests, to the Security tab. It runs weekly, by hand, and when a compose
+  # file, .trivyignore or this workflow changes (scripts/ci/changed-inputs.mjs),
+  # so a pull request that moves an image shows what the move fixes.
   pulled:
     name: Pulled images
     needs: config
@@ -233,8 +235,11 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" trivy
           "$RUNNER_TEMP/trivy" --version
 
-      # Read from the registry, not pulled into Docker: nothing here runs them.
-      - name: Scan every pulled image (fixable HIGH and CRITICAL fail)
+      # Each image is read once from the registry (not pulled into Docker), into
+      # a JSON report that is then shown as a table and, outside a pull request,
+      # turned into SARIF, so a registry sees one request per image. A scan that
+      # cannot run (a registry refusing, no network) still fails the step.
+      - name: Scan every pulled image (reported, not failed)
         env:
           SARIF: ${{ github.event_name != 'pull_request' }}
         run: |
@@ -243,26 +248,25 @@ jobs:
             echo "::error::No pulled image was found in the compose files."
             exit 1
           fi
-          status=0
+          mkdir -p "$RUNNER_TEMP/scans" "$RUNNER_TEMP/sarif"
           count=0
           for image in "${images[@]}"; do
+            count=$((count + 1))
+            report="$RUNNER_TEMP/scans/$count.json"
             echo "::group::$image"
             "$RUNNER_TEMP/trivy" image --image-src remote --scanners vuln \
               --ignorefile .trivyignore --severity HIGH,CRITICAL --ignore-unfixed \
-              --exit-code 1 "$image" || status=1
+              --format json --output "$report" "$image"
+            "$RUNNER_TEMP/trivy" convert --format table "$report"
             if [ "$SARIF" = "true" ]; then
-              count=$((count + 1))
-              mkdir -p "$RUNNER_TEMP/sarif"
-              "$RUNNER_TEMP/trivy" image --image-src remote --scanners vuln \
-                --ignorefile .trivyignore --severity HIGH,CRITICAL --ignore-unfixed \
-                --format sarif --output "$RUNNER_TEMP/sarif/$count.sarif" "$image"
+              "$RUNNER_TEMP/trivy" convert --format sarif \
+                --output "$RUNNER_TEMP/sarif/$count.sarif" "$report"
             fi
             echo "::endgroup::"
           done
           if [ "$SARIF" = "true" ]; then
             node scripts/ci/merge-sarif.mjs "$RUNNER_TEMP/sarif" trivy-pulled-images trivy-sarif/pulled.sarif
           fi
-          exit "$status"
 
       - name: Upload the findings to code scanning
         if: ${{ !cancelled() && github.event_name != 'pull_request' && hashFiles('trivy-sarif/pulled.sarif') != '' }}
