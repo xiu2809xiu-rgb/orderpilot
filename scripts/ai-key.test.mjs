@@ -298,6 +298,19 @@ describe("configureAiKey with anthropic", () => {
     assert.ok(!text.includes("AI_TIMEOUT_MS=60000"));
   });
 
+  it("keeps a larger AI_TIMEOUT_MS written with quotes or a comment", async () => {
+    for (const line of [
+      'AI_TIMEOUT_MS="300000"',
+      "AI_TIMEOUT_MS=300000 # slow",
+    ]) {
+      writeFileSync(envPath(), `${line}\n`);
+      assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+      const text = readFileSync(envPath(), "utf8");
+      assert.ok(text.includes(line), line);
+      assert.ok(!text.includes("AI_TIMEOUT_MS=180000"), line);
+    }
+  });
+
   it("keeps a larger AI_TIMEOUT_MS and does not claim to have set it", async () => {
     writeFileSync(envPath(), "AI_TIMEOUT_MS=300000\n");
     assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);

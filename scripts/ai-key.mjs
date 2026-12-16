@@ -53,7 +53,14 @@ export const ANTHROPIC_TIMEOUT_MS = 180000;
 function currentTimeout(text) {
   for (const line of text.split(/\r?\n/)) {
     if (activeName(line) !== "AI_TIMEOUT_MS") continue;
-    const value = Number(line.slice(line.indexOf("=") + 1).trim());
+    // A dotenv reader accepts quotes and a trailing " #" comment, so a larger
+    // value written that way must still be seen as larger and kept.
+    const raw = line
+      .slice(line.indexOf("=") + 1)
+      .replace(/\s+#.*$/, "")
+      .trim()
+      .replace(/^(["'])(.*)\1$/, "$2");
+    const value = raw === "" ? Number.NaN : Number(raw);
     return Number.isFinite(value) ? value : null;
   }
   return null;
