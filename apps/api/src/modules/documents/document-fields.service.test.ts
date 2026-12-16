@@ -78,6 +78,8 @@ const record = (over: Partial<DocumentRecord> = {}): DocumentRecord => ({
   counts: { pages: 1, segments: 10, characters: 100, hidden: 0 },
   objectDeletedAt: null,
   updatedAt: NOW,
+  confirmedAt: null,
+  confirmedById: null,
   ...over,
 });
 

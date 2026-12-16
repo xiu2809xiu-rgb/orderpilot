@@ -46,6 +46,9 @@ const MOVES: readonly (readonly [DocumentStatus, DocumentStatus])[] = [
   ["EXTRACTING", "BLOCKED_BY_POLICY"],
   ["EXTRACTING", "FAILED"],
   ["FAILED", "EXTRACTING"],
+  // A person's decisions (step 6): confirm the document, and reopen it.
+  ["NEEDS_REVIEW", "CONFIRMED"],
+  ["CONFIRMED", "NEEDS_REVIEW"],
 ];
 
 describe("the moves between statuses", () => {
@@ -94,16 +97,28 @@ describe("the moves between statuses", () => {
   });
 
   it("ends the fields only from EXTRACTING", () => {
-    for (const to of ["NEEDS_REVIEW", "BLOCKED_BY_POLICY"] as const) {
-      expect(sourcesOf(to), to).toEqual(["EXTRACTING"]);
-    }
+    expect(sourcesOf("BLOCKED_BY_POLICY")).toEqual(["EXTRACTING"]);
     expect(canMove("READING", "NEEDS_REVIEW")).toBe(false);
+    expect(canMove("EXTRACTING", "NEEDS_REVIEW")).toBe(true);
+  });
+
+  it("lets a person confirm only a document that needs review, and reopen only a confirmed one", () => {
+    expect(sourcesOf("CONFIRMED")).toEqual(["NEEDS_REVIEW"]);
+    expect(sourcesOf("NEEDS_REVIEW")).toEqual(["EXTRACTING", "CONFIRMED"]);
+    // Nothing reaches CONFIRMED any other way: a failed or unfinished document is never confirmed.
+    for (const from of DOCUMENT_STATUSES) {
+      if (from === "NEEDS_REVIEW") continue;
+      expect(canMove(from, "CONFIRMED"), from).toBe(false);
+    }
+    // A confirmed document goes nowhere else: no reading again, no failing.
+    for (const to of DOCUMENT_STATUSES) {
+      if (to === "NEEDS_REVIEW") continue;
+      expect(canMove("CONFIRMED", to), to).toBe(false);
+    }
   });
 
   it("moves nowhere to a status nothing writes yet", () => {
-    for (const to of ["CLASSIFYING", "CONFIRMED"] as const) {
-      expect(sourcesOf(to), to).toEqual([]);
-    }
+    expect(sourcesOf("CLASSIFYING")).toEqual([]);
   });
 });
 

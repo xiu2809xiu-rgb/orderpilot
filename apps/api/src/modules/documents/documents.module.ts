@@ -8,10 +8,12 @@ import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
 import { DocumentFieldsJob } from "./document-fields.job.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
 import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentReadService } from "./document-read.service.js";
+import { DocumentReviewAuditor } from "./document-review-auditor.js";
 import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentStore } from "./document-store.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
@@ -40,11 +42,13 @@ import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
     { provide: DocumentClock, useClass: SystemDocumentClock },
     DocumentRepository,
     DocumentAuditor,
+    DocumentReviewAuditor,
     DocumentStore,
     DocumentUploadService,
     DocumentReadService,
     DocumentFileService,
     DocumentFieldsReadService,
+    DocumentFieldsReviewService,
     DocumentRetryService,
     DocumentQueue,
     DocumentTextService,

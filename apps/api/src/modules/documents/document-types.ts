@@ -36,6 +36,9 @@ export interface DocumentRecord {
   readonly counts: DocumentCounts | null;
   readonly objectDeletedAt: Date | null;
   readonly updatedAt: Date;
+  /** Set with the status CONFIRMED, by the person who confirmed; cleared by reopening. */
+  readonly confirmedAt: Date | null;
+  readonly confirmedById: string | null;
 }
 
 /** What a new row is made of. The status starts as UPLOADED. */
