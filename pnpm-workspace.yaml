@@ -139,12 +139,16 @@ overrides:
   # unzipper up to 0.12.3 has a high advisory: GHSA-2756-j7rr-9464, published
   # 2026-12-07 (Zip Slip: a crafted archive writes outside the target folder
   # through a path that shares its prefix). ExcelJS calls unzipper only in its
-  # streaming reader, to read an .xlsx, which the app never does: it only
-  # writes exports, with writeBuffer(). The browser runs ExcelJS's own prebuilt
-  # bundle, so this copy loads only in Node, in tests. 0.12.5 (2026-06-21) is
-  # outside the range exceljs asks for, and keeps the Parse() the reader
-  # calls; it also drops the fstream and rimraf 2 that brought a glob 7. Drop
-  # this when exceljs asks for unzipper 0.12.4 or later. Review: 2026-12-30.
+  # streaming reader (WorkbookReader), which nothing here uses. The app only
+  # writes exports, with writeBuffer(), and the API reads an uploaded .xlsx
+  # (ADR 0082) with workbook.xlsx.load(buffer), which unpacks in memory with
+  # JSZip and extracts nothing to disk, so a Zip Slip path has nothing to
+  # write to. The API does load unzipper, because importing exceljs requires
+  # its streaming reader; the browser runs ExcelJS's own prebuilt bundle.
+  # 0.12.5 (2026-06-21) is outside the range exceljs asks for, and keeps the
+  # Parse() the reader calls; it also drops the fstream and rimraf 2 that
+  # brought a glob 7. Drop this when exceljs asks for unzipper 0.12.4 or
+  # later. Review: 2026-12-30.
   "unzipper@<0.12.4": 0.12.5
   # bullmq 6.4.0, the API's queues, pins semver to exactly 7.8.5, which has a
   # medium advisory: GHSA-rfgr-cjwv-66j6, published 2026-12-15 (a regular

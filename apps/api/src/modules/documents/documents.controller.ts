@@ -21,7 +21,6 @@ import {
 import {
   DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_HEADERS,
-  DOCUMENT_LIMITS,
   documentConfirmationResponseSchema,
   documentDecisionBodySchema,
   documentFieldDecisionBodySchema,
@@ -38,6 +37,7 @@ import {
 import type { Request, Response } from "express";
 import type { AuthContext } from "../../auth/auth-context.js";
 import { Auth, RequirePermission } from "../../auth/decorators.js";
+import { AppConfig } from "../../config/app-config.js";
 import { discardRest } from "../../common/discard-rest.js";
 import { openApiSchema } from "../../common/openapi.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
@@ -64,9 +64,13 @@ import { toView } from "./document-view.js";
 import { allowedTypeFor } from "./domain/allowed-types.js";
 import { attestedFrom } from "./domain/attestation.js";
 import { DocumentRefusalError } from "./domain/document-refusal.js";
-import { cleanFileName } from "./domain/file-name.js";
+import {
+  cleanFileName,
+  fallbackNameFor,
+  nameFitsType,
+} from "./domain/file-name.js";
 
-/** A 10 MiB body over a slow link: longer than a picture, and still a bound. */
+/** A body of the largest size over a slow link: longer than a picture, and still a bound. */
 const BODY_TIMEOUT_MS = 60_000;
 
 /**
@@ -75,7 +79,7 @@ const BODY_TIMEOUT_MS = 60_000;
  * picture default (4,096) refused files under the limit. Forty thousand small
  * chunks still cost only some tens of MB of heap.
  */
-const MAX_BODY_CHUNKS = Math.ceil(DOCUMENT_LIMITS.maxBytes / 256);
+const maxChunksFor = (maxBytes: number): number => Math.ceil(maxBytes / 256);
 
 /** What is read and thrown away after a 413, so the answer can be read: a megabyte, for five seconds. */
 const DISCARD_MAX_BYTES = 1_048_576;
@@ -106,6 +110,7 @@ function headerOf(req: Request, name: string): string | undefined {
 @Controller("documents")
 export class DocumentsController {
   constructor(
+    @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(DocumentUploadService)
     private readonly uploads: DocumentUploadService,
     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
@@ -119,8 +124,9 @@ export class DocumentsController {
   ) {}
 
   /**
-   * Stores a document. The body is the raw file (`Content-Type:
-   * application/pdf`), read here, after the guards, with its own size limit:
+   * Stores a document. The body is the raw file (`Content-Type` the media
+   * type of its kind: PDF, PNG, JPEG, XLSX or CSV, ADR 0082), read here,
+   * after the guards, with its own size limit:
    * a parser registered for the whole app would read it for anyone, refused
    * callers included. Not in the OpenAPI document: nothing proves how a
    * generated client would send a raw body.
@@ -146,12 +152,27 @@ export class DocumentsController {
       });
       throw new DocumentRefusalError("wrong_type");
     }
+    const fileName = cleanFileName(
+      headerOf(req, DOCUMENT_HEADERS.fileName),
+      fallbackNameFor(type),
+    );
+    // Before the body is read: a name that says another kind is refused
+    // as cheaply as a wrong content type.
+    if (!nameFitsType(fileName, type)) {
+      await this.uploads.refuseBody(actor, "wrong_type", request);
+      discardRest(req, {
+        maxBytes: DISCARD_MAX_BYTES,
+        timeoutMs: DISCARD_TIMEOUT_MS,
+      });
+      throw new DocumentRefusalError("wrong_type");
+    }
+    const maxBytes = this.config.documents.maxBytes[type.kind];
     let bytes: Buffer;
     try {
       bytes = await readBoundedBody(req, {
-        maxBytes: DOCUMENT_LIMITS.maxBytes,
+        maxBytes,
         timeoutMs: BODY_TIMEOUT_MS,
-        maxChunks: MAX_BODY_CHUNKS,
+        maxChunks: maxChunksFor(maxBytes),
         declaredLength: declaredLengthOf(req.headers["content-length"]),
       });
     } catch (error) {
@@ -172,7 +193,7 @@ export class DocumentsController {
         actor,
         bytes,
         type,
-        fileName: cleanFileName(headerOf(req, DOCUMENT_HEADERS.fileName)),
+        fileName,
         attested: attestedFrom(
           headerOf(req, DOCUMENT_HEADERS.syntheticAttested),
         ),

@@ -4,7 +4,11 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 
-import { ensurePrismaClient, ensureWorkspaceBuilt } from "./prepare.mjs";
+import {
+  ensurePrismaClient,
+  ensureReaderFiles,
+  ensureWorkspaceBuilt,
+} from "./prepare.mjs";
 
 const require = createRequire(import.meta.url);
 const tsc = require.resolve("typescript/bin/tsc");
@@ -17,5 +21,7 @@ function run(args) {
 // The API imports the workspace packages from their build output at run time.
 ensurePrismaClient();
 ensureWorkspaceBuilt();
+// The upload's sniffers load the reader's plain .mjs files (ADR 0082), so dist needs them to import.
+ensureReaderFiles();
 run([tsc, "-p", "tsconfig.build.json"]);
 run(["dist/export-openapi.js", "openapi.json"]);

@@ -10,6 +10,7 @@ import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentStore } from "./document-store.js";
 import type { DocumentActor, DocumentRequest } from "./document-types.js";
 import { DocumentRepository } from "./document.repository.js";
+import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { DocumentFileGate } from "./domain/document-file-gate.js";
 import { isInScope } from "./domain/document-scope.js";
 
@@ -46,6 +47,10 @@ export class DocumentFileService {
     }
     if (!this.gate.canServe(document)) {
       throw new ConflictError("This document has not been read.");
+    }
+    // Only a PDF is drawn: the route answers as a PDF, and a sheet is shown from its cells.
+    if (kindOfObjectKey(document.objectKey) !== "pdf") {
+      throw new ConflictError("Only a PDF can be drawn.");
     }
     const bytes = await this.store.read(document.objectKey);
     if (bytes === null) {

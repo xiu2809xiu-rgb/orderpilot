@@ -2,7 +2,7 @@ import { TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { extensionOf } from "@/components/kit/FileType";
-import { MAX_FILES, MAX_MB } from "./uploadRules";
+import { kindOfName, MAX_FILES, maxMbOf } from "./uploadRules";
 import type { Refused } from "./useUploads";
 
 /**
@@ -37,7 +37,7 @@ export function RefusedNotes({
           <span role="alert" className="min-w-0 flex-1">
             {t(`refused.${note.reason}`, {
               name: note.name,
-              size: MAX_MB,
+              size: maxMbOf(kindOfName(note.name) ?? "pdf"),
               count: MAX_FILES,
               claimed: t(
                 `refused.claimed.${note.claimed ?? extensionOf(note.name)}`,

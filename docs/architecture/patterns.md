@@ -413,6 +413,21 @@ The decision is recorded in [ADR 0077](../adr/0077-the-browser-draws-the-pdf.md)
 | What is drawn is derived at render from what it was drawn for   | `upload/pdf/useDrawnPage.ts`, `usePdfDocument.ts`         | The document, page and width a drawing was made for are kept with it, so a page change or a new person hides the old page and its outlines in the same render                 |
 | A stand-in for a library, steered by the test                   | `apps/web/src/test/fakePdfjs.ts`, `fakeResizeObserver.ts` | jsdom cannot run pdf.js or lay anything out: the page view is tested for what it asks of pdf.js, and a stand-in destroyed document shows a draw from a document that was gone |
 
+## Uploading more kinds (#523)
+
+The decision is recorded in [ADR 0082](../adr/0082-uploading-png-jpeg-xlsx-and-csv.md). The API is under `apps/api/src/modules/documents/`.
+
+| Pattern                                         | Where                                                                | Why                                                                                                                                                          |
+| ----------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| One table of kinds that both sides read         | `packages/shared/src/documents.ts` (`DOCUMENT_KINDS`)                | What the page offers and what the server takes cannot drift: the media type, the extensions and the default limit are written once                           |
+| A sniffer for each kind, with one result type   | `domain/sniff-result.ts`, `domain/png-sniffer.ts`, `jpeg-sniffer.ts` | A refusal that belongs to the body cannot be returned from a sniffer, and each kind adds a class and a row, nothing else                                     |
+| Judge a container before unpacking it           | `reader/zip-directory.mjs`, `domain/xlsx-sniffer.ts`                 | The central directory is read with every offset bounds-checked, and the caps on entries, sizes, ratio, names and macros are decided before any byte inflates |
+| One parser for the check and the read           | `reader/csv-parse.mjs` (with its `.d.mts`)                           | The sniffer and the spreadsheet child agree on what a record is, because they are the same file, which the child can run from its own path                   |
+| A second reader process of the same shape       | `reader/sheet-reader-process.ts`, `sheet-reader-child.mjs`           | A workbook that declares small and unpacks large costs one killed process, and the child re-checks each entry against the size the directory declared        |
+| A grid position in the PDF's coordinates        | `domain/grid-layer.ts`                                               | A sheet is a page and a cell is a segment with a fractional box, so the next steps read a sheet and a PDF the same way, with no column or schema changed     |
+| A name checked against the kind before the body | `domain/file-name.ts`, `documents.controller.ts`                     | A name that says another kind is refused as cheaply as a wrong content type, and a name with no extension still passes                                       |
+| Limits for each kind, set in configuration      | `config/env.schema.ts`, `documents.controller.ts`                    | A CSV and a photo are not held to one size, and the body reader gets the limit of the kind it is about to read                                               |
+
 ## The extraction rules (#496)
 
 The decision is recorded in [ADR 0078](../adr/0078-evidence-capped-confidence.md). Everything is under `apps/api/src/modules/documents/domain/extraction/`, with the vocabulary in `packages/shared/src/document-fields.ts`.
