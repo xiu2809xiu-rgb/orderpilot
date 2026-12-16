@@ -38,6 +38,28 @@ export const ANTHROPIC_MODELS = {
 export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-5-5";
 
 /**
+ * Claude thinks before it answers, and a plain request (the fields job) has one
+ * timeout for the whole answer, so the default 60 s can end a long PO as
+ * ai_timed_out. 180 s is three times it (ADR 0081, amendment of 16 Dec).
+ */
+export const ANTHROPIC_TIMEOUT_MS = 180000;
+
+/**
+ * The value of an active AI_TIMEOUT_MS line in the text, or null.
+ *
+ * @param {string} text
+ * @returns {number | null}
+ */
+function currentTimeout(text) {
+  for (const line of text.split(/\r?\n/)) {
+    if (activeName(line) !== "AI_TIMEOUT_MS") continue;
+    const value = Number(line.slice(line.indexOf("=") + 1).trim());
+    return Number.isFinite(value) ? value : null;
+  }
+  return null;
+}
+
+/**
  * The providers the gateway presets. Their addresses are known to the
  * gateway, so only the key and the model id are needed.
  *
@@ -353,6 +375,14 @@ export async function configureAiKey(options) {
     text = setVariable(text, "AI_PRICE_INPUT_USD_PER_MTOK", prices.input);
     text = setVariable(text, "AI_PRICE_OUTPUT_USD_PER_MTOK", prices.output);
   }
+  // A larger value is the person's own choice and stays.
+  const timeout = currentTimeout(text);
+  const raisedTimeout =
+    providerName === "anthropic" &&
+    (timeout === null || timeout < ANTHROPIC_TIMEOUT_MS);
+  if (raisedTimeout) {
+    text = setVariable(text, "AI_TIMEOUT_MS", String(ANTHROPIC_TIMEOUT_MS));
+  }
   // "wx" fails instead of replacing a file made since the check above.
   writeFileSync(target, text, {
     flag: created ? "wx" : "w",
@@ -368,6 +398,12 @@ export async function configureAiKey(options) {
     names.push("AI_PRICE_INPUT_USD_PER_MTOK", "AI_PRICE_OUTPUT_USD_PER_MTOK");
     log(
       `The prices set are the list prices of ${model} on 16 Dec 2026: ${prices.input} and ${prices.output} USD per million tokens. They are an estimate, and yours to change.`,
+    );
+  }
+  if (raisedTimeout) {
+    names.push("AI_TIMEOUT_MS");
+    log(
+      `It also set AI_TIMEOUT_MS=${ANTHROPIC_TIMEOUT_MS} (3 minutes), because Claude thinks before it answers and a long purchase order can take longer than the default minute.`,
     );
   }
   const shell = names.filter((name) => env[name] !== undefined);
