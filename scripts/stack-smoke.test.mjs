@@ -122,6 +122,22 @@ describe("stack smoke", () => {
     assert.match(failed[0]?.problem ?? "", /microphone must be allowed/);
   });
 
+  it("fails when the page's Permissions-Policy opens the camera as well as the microphone", async () => {
+    const failed = await problems({
+      "/": () =>
+        new Response(INDEX, {
+          headers: {
+            "content-security-policy": APP_POLICY,
+            "x-content-type-options": "nosniff",
+            "permissions-policy":
+              "camera=(self), microphone=(self), geolocation=()",
+            "cache-control": "no-cache",
+          },
+        }),
+    });
+    assert.match(failed[0]?.problem ?? "", /camera and the location/);
+  });
+
   it("fails when nginx adds a header the API never sends", async () => {
     const failed = await problems({
       "/api/v1/auth/me": () =>
