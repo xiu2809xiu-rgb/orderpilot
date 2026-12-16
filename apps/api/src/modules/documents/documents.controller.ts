@@ -98,7 +98,8 @@ export class DocumentsController {
 
   /**
    * Stores a document. The body is the raw file (`Content-Type` the media
-   * type of its kind: PDF, PNG, JPEG, XLSX or CSV, ADR 0082), read here, after the guards, with its own size limit:
+   * type of its kind: PDF, PNG, JPEG, XLSX or CSV, ADR 0082), read here,
+   * after the guards, with its own size limit:
    * a parser registered for the whole app would read it for anyone, refused
    * callers included. Not in the OpenAPI document: nothing proves how a
    * generated client would send a raw body.
@@ -128,7 +129,8 @@ export class DocumentsController {
       headerOf(req, DOCUMENT_HEADERS.fileName),
       fallbackNameFor(type),
     );
-    // Before the body is read: a name that says another kind is refused as cheaply as a wrong content type.
+    // Before the body is read: a name that says another kind is refused
+    // as cheaply as a wrong content type.
     if (!nameFitsType(fileName, type)) {
       await this.uploads.refuseBody(actor, "wrong_type", request);
       discardRest(req, {

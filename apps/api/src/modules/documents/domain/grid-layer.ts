@@ -18,7 +18,7 @@ export interface RawGridCell {
 export interface RawGridPage {
   /** The sheet's number, from 1, in the workbook's order. A CSV is sheet 1. */
   readonly pageNo: number;
-  /** The extent of the sheet in cells: the last row and the last column that hold text, counted from 1. */
+  /** The extent of the sheet in cells: the last row and column that hold text, from 1. */
   readonly rows: number;
   readonly columns: number;
   readonly cells: readonly RawGridCell[];

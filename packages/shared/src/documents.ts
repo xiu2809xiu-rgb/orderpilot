@@ -161,7 +161,7 @@ export const DOCUMENT_UNSUPPORTED_REASONS = [
   "no_text_layer",
   /** The uploader did not state the file is synthetic demo data. Stored, never opened. */
   "not_attested",
-  /** A photo or a scan: its text cannot be read without a vision model. Stored, not read in this version. */
+  /** A photo or a scan: its text needs a vision model. Stored, not read in this version. */
   "needs_vision",
   /** A spreadsheet or CSV with no cell that holds text. */
   "no_cells",

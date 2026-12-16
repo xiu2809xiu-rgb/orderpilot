@@ -26,7 +26,8 @@ const READER: AuditActor = { kind: "system", name: "document-reader" };
  * Refusals that cost one look at the bytes and say nothing about a person's
  * intent: a repeat is noise, so one row per person and reason a minute is
  * enough. Every other refusal (active content, encrypted, a zip bomb, a macro,
- * a formula in a CSV, rate limited) is written each time, as the data rules ask for security refusals.
+ * a formula in a CSV, rate limited) is written each time, as the data rules
+ * ask for security refusals.
  */
 const SAMPLED: ReadonlySet<DocumentRefusal> = new Set([
   "wrong_type",

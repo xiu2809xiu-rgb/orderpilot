@@ -42,7 +42,7 @@ const bytes = (...values: number[]) => new Uint8Array(values);
 const XLSX_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-/** One small file of each kind, with the first bytes the page checks, and the type it must be sent as. */
+/** One small file of each kind: the first bytes the page checks, and the type to send. */
 const KINDS: [string, () => File, string][] = [
   [
     "PNG",
