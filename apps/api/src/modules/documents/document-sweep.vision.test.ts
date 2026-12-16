@@ -14,7 +14,15 @@ import {
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 const NOW = new Date("2026-12-16T08:00:00.000Z");
 
-function setup(ai = { timeoutMs: 60_000, maxAttempts: 3 }) {
+const AI = { timeoutMs: 60_000, maxAttempts: 3 };
+
+function setup(
+  ai = AI,
+  claimed: { visionPages: number | null; startedAgoMs: number } = {
+    visionPages: 1,
+    startedAgoMs: visionRunLimitMs(AI, 1) + 1_000,
+  },
+) {
   const befores: { unclaimed: Date[]; claimed: Date[] } = {
     unclaimed: [],
     claimed: [],
@@ -32,7 +40,14 @@ function setup(ai = { timeoutMs: 60_000, maxAttempts: 3 }) {
     }),
     visionClaimedSince: vi.fn((before: Date) => {
       befores.claimed.push(before);
-      return Promise.resolve([{ id: ID, runNo: 2 }]);
+      return Promise.resolve([
+        {
+          id: ID,
+          runNo: 2,
+          visionPages: claimed.visionPages,
+          visionStartedAt: new Date(NOW.getTime() - claimed.startedAgoMs),
+        },
+      ]);
     }),
     bumpVisionRun: vi.fn(() => Promise.resolve(2)),
     findById: vi.fn(() => Promise.resolve({ id: ID, runNo: 2 })),
@@ -67,8 +82,7 @@ describe("the sweep of the vision run (ADR 0085)", () => {
     const report = await t.service.sweep();
     expect(report.visionTimedOut).toBe(1);
     expect(t.befores.claimed[0]?.getTime()).toBe(
-      NOW.getTime() -
-        visionRunLimitMs({ timeoutMs: 60_000, maxAttempts: 3 }, 6),
+      NOW.getTime() - visionRunLimitMs(AI, 1),
     );
     expect(t.ends).toEqual([
       expect.objectContaining({ status: "FAILED", reasonCode: "ai_timed_out" }),
@@ -78,6 +92,16 @@ describe("the sweep of the vision run (ADR 0085)", () => {
       "ai_timed_out",
       expect.stringContaining("sweep-"),
     );
+  });
+
+  it("leaves a six-page run alone that a one-page run would have lost, and counts an unknown size as six", async () => {
+    const between = visionRunLimitMs(AI, 1) + 1_000;
+    for (const visionPages of [6, null]) {
+      const t = setup(AI, { visionPages, startedAgoMs: between });
+      const report = await t.service.sweep();
+      expect(report.visionTimedOut).toBe(0);
+      expect(t.ends).toEqual([]);
+    }
   });
 
   it("gives a vision run nobody claimed a new run and a new job", async () => {

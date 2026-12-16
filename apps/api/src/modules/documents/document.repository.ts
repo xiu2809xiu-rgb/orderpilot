@@ -162,6 +162,12 @@ export interface SweepRow {
   readonly runNo: number;
 }
 
+/** A claimed vision run: when it started and how many pages it reads (null before the count is known). */
+export interface VisionClaimedRow extends SweepRow {
+  readonly visionStartedAt: Date | null;
+  readonly visionPages: number | null;
+}
+
 /**
  * The only place the Document table is read or written. Every time is an
  * argument, so a test passes one fixed moment.
@@ -920,13 +926,21 @@ export class DocumentRepository {
     });
   }
 
-  /** READING vision runs claimed before a moment: the process that read the pictures is gone. */
-  visionClaimedSince(before: Date, limit: number): Promise<SweepRow[]> {
+  /**
+   * READING vision runs claimed before a moment: the process that read the pictures is gone.
+   * Each row carries its own page count and start, so the caller can apply the limit of its size.
+   */
+  visionClaimedSince(before: Date, limit: number): Promise<VisionClaimedRow[]> {
     return this.database.client.document.findMany({
       where: { status: "READING", visionStartedAt: { lt: before } },
       orderBy: { visionStartedAt: "asc" },
       take: limit,
-      select: { id: true, runNo: true },
+      select: {
+        id: true,
+        runNo: true,
+        visionStartedAt: true,
+        visionPages: true,
+      },
     });
   }
 

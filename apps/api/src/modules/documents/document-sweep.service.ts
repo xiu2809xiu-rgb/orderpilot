@@ -193,19 +193,28 @@ export class DocumentSweepService {
   /**
    * A claimed vision run past its limit lost its process: failed as timed out,
    * so its uploader may try again, and the pages it stored stay for the retry.
-   * The limit comes from the AI settings and the most pages a run may have.
+   * The limit comes from the AI settings and the run's own page count (the most
+   * a run may have, while the count is not known), so a one-page picture does
+   * not hold its uploader back for the time six pages could take.
    */
   private async timeOutVision(now: Date): Promise<number> {
-    const limit = visionRunLimitMs(
-      this.config.ai,
-      this.config.documents.vision.maxPages,
-    );
+    const { ai, documents } = this.config;
+    const limitOf = (pages: number | null): number =>
+      visionRunLimitMs(ai, pages ?? documents.vision.maxPages);
+    // The shortest limit is one page's: the rows are then cut to their own.
     const rows = await this.documents.visionClaimedSince(
-      new Date(now.getTime() - limit),
+      new Date(now.getTime() - limitOf(1)),
       BATCH,
     );
     let timedOut = 0;
     for (const row of rows) {
+      if (
+        row.visionStartedAt === null ||
+        row.visionStartedAt.getTime() >=
+          now.getTime() - limitOf(row.visionPages)
+      ) {
+        continue;
+      }
       const document = await this.documents.findById(row.id);
       if (document === null) continue;
       const traceId = `sweep-${visionJobIdOf(row.id, row.runNo)}`;
