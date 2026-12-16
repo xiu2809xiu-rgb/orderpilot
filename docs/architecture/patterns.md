@@ -413,6 +413,22 @@ The decision is recorded in [ADR 0077](../adr/0077-the-browser-draws-the-pdf.md)
 | What is drawn is derived at render from what it was drawn for   | `upload/pdf/useDrawnPage.ts`, `usePdfDocument.ts`         | The document, page and width a drawing was made for are kept with it, so a page change or a new person hides the old page and its outlines in the same render                 |
 | A stand-in for a library, steered by the test                   | `apps/web/src/test/fakePdfjs.ts`, `fakeResizeObserver.ts` | jsdom cannot run pdf.js or lay anything out: the page view is tested for what it asks of pdf.js, and a stand-in destroyed document shows a draw from a document that was gone |
 
+## The extraction rules (#496)
+
+The decision is recorded in [ADR 0078](../adr/0078-evidence-capped-confidence.md). Everything is under `apps/api/src/modules/documents/domain/extraction/`, with the vocabulary in `packages/shared/src/document-fields.ts`.
+
+| Pattern                                                   | Where                                                   | Why                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The model points, the server reads                        | `evidence-verifier.ts`                                  | The value comes from the page's own text at the cited pieces and the box from the server's segments, so neither is the model's invention            |
+| A ceiling table: confidence is a minimum                  | `confidence-scorer.ts`                                  | Each check can only lower the reader's word, so a document cannot talk a score up, and nothing reaches 1.0                                          |
+| A document-wide ceiling                                   | `po-extraction.ts`                                      | Hidden or instruction-like text anywhere caps every field, because the certainty words come from a model the document can steer                     |
+| A check that cannot run is not a pass                     | `cross-checks.ts`, `po-extraction.ts`                   | A missing amount or a sum too large to hold caps what the check guards instead of leaving it certain                                                |
+| Escape one for one, with an inverse parser                | `prompt-text.ts`, `po-prompt.ts`, `po-prompt-parser.ts` | Offsets stay true for the box, and a round trip proves no document text becomes a tag                                                               |
+| One function builds the whole call                        | `po-prompt.ts` (`poExtractionCall`)                     | The fingerprint covers what is sent (the instructions, the document and the schema, with no tools), so a usage row's prompt version names one call  |
+| A reader for each kind of value that refuses two readings | `read-date.ts`, `read-number.ts`, `value-normaliser.ts` | Rules turn printed text into a stored value, and a date or amount that reads two ways is left for a person                                          |
+| A work budget that fails closed                           | `text-match.ts`, `evidence-verifier.ts`                 | Approximate matching and a search of every segment grow with the size of the document; past the budget a field is absent, which only lowers a score |
+| An import allow-list for a domain folder                  | `extraction-imports.test.ts`                            | The rules reach only zod, the shared package and the text-layer types, so nothing a model says reaches a writer through them                        |
+
 ## Availability (#385)
 
 The decision is recorded in [ADR 0070](../adr/0070-availability-on-the-avatar.md). The API is under `apps/api/src/modules/availability/` and the part is `apps/web/src/components/kit/availability-picker/`.

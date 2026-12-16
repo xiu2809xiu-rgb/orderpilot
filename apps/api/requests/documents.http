@@ -52,8 +52,8 @@ GET {{baseUrl}}/api/v1/documents/{{documentId}}
 ### points and its rotation, and for each piece of text its id (s1, s2, ...), its
 ### row, its box as fractions of the page [x, y, width, height] from the top left,
 ### its font size and its flags (hidden with a reason: white_text, tiny_text,
-### off_page, invisible_mode, unverified_colour; or rotated). Never the words. 409 while the document
-### is not read, 404 for someone else's.
+### off_page, invisible_mode, unverified_colour, squeezed_text; or rotated). Never the
+### words. 409 while the document is not read, 404 for someone else's.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}/pages
 
 ### Reads a failed document again (documents.upload, the uploader only): a new run,
