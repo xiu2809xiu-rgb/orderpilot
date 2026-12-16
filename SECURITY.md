@@ -4,7 +4,7 @@ OrderPilot is a student project, and all its data is synthetic. It runs on our m
 
 ## How to report
 
-The repository is private, so GitHub's private vulnerability reporting is not available. Tell Richie, the repository's owner, directly instead: in person, or in a private message. If he is away, tell Angelyn (`angelynnmr` on GitHub), who owns security (area 4).
+The repository is public, so never report a problem in a public issue or comment. Tell Richie, the repository's owner, directly instead: in person, or in a private message. If he is away, tell Angelyn (`angelynnmr` on GitHub), who owns security (area 4).
 
 1. Say what you found, where it is, and how to reproduce it.
 2. Say what you think the impact is.
@@ -51,6 +51,7 @@ A person can turn on two-step verification in Settings, Account ([ADR 0068](docs
 - **The secret is sealed under `JWT_SECRET`,** so it is only as strong as that secret. With the public default of `.env.example` the seal is obfuscation, not protection. Production has no password sign-in, so two-step guards the local and demo stacks today.
 - **Never in a log:** a code, a secret, a setup key or a recovery code is never written to the audit trail, a log line, an error or a URL. Recovery codes are stored as hashes and shown once.
 - **A System admin can reset another person's two-step** (not their own), except in production. The reset ends that person's sessions and is audited. It removes the second step, so in production the route refuses, with an audited refusal, until a person is told when their two-step is reset (issue 390).
+- **An operator script resets two-step when no administrator can (ADR 0080).** Anyone who can already run commands on the server and reach its database may run `pnpm --filter @orderpilot/api two-step:reset -- <email>`, when a person, usually the sole administrator, has lost both the authenticator and the recovery codes, has asked, and the operator has checked who they are. It clears that account's two-step, ends its sessions and writes one audit event by a system actor that names the script. It works in production on purpose, never prints a secret, and tells the person nothing until the notice of issue 390 is built.
 - **Not built:** making it compulsory for a role, "remember this device", codes by email or SMS, passkeys.
 
 ## Uploads
