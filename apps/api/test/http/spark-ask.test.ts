@@ -24,6 +24,8 @@ import {
   auditEvents,
   call,
   demoSignIn,
+  emailForRole,
+  passwordSignIn,
   type Browser,
 } from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
@@ -585,19 +587,18 @@ describe("a destination the policy refuses", () => {
 });
 
 describe("the cost limits", () => {
-  describe("the question route's throttle", () => {
+  describe("the per-minute limit, kept per person", () => {
     let t: TestApp;
-    let support: Browser;
     beforeAll(async () => {
       await resetTestData();
       t = await createTestApp({ SPARK_QUESTIONS_PER_MINUTE: "2" });
-      support = await demoSignIn(t, "SUPPORT");
     });
     afterAll(async () => {
       await t.close();
     });
 
-    it("refuses the question over the limit with RATE_LIMITED, and the other routes are not counted", async () => {
+    it("refuses the question over the limit with RATE_LIMITED and a Retry-After, and the other routes are not counted", async () => {
+      const support = await demoSignIn(t, "SUPPORT");
       const id = await start(t, support);
       const statuses: number[] = [];
       for (const question of ["One", "Two", "Three"]) {
@@ -608,6 +609,9 @@ describe("the cost limits", () => {
       expect(errorEnvelopeSchema.parse(refused.body).error.code).toBe(
         "RATE_LIMITED",
       );
+      const wait = Number(refused.headers["retry-after"]);
+      expect(wait).toBeGreaterThanOrEqual(1);
+      expect(wait).toBeLessThanOrEqual(60);
       // Reading and listing are not paid for by the token.
       for (let i = 0; i < 5; i += 1) {
         expect(
@@ -615,6 +619,72 @@ describe("the cost limits", () => {
         ).toBe(200);
       }
       expect(await messagesOf(t, support, id)).toHaveLength(4);
+      // A refusal is a technical brake and is not audited.
+      expect(
+        (await auditEvents(t)).filter(
+          (e) => e.action === "spark.question.refused",
+        ),
+      ).toHaveLength(0);
+    });
+
+    it("does not make two people share a limit, even from one network address", async () => {
+      const finance = await demoSignIn(t, "FINANCE");
+      const logistics = await demoSignIn(t, "LOGISTICS");
+      const financeId = await start(t, finance);
+      const logisticsId = await start(t, logistics);
+      for (const question of ["One", "Two"]) {
+        expect((await ask(t, finance, financeId, question)).status).toBe(201);
+      }
+      expect((await ask(t, finance, financeId, "Three")).status).toBe(429);
+      // The test client has one address for both people.
+      expect((await ask(t, logistics, logisticsId, "One")).status).toBe(201);
+    });
+
+    it("holds one person's limit across two conversations and two sessions", async () => {
+      const email = await emailForRole("WAREHOUSE");
+      const first = await passwordSignIn(t, email);
+      const second = await passwordSignIn(t, email);
+      const a = await start(t, first);
+      const b = await start(t, second);
+      expect((await ask(t, first, a, "One")).status).toBe(201);
+      expect((await ask(t, second, b, "Two")).status).toBe(201);
+      expect((await ask(t, first, a, "Three")).status).toBe(429);
+      expect((await ask(t, second, b, "Four")).status).toBe(429);
+    });
+
+    it("keeps the testers of one demo role apart: a demo limit is per session", async () => {
+      const one = await demoSignIn(t, "APPROVER");
+      const other = await demoSignIn(t, "APPROVER");
+      const oneId = await start(t, one);
+      const otherId = await start(t, other);
+      for (const question of ["One", "Two"]) {
+        expect((await ask(t, one, oneId, question)).status).toBe(201);
+      }
+      expect((await ask(t, one, oneId, "Three")).status).toBe(429);
+      expect((await ask(t, other, otherId, "One")).status).toBe(201);
+    });
+
+    it("does not count a question that was refused: one that finds another still waiting gives its slot back", async () => {
+      const management = await demoSignIn(t, "MANAGEMENT");
+      const waiting = await start(t, management);
+      await db(t).sparkMessage.create({
+        data: {
+          conversationId: waiting,
+          seq: 1,
+          role: "USER",
+          content: "Still waiting",
+          actorRole: "MANAGEMENT",
+          traceId: "seed-pending-limit",
+          createdAt: minutesAgo(1),
+        },
+      });
+      for (let i = 0; i < 5; i += 1) {
+        expect((await ask(t, management, waiting, "Again?")).status).toBe(409);
+      }
+      const fresh = await start(t, management);
+      expect((await ask(t, management, fresh, "One")).status).toBe(201);
+      expect((await ask(t, management, fresh, "Two")).status).toBe(201);
+      expect((await ask(t, management, fresh, "Three")).status).toBe(429);
     });
   });
 

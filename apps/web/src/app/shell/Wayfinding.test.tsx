@@ -76,7 +76,7 @@ describe("what Upload and Spark do", () => {
     await open();
     const spark = await barButton("Spark", "button");
     expect(spark).toHaveAccessibleDescription(
-      "Demo: ask Spark about stock or sales",
+      "Ask Spark about orders and stock",
     );
     expect(spark).toHaveAttribute("aria-expanded", "false");
     expect(spark).toHaveAttribute("aria-controls");
@@ -98,7 +98,7 @@ describe("what Upload and Spark do", () => {
     await open();
     await user.hover(await barButton("Spark", "button"));
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      "Demo: ask Spark about stock or sales",
+      "Ask Spark about orders and stock",
     );
   });
 

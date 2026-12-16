@@ -31,7 +31,8 @@ GET {{baseUrl}}/api/v1/spark/conversations/{{conversationId}}
 ### A failed model call is still 201: read data.answer.status (OK or FAILED) and
 ### data.answer.errorCode. A tool the person may not use is FAILED with errorCode refused.
 ### 409: a question in this conversation is still waiting for its answer.
-### 429 RATE_LIMITED: too many questions in a minute (SPARK_QUESTIONS_PER_MINUTE) or in a day
+### 429 RATE_LIMITED: too many questions in a minute (SPARK_QUESTIONS_PER_MINUTE, counted per person,
+### with a Retry-After header in seconds) or in a day
 ### (SPARK_QUESTIONS_PER_DAY).
 POST {{baseUrl}}/api/v1/spark/conversations/{{conversationId}}/messages
 Content-Type: application/json

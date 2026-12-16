@@ -72,7 +72,7 @@ describe("the shell around every page", () => {
   it("offers Upload only to a role that may upload documents", async () => {
     await open("MANAGEMENT");
     expect(screen.queryByRole("link", { name: "Upload" })).toBeNull();
-    // Spark is there for every role, once, in the bar.
+    // Spark is there for every role that holds spark.use, once, in the bar.
     expect(screen.getAllByRole("button", { name: "Spark" })).toHaveLength(1);
   });
 

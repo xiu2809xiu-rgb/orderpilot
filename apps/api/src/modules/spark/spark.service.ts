@@ -30,6 +30,8 @@ import {
   SPARK_PROMPT_VERSION,
 } from "./domain/spark-instructions.js";
 import { declaredOrigin } from "./domain/spark-origin.js";
+import { QuestionWindow, windowKeyOf } from "./domain/question-window.js";
+import { SparkRateLimitedError } from "./domain/spark-rate-limited-error.js";
 import {
   SparkConversationRepository,
   type SparkScope,
@@ -53,6 +55,7 @@ export interface SparkCaller {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60_000;
 const TITLE_LENGTH = 80;
 
 /** A conversation is named after its first question: the person's own words, short. */
@@ -113,6 +116,7 @@ const REFUSED_TOOL: SparkFailure = {
 @Injectable()
 export class SparkService {
   private readonly logger = new Logger(SparkService.name);
+  private readonly perMinute: QuestionWindow;
 
   constructor(
     @Inject(SparkConversationRepository)
@@ -124,7 +128,12 @@ export class SparkService {
     @Inject(Database) private readonly database: Database,
     @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(SPARK_NOW) private readonly now: () => Date,
-  ) {}
+  ) {
+    this.perMinute = new QuestionWindow(
+      config.spark.questionsPerMinute,
+      MINUTE_MS,
+    );
+  }
 
   async list(
     caller: SparkCaller,
@@ -190,12 +199,27 @@ export class SparkService {
     const conversation = await this.own(caller, conversationId, "ask");
     await this.refuseOverDailyCap(caller, conversation.id);
 
-    const asked = await this.storeQuestion(
-      caller,
-      conversation.id,
-      conversation.title,
-      question,
+    // After the caller is known and after the daily cap, so only a question
+    // that is going ahead uses a slot. Not audited: the per-minute limit is a
+    // technical brake, and the daily cap is the business rule.
+    const slot = this.perMinute.take(
+      windowKeyOf(caller.scope),
+      this.now().getTime(),
     );
+    if (!slot.taken) throw new SparkRateLimitedError(slot.retryAfterSeconds);
+    let asked: StoredMessage;
+    try {
+      asked = await this.storeQuestion(
+        caller,
+        conversation.id,
+        conversation.title,
+        question,
+      );
+    } catch (error) {
+      // Another question still waiting (409) is not a question taken.
+      slot.release();
+      throw error;
+    }
     const answerId = randomUUID();
     // The request id is the caller's to choose, so the id of the answer joins it:
     // this is what the usage record is found by, and nobody else can write it.
