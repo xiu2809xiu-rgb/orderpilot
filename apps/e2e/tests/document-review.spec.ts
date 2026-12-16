@@ -31,29 +31,42 @@ function typedFor(label: string): string {
  * keyboard user does: after each answer focus lands on the next field's
  * Confirm, or its Edit when the value has to be typed, and after the last one
  * Confirm the document can be used.
+ *
+ * Focus stays on the button just pressed until its answer is saved, then moves
+ * on, and after the last field it moves to Confirm the document. So the walk
+ * waits for a field's button other than the last one pressed, and presses that
+ * button by its name: pressing whatever has focus once confirmed the whole
+ * document in CI, when focus reached Confirm the document between two reads.
+ * `pressed` is the name of the button pressed just before the walk.
  */
-async function decideTheRest(page: Page) {
+async function decideTheRest(page: Page, pressed: string) {
   const confirmDocument = page.getByRole("button", {
     name: "Confirm the document",
   });
   const focusedName = async () =>
     (await page.locator(":focus").getAttribute("aria-label")) ?? "";
+  let last = pressed;
   for (let step = 0; step < 80; step++) {
+    let next = "";
     await expect
       .poll(
-        async () =>
-          (await confirmDocument.isEnabled()) ||
-          /^(Confirm|Edit) /.test(await focusedName()),
+        async () => {
+          next = "";
+          if (await confirmDocument.isEnabled()) return "done";
+          const name = await focusedName();
+          if (/^(Confirm|Edit) /.test(name) && name !== last) next = name;
+          return next === "" ? "waiting" : "next";
+        },
         { message: "focus on the next field's Confirm or Edit" },
       )
-      .toBe(true);
-    if (await confirmDocument.isEnabled()) break;
-    const name = await focusedName();
-    await page.locator(":focus").click();
-    if (name.startsWith("Edit ")) {
+      .not.toBe("waiting");
+    if (next === "") break;
+    last = next;
+    await page.getByRole("button", { name: next, exact: true }).click();
+    if (next.startsWith("Edit ")) {
       await page
         .getByRole("textbox", { name: /^Value of / })
-        .fill(typedFor(name.toLowerCase()));
+        .fill(typedFor(next.toLowerCase()));
       await page.keyboard.press("Enter");
     }
   }
@@ -110,11 +123,12 @@ test("a Support user confirms and corrects the fields of their own PO, confirms 
 
   // Restore leaves focus on its line: a press on the next field's Confirm
   // starts the walk, and from there focus leads.
-  await list
+  const start = list
     .getByRole("button", { name: /^Confirm (?!the document)/ })
-    .first()
-    .click();
-  await decideTheRest(page);
+    .first();
+  const started = (await start.getAttribute("aria-label")) ?? "";
+  await start.click();
+  await decideTheRest(page, started);
   await expect(page.getByText(/will be confirmed as read\.$/)).toBeVisible();
   await checkPage(page);
   await page.getByRole("button", { name: "Confirm the document" }).click();
