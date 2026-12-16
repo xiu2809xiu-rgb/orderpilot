@@ -193,8 +193,9 @@ describe("the action bar", () => {
     const view = renderList({ actions: [NEW, EDIT, ...READ] });
     expect(screen.queryByRole("button", { name: /New item/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Export" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "More" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
     view.unmount();
 
     renderList({ actions: [NEW, EDIT, ...READ] }, { role: "SYSTEM_ADMIN" });
@@ -207,7 +208,7 @@ describe("the action bar", () => {
     expect(screen.queryByRole("group", { name: "Actions" })).toBeNull();
   });
 
-  it("orders the bar Edit, Void, batch, the view tools, Import, Export, Print and keeps New in the head as the one primary button", () => {
+  it("orders the bar Edit, Void, batch, the view tools, Import and More (Export, Print) and keeps New in the head as the one primary button", async () => {
     const onRun = vi.fn();
     const mk = (
       id: string,
@@ -241,8 +242,7 @@ describe("the action bar", () => {
       "Saved views",
       "Columns",
       "import",
-      "Export",
-      "print",
+      "More",
     ]);
     // The page's one primary button is New, in the head with the title.
     const primary = screen
@@ -251,6 +251,10 @@ describe("the action bar", () => {
     expect(primary).toHaveLength(1);
     expect(primary[0]).toHaveTextContent("new");
     expect(primary[0]?.closest("header")).not.toBeNull();
+    await userEvent.click(within(bar).getByRole("button", { name: "More" }));
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Export as CSV", "Export as Excel", "print"]);
   });
 
   it("runs New from the N key", async () => {
@@ -498,7 +502,8 @@ describe("Print", () => {
     });
     const loadRows = vi.fn().mockResolvedValue(ROWS);
     renderList({ loadRows }, { path: "/items?brand=Quillon" });
-    await userEvent.click(screen.getByRole("button", { name: "Print" }));
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Print" }));
     await waitFor(() => {
       expect(printed).toBeDefined();
     });
@@ -522,7 +527,8 @@ describe("Print", () => {
   it("says so, and prints nothing, when the rows cannot be fetched", async () => {
     const print = vi.spyOn(printer, "print");
     renderList({ loadRows: () => Promise.reject(new Error("down")) });
-    await userEvent.click(screen.getByRole("button", { name: "Print" }));
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Print" }));
     await waitFor(() => {
       expect(useToastStore.getState().items[0]?.message).toMatch(/print view/);
     });
