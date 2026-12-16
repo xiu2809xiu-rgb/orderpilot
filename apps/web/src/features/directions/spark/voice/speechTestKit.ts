@@ -17,7 +17,9 @@ export class FakeRecognition implements SpeechRecognitionLike {
   continuous = true;
   interimResults = false;
   maxAlternatives = 0;
-  processLocally?: boolean;
+  // Declared, not defined: a browser without the mode has no such attribute at all, and the
+  // fake makes one (set to false, as Chrome starts it) only when it acts like a browser that has it.
+  declare processLocally?: boolean;
   onstart: (() => void) | null = null;
   onaudiostart: (() => void) | null = null;
   onspeechstart: (() => void) | null = null;
@@ -86,7 +88,7 @@ interface FakeOptions {
   available?: unknown[] | "throws";
   /** What install() does. Default: it resolves. */
   install?: "resolves" | "rejects" | "never";
-  /** False: the browser ignores `processLocally`, as one without the mode does. */
+  /** False: the browser has no `processLocally` attribute, as one without the mode does. */
   localMode?: boolean;
   /** True: start() throws InvalidStateError, as a browser does for a recogniser that is running. */
   startThrows?: boolean;
@@ -112,12 +114,7 @@ export function installFakeSpeech(options: FakeOptions = {}): FakeBrowser {
       super();
       browser.instances.push(this);
       if (options.startThrows) this.running = true;
-      if (options.localMode === false) {
-        Object.defineProperty(this, "processLocally", {
-          get: () => undefined,
-          set: () => undefined,
-        });
-      }
+      if (options.localMode !== false) this.processLocally = false;
     }
   }
   const ctor: SpeechRecognitionConstructor = Fake;

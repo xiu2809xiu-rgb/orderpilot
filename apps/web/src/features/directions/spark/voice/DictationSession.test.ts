@@ -88,7 +88,8 @@ describe("a dictation session", () => {
   it("does not set the mode for the service", () => {
     const browser = installFakeSpeech();
     open(browser, "service");
-    expect(browser.latest().processLocally).toBeUndefined();
+    // The browser keeps its own default, off: nothing asked for the computer.
+    expect(browser.latest().processLocally).toBe(false);
   });
 
   it("fails, and does not throw, when the browser refuses to start", () => {

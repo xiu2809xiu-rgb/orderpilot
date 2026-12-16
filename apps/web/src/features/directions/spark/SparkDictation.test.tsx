@@ -298,7 +298,8 @@ describe("the notice and the browser's speech service", () => {
       expect(browser.instances).toHaveLength(1);
     });
     expect(browser.latest()).toMatchObject({ lang: "en-US" });
-    expect(browser.latest().processLocally).toBeUndefined();
+    // The browser keeps its own default, off: nothing asked for the computer.
+    expect(browser.latest().processLocally).toBe(false);
     listen(browser);
     expect(within(dialog).getByText(LISTENING_SERVICE)).toBeVisible();
     expect(localStorage.getItem(`op.spark.dictation.${SUPPORT_ID}`)).toBe(
@@ -461,7 +462,8 @@ describe("the notice and the browser's speech service", () => {
       expect(browser.instances).toHaveLength(1);
     });
     expect(browser.installs).toHaveLength(1);
-    expect(browser.latest().processLocally).toBeUndefined();
+    // The browser keeps its own default, off: nothing asked for the computer.
+    expect(browser.latest().processLocally).toBe(false);
   });
 });
 

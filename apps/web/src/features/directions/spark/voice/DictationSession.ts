@@ -56,8 +56,10 @@ export class DictationSession {
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
     if (this.place === "device") {
+      // A browser without the setting has no such attribute. Assigning it would only add a plain
+      // property that reads back true, while the sound still went to the browser's service.
+      if (!("processLocally" in recognition)) return "failed";
       recognition.processLocally = true;
-      // A browser without the setting ignores it, and then the sound would go to its service.
       const kept: unknown = Reflect.get(recognition, "processLocally");
       if (kept !== true) return "failed";
     }
