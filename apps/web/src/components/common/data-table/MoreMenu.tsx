@@ -68,63 +68,61 @@ export function MoreMenu({
 
   return (
     <>
-      <div hidden={hidden} className={hidden ? undefined : "contents"}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline">
-              <Ellipsis aria-hidden="true" />
-              {t("table.more")}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {note ? (
-              <DropdownMenuLabel
-                id={noteId}
-                className="text-xs font-normal text-muted-foreground"
-              >
-                {note}
-              </DropdownMenuLabel>
-            ) : null}
-            {exporter ? (
-              <>
-                <DropdownMenuItem
-                  aria-disabled={blocked ? true : undefined}
-                  aria-describedby={blocked ? noteId : undefined}
-                  className={BLOCKED_ITEM}
-                  onSelect={guard(() => void exporter.run("csv"))}
-                >
-                  <FileText aria-hidden="true" />
-                  {t("table.exportCsv")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  aria-disabled={blocked ? true : undefined}
-                  aria-describedby={blocked ? noteId : undefined}
-                  className={BLOCKED_ITEM}
-                  onSelect={guard(() => void exporter.run("xlsx"))}
-                >
-                  <FileSpreadsheet aria-hidden="true" />
-                  {t("table.exportExcel")}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            {exporter && print ? <DropdownMenuSeparator /> : null}
-            {print ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" data-tool="more" hidden={hidden}>
+            <Ellipsis aria-hidden="true" />
+            {t("table.more")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {note ? (
+            <DropdownMenuLabel
+              id={noteId}
+              className="text-xs font-normal text-muted-foreground"
+            >
+              {note}
+            </DropdownMenuLabel>
+          ) : null}
+          {exporter ? (
+            <>
               <DropdownMenuItem
-                aria-disabled={printBlocked ? true : undefined}
+                aria-disabled={blocked ? true : undefined}
                 aria-describedby={blocked ? noteId : undefined}
                 className={BLOCKED_ITEM}
-                onSelect={(event) => {
-                  if (printBlocked) event.preventDefault();
-                  else void print.start();
-                }}
+                onSelect={guard(() => void exporter.run("csv"))}
               >
-                <Printer aria-hidden="true" />
-                {print.running ? print.preparing : print.label}
+                <FileText aria-hidden="true" />
+                {t("table.exportCsv")}
               </DropdownMenuItem>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              <DropdownMenuItem
+                aria-disabled={blocked ? true : undefined}
+                aria-describedby={blocked ? noteId : undefined}
+                className={BLOCKED_ITEM}
+                onSelect={guard(() => void exporter.run("xlsx"))}
+              >
+                <FileSpreadsheet aria-hidden="true" />
+                {t("table.exportExcel")}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+          {exporter && print ? <DropdownMenuSeparator /> : null}
+          {print ? (
+            <DropdownMenuItem
+              aria-disabled={printBlocked ? true : undefined}
+              aria-describedby={blocked ? noteId : undefined}
+              className={BLOCKED_ITEM}
+              onSelect={(event) => {
+                if (printBlocked) event.preventDefault();
+                else void print.start();
+              }}
+            >
+              <Printer aria-hidden="true" />
+              {print.running ? print.preparing : print.label}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {exporter?.failed ? (
         <span role="alert" className="lp-tool-note text-sm text-destructive">
           {exporter.message}

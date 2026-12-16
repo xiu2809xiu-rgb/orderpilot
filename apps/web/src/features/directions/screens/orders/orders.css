@@ -132,11 +132,6 @@
   color: var(--muted-foreground);
 }
 
-/* Export and Print sit in a fieldset only to be disabled together: it draws as nothing. */
-.od-takeaway {
-  display: contents;
-}
-
 .od-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1536,7 +1531,7 @@
     gap: 0.5rem;
   }
 
-  /* Four buttons do not fit one row of a 358 px column: two by two reads as one block. */
+  /* Four tools do not fit one row of a 358 px column: two by two reads as one block. */
   .od-toolbar {
     display: grid;
     width: 100%;
@@ -1545,6 +1540,12 @@
 
   .od-toolbar > * {
     min-width: 0;
+  }
+
+  /* A failed export or a print's progress reads across the whole row. */
+  .od-toolbar > [data-tool="more"]:nth-child(odd),
+  .od-toolbar > .lp-tool-note {
+    grid-column: 1 / -1;
   }
 
   .od-toolbar button {
