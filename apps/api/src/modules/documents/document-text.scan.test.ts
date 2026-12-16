@@ -1,5 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  PDFDocument,
+  StandardFonts,
+  TextRenderingMode,
+  beginText,
+  endText,
+  moveText,
+  setFontAndSize,
+  setTextRenderingMode,
+  showText,
+} from "pdf-lib";
+import {
+  A4,
   pdfOfPages,
   scanPage,
   place,
@@ -77,6 +89,35 @@ describe("which pages of a PDF are scan pages", () => {
       { scan: true, text: "p. 4" },
     ]);
     expect(await scanNumbers(pdf)).toEqual([2, 4]);
+  });
+
+  it("sends a scanned page whose OCR layer is invisible, as the ADR says: hidden text is not text a person sees", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([...A4]);
+    const image = await doc.embedJpg(jpegPattern(300, 424));
+    place(page, image.ref, { matrix: FULL_PAGE });
+    // Thirty letters in text render mode 3 (neither filled nor stroked), which
+    // is how a searchable scan carries its recognised text.
+    page.pushOperators(
+      beginText(),
+      setFontAndSize(font.name, 14),
+      setTextRenderingMode(TextRenderingMode.Invisible),
+      moveText(50, 700),
+      showText(font.encodeText("ABCDEFGHIJKLMNOPQRSTUVWXYZABCD")),
+      endText(),
+    );
+    const pdf = await doc.save({ useObjectStreams: false });
+    // The text is really read and really hidden: the page is a scan page
+    // because of that, not because the text never arrived.
+    const read = await new PdfReaderProcess(READER).read(pdf);
+    if (read.kind !== "read") throw new Error("The reader refused the PDF.");
+    const hidden = new TextLayerIndexer()
+      .index(read.pages)
+      .flatMap((p) => p.segments)
+      .filter((seg) => seg.flags.some((f) => f.flag === "hidden"));
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(await scanNumbers(pdf)).toEqual([1]);
   });
 
   it("sends nothing for a PDF with no picture at all, whatever its text", async () => {
