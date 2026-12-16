@@ -416,7 +416,7 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       for (const glyph of glyphsOf(args) ?? []) {
         if (typeof glyph?.unicode !== "string") continue;
         const squeeze = squeezeOf(state, glyph);
-        for (const ch of glyph.unicode.normalize("NFKC")) {
+        for (const ch of glyph.unicode.normalize("NFKD")) {
           if (/\s/.test(ch)) continue;
           const seen = isSeen(ch);
           painted.push({

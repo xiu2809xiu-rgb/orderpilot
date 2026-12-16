@@ -429,6 +429,7 @@ Why it is slower than planned: every builder stopped at a usage limit several ti
 | #430  | Settings: one row each, and actions that undo apart   | `feat/area1-settings-rows`       | This pull request. Part 1: rows, group gaps and a last group (Account waits)        |
 | #429  | The press tilt on Home's count tiles                  | `feat/area1-press-tilt`          | This pull request. A pressed Button and Home tile answer under the finger           |
 | #404  | The PO version contract                               | `feat/area1-po-version-contract` | This pull request. A name and a port with a stand-in, no caller, no table, no route |
+| #506  | Honest accented, right-to-left, CJK text              | `fix/area1-honest-script-text`   | This pull request. Both sides in one form, and a right-to-left word in any order    |
 | #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`      | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
 | P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`          | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
 | P-13  | Docker images and the IaC scan                        | `ci/docker`                      | Merged, [#172](https://github.com/xiu2809xiu-rgb/orderpilot/pull/172)               |
