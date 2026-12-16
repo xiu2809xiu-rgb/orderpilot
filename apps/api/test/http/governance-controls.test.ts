@@ -2169,8 +2169,14 @@ describe("the bank-detail hold (F-5)", () => {
           before: null,
           after: null,
         });
-        expect(res.text).not.toContain("9901");
-        expect(res.text).not.toContain("7702");
+        // Ids, chain hashes and the sequence are random or counted, so they can
+        // hold these digits by chance (a hash once did). Look in the rest.
+        const readable = res.text
+          .replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, "")
+          .replace(/[0-9a-f]{32,}/gi, "")
+          .replace(/"sequence":\d+/g, "");
+        expect(readable).not.toContain("9901");
+        expect(readable).not.toContain("7702");
       });
     });
 
