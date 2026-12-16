@@ -33,11 +33,10 @@ export function ActionButton({
     <Button
       type="button"
       variant={primary ? "default" : "outline"}
-      size="sm"
       aria-disabled={blocked ? true : undefined}
       aria-describedby={blocked ? reasonId : undefined}
       aria-keyshortcuts={primary ? "N" : undefined}
-      className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
       onClick={() => {
         if (!blocked) onRun();
       }}

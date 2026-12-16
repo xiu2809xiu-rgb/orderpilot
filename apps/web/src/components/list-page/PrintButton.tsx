@@ -89,8 +89,6 @@ export function PrintButton<Row>({
     <>
       <Button
         variant="outline"
-        size="sm"
-        className="pointer-coarse:h-11"
         aria-disabled={progress ? true : undefined}
         onClick={() => {
           if (!progress) void start();

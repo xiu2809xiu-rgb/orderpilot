@@ -53,10 +53,11 @@
 
 /* While a row is ticked, the floating bar (.od-bulk-float below) sits over
    the bottom of the page: this keeps the pagination and the last rows' own
-   row-menu buttons clear of it, rather than let the bar cover them. 3.5rem
-   is the bar's own height (padding and a line of buttons) plus its inset. */
+   row-menu buttons clear of it, rather than let the bar cover them. 4.5rem
+   is the bar's own height on a touch screen (padding and a line of 44 px
+   buttons, 4.25rem) plus a little air; with a pointer it is 36 px buttons. */
 .od-work[data-ticked] {
-  padding-bottom: 3.5rem;
+  padding-bottom: 4.5rem;
 }
 
 .od-foot {
