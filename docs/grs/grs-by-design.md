@@ -27,7 +27,7 @@ Who decides what, and how the decisions stay visible.
 
 - The AI reads, classifies, extracts, explains and drafts. It never approves, buys, posts, releases goods or pays.
 - AI output is a draft until a person confirms it, and each extracted field keeps its confidence and its source.
-- No model output triggers an action (built in P-17, [ADR 0059](../adr/0059-the-ai-gateway-and-the-person-in-the-loop.md)). The gateway hands a feature text or fields that zod has parsed. A tool a model names is read-only, is checked against the permission policy and runs as the person asking, and the module imports no service that writes.
+- No model output triggers an action (built in P-17, [ADR 0059](../adr/0059-the-ai-gateway-and-the-person-in-the-loop.md)). The gateway hands a feature text or fields that zod has parsed. A tool a model names is read-only, is checked against the permission policy and runs as the person asking, and the module imports no service that writes. Spark, the in-app assistant, is the one feature that uses tools: its three tools only read, they run as the person asking, and it has no tool that writes, so a question that asks it to approve or change something is refused and audited.
 - Every AI call is recorded: the model, tokens, estimated cost, feature, user, document and outcome (built in P-17, one usage record per call; shown by G-1, planned).
 
 ### Controls in the product
