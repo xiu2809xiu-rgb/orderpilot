@@ -13860,7 +13860,12 @@
                         "properties": {
                           "provider": {
                             "type": "string",
-                            "enum": ["mock", "openai-compatible", "bedrock"]
+                            "enum": [
+                              "mock",
+                              "openai-compatible",
+                              "bedrock",
+                              "anthropic"
+                            ]
                           },
                           "origins": {
                             "type": "array",
@@ -13911,7 +13916,12 @@
                 "properties": {
                   "provider": {
                     "type": "string",
-                    "enum": ["mock", "openai-compatible", "bedrock"]
+                    "enum": [
+                      "mock",
+                      "openai-compatible",
+                      "bedrock",
+                      "anthropic"
+                    ]
                   },
                   "classification": {
                     "type": "string",
@@ -17556,12 +17566,18 @@
                             "gemini",
                             "groq",
                             "openai-compatible",
-                            "bedrock"
+                            "bedrock",
+                            "anthropic"
                           ]
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["mock", "openai-compatible", "bedrock"]
+                          "enum": [
+                            "mock",
+                            "openai-compatible",
+                            "bedrock",
+                            "anthropic"
+                          ]
                         },
                         "model": {
                           "type": "string",
@@ -17626,12 +17642,18 @@
                             "gemini",
                             "groq",
                             "openai-compatible",
-                            "bedrock"
+                            "bedrock",
+                            "anthropic"
                           ]
                         },
                         "kind": {
                           "type": "string",
-                          "enum": ["mock", "openai-compatible", "bedrock"]
+                          "enum": [
+                            "mock",
+                            "openai-compatible",
+                            "bedrock",
+                            "anthropic"
+                          ]
                         },
                         "model": {
                           "type": "string",

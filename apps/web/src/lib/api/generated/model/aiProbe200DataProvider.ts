@@ -15,4 +15,5 @@ export const AiProbe200DataProvider = {
   groq: 'groq',
   'openai-compatible': 'openai-compatible',
   bedrock: 'bedrock',
+  anthropic: 'anthropic',
 } as const;
