@@ -29,6 +29,8 @@ const NEVER = [
   /^lint-staged\.config\.js$/,
   /^osv-scanner\.toml$/,
   /^docker-compose\.samples\.yml$/,
+  // The server's own files: no CI image or end-to-end run uses them (P-24).
+  /^infra\//,
   // Repository scripts, except this one and the smoke test: the images job runs
   // that, and the end-to-end package imports it.
   /^scripts\/(?!ci\/|stack-smoke\.mjs$)/,
