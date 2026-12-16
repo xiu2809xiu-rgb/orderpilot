@@ -94,7 +94,8 @@ export type Provenance = z.infer<typeof provenanceSchema>;
  *
  * @deprecated Two shapes of one field exist, and the code uses the other:
  * `documentFoundFieldSchema` in document-fields.ts, whose review values are
- * PENDING, CONFIRMED and CORRECTED (these are lower case and differ). Nothing
+ * PENDING, CONFIRMED and CORRECTED; this shape's are lower case (extracted,
+ * confirmed, corrected). Nothing
  * but a shared test uses this. For what a confirmed document hands to the
  * checks, see `documentConfirmedDataSchema` in document-handoff.ts (ADR 0087).
  */
