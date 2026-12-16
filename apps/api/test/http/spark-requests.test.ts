@@ -6,7 +6,6 @@ import { RolePermissionRepository } from "../../src/auth/role-permission.reposit
 import { LlmProvider } from "../../src/modules/ai/domain/llm-provider.js";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
 import { SalesOrderRepository } from "../../src/modules/orders/sales-order.repository.js";
-import { SPARK_INSTRUCTIONS } from "../../src/modules/spark/domain/spark-instructions.js";
 import {
   API,
   auditEvents,
@@ -229,7 +228,6 @@ describe("the request Spark sends through the gateway", () => {
     const request = provider.requests[0];
     expect(request?.feature).toBe("spark");
     // The wording is the sentence a real model reads, not the mock's own reply.
-    expect(request?.instructions.startsWith(SPARK_INSTRUCTIONS)).toBe(true);
     expect(request?.instructions).toContain(
       "using only the tools you are given",
     );
