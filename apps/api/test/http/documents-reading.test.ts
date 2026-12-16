@@ -336,6 +336,7 @@ function flakyReader(
         maxItemsPerPage: 5_000,
         maxStreamBytes: 64 * 1_048_576,
         maxUnpackedBytes: 256 * 1_048_576,
+        maxImagePixels: 24_000_000,
         timeoutMs: 20_000,
         heapMb: 256,
       }).read(bytes);

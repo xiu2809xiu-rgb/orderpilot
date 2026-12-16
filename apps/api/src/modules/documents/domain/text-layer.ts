@@ -56,6 +56,11 @@ export interface RawPage {
   readonly items: readonly RawTextItem[];
   /** What the page paints besides text, in painting order. Empty when the reader could not read it all. */
   readonly shapes: readonly PaintedShape[];
+  /**
+   * The pictures painted on the page, counting one pdf.js left out. With little
+   * text and a picture the page is a scan (ADR 0085). Left out, none.
+   */
+  readonly images?: number;
 }
 
 /** Why a piece of text may be one nobody can see: the list is shared, because the page of a read document carries it. */
