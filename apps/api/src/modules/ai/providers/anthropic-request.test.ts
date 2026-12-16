@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import type { AiStepRequest } from "../domain/llm-provider.js";
+import { paramsOf, THINKING_ROOM_TOKENS } from "./anthropic-request.js";
+
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
+// The model's own ceiling on one answer.
+const MODEL_MAX_OUTPUT = 128_000;
+
+function requestOf(maxOutputTokens: number): AiStepRequest {
+  return {
+    feature: "unit",
+    promptVersion: "v1",
+    instructions: "You read purchase orders.",
+    messages: [{ role: "user", parts: [{ type: "text", text: "Read this." }] }],
+    tools: [],
+    maxOutputTokens,
+  };
+}
+
+describe("the Claude request's token limit", () => {
+  it.each(EFFORTS)(
+    "is the answer budget plus the room for thinking at effort %s",
+    (effort) => {
+      const params = paramsOf(requestOf(8192), { effort }, "claude-opus-5-5");
+      expect(params.max_tokens).toBe(8192 + THINKING_ROOM_TOKENS[effort]);
+      expect(params.output_config?.effort).toBe(effort);
+    },
+  );
+
+  it("holds the room ADR 0081's amendment states for each effort", () => {
+    // Changing a number here is a decision: the ADR says why each is what it is.
+    expect(THINKING_ROOM_TOKENS).toEqual({
+      low: 2048,
+      medium: 8192,
+      high: 16384,
+      xhigh: 24576,
+      max: 32768,
+    });
+  });
+
+  it("gives more room to more effort", () => {
+    const rooms = EFFORTS.map((effort) => THINKING_ROOM_TOKENS[effort]);
+    expect(rooms).toEqual([...rooms].sort((a, b) => a - b));
+    expect(new Set(rooms).size).toBe(rooms.length);
+  });
+
+  it("stays well under the model's maximum at the answer budgets in use", () => {
+    for (const effort of EFFORTS) {
+      const params = paramsOf(requestOf(16_384), { effort }, "claude-opus-5-5");
+      expect(params.max_tokens).toBeLessThan(MODEL_MAX_OUTPUT / 2);
+    }
+  });
+
+  it("never passes the model's maximum, whatever the settings say", () => {
+    const params = paramsOf(requestOf(131_072), { effort: "max" }, "m");
+    expect(params.max_tokens).toBe(MODEL_MAX_OUTPUT);
+  });
+});
