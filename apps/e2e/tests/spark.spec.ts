@@ -157,6 +157,42 @@ test.describe("Spark answers through the API", () => {
     await expect(again.getByText(/Mock AI/)).toBeVisible();
   });
 
+  // #462: under an answer, the toggle that shows the lookups is 44 px tall on a
+  // touch screen, the app's rule for touch, and keeps its 32 px for a mouse.
+  for (const { device, use, tall } of [
+    {
+      device: "a touch screen at 390 px",
+      use: { hasTouch: true, viewport: { width: 390, height: 844 } },
+      tall: true,
+    },
+    {
+      device: "a mouse at 1440 px",
+      use: { hasTouch: false, viewport: { width: 1440, height: 900 } },
+      tall: false,
+    },
+  ]) {
+    test.describe(`on ${device}`, () => {
+      test.use(use);
+
+      test(`the steps toggle under an answer is ${tall ? "44 px tall or more" : "32 px tall"}`, async ({
+        page,
+      }) => {
+        await signInAs(page, "SUPPORT");
+        await page.goto("/");
+        await page.getByRole("button", { name: "Spark", exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: "Spark" });
+        await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
+        await page.keyboard.press("Enter");
+        const toggle = dialog.getByRole("button", { name: /^Made 1 lookup/ });
+        await expect(toggle).toBeVisible();
+        const box = await toggle.boundingBox();
+        if (box === null) throw new Error("The steps toggle has no box.");
+        if (tall) expect(box.height).toBeGreaterThanOrEqual(44);
+        else expect(Math.round(box.height)).toBe(32);
+      });
+    });
+  }
+
   test("a role without spark.use has no Spark button, and a direct call is refused", async ({
     page,
   }) => {
