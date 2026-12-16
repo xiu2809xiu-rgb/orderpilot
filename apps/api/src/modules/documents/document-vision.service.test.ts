@@ -164,7 +164,13 @@ function setup(options: Setup = {}) {
     options.picture instanceof Error
       ? Promise.reject(options.picture)
       : Promise.resolve(options.picture ?? PICTURE);
-  const pictures = { read: vi.fn(drawn), readPdfPage: vi.fn(drawn) };
+  const pictures = {
+    read: vi.fn(drawn),
+    readPdfPage:
+      vi.fn<(bytes: Uint8Array, pageNo: number) => ReturnType<typeof drawn>>(
+        drawn,
+      ),
+  };
   const queue = {
     enqueueFields: vi.fn(() => {
       order.push("queued");
