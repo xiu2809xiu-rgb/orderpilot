@@ -19,7 +19,7 @@ The browser's own speech recognition (`SpeechRecognition`, or `webkitSpeechRecog
 
 ## Decisions
 
-1. **On the computer first.** A press asks `available({ langs: ["en-US"], processLocally: true })`. On "available" it sets `processLocally = true`, reads the property back (a browser that ignores it would otherwise send the sound to its service in silence, so a failed read-back refuses to start) and listens, with no notice. Nothing leaves the computer.
+1. **On the computer first.** A press asks `available({ langs: ["en-US"], processLocally: true })`. On "available" it checks that the recogniser has the `processLocally` attribute at all (in a browser without it, an assignment only adds a plain property that reads back true), sets it to true, reads it back, and only then listens, with no notice. A missing attribute or a failed read-back refuses to start, because the sound would otherwise go to the browser's service in silence. Nothing leaves the computer.
 2. **The browser's speech service only after a notice, and only for synthetic data.** Where the computer cannot do it, the first press shows a notice with three choices: "Set up on this computer" (only if the speech files are "downloadable" or "downloading"; `install()` is called straight from that click), "Use the speech service" (only if the server's rule allows it), and "Not now". The words never name a company, because the operator of each browser's service is not confirmed.
    - Device: "This browser can turn speech into text on this computer, so the sound stays here. It downloads its English speech files once."
    - Service: "This browser sends the sound of your voice to its maker's online speech service, which sends back the text. Do not speak real customer or bank details."
