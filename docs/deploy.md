@@ -25,10 +25,11 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 3. Plan: **US$12** (2 GB memory, 2 vCPU). Name it `orderpilot-prod`. Create it.
 4. **Networking** tab of the instance, **Create static IP**, attach it to `orderpilot-prod` and name it `orderpilot-ip`. Write down the address.
 5. Still under **Networking**, **IPv4 Firewall**: keep SSH 22, HTTP 80 and HTTPS 443 only. Delete any other rule.
-6. On your PC, make a key made for deploying only (press Enter for no passphrase, since the workflow must use it):
+6. On your PC, in PowerShell (the Windows Terminal default), make a key made for deploying only (press Enter for no passphrase, since the workflow must use it):
 
    ```
-   ssh-keygen -t ed25519 -f %USERPROFILE%\.ssh\orderpilot_deploy -C orderpilot-deploy
+   New-Item -ItemType Directory -Force "$env:USERPROFILE\.ssh" | Out-Null
+   ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\orderpilot_deploy" -C orderpilot-deploy
    ```
 
    `orderpilot_deploy.pub` is the public half and may be shown. `orderpilot_deploy` is the private half and goes only into GitHub (section 7).
@@ -54,7 +55,7 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 
    It installs Docker, turns on the host firewall, fail2ban, automatic security updates and a 2 GB swap file, makes the `deploy` user, turns off SSH passwords and root login, and installs the backup timer. It prints no secret. You may run it again.
 
-4. From your PC, check you can log in as the new user: `ssh -i %USERPROFILE%\.ssh\orderpilot_deploy deploy@<IP>`.
+4. From your PC, check you can log in as the new user: `ssh -i "$env:USERPROFILE\.ssh\orderpilot_deploy" deploy@<IP>`.
 5. Get the server's host key, which GitHub will pin: on your PC run `ssh-keyscan -t ed25519 <IP>` and keep the one line it prints (for section 7). Compare its fingerprint with the one the browser SSH shows if you want to be sure.
 6. On the server as `deploy`, write the settings file: `bash /opt/orderpilot/init-env.sh`. It makes `/opt/orderpilot/.env` (mode 600) with generated secrets that are never shown, and lists the names you still have to fill in. Leave it open for the next sections: `nano /opt/orderpilot/.env`.
 
