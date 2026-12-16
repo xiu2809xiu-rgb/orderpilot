@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PromptBar } from "@/components/kit/PromptBar";
 import { SPARK_INPUT_ID } from "./sparkIds";
@@ -10,6 +10,8 @@ interface SparkPromptProps {
   busy: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
+  /** The dictation button, which sits before Send. */
+  beforeSend?: ReactNode;
 }
 
 /** Sets a field's value the way typing does, so React hears about it. */
@@ -36,6 +38,7 @@ export function SparkPrompt({
   busy,
   onSend,
   onStop,
+  beforeSend,
 }: SparkPromptProps) {
   const { t } = useTranslation("directions-spark");
   const root = useRef<HTMLDivElement>(null);
@@ -61,6 +64,7 @@ export function SparkPrompt({
         sendLabel={t("input.send")}
         stopLabel={t("input.stop")}
         busy={busy}
+        beforeSend={beforeSend}
         onStop={onStop}
         onSend={(text) => {
           onDraft("");

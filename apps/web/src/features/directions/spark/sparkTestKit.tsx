@@ -82,6 +82,8 @@ interface Serve {
   ask?: (question: string, calls: Calls) => Response | Promise<Response>;
   list?: SparkConversation[] | Response;
   read?: (id: string) => Response | Promise<Response>;
+  /** What the dictation rule says. Default: the speech service may be offered. "fail" answers 500. */
+  dictation?: boolean | "fail";
 }
 
 /** An answer that never comes: the person has the time to press Stop. */
@@ -95,6 +97,13 @@ export const conversationIdOf = (n: number): string =>
 export function serveSpark(serve: Serve = {}): Calls {
   const calls: Calls = { created: 0, asked: [], aborted: false };
   server.use(
+    http.get("*/api/v1/spark/dictation", () =>
+      serve.dictation === "fail"
+        ? HttpResponse.json(problemBody("INTERNAL_ERROR"), { status: 500 })
+        : HttpResponse.json({
+            data: { browserService: serve.dictation ?? true },
+          }),
+    ),
     http.get("*/api/v1/spark/conversations", () =>
       serve.list instanceof Response
         ? serve.list
