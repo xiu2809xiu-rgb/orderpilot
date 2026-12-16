@@ -19307,7 +19307,8 @@
                                       "gemini",
                                       "groq",
                                       "openai-compatible",
-                                      "bedrock"
+                                      "bedrock",
+                                      "anthropic"
                                     ]
                                   },
                                   "model": {
@@ -19808,7 +19809,8 @@
                                     "gemini",
                                     "groq",
                                     "openai-compatible",
-                                    "bedrock"
+                                    "bedrock",
+                                    "anthropic"
                                   ]
                                 },
                                 "model": {
@@ -19951,7 +19953,8 @@
                                     "gemini",
                                     "groq",
                                     "openai-compatible",
-                                    "bedrock"
+                                    "bedrock",
+                                    "anthropic"
                                   ]
                                 },
                                 "model": {
