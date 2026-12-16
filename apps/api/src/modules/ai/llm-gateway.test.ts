@@ -422,6 +422,36 @@ describe("the gateway: images and the actor", () => {
     expect(parts.filter((p) => p.type === "image")).toHaveLength(2);
   });
 
+  it("passes a call's own effort to the provider, and none when it asks for none", async () => {
+    const provider = new ScriptedProvider([answer("ok"), answer("ok")]);
+    const h = harness({ provider });
+    await h.gateway.generateText(context, {
+      instructions: "Look.",
+      images: [image],
+      effort: "low",
+    });
+    await h.gateway.generateText(context, {
+      instructions: "Look.",
+      images: [image],
+    });
+    expect(provider.requests[0]?.effort).toBe("low");
+    expect(provider.requests[1]?.effort).toBeUndefined();
+  });
+
+  it("records that a call carried images, so it is costed at the vision prices, and that a text call did not", async () => {
+    const provider = new ScriptedProvider([answer("ok"), answer("ok")]);
+    const h = harness({ provider });
+    await h.gateway.generateText(context, {
+      instructions: "Look.",
+      images: [image],
+    });
+    await h.gateway.generateText(context, {
+      instructions: "Just words.",
+      messages: [{ role: "user", text: "Say hi." }],
+    });
+    expect(h.rows.map((row) => row.images)).toEqual([true, false]);
+  });
+
   it("refuses tools for a call with no person behind it, before the provider", async () => {
     const provider = new ScriptedProvider([answer("never")]);
     const h = harness({ provider });

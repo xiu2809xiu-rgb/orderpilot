@@ -11,6 +11,7 @@ import {
   type DocumentCounts,
   type DocumentExtractionWarning,
   type DocumentReason,
+  type DocumentPageReader,
   type DocumentReviewStatus,
 } from "@orderpilot/shared";
 import { z } from "zod";
@@ -32,7 +33,7 @@ export class DocumentAlreadyStoredError extends Error {
   }
 }
 
-function toRecord(row: DocumentRow): DocumentRecord {
+function toRecord(row: DocumentRow, visionPagesRead = 0): DocumentRecord {
   const counts =
     row.pageCount !== null &&
     row.segmentCount !== null &&
@@ -70,6 +71,11 @@ function toRecord(row: DocumentRow): DocumentRecord {
     fieldsFinishedAt: row.fieldsFinishedAt,
     counts,
     objectDeletedAt: row.objectDeletedAt,
+    visionQueuedAt: row.visionQueuedAt,
+    visionStartedAt: row.visionStartedAt,
+    visionFinishedAt: row.visionFinishedAt,
+    visionPages: row.visionPages,
+    visionPagesRead,
     updatedAt: row.updatedAt,
     confirmedAt: row.confirmedAt,
     confirmedById: row.confirmedById,
@@ -82,6 +88,12 @@ const storedSegmentSchema = documentSegmentSchema.extend({ text: z.string() });
 /** One page of a read document, with the text of its segments. */
 export interface StoredPage {
   readonly pageNo: number;
+  /** Who read its words: the PDF text layer, or a vision model looking at a picture. */
+  readonly readBy: DocumentPageReader;
+  readonly readModel: string | null;
+  readonly readPromptVersion: string | null;
+  /** Lines the model returned that could not be placed on the page. */
+  readonly linesLeftOut: number;
   readonly widthPt: number;
   readonly heightPt: number;
   readonly rotation: number;
@@ -95,7 +107,7 @@ export interface StoredPage {
  * may clear the counts of stored pages.
  */
 export interface RunEnd {
-  readonly status: "UNSUPPORTED" | "REFUSED" | "FAILED";
+  readonly status: "UNSUPPORTED" | "REFUSED" | "FAILED" | "BLOCKED_BY_POLICY";
   readonly reasonCode: DocumentReason | null;
   /** Kept on the row, so that the person can quote it and find the audit row of this run. */
   readonly traceId: string;
@@ -150,6 +162,12 @@ export interface SweepRow {
   readonly runNo: number;
 }
 
+/** A claimed vision run: when it started and how many pages it reads (null before the count is known). */
+export interface VisionClaimedRow extends SweepRow {
+  readonly visionStartedAt: Date | null;
+  readonly visionPages: number | null;
+}
+
 /**
  * The only place the Document table is read or written. Every time is an
  * argument, so a test passes one fixed moment.
@@ -171,8 +189,11 @@ export class DocumentRepository {
   async findById(id: string): Promise<DocumentRecord | null> {
     const row = await this.database.client.document.findUnique({
       where: { id },
+      include: {
+        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
+      },
     });
-    return row ? toRecord(row) : null;
+    return row ? toRecord(row, row._count.pages) : null;
   }
 
   /** The unfinished document of this exact file in this scope, if any. At most one: the index holds it. */
@@ -186,8 +207,11 @@ export class DocumentRepository {
         dedupeScope,
         status: { in: [...DOCUMENT_UNFINISHED_STATUSES] },
       },
+      include: {
+        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
+      },
     });
-    return row ? toRecord(row) : null;
+    return row ? toRecord(row, row._count.pages) : null;
   }
 
   /**
@@ -349,6 +373,10 @@ export class DocumentRepository {
       heightPt: row.heightPt,
       rotation: row.rotation,
       characters: row.charCount,
+      readBy: row.readBy,
+      readModel: row.readModel,
+      readPromptVersion: row.readPromptVersion,
+      linesLeftOut: row.linesLeftOut,
       segments: z.array(storedSegmentSchema).parse(row.segments),
     }));
   }
@@ -366,7 +394,12 @@ export class DocumentRepository {
   /** Rows still READING since before a moment: the process that read them is gone. */
   async readingSince(before: Date, limit: number): Promise<SweepRow[]> {
     return this.database.client.document.findMany({
-      where: { status: "READING", readStartedAt: { lt: before } },
+      where: {
+        status: "READING",
+        readStartedAt: { lt: before },
+        // A vision run is swept by its own limit: it can outlast a read.
+        visionQueuedAt: null,
+      },
       orderBy: { readStartedAt: "asc" },
       take: limit,
       select: { id: true, runNo: true },
@@ -426,6 +459,11 @@ export class DocumentRepository {
           traceId: null,
           readStartedAt: null,
           readFinishedAt: null,
+          // Pages already stored by a vision run stay, so a retry pays only for the rest.
+          visionQueuedAt: null,
+          visionStartedAt: null,
+          visionFinishedAt: null,
+          visionPages: null,
         },
       });
       return await (restarted.count === 1 ? this.findById(id) : null);
@@ -768,5 +806,160 @@ export class DocumentRepository {
       }
       throw error;
     }
+  }
+
+  // ---- Reading pictures with a model (ADR 0085) -------------------------------
+
+  /**
+   * Marks the run as a vision run: the read found pictures to show a model.
+   * After this the sweep no longer treats the READING row as a lost read. A
+   * run that is already claimed is left as it is, so a second delivery of the
+   * read job cannot reset a claim. False when the row is not on this run.
+   */
+  async queueVision(
+    id: string,
+    runNo: number,
+    pages: number,
+    now: Date,
+  ): Promise<boolean> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, runNo, status: "READING", visionStartedAt: null },
+      data: { visionQueuedAt: now, visionPages: pages },
+    });
+    return done.count === 1;
+  }
+
+  /**
+   * Claims the vision run: one conditional update sets the start time where
+   * the run matches, the row is READING, queued and not yet claimed. Null when
+   * no row moved, so a job delivered twice calls the model once.
+   */
+  async claimVision(
+    id: string,
+    runNo: number,
+    now: Date,
+  ): Promise<DocumentRecord | null> {
+    const claimed = await this.database.client.document.updateMany({
+      where: {
+        id,
+        runNo,
+        status: "READING",
+        visionQueuedAt: { not: null },
+        visionStartedAt: null,
+      },
+      data: { visionStartedAt: now },
+    });
+    return claimed.count === 1 ? this.findById(id) : null;
+  }
+
+  /**
+   * Stores one page read by a model. Call it inside the transaction that
+   * checked the row with `lock`: the page is written only for the run that
+   * holds the claim.
+   */
+  async insertModelPage(
+    documentId: string,
+    page: IndexedPage,
+    read: { model: string; promptVersion: string; linesLeftOut: number },
+  ): Promise<void> {
+    await this.database.client.documentPage.create({
+      data: {
+        documentId,
+        pageNo: page.pageNo,
+        widthPt: page.widthPt,
+        heightPt: page.heightPt,
+        rotation: page.rotation,
+        charCount: page.characters,
+        readBy: "MODEL",
+        readModel: read.model,
+        readPromptVersion: read.promptVersion,
+        linesLeftOut: read.linesLeftOut,
+        segments: page.segments.map((segment) => ({
+          ...segment,
+          box: [...segment.box],
+          flags: segment.flags.map((flag) => ({ ...flag })),
+        })),
+      },
+    });
+  }
+
+  /**
+   * The end of a vision run: READING to EXTRACTING with the counts of every
+   * page. From READING and a claimed run only, so a late run can never revive
+   * a row the sweep has failed. False when the row moved, and nothing was written.
+   */
+  async endVision(
+    id: string,
+    runNo: number,
+    end: { counts: DocumentCounts; traceId: string; now: Date },
+  ): Promise<boolean> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, runNo, status: "READING", visionStartedAt: { not: null } },
+      data: {
+        status: "EXTRACTING",
+        reasonCode: null,
+        traceId: end.traceId,
+        readFinishedAt: end.now,
+        visionFinishedAt: end.now,
+        pageCount: end.counts.pages,
+        segmentCount: end.counts.segments,
+        charCount: end.counts.characters,
+        hiddenCount: end.counts.hidden,
+        fieldsStartedAt: null,
+        fieldsFinishedAt: null,
+      },
+    });
+    return done.count === 1;
+  }
+
+  /** READING vision runs that no job claimed since before a moment: their job was lost. */
+  visionUnclaimedSince(before: Date, limit: number): Promise<SweepRow[]> {
+    return this.database.client.document.findMany({
+      where: {
+        status: "READING",
+        visionQueuedAt: { lt: before },
+        visionStartedAt: null,
+      },
+      orderBy: { visionQueuedAt: "asc" },
+      take: limit,
+      select: { id: true, runNo: true },
+    });
+  }
+
+  /**
+   * READING vision runs claimed before a moment: the process that read the pictures is gone.
+   * Each row carries its own page count and start, so the caller can apply the limit of its size.
+   */
+  visionClaimedSince(before: Date, limit: number): Promise<VisionClaimedRow[]> {
+    return this.database.client.document.findMany({
+      where: { status: "READING", visionStartedAt: { lt: before } },
+      orderBy: { visionStartedAt: "asc" },
+      take: limit,
+      select: {
+        id: true,
+        runNo: true,
+        visionStartedAt: true,
+        visionPages: true,
+      },
+    });
+  }
+
+  /** Gives a lost vision run a new run number, so that a new job id is free. Null when it was claimed or moved. */
+  async bumpVisionRun(
+    id: string,
+    runNo: number,
+    now: Date,
+  ): Promise<number | null> {
+    const bumped = await this.database.client.document.updateMany({
+      where: {
+        id,
+        runNo,
+        status: "READING",
+        visionQueuedAt: { not: null },
+        visionStartedAt: null,
+      },
+      data: { runNo: { increment: 1 }, visionQueuedAt: now },
+    });
+    return bumped.count === 1 ? runNo + 1 : null;
   }
 }

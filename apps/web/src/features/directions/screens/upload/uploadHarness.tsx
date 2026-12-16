@@ -133,6 +133,8 @@ export function documentView(
     objectDeleted: false,
     steps: stepsFor(status, counts !== null),
     canRetry: false,
+    // The server always says; a picture being read by a model has one.
+    vision: null,
     ...over,
     counts,
   };

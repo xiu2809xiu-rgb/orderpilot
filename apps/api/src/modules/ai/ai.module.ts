@@ -72,10 +72,13 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     {
       provide: AiPricing,
       useFactory: (settings: AppConfig) =>
-        new AiPricing({
-          inputUsdPerMtok: settings.ai.priceInputUsdPerMtok,
-          outputUsdPerMtok: settings.ai.priceOutputUsdPerMtok,
-        }),
+        new AiPricing(
+          {
+            inputUsdPerMtok: settings.ai.priceInputUsdPerMtok,
+            outputUsdPerMtok: settings.ai.priceOutputUsdPerMtok,
+          },
+          settings.ai.visionPrices,
+        ),
       inject: [AppConfig],
     },
     {

@@ -32,6 +32,7 @@ export class AiCallScope {
   private readonly startedAt: number;
   private latencyMs: number | null = null;
   private written = false;
+  private images = false;
 
   constructor(
     private readonly context: AiCallContext,
@@ -40,6 +41,11 @@ export class AiCallScope {
     private readonly runtime: AiRuntime,
   ) {
     this.startedAt = runtime.now();
+  }
+
+  /** Said once the call is known to carry page images: they are costed at the vision prices. */
+  carriesImages(): void {
+    this.images = true;
   }
 
   get recorded(): boolean {
@@ -69,6 +75,7 @@ export class AiCallScope {
       provider: this.provider.name,
       model: this.answeredModel(),
       mock: this.provider.mock,
+      images: this.images,
       inputTokens: this.meter.inputTokens,
       outputTokens: this.meter.outputTokens,
       attempts: this.meter.requests,

@@ -31,7 +31,7 @@
     "sample": "Sample: {{document}}",
     "noSample": "To be stored.",
     "notRead": "Not sent: only the first file is sent",
-    "image": "To be stored. A photo or scan is not read in this version: its text needs a vision model.",
+    "image": "To be stored. A photo or scan is read by a vision model when one is set up: without one it is stored and not read.",
     "sheet": "To be stored. Its sheets and cells are read as text."
   },
   "refused": {
@@ -219,10 +219,12 @@
       "title": "Stored and not read",
       "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
       "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here.",
-      "needs_vision": "This is a photo or a scan, and its text cannot be read without a vision model. It is stored, and not read in this version.",
+      "needs_vision": "This is a photo or a scan. A vision model is needed to read it, and none is set up here. It is stored, and not read.",
       "no_cells": "This spreadsheet has no cell that holds text, so there is nothing to read. It is stored.",
       "too_long": "It has more pages or more text than the reader is shown ({{pages}} pages, {{characters}} characters at most). It is stored, and its fields were not read, because a cut order would be read as a whole one.",
-      "too_many_lines": "It has more item lines than one order's fields hold ({{lines}} at most). It is stored, and its fields were not read."
+      "too_many_lines": "It has more item lines than one order's fields hold ({{lines}} at most). It is stored, and its fields were not read.",
+      "scan_too_long": "It has more pictures than the vision reader is given in one document ({{pages}} at most). It is stored, and not read, because a cut document would be read as a whole one.",
+      "nothing_legible": "The AI looked at the picture and could not read any text it could use: there was none, or most of it was too faint to read. It is stored, and nothing was made from it."
     },
     "refusedSheet": {
       "too_many_pages": "This workbook has more sheets than can be read.",
@@ -240,7 +242,8 @@
       "too_many_pages": "It has more pages than can be read.",
       "too_much_text": "It has more text than can be read.",
       "too_large_unpacked": "A part of it unpacks to far more data than any page needs, or is packed in a way the reader cannot measure.",
-      "unreadable": "It could not be opened as a PDF."
+      "unreadable": "It could not be opened as a PDF.",
+      "image_too_large": "The picture is larger than can be read: it has too many pixels, or it is too heavy even after it is made smaller. It was not sent anywhere."
     },
     "failed": {
       "title": "Reading did not finish",
@@ -267,6 +270,20 @@
     },
     "blocked": {
       "ai_not_allowed": "The data rule does not allow this document to be sent to a reader, so its fields were not read. The text of the file was read, and nothing was sent anywhere."
+    },
+    "failedPicture": {
+      "ai_unavailable": "The vision reader could not be reached or did not answer. The pictures already read are kept: try again.",
+      "ai_timed_out": "The vision reader did not answer in time and was stopped. The pictures already read are kept: try again.",
+      "ai_bad_answer": "The vision reader answered in a form that could not be used, even when asked again. The pictures already read are kept."
+    },
+    "blockedPicture": {
+      "ai_not_allowed": "The data rule does not allow this picture to be sent to a reader, so it was not read. It is stored, and nothing was sent anywhere."
+    },
+    "vision": {
+      "reading": "Reading the picture with AI",
+      "progress": "Looking at page {{page}} of {{total}}",
+      "partial_one": "{{count}} of {{total}} pages was read and kept. Try again reads the rest.",
+      "partial_other": "{{count}} of {{total}} pages were read and kept. Try again reads the rest."
     }
   },
   "sheetView": {
@@ -438,7 +455,10 @@
       "found_where_pointed": "It was found where the reader pointed.",
       "format_checked": "Its format was checked.",
       "line_adds_up": "Quantity times unit price is the line amount.",
-      "total_adds_up": "The lines add up to the total."
+      "total_adds_up": "The lines add up to the total.",
+      "text_read_by_model": "Read by AI from the picture. Check it against the box.",
+      "line_faint": "The AI found this line faint in the picture, so it may have misread a character.",
+      "line_unsure": "The AI was guessing at some characters of this line in the picture."
     },
     "warnings": {
       "not_a_po": "This does not look like a purchase order.",
@@ -550,5 +570,29 @@
       "reopenNote": "Reopening takes it back to review, with your decisions kept.",
       "fields": "The final values"
     }
+  },
+  "modelRead": {
+    "title": "Read by AI, not from a text layer",
+    "warning": "The AI read these words from a picture. It can misread digits. Check each value against the box.",
+    "who": "Model {{model}}, prompt {{promptVersion}}",
+    "leftOut_one": "{{count}} line could not be placed on the picture and was left out.",
+    "leftOut_other": "{{count}} lines could not be placed on the picture and were left out.",
+    "legibility": {
+      "clear": "Clear",
+      "faint": "Faint",
+      "unsure": "Unsure"
+    },
+    "lines": {
+      "label": "Text the AI read",
+      "title_one": "Text the AI read ({{count}} line)",
+      "title_other": "Text the AI read ({{count}} lines)",
+      "none": "The AI returned no lines.",
+      "boxLabel": "The line you chose, on the picture"
+    }
+  },
+  "picture": {
+    "alt": "Page {{page}} of {{name}}, a picture. The words the AI read from it are listed as Text the AI read.",
+    "boxesNote_one": "The AI placed {{count}} line on this picture, so each box is approximate.",
+    "boxesNote_other": "The AI placed {{count}} lines on this picture, so each box is approximate."
   }
 }

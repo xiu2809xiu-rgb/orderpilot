@@ -175,6 +175,8 @@ export const DOCUMENT_REFUSED_REASONS = [
   "too_large_unpacked",
   /** Not a PDF pdf.js can open, though it has the header and the trailer. */
   "unreadable",
+  /** A picture over the pixel or byte cap, or whose header lies about its size (ADR 0085). */
+  "image_too_large",
 ] as const;
 export const DOCUMENT_UNSUPPORTED_REASONS = [
   /** No text layer: a scan. Stored, not read in this version. */
@@ -189,6 +191,10 @@ export const DOCUMENT_UNSUPPORTED_REASONS = [
   "too_long",
   /** More item lines than the fields of a PO hold. */
   "too_many_lines",
+  /** More scan pages than a vision model is shown. Never cut (ADR 0085). */
+  "scan_too_long",
+  /** A page the model saw, with no line it could read, or mostly lines it was unsure of. */
+  "nothing_legible",
 ] as const;
 /** BLOCKED_BY_POLICY holds one of these: the data rule refused to send the text to the reader. */
 export const DOCUMENT_BLOCKED_REASONS = ["ai_not_allowed"] as const;
@@ -251,6 +257,13 @@ export const documentCountsSchema = z.object({
 });
 export type DocumentCounts = z.infer<typeof documentCountsSchema>;
 
+/** How far a vision model has come through the pictures of a document. */
+export const documentVisionSchema = z.object({
+  pagesRead: z.int().min(0),
+  pagesTotal: z.int().min(1),
+});
+export type DocumentVision = z.infer<typeof documentVisionSchema>;
+
 /** A document as its owner sees it. Never the bytes, never the whole hash. */
 export const documentViewSchema = z.object({
   id: z.uuid(),
@@ -273,6 +286,8 @@ export const documentViewSchema = z.object({
   counts: documentCountsSchema.nullable(),
   /** True for a failed document whose uploader may still start a new run. */
   canRetry: z.boolean(),
+  /** Set while, or after, a vision model reads pictures. Never the text. */
+  vision: documentVisionSchema.nullable(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);
@@ -299,6 +314,21 @@ export function documentFilePath(documentId: string): string {
  * Both sides read this constant, so a proxy's page can never pass for the file.
  */
 export const DOCUMENT_FILE_MEDIA_TYPE = "application/pdf";
+
+/** The media types of a stored picture the file route may answer with (ADR 0085). */
+export const DOCUMENT_PICTURE_MEDIA_TYPES = [
+  "image/png",
+  "image/jpeg",
+] as const;
+export type DocumentPictureMediaType =
+  (typeof DOCUMENT_PICTURE_MEDIA_TYPES)[number];
+
+/** Every media type the file route may answer with: the PDF, or a picture. */
+export const DOCUMENT_FILE_MEDIA_TYPES = [
+  DOCUMENT_FILE_MEDIA_TYPE,
+  ...DOCUMENT_PICTURE_MEDIA_TYPES,
+] as const;
+export type DocumentFileMediaType = (typeof DOCUMENT_FILE_MEDIA_TYPES)[number];
 
 /** What the web needs to call the upload, which is not generated (the body is raw bytes). */
 export const documentRoutes = {
@@ -328,6 +358,20 @@ export const DOCUMENT_HIDDEN_REASONS = [
 ] as const;
 export type DocumentHiddenReason = (typeof DOCUMENT_HIDDEN_REASONS)[number];
 
+/**
+ * How well a vision model could read one line of a picture. The model says the
+ * word; the server maps it to a fixed ceiling on confidence (ADR 0085). The
+ * model writes no number.
+ */
+export const DOCUMENT_LEGIBILITIES = ["clear", "faint", "unsure"] as const;
+export const documentLegibilitySchema = z.enum(DOCUMENT_LEGIBILITIES);
+export type DocumentLegibility = z.infer<typeof documentLegibilitySchema>;
+
+/** Who read the words of a page: the PDF text layer, or a vision model looking at a picture. */
+export const DOCUMENT_PAGE_READERS = ["TEXT_LAYER", "MODEL"] as const;
+export const documentPageReaderSchema = z.enum(DOCUMENT_PAGE_READERS);
+export type DocumentPageReader = z.infer<typeof documentPageReaderSchema>;
+
 export const documentSegmentFlagSchema = z.discriminatedUnion("flag", [
   z.object({
     flag: z.literal("hidden"),
@@ -335,6 +379,11 @@ export const documentSegmentFlagSchema = z.discriminatedUnion("flag", [
   }),
   /** Not horizontal: its box is right, but it was not merged into rows. */
   z.object({ flag: z.literal("rotated") }),
+  /** A model read this line from a picture: a claim, not a text layer (ADR 0085). */
+  z.object({
+    flag: z.literal("model_read"),
+    legibility: documentLegibilitySchema,
+  }),
 ]);
 export type DocumentSegmentFlag = z.infer<typeof documentSegmentFlagSchema>;
 
@@ -356,6 +405,8 @@ export const documentPageLayoutSchema = z.object({
   heightPt: z.number(),
   /** The page's own rotation. Text in a rotated page is not read in reading order. */
   rotation: z.int(),
+  /** Rows stored before the vision reader read back as the text layer. */
+  readBy: documentPageReaderSchema.default("TEXT_LAYER"),
   segments: z.array(documentSegmentSchema),
 });
 export type DocumentPageLayout = z.infer<typeof documentPageLayoutSchema>;

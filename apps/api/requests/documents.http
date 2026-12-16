@@ -96,10 +96,11 @@ SYN-1002,Synthetic adapter,-12.50
 ### ends UNSUPPORTED with reasonCode not_attested and is never opened. The status
 ### goes UPLOADED, READING, EXTRACTING (the text is read, its fields are being read),
 ### then NEEDS_REVIEW (the fields are stored, nothing is confirmed), or UNSUPPORTED
-### (no_text_layer, not_attested, needs_vision for a PNG or JPEG, no_cells for a sheet
-### with no text, too_long, too_many_lines), BLOCKED_BY_POLICY (ai_not_allowed),
+### (no_text_layer, not_attested, needs_vision for a PNG or JPEG when the AI is the
+### Mock, no_cells for a sheet with no text, too_long, too_many_lines, scan_too_long
+### and nothing_legible for pictures), BLOCKED_BY_POLICY (ai_not_allowed),
 ### REFUSED (active_content, encrypted, too_many_pages, too_much_text,
-### too_large_unpacked, unreadable) or FAILED (timed_out, crashed, bad_output,
+### too_large_unpacked, unreadable, image_too_large) or FAILED (timed_out, crashed, bad_output,
 ### reader_error, storage_error, ai_unavailable, ai_key_refused, ai_timed_out, ai_bad_answer,
 ### fields_error). READ is only where a document read before the fields step
 ### rests. steps has a third entry, fields. A refused file's stored copy is deleted and its
@@ -107,6 +108,10 @@ SYN-1002,Synthetic adapter,-12.50
 ### that ended the document, to quote: it finds the audit row. A crash or an unusable
 ### answer on any run after a retry, whatever ended the run before it, ends REFUSED
 ### (unreadable); a timeout on that run still ends FAILED (timed_out).
+### vision is null, or {pagesRead, pagesTotal} for a PNG or JPEG that a vision model
+### reads (ADR 0085): the page it is on. A PNG or JPEG is read by a model only when
+### the provider is not the Mock AI; the job reads one picture at a time, and Try again
+### (below) reads only the pictures not yet stored.
 ### Poll this about once a second until the status is not UPLOADED, READING or
 ### EXTRACTING. Sending the same file again while its document is NEEDS_REVIEW
 ### returns that document, with "duplicate": true. In a demo, only the sign-in that sent it can read it. Anyone else gets
@@ -117,7 +122,9 @@ GET {{baseUrl}}/api/v1/documents/{{documentId}}
 ### points and its rotation, and for each piece of text its id (s1, s2, ...), its
 ### row, its box as fractions of the page [x, y, width, height] from the top left,
 ### its font size and its flags (hidden with a reason: white_text, tiny_text,
-### off_page, invisible_mode, unverified_colour, squeezed_text, hidden_cell for a cell of a hidden sheet; or rotated). Never the
+### off_page, invisible_mode, unverified_colour, squeezed_text, hidden_cell for a cell of a hidden sheet; or rotated;
+### or model_read with a legibility, clear, faint or unsure, for a line a vision model read from a picture)
+### and readBy (TEXT_LAYER or MODEL). Never the
 ### words. 409 while the document is not read, 404 for someone else's.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}/pages
 
@@ -130,8 +137,10 @@ GET {{baseUrl}}/api/v1/documents/{{documentId}}/pages
 POST {{baseUrl}}/api/v1/documents/{{documentId}}/retry
 X-CSRF-Token: {{csrf}}
 
-### The stored PDF of a document that was read (documents.read, and a role that may
-### see prices): for drawing on the Upload page. Not in the OpenAPI document, because
+### The stored PDF, PNG or JPEG of a document that was read (documents.read, and a role that may
+### see prices): for drawing on the Upload page. Content-Type is the kind the server
+### sniffed when it was uploaded (application/pdf, image/png or image/jpeg), and the
+### download name document.pdf, document.png or document.jpg. A sheet or CSV is 409. Not in the OpenAPI document, because
 ### the answer is binary. 200 sends the bytes with these fixed headers: Content-Type
 ### application/pdf, Content-Length, X-Content-Type-Options nosniff, Cache-Control
 ### private, no-store, Content-Disposition attachment; filename="document.pdf" (never
@@ -160,6 +169,10 @@ Accept: application/pdf
 ### decision), and review: status (PENDING, CONFIRMED or CORRECTED), finalValue, reviewedAt,
 ### fieldVersion, mustBeTyped (read from hidden or instruction-like text: only typed) and
 ### clearedReasons (reasons of the first reading that the decided values no longer hold).
+### modelRead is null, or for a picture a vision model read: its model, the prompt version,
+### linesLeftOut (lines that could not be placed) and every line it read with its segmentId,
+### page, text and legibility, for the list Text the AI read. A field read from such a line
+### has the reasons text_read_by_model, line_faint or line_unsure and a confidence under 0.9.
 ### The document has status, documentVersion, confirmedAt, confirmedById and lineStates
 ### (which lines are marked not a line). Warehouse and Logistics get
 ### 403 FORBIDDEN before anything is looked up, for any id, audited as

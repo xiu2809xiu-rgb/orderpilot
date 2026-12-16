@@ -4,6 +4,7 @@ import type {
   DocumentFieldReason,
   DocumentFields,
   DocumentFoundField,
+  DocumentModelRead,
   DocumentStatus,
 } from "@orderpilot/shared";
 import { DecidedChecks } from "./decided-checks.js";
@@ -47,6 +48,7 @@ export class ReviewProjection {
   fields(
     document: ReviewedDocument,
     extraction: ReviewedExtraction,
+    modelRead: DocumentModelRead | null = null,
   ): DocumentFields {
     const cleared = this.checks.cleared(
       extraction.fields,
@@ -78,6 +80,7 @@ export class ReviewProjection {
       fields: extraction.fields.map((field) =>
         this.fieldOf(field, cleared.get(field.id) ?? []),
       ),
+      modelRead,
     };
   }
 

@@ -67,6 +67,11 @@ const record = (over: Partial<DocumentRecord> = {}): DocumentRecord => ({
   dedupeScope: "user:u1",
   createdAt: NOW,
   version: 1,
+  visionQueuedAt: null,
+  visionStartedAt: null,
+  visionFinishedAt: null,
+  visionPages: null,
+  visionPagesRead: 0,
   reasonCode: null,
   traceId: null,
   runNo: 1,
@@ -162,7 +167,7 @@ describe("DocumentFieldsService.run", () => {
     expect(t.extractions).toHaveLength(1);
     const [extraction] = t.extractions;
     expect(extraction?.mock).toBe(true);
-    expect(extraction?.promptVersion).toBe("extract-po/1");
+    expect(extraction?.promptVersion).toBe("extract-po/2");
     expect(extraction?.lineCount).toBe(1);
     expect(extraction?.fields.find((f) => f.id === "poNumber")?.value).toBe(
       "QB-1001",

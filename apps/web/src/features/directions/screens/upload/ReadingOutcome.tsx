@@ -11,7 +11,12 @@ import { SheetSummary } from "./SheetSummary";
 import { isSheetName } from "./uploadRules";
 
 /** The reasons a document is stored and its fields are not read, as opposed to a scan or an unattested file. */
-const FIELDS_NOT_READ = ["too_long", "too_many_lines"];
+const FIELDS_NOT_READ = [
+  "too_long",
+  "too_many_lines",
+  "scan_too_long",
+  "nothing_legible",
+];
 
 /**
  * What became of the reading, once nothing is moving any more: the fields
