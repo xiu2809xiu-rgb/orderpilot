@@ -1,3 +1,4 @@
+import { deflateSync } from "node:zlib";
 import { PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import {
@@ -438,6 +439,63 @@ describe("a scanned PDF page drawn for the vision model (ADR 0085)", () => {
       ...SETTINGS,
       pdf: { ...SETTINGS.pdf, maxImagePixels: 1_000 },
     }).readPdfPage(pdf, 1);
+    expect(result).toMatchObject({ kind: "refused", code: "image_too_large" });
+  });
+
+  it("refuses a JPEG whose own header declares far more pixels than its dictionary does", async () => {
+    // pdf.js sizes the decode from the JPEG's frame header, not from the
+    // dictionary, so a 16 x 16 dictionary must not get past the cap.
+    const jpeg = Buffer.from(jpegPattern(16, 16));
+    const sof = jpeg.indexOf(Buffer.from([0xff, 0xc0]));
+    expect(sof).toBeGreaterThan(0);
+    jpeg.writeUInt16BE(20_000, sof + 5);
+    jpeg.writeUInt16BE(20_000, sof + 7);
+    const pdf = await scanPage((doc, page) => {
+      const ref = doc.context.register(
+        doc.context.stream(jpeg, {
+          Type: "XObject",
+          Subtype: "Image",
+          Width: 16,
+          Height: 16,
+          ColorSpace: "DeviceRGB",
+          BitsPerComponent: 8,
+          Filter: "DCTDecode",
+        }),
+      );
+      place(page, ref, { matrix: FULL_PAGE });
+    });
+    const result = await new PageImageProcess(SETTINGS).readPdfPage(pdf, 1);
+    expect(result).toMatchObject({ kind: "refused", code: "image_too_large" });
+  });
+
+  it("refuses a small image whose soft mask is far over the pixel cap", async () => {
+    const n = 6_000;
+    const pdf = await scanPage((doc, page) => {
+      const mask = doc.context.register(
+        doc.context.stream(deflateSync(Buffer.alloc(n * n, 255)), {
+          Type: "XObject",
+          Subtype: "Image",
+          Width: n,
+          Height: n,
+          ColorSpace: "DeviceGray",
+          BitsPerComponent: 8,
+          Filter: "FlateDecode",
+        }),
+      );
+      const ref = rawImage(
+        doc,
+        {
+          Width: 2,
+          Height: 2,
+          ColorSpace: "DeviceRGB",
+          BitsPerComponent: 8,
+          SMask: mask,
+        },
+        new Uint8Array(12).fill(255),
+      );
+      place(page, ref, { matrix: FULL_PAGE });
+    });
+    const result = await new PageImageProcess(SETTINGS).readPdfPage(pdf, 1);
     expect(result).toMatchObject({ kind: "refused", code: "image_too_large" });
   });
 

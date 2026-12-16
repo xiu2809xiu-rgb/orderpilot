@@ -50,7 +50,9 @@ function objectsOf(page) {
  * @param {object} caps the picture caps, and the reader's limits under `limits`
  */
 export async function readPdfPageImage(pdfjs, bytes, pageNo, caps, limits) {
-  const opened = await openCheckedPdf(pdfjs, bytes, limits);
+  const opened = await openCheckedPdf(pdfjs, bytes, limits, {
+    drawing: true,
+  });
   if (opened.refused) {
     return refused(opened.refused.code, opened.refused.findings);
   }

@@ -37,15 +37,24 @@ const codeOf = (findings) =>
  * @param {Uint8Array} bytes
  * @param {{ maxPages: number, maxStreamBytes: number, maxUnpackedBytes: number, maxImagePixels: number }} limits
  */
-export async function openCheckedPdf(pdfjs, bytes, limits) {
+export async function openCheckedPdf(
+  pdfjs,
+  bytes,
+  limits,
+  { drawing = false } = {},
+) {
+  // Only the child that draws decodes pixels, so only it checks image sizes:
+  // the text reader never decodes an image, and must keep reading the text of
+  // a PDF whose scan is large.
   const scan = scanStructure(
     Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength),
-    limits,
+    drawing ? limits : { ...limits, maxImagePixels: undefined },
   );
   if (scan.unpackedTooLarge)
     return refused("too_large_unpacked", scan.findings);
   // An object stream the scan could not open may hold an action it did not see.
   if (scan.unscanned) return refused("active_content", scan.findings);
+  if (scan.imageTooLarge) return refused("image_too_large", scan.findings);
 
   // A plain copy: pdf.js takes ownership of the array it is given.
   const task = pdfjs.getDocument({
@@ -56,9 +65,9 @@ export async function openCheckedPdf(pdfjs, bytes, limits) {
     // (watchImages); the children's output goes nowhere.
     verbosity: 1,
     wasmUrl: WASM_URL,
-    // pdf.js checks the declared size of an image before it decodes a pixel
-    // and leaves a larger one out of the page. The V8 heap limit does not
-    // bound decoded pixels, so this is the memory guard.
+    // pdf.js checks the size an image dictionary declares and leaves a larger
+    // one out of the page. It does not read a JPEG's own header or a soft
+    // mask's size, which the structure scan checks before pdf.js opens the file.
     maxImageSize: limits.maxImagePixels,
   });
   const close = () => task.destroy();
