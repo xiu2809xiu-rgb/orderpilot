@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   EVENT_NAMES,
   documentConfirmedDataSchema,
+  documentFoundFieldSchema,
   documentReopenedDataSchema,
 } from "./index.js";
 
@@ -78,5 +79,58 @@ describe("the data of document.confirmed and document.reopened", () => {
     delete field.finalValue;
     const bad = { ...example(), fields: [field] };
     expect(documentConfirmedDataSchema.safeParse(bad).success).toBe(false);
+  });
+
+  function withField(change: Record<string, unknown>) {
+    return { ...example(), fields: [{ ...example().fields[0], ...change }] };
+  }
+
+  it.each([
+    ["a confidence of 1", { confidence: 1 }],
+    ["an unknown field key", { key: "lines.nothing" }],
+    ["an unknown review status", { reviewStatus: "MAYBE" }],
+    ["a null finalValue", { finalValue: null }],
+    ["a box of three numbers", { box: [0.1, 0.2, 0.3] }],
+    ["page 0", { page: 0 }],
+  ])("refuses a field with %s", (_name, change) => {
+    expect(
+      documentConfirmedDataSchema.safeParse(withField(change)).success,
+    ).toBe(false);
+    expect(
+      documentReopenedDataSchema.safeParse(withField(change)).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    ["a documentId that is not a uuid", { documentId: "doc-1" }],
+    ["a confirmedAt that is not a date-time", { confirmedAt: "yesterday" }],
+    ["a currency of four letters", { currency: "USDX" }],
+  ])("refuses %s", (_name, change) => {
+    expect(
+      documentConfirmedDataSchema.safeParse({ ...example(), ...change })
+        .success,
+    ).toBe(false);
+  });
+
+  it("refuses a bad quantity in a reopened document too", () => {
+    const bad = {
+      ...example(),
+      lines: [{ ...example().lines[0], quantity: 12 }],
+    };
+    expect(documentReopenedDataSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("takes the page, box and confidence of a field the reader found", () => {
+    const found = documentFoundFieldSchema
+      .pick({ key: true, page: true, box: true, confidence: true })
+      .parse({
+        key: "lines.unitPrice",
+        page: 2,
+        box: [0, 0.5, 1, 0.1],
+        confidence: 0.98,
+      });
+    expect(
+      documentConfirmedDataSchema.safeParse(withField(found)).success,
+    ).toBe(true);
   });
 });
