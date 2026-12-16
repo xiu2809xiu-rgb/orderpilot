@@ -26,6 +26,12 @@ const SETTINGS: PageImageSettings = {
   ...CAPS,
   timeoutMs: 20_000,
   heapMb: 512,
+  pdf: {
+    maxPages: 20,
+    maxStreamBytes: 8 * 1_048_576,
+    maxUnpackedBytes: 32 * 1_048_576,
+    maxImagePixels: 24_000_000,
+  },
 };
 
 const wrong = (name: string, over: Partial<PageImageSettings> = {}) =>
@@ -156,7 +162,11 @@ describe("the page-image process", () => {
       "png",
       pngDeclaring(20_000, 20_000),
     );
-    expect(result).toEqual({ kind: "refused", code: "image_too_large" });
+    expect(result).toEqual({
+      kind: "refused",
+      code: "image_too_large",
+      findings: [],
+    });
   }, 30_000);
 
   it("fails as timed_out when the child never answers", async () => {

@@ -78,6 +78,13 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
           ),
           timeoutMs: config.documents.vision.renderTimeoutMs,
           heapMb: config.documents.vision.heapMb,
+          // A page of a PDF is opened under the reader's own limits.
+          pdf: {
+            maxPages: config.documents.read.maxPages,
+            maxStreamBytes: config.documents.read.maxStreamBytes,
+            maxUnpackedBytes: config.documents.read.maxUnpackedBytes,
+            maxImagePixels: config.documents.read.maxImagePixels,
+          },
         }),
     },
     {
