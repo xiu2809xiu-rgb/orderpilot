@@ -207,6 +207,11 @@ model Document {
   /// a new run (Try again). The read times above are never touched by it.
   fieldsStartedAt  DateTime?           @db.Timestamptz(3)
   fieldsFinishedAt DateTime?           @db.Timestamptz(3)
+  /// When a person confirmed the document (P-18, step 6), and who. Set together
+  /// with the status CONFIRMED and cleared by reopening; the migration holds
+  /// both rules as CHECKs. No relation, as with uploadedById.
+  confirmedAt      DateTime?           @db.Timestamptz(3)
+  confirmedById    String?             @db.Uuid
   pages            DocumentPage[]
   extraction       DocumentExtraction?
 
@@ -257,17 +262,29 @@ model DocumentExtraction {
   lineCount     Int
   /// Words of DOCUMENT_EXTRACTION_WARNINGS.
   warnings      String[]
+  /// Lines a person marked "Not a line" (step 6), from 0. A dropped line is out
+  /// of the required rule and the cross-checks. Changed only under the lock of
+  /// its document, so the list never sees two writers.
+  droppedLines  Int[]           @default([])
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
   fields        DocumentField[]
+}
+
+/// What a person decided about a field (P-18, step 6). The reader's own answer
+/// is never overwritten: a decision lives beside it.
+enum DocumentFieldReview {
+  PENDING
+  CONFIRMED
+  CORRECTED
 }
 
 /// One field of a document's extraction, in review order (position, from 0).
 /// Never the model's own answer: value and printed come from the page's text.
 /// The box is read back through a zod schema, because a JSON column is a boundary.
 model DocumentField {
-  id           String             @id @default(uuid(7)) @db.Uuid
-  extractionId String             @db.Uuid
-  extraction   DocumentExtraction @relation(fields: [extractionId], references: [id], onDelete: Cascade)
+  id           String              @id @default(uuid(7)) @db.Uuid
+  extractionId String              @db.Uuid
+  extraction   DocumentExtraction  @relation(fields: [extractionId], references: [id], onDelete: Cascade)
   /// "poNumber", or "lines.unitPrice[0]".
   fieldId      String
   key          String
@@ -284,9 +301,21 @@ model DocumentField {
   /// [x, y, width, height] as fractions of the page.
   box          Json?
   /// 0 to 0.98, never 1.
-  confidence   Decimal            @db.Decimal(3, 2)
+  confidence   Decimal             @db.Decimal(3, 2)
   /// Words of DOCUMENT_FIELD_REASONS.
   reasons      String[]
+  /// The person's decision (step 6). PENDING means the three below are null and
+  /// a decision means all three are set: the migration holds it as a CHECK.
+  /// `value`, `printed`, `confidence` and `reasons` are never touched by one.
+  reviewStatus DocumentFieldReview @default(PENDING)
+  /// What the person stands behind: the read value, confirmed, or the one they typed.
+  finalValue   String?
+  /// No relation, as with uploadedById.
+  reviewedById String?             @db.Uuid
+  reviewedAt   DateTime?           @db.Timestamptz(3)
+  /// Counted up by every write to the field. A decision names the one it saw,
+  /// and a stale one is refused, never merged.
+  fieldVersion Int                 @default(1)
 
   @@unique([extractionId, fieldId])
 }
