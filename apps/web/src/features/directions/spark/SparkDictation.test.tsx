@@ -71,6 +71,10 @@ async function start(rule: boolean | "fail" = true, strict = false) {
   return { calls, onOpenChange, user, view, dialog, field };
 }
 
+/** Lets the rule's answer arrive, so that a button that is meant to be absent has had its chance to appear. */
+const settle = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
+
 type Started = Awaited<ReturnType<typeof start>>;
 
 const mic = (dialog: HTMLElement) => within(dialog).getByRole("button", MIC);
@@ -116,6 +120,7 @@ async function dictating(rule = true) {
 describe("dictation: where it is offered", () => {
   it("has no button where the browser has no speech recognition, and typing works as before", async () => {
     const { user, dialog, field } = await start();
+    await settle();
     expect(within(dialog).queryByRole("button", MIC)).toBeNull();
     await user.type(field, "typed{Enter}");
     await within(dialog).findByText("An answer.");
@@ -125,18 +130,21 @@ describe("dictation: where it is offered", () => {
     vi.stubGlobal("isSecureContext", false);
     installFakeSpeech({ available: ["available"] });
     const { dialog } = await start();
+    await settle();
     expect(within(dialog).queryByRole("button", MIC)).toBeNull();
   });
 
   it("has no button where the browser cannot recognise on the computer and the server does not allow its service", async () => {
     installFakeSpeech();
     const { dialog } = await start(false);
+    await settle();
     expect(within(dialog).queryByRole("button", MIC)).toBeNull();
   });
 
   it("counts a failed check of the rule as no, and a loaded yes as a button", async () => {
     installFakeSpeech();
     const failed = await start("fail");
+    await settle();
     expect(within(failed.dialog).queryByRole("button", MIC)).toBeNull();
     failed.view.unmount();
     const allowed = await start(true);
