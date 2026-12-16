@@ -30,7 +30,7 @@ export function parseResetArgs(argv: readonly string[]): ParsedArgs {
   if (args.length > 1) {
     return { ok: false, message: "Give exactly one email." };
   }
-  const parsed = emailSchema.safeParse(args[0]?.trim());
+  const parsed = emailSchema.safeParse(args[0]);
   if (!parsed.success) {
     return { ok: false, message: "That is not an email address." };
   }
