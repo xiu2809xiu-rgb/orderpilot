@@ -26,6 +26,8 @@ describe("how a failed gateway call is stored", () => {
     const cases: [unknown, string][] = [
       [AiProviderError.timeout(), "timeout"],
       [AiProviderError.fromHttpStatus(429), "provider-error"],
+      [AiProviderError.fromHttpStatus(401), "ai_key_refused"],
+      [AiProviderError.fromHttpStatus(403), "ai_key_refused"],
       [AiProviderError.badResponse(), "provider-error"],
       [AiProviderError.network(), "provider-error"],
       [new AiMockScriptMissingError("spark"), "provider-error"],

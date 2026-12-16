@@ -70,19 +70,22 @@ function currentTimeout(text) {
  * The providers the gateway presets. Their addresses are known to the
  * gateway, so only the key and the model id are needed.
  *
- * @type {Readonly<Record<string, { keyVariable: string, modelsUrl: string }>>}
+ * @type {Readonly<Record<string, { keyVariable: string, keyPrefix: string, modelsUrl: string }>>}
  */
 export const PROVIDERS = {
   gemini: {
     keyVariable: "GEMINI_API_KEY",
+    keyPrefix: "AIza",
     modelsUrl: "https://ai.google.dev/gemini-api/docs/models",
   },
   groq: {
     keyVariable: "GROQ_API_KEY",
+    keyPrefix: "gsk_",
     modelsUrl: "https://console.groq.com/docs/models",
   },
   anthropic: {
     keyVariable: "ANTHROPIC_API_KEY",
+    keyPrefix: "sk-ant-",
     modelsUrl:
       "https://platform.claude.com/docs/en/about-claude/models/overview",
   },
@@ -97,6 +100,34 @@ const KEY_PATTERN = /^[A-Za-z0-9._~+/=:-]{8,512}$/;
 
 // Model ids such as gemini-2.5-flash, qwen/qwen3.8-27b or llama3:8b.
 const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
+
+/**
+ * Nothing shows as a key is typed, so it is easy to paste it twice, and a key
+ * pasted twice is refused by the provider with a 401 that looks like a wrong
+ * key. A real key holds its provider's prefix once and is not two equal halves.
+ *
+ * @param {string} key
+ * @param {string} prefix
+ * @returns {boolean}
+ */
+export function looksPastedTwice(key, prefix) {
+  if (key.split(prefix).length > 2) return true;
+  const half = key.length / 2;
+  return Number.isInteger(half) && key.slice(0, half) === key.slice(half);
+}
+
+/**
+ * Spaces and one pair of matching quote marks around a pasted key.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+function unwrapKey(text) {
+  return text
+    .trim()
+    .replace(/^(["'])(.*)\1$/, "$2")
+    .trim();
+}
 
 /** @param {string} line the name set by an active line, or null for anything else */
 function activeName(line) {
@@ -314,13 +345,19 @@ export async function configureAiKey(options) {
       return 1;
     }
 
-    key = (
+    key = unwrapKey(
       await options.askSecret(
         `The ${providerName} key (in a terminal nothing shows as you type or paste): `,
-      )
-    ).trim();
+      ),
+    );
     if (key === "") {
       log("No key was entered. Nothing was changed.");
+      return 1;
+    }
+    if (looksPastedTwice(key, provider.keyPrefix)) {
+      log(
+        "That looks like the key was pasted twice (nothing shows as you paste). Run pnpm ai:key again and paste it once. Nothing was changed.",
+      );
       return 1;
     }
     if (!KEY_PATTERN.test(key)) {

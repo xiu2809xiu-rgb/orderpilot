@@ -217,6 +217,25 @@ describe("the test of the connection", () => {
     },
   );
 
+  it("says the key was refused, and not that the AI did not answer, when the provider refuses it", async () => {
+    status(GEMINI);
+    probeAnswers({
+      outcome: "error",
+      reasonCode: "ai_key_refused",
+      inputTokens: null,
+      outputTokens: null,
+      attempts: null,
+    });
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    await screen.findByText("Google Gemini");
+    await userEvent.click(sendTest());
+    expect(
+      await screen.findByText(
+        "The AI service refused the key. Run pnpm ai:key again and paste the key once, then restart the API. Reason: ai_key_refused.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("gives the trace id when the test could not run, and the button stays the retry", async () => {
     status(GEMINI);
     server.use(

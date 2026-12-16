@@ -589,9 +589,13 @@ describe("the gateway: a failing provider", () => {
     expect(h.rows[0]).toMatchObject({ status: "ok", attempts: 2 });
   });
 
-  it.each([400, 401, 403])(
-    "does not try again after a %i, and records the status as the code",
-    async (status) => {
+  it.each([
+    [400, "provider-http-400"],
+    [401, "ai_key_refused"],
+    [403, "ai_key_refused"],
+  ])(
+    "does not try again after a %i, and records %s as the code",
+    async (status, code) => {
       const provider = new ScriptedProvider([
         AiProviderError.fromHttpStatus(status),
         answer("never"),
@@ -599,15 +603,13 @@ describe("the gateway: a failing provider", () => {
       const h = harness({ provider });
       await expect(
         h.gateway.generateText(context, input),
-      ).rejects.toMatchObject({
-        reasonCode: `provider-http-${String(status)}`,
-      });
+      ).rejects.toMatchObject({ reasonCode: code });
       expect(provider.requests).toHaveLength(1);
       expect(h.runtime.waits).toEqual([]);
       expect(h.rows).toHaveLength(1);
       expect(h.rows[0]).toMatchObject({
         status: "error",
-        reasonCode: `provider-http-${String(status)}`,
+        reasonCode: code,
         attempts: 1,
       });
     },
@@ -872,12 +874,12 @@ describe("the gateway: a stream", () => {
     await expect(
       readAll(h.gateway.streamText(context, input)),
     ).rejects.toMatchObject({
-      reasonCode: "provider-http-401",
+      reasonCode: "ai_key_refused",
     });
     expect(h.rows).toHaveLength(1);
     expect(h.rows[0]).toMatchObject({
       status: "error",
-      reasonCode: "provider-http-401",
+      reasonCode: "ai_key_refused",
     });
   });
 

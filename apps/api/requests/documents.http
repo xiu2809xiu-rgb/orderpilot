@@ -101,7 +101,7 @@ SYN-1002,Synthetic adapter,-12.50
 ### and nothing_legible for pictures), BLOCKED_BY_POLICY (ai_not_allowed),
 ### REFUSED (active_content, encrypted, too_many_pages, too_much_text,
 ### too_large_unpacked, unreadable, image_too_large) or FAILED (timed_out, crashed, bad_output,
-### reader_error, storage_error, ai_unavailable, ai_timed_out, ai_bad_answer,
+### reader_error, storage_error, ai_unavailable, ai_key_refused, ai_timed_out, ai_bad_answer,
 ### fields_error). READ is only where a document read before the fields step
 ### rests. steps has a third entry, fields. A refused file's stored copy is deleted and its
 ### row kept (objectDeleted says when it is gone). traceId is the trace id of the run
