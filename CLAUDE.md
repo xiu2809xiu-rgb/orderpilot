@@ -123,7 +123,7 @@ OrderPilot is an AI-assisted order-automation layer **beside** Business Central,
 - Every extracted field keeps its confidence and source. AI output is a draft until a person confirms it.
 - Match customers, vendors and items on their Business Central numbers, never on names. A look-alike name is shown as a possible match.
 - Open business rules are configuration until Spectra confirms them: the PI sequence and the approver group's limits, which are switchable and have none set. There is no delegation or substitute: any one of the three approvers decides. The SPR trigger is settled: a person raises it from stock and run rate.
-- No Spectra document goes to a third-party AI without their written OK. On the recording of 5 Nov, Spectra said it has no restrictions on AI for the proof of concept, but that is not in writing, so until one written line arrives, samples go only to the mock AI. After it arrives, samples may go to a cloud AI service that does not train on inputs, in a named region, and still only from `samples/` on one machine, never into Git (A-31). Area 4's policy keeps refusing real data until Angelyn reviews the change. The one exception is the briefing material: it stays outside the repository, and coding tools may read it on Richie's PC.
+- Spectra's files stay on Richie's PC (`orderpilot-context` and `samples/`), never in Git and never on a public demo site. On 16 Dec 2026 Richie lifted the condition of a written OK (A-31, ADR 0083): our coding tools may read them, and they may be tried with a cloud AI service that does not train on inputs, from one machine. Inside the app, area 4's policy keeps refusing real data until Angelyn reviews a change.
 
 ### Targets
 
@@ -408,7 +408,7 @@ Built with P-11, and restyled as Spectra in P-107:
    - Synthetic data only.
    - Licence keys live only in `apps/web/.env.local`, and AI keys only in the root `.env`. Richie puts them there himself.
    - Never print, echo or ask for a key in chat.
-8. **The repository is private since 5 Nov 2026** (P-81, [ADR 0040](docs/adr/0040-what-going-private-changed.md)). React Bits Pro and ReUI Pro code still waits for P-22, which starts once Richie says the licence keys are in `apps/web/.env.local`. Until then, free kits only.
+8. **The repository is public, by Richie's choice of 16 Dec 2026** ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md); it was private from 5 Nov, ADR 0040). Anyone can read it, so no key, no Spectra file or figure, and no paid UI kit source goes into it.
 9. **Ask Richie first** before anything destructive or irreversible, and before any change to this plan.
 10. **Honesty:** run the commands and report their real results. If something cannot be done, say so and propose the nearest alternative.
 
