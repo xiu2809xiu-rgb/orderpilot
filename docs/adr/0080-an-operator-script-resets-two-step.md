@@ -1,6 +1,6 @@
 # ADR 0080: An operator script resets two-step for a locked-out administrator
 
-- **Status:** Proposed. Richie accepts or declines it in review, and Angelyn, who co-owns the two-step code, is asked to look at decisions 3, 5 and 6.
+- **Status:** Accepted on 16 Dec 2026: Richie left the call to the lead, who takes it as written. Angelyn, who co-owns the two-step code, may still look at decisions 3, 5 and 6.
 - **Date:** 2026-12-16
 - **Story:** [#389](https://github.com/xiu2809xiu-rgb/orderpilot/issues/389)
 
