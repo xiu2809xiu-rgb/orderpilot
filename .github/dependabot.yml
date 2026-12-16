@@ -33,12 +33,22 @@ updates:
       - dependency-name: "@types/node"
         update-types:
           - version-update:semver-major
-      # typescript-eslint 8.72 supports TypeScript below 6.1. Review when it
+      # typescript-eslint supports TypeScript below 6.1. Review when it
       # widens that range. Rechecked on 2026-12-16: 8.76.0, its latest release,
       # still asks for TypeScript below 6.1. Review: 2026-12-30.
       - dependency-name: typescript
         versions:
           - ">=6.1.0"
+      # pnpm refuses prisma 7.10.0 and 7.10.1 ("High-risk trust downgrade ...
+      # possible package takeover", rechecked on 2026-12-17), and the client must
+      # match the CLI. The lead decided on 16 Dec to hold Prisma on 7.9.1.
+      # Every release from 7.10.0 is ignored until then. Review: 2027-01-15.
+      - dependency-name: prisma
+        versions:
+          - ">=7.10.0"
+      - dependency-name: "@prisma/*"
+        versions:
+          - ">=7.10.0"
 
   - package-ecosystem: github-actions
     directory: /
