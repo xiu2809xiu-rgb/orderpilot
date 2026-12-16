@@ -80,6 +80,8 @@ export class AppConfig {
     /** Falls back to the model. */
     readonly visionModel: string | null;
     readonly structuredOutput: Env["AI_STRUCTURED_OUTPUT"];
+    /** Claude only: output_config.effort. */
+    readonly effort: Env["AI_EFFORT"];
     readonly timeoutMs: number;
     readonly maxAttempts: number;
     readonly maxToolSteps: number;
@@ -245,6 +247,7 @@ function aiSettings(env: Env): AppConfig["ai"] {
     groq: env.GROQ_API_KEY ?? null,
     "openai-compatible": env.AI_API_KEY ?? null,
     bedrock: null,
+    anthropic: env.ANTHROPIC_API_KEY ?? null,
   } as const;
   const bedrock =
     provider === "bedrock" &&
@@ -261,7 +264,7 @@ function aiSettings(env: Env): AppConfig["ai"] {
   return {
     provider,
     kind:
-      provider === "mock" || provider === "bedrock"
+      provider === "mock" || provider === "bedrock" || provider === "anthropic"
         ? provider
         : "openai-compatible",
     apiKey: apiKeys[provider],
@@ -273,6 +276,7 @@ function aiSettings(env: Env): AppConfig["ai"] {
         ? null
         : (env.AI_VISION_MODEL ?? env.AI_MODEL ?? null),
     structuredOutput: env.AI_STRUCTURED_OUTPUT,
+    effort: env.AI_EFFORT,
     timeoutMs: env.AI_TIMEOUT_MS,
     maxAttempts: env.AI_MAX_ATTEMPTS,
     maxToolSteps: env.AI_MAX_TOOL_STEPS,

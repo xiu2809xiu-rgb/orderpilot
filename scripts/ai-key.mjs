@@ -2,10 +2,12 @@
 // anyone editing the file by hand, and without the key ever passing through a
 // chat, a screen or a log.
 //
-// It asks three things: the provider (gemini or groq), the key, and the model
-// id. The key is read with nothing shown on screen. It then sets AI_PROVIDER,
-// the provider's key variable and AI_MODEL in the root .env, creating that file
-// from .env.example when it is missing, and leaves every other line as it was.
+// It asks three things: the provider (gemini, groq or anthropic), the key, and
+// the model id. The key is read with nothing shown on screen. It then sets
+// AI_PROVIDER, the provider's key variable and AI_MODEL in the root .env,
+// creating that file from .env.example when it is missing, and leaves every
+// other line as it was. For anthropic it also sets the two prices of the chosen
+// model, because Claude's list prices are known and a cost of 0 would mislead.
 //
 // The key is never printed, logged or echoed, not even in part, and no message
 // here is built from it. An empty or malformed answer changes nothing.
@@ -19,7 +21,24 @@ import { join } from "node:path";
 const REPO_ROOT = join(import.meta.dirname, "..");
 
 /**
- * The two providers the gateway presets. Their addresses are known to the
+ * The models Claude is offered with, and their list prices in USD per million
+ * tokens, from Anthropic's model list on 16 Dec 2026 (ADR 0081). Haiku's input
+ * price is for prompts up to 100K tokens. A price is configuration: change it
+ * in the .env when the list changes. An id that is not here is refused, because
+ * a cost needs a price and a guess would be wrong.
+ *
+ * @type {Readonly<Record<string, { input: string, output: string }>>}
+ */
+export const ANTHROPIC_MODELS = {
+  "claude-opus-5-5": { input: "4", output: "20" },
+  "claude-sonnet-5-5": { input: "2", output: "10" },
+  "claude-haiku-5-5": { input: "0.10", output: "0.50" },
+};
+
+export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-5-5";
+
+/**
+ * The providers the gateway presets. Their addresses are known to the
  * gateway, so only the key and the model id are needed.
  *
  * @type {Readonly<Record<string, { keyVariable: string, modelsUrl: string }>>}
@@ -32,6 +51,11 @@ export const PROVIDERS = {
   groq: {
     keyVariable: "GROQ_API_KEY",
     modelsUrl: "https://console.groq.com/docs/models",
+  },
+  anthropic: {
+    keyVariable: "ANTHROPIC_API_KEY",
+    modelsUrl:
+      "https://platform.claude.com/docs/en/about-claude/models/overview",
   },
 };
 
@@ -249,7 +273,7 @@ export async function configureAiKey(options) {
     );
     const chosen = (
       await options.ask(
-        `Which provider, gemini or groq? [${DEFAULT_PROVIDER}] `,
+        `Which provider, gemini, groq or anthropic? [${DEFAULT_PROVIDER}] `,
       )
     )
       .trim()
@@ -257,7 +281,7 @@ export async function configureAiKey(options) {
     providerName = chosen === "" ? DEFAULT_PROVIDER : chosen;
     const provider = PROVIDERS[providerName];
     if (provider === undefined || !Object.hasOwn(PROVIDERS, providerName)) {
-      log("Choose gemini or groq. Nothing was changed.");
+      log("Choose gemini, groq or anthropic. Nothing was changed.");
       return 1;
     }
 
@@ -277,10 +301,21 @@ export async function configureAiKey(options) {
       return 1;
     }
 
-    log(
-      `Models are renamed and retired often, so the id has no default. Current ids: ${provider.modelsUrl}`,
-    );
-    model = (await options.ask("The model id: ")).trim();
+    const isClaude = providerName === "anthropic";
+    if (isClaude) {
+      log(
+        `Claude models: ${Object.keys(ANTHROPIC_MODELS).join(", ")}. Current list: ${provider.modelsUrl}`,
+      );
+      model = (
+        await options.ask(`The model id [${ANTHROPIC_DEFAULT_MODEL}]: `)
+      ).trim();
+      if (model === "") model = ANTHROPIC_DEFAULT_MODEL;
+    } else {
+      log(
+        `Models are renamed and retired often, so the id has no default. Current ids: ${provider.modelsUrl}`,
+      );
+      model = (await options.ask("The model id: ")).trim();
+    }
     if (model === "") {
       log("No model id was entered. Nothing was changed.");
       return 1;
@@ -288,6 +323,12 @@ export async function configureAiKey(options) {
     if (!MODEL_PATTERN.test(model)) {
       log(
         "That is not a model id: it has a space or a character an id does not use. Nothing was changed.",
+      );
+      return 1;
+    }
+    if (isClaude && !Object.hasOwn(ANTHROPIC_MODELS, model)) {
+      log(
+        `That is not one of the Claude models this knows the prices of (${Object.keys(ANTHROPIC_MODELS).join(", ")}). Nothing was changed.`,
       );
       return 1;
     }
@@ -306,6 +347,12 @@ export async function configureAiKey(options) {
   text = setVariable(text, "AI_PROVIDER", providerName);
   text = setVariable(text, keyVariable, key);
   text = setVariable(text, "AI_MODEL", model);
+  const prices =
+    providerName === "anthropic" ? ANTHROPIC_MODELS[model] : undefined;
+  if (prices !== undefined) {
+    text = setVariable(text, "AI_PRICE_INPUT_USD_PER_MTOK", prices.input);
+    text = setVariable(text, "AI_PRICE_OUTPUT_USD_PER_MTOK", prices.output);
+  }
   // "wx" fails instead of replacing a file made since the check above.
   writeFileSync(target, text, {
     flag: created ? "wx" : "w",
@@ -317,6 +364,12 @@ export async function configureAiKey(options) {
     `${created ? "Created" : "Changed"} ${target}. It now sets AI_PROVIDER=${providerName}, ${keyVariable} and AI_MODEL=${model}. Every other line is as it was.`,
   );
   const names = ["AI_PROVIDER", keyVariable, "AI_MODEL"];
+  if (prices !== undefined) {
+    names.push("AI_PRICE_INPUT_USD_PER_MTOK", "AI_PRICE_OUTPUT_USD_PER_MTOK");
+    log(
+      `The prices set are the list prices of ${model} on 16 Dec 2026: ${prices.input} and ${prices.output} USD per million tokens. They are an estimate, and yours to change.`,
+    );
+  }
   const shell = names.filter((name) => env[name] !== undefined);
   if (shell.length > 0) {
     log(

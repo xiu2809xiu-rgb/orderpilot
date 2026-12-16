@@ -59,6 +59,9 @@ function inputTokensOf(request: AiStepRequest): number {
         case "tool-result":
           characters += part.output.length;
           break;
+        case "replay":
+          // Only a real provider reads it, so it costs the mock nothing.
+          break;
       }
     }
   }

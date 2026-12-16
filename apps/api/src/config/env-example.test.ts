@@ -164,6 +164,7 @@ describe("the AI gateway settings", () => {
     for (const name of [
       "GEMINI_API_KEY",
       "GROQ_API_KEY",
+      "ANTHROPIC_API_KEY",
       "AI_API_KEY",
       "AI_BEDROCK_ACCESS_KEY_ID",
       "AI_BEDROCK_SECRET_ACCESS_KEY",

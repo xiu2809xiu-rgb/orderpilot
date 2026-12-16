@@ -13,4 +13,5 @@ export const AiProbe200DataKind = {
   mock: 'mock',
   'openai-compatible': 'openai-compatible',
   bedrock: 'bedrock',
+  anthropic: 'anthropic',
 } as const;
