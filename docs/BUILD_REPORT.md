@@ -385,100 +385,100 @@ In flight: new order and draft editing (P-49, `feat/order-form`), and the Pro ki
 
 Why it is slower than planned: every builder stopped at a usage limit several times, and two of the accounts that run them reached their weekly limits on 2 Nov (item bl). Pushed work survived every stop. The last walk of all nine roles has still to run on main, now that Docker Desktop is back. The [screenshot index](design/product-pass-screenshots.md) holds every picture the stories took.
 
-| Story | Title                                                 | Branch                               | State                                                                               |
-| ----- | ----------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------- |
-| #289  | The Spark panel: input at the foot, scripted answers  | `fix/platform-spark-panel`           | This pull request. Keyboard use works, and the draft says what can ship now         |
-| #287  | Search or jump to finds records                       | `fix/platform-search-records`        | This pull request. Orders, customers, vendors and items, by number and name         |
-| #288  | Home leads with what needs the team                   | `feat/platform-home-next-act`        | This pull request. Needs you first, labelled amounts and honest one-click words     |
-| #286  | The entrance: six teams first, in flow order          | `feat/platform-entrance-flow`        | This pull request. A role change stays on the order's page                          |
-| #285  | The build shown at the proposal presentation          | `feat/platform-proposal-demo`        | This pull request. It brings the 25 commits shown on 17 Nov, with `main` merged in  |
-| #308  | A short trail and a glossary in the shell             | `feat/platform-wayfinding`           | This pull request. The trail, What the words mean in Help, long forms in reach      |
-| #307  | Master data: names, stock words and search            | `fix/area1-master-data-pages`        | This pull request. Names first, stock words, a wider search and plain masks         |
-| #303  | Upload and review: in view, honest, edits checked     | `fix/area1-upload-review`            | This pull request. Progress card in view, the sample named, edits checked           |
-| #306  | The new order form: price, dates, look-alikes         | `fix/area1-new-order-form`           | This pull request. The PO sets the price. It also finishes #278, the tablet grid    |
-| #302  | The Orders list: fit, held reason, last page          | `fix/area1-orders-list-fit`          | This pull request. Fits 1366 by 768 and says why an order is held                   |
-| #301  | The order page says who has it, why and what is next  | `feat/area1-order-page-status`       | This pull request. The sentence, the latest act, the documents and the address      |
-| #314  | The order form: what the review found                 | `fix/area1-order-form-review`        | This pull request. Corrects #306 after a review against the ADRs                    |
-| #312  | The order page review fixes                           | `fix/area1-order-page-review`        | This pull request. Corrections to #298, #301 and #309 found by a review             |
-| #319  | Sign-out forgets what the browser kept                | `fix/platform-sign-out-forgets`      | This pull request. The next person at a tab is not drawn the last one's answers     |
-| #311  | Words and claims corrected after review               | `fix/platform-words-and-claims`      | This pull request. Home, sign-in and Spark say no more than the workflow does       |
-| #322  | The shell, Spark, Upload and form polish              | `fix/platform-shell-polish`          | This pull request. What the final walk found, fixed in the lead's own screens       |
-| #321  | The order thread: Home, Orders, order page            | `fix/area1-order-thread`             | This pull request. True words on review and payment, Done today kept                |
-| #328  | The closing check of the last three merges            | `fix/platform-closing-check`         | This pull request. The role switch, the journey after an act, eight more points     |
-| #326  | The Spark orb: prepared ahead, shown at once          | `fix/platform-spark-orb`             | This pull request. The page is no longer paused, and the idle orb visibly moves     |
-| #335  | Seven roles, step 1: the record and groundwork        | `chore/team-roles-groundwork`        | This pull request. ADR 0058, the stored role type and the demo accounts as a list   |
-| #333  | Remove the demo tour (#284) from main                 | `chore/platform-remove-tour`         | This pull request. The tour is off main, and later work stays as it is              |
-| #334  | The evening clock in the orders test kit              | `test/web-evening-clock`             | This pull request. The order page test passes at any hour of a Singapore day        |
-| #340  | Seven roles, step 2: Home by permission               | `feat/area1-home-by-permission`      | This pull request. Overdue orders under Needs you, refused actions under the rules  |
-| #344  | Seven roles, step 3: own inbox, then the approvers    | `feat/area2-inbox-escalation`        | This pull request. Own inbox, overdue to approvers (SPR stays), SLA move audited    |
-| #337  | The Spark orb flows faster at idle                    | `fix/platform-orb-idle-speed`        | This pull request. Idle flows 75% faster, measured in Edge before and after         |
-| #355  | Optical alignment of the shared parts                 | `feat/area1-optical-alignment`       | This pull request. Titles, card heads, icons and buttons look aligned to the eye    |
-| #351  | The order page test checks the exact wait again       | `test/web-exact-wait`                | This pull request. The wait line's count is checked again, not only its shape       |
-| #354  | Home: the overview first, Needs you after             | `feat/area1-home-overview-first`     | This pull request. Timeline, numbers and steps above Needs you, now five rows       |
-| #358  | The history build test allows a busy CI runner        | `test/synthetic-history-timing`      | This pull request. The history's time bound matches the dataset's own, 1,000 ms     |
-| #356  | A day-night switch replaces the theme menu            | `feat/area1-pixel-theme-switch`      | This pull request. The pixel toggle in the bar, menu and sign-in corner             |
-| #364  | Visual hierarchy and breathing room                   | `feat/area1-visual-hierarchy`        | This pull request. One rhythm in four tokens, one page stack, card padding of 24 px |
-| #384  | Scroll areas show which side has more                 | `feat/area1-scroll-edge-hint`        | This pull request. A quiet mark on each side of a scroll area that has more         |
-| #416  | The orders list test counts its days from today       | `test/web-date-range-days`           | This pull request. The date-range test holds a sample order on any day              |
-| #381  | Profile pictures a person approves                    | `feat/area1-profile-pictures`        | This pull request. Upload, review and show a picture; the AI check waits for area 4 |
-| #385  | Availability on the avatar                            | `feat/area1-availability`            | This pull request. Set it on your avatar; the Demo role menu shows it               |
-| #427  | Quieter labels on cards, one filled button            | `feat/area1-quieter-labels`          | This pull request. The faint class, quieter explanations, one filled Upload button  |
-| #426  | Shimmer skeletons and a shared progress bar           | `feat/area1-loading-shimmer`         | Built, not merged. Cards and tiles shimmer, table rows stay still, one real bar     |
-| #428  | Filter chips that answer a press, several statuses    | `feat/area1-filter-chips`            | This pull request. One chip look, a bumped count, a pill fade, several statuses     |
-| #430  | Settings: one row each, and actions that undo apart   | `feat/area1-settings-rows`           | This pull request. Part 1: rows, group gaps and a last group (Account waits)        |
-| #429  | The press tilt on Home's count tiles                  | `feat/area1-press-tilt`              | This pull request. A pressed Button and Home tile answer under the finger           |
-| #404  | The PO version contract                               | `feat/area1-po-version-contract`     | This pull request. A name and a port with a stand-in, no caller, no table, no route |
-| #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`          | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
-| P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`              | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
-| P-13  | Docker images and the IaC scan                        | `ci/docker`                          | Merged, [#172](https://github.com/xiu2809xiu-rgb/orderpilot/pull/172)               |
-| P-14  | End-to-end smoke                                      | `test/e2e-smoke`                     | Merged, [#182](https://github.com/xiu2809xiu-rgb/orderpilot/pull/182)               |
-| P-39  | Module navigation, showing only what is real          | `feat/workspace-modules`             | Merged, [#187](https://github.com/xiu2809xiu-rgb/orderpilot/pull/187)               |
-| P-43  | Records open as tabs                                  | `feat/workspace-record-tabs`         | Merged, [#175](https://github.com/xiu2809xiu-rgb/orderpilot/pull/175)               |
-| P-44  | List template: filter bar, action bar and status chip | `feat/list-template-bars`            | Merged, [#189](https://github.com/xiu2809xiu-rgb/orderpilot/pull/189)               |
-| P-45  | List template: grid, saved views and operation log    | `feat/list-template-grid`            | Merged, [#206](https://github.com/xiu2809xiu-rgb/orderpilot/pull/206), part of #141 |
-| P-46  | Form kit                                              | `feat/form-kit`                      | Merged, [#173](https://github.com/xiu2809xiu-rgb/orderpilot/pull/173)               |
-| P-47  | Document form                                         | `feat/document-form`                 | Merged, [#216](https://github.com/xiu2809xiu-rgb/orderpilot/pull/216), part of #142 |
-| P-48  | Lines grid                                            | `feat/lines-grid`                    | Merged, [#190](https://github.com/xiu2809xiu-rgb/orderpilot/pull/190)               |
-| P-22  | The design system with the Pro kits                   | `feat/platform-design-system`        | In progress on its branch: the keys arrived on 6 Nov                                |
-| P-36  | Orders: the reader and the list                       | `feat/product-pass-orders`           | Merged, [#217](https://github.com/xiu2809xiu-rgb/orderpilot/pull/217), part of #122 |
-| P-49  | New order and draft editing                           | `feat/order-form`                    | Merged, [#218](https://github.com/xiu2809xiu-rgb/orderpilot/pull/218)               |
-| P-114 | Submit an order                                       | `feat/area1-order-submit`            | Built, not merged, [#411](https://github.com/xiu2809xiu-rgb/orderpilot/issues/411)  |
-| P-89  | PO versions                                           | `feat/area1-po-versions`             | Built, not merged, [#227](https://github.com/xiu2809xiu-rgb/orderpilot/issues/227)  |
-| P-50  | Cancel and copy an order                              | `feat/order-actions`                 | Not started                                                                         |
-| P-51  | The one order page                                    | `feat/one-order-page`                | Not started                                                                         |
-| P-37  | Document intake and the inbox                         | `feat/product-pass-documents`        | Not started                                                                         |
-| P-52  | Demo documents                                        | `feat/demo-documents`                | Merged, [#174](https://github.com/xiu2809xiu-rgb/orderpilot/pull/174)               |
-| P-53  | Mock AI and the review fields                         | `feat/document-review`               | Not started                                                                         |
-| P-54  | Document preview and highlight                        | `feat/document-preview`              | Not started                                                                         |
-| P-55  | An order from a confirmed PO                          | `feat/order-from-po`                 | Not started                                                                         |
-| P-15  | Events, queues and live updates                       | `feat/platform-events`               | Not started                                                                         |
-| P-56  | Pins, to-dos and reminders: the records               | `feat/my-work-records`               | Not started                                                                         |
-| P-57  | Pin to top, Remind me and Add to my to-dos            | `feat/my-work-actions`               | Not started                                                                         |
-| P-58  | The My work panel                                     | `feat/my-work-panel`                 | Not started                                                                         |
-| P-59  | Personal reminders fire                               | `feat/my-work-reminders`             | Not started                                                                         |
-| P-60  | SPR drafts and the SPR list                           | `feat/spr-drafts`                    | Not started                                                                         |
-| P-61  | The SPR form                                          | `feat/spr-form`                      | Not started                                                                         |
-| P-62  | Payment confirmations                                 | `feat/payment-entries`               | Not started                                                                         |
-| P-63  | Shipments                                             | `feat/shipments`                     | Not started                                                                         |
-| P-64  | Users                                                 | `feat/system-users`                  | Not started                                                                         |
-| P-65  | Roles                                                 | `feat/system-roles`                  | Not started                                                                         |
-| P-66  | Approval limits form                                  | `feat/settings-approval-limits`      | Not started                                                                         |
-| P-67  | Check tolerance and reminder rule forms               | `feat/settings-rule-forms`           | Not started                                                                         |
-| P-68  | Change requests for master data                       | `feat/master-change-requests`        | Not started                                                                         |
-| P-69  | Mock Navision Demo data page                          | `feat/mock-navision-demo-data`       | Not started                                                                         |
-| P-70  | Pick and pack, and Proforma invoices                  | `feat/work-queues`                   | Not started                                                                         |
-| P-71  | One status system everywhere                          | `feat/status-families`               | Not started                                                                         |
-| P-72  | SPR approval on the templates                         | `feat/template-spr-approval`         | Not started                                                                         |
-| P-38  | The task inbox on the templates                       | `feat/template-inbox`                | Not started                                                                         |
-| P-73  | Exceptions on the templates                           | `feat/template-exceptions`           | Not started                                                                         |
-| P-74  | Tracker and KPIs on the templates                     | `feat/template-tracker-insights`     | Not started                                                                         |
-| P-75  | Audit log on the template                             | `feat/template-audit`                | Not started                                                                         |
-| P-76  | Governance and monitoring on the templates            | `feat/template-monitoring`           | Not started                                                                         |
-| P-78  | Room in the entry bundle                              | `perf/entry-bundle-room`             | Merged, [#183](https://github.com/xiu2809xiu-rgb/orderpilot/pull/183)               |
-| #32   | The AI gateway, with a person in the loop             | `feat/area1-ai-gateway`              | This pull request. One gateway, the mock by default, and a destination check        |
-| #349  | The settings page: sections, rows a user needs        | `feat/area1-settings-page`           | This pull request. A list of sections, one at a time, each a card of plain rows     |
-| #380  | Two-step sign-in with an authenticator app            | `feat/area1-two-step-sign-in`        | This pull request. A second step at sign-in, a recovery path, an admin reset        |
-| #389  | An operator script resets two-step                    | `feat/area1-two-step-operator-reset` | This pull request. A script that clears a locked-out account's two-step             |
+| Story | Title                                                 | Branch                           | State                                                                               |
+| ----- | ----------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
+| #289  | The Spark panel: input at the foot, scripted answers  | `fix/platform-spark-panel`       | This pull request. Keyboard use works, and the draft says what can ship now         |
+| #287  | Search or jump to finds records                       | `fix/platform-search-records`    | This pull request. Orders, customers, vendors and items, by number and name         |
+| #288  | Home leads with what needs the team                   | `feat/platform-home-next-act`    | This pull request. Needs you first, labelled amounts and honest one-click words     |
+| #286  | The entrance: six teams first, in flow order          | `feat/platform-entrance-flow`    | This pull request. A role change stays on the order's page                          |
+| #285  | The build shown at the proposal presentation          | `feat/platform-proposal-demo`    | This pull request. It brings the 25 commits shown on 17 Nov, with `main` merged in  |
+| #308  | A short trail and a glossary in the shell             | `feat/platform-wayfinding`       | This pull request. The trail, What the words mean in Help, long forms in reach      |
+| #307  | Master data: names, stock words and search            | `fix/area1-master-data-pages`    | This pull request. Names first, stock words, a wider search and plain masks         |
+| #303  | Upload and review: in view, honest, edits checked     | `fix/area1-upload-review`        | This pull request. Progress card in view, the sample named, edits checked           |
+| #306  | The new order form: price, dates, look-alikes         | `fix/area1-new-order-form`       | This pull request. The PO sets the price. It also finishes #278, the tablet grid    |
+| #302  | The Orders list: fit, held reason, last page          | `fix/area1-orders-list-fit`      | This pull request. Fits 1366 by 768 and says why an order is held                   |
+| #301  | The order page says who has it, why and what is next  | `feat/area1-order-page-status`   | This pull request. The sentence, the latest act, the documents and the address      |
+| #314  | The order form: what the review found                 | `fix/area1-order-form-review`    | This pull request. Corrects #306 after a review against the ADRs                    |
+| #312  | The order page review fixes                           | `fix/area1-order-page-review`    | This pull request. Corrections to #298, #301 and #309 found by a review             |
+| #319  | Sign-out forgets what the browser kept                | `fix/platform-sign-out-forgets`  | This pull request. The next person at a tab is not drawn the last one's answers     |
+| #311  | Words and claims corrected after review               | `fix/platform-words-and-claims`  | This pull request. Home, sign-in and Spark say no more than the workflow does       |
+| #322  | The shell, Spark, Upload and form polish              | `fix/platform-shell-polish`      | This pull request. What the final walk found, fixed in the lead's own screens       |
+| #321  | The order thread: Home, Orders, order page            | `fix/area1-order-thread`         | This pull request. True words on review and payment, Done today kept                |
+| #328  | The closing check of the last three merges            | `fix/platform-closing-check`     | This pull request. The role switch, the journey after an act, eight more points     |
+| #326  | The Spark orb: prepared ahead, shown at once          | `fix/platform-spark-orb`         | This pull request. The page is no longer paused, and the idle orb visibly moves     |
+| #335  | Seven roles, step 1: the record and groundwork        | `chore/team-roles-groundwork`    | This pull request. ADR 0058, the stored role type and the demo accounts as a list   |
+| #333  | Remove the demo tour (#284) from main                 | `chore/platform-remove-tour`     | This pull request. The tour is off main, and later work stays as it is              |
+| #334  | The evening clock in the orders test kit              | `test/web-evening-clock`         | This pull request. The order page test passes at any hour of a Singapore day        |
+| #340  | Seven roles, step 2: Home by permission               | `feat/area1-home-by-permission`  | This pull request. Overdue orders under Needs you, refused actions under the rules  |
+| #344  | Seven roles, step 3: own inbox, then the approvers    | `feat/area2-inbox-escalation`    | This pull request. Own inbox, overdue to approvers (SPR stays), SLA move audited    |
+| #337  | The Spark orb flows faster at idle                    | `fix/platform-orb-idle-speed`    | This pull request. Idle flows 75% faster, measured in Edge before and after         |
+| #355  | Optical alignment of the shared parts                 | `feat/area1-optical-alignment`   | This pull request. Titles, card heads, icons and buttons look aligned to the eye    |
+| #351  | The order page test checks the exact wait again       | `test/web-exact-wait`            | This pull request. The wait line's count is checked again, not only its shape       |
+| #354  | Home: the overview first, Needs you after             | `feat/area1-home-overview-first` | This pull request. Timeline, numbers and steps above Needs you, now five rows       |
+| #358  | The history build test allows a busy CI runner        | `test/synthetic-history-timing`  | This pull request. The history's time bound matches the dataset's own, 1,000 ms     |
+| #356  | A day-night switch replaces the theme menu            | `feat/area1-pixel-theme-switch`  | This pull request. The pixel toggle in the bar, menu and sign-in corner             |
+| #364  | Visual hierarchy and breathing room                   | `feat/area1-visual-hierarchy`    | This pull request. One rhythm in four tokens, one page stack, card padding of 24 px |
+| #384  | Scroll areas show which side has more                 | `feat/area1-scroll-edge-hint`    | This pull request. A quiet mark on each side of a scroll area that has more         |
+| #416  | The orders list test counts its days from today       | `test/web-date-range-days`       | This pull request. The date-range test holds a sample order on any day              |
+| #381  | Profile pictures a person approves                    | `feat/area1-profile-pictures`    | This pull request. Upload, review and show a picture; the AI check waits for area 4 |
+| #385  | Availability on the avatar                            | `feat/area1-availability`        | This pull request. Set it on your avatar; the Demo role menu shows it               |
+| #427  | Quieter labels on cards, one filled button            | `feat/area1-quieter-labels`      | This pull request. The faint class, quieter explanations, one filled Upload button  |
+| #426  | Shimmer skeletons and a shared progress bar           | `feat/area1-loading-shimmer`     | Built, not merged. Cards and tiles shimmer, table rows stay still, one real bar     |
+| #428  | Filter chips that answer a press, several statuses    | `feat/area1-filter-chips`        | This pull request. One chip look, a bumped count, a pill fade, several statuses     |
+| #430  | Settings: one row each, and actions that undo apart   | `feat/area1-settings-rows`       | This pull request. Part 1: rows, group gaps and a last group (Account waits)        |
+| #429  | The press tilt on Home's count tiles                  | `feat/area1-press-tilt`          | This pull request. A pressed Button and Home tile answer under the finger           |
+| #404  | The PO version contract                               | `feat/area1-po-version-contract` | This pull request. A name and a port with a stand-in, no caller, no table, no route |
+| #191  | Cut CI minutes before the repository goes private     | `ci/minutes-job-conditions`      | Merged, [#192](https://github.com/xiu2809xiu-rgb/orderpilot/pull/192)               |
+| P-42  | Plan prompt 004                                       | `chore/plan-prompt-004`          | Merged, [#138](https://github.com/xiu2809xiu-rgb/orderpilot/pull/138)               |
+| P-13  | Docker images and the IaC scan                        | `ci/docker`                      | Merged, [#172](https://github.com/xiu2809xiu-rgb/orderpilot/pull/172)               |
+| P-14  | End-to-end smoke                                      | `test/e2e-smoke`                 | Merged, [#182](https://github.com/xiu2809xiu-rgb/orderpilot/pull/182)               |
+| P-39  | Module navigation, showing only what is real          | `feat/workspace-modules`         | Merged, [#187](https://github.com/xiu2809xiu-rgb/orderpilot/pull/187)               |
+| P-43  | Records open as tabs                                  | `feat/workspace-record-tabs`     | Merged, [#175](https://github.com/xiu2809xiu-rgb/orderpilot/pull/175)               |
+| P-44  | List template: filter bar, action bar and status chip | `feat/list-template-bars`        | Merged, [#189](https://github.com/xiu2809xiu-rgb/orderpilot/pull/189)               |
+| P-45  | List template: grid, saved views and operation log    | `feat/list-template-grid`        | Merged, [#206](https://github.com/xiu2809xiu-rgb/orderpilot/pull/206), part of #141 |
+| P-46  | Form kit                                              | `feat/form-kit`                  | Merged, [#173](https://github.com/xiu2809xiu-rgb/orderpilot/pull/173)               |
+| P-47  | Document form                                         | `feat/document-form`             | Merged, [#216](https://github.com/xiu2809xiu-rgb/orderpilot/pull/216), part of #142 |
+| P-48  | Lines grid                                            | `feat/lines-grid`                | Merged, [#190](https://github.com/xiu2809xiu-rgb/orderpilot/pull/190)               |
+| P-22  | The design system with the Pro kits                   | `feat/platform-design-system`    | In progress on its branch: the keys arrived on 6 Nov                                |
+| P-36  | Orders: the reader and the list                       | `feat/product-pass-orders`       | Merged, [#217](https://github.com/xiu2809xiu-rgb/orderpilot/pull/217), part of #122 |
+| P-49  | New order and draft editing                           | `feat/order-form`                | Merged, [#218](https://github.com/xiu2809xiu-rgb/orderpilot/pull/218)               |
+| P-114 | Submit an order                                       | `feat/area1-order-submit`        | Built, not merged, [#411](https://github.com/xiu2809xiu-rgb/orderpilot/issues/411)  |
+| P-89  | PO versions                                           | `feat/area1-po-versions`         | Built, not merged, [#227](https://github.com/xiu2809xiu-rgb/orderpilot/issues/227)  |
+| P-50  | Cancel and copy an order                              | `feat/order-actions`             | Not started                                                                         |
+| P-51  | The one order page                                    | `feat/one-order-page`            | Not started                                                                         |
+| P-37  | Document intake and the inbox                         | `feat/product-pass-documents`    | Not started                                                                         |
+| P-52  | Demo documents                                        | `feat/demo-documents`            | Merged, [#174](https://github.com/xiu2809xiu-rgb/orderpilot/pull/174)               |
+| P-53  | Mock AI and the review fields                         | `feat/document-review`           | Not started                                                                         |
+| P-54  | Document preview and highlight                        | `feat/document-preview`          | Not started                                                                         |
+| P-55  | An order from a confirmed PO                          | `feat/order-from-po`             | Not started                                                                         |
+| P-15  | Events, queues and live updates                       | `feat/platform-events`           | Not started                                                                         |
+| P-56  | Pins, to-dos and reminders: the records               | `feat/my-work-records`           | Not started                                                                         |
+| P-57  | Pin to top, Remind me and Add to my to-dos            | `feat/my-work-actions`           | Not started                                                                         |
+| P-58  | The My work panel                                     | `feat/my-work-panel`             | Not started                                                                         |
+| P-59  | Personal reminders fire                               | `feat/my-work-reminders`         | Not started                                                                         |
+| P-60  | SPR drafts and the SPR list                           | `feat/spr-drafts`                | Not started                                                                         |
+| P-61  | The SPR form                                          | `feat/spr-form`                  | Not started                                                                         |
+| P-62  | Payment confirmations                                 | `feat/payment-entries`           | Not started                                                                         |
+| P-63  | Shipments                                             | `feat/shipments`                 | Not started                                                                         |
+| P-64  | Users                                                 | `feat/system-users`              | Not started                                                                         |
+| P-65  | Roles                                                 | `feat/system-roles`              | Not started                                                                         |
+| P-66  | Approval limits form                                  | `feat/settings-approval-limits`  | Not started                                                                         |
+| P-67  | Check tolerance and reminder rule forms               | `feat/settings-rule-forms`       | Not started                                                                         |
+| P-68  | Change requests for master data                       | `feat/master-change-requests`    | Not started                                                                         |
+| P-69  | Mock Navision Demo data page                          | `feat/mock-navision-demo-data`   | Not started                                                                         |
+| P-70  | Pick and pack, and Proforma invoices                  | `feat/work-queues`               | Not started                                                                         |
+| P-71  | One status system everywhere                          | `feat/status-families`           | Not started                                                                         |
+| P-72  | SPR approval on the templates                         | `feat/template-spr-approval`     | Not started                                                                         |
+| P-38  | The task inbox on the templates                       | `feat/template-inbox`            | Not started                                                                         |
+| P-73  | Exceptions on the templates                           | `feat/template-exceptions`       | Not started                                                                         |
+| P-74  | Tracker and KPIs on the templates                     | `feat/template-tracker-insights` | Not started                                                                         |
+| P-75  | Audit log on the template                             | `feat/template-audit`            | Not started                                                                         |
+| P-76  | Governance and monitoring on the templates            | `feat/template-monitoring`       | Not started                                                                         |
+| P-78  | Room in the entry bundle                              | `perf/entry-bundle-room`         | Merged, [#183](https://github.com/xiu2809xiu-rgb/orderpilot/pull/183)               |
+| #32   | The AI gateway, with a person in the loop             | `feat/area1-ai-gateway`          | This pull request. One gateway, the mock by default, and a destination check        |
+| #349  | The settings page: sections, rows a user needs        | `feat/area1-settings-page`       | This pull request. A list of sections, one at a time, each a card of plain rows     |
+| #380  | Two-step sign-in with an authenticator app            | `feat/area1-two-step-sign-in`    | This pull request. A second step at sign-in, a recovery path, an admin reset        |
+| #389  | An operator script resets two-step                    | The branch of this pull request  | This pull request. A script that clears a locked-out account's two-step             |
 
 ## Prompt 003: the product pass
 
