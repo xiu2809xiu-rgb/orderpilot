@@ -26,32 +26,36 @@ function typedFor(label: string): string {
   return "Checked by a person";
 }
 
-/** Decides every field that still needs a person, following focus the way a keyboard user does. */
+/**
+ * Decides every field that still needs a person, following focus the way a
+ * keyboard user does: after each answer focus lands on the next field's
+ * Confirm, or its Edit when the value has to be typed, and after the last one
+ * Confirm the document can be used.
+ */
 async function decideTheRest(page: Page) {
   const confirmDocument = page.getByRole("button", {
     name: "Confirm the document",
   });
-  for (
-    let step = 0;
-    step < 80 && !(await confirmDocument.isEnabled());
-    step++
-  ) {
-    const focused = page.locator(":focus");
-    const name = (await focused.getAttribute("aria-label")) ?? "";
-    if (name.startsWith("Confirm ")) {
-      await focused.click();
-    } else if (name.startsWith("Edit ")) {
-      await focused.click();
-      await page.getByRole("textbox").fill(typedFor(name.toLowerCase()));
+  const focusedName = async () =>
+    (await page.locator(":focus").getAttribute("aria-label")) ?? "";
+  for (let step = 0; step < 80; step++) {
+    await expect
+      .poll(
+        async () =>
+          (await confirmDocument.isEnabled()) ||
+          /^(Confirm|Edit) /.test(await focusedName()),
+        { message: "focus on the next field's Confirm or Edit" },
+      )
+      .toBe(true);
+    if (await confirmDocument.isEnabled()) break;
+    const name = await focusedName();
+    await page.locator(":focus").click();
+    if (name.startsWith("Edit ")) {
+      await page
+        .getByRole("textbox", { name: /^Value of / })
+        .fill(typedFor(name.toLowerCase()));
       await page.keyboard.press("Enter");
-    } else {
-      throw new Error(`Focus is not on a decision button: "${name}"`);
     }
-    // Focus moves to the next field once the answer is back.
-    await expect(page.locator(":focus")).not.toHaveAttribute(
-      "aria-label",
-      name,
-    );
   }
   await expect(confirmDocument).toBeEnabled();
 }
@@ -104,6 +108,12 @@ test("a Support user confirms and corrects the fields of their own PO, confirms 
     page.getByRole("button", { name: "Mark line 1 as not a line" }),
   ).toBeFocused();
 
+  // Restore leaves focus on its line: a press on the next field's Confirm
+  // starts the walk, and from there focus leads.
+  await list
+    .getByRole("button", { name: /^Confirm (?!the document)/ })
+    .first()
+    .click();
   await decideTheRest(page);
   await expect(page.getByText(/will be confirmed as read\.$/)).toBeVisible();
   await checkPage(page);
