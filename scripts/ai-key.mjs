@@ -116,7 +116,12 @@ export function looksPastedTwice(key, prefix) {
   return Number.isInteger(half) && key.slice(0, half) === key.slice(half);
 }
 
-/** Spaces and one pair of matching quote marks around a pasted key. */
+/**
+ * Spaces and one pair of matching quote marks around a pasted key.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
 function unwrapKey(text) {
   return text
     .trim()
