@@ -201,6 +201,8 @@ export const DOCUMENT_FAILED_REASONS = [
   /** The AI could not be reached or refused to answer. Trying again may help. */
   "ai_unavailable",
   "ai_timed_out",
+  /** The provider refused the key (401 or 403). Trying again helps only after the key is put right. */
+  "ai_key_refused",
   /** The AI answered, but not in the shape asked for, even after asking again. */
   "ai_bad_answer",
   /** Something of ours failed after the AI call began. */

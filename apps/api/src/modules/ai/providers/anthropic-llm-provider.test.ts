@@ -469,8 +469,8 @@ describe("a failure of the Claude provider", () => {
 
   it.each([
     [400, "provider-http-400", false],
-    [401, "provider-http-401", false],
-    [403, "provider-http-403", false],
+    [401, "ai_key_refused", false],
+    [403, "ai_key_refused", false],
     [404, "provider-http-404", false],
     [429, "provider-http-429", true],
     [500, "provider-http-500", true],

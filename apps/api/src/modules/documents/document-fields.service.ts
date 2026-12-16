@@ -7,6 +7,7 @@ import {
   AiDestinationRefusedError,
   AiInvalidOutputError,
   AiProviderError,
+  KEY_REFUSED_REASON,
 } from "../ai/domain/ai-errors.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
@@ -29,6 +30,7 @@ export type FieldsOutcome =
 function failureCodeOf(error: unknown): DocumentReason | null {
   if (error instanceof AiInvalidOutputError) return "ai_bad_answer";
   if (error instanceof AiProviderError) {
+    if (error.reasonCode === KEY_REFUSED_REASON) return "ai_key_refused";
     return error.outcome === "timeout" ? "ai_timed_out" : "ai_unavailable";
   }
   return null;

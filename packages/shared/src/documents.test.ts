@@ -183,6 +183,7 @@ describe("the reasons a document was not read", () => {
       expect.arrayContaining([
         "ai_unavailable",
         "ai_timed_out",
+        "ai_key_refused",
         "ai_bad_answer",
         "fields_error",
       ]),

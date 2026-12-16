@@ -249,6 +249,16 @@ describe("DocumentFieldsService.run", () => {
       "ai_unavailable",
     ],
     ["a provider that times out", AiProviderError.timeout(), "ai_timed_out"],
+    [
+      "a key the provider refused (401)",
+      AiProviderError.fromHttpStatus(401),
+      "ai_key_refused",
+    ],
+    [
+      "a key the provider refused (403)",
+      AiProviderError.fromHttpStatus(403),
+      "ai_key_refused",
+    ],
   ] as const)("ends FAILED for %s with %s", async (_why, error, code) => {
     const provider = new ScriptedProvider([error]);
     const t = setup({ harness: { provider, limits: { maxAttempts: 1 } } });
