@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
@@ -26,9 +26,6 @@ beforeAll(async () => {
 beforeEach(() => {
   reduceMotion();
   signInAsSupport();
-  // jsdom has no object URLs: a picture is given one that can be told apart.
-  URL.createObjectURL = vi.fn(() => "blob:synthetic-picture");
-  URL.revokeObjectURL = vi.fn();
 });
 
 const ADDRESS = `/upload?document=${STORED_ID}`;
@@ -116,7 +113,8 @@ describe("a picture the AI read", () => {
     const image = await screen.findByRole("img", {
       name: /^Page 1 of scan\.png, a picture\./,
     });
-    expect(image).toHaveAttribute("src", "blob:synthetic-picture");
+    // The page policy allows data: images and not blob: ones.
+    expect(image.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
     const banner = await screen.findByText("Read by AI, not from a text layer");
     const box = banner.closest<HTMLElement>("[data-slot=model-read-banner]");
     if (box === null) throw new Error("The banner is not in its frame.");
