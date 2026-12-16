@@ -10,17 +10,17 @@ import type { WorkflowsInboxTasksOverdue } from './workflowsInboxTasksOverdue.ts
 import type { WorkflowsInboxTasksPriority } from './workflowsInboxTasksPriority.ts';
 
 export type WorkflowsInboxTasksParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-overdue?: WorkflowsInboxTasksOverdue;
-kind?: WorkflowsInboxTasksKind;
-priority?: WorkflowsInboxTasksPriority;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  overdue?: WorkflowsInboxTasksOverdue;
+  kind?: WorkflowsInboxTasksKind;
+  priority?: WorkflowsInboxTasksPriority;
 };

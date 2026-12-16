@@ -8,15 +8,15 @@
 import type { PictureReviewListStatus } from './pictureReviewListStatus.ts';
 
 export type PictureReviewListParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-status?: PictureReviewListStatus;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  status?: PictureReviewListStatus;
 };

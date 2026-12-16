@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -31,8 +32,8 @@ export const getOverviewObservabilityResponseMock = (overrideResponse: Partial<E
 export const getOverviewClickstreamResponseMock = (overrideResponse: Partial<Extract<OverviewClickstream200, object>> = {}): OverviewClickstream200 => ({data: {consentRate: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), topRoutes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({route: faker.string.alpha({length: {min: 10, max: 120}}), views: faker.number.int({min: 0, max: 9007199254740991})})), byRole: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: faker.string.alpha({length: {min: 1, max: 20}}), events: faker.number.int({min: 0, max: 9007199254740991})}))}, meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
 
-export const getAiUsageReportMockHandler = (overrideResponse?: AiUsageReport200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AiUsageReport200> | AiUsageReport200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/monitoring/ai-usage', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAiUsageReportMockHandler = (overrideResponse?: AiUsageReport200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiUsageReport200> | AiUsageReport200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/monitoring/ai-usage', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -43,8 +44,8 @@ export const getAiUsageReportMockHandler = (overrideResponse?: AiUsageReport200 
   }, options)
 }
 
-export const getOverviewObservabilityMockHandler = (overrideResponse?: OverviewObservability200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<OverviewObservability200> | OverviewObservability200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/monitoring/observability', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getOverviewObservabilityMockHandler = (overrideResponse?: OverviewObservability200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<OverviewObservability200> | OverviewObservability200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/monitoring/observability', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,8 +56,8 @@ export const getOverviewObservabilityMockHandler = (overrideResponse?: OverviewO
   }, options)
 }
 
-export const getOverviewClickstreamMockHandler = (overrideResponse?: OverviewClickstream200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<OverviewClickstream200> | OverviewClickstream200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/monitoring/clickstream', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getOverviewClickstreamMockHandler = (overrideResponse?: OverviewClickstream200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<OverviewClickstream200> | OverviewClickstream200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/monitoring/clickstream', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

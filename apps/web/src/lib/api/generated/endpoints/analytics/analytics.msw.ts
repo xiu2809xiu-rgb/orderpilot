@@ -14,19 +14,22 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
-  ClickstreamRecord200
+  ClickstreamRecord200,
+  ClickstreamRecordBody
 } from '../../model';
 
 
 export const getClickstreamRecordResponseMock = (overrideResponse: Partial<Extract<ClickstreamRecord200, object>> = {}): ClickstreamRecord200 => ({data: {accepted: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
 
-export const getClickstreamRecordMockHandler = (overrideResponse?: ClickstreamRecord200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ClickstreamRecord200> | ClickstreamRecord200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/analytics/clickstream', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getClickstreamRecordMockHandler = (overrideResponse?: ClickstreamRecord200 | ((info: Parameters<HttpResponseResolver<PathParams, ClickstreamRecordBody>>[0]) => Promise<ClickstreamRecord200> | ClickstreamRecord200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ClickstreamRecordBody>('*/api/v1/analytics/clickstream', async (info: Parameters<HttpResponseResolver<PathParams, ClickstreamRecordBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

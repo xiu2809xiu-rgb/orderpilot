@@ -95,6 +95,7 @@ export type SystemChecksQueryResult = NonNullable<Awaited<ReturnType<typeof syst
 export type SystemChecksQueryError = ErrorType<unknown>
 
 
+/** @summary The readiness checks that are registered, a page at a time */
 export function useSystemChecks<TData = Awaited<ReturnType<typeof systemChecks>>, TError = ErrorType<unknown>>(
  params: undefined |  SystemChecksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemChecks>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -105,6 +106,7 @@ export function useSystemChecks<TData = Awaited<ReturnType<typeof systemChecks>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The readiness checks that are registered, a page at a time */
 export function useSystemChecks<TData = Awaited<ReturnType<typeof systemChecks>>, TError = ErrorType<unknown>>(
  params?: SystemChecksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemChecks>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -115,14 +117,12 @@ export function useSystemChecks<TData = Awaited<ReturnType<typeof systemChecks>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The readiness checks that are registered, a page at a time */
 export function useSystemChecks<TData = Awaited<ReturnType<typeof systemChecks>>, TError = ErrorType<unknown>>(
  params?: SystemChecksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemChecks>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The readiness checks that are registered, a page at a time
- */
-
+/** @summary The readiness checks that are registered, a page at a time */
 export function useSystemChecks<TData = Awaited<ReturnType<typeof systemChecks>>, TError = ErrorType<unknown>>(
  params?: SystemChecksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemChecks>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -187,6 +187,7 @@ export type SystemCheckStatusesQueryResult = NonNullable<Awaited<ReturnType<type
 export type SystemCheckStatusesQueryError = ErrorType<unknown>
 
 
+/** @summary Runs each readiness check now: up or down, and how long it took. System admin */
 export function useSystemCheckStatuses<TData = Awaited<ReturnType<typeof systemCheckStatuses>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemCheckStatuses>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -197,6 +198,7 @@ export function useSystemCheckStatuses<TData = Awaited<ReturnType<typeof systemC
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Runs each readiness check now: up or down, and how long it took. System admin */
 export function useSystemCheckStatuses<TData = Awaited<ReturnType<typeof systemCheckStatuses>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemCheckStatuses>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -207,14 +209,12 @@ export function useSystemCheckStatuses<TData = Awaited<ReturnType<typeof systemC
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Runs each readiness check now: up or down, and how long it took. System admin */
 export function useSystemCheckStatuses<TData = Awaited<ReturnType<typeof systemCheckStatuses>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemCheckStatuses>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Runs each readiness check now: up or down, and how long it took. System admin
- */
-
+/** @summary Runs each readiness check now: up or down, and how long it took. System admin */
 export function useSystemCheckStatuses<TData = Awaited<ReturnType<typeof systemCheckStatuses>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof systemCheckStatuses>>, TError, TData>>, }
  , queryClient?: QueryClient
