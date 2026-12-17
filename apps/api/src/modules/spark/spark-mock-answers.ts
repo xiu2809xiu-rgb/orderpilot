@@ -54,7 +54,7 @@ export function unfenced(output: string): unknown {
 }
 
 /**
- * One item as a few lines of the markdown the web draws (ADR 0090). Its
+ * One item as a few lines of the markdown the web draws (ADR 0091). Its
  * "on hand" stays in one run of text with its figure beside it, so a person
  * and a test read the same words. The item number is written as the tool
  * returned it, so the web can link it to the item.

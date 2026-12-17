@@ -139,7 +139,7 @@ export default defineConfig(
   },
   {
     // Spark draws a model's words. They go in as text nodes and nowhere else:
-    // there is no HTML path in this folder (ADR 0090).
+    // there is no HTML path in this folder (ADR 0091).
     name: "orderpilot-web/spark-no-html",
     files: ["src/features/directions/spark/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],

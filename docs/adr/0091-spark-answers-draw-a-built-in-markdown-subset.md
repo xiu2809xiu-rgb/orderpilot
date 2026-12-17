@@ -1,4 +1,4 @@
-# ADR 0090: Spark's answers draw a built-in markdown subset
+# ADR 0091: Spark's answers draw a built-in markdown subset
 
 - **Status:** Proposed on 17 Dec 2026, for Richie. It is the lead's reading of [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585).
 - **Date:** 2026-12-17

@@ -339,7 +339,7 @@ The decision is recorded in [ADR 0060](../adr/0060-spark-and-its-read-only-tools
 
 ## Spark's answers on the web: a small AST, then a text-only renderer (#585)
 
-The decision is recorded in [ADR 0090](../adr/0090-spark-answers-draw-a-built-in-markdown-subset.md). Everything is under `apps/web/src/features/directions/spark/`.
+The decision is recorded in [ADR 0091](../adr/0091-spark-answers-draw-a-built-in-markdown-subset.md). Everything is under `apps/web/src/features/directions/spark/`.
 
 | Pattern                    | Where                                                      | Why                                                                                                                                             |
 | -------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
