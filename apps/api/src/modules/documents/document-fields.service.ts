@@ -16,6 +16,7 @@ import type { DocumentRecord } from "./document-types.js";
 import { DocumentRepository, type FieldsEnd } from "./document.repository.js";
 import { documentOriginOf } from "./domain/document-origin.js";
 import { PoExtractionAssembler } from "./domain/extraction/po-extraction.js";
+import { poAnswerFromWire } from "./domain/extraction/po-wire-schema.js";
 import {
   EXTRACT_PO_FEATURE,
   EXTRACT_PO_PROMPT_VERSION,
@@ -163,7 +164,10 @@ export class DocumentFieldsService {
       poExtractionCall(rendered.text),
     );
 
-    const assembled = this.assembler.assemble(answer.object, pages);
+    const assembled = this.assembler.assemble(
+      poAnswerFromWire(answer.object),
+      pages,
+    );
     if (!assembled.ok) {
       return this.stop(document, traceId, "UNSUPPORTED", "too_many_lines");
     }
