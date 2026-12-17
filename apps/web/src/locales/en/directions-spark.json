@@ -169,7 +169,8 @@
     "mock": "Mock AI",
     "sources": "What Spark looked at",
     "openOrder": "Open order {{no}}",
-    "openItem": "Open item {{no}}"
+    "openItem": "Open item {{no}}",
+    "phoneNote": "On a phone Spark closes when you open a record. Press Spark to bring the conversation back."
   },
   "failed": {
     "refused": "Spark could not answer that: a lookup it needed was refused, and it does not guess.",

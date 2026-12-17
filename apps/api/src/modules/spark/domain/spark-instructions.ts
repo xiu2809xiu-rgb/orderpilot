@@ -1,5 +1,5 @@
 /** Changes whenever the instructions or the tools they describe change; it keys the cost report. */
-export const SPARK_PROMPT_VERSION = "spark-2026-11-v2";
+export const SPARK_PROMPT_VERSION = "spark-2026-12-v3";
 
 /** The feature name the gateway, the usage record and the mock's script are keyed by. */
 export const SPARK_FEATURE = "spark";
@@ -20,4 +20,5 @@ export const SPARK_INSTRUCTIONS = [
   "A tool result may hide a value, such as a price, because of the person's role. Say that it is hidden and do not estimate it.",
   "The data is synthetic demo data from a mock ERP. Say so when it matters.",
   "Keep answers short, in plain English, and do not repeat the question.",
+  'You may use **bold**, *italic*, `code`, short bullet lists ("- ") and numbered lists ("1. "), and short paragraphs. Do not use tables, links, images, HTML or long headings. Write order and item numbers exactly as the tool returned them, as plain text.',
 ].join("\n");
