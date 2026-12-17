@@ -27,7 +27,7 @@ export function AuditLogTable({
   // The count in the page's title row must not blink out while a new filter
   // or page loads: keep the last answer, and drop it only on a bad filter or
   // a failed request.
-  const lastTotal = useRef<number>();
+  const lastTotal = useRef<number | undefined>(undefined);
   if (problem || list.isError) lastTotal.current = undefined;
   else if (list.data) lastTotal.current = list.data.meta.total;
   const total = problem ? undefined : list.data?.meta.total;

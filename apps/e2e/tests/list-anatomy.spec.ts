@@ -262,11 +262,7 @@ test.describe("The Orders bulk bar at 390 px", () => {
     await expect(bar).toBeVisible();
     // Scroll whatever holds the list all the way down.
     await page.locator(".od-foot").evaluate((foot) => {
-      for (
-        let node: HTMLElement | null = foot;
-        node;
-        node = node.parentElement
-      ) {
+      for (let node: Element | null = foot; node; node = node.parentElement) {
         const style = getComputedStyle(node);
         if (
           /(auto|scroll)/.test(style.overflowY) &&
