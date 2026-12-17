@@ -70,6 +70,9 @@ const record = (over: Partial<DocumentRecord> = {}): DocumentRecord => ({
   updatedAt: NOW,
   confirmedAt: null,
   confirmedById: null,
+  deletedAt: null,
+  deletedById: null,
+  deleteReasonCode: null,
   ...over,
 });
 
@@ -301,17 +304,20 @@ describe("DocumentVisionService.run", () => {
     }
   });
 
-  it("writes nothing when the row moved on while the model answered", async () => {
-    const provider = new ScriptedProvider([answer(GOOD)]);
-    const t = setup({
-      harness: { provider },
-      lockedRow: record({ status: "FAILED" }),
-    });
-    expect(await t.service.run(ID, 1, "t")).toBe("skipped");
-    expect(t.insertedPages).toEqual([]);
-    expect(t.audits).toEqual([]);
-    expect(t.queue.enqueueFields).not.toHaveBeenCalled();
-  });
+  it.each(["FAILED", "DELETED"] as const)(
+    "writes nothing when the row moved on to %s while the model answered",
+    async (status) => {
+      const provider = new ScriptedProvider([answer(GOOD)]);
+      const t = setup({
+        harness: { provider },
+        lockedRow: record({ status }),
+      });
+      expect(await t.service.run(ID, 1, "t")).toBe("skipped");
+      expect(t.insertedPages).toEqual([]);
+      expect(t.audits).toEqual([]);
+      expect(t.queue.enqueueFields).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     ["the deployment says real", "real", true],

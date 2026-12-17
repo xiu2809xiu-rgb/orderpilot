@@ -17,6 +17,7 @@ import type {
   DocumentRequest,
 } from "./document-types.js";
 import { DocumentRepository } from "./document.repository.js";
+import { isLive } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
 import { modelReadOf } from "./domain/review/model-read-list.js";
 import { ReviewProjection } from "./domain/review/review-view.js";
@@ -75,7 +76,8 @@ export class DocumentFieldsReadService {
       throw new DomainError("FORBIDDEN", "You do not have access to this.");
     }
     const document = await this.documents.findById(id);
-    if (document === null) {
+    // A deleted upload is an unknown id: its tombstone answers nothing (ADR 0090).
+    if (document === null || !isLive(document)) {
       await this.reviewAuditor.refused(actor, id, "not_found", route, request);
       throw new NotFoundError("Document");
     }

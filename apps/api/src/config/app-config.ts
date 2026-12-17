@@ -130,6 +130,10 @@ export class AppConfig {
   readonly documents: {
     readonly uploadsPerHour: number;
     readonly uploadsPerDay: number;
+    /** Days an unconfirmed upload is kept (ADR 0090); 0 is off. */
+    readonly retentionDays: number;
+    /** Days an unconfirmed upload nobody stated to be synthetic is kept; 0 is off. */
+    readonly realRetentionDays: number;
     /** The largest body the upload takes for each kind of file (ADR 0082). */
     readonly maxBytes: Readonly<Record<DocumentKind, number>>;
     /** Reading the text of a stored PDF (P-18, step 2). */
@@ -226,6 +230,8 @@ export class AppConfig {
     this.documents = {
       uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,
       uploadsPerDay: env.DOCUMENT_UPLOADS_PER_DAY,
+      retentionDays: env.DOCUMENT_RETENTION_DAYS,
+      realRetentionDays: env.DOCUMENT_REAL_RETENTION_DAYS,
       maxBytes: {
         pdf: env.DOCUMENT_MAX_PDF_MB * 1_048_576,
         png: env.DOCUMENT_MAX_IMAGE_MB * 1_048_576,
