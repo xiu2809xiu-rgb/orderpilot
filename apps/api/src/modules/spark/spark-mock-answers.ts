@@ -53,10 +53,21 @@ export function unfenced(output: string): unknown {
   }
 }
 
+/**
+ * One item as a few lines of the markdown the web draws (ADR 0090). Its
+ * "on hand" stays in one run of text with its figure beside it, so a person
+ * and a test read the same words. The item number is written as the tool
+ * returned it, so the web can link it to the item.
+ */
 function itemSentence(
   item: Extract<StockResult, { found: true }>["items"][number],
 ): string {
-  return `${item.description} (${item.itemNo}, part ${item.partNumber}): ${plain(item.onHand)} on hand and ${plain(item.onSalesOrders)} on sales orders. ${plain(item.onPurchaseOrders)} more are on purchase orders, so ${plain(item.available)} are available.`;
+  return [
+    `${item.description} (${item.itemNo}, part ${item.partNumber}):`,
+    `- **${plain(item.onHand)}** on hand`,
+    `- ${plain(item.onSalesOrders)} on sales orders`,
+    `- ${plain(item.onPurchaseOrders)} more are on purchase orders, so **${plain(item.available)}** are available.`,
+  ].join("\n");
 }
 
 export function stockSentenceOf(data: unknown): string {
@@ -68,7 +79,7 @@ export function stockSentenceOf(data: unknown): string {
     result.items.length === 1
       ? "One item matches. "
       : `${String(result.matched)} items match${result.matched > result.items.length ? `; these are the first ${String(result.items.length)}` : ""}. `;
-  return head + result.items.map(itemSentence).join(" ");
+  return `${head.trim()}\n\n${result.items.map(itemSentence).join("\n\n")}`;
 }
 
 function orderRowSentence(
@@ -80,7 +91,7 @@ function orderRowSentence(
     order.shortageCount > 0
       ? `, short of stock on ${String(order.shortageCount)} item${order.shortageCount === 1 ? "" : "s"}`
       : "";
-  return `${order.orderNo} for ${who}, dated ${order.orderDate}, ${state}, amount ${moneyOf(order.amount)}${short}.`;
+  return `**${order.orderNo}** for ${who}, dated ${order.orderDate}, ${state}, amount ${moneyOf(order.amount)}${short}.`;
 }
 
 export function ordersSentenceOf(data: unknown): string {
@@ -89,7 +100,7 @@ export function ordersSentenceOf(data: unknown): string {
   const result: OrdersResult = parsed.data;
   if (!result.found) return result.message;
   const head = `${String(result.matched)} order${result.matched === 1 ? "" : "s"} match${result.matched > result.orders.length ? `; these are the ${String(result.orders.length)} most recent` : ""}. `;
-  return head + result.orders.map(orderRowSentence).join(" ");
+  return `${head.trim()}\n${result.orders.map((order) => `- ${orderRowSentence(order)}`).join("\n")}`;
 }
 
 export function orderSentenceOf(data: unknown): string {
