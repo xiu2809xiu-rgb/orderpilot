@@ -228,7 +228,7 @@ describe("the test of the connection", () => {
     [
       "refused",
       "daily-usage-unreadable",
-      "The request was refused because the daily AI limit has been reached. Reason: daily-usage-unreadable.",
+      "The request was refused because today's AI usage could not be read. Reason: daily-usage-unreadable.",
     ],
   ])(
     "says what a %s outcome means, with its reason",

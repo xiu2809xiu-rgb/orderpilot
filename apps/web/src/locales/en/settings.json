@@ -467,6 +467,7 @@
       "refused": "The request was refused before it was sent. Reason: {{code}}.",
       "timeout": "The AI took too long to answer. Reason: {{code}}.",
       "limit": "The request was refused because the daily AI limit has been reached. Reason: {{code}}.",
+      "limitUnreadable": "The request was refused because today's AI usage could not be read. Reason: {{code}}.",
       "failed": "The test could not run. Trace id {{traceId}}.",
       "footnote": "The provider and model are set on the server, not here."
     },
