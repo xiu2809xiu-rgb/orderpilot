@@ -64,11 +64,18 @@ test("Support deletes their own upload after reading it, and the page leaves it"
     page.getByRole("heading", { name: "Add documents" }),
   ).toBeVisible();
   await expect(page.getByText("customer order to delete.pdf")).toHaveCount(0);
-  // The address of the deleted upload now answers that it is gone.
+  // The address of the deleted upload now says it is gone, as a notice: nothing
+  // failed that could be checked again.
   await page.goto(address);
   await expect(
     page.getByText(/was removed, or it is not one of yours/),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByText("Could not check how reading is going"),
+  ).toHaveCount(0);
 });
 
 test("a Product Manager has no Delete upload button, and the server refuses a direct DELETE", async ({
