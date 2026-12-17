@@ -6,6 +6,8 @@ import { SPARK_DICTATE_ID } from "../sparkIds";
 interface DictationButtonProps {
   /** A session is running: the button is its switch. */
   pressed: boolean;
+  /** The language in English words, so the name says what will be heard. */
+  languageName: string;
   onPress: () => void;
 }
 
@@ -14,9 +16,13 @@ interface DictationButtonProps {
  * says the rest), and a still ring shows it is listening: no pulse, so
  * nothing moves. It is never disabled: a press in a blocked state says why.
  */
-export function DictationButton({ pressed, onPress }: DictationButtonProps) {
+export function DictationButton({
+  pressed,
+  languageName,
+  onPress,
+}: DictationButtonProps) {
   const { t } = useTranslation("directions-spark");
-  const name = t("input.dictation.button");
+  const name = t("input.dictation.button", { language: languageName });
   return (
     <Button
       id={SPARK_DICTATE_ID}

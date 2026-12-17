@@ -38,7 +38,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, "hidden");
 });
 
-const MIC = { name: "Dictate your question" };
+const MIC = { name: /^Dictate your question/ };
 const SUPPORT_ID = "00000000-0000-4000-8000-000000000004";
 const BLOCKED =
   "The microphone is blocked for this site. Allow it in the browser's site settings, then try again.";
@@ -406,7 +406,7 @@ describe("the notice and the browser's speech service", () => {
       { langs: ["en-US"], processLocally: true },
     ]);
     expect(browser.latest().processLocally).toBe(true);
-    expect(localStorage.getItem(`op.spark.dictation.${SUPPORT_ID}`)).toBe(
+    expect(localStorage.getItem(`op.spark.dictation.${SUPPORT_ID}.en`)).toBe(
       "device",
     );
     listen(browser);

@@ -11,7 +11,7 @@ import { SPARK_BUTTON_ID, SPARK_INPUT_ID, SPARK_PANEL_ID } from "./sparkIds";
 import { announcementOf } from "./sparkWords";
 import { useSparkChat } from "./useSparkChat";
 import { useDockClearance } from "./useDockClearance";
-import { DictationButton } from "./voice/DictationButton";
+import { DictationControls } from "./voice/DictationControls";
 import { DictationNotice } from "./voice/DictationNotice";
 import { DictationStatus } from "./voice/DictationStatus";
 import { useSparkDictation } from "./voice/useSparkDictation";
@@ -73,6 +73,9 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   useDockClearance();
   const dictation = useSparkDictation(draft, setDraft, open);
   const cancelDictation = dictation.cancel;
+  const languageGloss = t(
+    `input.dictation.language.gloss.${dictation.language}`,
+  );
 
   // A question sent from a suggestion ends with its button gone, so focus is
   // put back in the input every time: it stays there while the answer comes.
@@ -152,6 +155,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
             {dictation.phase === "choosing" ? (
               <DictationNotice
                 offers={dictation.offers}
+                language={languageGloss}
                 onChoose={dictation.choose}
               />
             ) : null}
@@ -167,14 +171,20 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
               onSend={ask}
               beforeSend={
                 dictation.phase === "off" ? null : (
-                  <DictationButton
-                    pressed={dictation.pressed}
-                    onPress={dictation.press}
+                  <DictationControls
+                    dictation={dictation}
+                    language={dictation.language}
+                    languageName={languageGloss}
+                    onLanguage={dictation.setLanguage}
                   />
                 )
               }
             />
-            <DictationStatus dictation={dictation} />
+            <DictationStatus
+              dictation={dictation}
+              language={languageGloss}
+              languageChanged={dictation.changedTo !== null}
+            />
             <p className="fs-12 text-muted-foreground">{t("note")}</p>
             {/* The one place an arriving answer is said aloud, once: the thread itself is not live. */}
             <p role="status" className="sr-only">

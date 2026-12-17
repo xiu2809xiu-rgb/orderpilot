@@ -28,10 +28,27 @@
     "send": "Send question",
     "stop": "Stop answering",
     "dictation": {
-      "button": "Dictate your question",
+      "button": "Dictate your question in {{language}}",
+      "language": {
+        "label": "Dictation language",
+        "name": {
+          "en": "English",
+          "zh": "中文",
+          "ms": "Bahasa Melayu",
+          "ta": "தமிழ்",
+          "hi": "हिन्दी"
+        },
+        "gloss": {
+          "en": "English",
+          "zh": "Chinese (Mandarin, Simplified)",
+          "ms": "Malay",
+          "ta": "Tamil",
+          "hi": "Hindi"
+        }
+      },
       "notice": {
         "title": "Before you dictate",
-        "device": "This browser can turn speech into text on this computer, so the sound stays here. It downloads its English speech files once.",
+        "device": "This browser can turn speech into text on this computer, so the sound stays here. It downloads its {{language}} speech files once.",
         "service": "This browser sends the sound of your voice to its maker's online speech service, which sends back the text. Do not speak real customer or bank details.",
         "always": "Spark receives only the text, and only when you press Send.",
         "setUp": "Set up on this computer",
@@ -43,6 +60,7 @@
         "waiting": "Waiting for the microphone. If the browser asks, choose Allow.",
         "listeningDevice": "Listening on this computer. Press the microphone or Escape to stop.",
         "listeningService": "Listening through the browser's speech service. Press the microphone or Escape to stop.",
+        "language": "Dictation language: {{language}}.",
         "done": "Check the words, then press Enter to send. Press the microphone to add more."
       },
       "problem": {
@@ -51,6 +69,7 @@
         "noSpeech": "No speech was heard. Press the microphone to try again.",
         "network": "The speech service could not be reached. Try again, or type your question.",
         "unsupported": "This browser cannot turn speech into text here. Type your question instead.",
+        "languageUnsupported": "This browser does not offer dictation in {{language}}. Pick English, or type your question.",
         "deviceSetup": "Dictation could not be set up on this computer.",
         "deviceSetupEnd": "Dictation could not be set up on this computer. Type your question instead.",
         "timeLimit": "Dictation stops after 60 seconds. Press the microphone to add more.",
