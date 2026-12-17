@@ -211,6 +211,8 @@ export const DOCUMENT_FAILED_REASONS = [
   "ai_key_refused",
   /** The AI answered, but not in the shape asked for, even after asking again. */
   "ai_bad_answer",
+  /** The daily call or cost limit on the real AI provider was reached. Trying again helps tomorrow, or after a raise. */
+  "ai_daily_limit",
   /** Something of ours failed after the AI call began. */
   "fields_error",
 ] as const;

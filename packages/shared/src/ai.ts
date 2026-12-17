@@ -67,3 +67,24 @@ export const aiProbeResultSchema = z.object({
 });
 export type AiProbeResult = z.infer<typeof aiProbeResultSchema>;
 export const aiProbeResponseSchema = dataEnvelope(aiProbeResultSchema);
+
+/**
+ * Today's use of the real AI provider against the two daily limits, for the
+ * System admin only. Apart from /ai/status it carries figures, so it is a route
+ * of its own. `day` is the Singapore day. With the mock no limit applies, and
+ * `readable` is false when the day's rows could not be read (real calls are then
+ * refused). `costEstimated` is false when no prices are set, because the cost
+ * then never moves and only the call limit holds.
+ */
+export const aiUsageTodaySchema = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  mock: z.boolean(),
+  readable: z.boolean(),
+  calls: z.int().min(0),
+  callLimit: z.int().min(0),
+  costUsd: z.string().regex(/^\d+\.\d{4}$/),
+  costLimitUsd: z.string().regex(/^\d+\.\d{2}$/),
+  costEstimated: z.boolean(),
+});
+export type AiUsageToday = z.infer<typeof aiUsageTodaySchema>;
+export const aiUsageTodayResponseSchema = dataEnvelope(aiUsageTodaySchema);

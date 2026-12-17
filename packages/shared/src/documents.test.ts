@@ -188,6 +188,7 @@ describe("the reasons a document was not read", () => {
         "ai_timed_out",
         "ai_key_refused",
         "ai_bad_answer",
+        "ai_daily_limit",
         "fields_error",
       ]),
     );
