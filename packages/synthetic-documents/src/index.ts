@@ -20,3 +20,10 @@ export type {
 } from "./model.js";
 export { renderDocument } from "./render.js";
 export type { RenderOptions, RenderedDocument } from "./render.js";
+export {
+  HOLDOUT_PER_LAYOUT,
+  generateHoldoutFiles,
+  holdoutStem,
+  pickHoldout,
+} from "./holdout.js";
+export type { HoldoutFile } from "./holdout.js";

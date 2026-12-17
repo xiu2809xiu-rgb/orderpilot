@@ -10,6 +10,8 @@ export default defineConfig(
     "packages/eslint-config/test/fixtures/",
     // Written by `prisma generate`.
     "apps/api/src/generated/",
+    // The accuracy harness writes its results and its hold-out PDFs here (ADR 0093).
+    "eval-out/",
   ]),
   orderpilot({ tsconfigRootDir: import.meta.dirname }),
   // Modules and controllers are classes that only carry a decorator.

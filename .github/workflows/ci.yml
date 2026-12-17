@@ -252,3 +252,54 @@ jobs:
       - name: Service logs (when a step failed)
         if: failure()
         run: docker compose logs --tail 150 migrate api worker web || true
+
+  # The extraction accuracy harness (E-2, ADR 0093). It reads the demo, hold-out
+  # and Chromium-printed POs with the Mock AI, scores them, and fails below its
+  # gate. It is its own job, and not a required check, for two reasons: promptfoo
+  # lives outside the workspace with about 500 packages of its own, which must
+  # never hold up the required check or enter its install, and a new check name
+  # needs a ruleset change that is Richie's call. It needs no key, no Docker and
+  # no database. Its unit tests (the scorer, the gate, the refusals) also run in
+  # verify, as part of pnpm test.
+  extraction-accuracy:
+    name: Extraction accuracy (Mock AI)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install the API and the synthetic documents (frozen lockfile)
+        run: pnpm install --frozen-lockfile --filter "@orderpilot/api..." --filter "@orderpilot/synthetic-documents..."
+
+      - name: Install promptfoo apart from the workspace (frozen lockfile)
+        run: pnpm --dir tools/ai-eval install --frozen-lockfile
+
+      - name: Audit promptfoo's dependencies (high and critical)
+        run: pnpm --dir tools/ai-eval audit --audit-level high
+
+      - name: Score the POs and apply the gate
+        run: pnpm eval
+
+      - name: The report and the raw results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extraction-accuracy
+          path: |
+            eval-out/report.md
+            eval-out/results.json
+            eval-out/cases.json
+          retention-days: 14
+          if-no-files-found: ignore
