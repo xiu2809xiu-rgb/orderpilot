@@ -131,12 +131,12 @@ describe("Spark's tools, answering through the offline mock", () => {
     const plain = (value: string) =>
       Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
     expect(answer.text).toContain(first.description);
-    expect(answer.text).toContain(`${plain(first.inventory)} on hand`);
+    expect(answer.text).toContain(`**${plain(first.inventory)}** on hand`);
     expect(answer.text).toContain(
       `${plain(first.qtyOnSalesOrder)} on sales orders`,
     );
     expect(answer.text).toContain(
-      `${plain(first.availableStock)} are available`,
+      `**${plain(first.availableStock)}** are available`,
     );
     expect(answer.steps).toEqual([{ tool: "check_stock", status: "ran" }]);
     expect(answer.sources.length).toBeGreaterThan(0);

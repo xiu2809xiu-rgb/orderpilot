@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { chromium, type Locator, type Page } from "@playwright/test";
 import {
   BASE_URL,
@@ -6,6 +7,7 @@ import {
   expectRefused,
   signInAs,
   test,
+  WCAG_TAGS,
 } from "../src/index.js";
 
 // Spark's answers, then the orb. The answers run on the mock provider, CI's
@@ -127,7 +129,7 @@ test.describe("Spark answers through the API", () => {
     await page.keyboard.press("Enter");
 
     // What Spark looked at, as a chip that opens the item, and who answered.
-    const chip = dialog.getByRole("link", { name: /I-0025/ });
+    const chip = dialog.getByRole("link", { name: /^Item I-0025/ });
     await expect(chip).toBeVisible();
     await expect(chip).toHaveAttribute("href", "/master-data/items/I-0025");
     await expect(dialog.getByText(/Mock AI/)).toBeVisible();
@@ -135,8 +137,22 @@ test.describe("Spark answers through the API", () => {
     await expect(
       dialog
         .getByRole("list", { name: "Conversation with Spark" })
-        .getByText(/on hand/),
+        .getByText(/on hand/)
+        .first(),
     ).toBeVisible();
+    // The answer is drawn as formatted text: a bold figure and a list, and no mark left.
+    const thread = dialog.getByRole("list", {
+      name: "Conversation with Spark",
+    });
+    await expect(thread.locator("strong").first()).toBeVisible();
+    await expect(thread.locator("ul li").first()).toBeVisible();
+    await expect(thread).not.toContainText("**");
+    // A list answer in the open panel passes axe.
+    const { violations } = await new AxeBuilder({ page })
+      .include('[role="dialog"]')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
 
     // After a reload the conversation is in the list, and opens with its answer.
     await page.reload();
@@ -153,8 +169,62 @@ test.describe("Spark answers through the API", () => {
         .getByRole("list", { name: "Conversation with Spark" })
         .getByText(QUESTION),
     ).toBeVisible();
-    await expect(again.getByRole("link", { name: /I-0025/ })).toBeVisible();
+    await expect(
+      again.getByRole("link", { name: /^Item I-0025/ }),
+    ).toBeVisible();
     await expect(again.getByText(/Mock AI/)).toBeVisible();
+  });
+
+  test("a link in an answer moves the page and Spark stays open beside it", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Spark" });
+    await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
+    await page.keyboard.press("Enter");
+    const chip = dialog.getByRole("link", { name: /^Item I-0025/ });
+    await chip.click();
+    await expect(page).toHaveURL(/\/master-data\/items\/I-0025$/);
+    // The panel is still there with its conversation, and the focus stayed on the link.
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog
+        .getByRole("list", { name: "Conversation with Spark" })
+        .getByText(/on hand/)
+        .first(),
+    ).toBeVisible();
+    await expect(chip).toBeFocused();
+  });
+
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test("a link closes the panel to show the record, and Spark brings the conversation back", async ({
+      page,
+    }) => {
+      await signInAs(page, "SUPPORT");
+      await page.goto("/");
+      await page.getByRole("button", { name: "Spark", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Spark" });
+      await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
+      await page.keyboard.press("Enter");
+      await expect(
+        dialog.getByText(/Spark closes when you open a record/),
+      ).toBeVisible();
+      await dialog.getByRole("link", { name: /^Item I-0025/ }).click();
+      await expect(page).toHaveURL(/\/master-data\/items\/I-0025$/);
+      await expect(dialog).toBeHidden();
+      await page.getByRole("button", { name: "Spark", exact: true }).click();
+      await expect(
+        page
+          .getByRole("dialog", { name: "Spark" })
+          .getByRole("list", { name: "Conversation with Spark" })
+          .getByText(/on hand/)
+          .first(),
+      ).toBeVisible();
+    });
   });
 
   // #462: under an answer, the toggle that shows the lookups is 44 px tall on a
@@ -256,7 +326,9 @@ test.describe("Spark answers through the API", () => {
     expect(asked).toEqual([]);
 
     await field.press("Enter");
-    await expect(dialog.getByRole("link", { name: /I-0025/ })).toBeVisible();
+    await expect(
+      dialog.getByRole("link", { name: /^Item I-0025/ }),
+    ).toBeVisible();
     expect(asked).toHaveLength(1);
   });
 
