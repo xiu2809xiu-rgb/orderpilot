@@ -379,6 +379,15 @@ describe("one press, one request, and what a refusal leaves", () => {
 });
 
 describe("who may decide", () => {
+  it("tells a role that may decide that each decision is saved as soon as it is made", async () => {
+    serveReview();
+    mountReview();
+    expect(await fieldList()).toBeInTheDocument();
+    expect(
+      screen.getByText("Each decision is saved as soon as you make it."),
+    ).toBeVisible();
+  });
+
   it("gives a role without documents.review the list with no buttons, and says who decides", async () => {
     serveReview();
     mountReview({ role: "WAREHOUSE" });
@@ -396,6 +405,9 @@ describe("who may decide", () => {
     expect(screen.queryByRole("button", { name: /Mark line/ })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Confirm the document" }),
+    ).toBeNull();
+    expect(
+      screen.queryByText("Each decision is saved as soon as you make it."),
     ).toBeNull();
     expect(await axeViolations(document.body)).toEqual([]);
   });

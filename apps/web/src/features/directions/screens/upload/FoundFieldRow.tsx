@@ -8,6 +8,7 @@ import {
   lineOf,
   nameKey,
   rowId,
+  isOnPage,
   type FoundField,
 } from "./foundFields";
 import { FoundFieldEdit } from "./FoundFieldEdit";
@@ -92,6 +93,12 @@ export function FoundFieldRow({
               {shown}
             </span>
           )}
+          {/* A value with no box: choosing the row lights nothing, so say why. */}
+          {!missing && !isOnPage(field) ? (
+            <span className="fs-12 text-muted-foreground">
+              {t("found.row.noBox")}
+            </span>
+          ) : null}
         </span>
         <span className="numeral fs-14 flex shrink-0 items-center gap-1 text-muted-foreground">
           <span className="sr-only">
