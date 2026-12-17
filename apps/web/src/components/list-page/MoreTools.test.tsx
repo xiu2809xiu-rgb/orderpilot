@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataTableColumn } from "@/components/common";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
@@ -9,6 +9,7 @@ import { MoreTools } from "./MoreTools";
 const printed = vi.hoisted(() => ({
   signal: undefined as AbortSignal | undefined,
   finish: undefined as (() => void) | undefined,
+  calls: 0,
 }));
 
 vi.mock("./printDocument", () => ({
@@ -20,6 +21,7 @@ vi.mock("./printDocument", () => ({
     signal: AbortSignal;
     onProgress: (done: number, total: number) => void;
   }) => {
+    printed.calls += 1;
     printed.signal = signal;
     onProgress(200, 1000);
     return new Promise<void>((resolve) => {
@@ -58,6 +60,12 @@ function tools(
 }
 
 describe("the More menu", () => {
+  beforeEach(() => {
+    printed.signal = undefined;
+    printed.finish = undefined;
+    printed.calls = 0;
+  });
+
   it("opens from the keyboard, moves with the arrows and Esc returns focus to More", async () => {
     const user = userEvent.setup();
     render(tools());
@@ -98,6 +106,38 @@ describe("the More menu", () => {
     await user.keyboard("{Enter}");
     expect(loadRows).not.toHaveBeenCalled();
     expect(screen.getByRole("menu")).toBeVisible();
+    await user.keyboard("{End}");
+    const print = screen.getByRole("menuitem", { name: "Print" });
+    expect(print).toHaveFocus();
+    expect(print).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    expect(printed.signal).toBeUndefined();
+    expect(printed.calls).toBe(0);
+    expect(screen.getByRole("menu")).toBeVisible();
+  });
+
+  it("does not start a second print while one is running", async () => {
+    const user = userEvent.setup();
+    render(tools());
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Print" }));
+    expect(
+      await screen.findByText("Preparing 200 of 1,000 rows"),
+    ).toBeVisible();
+    expect(printed.calls).toBe(1);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const item = await screen.findByRole("menuitem", {
+      name: "Preparing 200 of 1,000 rows",
+    });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    item.focus();
+    await user.keyboard("{Enter}");
+    expect(printed.calls).toBe(1);
+    expect(screen.getByRole("menu")).toBeVisible();
+    await act(async () => {
+      printed.finish?.();
+      await Promise.resolve();
+    });
   });
 
   it("draws nothing when it has nothing to hold", () => {
