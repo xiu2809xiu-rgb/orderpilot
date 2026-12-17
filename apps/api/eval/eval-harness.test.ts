@@ -17,6 +17,7 @@ import {
   isAllowedPath,
   loadCases,
 } from "./eval-catalogue.js";
+import { resultsFromApp } from "./app-results.js";
 import { resultsOf } from "./results-reader.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
@@ -261,5 +262,60 @@ describe("a PDF that has gone", () => {
     await expect(
       extractor.extract(join(folder, "po-table-so-0115.pdf")),
     ).rejects.toThrow();
+  });
+});
+
+describe("what pnpm eval:app takes from a running app", () => {
+  const demo = loadCases().find((c) => c.set === "demo");
+  const given = (value: string) =>
+    demo?.truth.map((t) => ({
+      id: t.id,
+      value: t.id === "poNumber" ? value : t.value,
+      confidence: 0.95,
+    })) ?? [];
+
+  it("is scored by the same scorer: a right answer scores right, a wrong one scores wrong at 0.95", () => {
+    const id = demo?.id ?? "";
+    const [right, wrong] = resultsFromApp(
+      JSON.stringify({
+        results: [
+          {
+            caseId: id,
+            error: null,
+            fields: given(
+              demo?.truth.find((t) => t.id === "poNumber")?.value ?? "",
+            ),
+          },
+          { caseId: id, error: null, fields: given("WRONG-1") },
+        ],
+      }),
+    );
+    expect(right?.score?.documentCorrect).toBe(true);
+    expect(
+      wrong?.score?.fields.filter((f) => f.wrongAtNinety).map((f) => f.id),
+    ).toEqual(["poNumber"]);
+  });
+
+  it("scores a document the app could not read as an error, and a case that is not ours as an error", () => {
+    const [a, b] = resultsFromApp(
+      JSON.stringify({
+        results: [
+          {
+            caseId: demo?.id ?? "",
+            error: "the document ended FAILED (ai_unavailable)",
+            fields: [],
+          },
+          { caseId: "demo/not-a-case", error: null, fields: [] },
+        ],
+      }),
+    );
+    expect(a).toMatchObject({
+      score: null,
+      error: "the document ended FAILED (ai_unavailable)",
+    });
+    expect(b).toMatchObject({
+      score: null,
+      error: "not a case of the harness",
+    });
   });
 });

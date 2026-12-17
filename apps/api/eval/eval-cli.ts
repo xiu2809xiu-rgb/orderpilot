@@ -5,6 +5,7 @@ import { AccuracyScorer } from "./accuracy-scorer.js";
 import { expectationOf, loadCases } from "./eval-catalogue.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
+import { resultsFromApp } from "./app-results.js";
 import { resultsOf } from "./results-reader.js";
 
 // The three commands the harness's scripts call, run with tsx from apps/api:
@@ -12,6 +13,8 @@ import { resultsOf } from "./results-reader.js";
 //   cases <file>             writes the list of cases promptfoo runs
 //   score <caseId>           reads one document with the Mock AI, prints its score as JSON
 //   serve                    the same for each case id on a line of stdin, until it closes
+//   cases-json                prints each case id with its PDF path, for pnpm eval:app
+//   score-app <file> <folder> scores the fields pnpm eval:app took from a running app
 //   gate <results> <folder>  reads promptfoo's results, applies the gate, writes the report
 //
 // Nothing here reads a key or opens a connection.
@@ -75,16 +78,39 @@ function gate(resultsFile: string, folder: string): void {
   process.exitCode = report.pass ? 0 : 1;
 }
 
+function scoreApp(file: string, folder: string): void {
+  const results = resultsFromApp(readFileSync(file, "utf8"));
+  const report = renderReport({
+    mode: "the app's own AI, through a running OrderPilot (pnpm eval:app)",
+    results,
+    expected: {
+      caseIds: results.map((r) => r.caseId),
+      holdoutPerLayout: 0,
+      layouts: [],
+    },
+  });
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(resolve(folder, "app-report.md"), report.text);
+  process.stdout.write(`${report.text}\n`);
+  process.exitCode = report.pass ? 0 : 1;
+}
+
 const [command, first, second] = process.argv.slice(2);
 if (command === "score" && first !== undefined)
   process.stdout.write(`${JSON.stringify(await scoreCase(first))}\n`);
 else if (command === "serve") await serve();
+else if (command === "cases-json")
+  process.stdout.write(
+    `${JSON.stringify(loadCases().map((c) => ({ id: c.id, set: c.set, layout: c.layout, pdfPath: c.pdfPath })))}\n`,
+  );
+else if (command === "score-app" && first !== undefined && second !== undefined)
+  scoreApp(first, second);
 else if (command === "cases" && first !== undefined) writeCases(first);
 else if (command === "gate" && first !== undefined && second !== undefined)
   gate(first, second);
 else {
   process.stderr.write(
-    "Usage: eval-cli cases <file> | score <caseId> | gate <results> <folder>\n",
+    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | gate <results> <folder>\n",
   );
   process.exitCode = 2;
 }

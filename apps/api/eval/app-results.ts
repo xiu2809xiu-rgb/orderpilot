@@ -1,0 +1,48 @@
+import { z } from "zod";
+import type { CaseResult } from "./accuracy-report.js";
+import { AccuracyScorer } from "./accuracy-scorer.js";
+import { loadCases } from "./eval-catalogue.js";
+
+// What `pnpm eval:app` hands over: for each document it uploaded to the running
+// app, the fields the app stored, or the reason it has none. This turns them
+// into scored results with the one scorer, so a real model is judged by the
+// same rules as the mock.
+
+const appResultsSchema = z.object({
+  results: z.array(
+    z.object({
+      caseId: z.string(),
+      error: z.string().nullable(),
+      fields: z.array(
+        z.object({
+          id: z.string(),
+          value: z.string().nullable(),
+          confidence: z.number(),
+        }),
+      ),
+    }),
+  ),
+});
+
+export function resultsFromApp(json: string): CaseResult[] {
+  const parsed = appResultsSchema.parse(JSON.parse(json));
+  const byId = new Map(loadCases().map((c) => [c.id, c]));
+  const scorer = new AccuracyScorer();
+  return parsed.results.map((r): CaseResult => {
+    const known = byId.get(r.caseId);
+    const base = {
+      caseId: r.caseId,
+      set: known?.set ?? "demo",
+      layout: known?.layout ?? "unknown",
+    } as const;
+    if (known === undefined) {
+      return { ...base, score: null, error: "not a case of the harness" };
+    }
+    if (r.error !== null) return { ...base, score: null, error: r.error };
+    return {
+      ...base,
+      score: scorer.scoreDocument(known.truth, r.fields),
+      error: null,
+    };
+  });
+}
