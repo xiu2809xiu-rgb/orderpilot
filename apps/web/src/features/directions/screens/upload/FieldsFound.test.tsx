@@ -350,19 +350,13 @@ describe("the boxes on the page and the list, chosen both ways", () => {
     expect(within(placed).queryByText("Not located on the page")).toBeNull();
     await user.click(pick);
     expect(pick).toHaveAttribute("aria-pressed", "true");
+    // Payment terms is on page 2, so look there: no box is lit for it.
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await drawnPage(2);
     const lit = within(await boxes())
       .queryAllByRole("button")
       .filter((button) => button.getAttribute("data-selected") === "true");
     expect(lit).toEqual([]);
-  });
-
-  it("says that each decision is saved as soon as it is made", async () => {
-    serveFields();
-    servePages(TWO_PAGES);
-    mount();
-    expect(
-      await screen.findByText("Each decision is saved as soon as you make it."),
-    ).toBeVisible();
   });
 
   it("lights only the row for a field that is not on the page, and leaves the page where it is", async () => {

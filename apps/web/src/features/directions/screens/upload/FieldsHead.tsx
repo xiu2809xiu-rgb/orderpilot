@@ -30,10 +30,12 @@ export function countFields(fields: readonly FoundField[]) {
 export function FieldsHead({
   counts,
   sheet = false,
+  canDecide = true,
   result,
 }: {
   counts: Counts;
   sheet?: boolean;
+  canDecide?: boolean;
   result: DocumentsFields200Data | undefined;
 }) {
   const { t } = useTranslation("directions-intake");
@@ -70,7 +72,9 @@ export function FieldsHead({
             </AlertDescription>
           ) : null}
           <AlertDescription>{t("found.confidenceNote")}</AlertDescription>
-          <AlertDescription>{t("found.savedAsYouGo")}</AlertDescription>
+          {canDecide ? (
+            <AlertDescription>{t("found.savedAsYouGo")}</AlertDescription>
+          ) : null}
         </>
       ) : null}
       <AlertDescription>
