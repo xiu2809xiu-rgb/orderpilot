@@ -47,7 +47,8 @@ function setup(ai = { timeoutMs: 60_000, maxAttempts: 3 }) {
     repository as unknown as DocumentRepository,
     queue as unknown as DocumentQueue,
     auditor as unknown as DocumentAuditor,
-    {} as DocumentTextService,
+    {} as unknown as DocumentTextService,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     { now: () => NOW },
     {
       transaction: (work: () => Promise<unknown>) => work(),

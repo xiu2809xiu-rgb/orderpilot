@@ -46,7 +46,7 @@ export const confirmPoVersionSchema = createSalesOrderFields
   })
   .refine((body) => !shipmentIsBeforeOrder(body.orderDate, body.shipmentDate), {
     path: ["shipmentDate"],
-    message: SHIPMENT_BEFORE_ORDER_MESSAGE,
+    error: SHIPMENT_BEFORE_ORDER_MESSAGE,
   });
 export type ConfirmPoVersionBody = z.infer<typeof confirmPoVersionSchema>;
 

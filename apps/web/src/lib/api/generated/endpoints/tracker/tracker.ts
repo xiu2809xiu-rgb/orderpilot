@@ -96,6 +96,7 @@ export type TrackerListQueryResult = NonNullable<Awaited<ReturnType<typeof track
 export type TrackerListQueryError = ErrorType<unknown>
 
 
+/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params: undefined |  TrackerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -106,6 +107,7 @@ export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params?: TrackerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -116,14 +118,12 @@ export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params?: TrackerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data
- */
-
+/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params?: TrackerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -188,6 +188,7 @@ export type TrackerFlowQueryResult = NonNullable<Awaited<ReturnType<typeof track
 export type TrackerFlowQueryError = ErrorType<unknown>
 
 
+/** @summary Open orders at each step of the sales flow, for the home page. Mock data */
 export function useTrackerFlow<TData = Awaited<ReturnType<typeof trackerFlow>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerFlow>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -198,6 +199,7 @@ export function useTrackerFlow<TData = Awaited<ReturnType<typeof trackerFlow>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Open orders at each step of the sales flow, for the home page. Mock data */
 export function useTrackerFlow<TData = Awaited<ReturnType<typeof trackerFlow>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerFlow>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -208,14 +210,12 @@ export function useTrackerFlow<TData = Awaited<ReturnType<typeof trackerFlow>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Open orders at each step of the sales flow, for the home page. Mock data */
 export function useTrackerFlow<TData = Awaited<ReturnType<typeof trackerFlow>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerFlow>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Open orders at each step of the sales flow, for the home page. Mock data
- */
-
+/** @summary Open orders at each step of the sales flow, for the home page. Mock data */
 export function useTrackerFlow<TData = Awaited<ReturnType<typeof trackerFlow>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerFlow>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -280,6 +280,7 @@ export type TrackerTimelineQueryResult = NonNullable<Awaited<ReturnType<typeof t
 export type TrackerTimelineQueryError = ErrorType<unknown>
 
 
+/** @summary One order's timeline: each step and its effect, check results and master-data matches. Mock data */
 export function useTrackerTimeline<TData = Awaited<ReturnType<typeof trackerTimeline>>, TError = ErrorType<unknown>>(
  orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerTimeline>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -290,6 +291,7 @@ export function useTrackerTimeline<TData = Awaited<ReturnType<typeof trackerTime
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One order's timeline: each step and its effect, check results and master-data matches. Mock data */
 export function useTrackerTimeline<TData = Awaited<ReturnType<typeof trackerTimeline>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerTimeline>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -300,14 +302,12 @@ export function useTrackerTimeline<TData = Awaited<ReturnType<typeof trackerTime
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One order's timeline: each step and its effect, check results and master-data matches. Mock data */
 export function useTrackerTimeline<TData = Awaited<ReturnType<typeof trackerTimeline>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerTimeline>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One order's timeline: each step and its effect, check results and master-data matches. Mock data
- */
-
+/** @summary One order's timeline: each step and its effect, check results and master-data matches. Mock data */
 export function useTrackerTimeline<TData = Awaited<ReturnType<typeof trackerTimeline>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerTimeline>>, TError, TData>>, }
  , queryClient?: QueryClient

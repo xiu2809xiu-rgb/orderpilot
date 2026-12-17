@@ -103,6 +103,7 @@ export type DocumentsReadQueryResult = NonNullable<Awaited<ReturnType<typeof doc
 export type DocumentsReadQueryError = ErrorType<unknown>
 
 
+/** @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does */
 export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -113,6 +114,7 @@ export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does */
 export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -123,14 +125,12 @@ export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does */
 export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRead>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does
- */
-
+/** @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does */
 export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRead>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -195,6 +195,7 @@ export type DocumentsPagesQueryResult = NonNullable<Awaited<ReturnType<typeof do
 export type DocumentsPagesQueryError = ErrorType<unknown>
 
 
+/** @summary The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read */
 export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPages>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsPages>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -205,6 +206,7 @@ export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPag
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read */
 export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPages>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsPages>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -215,14 +217,12 @@ export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPag
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read */
 export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPages>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsPages>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read
- */
-
+/** @summary The pages of one of your own documents once it is read: each page's size, and for each piece of text its id, box, size and flags. Never the words. 409 while it is not read */
 export function useDocumentsPages<TData = Awaited<ReturnType<typeof documentsPages>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsPages>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -287,6 +287,7 @@ export type DocumentsFieldsQueryResult = NonNullable<Awaited<ReturnType<typeof d
 export type DocumentsFieldsQueryError = ErrorType<unknown>
 
 
+/** @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored */
 export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -297,6 +298,7 @@ export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFi
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored */
 export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -307,14 +309,12 @@ export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFi
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored */
 export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored
- */
-
+/** @summary The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored */
 export function useDocumentsFields<TData = Awaited<ReturnType<typeof documentsFields>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsFields>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -387,6 +387,7 @@ export type DocumentsDecideFieldQueryResult = NonNullable<Awaited<ReturnType<typ
 export type DocumentsDecideFieldQueryError = ErrorType<unknown>
 
 
+/** @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review */
 export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof documentsDecideField>>, TError = ErrorType<unknown>>(
  id: string,
     fieldId: string,
@@ -399,6 +400,7 @@ export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof docume
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review */
 export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof documentsDecideField>>, TError = ErrorType<unknown>>(
  id: string,
     fieldId: string,
@@ -411,16 +413,14 @@ export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof docume
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review */
 export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof documentsDecideField>>, TError = ErrorType<unknown>>(
  id: string,
     fieldId: string,
     documentsDecideFieldBody: DocumentsDecideFieldBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideField>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review
- */
-
+/** @summary Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review */
 export function useDocumentsDecideField<TData = Awaited<ReturnType<typeof documentsDecideField>>, TError = ErrorType<unknown>>(
  id: string,
     fieldId: string,
@@ -495,6 +495,7 @@ export type DocumentsDecideLineQueryResult = NonNullable<Awaited<ReturnType<type
 export type DocumentsDecideLineQueryError = ErrorType<unknown>
 
 
+/** @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review */
 export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documentsDecideLine>>, TError = ErrorType<unknown>>(
  id: string,
     lineIndex: number,
@@ -507,6 +508,7 @@ export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documen
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review */
 export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documentsDecideLine>>, TError = ErrorType<unknown>>(
  id: string,
     lineIndex: number,
@@ -519,16 +521,14 @@ export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documen
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review */
 export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documentsDecideLine>>, TError = ErrorType<unknown>>(
  id: string,
     lineIndex: number,
     documentsDecideLineBody: DocumentsDecideLineBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideLine>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review
- */
-
+/** @summary Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review */
 export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documentsDecideLine>>, TError = ErrorType<unknown>>(
  id: string,
     lineIndex: number,
@@ -600,6 +600,7 @@ export type DocumentsConfirmQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type DocumentsConfirmQueryError = ErrorType<unknown>
 
 
+/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>> & Pick<
@@ -611,6 +612,7 @@ export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsC
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>> & Pick<
@@ -622,15 +624,13 @@ export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsC
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review
- */
-
+/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>>, }
@@ -701,6 +701,7 @@ export type DocumentsReopenQueryResult = NonNullable<Awaited<ReturnType<typeof d
 export type DocumentsReopenQueryError = ErrorType<unknown>
 
 
+/** @summary Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile */
 export function useDocumentsReopen<TData = Awaited<ReturnType<typeof documentsReopen>>, TError = ErrorType<unknown>>(
  id: string,
     documentsReopenBody: DocumentsReopenBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsReopen>>, TError, TData>> & Pick<
@@ -712,6 +713,7 @@ export function useDocumentsReopen<TData = Awaited<ReturnType<typeof documentsRe
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile */
 export function useDocumentsReopen<TData = Awaited<ReturnType<typeof documentsReopen>>, TError = ErrorType<unknown>>(
  id: string,
     documentsReopenBody: DocumentsReopenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsReopen>>, TError, TData>> & Pick<
@@ -723,15 +725,13 @@ export function useDocumentsReopen<TData = Awaited<ReturnType<typeof documentsRe
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile */
 export function useDocumentsReopen<TData = Awaited<ReturnType<typeof documentsReopen>>, TError = ErrorType<unknown>>(
  id: string,
     documentsReopenBody: DocumentsReopenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsReopen>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile
- */
-
+/** @summary Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile */
 export function useDocumentsReopen<TData = Awaited<ReturnType<typeof documentsReopen>>, TError = ErrorType<unknown>>(
  id: string,
     documentsReopenBody: DocumentsReopenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsReopen>>, TError, TData>>, }
@@ -797,6 +797,7 @@ export type DocumentsRetryQueryResult = NonNullable<Awaited<ReturnType<typeof do
 export type DocumentsRetryQueryError = ErrorType<unknown>
 
 
+/** @summary Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries */
 export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRetry>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRetry>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -807,6 +808,7 @@ export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRet
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries */
 export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRetry>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRetry>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -817,14 +819,12 @@ export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRet
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries */
 export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRetry>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRetry>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries
- */
-
+/** @summary Reads a failed document again, at most three times a document. Only its uploader may. 409 for a document that did not fail, or has used its retries */
 export function useDocumentsRetry<TData = Awaited<ReturnType<typeof documentsRetry>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRetry>>, TError, TData>>, }
  , queryClient?: QueryClient

@@ -11,31 +11,27 @@ import type { MasterDataItemsDirection } from './masterDataItemsDirection.ts';
 import type { MasterDataItemsSort } from './masterDataItemsSort.ts';
 
 export type MasterDataItemsParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-/**
- * @maxLength 100
- */
-search?: string;
-/**
- * @minLength 1
- * @maxLength 60
- */
-brand?: string;
-category?: MasterDataItemsCategory;
-/**
- * @pattern ^[A-Za-z0-9-]{1,20}$
- */
-vendor?: string;
-availability?: MasterDataItemsAvailability;
-sort?: MasterDataItemsSort;
-direction?: MasterDataItemsDirection;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  /** @maxLength 100 */
+  search?: string;
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  brand?: string;
+  category?: MasterDataItemsCategory;
+  /** @pattern ^[A-Za-z0-9-]{1,20}$ */
+  vendor?: string;
+  availability?: MasterDataItemsAvailability;
+  sort?: MasterDataItemsSort;
+  direction?: MasterDataItemsDirection;
 };

@@ -96,6 +96,7 @@ export type AvailabilityMineQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type AvailabilityMineQueryError = ErrorType<unknown>
 
 
+/** @summary The caller's own availability and when it ends. Available, with null times, when nothing is set */
 export function useAvailabilityMine<TData = Awaited<ReturnType<typeof availabilityMine>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityMine>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -106,6 +107,7 @@ export function useAvailabilityMine<TData = Awaited<ReturnType<typeof availabili
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own availability and when it ends. Available, with null times, when nothing is set */
 export function useAvailabilityMine<TData = Awaited<ReturnType<typeof availabilityMine>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityMine>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -116,14 +118,12 @@ export function useAvailabilityMine<TData = Awaited<ReturnType<typeof availabili
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own availability and when it ends. Available, with null times, when nothing is set */
 export function useAvailabilityMine<TData = Awaited<ReturnType<typeof availabilityMine>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityMine>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The caller's own availability and when it ends. Available, with null times, when nothing is set
- */
-
+/** @summary The caller's own availability and when it ends. Available, with null times, when nothing is set */
 export function useAvailabilityMine<TData = Awaited<ReturnType<typeof availabilityMine>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityMine>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -190,6 +190,7 @@ export type AvailabilitySetQueryResult = NonNullable<Awaited<ReturnType<typeof a
 export type AvailabilitySetQueryError = ErrorType<unknown>
 
 
+/** @summary Set the caller's own availability. The server stamps the time. Available leaves no row; a repeat renews the 12 hours */
 export function useAvailabilitySet<TData = Awaited<ReturnType<typeof availabilitySet>>, TError = ErrorType<unknown>>(
  availabilitySetBody: AvailabilitySetBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilitySet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -200,6 +201,7 @@ export function useAvailabilitySet<TData = Awaited<ReturnType<typeof availabilit
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Set the caller's own availability. The server stamps the time. Available leaves no row; a repeat renews the 12 hours */
 export function useAvailabilitySet<TData = Awaited<ReturnType<typeof availabilitySet>>, TError = ErrorType<unknown>>(
  availabilitySetBody: AvailabilitySetBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilitySet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -210,14 +212,12 @@ export function useAvailabilitySet<TData = Awaited<ReturnType<typeof availabilit
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Set the caller's own availability. The server stamps the time. Available leaves no row; a repeat renews the 12 hours */
 export function useAvailabilitySet<TData = Awaited<ReturnType<typeof availabilitySet>>, TError = ErrorType<unknown>>(
  availabilitySetBody: AvailabilitySetBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilitySet>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Set the caller's own availability. The server stamps the time. Available leaves no row; a repeat renews the 12 hours
- */
-
+/** @summary Set the caller's own availability. The server stamps the time. Available leaves no row; a repeat renews the 12 hours */
 export function useAvailabilitySet<TData = Awaited<ReturnType<typeof availabilitySet>>, TError = ErrorType<unknown>>(
  availabilitySetBody: AvailabilitySetBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilitySet>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -283,6 +283,7 @@ export type AvailabilityLookupQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type AvailabilityLookupQueryError = ErrorType<unknown>
 
 
+/** @summary Other people's availability by user id: the id, the value and the time, nothing more. Every id gets an entry, and an unknown one looks like a person with nothing set */
 export function useAvailabilityLookup<TData = Awaited<ReturnType<typeof availabilityLookup>>, TError = ErrorType<unknown>>(
  params: AvailabilityLookupParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityLookup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -293,6 +294,7 @@ export function useAvailabilityLookup<TData = Awaited<ReturnType<typeof availabi
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Other people's availability by user id: the id, the value and the time, nothing more. Every id gets an entry, and an unknown one looks like a person with nothing set */
 export function useAvailabilityLookup<TData = Awaited<ReturnType<typeof availabilityLookup>>, TError = ErrorType<unknown>>(
  params: AvailabilityLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityLookup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -303,14 +305,12 @@ export function useAvailabilityLookup<TData = Awaited<ReturnType<typeof availabi
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Other people's availability by user id: the id, the value and the time, nothing more. Every id gets an entry, and an unknown one looks like a person with nothing set */
 export function useAvailabilityLookup<TData = Awaited<ReturnType<typeof availabilityLookup>>, TError = ErrorType<unknown>>(
  params: AvailabilityLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityLookup>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Other people's availability by user id: the id, the value and the time, nothing more. Every id gets an entry, and an unknown one looks like a person with nothing set
- */
-
+/** @summary Other people's availability by user id: the id, the value and the time, nothing more. Every id gets an entry, and an unknown one looks like a person with nothing set */
 export function useAvailabilityLookup<TData = Awaited<ReturnType<typeof availabilityLookup>>, TError = ErrorType<unknown>>(
  params: AvailabilityLookupParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof availabilityLookup>>, TError, TData>>, }
  , queryClient?: QueryClient

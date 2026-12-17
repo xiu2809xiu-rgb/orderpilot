@@ -1,5 +1,5 @@
 // From shadcn/ui (new-york), adapted to our tokens: the same skin as Input.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { CONTROL_SKIN } from "./controlSkin";
 

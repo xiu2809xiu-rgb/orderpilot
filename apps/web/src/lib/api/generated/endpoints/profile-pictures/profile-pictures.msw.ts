@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -21,7 +22,9 @@ import type {
   PictureReviewApprove200,
   PictureReviewList200,
   PictureReviewReject200,
+  PictureReviewRejectBody,
   PictureReviewTakeDown200,
+  PictureReviewTakeDownBody,
   ProfilePicturesMine200,
   ProfilePicturesWithdraw200
 } from '../../model';
@@ -40,8 +43,8 @@ export const getPictureReviewRejectResponseMock = (overrideResponse: Partial<Ext
 export const getPictureReviewTakeDownResponseMock = (overrideResponse: Partial<Extract<PictureReviewTakeDown200, object>> = {}): PictureReviewTakeDown200 => ({data: {id: faker.string.uuid(), status: faker.helpers.arrayElement(['PENDING','APPROVED','REJECTED','REMOVED'] as const), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', decidedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), width: faker.number.int({min: -9007199254740991, max: 9007199254740991}), byteSize: faker.number.int({min: -9007199254740991, max: 9007199254740991}), owner: {id: faker.string.uuid(), displayName: faker.string.alpha({length: {min: 1, max: 20}}), email: faker.internet.email(), role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const)}, ai: {status: faker.helpers.arrayElement(['CHECKED','NOT_ALLOWED','NOT_RUN'] as const), verdict: faker.helpers.arrayElement([faker.helpers.arrayElement(['LOOKS_FINE','NEEDS_A_CLOSER_LOOK'] as const), null]), concerns: faker.helpers.arrayElements(['nudity_or_sexual_content','violence_or_gore','hateful_symbol_or_text','offensive_gesture','weapon','drugs_or_alcohol','personal_documents_visible','unusable_image','other'] as const), note: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), why: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])}}, ...overrideResponse})
 
 
-export const getProfilePicturesMineMockHandler = (overrideResponse?: ProfilePicturesMine200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<ProfilePicturesMine200> | ProfilePicturesMine200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/profile-pictures/mine', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getProfilePicturesMineMockHandler = (overrideResponse?: ProfilePicturesMine200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProfilePicturesMine200> | ProfilePicturesMine200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/profile-pictures/mine', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -52,8 +55,8 @@ export const getProfilePicturesMineMockHandler = (overrideResponse?: ProfilePict
   }, options)
 }
 
-export const getProfilePicturesWithdrawMockHandler = (overrideResponse?: ProfilePicturesWithdraw200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<ProfilePicturesWithdraw200> | ProfilePicturesWithdraw200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/profile-pictures/:id/withdraw', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getProfilePicturesWithdrawMockHandler = (overrideResponse?: ProfilePicturesWithdraw200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<ProfilePicturesWithdraw200> | ProfilePicturesWithdraw200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/profile-pictures/:id/withdraw', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -64,8 +67,8 @@ export const getProfilePicturesWithdrawMockHandler = (overrideResponse?: Profile
   }, options)
 }
 
-export const getPictureReviewListMockHandler = (overrideResponse?: PictureReviewList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PictureReviewList200> | PictureReviewList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/profile-pictures', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getPictureReviewListMockHandler = (overrideResponse?: PictureReviewList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PictureReviewList200> | PictureReviewList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/profile-pictures', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -76,8 +79,8 @@ export const getPictureReviewListMockHandler = (overrideResponse?: PictureReview
   }, options)
 }
 
-export const getPictureReviewApproveMockHandler = (overrideResponse?: PictureReviewApprove200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PictureReviewApprove200> | PictureReviewApprove200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/profile-pictures/:id/approve', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getPictureReviewApproveMockHandler = (overrideResponse?: PictureReviewApprove200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<PictureReviewApprove200> | PictureReviewApprove200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/profile-pictures/:id/approve', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -88,8 +91,8 @@ export const getPictureReviewApproveMockHandler = (overrideResponse?: PictureRev
   }, options)
 }
 
-export const getPictureReviewRejectMockHandler = (overrideResponse?: PictureReviewReject200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PictureReviewReject200> | PictureReviewReject200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/profile-pictures/:id/reject', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getPictureReviewRejectMockHandler = (overrideResponse?: PictureReviewReject200 | ((info: Parameters<HttpResponseResolver<{ id: string }, PictureReviewRejectBody>>[0]) => Promise<PictureReviewReject200> | PictureReviewReject200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, PictureReviewRejectBody>('*/api/v1/profile-pictures/:id/reject', async (info: Parameters<HttpResponseResolver<{ id: string }, PictureReviewRejectBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -100,8 +103,8 @@ export const getPictureReviewRejectMockHandler = (overrideResponse?: PictureRevi
   }, options)
 }
 
-export const getPictureReviewTakeDownMockHandler = (overrideResponse?: PictureReviewTakeDown200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PictureReviewTakeDown200> | PictureReviewTakeDown200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/profile-pictures/:id/take-down', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getPictureReviewTakeDownMockHandler = (overrideResponse?: PictureReviewTakeDown200 | ((info: Parameters<HttpResponseResolver<{ id: string }, PictureReviewTakeDownBody>>[0]) => Promise<PictureReviewTakeDown200> | PictureReviewTakeDown200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, PictureReviewTakeDownBody>('*/api/v1/profile-pictures/:id/take-down', async (info: Parameters<HttpResponseResolver<{ id: string }, PictureReviewTakeDownBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

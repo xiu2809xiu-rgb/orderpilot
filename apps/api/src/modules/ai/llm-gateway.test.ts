@@ -289,7 +289,10 @@ describe("the gateway: the destination check", () => {
     const provider = new ScriptedProvider([answer("never")]);
     const broken = new LlmGateway(
       provider,
-      { decide: () => Promise.resolve(refused) },
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
+      {
+        decide: () => Promise.resolve(refused),
+      },
       { record: () => Promise.resolve() },
       {
         destinationRefused: () => Promise.reject(new Error("audit down")),
@@ -789,6 +792,7 @@ describe("the gateway: tools", () => {
     );
     const gateway = new LlmGateway(
       new MockLlmProvider(scripts),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
       {
         decide: () =>
           Promise.resolve({ allowed: true, rule: "r", reason: "r" }),

@@ -8,20 +8,20 @@
 import type { BankHoldListStatus } from './bankHoldListStatus.ts';
 
 export type BankHoldListParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-status?: BankHoldListStatus;
-/**
- * @minLength 1
- * @maxLength 50
- */
-vendorNo?: string;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  status?: BankHoldListStatus;
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  vendorNo?: string;
 };

@@ -95,6 +95,7 @@ export type AiGetStatusQueryResult = NonNullable<Awaited<ReturnType<typeof aiGet
 export type AiGetStatusQueryError = ErrorType<unknown>
 
 
+/** @summary Which AI provider and model the gateway uses. No key, no URL */
 export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetStatus>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -105,6 +106,7 @@ export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Which AI provider and model the gateway uses. No key, no URL */
 export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetStatus>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -115,14 +117,12 @@ export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Which AI provider and model the gateway uses. No key, no URL */
 export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetStatus>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Which AI provider and model the gateway uses. No key, no URL
- */
-
+/** @summary Which AI provider and model the gateway uses. No key, no URL */
 export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetStatus>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -189,6 +189,7 @@ export type AiProbeQueryResult = NonNullable<Awaited<ReturnType<typeof aiProbe>>
 export type AiProbeQueryError = ErrorType<AiProbe403>
 
 
+/** @summary Send one fixed synthetic prompt through the gateway and report how it went. Audited */
 export function useAiProbe<TData = Awaited<ReturnType<typeof aiProbe>>, TError = ErrorType<AiProbe403>>(
  aiProbeBody: AiProbeBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiProbe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -199,6 +200,7 @@ export function useAiProbe<TData = Awaited<ReturnType<typeof aiProbe>>, TError =
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Send one fixed synthetic prompt through the gateway and report how it went. Audited */
 export function useAiProbe<TData = Awaited<ReturnType<typeof aiProbe>>, TError = ErrorType<AiProbe403>>(
  aiProbeBody: AiProbeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiProbe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -209,14 +211,12 @@ export function useAiProbe<TData = Awaited<ReturnType<typeof aiProbe>>, TError =
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Send one fixed synthetic prompt through the gateway and report how it went. Audited */
 export function useAiProbe<TData = Awaited<ReturnType<typeof aiProbe>>, TError = ErrorType<AiProbe403>>(
  aiProbeBody: AiProbeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiProbe>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Send one fixed synthetic prompt through the gateway and report how it went. Audited
- */
-
+/** @summary Send one fixed synthetic prompt through the gateway and report how it went. Audited */
 export function useAiProbe<TData = Awaited<ReturnType<typeof aiProbe>>, TError = ErrorType<AiProbe403>>(
  aiProbeBody: AiProbeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiProbe>>, TError, TData>>, }
  , queryClient?: QueryClient

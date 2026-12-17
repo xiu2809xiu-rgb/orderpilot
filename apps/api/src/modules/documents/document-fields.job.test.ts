@@ -10,15 +10,16 @@ const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 
 function jobWith(run = vi.fn(() => Promise.resolve("found"))) {
   const job = new DocumentFieldsJob(
-    {} as AppConfig,
-    {} as RedisService,
+    {} as unknown as AppConfig,
+    {} as unknown as RedisService,
     { run } as unknown as DocumentFieldsService,
-    {} as HttpAdapterHost,
+    {} as unknown as HttpAdapterHost,
   );
   return { job, run };
 }
 
-const queued = (name: string, data: unknown) => ({ name, data }) as Job;
+const queued = (name: string, data: unknown) =>
+  ({ name, data }) as unknown as Job;
 
 describe("DocumentFieldsJob.handle", () => {
   it("runs the fields of the document and run the job names", async () => {
@@ -54,8 +55,8 @@ describe("DocumentFieldsJob.onApplicationBootstrap", () => {
     ] as const) {
       const job = new DocumentFieldsJob(
         { documents: { read: { enabled } } } as unknown as AppConfig,
-        {} as RedisService,
-        {} as DocumentFieldsService,
+        {} as unknown as RedisService,
+        {} as unknown as DocumentFieldsService,
         { httpAdapter: adapter } as unknown as HttpAdapterHost,
       );
       const start = vi.spyOn(job, "start").mockImplementation(() => undefined);
@@ -67,8 +68,8 @@ describe("DocumentFieldsJob.onApplicationBootstrap", () => {
   it("starts one where reading is on and an HTTP server exists", () => {
     const job = new DocumentFieldsJob(
       { documents: { read: { enabled: true } } } as unknown as AppConfig,
-      {} as RedisService,
-      {} as DocumentFieldsService,
+      {} as unknown as RedisService,
+      {} as unknown as DocumentFieldsService,
       { httpAdapter: {} } as unknown as HttpAdapterHost,
     );
     const start = vi.spyOn(job, "start").mockImplementation(() => undefined);

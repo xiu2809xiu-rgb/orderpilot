@@ -105,6 +105,7 @@ export type MasterDataFiltersQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type MasterDataFiltersQueryError = ErrorType<unknown>
 
 
+/** @summary What the master data filters can offer. Mock Business Central data */
 export function useMasterDataFilters<TData = Awaited<ReturnType<typeof masterDataFilters>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataFilters>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -115,6 +116,7 @@ export function useMasterDataFilters<TData = Awaited<ReturnType<typeof masterDat
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the master data filters can offer. Mock Business Central data */
 export function useMasterDataFilters<TData = Awaited<ReturnType<typeof masterDataFilters>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataFilters>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -125,14 +127,12 @@ export function useMasterDataFilters<TData = Awaited<ReturnType<typeof masterDat
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the master data filters can offer. Mock Business Central data */
 export function useMasterDataFilters<TData = Awaited<ReturnType<typeof masterDataFilters>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataFilters>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary What the master data filters can offer. Mock Business Central data
- */
-
+/** @summary What the master data filters can offer. Mock Business Central data */
 export function useMasterDataFilters<TData = Awaited<ReturnType<typeof masterDataFilters>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataFilters>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -198,6 +198,7 @@ export type MasterDataItemsQueryResult = NonNullable<Awaited<ReturnType<typeof m
 export type MasterDataItemsQueryError = ErrorType<unknown>
 
 
+/** @summary Items with their stock, a page at a time. Prices are masked by role. Mock Business Central data */
 export function useMasterDataItems<TData = Awaited<ReturnType<typeof masterDataItems>>, TError = ErrorType<unknown>>(
  params: undefined |  MasterDataItemsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItems>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -208,6 +209,7 @@ export function useMasterDataItems<TData = Awaited<ReturnType<typeof masterDataI
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Items with their stock, a page at a time. Prices are masked by role. Mock Business Central data */
 export function useMasterDataItems<TData = Awaited<ReturnType<typeof masterDataItems>>, TError = ErrorType<unknown>>(
  params?: MasterDataItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItems>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -218,14 +220,12 @@ export function useMasterDataItems<TData = Awaited<ReturnType<typeof masterDataI
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Items with their stock, a page at a time. Prices are masked by role. Mock Business Central data */
 export function useMasterDataItems<TData = Awaited<ReturnType<typeof masterDataItems>>, TError = ErrorType<unknown>>(
  params?: MasterDataItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItems>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Items with their stock, a page at a time. Prices are masked by role. Mock Business Central data
- */
-
+/** @summary Items with their stock, a page at a time. Prices are masked by role. Mock Business Central data */
 export function useMasterDataItems<TData = Awaited<ReturnType<typeof masterDataItems>>, TError = ErrorType<unknown>>(
  params?: MasterDataItemsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItems>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -291,6 +291,7 @@ export type MasterDataAvailableStockQueryResult = NonNullable<Awaited<ReturnType
 export type MasterDataAvailableStockQueryError = ErrorType<unknown>
 
 
+/** @summary The available stock of many items at once, for the lines of an order. Mock Business Central data */
 export function useMasterDataAvailableStock<TData = Awaited<ReturnType<typeof masterDataAvailableStock>>, TError = ErrorType<unknown>>(
  params: MasterDataAvailableStockParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataAvailableStock>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -301,6 +302,7 @@ export function useMasterDataAvailableStock<TData = Awaited<ReturnType<typeof ma
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The available stock of many items at once, for the lines of an order. Mock Business Central data */
 export function useMasterDataAvailableStock<TData = Awaited<ReturnType<typeof masterDataAvailableStock>>, TError = ErrorType<unknown>>(
  params: MasterDataAvailableStockParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataAvailableStock>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -311,14 +313,12 @@ export function useMasterDataAvailableStock<TData = Awaited<ReturnType<typeof ma
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The available stock of many items at once, for the lines of an order. Mock Business Central data */
 export function useMasterDataAvailableStock<TData = Awaited<ReturnType<typeof masterDataAvailableStock>>, TError = ErrorType<unknown>>(
  params: MasterDataAvailableStockParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataAvailableStock>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The available stock of many items at once, for the lines of an order. Mock Business Central data
- */
-
+/** @summary The available stock of many items at once, for the lines of an order. Mock Business Central data */
 export function useMasterDataAvailableStock<TData = Awaited<ReturnType<typeof masterDataAvailableStock>>, TError = ErrorType<unknown>>(
  params: MasterDataAvailableStockParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataAvailableStock>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -383,6 +383,7 @@ export type MasterDataItemQueryResult = NonNullable<Awaited<ReturnType<typeof ma
 export type MasterDataItemQueryError = ErrorType<unknown>
 
 
+/** @summary One item: its stock, open orders, open purchase orders and SPRs. Mock Business Central data */
 export function useMasterDataItem<TData = Awaited<ReturnType<typeof masterDataItem>>, TError = ErrorType<unknown>>(
  no: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItem>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -393,6 +394,7 @@ export function useMasterDataItem<TData = Awaited<ReturnType<typeof masterDataIt
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One item: its stock, open orders, open purchase orders and SPRs. Mock Business Central data */
 export function useMasterDataItem<TData = Awaited<ReturnType<typeof masterDataItem>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItem>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -403,14 +405,12 @@ export function useMasterDataItem<TData = Awaited<ReturnType<typeof masterDataIt
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One item: its stock, open orders, open purchase orders and SPRs. Mock Business Central data */
 export function useMasterDataItem<TData = Awaited<ReturnType<typeof masterDataItem>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItem>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One item: its stock, open orders, open purchase orders and SPRs. Mock Business Central data
- */
-
+/** @summary One item: its stock, open orders, open purchase orders and SPRs. Mock Business Central data */
 export function useMasterDataItem<TData = Awaited<ReturnType<typeof masterDataItem>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataItem>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -476,6 +476,7 @@ export type MasterDataCustomersQueryResult = NonNullable<Awaited<ReturnType<type
 export type MasterDataCustomersQueryError = ErrorType<unknown>
 
 
+/** @summary Customers with their open and overdue orders, a page at a time. Mock Business Central data */
 export function useMasterDataCustomers<TData = Awaited<ReturnType<typeof masterDataCustomers>>, TError = ErrorType<unknown>>(
  params: undefined |  MasterDataCustomersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -486,6 +487,7 @@ export function useMasterDataCustomers<TData = Awaited<ReturnType<typeof masterD
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Customers with their open and overdue orders, a page at a time. Mock Business Central data */
 export function useMasterDataCustomers<TData = Awaited<ReturnType<typeof masterDataCustomers>>, TError = ErrorType<unknown>>(
  params?: MasterDataCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -496,14 +498,12 @@ export function useMasterDataCustomers<TData = Awaited<ReturnType<typeof masterD
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Customers with their open and overdue orders, a page at a time. Mock Business Central data */
 export function useMasterDataCustomers<TData = Awaited<ReturnType<typeof masterDataCustomers>>, TError = ErrorType<unknown>>(
  params?: MasterDataCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomers>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Customers with their open and overdue orders, a page at a time. Mock Business Central data
- */
-
+/** @summary Customers with their open and overdue orders, a page at a time. Mock Business Central data */
 export function useMasterDataCustomers<TData = Awaited<ReturnType<typeof masterDataCustomers>>, TError = ErrorType<unknown>>(
  params?: MasterDataCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomers>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -572,6 +572,7 @@ export type MasterDataLastPricesQueryResult = NonNullable<Awaited<ReturnType<typ
 export type MasterDataLastPricesQueryError = ErrorType<unknown>
 
 
+/** @summary What a customer last paid for each item asked for, as context for an order line. Masked like a unit price. Mock Business Central data */
 export function useMasterDataLastPrices<TData = Awaited<ReturnType<typeof masterDataLastPrices>>, TError = ErrorType<unknown>>(
  no: string,
     params: MasterDataLastPricesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataLastPrices>>, TError, TData>> & Pick<
@@ -583,6 +584,7 @@ export function useMasterDataLastPrices<TData = Awaited<ReturnType<typeof master
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What a customer last paid for each item asked for, as context for an order line. Masked like a unit price. Mock Business Central data */
 export function useMasterDataLastPrices<TData = Awaited<ReturnType<typeof masterDataLastPrices>>, TError = ErrorType<unknown>>(
  no: string,
     params: MasterDataLastPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataLastPrices>>, TError, TData>> & Pick<
@@ -594,15 +596,13 @@ export function useMasterDataLastPrices<TData = Awaited<ReturnType<typeof master
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What a customer last paid for each item asked for, as context for an order line. Masked like a unit price. Mock Business Central data */
 export function useMasterDataLastPrices<TData = Awaited<ReturnType<typeof masterDataLastPrices>>, TError = ErrorType<unknown>>(
  no: string,
     params: MasterDataLastPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataLastPrices>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary What a customer last paid for each item asked for, as context for an order line. Masked like a unit price. Mock Business Central data
- */
-
+/** @summary What a customer last paid for each item asked for, as context for an order line. Masked like a unit price. Mock Business Central data */
 export function useMasterDataLastPrices<TData = Awaited<ReturnType<typeof masterDataLastPrices>>, TError = ErrorType<unknown>>(
  no: string,
     params: MasterDataLastPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataLastPrices>>, TError, TData>>, }
@@ -668,6 +668,7 @@ export type MasterDataCustomerQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type MasterDataCustomerQueryError = ErrorType<unknown>
 
 
+/** @summary One customer: key facts, open orders and overdue orders. Mock Business Central data */
 export function useMasterDataCustomer<TData = Awaited<ReturnType<typeof masterDataCustomer>>, TError = ErrorType<unknown>>(
  no: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomer>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -678,6 +679,7 @@ export function useMasterDataCustomer<TData = Awaited<ReturnType<typeof masterDa
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One customer: key facts, open orders and overdue orders. Mock Business Central data */
 export function useMasterDataCustomer<TData = Awaited<ReturnType<typeof masterDataCustomer>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomer>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -688,14 +690,12 @@ export function useMasterDataCustomer<TData = Awaited<ReturnType<typeof masterDa
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One customer: key facts, open orders and overdue orders. Mock Business Central data */
 export function useMasterDataCustomer<TData = Awaited<ReturnType<typeof masterDataCustomer>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomer>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One customer: key facts, open orders and overdue orders. Mock Business Central data
- */
-
+/** @summary One customer: key facts, open orders and overdue orders. Mock Business Central data */
 export function useMasterDataCustomer<TData = Awaited<ReturnType<typeof masterDataCustomer>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataCustomer>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -761,6 +761,7 @@ export type MasterDataVendorsQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type MasterDataVendorsQueryError = ErrorType<unknown>
 
 
+/** @summary Vendors, a page at a time. Balances are masked by role. Mock Business Central data */
 export function useMasterDataVendors<TData = Awaited<ReturnType<typeof masterDataVendors>>, TError = ErrorType<unknown>>(
  params: undefined |  MasterDataVendorsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendors>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -771,6 +772,7 @@ export function useMasterDataVendors<TData = Awaited<ReturnType<typeof masterDat
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Vendors, a page at a time. Balances are masked by role. Mock Business Central data */
 export function useMasterDataVendors<TData = Awaited<ReturnType<typeof masterDataVendors>>, TError = ErrorType<unknown>>(
  params?: MasterDataVendorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendors>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -781,14 +783,12 @@ export function useMasterDataVendors<TData = Awaited<ReturnType<typeof masterDat
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Vendors, a page at a time. Balances are masked by role. Mock Business Central data */
 export function useMasterDataVendors<TData = Awaited<ReturnType<typeof masterDataVendors>>, TError = ErrorType<unknown>>(
  params?: MasterDataVendorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendors>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Vendors, a page at a time. Balances are masked by role. Mock Business Central data
- */
-
+/** @summary Vendors, a page at a time. Balances are masked by role. Mock Business Central data */
 export function useMasterDataVendors<TData = Awaited<ReturnType<typeof masterDataVendors>>, TError = ErrorType<unknown>>(
  params?: MasterDataVendorsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendors>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -853,6 +853,7 @@ export type MasterDataVendorQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type MasterDataVendorQueryError = ErrorType<unknown>
 
 
+/** @summary One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data */
 export function useMasterDataVendor<TData = Awaited<ReturnType<typeof masterDataVendor>>, TError = ErrorType<unknown>>(
  no: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendor>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -863,6 +864,7 @@ export function useMasterDataVendor<TData = Awaited<ReturnType<typeof masterData
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data */
 export function useMasterDataVendor<TData = Awaited<ReturnType<typeof masterDataVendor>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendor>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -873,14 +875,12 @@ export function useMasterDataVendor<TData = Awaited<ReturnType<typeof masterData
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data */
 export function useMasterDataVendor<TData = Awaited<ReturnType<typeof masterDataVendor>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendor>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data
- */
-
+/** @summary One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data */
 export function useMasterDataVendor<TData = Awaited<ReturnType<typeof masterDataVendor>>, TError = ErrorType<unknown>>(
  no: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof masterDataVendor>>, TError, TData>>, }
  , queryClient?: QueryClient
