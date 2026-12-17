@@ -261,6 +261,7 @@
       "ai_timed_out": "The reader of the fields did not answer in time and was stopped. The text is read and kept: try again.",
       "ai_key_refused": "The AI service refused the key, so the fields were not read. The text is read and kept. A System admin can check the key with the AI probe, then try again.",
       "ai_bad_answer": "The reader of the fields answered in a form that could not be used, even when asked again. The text is read and kept.",
+      "ai_daily_limit": "The AI service has reached its limit for today, so the fields were not read. The text is read and kept. Try again tomorrow, or ask a System admin to raise the limit.",
       "fields_error": "Something went wrong while the fields were being checked and kept. The text is read and kept: try again."
     },
     "notRead": {
@@ -274,7 +275,8 @@
     "failedPicture": {
       "ai_unavailable": "The vision reader could not be reached or did not answer. The pictures already read are kept: try again.",
       "ai_timed_out": "The vision reader did not answer in time and was stopped. The pictures already read are kept: try again.",
-      "ai_bad_answer": "The vision reader answered in a form that could not be used, even when asked again. The pictures already read are kept."
+      "ai_bad_answer": "The vision reader answered in a form that could not be used, even when asked again. The pictures already read are kept.",
+      "ai_daily_limit": "The AI service has reached its limit for today, so the picture was not read. It is stored. Try again tomorrow, or ask a System admin to raise the limit."
     },
     "blockedPicture": {
       "ai_not_allowed": "The data rule does not allow this picture to be sent to a reader, so it was not read. It is stored, and nothing was sent anywhere."

@@ -41,6 +41,9 @@ export const SPARK_ERROR_CODES = [
   "ai_key_refused",
   "invalid-output",
   "too-many-steps",
+  // The daily call or cost limit on the real AI provider was reached, or the
+  // day's use could not be read. Waiting for tomorrow, or a raised limit, helps.
+  "daily-limit",
   "internal",
   // A question nobody answered in time, closed so the thread is not stuck.
   "abandoned",

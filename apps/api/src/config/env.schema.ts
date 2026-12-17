@@ -73,6 +73,19 @@ const priceText = z.preprocess(
     .default("0"),
 );
 
+/** A dollar limit with up to two decimals: "5.00". A blank value falls back to the default. */
+const dailyCostLimitText = z.preprocess(
+  unsetWhenEmpty,
+  z
+    .string()
+    .trim()
+    .regex(
+      /^\d{1,6}(\.\d{1,2})?$/,
+      "Must be dollars with up to two decimals, such as 5.00",
+    )
+    .default("5.00"),
+);
+
 const optionalPriceText = z.preprocess(
   unsetWhenEmpty,
   z
@@ -353,6 +366,10 @@ export const envSchema = z
     AI_MAX_TOOL_STEPS: boundedInt(1, 10, 5),
     AI_MAX_IMAGES_PER_REQUEST: boundedInt(1, 10, 3),
     AI_MAX_OUTPUT_TOKENS: boundedInt(1, 131_072, 8192),
+    // The daily ceiling on a real provider, per Singapore day (ADR 0089). 0
+    // blocks every real call; there is no unlimited value. The mock is never limited.
+    AI_DAILY_CALL_LIMIT: boundedInt(0, 100_000, 200),
+    AI_DAILY_COST_LIMIT_USD: dailyCostLimitText,
     // Prices drift, so they are configuration and the cost is an estimate.
     AI_PRICE_INPUT_USD_PER_MTOK: priceText,
     AI_PRICE_OUTPUT_USD_PER_MTOK: priceText,

@@ -339,6 +339,27 @@ describe("every state of a picture being read", () => {
     expect(file.count).toBe(0);
   });
 
+  it("says the daily AI limit was reached, in words about the picture and not about its text", async () => {
+    serve(
+      documentView({
+        ...SCAN,
+        status: "FAILED",
+        reasonCode: "ai_daily_limit",
+        counts: null,
+        canRetry: true,
+        traceId: "trace-vision-5",
+        vision: { pagesRead: 0, pagesTotal: 1 },
+      }),
+    );
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        /The AI service has reached its limit for today, so the picture was not read\. It is stored\./,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/The text is read and kept/)).toBeNull();
+  });
+
   it("says a failed read kept the pages already read, offers Try again, and names how many were done", async () => {
     serve(
       documentView({

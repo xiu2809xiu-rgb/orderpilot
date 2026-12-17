@@ -41,6 +41,8 @@ describe("AI settings", () => {
       maxToolSteps: 5,
       maxImagesPerRequest: 3,
       maxOutputTokens: 8192,
+      dailyCallLimit: 200,
+      dailyCostLimitUsd: "5.00",
       priceInputUsdPerMtok: "0",
       priceOutputUsdPerMtok: "0",
       visionPrices: null,
@@ -380,4 +382,50 @@ describe("AI settings in production", () => {
       }),
     ).not.toThrow();
   });
+});
+
+describe("the daily AI limits", () => {
+  it("default to 200 calls and 5.00 USD", () => {
+    const { ai } = AppConfig.fromEnv(valid);
+    expect(ai.dailyCallLimit).toBe(200);
+    expect(ai.dailyCostLimitUsd).toBe("5.00");
+  });
+
+  it("accept 0, which blocks every real call", () => {
+    const { ai } = AppConfig.fromEnv({
+      ...valid,
+      AI_DAILY_CALL_LIMIT: "0",
+      AI_DAILY_COST_LIMIT_USD: "0",
+    });
+    expect(ai.dailyCallLimit).toBe(0);
+    expect(ai.dailyCostLimitUsd).toBe("0");
+  });
+
+  it("read a blank value as the default, never as 0", () => {
+    const { ai } = AppConfig.fromEnv({
+      ...valid,
+      AI_DAILY_CALL_LIMIT: "",
+      AI_DAILY_COST_LIMIT_USD: "  ",
+    });
+    expect(ai.dailyCallLimit).toBe(200);
+    expect(ai.dailyCostLimitUsd).toBe("5.00");
+  });
+
+  it.each(["-1", "ten", "1.5", "100001"])(
+    "refuse %s as a call limit, and name the variable",
+    (value) => {
+      expect(messageFor({ ...valid, AI_DAILY_CALL_LIMIT: value })).toContain(
+        "AI_DAILY_CALL_LIMIT",
+      );
+    },
+  );
+
+  it.each(["-1", "five", "5.001", "$5", "1e3"])(
+    "refuse %s as a cost limit, and show an example",
+    (value) => {
+      const message = messageFor({ ...valid, AI_DAILY_COST_LIMIT_USD: value });
+      expect(message).toContain("AI_DAILY_COST_LIMIT_USD");
+      expect(message).toContain("5.00");
+    },
+  );
 });

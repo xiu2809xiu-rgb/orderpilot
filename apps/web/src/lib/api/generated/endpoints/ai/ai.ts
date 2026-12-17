@@ -22,6 +22,8 @@ import type {
 
 import type {
   AiGetStatus200,
+  AiGetUsageToday200,
+  AiGetUsageToday403,
   AiProbe200,
   AiProbe403,
   AiProbeBody
@@ -129,6 +131,98 @@ export function useAiGetStatus<TData = Awaited<ReturnType<typeof aiGetStatus>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getAiGetStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Today's calls and estimated cost of the real AI provider against the two daily limits
+ */
+export const aiGetUsageToday = (
+
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<AiGetUsageToday200>(
+      {url: `/api/v1/ai/usage-today`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getAiGetUsageTodayQueryKey = () => {
+    return [
+    `/api/v1/ai/usage-today`
+    ] as const;
+    }
+
+
+export const getAiGetUsageTodayQueryOptions = <TData = Awaited<ReturnType<typeof aiGetUsageToday>>, TError = ErrorType<AiGetUsageToday403>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetUsageToday>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAiGetUsageTodayQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof aiGetUsageToday>>> = ({ signal }) => aiGetUsageToday(signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof aiGetUsageToday>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AiGetUsageTodayQueryResult = NonNullable<Awaited<ReturnType<typeof aiGetUsageToday>>>
+export type AiGetUsageTodayQueryError = ErrorType<AiGetUsageToday403>
+
+
+/** @summary Today's calls and estimated cost of the real AI provider against the two daily limits */
+export function useAiGetUsageToday<TData = Awaited<ReturnType<typeof aiGetUsageToday>>, TError = ErrorType<AiGetUsageToday403>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetUsageToday>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof aiGetUsageToday>>,
+          TError,
+          Awaited<ReturnType<typeof aiGetUsageToday>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Today's calls and estimated cost of the real AI provider against the two daily limits */
+export function useAiGetUsageToday<TData = Awaited<ReturnType<typeof aiGetUsageToday>>, TError = ErrorType<AiGetUsageToday403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetUsageToday>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof aiGetUsageToday>>,
+          TError,
+          Awaited<ReturnType<typeof aiGetUsageToday>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Today's calls and estimated cost of the real AI provider against the two daily limits */
+export function useAiGetUsageToday<TData = Awaited<ReturnType<typeof aiGetUsageToday>>, TError = ErrorType<AiGetUsageToday403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetUsageToday>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Today's calls and estimated cost of the real AI provider against the two daily limits */
+export function useAiGetUsageToday<TData = Awaited<ReturnType<typeof aiGetUsageToday>>, TError = ErrorType<AiGetUsageToday403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiGetUsageToday>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAiGetUsageTodayQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
