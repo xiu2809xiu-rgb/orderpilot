@@ -198,13 +198,16 @@ test.describe("One head and one toolbar row", () => {
     page,
   }) => {
     await open(page, pageNamed("Orders"));
-    const title = await page.locator("main h1").first().boundingBox();
-    const upload = await page
-      .getByRole("link", { name: "Upload a PO" })
-      .boundingBox();
-    const create = await page
-      .getByRole("link", { name: /^New order/ })
-      .boundingBox();
+    const heading = page.locator("main h1").first();
+    const uploadLink = page.getByRole("link", { name: "Upload a PO" });
+    const createLink = page.getByRole("link", { name: /^New order/ });
+    // Measured only once all three are drawn: a box is null while hidden.
+    for (const part of [heading, uploadLink, createLink]) {
+      await expect(part).toBeVisible();
+    }
+    const title = await heading.boundingBox();
+    const upload = await uploadLink.boundingBox();
+    const create = await createLink.boundingBox();
     if (!title || !upload || !create) throw new Error("the head is not drawn");
     const middle = (box: { y: number; height: number }) =>
       box.y + box.height / 2;
@@ -246,40 +249,50 @@ test.describe("The same, on touch at 390 px", () => {
   }
 });
 
-test.describe("The Orders bulk bar at 390 px", () => {
-  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+// Under 1200px the bar sits higher (the toasts go under it), and on a phone it
+// wraps to two rows: each width needs its own room at the end of the list.
+for (const size of [
+  { width: 390, height: 844, hasTouch: true },
+  { width: 1024, height: 768, hasTouch: false },
+]) {
+  test.describe(`The Orders bulk bar at ${String(size.width)} px`, () => {
+    test.use({
+      hasTouch: size.hasTouch,
+      viewport: { width: size.width, height: size.height },
+    });
 
-  test("a ticked row leaves the pagination clear of the floating bar", async ({
-    page,
-  }) => {
-    await open(page, pageNamed("Orders"));
-    const rows = page.getByRole("checkbox", { name: /^Select (?!all)/ });
-    await expect(rows.first()).toBeVisible();
-    await rows.first().check();
-    const bar = page.getByRole("group", {
-      name: "Actions for the ticked orders",
-    });
-    await expect(bar).toBeVisible();
-    // Scroll whatever holds the list all the way down.
-    await page.locator(".od-foot").evaluate((foot) => {
-      for (let node: Element | null = foot; node; node = node.parentElement) {
-        const style = getComputedStyle(node);
-        if (
-          /(auto|scroll)/.test(style.overflowY) &&
-          node.scrollHeight > node.clientHeight
-        ) {
-          node.scrollTop = node.scrollHeight;
+    test("a ticked row leaves the pagination clear of the floating bar", async ({
+      page,
+    }) => {
+      await open(page, pageNamed("Orders"));
+      const rows = page.getByRole("checkbox", { name: /^Select (?!all)/ });
+      await expect(rows.first()).toBeVisible();
+      await rows.first().check();
+      const bar = page.getByRole("group", {
+        name: "Actions for the ticked orders",
+      });
+      await expect(bar).toBeVisible();
+      // Scroll whatever holds the list all the way down.
+      await page.locator(".od-foot").evaluate((foot) => {
+        for (let node: Element | null = foot; node; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if (
+            /(auto|scroll)/.test(style.overflowY) &&
+            node.scrollHeight > node.clientHeight
+          ) {
+            node.scrollTop = node.scrollHeight;
+          }
         }
-      }
-      window.scrollTo(0, document.documentElement.scrollHeight);
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      const foot = await page.locator(".od-foot").boundingBox();
+      const box = await bar.boundingBox();
+      if (!foot || !box)
+        throw new Error("the pagination or the bar is not drawn");
+      expect(foot.y + foot.height).toBeLessThanOrEqual(box.y + TOLERANCE);
     });
-    const foot = await page.locator(".od-foot").boundingBox();
-    const box = await bar.boundingBox();
-    if (!foot || !box)
-      throw new Error("the pagination or the bar is not drawn");
-    expect(foot.y + foot.height).toBeLessThanOrEqual(box.y + TOLERANCE);
   });
-});
+}
 
 test.describe("The More menu on Items, by keyboard", () => {
   test.use({ viewport: { width: 1440, height: 900 } });

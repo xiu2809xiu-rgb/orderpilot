@@ -21,20 +21,29 @@
 
 /* While a row is ticked, the floating bar (.od-bulk-float below) sits over
    the bottom of the page: this keeps the pagination and the last rows' own
-   row-menu buttons clear of it, rather than let the bar cover them. 4.5rem
-   is the bar's own height on a touch screen (padding and a line of 44 px
-   buttons, 4.25rem) plus a little air; with a pointer it is 36 px buttons. */
+   row-menu buttons clear of it at the end of the scroll, rather than let the
+   bar cover them. The room is the bar's height plus its distance from the
+   bottom, plus a little air. From 1200px the bar sits 0.5rem from the bottom
+   and is one row (padding, border and 44 px buttons on touch: 3.9rem). */
 .od-work[data-ticked] {
-  padding-bottom: 4.5rem;
+  padding-bottom: 5rem;
+}
+
+/* Under 1200px the bar sits 4.5rem higher, so the toasts fit under it: the
+   page keeps that too (0.5rem + 4.5rem + 3.9rem, and air). */
+@media (max-width: 1199.98px) {
+  .od-work[data-ticked] {
+    padding-bottom: 9.5rem;
+  }
 }
 
 /* On a phone the count and the three 44 px buttons do not fit one row of a
    358 px column, so the bar wraps to two: its separators would be left at the
-   ends of the rows, so they go, and the page keeps two rows (2 x 44 px, the
-   gap, the padding and the border: 114 px) clear instead of one. */
+   ends of the rows, so they go. Two rows, the gap, the padding and the border
+   are 7.6rem, and the bar still sits 5rem up. */
 @media (max-width: 39.99rem) {
   .od-work[data-ticked] {
-    padding-bottom: 7.5rem;
+    padding-bottom: 13.5rem;
   }
 
   .od-bulk-sep {
