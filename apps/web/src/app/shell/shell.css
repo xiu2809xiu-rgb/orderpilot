@@ -186,6 +186,12 @@
   flex-direction: column;
   align-items: stretch;
 }
+/* The account button takes the rail's inner width (46 px), so the gear takes
+   it too: a fixed 3rem width would leave it 2 px wider and off-centre. Its
+   height stays 3rem. */
+.dx-rail .dx-person-row .dx-gear {
+  width: auto;
+}
 .dx-person-dot {
   --av: 2rem;
   position: absolute;
