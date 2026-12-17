@@ -152,11 +152,14 @@
   background: var(--dx-hover-bg);
   color: var(--foreground);
 }
-/* The signed-in person: an avatar beside two lines of text. */
+/* The signed-in person: an avatar beside two lines of text. Its gaps are
+   tighter than a menu row's: beside the 48 px gear the name has about 100 px,
+   and the longest demo name ("Hafiz Rahman") needs 91. */
 .dx-person {
   height: 3rem;
   flex: 1 1 auto;
   min-width: 0;
+  gap: 0.5rem;
   cursor: pointer;
 }
 /* The signed-in person's row. The availability button is laid over the corner
