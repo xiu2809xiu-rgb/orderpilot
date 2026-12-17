@@ -41,6 +41,21 @@ describe("Spark's request schemas", () => {
     ).toBe(false);
   });
 
+  it("counts a Chinese and a Hindi question in characters, up to the limit", () => {
+    for (const unit of ["库", "क"]) {
+      expect(
+        sparkAskSchema.safeParse({
+          question: unit.repeat(SPARK_QUESTION_MAX_LENGTH),
+        }).success,
+      ).toBe(true);
+      expect(
+        sparkAskSchema.safeParse({
+          question: unit.repeat(SPARK_QUESTION_MAX_LENGTH + 1),
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it("takes an empty conversation or a short title, and nothing else", () => {
     expect(sparkCreateConversationSchema.safeParse({}).success).toBe(true);
     expect(

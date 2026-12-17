@@ -188,6 +188,31 @@ describe("dictation languages: the choice", () => {
     ).toBeNull();
   });
 
+  it("starts nothing for the old language when the picker changes during the press's own checks", async () => {
+    const browser = installFakeSpeech({ available: ["available"] });
+    let answer: (state: { state: string }) => void = () => undefined;
+    Object.defineProperty(navigator, "permissions", {
+      configurable: true,
+      value: {
+        query: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      },
+    });
+    const view = await start();
+    await within(view.dialog).findByRole("button", MIC);
+    await view.user.click(mic(view.dialog));
+    fireEvent.change(picker(view.dialog), { target: { value: "zh" } });
+    await act(async () => {
+      answer({ state: "granted" });
+      await new Promise<void>((resolve) => setTimeout(resolve, 60));
+    });
+    expect(picker(view.dialog)).toHaveValue("zh");
+    expect(browser.instances.map((made) => made.lang)).not.toContain("en-US");
+    expect(browser.instances).toHaveLength(0);
+  });
+
   it("is locked while listening", async () => {
     const browser = installFakeSpeech({ available: ["available"] });
     const view = await start();
@@ -447,18 +472,40 @@ describe("dictation languages: the rule", () => {
 });
 
 describe("dictation languages: what is said reaches Spark whole", () => {
-  it("sends a Chinese and a Hindi question as they are", async () => {
-    installFakeSpeech({ available: ["available"] });
-    const { user, dialog, field, calls } = await start();
-    await user.type(field, "库存里有多少显示器？{Enter}");
-    await within(dialog).findByText("An answer.");
-    await user.type(field, "कितने मॉनिटर हैं?{Enter}");
-    await waitFor(() => {
-      expect(calls.asked).toHaveLength(2);
-    });
-    expect(calls.asked.map((a) => a.question)).toEqual([
-      "库存里有多少显示器？",
-      "कितने मॉनिटर हैं?",
-    ]);
+  it("sends a Chinese and a Hindi question, dictated, as they are", async () => {
+    const browser = installFakeSpeech({ available: ["available"] });
+    const view = await start();
+    const { user, dialog, field, calls } = view;
+    await within(dialog).findByRole("button", MIC);
+    const words: [string, string, string][] = [
+      ["zh", "zh-CN", "库存里有多少显示器？"],
+      ["hi", "hi-IN", "कितने मॉनिटर हैं?"],
+    ];
+    for (const [index, [id, tag, said]] of words.entries()) {
+      await user.selectOptions(picker(dialog), id);
+      await settle();
+      await press(view, browser, index + 1);
+      expect(browser.latest().lang).toBe(tag);
+      act(() => {
+        browser.latest().begin();
+        browser.latest().hear([said, true]);
+        browser.latest().end();
+      });
+      await waitFor(() => {
+        expect(field).toHaveValue(said);
+      });
+      await user.type(field, "{Enter}");
+      await waitFor(() => {
+        expect(calls.asked).toHaveLength(index + 1);
+      });
+      await waitFor(() => {
+        expect(within(dialog).getAllByText("An answer.")).toHaveLength(
+          index + 1,
+        );
+      });
+    }
+    expect(calls.asked.map((a) => a.question)).toEqual(
+      words.map(([, , said]) => said),
+    );
   });
 });
