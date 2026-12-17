@@ -281,11 +281,28 @@ describe("opening an upload that is gone", () => {
         onAgain={vi.fn()}
       />,
     );
-    expect(
-      screen.getByText(/was removed, or it is not one of yours/),
-    ).toBeVisible();
+    // A notice (status), not an error (alert): nothing failed that could be tried again.
+    const notice = screen.getByText(/was removed, or it is not one of yours/);
+    expect(notice).toBeVisible();
+    expect(notice.closest('[role="status"]')).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
     expect(
       screen.getByRole("button", { name: "Add another file" }),
     ).toBeVisible();
+  });
+
+  it("still offers Check again, as an error, when the answer failed for another reason", () => {
+    render(
+      <ReadingError
+        error={new ApiError("INTERNAL_ERROR", "down", 503, "t-3")}
+        onCheck={vi.fn()}
+        onAgain={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not check how reading is going",
+    );
+    expect(screen.getByRole("button", { name: "Check again" })).toBeVisible();
   });
 });
