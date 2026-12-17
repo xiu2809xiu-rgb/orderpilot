@@ -184,7 +184,22 @@
     "historyFor": "History of {{name}}",
     "historyTitle": "History of {{name}}",
     "historyDescription": "What changed on this user, from the audit trail.",
-    "activeOnly": "Active users"
+    "activeOnly": "Active users",
+    "reset": {
+      "action": "Reset two-step",
+      "actionFor": "Reset two-step for {{name}}",
+      "title": "Reset two-step for {{name}}?",
+      "consequence": "{{name}} will sign in with their password alone until they turn two-step on again. Every session of theirs ends now.",
+      "notUndone": "This cannot be undone here: only they can turn two-step on again, from their own settings.",
+      "cancel": "Cancel",
+      "confirm": "Reset two-step",
+      "done_one": "Two-step reset for {{name}}. {{count}} session ended.",
+      "done_other": "Two-step reset for {{name}}. {{count}} sessions ended.",
+      "nothing": "{{name}} had no two-step on, so nothing changed.",
+      "failed": "Two-step was not reset",
+      "unavailableLabel": "Reset two-step:",
+      "unavailable": "Unavailable until the person can be told about the reset (#390)"
+    }
   },
   "masking": {
     "title": "Masking",

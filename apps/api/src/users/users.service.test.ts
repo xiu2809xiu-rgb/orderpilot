@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AuditService } from "../audit/audit.service.js";
 import type { AuthContext } from "../auth/auth-context.js";
+import type { RolePermissionRepository } from "../auth/role-permission.repository.js";
 import { ConflictError } from "../common/domain-error.js";
 import { AppConfig } from "../config/app-config.js";
 import type { Database } from "../database/database.js";
@@ -48,6 +49,7 @@ function build(config: AppConfig) {
     database as unknown as Database,
     twoStep as unknown as TwoStepRepository,
     config,
+    {} as RolePermissionRepository,
   );
   return { service, users, tokens, audit, database, twoStep };
 }
