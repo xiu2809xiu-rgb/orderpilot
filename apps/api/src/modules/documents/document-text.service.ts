@@ -222,6 +222,11 @@ export class DocumentTextService {
       raw.filter((page) => !scans.has(page.pageNo)),
     );
     const queued = await this.database.transaction(async () => {
+      // The row's lock first: an upload deleted while the file was read must get no pages (ADR 0090).
+      const row = await this.documents.lock(claimed.id);
+      if (row?.runNo !== claimed.runNo || row.status !== "READING") {
+        return false;
+      }
       // A retry finds the pages it stored before: they stay, and are not stored twice.
       const stored = new Set(
         (await this.documents.pagesOf(claimed.id)).map((page) => page.pageNo),

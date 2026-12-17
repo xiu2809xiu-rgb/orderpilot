@@ -178,6 +178,9 @@ function setup(options: {
     updatedAt: NOW,
     confirmedAt: null,
     confirmedById: null,
+    deletedAt: null,
+    deletedById: null,
+    deleteReasonCode: null,
   };
   const ends: RunEnd[] = [];
   const stored: number[][] = [];
@@ -185,6 +188,9 @@ function setup(options: {
   const repository = {
     findById: vi.fn(() => Promise.resolve(document)),
     claimRun: vi.fn(() =>
+      Promise.resolve({ ...document, status: "READING" as const }),
+    ),
+    lock: vi.fn(() =>
       Promise.resolve({ ...document, status: "READING" as const }),
     ),
     pagesOf: vi.fn(() => Promise.resolve([])),
@@ -254,6 +260,24 @@ describe("DocumentTextService.run on a PDF with scan pages (ADR 0085)", () => {
     expect(await t.service.run(ID, 1, "trace")).toBe("queued");
     expect(t.stored).toEqual([[1]]);
     expect(t.queuedPages).toEqual([1]);
+  });
+
+  it("stores no page and queues nothing when the upload was deleted while its file was read (ADR 0090)", async () => {
+    const t = setup({
+      bytes: await pdfOfPages([
+        { text: "Purchase order PO-1234 for 10 units of part number A-100" },
+        { scan: true },
+      ]),
+    });
+    t.repository.lock.mockResolvedValue({
+      id: ID,
+      runNo: 2,
+      status: "DELETED",
+    } as never);
+    expect(await t.service.run(ID, 1, "trace")).toBe("skipped");
+    expect(t.repository.insertPages).not.toHaveBeenCalled();
+    expect(t.repository.queueVision).not.toHaveBeenCalled();
+    expect(t.queue.enqueueVision).not.toHaveBeenCalled();
   });
 
   it("does not store a text page twice when a retry finds it already stored", async () => {

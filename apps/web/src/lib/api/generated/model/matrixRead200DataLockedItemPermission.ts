@@ -20,6 +20,7 @@ export const MatrixRead200DataLockedItemPermission = {
   documentsread: 'documents.read',
   documentsupload: 'documents.upload',
   documentsreview: 'documents.review',
+  documentsdelete: 'documents.delete',
   ordersread: 'orders.read',
   orderscreate: 'orders.create',
   ordersedit: 'orders.edit',

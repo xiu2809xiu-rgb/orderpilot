@@ -78,6 +78,9 @@ function setup(
           version: 3,
           confirmedAt: null,
           confirmedById: null,
+          deletedAt: null,
+          deletedById: null,
+          deleteReasonCode: null,
           ...options.document,
         } as DocumentRecord);
   const repository = {

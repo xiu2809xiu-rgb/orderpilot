@@ -17,6 +17,7 @@ const SERVED: Record<DocumentStatus, boolean> = {
   REFUSED: false,
   BLOCKED_BY_POLICY: false,
   UNSUPPORTED: true,
+  DELETED: false,
 };
 
 describe("DocumentFileGate", () => {

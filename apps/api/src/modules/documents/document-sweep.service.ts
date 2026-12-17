@@ -3,6 +3,7 @@ import { AppConfig } from "../../config/app-config.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
 import { DocumentQueue } from "./document-queue.js";
+import { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentRepository } from "./document.repository.js";
 import { DocumentTextService } from "./document-text.service.js";
 import { Database } from "../../database/database.js";
@@ -16,6 +17,8 @@ import {
   visionJobIdOf,
   visionRunLimitMs,
 } from "./domain/document-lifecycle.js";
+import { DocumentRetention } from "./domain/document-retention.js";
+import { DocumentUploadAllowance } from "./domain/upload-allowance.js";
 
 /** How many rows of each kind one sweep takes: the next sweep takes the rest. */
 const BATCH = 50;
@@ -32,6 +35,12 @@ export interface SweepReport {
   /** Rows READING as a vision run whose claimed run passed its limit, failed as timed out. */
   readonly visionTimedOut: number;
   readonly objectsDeleted: number;
+  /** Uploads removed because they were kept long enough (ADR 0090). */
+  readonly purged: number;
+  /** Deleted uploads whose stored file was removed on this try, after an earlier one failed. */
+  readonly deletedObjectsRetried: number;
+  /** Tombstones removed once the upload limits no longer count them. */
+  readonly tombstonesRemoved: number;
 }
 
 /**
@@ -47,6 +56,8 @@ export interface SweepReport {
 @Injectable()
 export class DocumentSweepService {
   private readonly logger = new Logger(DocumentSweepService.name);
+  private readonly retention: DocumentRetention;
+  private readonly allowance: DocumentUploadAllowance;
 
   constructor(
     @Inject(DocumentRepository) private readonly documents: DocumentRepository,
@@ -56,7 +67,17 @@ export class DocumentSweepService {
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
     @Inject(AppConfig) private readonly config: AppConfig,
-  ) {}
+    @Inject(DocumentEraseService) private readonly erase: DocumentEraseService,
+  ) {
+    this.retention = new DocumentRetention({
+      attested: config.documents.retentionDays,
+      notAttested: config.documents.realRetentionDays,
+    });
+    this.allowance = new DocumentUploadAllowance({
+      perHour: config.documents.uploadsPerHour,
+      perDay: config.documents.uploadsPerDay,
+    });
+  }
 
   async sweep(): Promise<SweepReport> {
     const now = this.clock.now();
@@ -68,6 +89,9 @@ export class DocumentSweepService {
       visionRequeued: await this.requeueLostVision(now),
       visionTimedOut: await this.timeOutVision(now),
       objectsDeleted: await this.deleteLeftovers(),
+      purged: await this.purgeExpired(now),
+      deletedObjectsRetried: await this.retryDeletedObjects(),
+      tombstonesRemoved: await this.removeTombstones(now),
     };
   }
 
@@ -252,5 +276,57 @@ export class DocumentSweepService {
       }
     }
     return deleted;
+  }
+  /**
+   * An upload that is not confirmed and was stored longer ago than its kind is
+   * kept (ADR 0090) is erased by the same service a person's delete uses, as
+   * the system. One that was confirmed since, or deleted already, is skipped,
+   * and an error on one row never stops the rest of the batch.
+   */
+  private async purgeExpired(now: Date): Promise<number> {
+    const due = await this.documents.expiredForRetention(
+      this.retention.cutoffs(now),
+      BATCH,
+    );
+    let purged = 0;
+    for (const row of due) {
+      try {
+        if (
+          (await this.erase.purge(row.id, `sweep-retention-${row.id}`)) ===
+          "erased"
+        ) {
+          purged += 1;
+        }
+      } catch (error) {
+        this.logger.error(
+          {
+            documentId: row.id,
+            errorName: error instanceof Error ? error.name : "NonError",
+          },
+          "An upload due for removal could not be removed",
+        );
+      }
+    }
+    return purged;
+  }
+
+  /** A deleted upload whose stored file is still there: its removal is tried again. */
+  private async retryDeletedObjects(): Promise<number> {
+    const rows = await this.documents.deletedWithObject(BATCH);
+    let removed = 0;
+    for (const row of rows) {
+      if (await this.erase.finishObject(row.id, `sweep-${row.id}`)) {
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
+  /**
+   * A tombstone lives only as long as the upload limits look back, so deleting
+   * cannot be used to get round them. Its file must be gone first.
+   */
+  private removeTombstones(now: Date): Promise<number> {
+    return this.documents.removeTombstones(this.allowance.dayStart(now), BATCH);
   }
 }

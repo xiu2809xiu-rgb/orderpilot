@@ -3,6 +3,7 @@ import type { AppConfig } from "../../config/app-config.js";
 import type { Database } from "../../database/database.js";
 import type { DocumentAuditor } from "./document-auditor.js";
 import type { DocumentQueue } from "./document-queue.js";
+import type { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
 import type { DocumentTextService } from "./document-text.service.js";
 import type { DocumentRepository, RunEnd } from "./document.repository.js";
@@ -51,6 +52,9 @@ function setup(
     }),
     bumpVisionRun: vi.fn(() => Promise.resolve(2)),
     findById: vi.fn(() => Promise.resolve({ id: ID, runNo: 2 })),
+    expiredForRetention: vi.fn(() => Promise.resolve([])),
+    deletedWithObject: vi.fn(() => Promise.resolve([])),
+    removeTombstones: vi.fn(() => Promise.resolve(0)),
     endRun: vi.fn((_id: string, _run: number, end: RunEnd) => {
       ends.push(end);
       return Promise.resolve(true);
@@ -72,7 +76,20 @@ function setup(
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,
-    { ai, documents: { vision: { maxPages: 6 } } } as unknown as AppConfig,
+    {
+      ai,
+      documents: {
+        vision: { maxPages: 6 },
+        retentionDays: 30,
+        realRetentionDays: 7,
+        uploadsPerHour: 10,
+        uploadsPerDay: 50,
+      },
+    } as unknown as AppConfig,
+    {
+      purge: vi.fn(),
+      finishObject: vi.fn(),
+    } as unknown as DocumentEraseService,
   );
   return { service, repository, queue, auditor, befores, ends };
 }

@@ -33,6 +33,7 @@ import {
   DocumentRepository,
   type StoredExtraction,
 } from "./document.repository.js";
+import { isLive } from "./domain/document-erasure.js";
 import { DocumentConfirmation } from "./domain/review/document-confirmation.js";
 import { FieldReview, type FieldAction } from "./domain/review/field-review.js";
 import { ReviewProjection } from "./domain/review/review-view.js";
@@ -220,7 +221,8 @@ export class DocumentFieldsReviewService {
   /** The row under the lock, only if it is waiting for review. */
   private async lockedForReview(id: string): Promise<DocumentRecord | Refusal> {
     const locked = await this.documents.lock(id);
-    if (locked === null) return refuse("not_found");
+    // A deleted upload is an unknown id, so the page can say it was removed (ADR 0090).
+    if (locked === null || !isLive(locked)) return refuse("not_found");
     return locked.status === "NEEDS_REVIEW" ? locked : refuse("not_in_review");
   }
 
@@ -376,7 +378,7 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<Outcome<ConfirmationAnswer>> {
     const locked = await this.documents.lock(id);
-    if (locked === null) return refuse("not_found");
+    if (locked === null || !isLive(locked)) return refuse("not_found");
     if (
       locked.status === "CONFIRMED" &&
       locked.confirmedById === actor.userId &&
@@ -440,7 +442,7 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<Outcome<ConfirmationAnswer>> {
     const locked = await this.documents.lock(id);
-    if (locked === null) return refuse("not_found");
+    if (locked === null || !isLive(locked)) return refuse("not_found");
     if (locked.status !== "CONFIRMED") return refuse("not_in_review");
     if (locked.version !== documentVersion) return refuse("stale");
     const moved = await this.documents.moveReview(

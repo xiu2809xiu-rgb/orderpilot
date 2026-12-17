@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
 import { Button } from "@/components/ui/button";
 import { sampleFor, type PreviewName } from "./demoDocument";
+import { DeleteUpload } from "./DeleteUpload";
 import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
 import { ReadingSteps } from "./ReadingSteps";
@@ -67,13 +68,16 @@ export function ReadingStage({
   }
 
   const sample = sampleFor(document.name);
+  // A deleted upload keeps no name, so none is ever drawn for one (ADR 0090).
+  const shownName =
+    document.status === "DELETED" ? t("delete.name") : document.name;
   return (
     <Section title={t("readText.title")} work headingRef={heading}>
       <div className="flex flex-col gap-4">
         {failure}
         <p className="fs-14 numeral text-muted-foreground">
           {t("send.facts", {
-            name: document.name,
+            name: shownName,
             size: sizeText(t, document.byteSize),
             fingerprint: document.fingerprint,
           })}
@@ -81,7 +85,7 @@ export function ReadingStage({
         <div role="status" aria-live="polite">
           <ReadingSteps
             steps={document.steps}
-            name={document.name}
+            name={shownName}
             failed={
               document.status === "REFUSED" || document.status === "FAILED"
             }
@@ -105,8 +109,8 @@ export function ReadingStage({
             }}
           />
         )}
-        {isStillWorking(document.status) ? null : (
-          <div>
+        <div className="flex flex-wrap items-center gap-3">
+          {isStillWorking(document.status) ? null : (
             <Button
               type="button"
               variant="outline"
@@ -115,8 +119,13 @@ export function ReadingStage({
             >
               {t("readText.again")}
             </Button>
-          </div>
-        )}
+          )}
+          <DeleteUpload
+            documentId={document.id}
+            status={document.status}
+            onDeleted={onAgain}
+          />
+        </div>
       </div>
     </Section>
   );

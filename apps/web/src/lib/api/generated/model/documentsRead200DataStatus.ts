@@ -21,4 +21,5 @@ export const DocumentsRead200DataStatus = {
   REFUSED: 'REFUSED',
   BLOCKED_BY_POLICY: 'BLOCKED_BY_POLICY',
   UNSUPPORTED: 'UNSUPPORTED',
+  DELETED: 'DELETED',
 } as const;
