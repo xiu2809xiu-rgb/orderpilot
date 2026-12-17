@@ -67,3 +67,31 @@
     }
   }
 }
+
+/* The head of Home and the numbers beside it. The box is the container the
+   head asks about; the head inside it is one column until the box is 42 rem
+   wide, then the greeting and buttons take what is left of a 24 rem column of
+   numbers. The header gives up its own bottom margin: the stack of the page
+   spaces this block, and a gap spaces the two inside it. A head with no
+   numbers stays one column. */
+.dx-home-box {
+  container-type: inline-size;
+}
+/* The block binds to what is under it at the head gap, as every page's head does. */
+.dx-page > .dx-home-box {
+  margin-bottom: calc(var(--dx-head-gap) - var(--dx-stack));
+}
+.dx-home-head {
+  display: grid;
+  align-items: start;
+  gap: var(--dx-stack);
+}
+.dx-home-head > .dx-page-head {
+  margin-bottom: 0;
+}
+@container (min-width: 42rem) {
+  .dx-home-head:has(> section) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    column-gap: calc(var(--dx-stack) * 1.5);
+  }
+}

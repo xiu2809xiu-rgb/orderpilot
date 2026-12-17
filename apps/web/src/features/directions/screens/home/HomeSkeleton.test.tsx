@@ -31,7 +31,7 @@ describe("the home skeleton", () => {
   });
 
   it.each(ROLES)(
-    "has the top row and as many count blocks as the page of %s",
+    "has the top row and the numbers beside the head as the page of %s",
     (role) => {
       useSessionStore.setState({ status: "active", session: sessionFor(role) });
       const { container } = render(<HomeSkeleton />);
@@ -43,13 +43,11 @@ describe("the home skeleton", () => {
         container.querySelector("[data-extra]")?.getAttribute("data-extra") ??
           null,
       ).toBe(BY_ROLE[role].extra);
+      // The numbers' room sits beside the head, and only for a role that has counts.
       const counts = cuesFor(sessionFor(role)).length;
-      // The count blocks are the last grid's children.
-      const grids = container.querySelectorAll(":scope > div > div.grid");
-      const last = grids[grids.length - 1];
-      const drawn =
-        counts === 0 || grids.length < 2 ? 0 : (last?.children.length ?? 0);
-      expect(drawn).toBe(counts);
+      expect(container.querySelector("[data-numbers]") !== null).toBe(
+        counts > 0,
+      );
     },
   );
 

@@ -13,11 +13,9 @@ import { opticalStyle } from "@/lib/opticalEdge";
  */
 export function HomeHeader({
   title,
-  intro,
   actions,
 }: {
   title: string;
-  intro?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -28,11 +26,6 @@ export function HomeHeader({
         </h1>
         <p className="dx-title-context">{formatLongDay(new Date())}</p>
       </BlurFade>
-      {intro ? (
-        <BlurFade offset={6} blur={3} delay={0.03}>
-          <p className="dx-page-intro fs-14 max-w-prose">{intro}</p>
-        </BlurFade>
-      ) : null}
       {actions ? <div className="dx-page-actions">{actions}</div> : null}
     </header>
   );
