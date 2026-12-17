@@ -6,6 +6,7 @@ import {
   AlertTitle,
 } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api/errors";
 import { describeError } from "@/lib/errors";
 
 /**
@@ -29,7 +30,11 @@ export function ReadingError({
   return (
     <Alert variant="destructive">
       <AlertTitle>{t("readText.checkingFailed")}</AlertTitle>
-      <AlertDescription>{message}</AlertDescription>
+      <AlertDescription>
+        {error instanceof ApiError && error.status === 404
+          ? t("readText.gone")
+          : message}
+      </AlertDescription>
       {traceId ? (
         <AlertDescription>
           {tc("errors.traceId")} <code data-numeric>{traceId}</code>

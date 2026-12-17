@@ -370,6 +370,51 @@ describe("deleting an upload, and retention (ADR 0090)", () => {
     expect((await rowOf(id)).status).toBe("DELETED");
   });
 
+  it("lets no move of the lifecycle touch a tombstone: every claim, end, restart, bump and review move writes nothing", async () => {
+    const { browser, id } = await fresh();
+    expect((await deleteCall(t, browser, id)).status).toBe(200);
+    const tomb = await rowOf(id);
+    const documents = t.app.get(DocumentRepository);
+    const now = new Date();
+    const counts = { pages: 1, segments: 1, characters: 1, hidden: 0 };
+    const stop = {
+      status: "FAILED" as const,
+      reasonCode: "timed_out" as const,
+      traceId: "late",
+      now,
+    };
+
+    expect(await documents.claimRun(id, tomb.runNo, now)).toBeNull();
+    expect(await documents.endRun(id, tomb.runNo, stop)).toBe(false);
+    expect(
+      await documents.endReading(id, tomb.runNo, { counts, traceId: "x", now }),
+    ).toBe(false);
+    expect(await documents.bumpRun(id, tomb.runNo)).toBeNull();
+    expect(await documents.restart(id)).toBeNull();
+    expect(await documents.restartFields(id)).toBeNull();
+    expect(await documents.claimFields(id, tomb.runNo, now)).toBeNull();
+    expect(await documents.endFields(id, tomb.runNo, stop)).toBe(false);
+    expect(await documents.bumpFieldsRun(id, tomb.runNo)).toBeNull();
+    expect(await documents.queueVision(id, tomb.runNo, 1, now)).toBe(false);
+    expect(await documents.claimVision(id, tomb.runNo, now)).toBeNull();
+    expect(
+      await documents.endVision(id, tomb.runNo, { counts, traceId: "x", now }),
+    ).toBe(false);
+    expect(await documents.bumpVisionRun(id, tomb.runNo, now)).toBeNull();
+    for (const move of [
+      { from: "NEEDS_REVIEW", to: "CONFIRMED" },
+      { from: "CONFIRMED", to: "NEEDS_REVIEW" },
+    ] as const) {
+      expect(
+        await documents.moveReview(id, move, tomb.version, {
+          userId: browser.session.user.id,
+          at: now,
+        }),
+      ).toBe(false);
+    }
+    expect(await rowOf(id)).toEqual(tomb);
+  });
+
   // ---- a job that is still running --------------------------------------------------------
 
   it("leaves no extraction and no field when the upload is deleted while the model answers, and the late job ends as skipped", async () => {
