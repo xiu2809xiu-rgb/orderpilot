@@ -1,7 +1,7 @@
 import type { SparkSource } from "@orderpilot/shared";
 import { ExternalLink } from "lucide-react";
 import { useId } from "react";
-import { Link } from "react-router";
+import { SparkLink } from "./SparkLink";
 import { useTranslation } from "react-i18next";
 import { badgeVariants } from "@/components/kit/Badge";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function SparkSources({ sources }: { sources: readonly SparkSource[] }) {
               {to === null ? (
                 <span className={CHIP}>{source.label}</span>
               ) : (
-                <Link
+                <SparkLink
                   to={to}
                   // Named by the words it shows, as WCAG asks; where it goes is its description.
                   aria-describedby={`${group}-${source.kind}-${source.id}`}
@@ -51,7 +51,7 @@ export function SparkSources({ sources }: { sources: readonly SparkSource[] }) {
                       { no: source.id },
                     )}
                   </span>
-                </Link>
+                </SparkLink>
               )}
             </li>
           );

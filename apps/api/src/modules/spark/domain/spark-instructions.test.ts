@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import {
+  SPARK_INSTRUCTIONS,
+  SPARK_PROMPT_VERSION,
+} from "./spark-instructions.js";
+
+describe("what the model is told about formatting", () => {
+  it("allows bold, italic, code, lists and short paragraphs", () => {
+    expect(SPARK_INSTRUCTIONS).toContain("**bold**");
+    expect(SPARK_INSTRUCTIONS).toContain("bullet lists");
+    expect(SPARK_INSTRUCTIONS).toContain("numbered lists");
+  });
+
+  it("forbids tables, links, images and HTML, and asks for ids as the tool returned them", () => {
+    expect(SPARK_INSTRUCTIONS).toContain(
+      "Do not use tables, links, images, HTML or long headings",
+    );
+    expect(SPARK_INSTRUCTIONS).toContain("exactly as the tool returned them");
+  });
+
+  it("has the version the cost report is keyed by moved on", () => {
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v3");
+  });
+});

@@ -6,17 +6,19 @@ const STEP_MS = 38;
 const WORDS_PER_STEP = 2;
 
 /**
- * Reveals `text` a couple of words at a time while `active`, then calls
- * `onDone` once. Under reduced motion the whole text is there at once. When the
- * turn is already over (`active` false and `settled` true) it shows everything.
+ * How many of an answer's `total` words show: a couple more every step while
+ * `active`, then `onDone` once. A word is a run of non-space characters in a
+ * text of the parsed answer (sparkMarkdown.countWords), so the marks of the
+ * markdown never count and never show. Under reduced motion all of them are
+ * there at once. When the turn is already over (`active` false and `settled`
+ * true) it shows everything.
  */
-export function useWordStream(
-  text: string,
+export function useWordCount(
+  total: number,
   active: boolean,
   settled: boolean,
   onDone: () => void,
-): string {
-  const words = text.split(" ");
+): number {
   const [count, setCount] = useState(0);
   const done = useRef(onDone);
   useEffect(() => {
@@ -26,15 +28,15 @@ export function useWordStream(
   useEffect(() => {
     if (!active) return;
     if (prefersReducedMotion()) {
-      setCount(words.length);
+      setCount(total);
       done.current();
       return;
     }
     let shown = 0;
     const timer = window.setInterval(() => {
-      shown = Math.min(words.length, shown + WORDS_PER_STEP);
+      shown = Math.min(total, shown + WORDS_PER_STEP);
       setCount(shown);
-      if (shown >= words.length) {
+      if (shown >= total) {
         window.clearInterval(timer);
         done.current();
       }
@@ -42,7 +44,7 @@ export function useWordStream(
     return () => {
       window.clearInterval(timer);
     };
-  }, [active, words.length]);
+  }, [active, total]);
 
-  return settled ? text : words.slice(0, count).join(" ");
+  return settled ? total : count;
 }

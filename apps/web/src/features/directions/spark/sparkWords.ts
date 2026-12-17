@@ -5,6 +5,7 @@ import {
   type SparkSource,
   type SparkStep,
 } from "@orderpilot/shared";
+import { parseSparkText, plainTextOf } from "./sparkMarkdown";
 import type { Problem, Turn } from "./sparkTurns";
 
 export type Translate = (
@@ -31,6 +32,9 @@ export function stepWords(t: Translate, step: SparkStep): string {
 /**
  * Where a source opens in the app, or null for a kind that has no page. The
  * link is made here from the server's own record, never from the model's text.
+ * That holds for a record number written in the answer's prose as well: the
+ * text only chooses where an id is shown (sparkInlineLinks.ts), and the target
+ * is this function's.
  */
 export function sourceLink(source: SparkSource): string | null {
   switch (source.kind) {
@@ -76,7 +80,7 @@ export function problemWords(t: Translate, problem: Problem): string {
  */
 export function announcementOf(t: Translate, turn: Turn): string {
   if (turn.phase === "answered" && turn.answer !== null) {
-    return `${t("thread.spark")}: ${turn.answer.text}`;
+    return `${t("thread.spark")}: ${plainTextOf(parseSparkText(turn.answer.text))}`;
   }
   if (turn.phase === "failed" && turn.answer !== null) {
     return failureWords(t, turn.answer.errorCode);
