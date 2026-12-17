@@ -186,7 +186,7 @@ describe("pnpm eval:app refuses", () => {
     assert.equal(calls, 0);
   });
 
-  it("an unknown option, a negative hold-out count, and takes the hold-out documents only as asked", () => {
+  it("an unknown option, a negative hold-out count and a hold-out shorter than asked, and takes the hold-out documents only as asked", () => {
     assert.throws(() => parseArgs(["--providers", "gemini"]), /Unknown option/);
     assert.throws(() => parseArgs(["--holdout", "-3"]), /whole number/);
     const all = [
@@ -200,6 +200,10 @@ describe("pnpm eval:app refuses", () => {
     ];
     assert.equal(pickCases(all, 0).length, 2);
     assert.equal(pickCases(all, 3).length, 5);
+    assert.throws(
+      () => pickCases(all.slice(0, 4), 3),
+      /has 2 documents, fewer than the 3 asked for\. Run pnpm eval once/,
+    );
   });
 
   it("to start without telling the person the count and the cost", () => {

@@ -276,6 +276,12 @@ export function parseArgs(argv) {
 export function pickCases(all, holdout) {
   const own = all.filter((c) => c.set !== "holdout");
   const held = all.filter((c) => c.set === "holdout").slice(0, holdout);
+  // Fewer would make the report name a hold-out count that was never uploaded.
+  if (held.length < holdout) {
+    throw new Error(
+      `The hold-out folder has ${String(held.length)} documents, fewer than the ${String(holdout)} asked for. Run pnpm eval once to write it.`,
+    );
+  }
   return [...own, ...held];
 }
 
@@ -310,7 +316,13 @@ async function main() {
     console.error(listed.stderr);
     return 1;
   }
-  const cases = pickCases(JSON.parse(listed.stdout), options.holdout);
+  let cases;
+  try {
+    cases = pickCases(JSON.parse(listed.stdout), options.holdout);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
   if (cases.length > MAX_DOCUMENTS) {
     console.error(
       `${String(cases.length)} documents is over the app's limit of ${String(MAX_DOCUMENTS)} uploads an hour. Use a smaller --holdout.`,

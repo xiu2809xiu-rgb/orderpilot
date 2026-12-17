@@ -21,6 +21,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { childEnv, refusals } from "./eval-guard.mjs";
+import { resolveCommand } from "./local-setup.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
 const OUT = join(REPO_ROOT, "eval-out");
@@ -28,7 +29,10 @@ const API = join(REPO_ROOT, "apps/api");
 const TOOLS = join(REPO_ROOT, "tools/ai-eval");
 const TSX = join(API, "node_modules/tsx/dist/cli.mjs");
 const PROMPTFOO = join(TOOLS, "node_modules/promptfoo/dist/src/entrypoint.js");
-const PNPM = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+// Started without a shell, the way pnpm local:setup starts pnpm.
+const BUILD = resolveCommand(
+  "pnpm --filter @orderpilot/synthetic-documents... run build",
+);
 
 /**
  * @param {string} label
@@ -38,12 +42,7 @@ const PNPM = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
  */
 function step(label, command, args, { cwd, env }) {
   console.log(`> ${label}`);
-  const run = spawnSync(command, args, {
-    cwd,
-    env,
-    stdio: "inherit",
-    shell: command.endsWith(".cmd"),
-  });
+  const run = spawnSync(command, args, { cwd, env, stdio: "inherit" });
   return run.status ?? 1;
 }
 
@@ -67,12 +66,10 @@ function main() {
 
   const steps = [
     () =>
-      step(
-        "build the synthetic documents",
-        PNPM,
-        ["--filter", "@orderpilot/synthetic-documents...", "run", "build"],
-        { cwd: REPO_ROOT, env },
-      ),
+      step("build the synthetic documents", BUILD.file, BUILD.args, {
+        cwd: REPO_ROOT,
+        env,
+      }),
     () =>
       step(
         "write the hold-out POs",
