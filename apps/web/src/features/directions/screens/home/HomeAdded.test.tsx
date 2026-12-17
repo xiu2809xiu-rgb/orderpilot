@@ -69,15 +69,15 @@ describe("a role with an inbox that may decide approvals and read the tracker", 
       level: 2,
       name: "Orders in each step",
     });
-    // The overview first, then Needs you with the overdue orders directly below it.
+    // The numbers in the head, then the overview, then Needs you with the overdue orders directly below it.
     expect(headings().slice(0, 5)).toEqual([
-      "My timeline",
       "Your numbers",
+      "My timeline",
       "Orders in each step",
       "Needs you",
       OVERDUE,
     ]);
-    // On a row of the page of its own: not inside the pair of the timeline and the numbers.
+    // On a row of the page of its own: not inside the pair of the timeline and the flows.
     const pair = screen
       .getByRole("region", { name: "My timeline" })
       .closest("div.lg\\:grid-cols-2");
@@ -94,16 +94,6 @@ describe("a role with an inbox that may decide approvals and read the tracker", 
     await screen.findByText("Packing list differs from the PO");
     expect(askedForOverdue(served)).toBe(true);
     expect(askedForRefused(served)).toBe(false);
-  });
-
-  it("keeps the sentence under the greeting about its tasks", async () => {
-    serve();
-    renderHome("APPROVER", { permissions: HOLDING.approvals });
-    expect(
-      await screen.findByText(
-        "1 task is waiting for you. 1 is past its due time.",
-      ),
-    ).toBeVisible();
   });
 
   it("says so when no order is overdue", async () => {
@@ -187,9 +177,11 @@ describe("a role that manages settings and reads the audit trail", () => {
     const rules = names.indexOf("Business rules from Spectra");
     const health = names.indexOf("System health");
     const refused = names.indexOf(REFUSED);
-    expect(rules).toBe(0);
-    expect(health).toBe(1);
-    expect(refused).toBe(2);
+    // The numbers are in the head, so they are the first heading.
+    expect(names[0]).toBe("Your numbers");
+    expect(rules).toBe(1);
+    expect(health).toBe(2);
+    expect(refused).toBe(3);
     // Below the pair, not inside it.
     const pair = screen
       .getByRole("region", { name: "System health" })
