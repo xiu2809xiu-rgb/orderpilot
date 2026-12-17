@@ -117,6 +117,40 @@ describe("the Claude request's answer schema", () => {
     ).toHaveLength(20);
   });
 
+  it("writes an object a strict tool's schema repeats once, too", () => {
+    const cell = {
+      type: "object",
+      properties: { text: { type: "string" } },
+      additionalProperties: false,
+      required: ["text"],
+    };
+    const params = paramsOf(
+      {
+        ...requestOf(8192),
+        tools: [
+          {
+            name: "find",
+            description: "Finds a thing.",
+            inputSchema: {
+              type: "object",
+              properties: { from: cell, to: cell },
+              additionalProperties: false,
+              required: ["from", "to"],
+            },
+          },
+        ],
+      },
+      { effort: "low" },
+      "claude-opus-5-5",
+    );
+    const tool = params.tools?.[0] as { input_schema: Record<string, unknown> };
+    expect(tool.input_schema.$defs).toEqual({ shared1: cell });
+    expect(tool.input_schema.properties).toEqual({
+      from: { $ref: "#/$defs/shared1" },
+      to: { $ref: "#/$defs/shared1" },
+    });
+  });
+
   it("sends the page read's schema as Claude accepted it, with nothing shared", () => {
     const params = paramsOf(
       {
