@@ -2,12 +2,13 @@
 
 Synthetic demo data only. [ADR 0093](../adr/0093-extraction-accuracy-harness-with-promptfoo-and-the-app.md) says why it is built this way.
 
-There are two commands, and they answer different questions.
+There are three commands, and they answer different questions.
 
-| Command         | Who runs it            | What it reads POs with | What its score means                                                                                              |
-| --------------- | ---------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `pnpm eval`     | Anyone, and CI         | The Mock AI rules      | The harness works and nothing regressed. The mock was tuned on these templates, so it is not an accuracy measure. |
-| `pnpm eval:app` | The lead, by hand only | The app's own AI       | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer.          |
+| Command             | Who runs it            | What it reads POs with          | What its score means                                                                                              |
+| ------------------- | ---------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pnpm eval`         | Anyone, and CI         | The Mock AI rules               | The harness works and nothing regressed. The mock was tuned on these templates, so it is not an accuracy measure. |
+| `pnpm eval:app`     | The lead, by hand only | The app's own AI                | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer.          |
+| `pnpm eval:compare` | The lead               | Nothing: it reads the kept runs | The runs of `pnpm eval:app` side by side, one row per run and model.                                              |
 
 ## `pnpm eval`: the check that CI runs
 
@@ -28,17 +29,27 @@ Only the lead runs this. It goes through the app and never around it, so the gat
 
 1. Put the provider's key in your root `.env` yourself, with `pnpm ai:key`. This script never asks for a key and never sends one.
 2. Start the app (`pnpm dev` or the Docker stack) with demo mode on, and restart it after changing `.env`.
-3. Run `pnpm eval:app`. By default it uploads the 5 demo POs and the Chromium-printed PO (6 documents). `--holdout 4` adds four hold-out POs, and `--api http://localhost:PORT` points it at another address. The app takes 10 uploads an hour and 50 a day, so a run of more than 10 documents is refused: use a smaller `--holdout` and run again in the next hour.
+3. Run `pnpm eval:app`. By default it uploads the 5 demo POs and the Chromium-printed PO (6 documents). `--holdout 4` adds four hold-out POs, one of each layout, and `--api http://localhost:PORT` points it at another address. The app takes 10 uploads an hour and 50 a day, so a run of more than 10 documents is refused: use a smaller `--holdout` and run again in the next hour.
 4. It says how many documents it will upload, and warns that each may be a paid call. Type `yes` to continue. Anything else sends nothing.
-5. It signs in as a Support user, uploads each file as synthetic, waits for the fields job, reads the stored fields, deletes its uploads (unless `--keep`) and writes `eval-out/app-report.md`.
+5. It signs in as a Support user, uploads each file as synthetic, waits for the fields job, reads the stored fields and the model the app says read them, deletes its uploads (unless `--keep`), writes `eval-out/app-report.md` and keeps the run in `eval-out/app-runs`.
 
 Cost: with a priced model (`pnpm ai:key` sets prices for Claude), a PO read is a few cents, and six documents are well under the 5.00 USD daily ceiling. The app refuses a call past the ceiling, and the run then reports those documents as errors.
 
-`pnpm eval:app` has only been tested against a stand-in HTTP server, never against a running app. Run it once against a stack that uses the mock provider before relying on it. Its report says how many documents it covers and whether the hold-out is included.
+On 18 Dec 2026 it ran against a Docker build whose app used the Mock AI, with no key: its last run read 10 documents, 209 of 213 fields were right, the gate passed, and the uploads were deleted afterwards. Its report says how many documents it covers, whether the hold-out is included, and which model read them.
 
 It refuses any file that is not a PDF in the demo folder, the hold-out folder or the test fixtures, so a file in `samples/` can never be uploaded. It never runs when `CI` is set.
 
 A real model's figure is worth recording only when the report says where it came from. Copy the report's header lines, the model's name and the date into the note you write, and say that the hold-out shares its four templates with the demo files.
+
+## Comparing models
+
+The app reads with one model at a time, so a comparison is made of runs.
+
+1. Set `AI_PROVIDER` (and its key, with `pnpm ai:key`) in the root `.env` for the first model, restart the app, and run `pnpm eval:app`.
+2. Change `AI_PROVIDER` to the next model, restart the app, and run `pnpm eval:app` again with the same options, so both runs read the same documents. Mind the 10 uploads an hour.
+3. Run `pnpm eval:compare`. It lists every run kept in `eval-out/app-runs`, in Singapore time, with the model the app named, the documents read, the field figures and the gate, and writes `eval-out/compare.md`. It says when the runs did not ask for the same documents.
+
+A run is labelled with the model in the app's own answer, so a run made after a change that did not take (the app not restarted) shows the old model. Delete a run file you do not want compared.
 
 ## Reading the report
 
