@@ -239,6 +239,20 @@ describe("the request Spark sends through the gateway", () => {
     );
     expect(request?.tools.map((x) => x.name).sort()).toEqual([
       "check_stock",
+      "find_documents",
+      "find_orders",
+      "get_document",
+      "get_order",
+    ]);
+  });
+
+  it("offers three tools, none about uploads, to a role without documents.upload", async () => {
+    const manager = await demoSignIn(t, "PRODUCT_MANAGER");
+    const id = await startConversation(t, manager);
+    await askOk(t, manager, id, "What is the weather in Colombo?");
+    const request = provider.requests.at(-1);
+    expect(request?.tools.map((x) => x.name).sort()).toEqual([
+      "check_stock",
       "find_orders",
       "get_order",
     ]);

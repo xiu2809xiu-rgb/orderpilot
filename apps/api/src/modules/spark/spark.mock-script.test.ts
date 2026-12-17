@@ -7,6 +7,7 @@ import type {
 } from "../ai/providers/mock-scripts.js";
 import {
   SPARK_CANNOT_REPLY,
+  SPARK_CANNOT_REPLY_WITH_UPLOADS,
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
 } from "./spark-mock-answers.js";
@@ -41,6 +42,7 @@ function resultOf(
 function contextOf(
   messages: AiMessage[],
   toolResults: AiToolResultPart[] = [],
+  toolNames: string[] = [],
 ): MockScriptContext {
   return {
     request: {
@@ -48,7 +50,11 @@ function contextOf(
       promptVersion: "v",
       instructions: "x",
       messages,
-      tools: [],
+      tools: toolNames.map((name) => ({
+        name,
+        description: "x",
+        inputSchema: {},
+      })),
       maxOutputTokens: 100,
     },
     // The traps: both of these count the earlier turns of the conversation.
@@ -329,5 +335,76 @@ describe("the markdown the mock writes", () => {
 
   it("uses no link, table, image or HTML, which the instructions forbid", () => {
     expect(text()).not.toMatch(/\]\(|<[a-z]|^\|/mu);
+  });
+});
+
+describe("the uploads", () => {
+  const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
+  const offered = ["find_documents", "get_document"];
+
+  it("names uploads in what it can do only to a person offered the tools that read them", () => {
+    const question = "How have sales moved over the last 12 months?";
+    expect(SPARK_CANNOT_REPLY).not.toContain("uploads");
+    expect(textOf(sparkMockScript(contextOf([user(question)])))).toBe(
+      SPARK_CANNOT_REPLY,
+    );
+    expect(
+      textOf(sparkMockScript(contextOf([user(question)], [], offered))),
+    ).toBe(SPARK_CANNOT_REPLY_WITH_UPLOADS);
+  });
+
+  it("asks for a tool only when it was offered one, so a role without them is told it cannot answer", () => {
+    const question = "What is in my latest upload?";
+    expect(textOf(sparkMockScript(contextOf([user(question)])))).toBe(
+      SPARK_CANNOT_REPLY,
+    );
+    expect(
+      sparkMockScript(contextOf([user(question)], [], offered)),
+    ).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "find_documents", input: {} }],
+    });
+  });
+
+  it("reads the first upload a list says is readable, and skips one that is not", () => {
+    const list = resultOf("find_documents", {
+      found: true,
+      more: false,
+      documents: [
+        {
+          id: "x",
+          name: "a.pdf",
+          status: "READING",
+          pageCount: null,
+          uploadedAt: "t",
+          readable: false,
+        },
+        {
+          id: ID,
+          name: "b.pdf",
+          status: "NEEDS_REVIEW",
+          pageCount: 1,
+          uploadedAt: "t",
+          readable: true,
+        },
+      ],
+    });
+    expect(
+      sparkMockScript(
+        contextOf([user("What is in my latest upload?")], [list], offered),
+      ),
+    ).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "get_document", input: { documentId: ID } }],
+    });
+  });
+
+  it("reads a named upload and its page, and says no more than a count of what it was given", () => {
+    expect(
+      sparkMockScript(contextOf([user(`Read ${ID} page 2`)], [], offered)),
+    ).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "get_document", input: { documentId: ID, page: 2 } }],
+    });
   });
 });

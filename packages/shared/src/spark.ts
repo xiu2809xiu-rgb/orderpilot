@@ -68,6 +68,12 @@ export const sparkSourceSchema = z.object({
   kind: z.enum(SPARK_SOURCE_KINDS),
   id: z.string().min(1).max(64),
   label: z.string().min(1).max(200),
+  /**
+   * For a document: the page of it that Spark read, from 1. Left out for every
+   * other kind and for an answer stored before pages were recorded, so an old
+   * answer still reads.
+   */
+  page: z.int().min(1).max(9999).optional(),
 });
 export type SparkSource = z.infer<typeof sparkSourceSchema>;
 

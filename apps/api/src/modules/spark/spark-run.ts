@@ -1,8 +1,18 @@
-import type { SparkSource, SparkStep } from "@orderpilot/shared";
+import {
+  sparkSourceSchema,
+  type SparkSource,
+  type SparkStep,
+} from "@orderpilot/shared";
 
 /** The most chips and steps one answer keeps: a row of a table is not a source of its own beyond this. */
 const MAX_SOURCES = 20;
 const MAX_STEPS = 40;
+/**
+ * The most pages of one document an answer keeps as chips. Without it a model
+ * that asks for page after page would fill the cap of 20 and crowd out the
+ * orders and items the same answer looked at.
+ */
+const MAX_PAGES_PER_DOCUMENT = 3;
 
 /**
  * What ONE question's tools did, collected on the server. A run is made for
@@ -19,15 +29,41 @@ export class SparkRun {
   private readonly sourceList: SparkSource[] = [];
   private readonly stepList: SparkStep[] = [];
 
-  /** Adds what a tool looked at, once per record. */
+  /**
+   * Adds what a tool looked at, once per record (and, for a document, once per
+   * page). A source that does not fit the contract is dropped here, before it
+   * is stored: one bad page number must never make the stored answer unreadable.
+   */
   addSources(sources: readonly SparkSource[]): void {
-    for (const source of sources) {
+    for (const candidate of sources) {
       if (this.sourceList.length >= MAX_SOURCES) return;
+      const checked = sparkSourceSchema.safeParse(candidate);
+      if (!checked.success) continue;
+      const source = checked.data;
       const known = this.sourceList.some(
-        (have) => have.kind === source.kind && have.id === source.id,
+        (have) =>
+          have.kind === source.kind &&
+          have.id === source.id &&
+          have.page === source.page,
       );
-      if (!known) this.sourceList.push(source);
+      if (known) continue;
+      if (
+        source.page !== undefined &&
+        this.pagesOf(source) >= MAX_PAGES_PER_DOCUMENT
+      ) {
+        continue;
+      }
+      this.sourceList.push(source);
     }
+  }
+
+  private pagesOf(source: SparkSource): number {
+    return this.sourceList.filter(
+      (have) =>
+        have.kind === source.kind &&
+        have.id === source.id &&
+        have.page !== undefined,
+    ).length;
   }
 
   noteStep(step: SparkStep): void {

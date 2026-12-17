@@ -40,10 +40,13 @@ export function FieldsFound({
   document,
   demo,
   onDemo,
+  startPage,
 }: {
   document: DocumentsRead200Data;
   demo: boolean;
   onDemo: () => void;
+  /** The page to open on, from the address (a link from Spark). The first page when left out. */
+  startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const query = useDocumentsFields(document.id, { query: { retry: false } });
@@ -53,7 +56,8 @@ export function FieldsFound({
   // The same ask as the page's own: asked once, shared by the query cache.
   const layout = useDocumentsPages(document.id).data?.data.pages ?? [];
   const [line, setLine] = useState<string | null>(null);
-  const { selection, page, setPage, choose, revealed } = useFieldSelection();
+  const { selection, page, setPage, choose, revealed } =
+    useFieldSelection(startPage);
   // Try again removes the button that had focus, and focus would fall to the
   // page body: once the retry has come back with the fields, it moves here.
   const column = useRef<HTMLDivElement>(null);

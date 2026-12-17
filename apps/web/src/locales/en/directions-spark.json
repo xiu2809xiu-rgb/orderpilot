@@ -110,6 +110,16 @@
         "refused": "Was not allowed to read the order",
         "failed": "Could not read the order"
       },
+      "findDocuments": {
+        "ran": "Listed your uploads",
+        "refused": "Was not allowed to list your uploads",
+        "failed": "Could not list your uploads"
+      },
+      "getDocument": {
+        "ran": "Read your upload",
+        "refused": "Was not allowed to read your upload",
+        "failed": "Could not read your upload"
+      },
       "other": {
         "ran": "Used a tool",
         "refused": "A tool request was refused",
@@ -189,7 +199,9 @@
     "sources": "What Spark looked at",
     "openOrder": "Open order {{no}}",
     "openItem": "Open item {{no}}",
-    "phoneNote": "On a phone Spark closes when you open a record. Press Spark to bring the conversation back."
+    "phoneNote": "On a phone Spark closes when you open a record. Press Spark to bring the conversation back.",
+    "openDocument": "Open the review page of {{name}}, page {{page}}",
+    "openDocumentNoPage": "Open the review page of {{name}}"
   },
   "failed": {
     "refused": "Spark could not answer that: a lookup it needed was refused, and it does not guess.",
@@ -210,5 +222,21 @@
     "limitedLater": "You have reached the limit of questions for now. Try again later.",
     "busy": "Spark is still answering your last question. Try again in a moment.",
     "trace": "Trace id: {{traceId}}"
+  },
+  "page": {
+    "show": "Show page {{page}}",
+    "showNoPage": "Show the page",
+    "region": "The page of {{name}} that Spark read",
+    "drawing": "Drawing the page",
+    "drawn": "Page drawn",
+    "alt": "Page {{page}} of {{name}}",
+    "openFull": "Open full page",
+    "sheet": "This file is a spreadsheet, so there is no page to draw.",
+    "noSuchPage": "This upload has no such page.",
+    "notRead": {
+      "title": "Not read yet",
+      "description": "This upload has not been read, so it has no page to draw yet. Try again in a moment.",
+      "retry": "Try again"
+    }
   }
 }

@@ -17,6 +17,8 @@ import { DocumentQueue } from "./document-queue.js";
 import { DocumentReadService } from "./document-read.service.js";
 import { DocumentReviewAuditor } from "./document-review-auditor.js";
 import { DocumentRetryService } from "./document-retry.service.js";
+import { DocumentSparkAuditor } from "./document-spark-auditor.js";
+import { DocumentSparkReadService } from "./document-spark-read.service.js";
 import { DocumentStore } from "./document-store.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
 import { DocumentTextJob } from "./document-text.job.js";
@@ -59,6 +61,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentReadService,
     DocumentFileService,
     DocumentFieldsReadService,
+    DocumentSparkAuditor,
+    DocumentSparkReadService,
     DocumentFieldsReviewService,
     DocumentRetryService,
     DocumentQueue,
@@ -106,6 +110,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
         new SheetReaderProcess(config.documents.read),
     },
   ],
+  // Spark reads a person's own uploads through this one service and nothing else of the module.
+  exports: [DocumentSparkReadService],
 })
 export class DocumentsModule implements OnModuleInit {
   constructor(

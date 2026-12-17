@@ -1,7 +1,11 @@
 import {
+  documentResultSchema,
+  documentsResultSchema,
   orderResultSchema,
   ordersResultSchema,
   stockResultSchema,
+  type DocumentResult,
+  type DocumentsResult,
   type OrderResult,
   type OrdersResult,
   type Price,
@@ -16,6 +20,9 @@ import {
 
 export const SPARK_CANNOT_REPLY =
   "I can look up the stock of an item, find orders, and read one order. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+/** The same, for a person who is also offered the two tools that read their own uploads (ADR 0092). */
+export const SPARK_CANNOT_REPLY_WITH_UPLOADS =
+  "I can look up the stock of an item, find orders, read one order, and read your own uploads. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 export const SPARK_REFUSED_REPLY =
   "I could not look that up for you, so I have no answer to give. I do not guess.";
 export const SPARK_UNREADABLE_REPLY =
@@ -111,4 +118,116 @@ export function orderSentenceOf(data: unknown): string {
   const { order } = result;
   const lines = `It has ${String(order.lineCount)} line${order.lineCount === 1 ? "" : "s"}.`;
   return `${orderRowSentence(order)} ${lines}`;
+}
+
+/** The upload a listing names first and says it can read, or null when there is none. */
+export function firstReadableDocumentId(data: unknown): string | null {
+  const parsed = documentsResultSchema.safeParse(data);
+  if (!parsed.success || !parsed.data.found) return null;
+  return (
+    parsed.data.documents.find((document) => document.readable)?.id ?? null
+  );
+}
+
+export function documentsSentenceOf(data: unknown): string {
+  const parsed = documentsResultSchema.safeParse(data);
+  if (!parsed.success) return SPARK_UNREADABLE_REPLY;
+  const result: DocumentsResult = parsed.data;
+  if (!result.found) return result.message;
+  const rows = result.documents.map(
+    (document) =>
+      `- **${document.name}**, ${document.status}${document.readable ? "" : ", not read yet"}.`,
+  );
+  return `${String(result.documents.length)} upload${result.documents.length === 1 ? "" : "s"}${result.more ? ", the newest" : ""}.\n${rows.join("\n")}`;
+}
+
+/**
+ * What the mock says of a document it read. It names the file and counts what
+ * it was given and says which fields it saw, and it never repeats a value or a
+ * word of the page: a stand-in for a model must not be steerable by the text
+ * of a file, and a test holds it to that.
+ */
+export function documentSentenceOf(data: unknown): string {
+  const parsed = documentResultSchema.safeParse(data);
+  if (!parsed.success) return SPARK_UNREADABLE_REPLY;
+  const result: DocumentResult = parsed.data;
+  if (!result.found) return result.message;
+  if (!result.readable) {
+    return result.reason === "not_ready"
+      ? "That upload has not been read yet, so I have nothing of it to give."
+      : "I may not read that upload, so I have nothing of it to give.";
+  }
+  const { document } = result;
+  const where =
+    document.page === null
+      ? "It has no such page."
+      : `Page ${String(document.page)} of ${String(document.pageCount)} has ${String(document.pageText.length)} characters of text.`;
+  const uncertain = document.fields.filter((field) => field.uncertain);
+  const count = document.fields.length;
+  const found = `I see ${String(count)} field${count === 1 ? "" : "s"}`;
+  // The names of the fields to check, never their values: a value is the page's own text.
+  const toCheck =
+    uncertain.length === 0
+      ? ""
+      : `, and ${String(uncertain.length)} ${uncertain.length === 1 ? "needs" : "need"} checking: ${uncertain
+          .slice(0, 6)
+          .map((field) => fieldWordsOf(field.id))
+          .join(", ")}`;
+  return `**${document.name}** ${statusWordsOf(document.status)}. ${where}\n${found}${toCheck}.`;
+}
+
+/** The review page's names for the fields of a PO, in words a person reads. */
+const FIELD_WORDS: Readonly<Record<string, string>> = {
+  customerName: "customer name",
+  customerNumber: "customer number",
+  poNumber: "PO number",
+  poDate: "PO date",
+  requiredDate: "required date",
+  currency: "currency",
+  incoterms: "Incoterms",
+  paymentTerms: "payment terms",
+  billTo: "bill to",
+  shipTo: "ship to",
+  buyerContact: "buyer contact",
+  "lines.partNumber": "part number",
+  "lines.description": "description",
+  "lines.quantity": "quantity",
+  "lines.unitPrice": "unit price",
+  "lines.amount": "line amount",
+  subtotal: "subtotal",
+  tax: "tax",
+  freight: "freight",
+  total: "total",
+};
+
+/** "poNumber" is "PO number"; "lines.unitPrice[0]" is "unit price of line 1". */
+export function fieldWordsOf(id: string): string {
+  const match = /^(.+)\[(\d+)\]$/.exec(id);
+  const key = match?.[1] ?? id;
+  const words = FIELD_WORDS[key] ?? key;
+  return match?.[2] === undefined
+    ? words
+    : `${words} of line ${String(Number(match[2]) + 1)}`;
+}
+
+/** What a document's status means, said of the document. */
+const STATUS_WORDS: Readonly<Record<string, string>> = {
+  UPLOADED: "is stored and waiting to be read",
+  READING: "is being read",
+  READ: "has been read",
+  CLASSIFYING: "is being sorted",
+  EXTRACTING: "is having its fields read",
+  NEEDS_REVIEW: "has its fields read, waiting for a person to check them",
+  CONFIRMED: "has been confirmed by a person",
+  FAILED: "could not be read to the end",
+  REFUSED: "was refused",
+  BLOCKED_BY_POLICY: "was held back by a data rule",
+  UNSUPPORTED: "is of a kind I cannot read",
+  DELETED: "has been deleted",
+};
+
+export function statusWordsOf(status: string): string {
+  return (
+    STATUS_WORDS[status] ?? `is ${status.toLowerCase().replaceAll("_", " ")}`
+  );
 }

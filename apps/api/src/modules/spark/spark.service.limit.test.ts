@@ -63,6 +63,13 @@ function caller(scope: SparkScope): SparkCaller {
     userId: scope.userId,
     role: "SUPPORT",
     scope,
+    actor: {
+      userId: scope.userId,
+      role: "SUPPORT",
+      displayName: "Support",
+      demo: false,
+      sessionId: "session",
+    },
     requestId: "req",
     ip: null,
   };
