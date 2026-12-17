@@ -18,7 +18,7 @@ import { AiProviderError } from "../../src/modules/ai/domain/ai-errors.js";
 import { MOCK_MODEL } from "../../src/modules/ai/providers/mock-llm-provider.js";
 import { SPARK_INSTRUCTIONS } from "../../src/modules/spark/domain/spark-instructions.js";
 import { SparkConversationRepository } from "../../src/modules/spark/spark-conversation.repository.js";
-import { SPARK_CANNOT_REPLY } from "../../src/modules/spark/spark.mock-script.js";
+import { SPARK_CANNOT_REPLY_WITH_UPLOADS } from "../../src/modules/spark/spark.mock-script.js";
 import {
   API,
   auditEvents,
@@ -162,7 +162,8 @@ describe("asking Spark a question, with the offline mock", () => {
       seq: 2,
       role: "ASSISTANT",
       status: "OK",
-      text: SPARK_CANNOT_REPLY,
+      // Support may upload, so what Spark says it can do names the uploads too.
+      text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
       sources: [],
       steps: [],
       provider: { provider: "mock", model: MOCK_MODEL, mock: true },
@@ -269,7 +270,7 @@ describe("asking Spark a question, with the offline mock", () => {
     });
     const everything = JSON.stringify(events);
     expect(everything).not.toContain("marker-order-7731");
-    expect(everything).not.toContain(SPARK_CANNOT_REPLY);
+    expect(everything).not.toContain(SPARK_CANNOT_REPLY_WITH_UPLOADS);
     expect(everything).not.toContain("I cannot answer that one");
   });
 });

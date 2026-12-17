@@ -354,6 +354,21 @@ describe("what the offline mock says of a document", () => {
     expect(said).not.toContain("poNumber");
   });
 
+  it("names at most six fields to check, and says need for more than one", () => {
+    const uncertain = Array.from({ length: 8 }, (_, n) => ({
+      ...field(n, "x"),
+      uncertain: true,
+    }));
+    const said = documentSentenceOf(
+      documentOutputOf(readOf({ fields: uncertain })).result,
+    );
+    expect(said).toContain(
+      "I see 8 fields, and 8 need checking: description of line 1, ",
+    );
+    expect(said).toContain("description of line 6.");
+    expect(said).not.toContain("line 7");
+  });
+
   it("names a listed upload and says when it is not read yet", () => {
     expect(
       documentsSentenceOf({
