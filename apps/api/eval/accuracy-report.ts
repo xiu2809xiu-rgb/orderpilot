@@ -176,12 +176,12 @@ export class AccuracyGate {
 
     if (generated.fields.total === 0 || generated.fields.rate < this.target) {
       failures.push(
-        `Field accuracy on the demo and hold-out documents is ${percent(generated.fields.rate)}, under the ${percent(this.target)} target.`,
+        `Field match rate on the demo and hold-out documents is ${percent(generated.fields.rate)}, under the ${percent(this.target)} target.`,
       );
     }
     if (chromium.fields.total === 0 || chromium.fields.rate < this.target) {
       failures.push(
-        `Field accuracy on the Chromium-printed PO is ${percent(chromium.fields.rate)}, under the ${percent(this.target)} target.`,
+        `Field match rate on the Chromium-printed PO is ${percent(chromium.fields.rate)}, under the ${percent(this.target)} target.`,
       );
     }
     if (all.wrongAtNinety > 0) {

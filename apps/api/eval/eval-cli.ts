@@ -2,10 +2,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { AccuracyScorer } from "./accuracy-scorer.js";
-import { expectationOf, loadCases } from "./eval-catalogue.js";
+import { expectationOf, HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
-import { resultsFromApp } from "./app-results.js";
+import { parseApp, resultsFromApp } from "./app-results.js";
 import { resultsOf } from "./results-reader.js";
 
 // The three commands the harness's scripts call, run with tsx from apps/api:
@@ -79,15 +79,16 @@ function gate(resultsFile: string, folder: string): void {
 }
 
 function scoreApp(file: string, folder: string): void {
-  const results = resultsFromApp(readFileSync(file, "utf8"));
+  const json = readFileSync(file, "utf8");
+  const results = resultsFromApp(json);
+  const { asked, holdoutAsked } = parseApp(json);
+  const small = holdoutAsked < 10 * HOLDOUT_LAYOUTS.length;
   const report = renderReport({
     mode: "the app's own AI, through a running OrderPilot (pnpm eval:app)",
     results,
-    expected: {
-      caseIds: results.map((r) => r.caseId),
-      holdoutPerLayout: 0,
-      layouts: [],
-    },
+    appMode: true,
+    note: `Measured on ${String(asked.length)} documents. ${small ? `The hold-out is ${holdoutAsked === 0 ? "not included" : `only ${String(holdoutAsked)} documents, under 10 per layout`}, so this figure covers only these documents and is not the full hold-out figure.` : "The hold-out is included."}`,
+    expected: { caseIds: asked, holdoutPerLayout: 0, layouts: [] },
   });
   mkdirSync(folder, { recursive: true });
   writeFileSync(resolve(folder, "app-report.md"), report.text);

@@ -166,6 +166,7 @@ describe("pnpm eval:app refuses", () => {
         outside,
       );
     }
+    assert.throws(() => assertAllowedFile(join(DEMO, "README.md")), /Refused/);
     assert.throws(
       () => assertAllowedFile(join(ROOT, "samples/README.md")),
       /Refused/,

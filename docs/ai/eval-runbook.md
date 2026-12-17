@@ -34,7 +34,9 @@ Only the lead runs this. It goes through the app and never around it, so the gat
 
 Cost: with a priced model (`pnpm ai:key` sets prices for Claude), a PO read is a few cents, and six documents are well under the 5.00 USD daily ceiling. The app refuses a call past the ceiling, and the run then reports those documents as errors.
 
-It refuses any file outside the demo folder, the hold-out folder and the test fixtures, so a file in `samples/` can never be uploaded. It never runs when `CI` is set.
+`pnpm eval:app` has only been tested against a stand-in HTTP server, never against a running app. Run it once against a stack that uses the mock provider before relying on it. Its report says how many documents it covers and whether the hold-out is included.
+
+It refuses any file that is not a PDF in the demo folder, the hold-out folder or the test fixtures, so a file in `samples/` can never be uploaded. It never runs when `CI` is set.
 
 A real model's figure is worth recording only when the report says where it came from. Copy the report's header lines, the model's name and the date into the note you write, and say that the hold-out shares its four templates with the demo files.
 

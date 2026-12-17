@@ -26,6 +26,10 @@ export interface ReportInput {
   readonly mode: string;
   readonly results: readonly CaseResult[];
   readonly expected: Expectation;
+  /** The real model is what is measured, so the title may say accuracy. */
+  readonly appMode?: boolean;
+  /** A plain line placed under the disclaimer. */
+  readonly note?: string;
 }
 
 export function renderReport(input: ReportInput): {
@@ -60,9 +64,10 @@ export function renderReport(input: ReportInput): {
   );
 
   const text = [
-    `# Extraction accuracy: ${input.mode}`,
+    `# ${input.appMode === true ? "Extraction accuracy" : "Extraction harness"}: ${input.mode}`,
     "",
     "Synthetic demo data. This run reads POs with the Mock AI rules, which were written and tuned on these templates. Its score shows that the harness works and guards against regressions. It is not a measure of accuracy on real documents. The 95% target is measured only when a person runs a real model through the app (`pnpm eval:app`).",
+    ...(input.note === undefined ? [] : ["", input.note]),
     "",
     `Gate: ${verdict.pass ? "PASS" : "FAIL"} (target ${pct(TARGET)} of fields, no confident wrong or invented value, every part number, quantity, unit price and currency right).`,
     ...verdict.failures.map((f) => `- ${f}`),

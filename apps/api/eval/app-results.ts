@@ -9,6 +9,9 @@ import { loadCases } from "./eval-catalogue.js";
 // same rules as the mock.
 
 const appResultsSchema = z.object({
+  // The documents the script asked for, so a dropped one is caught.
+  asked: z.array(z.string()),
+  holdoutAsked: z.number().int().min(0),
   results: z.array(
     z.object({
       caseId: z.string(),
@@ -24,8 +27,12 @@ const appResultsSchema = z.object({
   ),
 });
 
+export function parseApp(json: string): z.infer<typeof appResultsSchema> {
+  return appResultsSchema.parse(JSON.parse(json));
+}
+
 export function resultsFromApp(json: string): CaseResult[] {
-  const parsed = appResultsSchema.parse(JSON.parse(json));
+  const parsed = parseApp(json);
   const byId = new Map(loadCases().map((c) => [c.id, c]));
   const scorer = new AccuracyScorer();
   return parsed.results.map((r): CaseResult => {

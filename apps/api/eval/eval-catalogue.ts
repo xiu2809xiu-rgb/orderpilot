@@ -45,6 +45,7 @@ export function isAllowedPath(path: string): boolean {
     const rel = relative(folder, target);
     return (
       rel !== "" &&
+      rel.toLowerCase().endsWith(".pdf") &&
       !rel.startsWith("..") &&
       !rel.includes(sep) &&
       !/^[a-z]:/i.test(rel)
@@ -56,7 +57,7 @@ export function isAllowedPath(path: string): boolean {
 export function assertAllowedPath(path: string): string {
   if (!isAllowedPath(path)) {
     throw new Error(
-      `Refused: ${path} is not in the demo documents, the hold-out folder or the test fixtures.`,
+      `Refused: ${path} is not a PDF in the demo documents, the hold-out folder or the test fixtures.`,
     );
   }
   return resolve(path);

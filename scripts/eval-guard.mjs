@@ -86,6 +86,7 @@ export function childEnv(env, outFolder, keyNames = aiKeyNames()) {
     AI_PROVIDER: "mock",
     PROMPTFOO_DISABLE_TELEMETRY: "1",
     PROMPTFOO_DISABLE_UPDATE: "1",
+    // Unconfirmed name: the spike could not show it does anything. Nothing relies on it.
     PROMPTFOO_DISABLE_SHARING: "1",
     PROMPTFOO_CACHE_ENABLED: "false",
     // A failed document must not fail promptfoo: the gate in our code decides.

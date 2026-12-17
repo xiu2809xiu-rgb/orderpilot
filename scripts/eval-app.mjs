@@ -52,6 +52,7 @@ export function assertAllowedFile(path) {
     const rel = relative(base, real);
     return (
       rel !== "" &&
+      rel.toLowerCase().endsWith(".pdf") &&
       !rel.startsWith("..") &&
       !rel.includes(sep) &&
       !/^[a-z]:/i.test(rel)
@@ -59,7 +60,7 @@ export function assertAllowedFile(path) {
   });
   if (!inside) {
     throw new Error(
-      `Refused: ${path} is not in the demo documents, the hold-out folder or the test fixtures.`,
+      `Refused: ${path} is not a PDF in the demo documents, the hold-out folder or the test fixtures.`,
     );
   }
   return real;
@@ -338,7 +339,10 @@ async function main() {
     log: console.log,
   });
   const file = join(OUT, "app-fields.json");
-  writeFileSync(file, `${JSON.stringify({ results }, null, 2)}\n`);
+  writeFileSync(
+    file,
+    `${JSON.stringify({ asked: cases.map((c) => c.id), holdoutAsked: options.holdout, results }, null, 2)}\n`,
+  );
   const scored = spawnSync(
     process.execPath,
     [TSX, "eval/eval-cli.ts", "score-app", file, OUT],

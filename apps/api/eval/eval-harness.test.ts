@@ -17,7 +17,7 @@ import {
   isAllowedPath,
   loadCases,
 } from "./eval-catalogue.js";
-import { resultsFromApp } from "./app-results.js";
+import { parseApp, resultsFromApp } from "./app-results.js";
 import { resultsOf } from "./results-reader.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
@@ -168,6 +168,8 @@ describe("the files the harness may read", () => {
       resolve(EVAL_FOLDERS.demo, "nested/po.pdf"),
       join(EVAL_FOLDERS.demo, "..", "x.pdf"),
       EVAL_FOLDERS.demo,
+      join(EVAL_FOLDERS.demo, "README.md"),
+      join(EVAL_FOLDERS.demo, "page.html"),
       "C:/Windows/win.ini",
       "/etc/passwd",
     ]) {
@@ -278,6 +280,8 @@ describe("what pnpm eval:app takes from a running app", () => {
     const id = demo?.id ?? "";
     const [right, wrong] = resultsFromApp(
       JSON.stringify({
+        asked: [],
+        holdoutAsked: 0,
         results: [
           {
             caseId: id,
@@ -299,6 +303,8 @@ describe("what pnpm eval:app takes from a running app", () => {
   it("scores a document the app could not read as an error, and a case that is not ours as an error", () => {
     const [a, b] = resultsFromApp(
       JSON.stringify({
+        asked: [],
+        holdoutAsked: 0,
         results: [
           {
             caseId: demo?.id ?? "",
@@ -317,5 +323,33 @@ describe("what pnpm eval:app takes from a running app", () => {
       score: null,
       error: "not a case of the harness",
     });
+  });
+  it("fails the report when a document that was asked for is missing from the results", () => {
+    const first = demo?.id ?? "";
+    const json = JSON.stringify({
+      asked: [first, "demo/dropped"],
+      holdoutAsked: 0,
+      results: [{ caseId: first, error: null, fields: [] }],
+    });
+    const { asked } = parseApp(json);
+    const report = renderReport({
+      mode: "test",
+      results: resultsFromApp(json),
+      appMode: true,
+      expected: { caseIds: asked, holdoutPerLayout: 0, layouts: [] },
+    });
+    expect(report.pass).toBe(false);
+  });
+
+  it("says in the report when the hold-out is not included", () => {
+    const { text } = renderReport({
+      mode: "test",
+      results: [],
+      appMode: true,
+      note: "Measured on 6 documents. The hold-out is not included.",
+      expected: { caseIds: [], holdoutPerLayout: 0, layouts: [] },
+    });
+    expect(text).toContain("The hold-out is not included.");
+    expect(text).toContain("# Extraction accuracy:");
   });
 });
