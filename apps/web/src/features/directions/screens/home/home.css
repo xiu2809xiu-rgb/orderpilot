@@ -95,3 +95,11 @@
     column-gap: calc(var(--dx-stack) * 1.5);
   }
 }
+/* On a wide page the numbers take one row beside the greeting (their own grid
+   goes to five columns from 42 rem), so the head is about as tall as the
+   greeting and leaves no empty block under it. */
+@container (min-width: 66rem) {
+  .dx-home-head:has(> section, > [data-numbers]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 46rem);
+  }
+}

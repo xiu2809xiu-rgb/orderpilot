@@ -16,8 +16,8 @@ const GRIDS: Readonly<Record<number, string>> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-2 @xl:grid-cols-3 [&>li:last-child:nth-child(odd)]:col-span-2 @xl:[&>li:last-child:nth-child(odd)]:col-span-1",
-  4: "grid-cols-2 @3xl:grid-cols-4",
-  5: "grid-cols-2 @3xl:grid-cols-5 [&>li:last-child:nth-child(odd)]:col-span-2 @3xl:[&>li:last-child:nth-child(odd)]:col-span-1",
+  4: "grid-cols-2 @2xl:grid-cols-4",
+  5: "grid-cols-2 @2xl:grid-cols-5 [&>li:last-child:nth-child(odd)]:col-span-2 @2xl:[&>li:last-child:nth-child(odd)]:col-span-1",
   6: "grid-cols-2 @xl:grid-cols-3 @6xl:grid-cols-6",
 };
 const MANY = "grid-cols-2 @xl:grid-cols-3 @4xl:grid-cols-4";

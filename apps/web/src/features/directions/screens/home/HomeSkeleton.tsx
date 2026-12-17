@@ -29,7 +29,9 @@ export function HomeSkeleton() {
             <Skeleton className="h-8 w-72 max-w-full" />
             <Skeleton className="h-4 w-96 max-w-full" />
           </div>
-          {counts > 0 ? <Skeleton className="h-64" data-numbers="" /> : null}
+          {counts > 0 ? (
+            <Skeleton className="h-96 @min-[66rem]:h-48" data-numbers="" />
+          ) : null}
         </div>
       </div>
       {access.block === "tasks" ? (
