@@ -110,3 +110,35 @@ describe("the script itself", () => {
     assert.doesNotMatch(root.scripts.test, /eval/);
   });
 });
+
+describe("promptfoo stays out of the workspace and the images", () => {
+  const text = (path) => readFileSync(join(ROOT, path), "utf8");
+
+  it("is in no package.json, no lockfile and no workspace of the main install", () => {
+    assert.doesNotMatch(text("pnpm-lock.yaml"), /promptfoo/);
+    for (const path of [
+      "package.json",
+      "apps/api/package.json",
+      "apps/web/package.json",
+      "apps/e2e/package.json",
+    ]) {
+      assert.doesNotMatch(text(path), /promptfoo/, path);
+    }
+    assert.doesNotMatch(text("pnpm-workspace.yaml"), /tools/);
+  });
+
+  it("is pinned exactly in tools/ai-eval, which has its own lockfile and its own rules", () => {
+    const pkg = JSON.parse(text("tools/ai-eval/package.json"));
+    assert.match(pkg.devDependencies.promptfoo, /^\d+\.\d+\.\d+$/);
+    assert.match(text("tools/ai-eval/pnpm-lock.yaml"), /promptfoo@/);
+    const rules = text("tools/ai-eval/pnpm-workspace.yaml");
+    assert.match(rules, /minimumReleaseAge: 10080/);
+    assert.match(rules, /trustPolicy: no-downgrade/);
+  });
+
+  it("is left out of every Docker build context", () => {
+    const ignore = text(".dockerignore").split("\n");
+    assert.ok(ignore.includes("tools/"));
+    assert.ok(ignore.includes("eval-out/"));
+  });
+});

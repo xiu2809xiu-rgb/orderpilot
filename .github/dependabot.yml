@@ -50,6 +50,31 @@ updates:
         versions:
           - ">=7.10.0"
 
+  # promptfoo, installed apart from the workspace for the accuracy harness
+  # (ADR 0093). Same schedule and cooldown as the workspace, and its own group, so
+  # that a promptfoo bump is one pull request. That pull request must show a
+  # passing "Extraction accuracy (Mock AI)" run before it is merged. Its
+  # overrides in tools/ai-eval/pnpm-workspace.yaml are reviewed with it.
+  - package-ecosystem: npm
+    directory: /tools/ai-eval
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Asia/Singapore
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: build
+      include: scope
+    labels:
+      - "type: chore"
+      - dependencies
+    groups:
+      ai-eval:
+        patterns:
+          - "*"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
