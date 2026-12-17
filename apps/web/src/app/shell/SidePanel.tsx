@@ -21,8 +21,8 @@ interface SidePanelProps {
 
 /**
  * The panel: the product name on top, the role's menu grouped by what people
- * are doing, and the signed-in person at the bottom, with a gear for settings beside them.
- * Only the groups scroll, and only when they do not fit.
+ * are doing, and the signed-in person at the bottom, with a gear for settings
+ * beside them. Only the groups scroll, and only when they do not fit.
  */
 export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
   const { t } = useTranslation(["common", ...featureNamespaces]);

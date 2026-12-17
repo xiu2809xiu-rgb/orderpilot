@@ -23,8 +23,9 @@ export interface Shortcut {
 
 /**
  * The keys the app answers to. The handlers read their key from here and
- * Settings draws its list from here, so the two cannot say different things. Esc is answered by the dialogs and menus themselves (Radix);
- * it is listed here so that people can find it.
+ * Settings draws its list from here, so the two cannot say different things.
+ * Esc is answered by the dialogs and menus themselves (Radix); it is listed
+ * here so that people can find it.
  */
 export const SHORTCUTS: readonly Shortcut[] = [
   {
