@@ -6,6 +6,8 @@ import type { Offer } from "./useSpeechInput";
 
 interface DictationNoticeProps {
   offers: Offer[];
+  /** The language in English words: the speech files to download are that language's. */
+  language: string;
   onChoose: (offer: Offer) => void;
 }
 
@@ -14,7 +16,11 @@ interface DictationNoticeProps {
  * Focus goes to its first button when it opens and back to the microphone
  * when it goes; Escape is "Not now" (the panel hands it over).
  */
-export function DictationNotice({ offers, onChoose }: DictationNoticeProps) {
+export function DictationNotice({
+  offers,
+  language,
+  onChoose,
+}: DictationNoticeProps) {
   const { t } = useTranslation("directions-spark");
   const titleId = useId();
   const first = useRef<HTMLButtonElement>(null);
@@ -40,7 +46,7 @@ export function DictationNotice({ offers, onChoose }: DictationNoticeProps) {
       </h3>
       {device ? (
         <p className="fs-12 text-muted-foreground">
-          {t("input.dictation.notice.device")}
+          {t("input.dictation.notice.device", { language })}
         </p>
       ) : null}
       {service ? (

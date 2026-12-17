@@ -15,6 +15,7 @@ import { announcementOf } from "./sparkWords";
 import { useSparkChat } from "./useSparkChat";
 import { useDockClearance } from "./useDockClearance";
 import { DictationButton } from "./voice/DictationButton";
+import { DictationLanguageRow } from "./voice/DictationLanguageRow";
 import { DictationNotice } from "./voice/DictationNotice";
 import { DictationStatus } from "./voice/DictationStatus";
 import { useSparkDictation } from "./voice/useSparkDictation";
@@ -56,6 +57,9 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   useDockClearance();
   const dictation = useSparkDictation(draft, setDraft, open);
   const cancelDictation = dictation.cancel;
+  const languageGloss = t(
+    `input.dictation.language.gloss.${dictation.language}`,
+  );
   const close = useCallback(() => {
     cancelDictation();
     onOpenChange(false);
@@ -145,6 +149,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
               {dictation.phase === "choosing" ? (
                 <DictationNotice
                   offers={dictation.offers}
+                  language={languageGloss}
                   onChoose={dictation.choose}
                 />
               ) : null}
@@ -162,12 +167,24 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
                   dictation.phase === "off" ? null : (
                     <DictationButton
                       pressed={dictation.pressed}
+                      languageName={languageGloss}
                       onPress={dictation.press}
                     />
                   )
                 }
               />
-              <DictationStatus dictation={dictation} />
+              {dictation.phase === "off" ? null : (
+                <DictationLanguageRow
+                  language={dictation.language}
+                  onLanguage={dictation.setLanguage}
+                  locked={dictation.phase !== "idle"}
+                />
+              )}
+              <DictationStatus
+                dictation={dictation}
+                language={languageGloss}
+                languageChanged={dictation.changedTo !== null}
+              />
               <p className="fs-12 text-muted-foreground">{t("note")}</p>
               {/* The one place an arriving answer is said aloud, once: the thread itself is not live. */}
               <p role="status" className="sr-only">

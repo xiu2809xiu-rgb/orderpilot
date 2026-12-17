@@ -1,5 +1,4 @@
 import {
-  DICTATION_LANG,
   transcriptOf,
   type SpeechRecognitionConstructor,
   type SpeechRecognitionLike,
@@ -43,6 +42,8 @@ export class DictationSession {
   constructor(
     recogniser: SpeechRecognitionConstructor,
     private readonly place: DictationPlace,
+    /** The BCP 47 tag the recogniser listens for. */
+    private readonly tag: string,
     private readonly events: SessionEvents,
   ) {
     this.recognition = new recogniser();
@@ -51,7 +52,7 @@ export class DictationSession {
   /** "failed" when the browser refuses to start, or will not keep the sound on this computer. */
   start(): "started" | "failed" {
     const recognition = this.recognition;
-    recognition.lang = DICTATION_LANG;
+    recognition.lang = this.tag;
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;

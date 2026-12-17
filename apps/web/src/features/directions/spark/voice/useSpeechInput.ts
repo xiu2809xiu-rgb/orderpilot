@@ -2,18 +2,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionStore } from "@/stores/session";
 import { SPARK_DICTATE_ID, SPARK_INPUT_ID } from "../sparkIds";
 import { DictationSession, type DictationPlace } from "./DictationSession";
-import { forgetChoice, keepChoice, readChoice } from "./dictationChoice";
 import {
-  deviceAvailability,
-  installDevicePack,
-  microphonePermission,
-} from "./dictationDevice";
+  forgetChoice,
+  hasDictatedHere,
+  keepChoice,
+  readChoice,
+} from "./dictationChoice";
+import { installDevicePack, microphonePermission } from "./dictationDevice";
+import {
+  DEFAULT_LANGUAGE,
+  languageTag,
+  type DictationLanguageId,
+} from "./dictationLanguage";
 import {
   appendHeard,
   problemOf,
   speechConstructor,
   type DictationProblem,
 } from "./speech";
+import { useDeviceReadiness } from "./useDeviceReadiness";
 
 export type DictationPhase =
   | "off"
@@ -54,22 +61,42 @@ interface Options {
   /** Asks the rule again, at the press. */
   recheckService: () => Promise<boolean>;
   maxLength: number;
+  /** The language listened for. It is locked while anything but idle, so it never changes under a session. */
+  language: DictationLanguageId;
+  /**
+   * The panel is open. For a person who has dictated in this browser before, the browser is asked
+   * about the language then, not at the press. For a first-time person the press asks: the call
+   * crashes the page in some browsers (the Chromium headless shell), so it is not made for everyone.
+   */
+  open: boolean;
 }
 
 const RUNNING: DictationPhase[] = ["waiting", "listening", "stopping"];
 
 /**
- * Dictation for one text field. A press checks the microphone's permission,
- * asks the server's rule again, and starts on the computer if the browser can;
- * otherwise it shows the notice (once, then the choice is kept for this
- * person) before the browser's own speech service is used. Nothing starts in
+ * Dictation for one text field. A press checks the microphone's permission
+ * and starts on the computer if the browser can (it was asked when the panel
+ * opened); otherwise it asks the server's rule again and shows the notice
+ * (once, then the choice is kept for this person) before the browser's own
+ * speech service is used. Every start on the service follows a rule check
+ * made in the same action. Nothing starts in
  * an effect, so a double mount does nothing, and nothing is ever sent: the
  * words go into the field, and only the person sends them.
  */
 export function useSpeechInput(options: Options): Dictation {
-  const { draft, setDraft, browserService, recheckService, maxLength } =
-    options;
+  const {
+    draft,
+    setDraft,
+    browserService,
+    recheckService,
+    maxLength,
+    language,
+    open,
+  } = options;
+  const tag = languageTag(language);
   const person = useSessionStore((state) => state.session?.user.id);
+  // Read at each render: the first kept choice turns the open-time check on from the next one.
+  const readiness = useDeviceReadiness(open, language, hasDictatedHere(person));
   const [phase, setPhaseState] = useState<DictationPhase>("idle");
   const [where, setWhere] = useState<DictationPlace | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
@@ -98,7 +125,8 @@ export function useSpeechInput(options: Options): Dictation {
   };
   const giveUp = (why: DictationProblem) => {
     setProblem(why);
-    setGone(true);
+    // Only English ends dictation for good: in another language the person can still pick English.
+    if (language === DEFAULT_LANGUAGE) setGone(true);
     go("idle");
     document.getElementById(SPARK_INPUT_ID)?.focus();
   };
@@ -117,7 +145,8 @@ export function useSpeechInput(options: Options): Dictation {
   const deviceFailed = () => {
     // One try a session: the next press does not offer the set-up again.
     deviceTried.current = true;
-    forgetChoice(person);
+    forgetChoice(person, language);
+    readiness.drop(language);
     if (!serviceOk.current) {
       giveUp("deviceSetupEnd");
       return;
@@ -136,43 +165,50 @@ export function useSpeechInput(options: Options): Dictation {
     setOffers([]);
     setWhere(place);
     go("waiting");
-    const next: DictationSession = new DictationSession(recogniser, place, {
-      onListening: () => {
-        go("listening");
-      },
-      onHeard: (words) => {
-        if (words === "") return;
-        heard.current = true;
-        const { text, cut } = appendHeard(base.current, words, maxLength);
-        written.current.add(text);
-        setDraft(text);
-        toField();
-        if (cut) {
-          setProblem("textLimit");
-          next.stop();
-        }
-      },
-      onProblem: (code) => {
-        const why = code === "time-limit" ? "timeLimit" : problemOf(code);
-        // Words already in the field are the answer: a quiet end is not an error.
-        if (why === null || (why === "noSpeech" && heard.current)) return;
-        if (why === "unsupported") {
-          if (place === "device") {
-            deviceFailed();
+    const next: DictationSession = new DictationSession(
+      recogniser,
+      place,
+      tag,
+      {
+        onListening: () => {
+          go("listening");
+        },
+        onHeard: (words) => {
+          if (words === "") return;
+          heard.current = true;
+          const { text, cut } = appendHeard(base.current, words, maxLength);
+          written.current.add(text);
+          setDraft(text);
+          toField();
+          if (cut) {
+            setProblem("textLimit");
+            next.stop();
+          }
+        },
+        onProblem: (code) => {
+          const why = code === "time-limit" ? "timeLimit" : problemOf(code);
+          // Words already in the field are the answer: a quiet end is not an error.
+          if (why === null || (why === "noSpeech" && heard.current)) return;
+          // Whatever went wrong, what was known about this language may no longer be so.
+          readiness.drop(language);
+          if (why === "unsupported" || why === "languageUnsupported") {
+            if (place === "device") {
+              deviceFailed();
+              return;
+            }
+            giveUp(why);
             return;
           }
-          giveUp("unsupported");
-          return;
-        }
-        setProblem((before) => before ?? why);
+          setProblem((before) => before ?? why);
+        },
+        onEnd: () => {
+          session.current = null;
+          setDone(heard.current);
+          setWhere(null);
+          go("idle");
+        },
       },
-      onEnd: () => {
-        session.current = null;
-        setDone(heard.current);
-        setWhere(null);
-        go("idle");
-      },
-    });
+    );
     session.current = next;
     if (next.start() === "failed") {
       session.current = null;
@@ -187,13 +223,14 @@ export function useSpeechInput(options: Options): Dictation {
     setOffers([]);
     setWhere("device");
     go("preparing");
-    const ready = await installDevicePack(recogniser);
+    const ready = await installDevicePack(recogniser, tag);
     if (mine !== run.current) return;
     if (!ready) {
       deviceFailed();
       return;
     }
-    keepChoice(person, "device");
+    readiness.remember(language, "available");
+    keepChoice(person, "device", language);
     begin("device", mine);
   };
 
@@ -220,17 +257,20 @@ export function useSpeechInput(options: Options): Dictation {
         if (mine === run.current) setProblem("blocked");
         return;
       }
-      serviceOk.current = await recheckService();
+      // Asked when the panel opened, so on the common path this is already answered.
       const device = deviceTried.current
         ? "unavailable"
-        : await deviceAvailability(recogniser);
+        : await readiness.check(language);
       if (mine !== run.current) return;
       if (device === "available") {
         begin("device", mine);
         return;
       }
+      // The server's rule is used only from here on, and a yes from before is never acted on.
+      serviceOk.current = await recheckService();
+      if (mine !== run.current) return;
       const canSetUp = device === "downloadable" || device === "downloading";
-      const kept = readChoice(person);
+      const kept = readChoice(person, language);
       if (kept === "service" && serviceOk.current) {
         begin("service", mine);
         return;
@@ -244,7 +284,13 @@ export function useSpeechInput(options: Options): Dictation {
         ...(serviceOk.current ? (["service"] as const) : []),
       ];
       if (list.length === 0) {
-        giveUp(deviceTried.current ? "deviceSetupEnd" : "unsupported");
+        giveUp(
+          deviceTried.current
+            ? "deviceSetupEnd"
+            : language === DEFAULT_LANGUAGE
+              ? "unsupported"
+              : "languageUnsupported",
+        );
         return;
       }
       setOffers([...list, "later"]);
@@ -266,10 +312,14 @@ export function useSpeechInput(options: Options): Dictation {
         if (mine !== run.current) return;
         if (!serviceOk.current) {
           setOffers([]);
-          giveUp("unsupported");
+          giveUp(
+            language === DEFAULT_LANGUAGE
+              ? "unsupported"
+              : "languageUnsupported",
+          );
           return;
         }
-        keepChoice(person, "service");
+        keepChoice(person, "service", language);
         begin("service", mine);
       })();
       return;
@@ -294,6 +344,17 @@ export function useSpeechInput(options: Options): Dictation {
     // The words on screen are no longer the ones dictation wrote.
     else if (!running && !written.current.has(text)) setDone(false);
   };
+
+  // A pack is one language's: what was tried or refused for another does not carry over.
+  useEffect(() => {
+    // A press still awaiting its checks holds the old language: it must not start a session for it.
+    run.current += 1;
+    deviceTried.current = false;
+    serviceOk.current = false;
+    setGone(false);
+    setProblem(null);
+    setDone(false);
+  }, [language]);
 
   useEffect(() => {
     const onHidden = () => {

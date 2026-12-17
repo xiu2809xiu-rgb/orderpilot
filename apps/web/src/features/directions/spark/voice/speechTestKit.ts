@@ -79,6 +79,10 @@ export interface FakeBrowser {
   instances: FakeRecognition[];
   /** What `install` was called with, one entry per call. */
   installs: unknown[];
+  /** What `available` was called with, one entry per call. */
+  availableAsked: unknown[];
+  /** The language tags `available` was asked about, in order. */
+  availableTags: () => string[];
   /** The newest recogniser. */
   latest: () => FakeRecognition;
 }
@@ -86,8 +90,11 @@ export interface FakeBrowser {
 interface FakeOptions {
   /** What available() says, in order and then the last one again. Leave out to act like a browser that has no such function. */
   available?: unknown[] | "throws";
-  /** What install() does. Default: it resolves. */
-  install?: "resolves" | "rejects" | "never";
+  /** What available() says for one language tag, whatever its place in the list above. */
+  availableFor?: Record<string, unknown>;
+  /** What install() does. Default: it resolves with true. */
+  install?:
+    "resolves" | "resolvesNothing" | "resolvesFalse" | "rejects" | "never";
   /** False: the browser has no `processLocally` attribute, as one without the mode does. */
   localMode?: boolean;
   /** True: start() throws InvalidStateError, as a browser does for a recogniser that is running. */
@@ -101,6 +108,15 @@ export function installFakeSpeech(options: FakeOptions = {}): FakeBrowser {
   const browser: FakeBrowser = {
     instances: [],
     installs: [],
+    availableAsked: [],
+    availableTags: () =>
+      browser.availableAsked.flatMap((given) => {
+        const langs: unknown =
+          typeof given === "object" && given !== null
+            ? Reflect.get(given, "langs")
+            : undefined;
+        return Array.isArray(langs) ? langs.map(String) : [];
+      }),
     latest: () => {
       const found = browser.instances.at(-1);
       if (!found) throw new Error("no recogniser was made");
@@ -118,9 +134,12 @@ export function installFakeSpeech(options: FakeOptions = {}): FakeBrowser {
     }
   }
   const ctor: SpeechRecognitionConstructor = Fake;
-  if (options.available !== undefined) {
-    ctor.available = () => {
+  if (options.available !== undefined || options.availableFor !== undefined) {
+    ctor.available = (given) => {
+      browser.availableAsked.push(given);
       if (options.available === "throws") return Promise.reject(new Error("x"));
+      const known = options.availableFor?.[given.langs[0] ?? ""];
+      if (known !== undefined) return Promise.resolve(known);
       const answer = answers[Math.min(asked, answers.length - 1)];
       asked += 1;
       return Promise.resolve(answer);
@@ -129,9 +148,10 @@ export function installFakeSpeech(options: FakeOptions = {}): FakeBrowser {
   ctor.install = (given) => {
     browser.installs.push(given);
     if (options.install === "never") return new Promise(() => undefined);
-    return options.install === "rejects"
-      ? Promise.reject(new Error("no"))
-      : Promise.resolve(true);
+    if (options.install === "rejects") return Promise.reject(new Error("no"));
+    if (options.install === "resolvesNothing")
+      return Promise.resolve(undefined);
+    return Promise.resolve(options.install !== "resolvesFalse");
   };
   vi.stubGlobal(options.name ?? "webkitSpeechRecognition", ctor);
   return browser;
