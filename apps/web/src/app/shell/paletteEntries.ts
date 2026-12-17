@@ -1,6 +1,12 @@
 import type { Session } from "@orderpilot/shared";
 import type { TFunction } from "i18next";
-import { Settings, Sparkles, Upload, type LucideIcon } from "lucide-react";
+import {
+  CircleHelp,
+  Settings,
+  Sparkles,
+  Upload,
+  type LucideIcon,
+} from "lucide-react";
 import { actionsFor, type AppAction } from "@/lib/actions";
 import type { RecordTab } from "@/stores/recordTabs";
 import { matchesQuery } from "./paletteMatch";
@@ -35,7 +41,7 @@ export interface DemoPlaces {
   upload: boolean;
 }
 
-/** The places of the side panel, in its order, then Settings. */
+/** The places of the side panel, in its order, then Settings and Help and words. */
 export function pageEntries(
   session: Session | null,
   t: TFunction,
@@ -57,6 +63,13 @@ export function pageEntries(
       icon: Settings,
       keywords: [],
       to: "/settings",
+    },
+    {
+      id: "help",
+      label: t("settings:nav.sections.help"),
+      icon: CircleHelp,
+      keywords: [],
+      to: "/settings?section=help",
     },
   ];
 }

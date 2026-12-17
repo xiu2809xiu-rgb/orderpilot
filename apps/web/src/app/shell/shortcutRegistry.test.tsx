@@ -1,5 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
@@ -23,7 +22,6 @@ import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
 import { loadShellOverlays } from "./overlays/preload";
-import { PanelHelp } from "./PanelHelp";
 import {
   SHORTCUTS,
   keyParts,
@@ -115,7 +113,7 @@ describe("the handlers answer to the keys the registry names", () => {
   const handled: Record<ShortcutId, () => Promise<void>> = {
     palette: async () => {
       renderApp("/", { session: sessionFor("SUPPORT") });
-      await screen.findByRole("button", { name: "Help" });
+      await screen.findByRole("button", { name: /^Account menu/ });
       await press(shortcut("palette"));
       expect(await screen.findByRole("combobox")).toBeInTheDocument();
     },
@@ -205,41 +203,5 @@ describe("the handlers answer to the keys the registry names", () => {
 
   it.each(SHORTCUTS.map((entry) => entry.id))("%s", async (id) => {
     await handled[id]();
-  });
-});
-
-describe("the Help panel draws from the same list", () => {
-  function renderHelp() {
-    useSessionStore.getState().setSession(sessionFor("SUPPORT"));
-    return render(
-      <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter>
-          <SparkPanelProvider>
-            <PanelHelp collapsed={false} />
-          </SparkPanelProvider>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-  }
-
-  it("lists the quick keys by their registry labels, Spark included where it exists", async () => {
-    renderHelp();
-    await userEvent.click(screen.getByRole("button", { name: "Help" }));
-    const help = await screen.findByRole("dialog");
-    for (const entry of SHORTCUTS.filter((item) => item.quick)) {
-      expect(
-        within(help).getByText(i18n.t(`shortcuts.${entry.id}`)),
-      ).toBeInTheDocument();
-    }
-    expect(within(help).queryByText(i18n.t("shortcuts.save"))).toBeNull();
-  });
-
-  it("leaves Spark out where it is not offered", async () => {
-    demo.available = false;
-    renderHelp();
-    await userEvent.click(screen.getByRole("button", { name: "Help" }));
-    const help = await screen.findByRole("dialog");
-    expect(within(help).getByText(i18n.t("shortcuts.palette"))).toBeVisible();
-    expect(within(help).queryByText(i18n.t("shortcuts.spark"))).toBeNull();
   });
 });

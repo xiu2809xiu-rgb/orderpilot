@@ -28,9 +28,7 @@
     "sparkHint": "Ask Spark about orders and stock",
     "extras": "Upload and theme",
     "help": {
-      "label": "Help",
-      "wordsTitle": "What the words mean",
-      "title": "Keyboard shortcuts"
+      "wordsTitle": "What the words mean"
     }
   },
   "shortcuts": {
@@ -63,7 +61,9 @@
       "system": "System"
     },
     "waiting": "{{count}} waiting",
-    "waitingWord": "waiting"
+    "waitingWord": "waiting",
+    "settingsWaiting_one": "Settings, {{count}} profile picture waiting",
+    "settingsWaiting_other": "Settings, {{count}} profile pictures waiting"
   },
   "roles": {
     "SYSTEM_ADMIN": "System admin",

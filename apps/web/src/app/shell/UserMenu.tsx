@@ -15,13 +15,21 @@ import { useAvailability } from "@/lib/useAvailability";
 import { useMyPicture } from "@/lib/useMyPicture";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
+import { SettingsGear } from "./SettingsGear";
 import { useSignOut } from "./useSignOut";
 
 /**
  * Who is signed in, at the foot of the side panel. The row opens the account
- * menu: settings and signing out. In the 64 px rail only the initials show.
+ * menu: settings and signing out. The gear beside it goes straight to
+ * Settings. In the 64 px rail only the initials show, with the gear under them.
  */
-export function UserMenu({ collapsed }: { collapsed: boolean }) {
+export function UserMenu({
+  collapsed,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
   const { t } = useTranslation();
   const user = useSessionStore((state) => state.session?.user);
   const { requestSignOut, dialog } = useSignOut();
@@ -105,6 +113,7 @@ export function UserMenu({ collapsed }: { collapsed: boolean }) {
             align={collapsed ? "end" : "start"}
           />
         ) : null}
+        <SettingsGear onNavigate={onNavigate} />
       </div>
       {dialog}
     </>
