@@ -8,6 +8,14 @@ import { loadCases } from "./eval-catalogue.js";
 // into scored results with the one scorer, so a real model is judged by the
 // same rules as the mock.
 
+/** Who read a document's fields, as the app's fields response says. */
+export const appReaderSchema = z.object({
+  mock: z.boolean(),
+  model: z.string(),
+  promptVersion: z.string(),
+});
+export type AppReader = z.infer<typeof appReaderSchema>;
+
 const appResultsSchema = z.object({
   // The documents the script asked for, so a dropped one is caught.
   asked: z.array(z.string()),
@@ -16,6 +24,8 @@ const appResultsSchema = z.object({
     z.object({
       caseId: z.string(),
       error: z.string().nullable(),
+      // Null when the document has no fields to read.
+      reader: appReaderSchema.nullable().default(null),
       fields: z.array(
         z.object({
           id: z.string(),
@@ -29,6 +39,19 @@ const appResultsSchema = z.object({
 
 export function parseApp(json: string): z.infer<typeof appResultsSchema> {
   return appResultsSchema.parse(JSON.parse(json));
+}
+
+/** Each reader that read at least one document of the run, once. */
+export function readersOf(json: string): AppReader[] {
+  const seen = new Map<string, AppReader>();
+  for (const r of parseApp(json).results) {
+    if (r.reader === null) continue;
+    seen.set(
+      `${String(r.reader.mock)} ${r.reader.model} ${r.reader.promptVersion}`,
+      r.reader,
+    );
+  }
+  return [...seen.values()];
 }
 
 export function resultsFromApp(json: string): CaseResult[] {

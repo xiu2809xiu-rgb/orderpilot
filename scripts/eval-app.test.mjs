@@ -70,6 +70,12 @@ function standIn() {
       if (req.method === "GET" && url.endsWith("/fields")) {
         return send(200, {
           data: {
+            reader: {
+              mock: false,
+              model: "stand-in-model",
+              promptVersion: "po-9",
+              readAt: "2026-12-18T00:00:00.000Z",
+            },
             fields: [
               { id: "poNumber", value: "PO-1", confidence: 0.95, review: {} },
             ],
@@ -96,7 +102,7 @@ describe("pnpm eval:app against a stand-in for the app", () => {
   });
   after(() => server.close());
 
-  it("signs in, uploads with the synthetic statement and the CSRF header, waits, reads the fields and deletes the upload", async () => {
+  it("signs in, uploads with the synthetic statement and the CSRF header, waits, reads the fields and who read them, and deletes the upload", async () => {
     const client = new AppClient(base);
     await client.signInAsSupport();
     const cases = [
@@ -110,6 +116,11 @@ describe("pnpm eval:app against a stand-in for the app", () => {
       {
         caseId: "demo/po-table-so-0115",
         error: null,
+        reader: {
+          mock: false,
+          model: "stand-in-model",
+          promptVersion: "po-9",
+        },
         fields: [{ id: "poNumber", value: "PO-1", confidence: 0.95 }],
       },
     ]);
@@ -189,20 +200,52 @@ describe("pnpm eval:app refuses", () => {
   it("an unknown option, a negative hold-out count and a hold-out shorter than asked, and takes the hold-out documents only as asked", () => {
     assert.throws(() => parseArgs(["--providers", "gemini"]), /Unknown option/);
     assert.throws(() => parseArgs(["--holdout", "-3"]), /whole number/);
+    // Listed as the folder sorts them: every boxed document, then every branded one, and so on.
+    const layouts = ["boxed", "branded", "letter", "table"];
     const all = [
-      { id: "a", set: "demo", pdfPath: "a" },
-      { id: "c", set: "chromium", pdfPath: "c" },
-      ...Array.from({ length: 40 }, (_, i) => ({
-        id: `h${String(i)}`,
-        set: "holdout",
-        pdfPath: "h",
-      })),
+      { id: "a", set: "demo", layout: "boxed", pdfPath: "a" },
+      { id: "c", set: "chromium", layout: "chromium", pdfPath: "c" },
+      ...layouts.flatMap((layout) =>
+        Array.from({ length: 10 }, (_, i) => ({
+          id: `${layout}-${String(i)}`,
+          set: "holdout",
+          layout,
+          pdfPath: "h",
+        })),
+      ),
     ];
     assert.equal(pickCases(all, 0).length, 2);
-    assert.equal(pickCases(all, 3).length, 5);
+    assert.deepEqual(
+      pickCases(all, 6).map((c) => c.id),
+      [
+        "a",
+        "c",
+        "boxed-0",
+        "branded-0",
+        "letter-0",
+        "table-0",
+        "boxed-1",
+        "branded-1",
+      ],
+    );
     assert.throws(
       () => pickCases(all.slice(0, 4), 3),
-      /has 2 documents, fewer than the 3 asked for\. Run pnpm eval once/,
+      /has 2 documents, fewer than the 3 asked for\. pnpm eval writes all 40/,
+    );
+  });
+
+  it("a hold-out pick that takes one layout only, so a small run still covers the four", () => {
+    const all = ["boxed", "branded", "letter", "table"].flatMap((layout) =>
+      Array.from({ length: 10 }, (_, i) => ({
+        id: `${layout}-${String(i)}`,
+        set: "holdout",
+        layout,
+        pdfPath: "h",
+      })),
+    );
+    assert.deepEqual(
+      new Set(pickCases(all, 4).map((c) => c.layout)),
+      new Set(["boxed", "branded", "letter", "table"]),
     );
   });
 

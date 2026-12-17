@@ -13,6 +13,10 @@
 // the hold-out folder and the test fixtures, tells the person how many
 // documents it will upload and what that may cost, and waits for "yes".
 //
+// Each run is kept in eval-out/app-runs with the model the app said read it, so
+// a run with another AI_PROVIDER in the app's .env can be compared with it:
+// `pnpm eval:compare` puts every kept run side by side.
+//
 //   pnpm eval:app [--api http://localhost:3000] [--holdout 4] [--keep]
 
 import { spawnSync } from "node:child_process";
@@ -174,7 +178,12 @@ export class AppClient {
     }
   }
 
-  /** @param {string} id */
+  /**
+   * The stored fields, and who read them as the app says: the model is the
+   * app's own setting, so a run records it rather than trusting the person.
+   *
+   * @param {string} id
+   */
   async fields(id) {
     const response = await this.call("GET", `/documents/${id}/fields`);
     if (!response.ok)
@@ -182,14 +191,24 @@ export class AppClient {
         `The fields could not be read (${String(response.status)}).`,
       );
     const { data } =
-      /** @type {{ data: { fields: { id: string, value: string | null, confidence: number }[] } }} */ (
+      /** @type {{ data: { reader?: { mock: boolean, model: string, promptVersion: string }, fields: { id: string, value: string | null, confidence: number }[] } }} */ (
         await response.json()
       );
-    return data.fields.map((f) => ({
-      id: f.id,
-      value: f.value,
-      confidence: f.confidence,
-    }));
+    return {
+      reader:
+        data.reader === undefined
+          ? null
+          : {
+              mock: data.reader.mock,
+              model: data.reader.model,
+              promptVersion: data.reader.promptVersion,
+            },
+      fields: data.fields.map((f) => ({
+        id: f.id,
+        value: f.value,
+        confidence: f.confidence,
+      })),
+    };
   }
 
   /** @param {string} id */
@@ -211,7 +230,7 @@ export async function collect(
   cases,
   { keep = false, log = () => {}, intervalMs } = {},
 ) {
-  /** @type {{ caseId: string, error: string | null, fields: object[] }[]} */
+  /** @type {{ caseId: string, error: string | null, reader: object | null, fields: object[] }[]} */
   const results = [];
   /** @type {string[]} */
   const uploaded = [];
@@ -228,19 +247,23 @@ export async function collect(
         results.push({
           caseId: c.id,
           error: `the document ended ${document.status}${document.reasonCode ? ` (${document.reasonCode})` : ""}`,
+          reader: null,
           fields: [],
         });
       } else {
+        const read = await client.fields(id);
         results.push({
           caseId: c.id,
           error: null,
-          fields: await client.fields(id),
+          reader: read.reader,
+          fields: read.fields,
         });
       }
     } catch (error) {
       results.push({
         caseId: c.id,
         error: error instanceof Error ? error.message : "unknown error",
+        reader: null,
         fields: [],
       });
     }
@@ -267,19 +290,35 @@ export function parseArgs(argv) {
 }
 
 /**
- * The cases to upload: the demo POs and the Chromium PO, and the first
- * `holdout` documents of the hold-out folder.
+ * The cases to upload: the demo POs and the Chromium PO, and `holdout`
+ * documents of the hold-out folder, one layout after another, so that even
+ * four documents cover the four layouts.
  *
- * @param {{ id: string, set: string, pdfPath: string }[]} all
+ * @template {{ id: string, set: string, layout: string, pdfPath: string }} C
+ * @param {C[]} all
  * @param {number} holdout
+ * @returns {C[]}
  */
 export function pickCases(all, holdout) {
   const own = all.filter((c) => c.set !== "holdout");
-  const held = all.filter((c) => c.set === "holdout").slice(0, holdout);
+  /** @type {Map<string, C[]>} */
+  const byLayout = new Map();
+  for (const c of all.filter((c) => c.set === "holdout")) {
+    byLayout.set(c.layout, [...(byLayout.get(c.layout) ?? []), c]);
+  }
+  /** @type {C[]} */
+  const held = [];
+  for (let i = 0; held.length < holdout; i++) {
+    const round = [...byLayout.values()].flatMap((list) =>
+      i < list.length ? [/** @type {C} */ (list[i])] : [],
+    );
+    if (round.length === 0) break;
+    held.push(...round.slice(0, holdout - held.length));
+  }
   // Fewer would make the report name a hold-out count that was never uploaded.
   if (held.length < holdout) {
     throw new Error(
-      `The hold-out folder has ${String(held.length)} documents, fewer than the ${String(holdout)} asked for. Run pnpm eval once to write it.`,
+      `The hold-out folder has ${String(held.length)} documents, fewer than the ${String(holdout)} asked for. pnpm eval writes all 40 of them.`,
     );
   }
   return [...own, ...held];

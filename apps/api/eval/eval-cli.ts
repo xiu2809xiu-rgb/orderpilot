@@ -1,23 +1,37 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { figuresOf, type ScoredCase } from "./accuracy-report.js";
 import { AccuracyScorer } from "./accuracy-scorer.js";
+import {
+  appDisclaimer,
+  appRunOf,
+  appRunSchema,
+  compareRuns,
+  readerLabel,
+  runFileName,
+  type AppRun,
+} from "./app-run.js";
 import { expectationOf, HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
-import { parseApp, resultsFromApp } from "./app-results.js";
+import { parseApp, readersOf, resultsFromApp } from "./app-results.js";
 import { resultsOf } from "./results-reader.js";
 
-// The three commands the harness's scripts call, run with tsx from apps/api:
+// The commands the harness's scripts call, run with tsx from apps/api:
 //
 //   cases <file>             writes the list of cases promptfoo runs
 //   score <caseId>           reads one document with the Mock AI, prints its score as JSON
 //   serve                    the same for each case id on a line of stdin, until it closes
 //   cases-json                prints each case id with its PDF path, for pnpm eval:app
-//   score-app <file> <folder> scores the fields pnpm eval:app took from a running app
+//   score-app <file> <folder> scores the fields pnpm eval:app took from a running app,
+//                            and keeps the run in <folder>/app-runs
+//   compare [folder]         puts the kept runs side by side (pnpm eval:compare)
 //   gate <results> <folder>  reads promptfoo's results, applies the gate, writes the report
 //
 // Nothing here reads a key or opens a connection.
+
+const OUT = resolve(import.meta.dirname, "../../../eval-out");
 
 async function scoreCase(caseId: string): Promise<object> {
   const found = loadCases().find((c) => c.id === caseId);
@@ -82,18 +96,71 @@ function scoreApp(file: string, folder: string): void {
   const json = readFileSync(file, "utf8");
   const results = resultsFromApp(json);
   const { asked, holdoutAsked } = parseApp(json);
+  const readers = readersOf(json);
   const small = holdoutAsked < 10 * HOLDOUT_LAYOUTS.length;
   const report = renderReport({
-    mode: "the app's own AI, through a running OrderPilot (pnpm eval:app)",
+    mode: `${readerLabel(readers)}, through a running OrderPilot (pnpm eval:app)`,
     results,
     appMode: true,
+    disclaimer: appDisclaimer(readers),
     note: `Measured on ${String(asked.length)} documents. ${small ? `The hold-out is ${holdoutAsked === 0 ? "not included" : `only ${String(holdoutAsked)} documents, under 10 per layout`}, so this figure covers only these documents and is not the full hold-out figure.` : "The hold-out is included."}`,
     expected: { caseIds: asked, holdoutPerLayout: 0, layouts: [] },
   });
-  mkdirSync(folder, { recursive: true });
+  const scored = results.flatMap((r): ScoredCase[] =>
+    r.score === null
+      ? []
+      : [{ caseId: r.caseId, set: r.set, layout: r.layout, score: r.score }],
+  );
+  const run = appRunOf({
+    at: new Date(),
+    readers,
+    asked,
+    holdoutAsked,
+    errors: results.length - scored.length,
+    pass: report.pass,
+    figures: figuresOf(scored),
+  });
+  const runs = resolve(folder, "app-runs");
+  mkdirSync(runs, { recursive: true });
   writeFileSync(resolve(folder, "app-report.md"), report.text);
-  process.stdout.write(`${report.text}\n`);
+  writeFileSync(
+    resolve(runs, runFileName(run)),
+    `${JSON.stringify(run, null, 2)}\n`,
+  );
+  process.stdout.write(
+    `${report.text}\nThis run is kept in ${runs}. pnpm eval:compare puts every kept run side by side.\n`,
+  );
   process.exitCode = report.pass ? 0 : 1;
+}
+
+/** Reads every kept run of pnpm eval:app and writes them side by side. A file that is not a run is named, not read. */
+function compare(folder: string): void {
+  const runsFolder = resolve(folder, "app-runs");
+  let names: string[] = [];
+  try {
+    names = readdirSync(runsFolder)
+      .filter((n) => n.endsWith(".json"))
+      .sort();
+  } catch {
+    // No folder yet is no runs yet: compareRuns says so.
+  }
+  const runs: AppRun[] = [];
+  const skipped: string[] = [];
+  for (const name of names) {
+    try {
+      runs.push(
+        appRunSchema.parse(
+          JSON.parse(readFileSync(resolve(runsFolder, name), "utf8")),
+        ),
+      );
+    } catch {
+      skipped.push(name);
+    }
+  }
+  const text = `${compareRuns(runs)}${skipped.length === 0 ? "" : `\nNot a run file, so left out: ${skipped.join(", ")}.\n`}`;
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(resolve(folder, "compare.md"), text);
+  process.stdout.write(text);
 }
 
 const [command, first, second] = process.argv.slice(2);
@@ -107,11 +174,12 @@ else if (command === "cases-json")
 else if (command === "score-app" && first !== undefined && second !== undefined)
   scoreApp(first, second);
 else if (command === "cases" && first !== undefined) writeCases(first);
+else if (command === "compare") compare(first ?? OUT);
 else if (command === "gate" && first !== undefined && second !== undefined)
   gate(first, second);
 else {
   process.stderr.write(
-    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | gate <results> <folder>\n",
+    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | compare [folder] | gate <results> <folder>\n",
   );
   process.exitCode = 2;
 }

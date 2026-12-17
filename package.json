@@ -16,6 +16,7 @@
     "ai:key": "node scripts/ai-key.mjs",
     "eval": "node scripts/eval.mjs",
     "eval:app": "node scripts/eval-app.mjs",
+    "eval:compare": "pnpm --dir apps/api exec tsx eval/eval-cli.ts compare",
     "dev": "pnpm --parallel --filter @orderpilot/api --filter @orderpilot/web dev",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
