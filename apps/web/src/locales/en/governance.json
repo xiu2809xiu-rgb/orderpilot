@@ -99,6 +99,9 @@
     "masking": {
       "customerNote": "See the sample customer note"
     },
+    "spark": {
+      "use": "Ask Spark"
+    },
     "settings": {
       "manage": "Change settings"
     },
@@ -110,7 +113,9 @@
     },
     "documents": {
       "read": "Read documents",
-      "upload": "Upload documents"
+      "upload": "Upload documents",
+      "review": "Confirm what was read from documents",
+      "delete": "Delete uploads"
     },
     "orders": {
       "read": "Read orders",
@@ -229,7 +234,8 @@
     "providers": {
       "mock": "Mock",
       "openai-compatible": "OpenAI-compatible",
-      "bedrock": "Bedrock"
+      "bedrock": "Bedrock",
+      "anthropic": "Claude"
     },
     "checkTitle": "Try a request",
     "check": "Check",

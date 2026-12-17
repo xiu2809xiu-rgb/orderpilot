@@ -1,0 +1,21 @@
+# Document fixtures for the API tests
+
+Synthetic demo data. Every company, person, address, part number and price here
+is made up, and none comes from Spectra or from any real company.
+
+| File                         | What it is                                                      |
+| ---------------------------- | --------------------------------------------------------------- |
+| `synthetic-po-chromium.html` | A customer purchase order written as HTML                       |
+| `synthetic-po-chromium.pdf`  | That page printed by Chromium through Playwright's `page.pdf()` |
+| `print-synthetic-po.mjs`     | The script that prints the first into the second                |
+
+The PDF is here so that the rule reader of the Mock AI is tried on text that a
+browser's print engine laid out, and not only on the PDFs that the generator of
+the demo documents writes. To print it again, install Playwright's Chromium once
+(`pnpm --filter @orderpilot/e2e exec playwright install chromium`) and run
+`node apps/api/test/fixtures/documents/print-synthetic-po.mjs`. The PDF carries
+the date it was printed, so a new print differs in a few bytes and reads the same.
+
+The table has wide gutters between its columns on purpose. The text reader cuts a
+row into pieces at a gap wider than one and a half font sizes, and two cells with
+a narrower gap come out as one piece, which the rule reader does not split.

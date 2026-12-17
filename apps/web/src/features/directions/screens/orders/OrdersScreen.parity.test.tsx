@@ -346,30 +346,56 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(orderNos(await bodyRows())).toEqual(["SO-0003"]);
   });
 
-  it("offers Export and Print, and Saved views and Columns, beside the table", async () => {
+  it("offers More (Export and Print), Saved views and Columns, beside the table", async () => {
     stubApi();
     open();
     await bodyRows();
-    for (const name of ["Export", "Print", "Saved views", "Columns"]) {
+    for (const name of ["More", "Saved views", "Columns"]) {
       expect(screen.getByRole("button", { name })).toBeVisible();
     }
+    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
   });
 
-  it("keeps Export and Print off until the orders have arrived, so neither takes an empty list", async () => {
+  it("keeps More open to the keyboard but its items blocked, with the reason, until the orders have arrived", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
     const view = open();
-    expect(screen.getByRole("button", { name: "Print" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    const blockedMore = screen.getByRole("button", { name: "More" });
+    expect(blockedMore).toBeEnabled();
+    await user.click(blockedMore);
+    for (const name of ["Export as CSV", "Export as Excel", "Print"]) {
+      const item = screen.getByRole("menuitem", { name });
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      expect(item).toHaveAccessibleDescription("The list is still loading.");
+    }
     view.unmount();
     vi.unstubAllGlobals();
     stubApi();
     open();
     await bodyRows();
-    expect(screen.getByRole("button", { name: "Print" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    for (const name of ["Export as CSV", "Export as Excel", "Print"]) {
+      expect(screen.getByRole("menuitem", { name })).not.toHaveAttribute(
+        "aria-disabled",
+      );
+    }
+  });
+
+  it("hides More while a row is ticked, because the floating bar takes Export and Print over", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    const rows = await bodyRows();
+    expect(screen.getByRole("button", { name: "More" })).toBeVisible();
+    await user.click(
+      within(nth(rows, 0)).getByRole("checkbox", { name: /^Select SO-/ }),
+    );
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
   });
 
   it("names the next step when there are no orders at all, and the filter's way back when none match", async () => {
@@ -441,6 +467,6 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(
       await screen.findByText("You do not have access to this"),
     ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More" })).toBeNull();
   });
 });

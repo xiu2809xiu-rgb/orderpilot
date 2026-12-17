@@ -453,19 +453,18 @@ describe("the evidence for a cited value", () => {
     expect(performance.now() - started).toBeLessThan(5_000);
   });
   it("spends the work budget on the hits of a quote in a cited, repetitive text", () => {
-    // One word of 55,000 letters, and quotes of 1,990 of them: every hit cuts
-    // the word, so each search walks all of them.
+    // One word of 55,000 letters, and a quote of 1,990 of them: every hit cuts
+    // the word, so a search walks about 53,000 hits. Each one is paid for, so a
+    // budget that covers far fewer runs out and the quote is called absent.
+    // Counted, not timed: a timed version failed on a busy CI runner.
     const pages = [page(1, [segment(1, 0, "a".repeat(55_000))])];
-    const verifier = new EvidenceVerifier(pages);
-    const started = performance.now();
-    for (let k = 0; k < 40; k++) {
-      const evidence = verifier.verify(
-        { text: "a".repeat(1_990), at: ["s1"] },
-        FREE,
-      );
-      expect(evidence.outcome).toBe("absent");
-    }
-    expect(performance.now() - started).toBeLessThan(2_000);
+    const paid = { left: 1_000_000 };
+    const evidence = new EvidenceVerifier(pages, paid).verify(
+      { text: "a".repeat(1_990), at: ["s1"] },
+      FREE,
+    );
+    expect(evidence.outcome).toBe("absent");
+    expect(paid.left).toBe(0);
   });
 
   it("takes a sign or brackets around a number with it, so -50.00 is never read as 50.00", () => {
@@ -515,5 +514,51 @@ describe("the evidence for a cited value", () => {
         ONE_PIECE,
       ).printed,
     ).toBe("ZZ-1");
+  });
+});
+
+describe("the evidence on a page a model read from a picture (ADR 0085)", () => {
+  const modelPage = (
+    text: string,
+    legibility: "clear" | "faint" | "unsure",
+  ) => [
+    page(1, [
+      segment(1, 0, text, at(0.1, 0, 0.3), [
+        { flag: "model_read", legibility },
+      ]),
+    ]),
+  ];
+
+  it("finds a value the first read holds, as exact, and says how legible it was", () => {
+    const evidence = verify(modelPage("PO-ZZ-1001", "faint"), "PO-ZZ-1001", [
+      "s1",
+    ]);
+    expect(evidence.outcome).toBe("exact");
+    expect(evidence.modelRead).toBe("faint");
+  });
+
+  it("does not find a value the first read lacks: the second model cannot invent one", () => {
+    const evidence = verify(modelPage("PO-ZZ-1001", "clear"), "PO-ZZ-1007", [
+      "s1",
+    ]);
+    expect(evidence.outcome).toBe("absent");
+  });
+
+  it("takes the least legible of the lines a value is cited from", () => {
+    const pages = [
+      page(1, [
+        segment(1, 0, "12", at(0.1, 0, 0.1), [
+          { flag: "model_read", legibility: "clear" },
+        ]),
+        segment(2, 0, "34", at(0.25, 0, 0.1), [
+          { flag: "model_read", legibility: "unsure" },
+        ]),
+      ]),
+    ];
+    expect(verify(pages, "12 34", ["s1", "s2"]).modelRead).toBe("unsure");
+  });
+
+  it("says nothing about a text-layer page", () => {
+    expect(verify(FIXTURE_PO, "PO-ZZ-1001", ["s3"]).modelRead).toBeNull();
   });
 });

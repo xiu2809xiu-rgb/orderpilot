@@ -25,12 +25,10 @@
     "upload": "Upload",
     "uploadHint": "Demo: let Spark read a sample PO",
     "spark": "Spark",
-    "sparkHint": "Demo: ask Spark about stock or sales",
+    "sparkHint": "Ask Spark about orders and stock",
     "extras": "Upload and theme",
     "help": {
-      "label": "Help",
-      "wordsTitle": "What the words mean",
-      "title": "Keyboard shortcuts"
+      "wordsTitle": "What the words mean"
     }
   },
   "shortcuts": {
@@ -63,7 +61,9 @@
       "system": "System"
     },
     "waiting": "{{count}} waiting",
-    "waitingWord": "waiting"
+    "waitingWord": "waiting",
+    "settingsWaiting_one": "Settings, {{count}} profile picture waiting",
+    "settingsWaiting_other": "Settings, {{count}} profile pictures waiting"
   },
   "roles": {
     "SYSTEM_ADMIN": "System admin",
@@ -98,6 +98,7 @@
     "recent": "Opened lately",
     "goTo": "Go to",
     "demo": "Demo",
+    "tools": "Tools",
     "void": "Void",
     "actions": "Actions",
     "groups": {

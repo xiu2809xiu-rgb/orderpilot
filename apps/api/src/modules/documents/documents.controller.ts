@@ -1,38 +1,63 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
   Param,
   PayloadTooLargeException,
   Post,
+  Put,
   Req,
   Res,
 } from "@nestjs/common";
 import {
+  ApiBody,
   ApiExcludeEndpoint,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from "@nestjs/swagger";
 import {
-  DOCUMENT_FILE_MEDIA_TYPE,
   DOCUMENT_HEADERS,
-  DOCUMENT_LIMITS,
+  documentConfirmationResponseSchema,
+  documentDeletedResponseSchema,
+  documentDecisionBodySchema,
+  documentFieldDecisionBodySchema,
+  documentFieldDecisionResponseSchema,
+  documentFieldsResponseSchema,
+  documentLineDecisionBodySchema,
+  documentLineDecisionResponseSchema,
   documentPagesResponseSchema,
   documentViewResponseSchema,
+  type DocumentDecisionBody,
+  type DocumentFieldDecisionBody,
+  type DocumentLineDecisionBody,
 } from "@orderpilot/shared";
 import type { Request, Response } from "express";
 import type { AuthContext } from "../../auth/auth-context.js";
 import { Auth, RequirePermission } from "../../auth/decorators.js";
+import { AppConfig } from "../../config/app-config.js";
 import { discardRest } from "../../common/discard-rest.js";
 import { openApiSchema } from "../../common/openapi.js";
+import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
 import {
   BodyTooLargeError,
   readBoundedBody,
 } from "../../common/read-bounded-body.js";
 import { actorOf, requestOf } from "./document-actor.js";
-import { documentIdDoc, documentIdParams } from "./document-params.js";
+import {
+  documentFieldDoc,
+  documentFieldParams,
+  documentIdDoc,
+  documentIdParams,
+  documentLineDoc,
+  documentLineParams,
+} from "./document-params.js";
+import { DocumentEraseService } from "./document-erase.service.js";
+import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentReadService } from "./document-read.service.js";
 import { DocumentRetryService } from "./document-retry.service.js";
@@ -41,9 +66,13 @@ import { toView } from "./document-view.js";
 import { allowedTypeFor } from "./domain/allowed-types.js";
 import { attestedFrom } from "./domain/attestation.js";
 import { DocumentRefusalError } from "./domain/document-refusal.js";
-import { cleanFileName } from "./domain/file-name.js";
+import {
+  cleanFileName,
+  fallbackNameFor,
+  nameFitsType,
+} from "./domain/file-name.js";
 
-/** A 10 MiB body over a slow link: longer than a picture, and still a bound. */
+/** A body of the largest size over a slow link: longer than a picture, and still a bound. */
 const BODY_TIMEOUT_MS = 60_000;
 
 /**
@@ -52,7 +81,7 @@ const BODY_TIMEOUT_MS = 60_000;
  * picture default (4,096) refused files under the limit. Forty thousand small
  * chunks still cost only some tens of MB of heap.
  */
-const MAX_BODY_CHUNKS = Math.ceil(DOCUMENT_LIMITS.maxBytes / 256);
+const maxChunksFor = (maxBytes: number): number => Math.ceil(maxBytes / 256);
 
 /** What is read and thrown away after a 413, so the answer can be read: a megabyte, for five seconds. */
 const DISCARD_MAX_BYTES = 1_048_576;
@@ -83,17 +112,25 @@ function headerOf(req: Request, name: string): string | undefined {
 @Controller("documents")
 export class DocumentsController {
   constructor(
+    @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(DocumentUploadService)
     private readonly uploads: DocumentUploadService,
     @Inject(DocumentReadService) private readonly reads: DocumentReadService,
     @Inject(DocumentFileService) private readonly files: DocumentFileService,
+    @Inject(DocumentFieldsReadService)
+    private readonly fieldReads: DocumentFieldsReadService,
+    @Inject(DocumentFieldsReviewService)
+    private readonly reviews: DocumentFieldsReviewService,
     @Inject(DocumentRetryService)
     private readonly retries: DocumentRetryService,
+    @Inject(DocumentEraseService)
+    private readonly erasures: DocumentEraseService,
   ) {}
 
   /**
-   * Stores a document. The body is the raw file (`Content-Type:
-   * application/pdf`), read here, after the guards, with its own size limit:
+   * Stores a document. The body is the raw file (`Content-Type` the media
+   * type of its kind: PDF, PNG, JPEG, XLSX or CSV, ADR 0082), read here,
+   * after the guards, with its own size limit:
    * a parser registered for the whole app would read it for anyone, refused
    * callers included. Not in the OpenAPI document: nothing proves how a
    * generated client would send a raw body.
@@ -119,12 +156,27 @@ export class DocumentsController {
       });
       throw new DocumentRefusalError("wrong_type");
     }
+    const fileName = cleanFileName(
+      headerOf(req, DOCUMENT_HEADERS.fileName),
+      fallbackNameFor(type),
+    );
+    // Before the body is read: a name that says another kind is refused
+    // as cheaply as a wrong content type.
+    if (!nameFitsType(fileName, type)) {
+      await this.uploads.refuseBody(actor, "wrong_type", request);
+      discardRest(req, {
+        maxBytes: DISCARD_MAX_BYTES,
+        timeoutMs: DISCARD_TIMEOUT_MS,
+      });
+      throw new DocumentRefusalError("wrong_type");
+    }
+    const maxBytes = this.config.documents.maxBytes[type.kind];
     let bytes: Buffer;
     try {
       bytes = await readBoundedBody(req, {
-        maxBytes: DOCUMENT_LIMITS.maxBytes,
+        maxBytes,
         timeoutMs: BODY_TIMEOUT_MS,
-        maxChunks: MAX_BODY_CHUNKS,
+        maxChunks: maxChunksFor(maxBytes),
         declaredLength: declaredLengthOf(req.headers["content-length"]),
       });
     } catch (error) {
@@ -145,7 +197,7 @@ export class DocumentsController {
         actor,
         bytes,
         type,
-        fileName: cleanFileName(headerOf(req, DOCUMENT_HEADERS.fileName)),
+        fileName,
         attested: attestedFrom(
           headerOf(req, DOCUMENT_HEADERS.syntheticAttested),
         ),
@@ -197,6 +249,140 @@ export class DocumentsController {
     return { data: await this.reads.pages(actorOf(auth), params.id) };
   }
 
+  @Get(":id/fields")
+  @RequirePermission("documents.read")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "The fields read from one of your own documents: each one's name, value, where it is printed, how sure the reading is and why, and what a person decided about it. In the order to review them. 403 for a role that may not see prices, 404 for someone else's document, 409 while no fields are stored",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentFieldsResponseSchema) })
+  async fields(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.fieldReads.fields(
+        actorOf(auth),
+        params.id,
+        requestOf(req),
+      ),
+    };
+  }
+
+  @Put(":id/fields/:fieldId/review")
+  @HttpCode(200)
+  @RequirePermission("documents.review")
+  @documentIdDoc
+  @documentFieldDoc
+  @ApiOperation({
+    summary:
+      "Confirm, correct or reopen one field of your own document. Each decision names the fieldVersion it saw and is idempotent per version: the same call again answers 200 and writes nothing, and so does reopening a field nobody decided. A hidden-text field cannot be confirmed, only typed. 400 for a value that is refused (the code is in details), 403 without documents.review or for a role that may not see prices, 404 for someone else's document or an unknown field, 409 for a stale version or a document not in review",
+  })
+  @ApiBody({ schema: openApiSchema(documentFieldDecisionBodySchema) })
+  @ApiOkResponse({ schema: openApiSchema(documentFieldDecisionResponseSchema) })
+  async decideField(
+    @Param(documentFieldParams) params: { id: string; fieldId: string },
+    @Body(new ZodValidationPipe(documentFieldDecisionBodySchema))
+    body: DocumentFieldDecisionBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.reviews.decideField(
+        actorOf(auth),
+        params.id,
+        params.fieldId,
+        body,
+        requestOf(req),
+      ),
+    };
+  }
+
+  @Put(":id/lines/:lineIndex/review")
+  @HttpCode(200)
+  @RequirePermission("documents.review")
+  @documentIdDoc
+  @documentLineDoc
+  @ApiOperation({
+    summary:
+      "Mark a whole line of your own document as not a line, or keep it again. A dropped line is out of the required fields and the checks of the PO. A line already as asked answers 200 and writes nothing, whatever documentVersion the caller saw. 404 for an unknown line, 409 for a stale version or a document not in review",
+  })
+  @ApiBody({ schema: openApiSchema(documentLineDecisionBodySchema) })
+  @ApiOkResponse({ schema: openApiSchema(documentLineDecisionResponseSchema) })
+  async decideLine(
+    @Param(documentLineParams) params: { id: string; lineIndex: number },
+    @Body(new ZodValidationPipe(documentLineDecisionBodySchema))
+    body: DocumentLineDecisionBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.reviews.decideLine(
+        actorOf(auth),
+        params.id,
+        params.lineIndex,
+        body,
+        requestOf(req),
+      ),
+    };
+  }
+
+  @Post(":id/confirm")
+  @HttpCode(200)
+  @RequirePermission("documents.review")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
+  })
+  @ApiBody({ schema: openApiSchema(documentDecisionBodySchema) })
+  @ApiOkResponse({ schema: openApiSchema(documentConfirmationResponseSchema) })
+  async confirm(
+    @Param(documentIdParams) params: { id: string },
+    @Body(new ZodValidationPipe(documentDecisionBodySchema))
+    body: DocumentDecisionBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.reviews.confirm(
+        actorOf(auth),
+        params.id,
+        body.documentVersion,
+        requestOf(req),
+      ),
+    };
+  }
+
+  @Post(":id/reopen")
+  @HttpCode(200)
+  @RequirePermission("documents.review")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "Take your own confirmed document back to review, until an order is made from it. 409 for a stale version, a document that is not confirmed, or when the same file was sent again meanwhile",
+  })
+  @ApiBody({ schema: openApiSchema(documentDecisionBodySchema) })
+  @ApiOkResponse({ schema: openApiSchema(documentConfirmationResponseSchema) })
+  async reopen(
+    @Param(documentIdParams) params: { id: string },
+    @Body(new ZodValidationPipe(documentDecisionBodySchema))
+    body: DocumentDecisionBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.reviews.reopen(
+        actorOf(auth),
+        params.id,
+        body.documentVersion,
+        requestOf(req),
+      ),
+    };
+  }
+
   /**
    * The stored PDF, for the browser to draw. Not in the OpenAPI document: the
    * answer is binary, as for the picture image route. Every header is fixed:
@@ -213,24 +399,56 @@ export class DocumentsController {
     @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
-    const bytes = await this.files.serve(
+    const { bytes, mediaType, downloadName } = await this.files.serve(
       actorOf(auth),
       params.id,
       requestOf(req),
     );
-    res.setHeader("Content-Type", DOCUMENT_FILE_MEDIA_TYPE);
+    res.setHeader("Content-Type", mediaType);
     res.setHeader("Content-Length", String(bytes.byteLength));
     res.setHeader("X-Content-Type-Options", "nosniff");
     // A file with prices stays out of the browser's disk cache: the web holds the bytes in memory for one view.
     res.setHeader("Cache-Control", "private, no-store");
     // A constant, because a stored name is a person's own words.
-    res.setHeader("Content-Disposition", 'attachment; filename="document.pdf"');
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${downloadName}"`,
+    );
     // Helmet says same-site: the web and the API share an origin through /api.
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     // A second policy beside helmet's own, which stays whole: the browser enforces both, and nothing is copied that could drift.
     res.append("Content-Security-Policy", "sandbox");
     // end(), not send(): send adds an ETag and answers 304.
     res.status(200).end(bytes);
+  }
+
+  /**
+   * Deletes your own upload: its file, its text and what the AI read from it go
+   * at once, and the record that it was uploaded goes a day later (ADR 0090).
+   * The reason is never taken from the request: this route always deletes as
+   * the person.
+   */
+  @Delete(":id")
+  @HttpCode(200)
+  @RequirePermission("documents.delete")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first)",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentDeletedResponseSchema) })
+  async remove(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.erasures.deleteOwn(
+        actorOf(auth),
+        params.id,
+        requestOf(req),
+      ),
+    };
   }
 
   @Post(":id/retry")

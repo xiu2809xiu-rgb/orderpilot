@@ -14,15 +14,20 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   WorkflowsApprove200,
+  WorkflowsApproveBody,
   WorkflowsApproveSale200,
+  WorkflowsApproveSaleBody,
   WorkflowsChangeSla200,
+  WorkflowsChangeSlaBody,
   WorkflowsCompleteTask200,
   WorkflowsConfirmPayment200,
+  WorkflowsConfirmPaymentBody,
   WorkflowsDocumentConfig200,
   WorkflowsHandedToMe200,
   WorkflowsInboxReminders200,
@@ -33,7 +38,9 @@ import type {
   WorkflowsOpenRules200,
   WorkflowsOrderFlow200,
   WorkflowsReissuePi200,
+  WorkflowsReissuePiBody,
   WorkflowsReject200,
+  WorkflowsRejectBody,
   WorkflowsSlaSettings200,
   WorkflowsSpr200,
   WorkflowsUndoDecision200,
@@ -57,9 +64,9 @@ export const getWorkflowsMyRemindersResponseMock = (overrideResponse: Partial<Ex
 
 export const getWorkflowsNoticesForMeResponseMock = (overrideResponse: Partial<Extract<WorkflowsNoticesForMe200, object>> = {}): WorkflowsNoticesForMe200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(['REMINDER','ESCALATION'] as const), taskKind: faker.helpers.arrayElement(['REVIEW_FIELDS','RAISE_SPR','APPROVE_SPR','PLACE_VENDOR_PO','SEND_PI','CONFIRM_PAYMENT','PACK_ORDER','RECOUNT_CARTONS','ADD_SHIPPING_DOCUMENTS'] as const), orderNo: faker.helpers.fromRegExp("^[A-Za-z0-9-]{1,30}$"), dueAt: faker.date.past().toISOString().slice(0, 19) + 'Z', sentAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
-export const getWorkflowsSlaSettingsResponseMock = (overrideResponse: Partial<Extract<WorkflowsSlaSettings200, object>> = {}): WorkflowsSlaSettings200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({dueAfterMinutes: faker.number.int({min: 0, max: 525600}), remindBeforeMinutes: faker.number.int({min: 0, max: 525600}), escalateAfterMinutes: faker.number.int({min: 0, max: 525600}), escalateToRole: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), taskKind: faker.helpers.arrayElement(['REVIEW_FIELDS','RAISE_SPR','APPROVE_SPR','PLACE_VENDOR_PO','SEND_PI','CONFIRM_PAYMENT','PACK_ORDER','RECOUNT_CARTONS','ADD_SHIPPING_DOCUMENTS'] as const)})), ...overrideResponse})
+export const getWorkflowsSlaSettingsResponseMock = (overrideResponse: Partial<Extract<WorkflowsSlaSettings200, object>> = {}): WorkflowsSlaSettings200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({dueAfterMinutes: faker.number.int({min: 1, max: 525600}), remindBeforeMinutes: faker.number.int({min: 1, max: 525600}), escalateAfterMinutes: faker.number.int({min: 0, max: 525600}), escalateToRole: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), taskKind: faker.helpers.arrayElement(['REVIEW_FIELDS','RAISE_SPR','APPROVE_SPR','PLACE_VENDOR_PO','SEND_PI','CONFIRM_PAYMENT','PACK_ORDER','RECOUNT_CARTONS','ADD_SHIPPING_DOCUMENTS'] as const)})), ...overrideResponse})
 
-export const getWorkflowsChangeSlaResponseMock = (overrideResponse: Partial<Extract<WorkflowsChangeSla200, object>> = {}): WorkflowsChangeSla200 => ({data: {dueAfterMinutes: faker.number.int({min: 0, max: 525600}), remindBeforeMinutes: faker.number.int({min: 0, max: 525600}), escalateAfterMinutes: faker.number.int({min: 0, max: 525600}), escalateToRole: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), taskKind: faker.helpers.arrayElement(['REVIEW_FIELDS','RAISE_SPR','APPROVE_SPR','PLACE_VENDOR_PO','SEND_PI','CONFIRM_PAYMENT','PACK_ORDER','RECOUNT_CARTONS','ADD_SHIPPING_DOCUMENTS'] as const)}, ...overrideResponse})
+export const getWorkflowsChangeSlaResponseMock = (overrideResponse: Partial<Extract<WorkflowsChangeSla200, object>> = {}): WorkflowsChangeSla200 => ({data: {dueAfterMinutes: faker.number.int({min: 1, max: 525600}), remindBeforeMinutes: faker.number.int({min: 1, max: 525600}), escalateAfterMinutes: faker.number.int({min: 0, max: 525600}), escalateToRole: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), taskKind: faker.helpers.arrayElement(['REVIEW_FIELDS','RAISE_SPR','APPROVE_SPR','PLACE_VENDOR_PO','SEND_PI','CONFIRM_PAYMENT','PACK_ORDER','RECOUNT_CARTONS','ADD_SHIPPING_DOCUMENTS'] as const)}, ...overrideResponse})
 
 export const getWorkflowsInboxRemindersResponseMock = (overrideResponse: Partial<Extract<WorkflowsInboxReminders200, object>> = {}): WorkflowsInboxReminders200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(['TASK_DUE','PAYMENT_DUE','SHIPPING_DOCUMENT_MISSING','IMPORT_PERMIT_MISSING'] as const), stage: faker.helpers.arrayElement(['scheduled','sent','escalated'] as const), orderNo: faker.helpers.fromRegExp("^[A-Za-z0-9-]{1,30}$"), ref: faker.helpers.arrayElement([{recordNo: faker.helpers.fromRegExp("^(SPR|PI|EXC|SO)-\\d{8}-\\d{4,}$"), navisionNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null])},null,]), spr: faker.helpers.arrayElement([{itemNo: faker.string.alpha({length: {min: 1, max: 20}}), itemDescription: faker.string.alpha({length: {min: 1, max: 20}}), quantity: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), monthsOfCover: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null])}, undefined]), message: faker.string.alpha({length: {min: 1, max: 20}}), toRole: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), dueAt: faker.date.past().toISOString().slice(0, 19) + 'Z', remindAt: faker.date.past().toISOString().slice(0, 19) + 'Z', escalatesAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), escalatedTo: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null])})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991}), mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
@@ -75,7 +82,7 @@ export const getWorkflowsApproveSaleResponseMock = (overrideResponse: Partial<Ex
 
 export const getWorkflowsUndoSaleApprovalResponseMock = (overrideResponse: Partial<Extract<WorkflowsUndoSaleApproval200, object>> = {}): WorkflowsUndoSaleApproval200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), orderNo: faker.helpers.fromRegExp("^[A-Za-z0-9-]{1,30}$"), approved: faker.datatype.boolean()}, ...overrideResponse})
 
-export const getWorkflowsSprResponseMock = (overrideResponse: Partial<Extract<WorkflowsSpr200, object>> = {}): WorkflowsSpr200 => ({data: {ref: {recordNo: faker.helpers.fromRegExp("^(SPR|PI|EXC|SO)-\\d{8}-\\d{4,}$"), navisionNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null])}, orderNo: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[A-Za-z0-9-]{1,30}$"), null]), requestedBy: {name: faker.string.alpha({length: {min: 1, max: 20}}), role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const)}, requestedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', vendor: {no: faker.string.alpha({length: {min: 1, max: 20}}), name: faker.string.alpha({length: {min: 1, max: 20}})}, item: {no: faker.string.alpha({length: {min: 1, max: 20}}), description: faker.string.alpha({length: {min: 1, max: 20}})}, quantity: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), unitCost: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), amount: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), currencyCode: faker.string.alpha({length: {min: 3, max: 3}}), basis: {ordered: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), inventory: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), qtyOnSalesOrder: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), qtyOnPurchOrder: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), availableStock: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), shortfall: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), runRate3m: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), monthsOfCover: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null])}, fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.string.alpha({length: {min: 1, max: 20}}), label: faker.string.alpha({length: {min: 1, max: 20}}), value: faker.string.alpha({length: {min: 10, max: 20}}), origin: faker.helpers.arrayElement(['suggested','default','person'] as const), required: faker.datatype.boolean()})), approver: {displayName: faker.string.alpha({length: {min: 1, max: 20}}), setup: {userId: faker.string.uuid(), approverId: faker.helpers.arrayElement([faker.string.uuid(), null]), salesAmountApprovalLimit: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), purchaseAmountApprovalLimit: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), unlimitedSalesApproval: faker.datatype.boolean(), unlimitedPurchaseApproval: faker.datatype.boolean(), substituteUserId: faker.helpers.arrayElement([faker.string.uuid(), null])}}, substituteName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null]), escalatesToName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null]), passedTo: faker.helpers.arrayElement([{name: faker.string.alpha({length: {min: 1, max: 20}}), byName: faker.string.alpha({length: {min: 1, max: 20}}), at: faker.date.past().toISOString().slice(0, 19) + 'Z', askedOutcome: faker.helpers.arrayElement(['approved','rejected'] as const), comment: faker.string.alpha({length: {min: 10, max: 20}}), youDecide: faker.datatype.boolean()},null,]), stage: faker.helpers.arrayElement([faker.helpers.arrayElement(['suggested','with-approvers','decided'] as const), undefined]), raiseTaskId: faker.helpers.arrayElement([faker.string.uuid(), null]), due: faker.helpers.arrayElement([{dueAt: faker.date.past().toISOString().slice(0, 19) + 'Z', overdue: faker.datatype.boolean()},null,]), decidable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), decision: faker.helpers.arrayElement([{outcome: faker.helpers.arrayElement(['approved','rejected'] as const), by: faker.string.alpha({length: {min: 1, max: 20}}), comment: faker.string.alpha({length: {min: 10, max: 20}}), at: faker.date.past().toISOString().slice(0, 19) + 'Z'},null,])}, meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
+export const getWorkflowsSprResponseMock = (overrideResponse: Partial<Extract<WorkflowsSpr200, object>> = {}): WorkflowsSpr200 => ({data: {ref: {recordNo: faker.helpers.fromRegExp("^(SPR|PI|EXC|SO)-\\d{8}-\\d{4,}$"), navisionNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null])}, orderNo: faker.helpers.arrayElement([faker.helpers.fromRegExp("^[A-Za-z0-9-]{1,30}$"), null]), requestedBy: {name: faker.string.alpha({length: {min: 1, max: 20}}), role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const)}, requestedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', vendor: {no: faker.string.alpha({length: {min: 1, max: 20}}), name: faker.string.alpha({length: {min: 1, max: 20}})}, item: {no: faker.string.alpha({length: {min: 1, max: 20}}), description: faker.string.alpha({length: {min: 1, max: 20}})}, quantity: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), unitCost: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), amount: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), currencyCode: faker.string.alpha({length: {min: 3, max: 3}}), basis: {ordered: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), inventory: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), qtyOnSalesOrder: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), qtyOnPurchOrder: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), availableStock: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), shortfall: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), runRate3m: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), monthsOfCover: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null])}, fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.string.alpha({length: {min: 1, max: 20}}), label: faker.string.alpha({length: {min: 1, max: 20}}), value: faker.string.alpha({length: {min: 10, max: 20}}), origin: faker.helpers.arrayElement(['suggested','default','person'] as const), required: faker.datatype.boolean()})), approver: {displayName: faker.string.alpha({length: {min: 1, max: 20}}), setup: {userId: faker.string.uuid(), approverId: faker.helpers.arrayElement([faker.string.uuid(), null]), salesAmountApprovalLimit: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), purchaseAmountApprovalLimit: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), unlimitedSalesApproval: faker.datatype.boolean(), unlimitedPurchaseApproval: faker.datatype.boolean(), substituteUserId: faker.helpers.arrayElement([faker.string.uuid(), null])}}, substituteName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null]), escalatesToName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null]), passedTo: faker.helpers.arrayElement([{name: faker.string.alpha({length: {min: 1, max: 20}}), byName: faker.string.alpha({length: {min: 1, max: 20}}), at: faker.date.past().toISOString().slice(0, 19) + 'Z', askedOutcome: faker.helpers.arrayElement(['approved','rejected'] as const), comment: faker.string.alpha({length: {min: 10, max: 20}}), youDecide: faker.datatype.boolean()},null,]), approverGroup: faker.helpers.arrayElement([{approvers: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({userId: faker.string.uuid(), displayName: faker.string.alpha({length: {min: 1, max: 20}})})), reason: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])}, undefined]), stage: faker.helpers.arrayElement([faker.helpers.arrayElement(['suggested','with-approvers','decided'] as const), undefined]), raiseTaskId: faker.helpers.arrayElement([faker.string.uuid(), null]), due: faker.helpers.arrayElement([{dueAt: faker.date.past().toISOString().slice(0, 19) + 'Z', overdue: faker.datatype.boolean()},null,]), decidable: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), decision: faker.helpers.arrayElement([{outcome: faker.helpers.arrayElement(['approved','rejected'] as const), by: faker.string.alpha({length: {min: 1, max: 20}}), comment: faker.string.alpha({length: {min: 10, max: 20}}), at: faker.date.past().toISOString().slice(0, 19) + 'Z'},null,])}, meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
 export const getWorkflowsApproveResponseMock = (overrideResponse: Partial<Extract<WorkflowsApprove200, object>> = {}): WorkflowsApprove200 => ({data: {applied: faker.helpers.arrayElement([true] as const), message: faker.string.alpha({length: {min: 10, max: 20}}), recordNo: faker.helpers.fromRegExp("^SPR-\\d{8}-\\d{4,}$"), outcome: faker.helpers.arrayElement(['approved','rejected'] as const), comment: faker.string.alpha({length: {min: 10, max: 20}}), passedToName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), undefined])}, ...overrideResponse})
 
@@ -88,8 +95,8 @@ export const getWorkflowsDocumentConfigResponseMock = (overrideResponse: Partial
 export const getWorkflowsOpenRulesResponseMock = (overrideResponse: Partial<Extract<WorkflowsOpenRules200, object>> = {}): WorkflowsOpenRules200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.arrayElement(['sprTrigger','approvers','approvalLimits','approverDisagreement','remarksReply','piSequence'] as const), value: faker.string.alpha({length: {min: 1, max: 20}}), status: faker.helpers.arrayElement(['confirmed','open'] as const), screen: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null])})), meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
 
-export const getWorkflowsMyTasksMockHandler = (overrideResponse?: WorkflowsMyTasks200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsMyTasks200> | WorkflowsMyTasks200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/tasks', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsMyTasksMockHandler = (overrideResponse?: WorkflowsMyTasks200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsMyTasks200> | WorkflowsMyTasks200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/tasks', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -100,8 +107,8 @@ export const getWorkflowsMyTasksMockHandler = (overrideResponse?: WorkflowsMyTas
   }, options)
 }
 
-export const getWorkflowsHandedToMeMockHandler = (overrideResponse?: WorkflowsHandedToMe200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsHandedToMe200> | WorkflowsHandedToMe200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/tasks/handed-to-me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsHandedToMeMockHandler = (overrideResponse?: WorkflowsHandedToMe200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsHandedToMe200> | WorkflowsHandedToMe200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/tasks/handed-to-me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -112,8 +119,8 @@ export const getWorkflowsHandedToMeMockHandler = (overrideResponse?: WorkflowsHa
   }, options)
 }
 
-export const getWorkflowsCompleteTaskMockHandler = (overrideResponse?: WorkflowsCompleteTask200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsCompleteTask200> | WorkflowsCompleteTask200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/tasks/:taskId/complete', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsCompleteTaskMockHandler = (overrideResponse?: WorkflowsCompleteTask200 | ((info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => Promise<WorkflowsCompleteTask200> | WorkflowsCompleteTask200), options?: RequestHandlerOptions) => {
+  return http.post<{ taskId: string }>('*/api/v1/workflows/tasks/:taskId/complete', async (info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -124,8 +131,8 @@ export const getWorkflowsCompleteTaskMockHandler = (overrideResponse?: Workflows
   }, options)
 }
 
-export const getWorkflowsUndoTaskMockHandler = (overrideResponse?: WorkflowsUndoTask200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsUndoTask200> | WorkflowsUndoTask200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/tasks/:taskId/undo', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsUndoTaskMockHandler = (overrideResponse?: WorkflowsUndoTask200 | ((info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => Promise<WorkflowsUndoTask200> | WorkflowsUndoTask200), options?: RequestHandlerOptions) => {
+  return http.post<{ taskId: string }>('*/api/v1/workflows/tasks/:taskId/undo', async (info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -136,8 +143,8 @@ export const getWorkflowsUndoTaskMockHandler = (overrideResponse?: WorkflowsUndo
   }, options)
 }
 
-export const getWorkflowsInboxTasksMockHandler = (overrideResponse?: WorkflowsInboxTasks200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsInboxTasks200> | WorkflowsInboxTasks200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/inboxes/:role/tasks', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsInboxTasksMockHandler = (overrideResponse?: WorkflowsInboxTasks200 | ((info: Parameters<HttpResponseResolver<{ role: string }>>[0]) => Promise<WorkflowsInboxTasks200> | WorkflowsInboxTasks200), options?: RequestHandlerOptions) => {
+  return http.get<{ role: string }>('*/api/v1/workflows/inboxes/:role/tasks', async (info: Parameters<HttpResponseResolver<{ role: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -148,8 +155,8 @@ export const getWorkflowsInboxTasksMockHandler = (overrideResponse?: WorkflowsIn
   }, options)
 }
 
-export const getWorkflowsMyRemindersMockHandler = (overrideResponse?: WorkflowsMyReminders200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsMyReminders200> | WorkflowsMyReminders200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/reminders', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsMyRemindersMockHandler = (overrideResponse?: WorkflowsMyReminders200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsMyReminders200> | WorkflowsMyReminders200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/reminders', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -160,8 +167,8 @@ export const getWorkflowsMyRemindersMockHandler = (overrideResponse?: WorkflowsM
   }, options)
 }
 
-export const getWorkflowsNoticesForMeMockHandler = (overrideResponse?: WorkflowsNoticesForMe200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsNoticesForMe200> | WorkflowsNoticesForMe200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/reminders/for-me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsNoticesForMeMockHandler = (overrideResponse?: WorkflowsNoticesForMe200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsNoticesForMe200> | WorkflowsNoticesForMe200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/reminders/for-me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -172,8 +179,8 @@ export const getWorkflowsNoticesForMeMockHandler = (overrideResponse?: Workflows
   }, options)
 }
 
-export const getWorkflowsSlaSettingsMockHandler = (overrideResponse?: WorkflowsSlaSettings200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsSlaSettings200> | WorkflowsSlaSettings200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/sla-settings', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsSlaSettingsMockHandler = (overrideResponse?: WorkflowsSlaSettings200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsSlaSettings200> | WorkflowsSlaSettings200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/sla-settings', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -184,8 +191,8 @@ export const getWorkflowsSlaSettingsMockHandler = (overrideResponse?: WorkflowsS
   }, options)
 }
 
-export const getWorkflowsChangeSlaMockHandler = (overrideResponse?: WorkflowsChangeSla200 | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<WorkflowsChangeSla200> | WorkflowsChangeSla200), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/workflows/sla-settings/:taskKind', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getWorkflowsChangeSlaMockHandler = (overrideResponse?: WorkflowsChangeSla200 | ((info: Parameters<HttpResponseResolver<{ taskKind: string }, WorkflowsChangeSlaBody>>[0]) => Promise<WorkflowsChangeSla200> | WorkflowsChangeSla200), options?: RequestHandlerOptions) => {
+  return http.put<{ taskKind: string }, WorkflowsChangeSlaBody>('*/api/v1/workflows/sla-settings/:taskKind', async (info: Parameters<HttpResponseResolver<{ taskKind: string }, WorkflowsChangeSlaBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -196,8 +203,8 @@ export const getWorkflowsChangeSlaMockHandler = (overrideResponse?: WorkflowsCha
   }, options)
 }
 
-export const getWorkflowsInboxRemindersMockHandler = (overrideResponse?: WorkflowsInboxReminders200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsInboxReminders200> | WorkflowsInboxReminders200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/inboxes/:role/reminders', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsInboxRemindersMockHandler = (overrideResponse?: WorkflowsInboxReminders200 | ((info: Parameters<HttpResponseResolver<{ role: string }>>[0]) => Promise<WorkflowsInboxReminders200> | WorkflowsInboxReminders200), options?: RequestHandlerOptions) => {
+  return http.get<{ role: string }>('*/api/v1/workflows/inboxes/:role/reminders', async (info: Parameters<HttpResponseResolver<{ role: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -208,8 +215,8 @@ export const getWorkflowsInboxRemindersMockHandler = (overrideResponse?: Workflo
   }, options)
 }
 
-export const getWorkflowsOrderFlowMockHandler = (overrideResponse?: WorkflowsOrderFlow200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsOrderFlow200> | WorkflowsOrderFlow200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/orders/:orderNo/flow', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsOrderFlowMockHandler = (overrideResponse?: WorkflowsOrderFlow200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => Promise<WorkflowsOrderFlow200> | WorkflowsOrderFlow200), options?: RequestHandlerOptions) => {
+  return http.get<{ orderNo: string }>('*/api/v1/workflows/orders/:orderNo/flow', async (info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -220,8 +227,8 @@ export const getWorkflowsOrderFlowMockHandler = (overrideResponse?: WorkflowsOrd
   }, options)
 }
 
-export const getWorkflowsConfirmPaymentMockHandler = (overrideResponse?: WorkflowsConfirmPayment200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsConfirmPayment200> | WorkflowsConfirmPayment200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/orders/:orderNo/payments', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsConfirmPaymentMockHandler = (overrideResponse?: WorkflowsConfirmPayment200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, WorkflowsConfirmPaymentBody>>[0]) => Promise<WorkflowsConfirmPayment200> | WorkflowsConfirmPayment200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, WorkflowsConfirmPaymentBody>('*/api/v1/workflows/orders/:orderNo/payments', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, WorkflowsConfirmPaymentBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -232,8 +239,8 @@ export const getWorkflowsConfirmPaymentMockHandler = (overrideResponse?: Workflo
   }, options)
 }
 
-export const getWorkflowsUndoPaymentMockHandler = (overrideResponse?: WorkflowsUndoPayment200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsUndoPayment200> | WorkflowsUndoPayment200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/orders/:orderNo/payments/:paymentId/undo', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsUndoPaymentMockHandler = (overrideResponse?: WorkflowsUndoPayment200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string; paymentId: string }>>[0]) => Promise<WorkflowsUndoPayment200> | WorkflowsUndoPayment200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string; paymentId: string }>('*/api/v1/workflows/orders/:orderNo/payments/:paymentId/undo', async (info: Parameters<HttpResponseResolver<{ orderNo: string; paymentId: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -244,8 +251,8 @@ export const getWorkflowsUndoPaymentMockHandler = (overrideResponse?: WorkflowsU
   }, options)
 }
 
-export const getWorkflowsReissuePiMockHandler = (overrideResponse?: WorkflowsReissuePi200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsReissuePi200> | WorkflowsReissuePi200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/orders/:orderNo/pi/reissue', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsReissuePiMockHandler = (overrideResponse?: WorkflowsReissuePi200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, WorkflowsReissuePiBody>>[0]) => Promise<WorkflowsReissuePi200> | WorkflowsReissuePi200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, WorkflowsReissuePiBody>('*/api/v1/workflows/orders/:orderNo/pi/reissue', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, WorkflowsReissuePiBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -256,8 +263,8 @@ export const getWorkflowsReissuePiMockHandler = (overrideResponse?: WorkflowsRei
   }, options)
 }
 
-export const getWorkflowsApproveSaleMockHandler = (overrideResponse?: WorkflowsApproveSale200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsApproveSale200> | WorkflowsApproveSale200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/orders/:orderNo/sales-approval', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsApproveSaleMockHandler = (overrideResponse?: WorkflowsApproveSale200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, WorkflowsApproveSaleBody>>[0]) => Promise<WorkflowsApproveSale200> | WorkflowsApproveSale200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, WorkflowsApproveSaleBody>('*/api/v1/workflows/orders/:orderNo/sales-approval', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, WorkflowsApproveSaleBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -268,8 +275,8 @@ export const getWorkflowsApproveSaleMockHandler = (overrideResponse?: WorkflowsA
   }, options)
 }
 
-export const getWorkflowsUndoSaleApprovalMockHandler = (overrideResponse?: WorkflowsUndoSaleApproval200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsUndoSaleApproval200> | WorkflowsUndoSaleApproval200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/orders/:orderNo/sales-approval/undo', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsUndoSaleApprovalMockHandler = (overrideResponse?: WorkflowsUndoSaleApproval200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => Promise<WorkflowsUndoSaleApproval200> | WorkflowsUndoSaleApproval200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }>('*/api/v1/workflows/orders/:orderNo/sales-approval/undo', async (info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -280,8 +287,8 @@ export const getWorkflowsUndoSaleApprovalMockHandler = (overrideResponse?: Workf
   }, options)
 }
 
-export const getWorkflowsSprMockHandler = (overrideResponse?: WorkflowsSpr200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsSpr200> | WorkflowsSpr200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/sprs/:recordNo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsSprMockHandler = (overrideResponse?: WorkflowsSpr200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => Promise<WorkflowsSpr200> | WorkflowsSpr200), options?: RequestHandlerOptions) => {
+  return http.get<{ recordNo: string }>('*/api/v1/workflows/sprs/:recordNo', async (info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -292,8 +299,8 @@ export const getWorkflowsSprMockHandler = (overrideResponse?: WorkflowsSpr200 | 
   }, options)
 }
 
-export const getWorkflowsApproveMockHandler = (overrideResponse?: WorkflowsApprove200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsApprove200> | WorkflowsApprove200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/sprs/:recordNo/approve', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsApproveMockHandler = (overrideResponse?: WorkflowsApprove200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }, WorkflowsApproveBody>>[0]) => Promise<WorkflowsApprove200> | WorkflowsApprove200), options?: RequestHandlerOptions) => {
+  return http.post<{ recordNo: string }, WorkflowsApproveBody>('*/api/v1/workflows/sprs/:recordNo/approve', async (info: Parameters<HttpResponseResolver<{ recordNo: string }, WorkflowsApproveBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -304,8 +311,8 @@ export const getWorkflowsApproveMockHandler = (overrideResponse?: WorkflowsAppro
   }, options)
 }
 
-export const getWorkflowsRejectMockHandler = (overrideResponse?: WorkflowsReject200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsReject200> | WorkflowsReject200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/sprs/:recordNo/reject', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsRejectMockHandler = (overrideResponse?: WorkflowsReject200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }, WorkflowsRejectBody>>[0]) => Promise<WorkflowsReject200> | WorkflowsReject200), options?: RequestHandlerOptions) => {
+  return http.post<{ recordNo: string }, WorkflowsRejectBody>('*/api/v1/workflows/sprs/:recordNo/reject', async (info: Parameters<HttpResponseResolver<{ recordNo: string }, WorkflowsRejectBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -316,8 +323,8 @@ export const getWorkflowsRejectMockHandler = (overrideResponse?: WorkflowsReject
   }, options)
 }
 
-export const getWorkflowsUndoDecisionMockHandler = (overrideResponse?: WorkflowsUndoDecision200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<WorkflowsUndoDecision200> | WorkflowsUndoDecision200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/workflows/sprs/:recordNo/undo', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getWorkflowsUndoDecisionMockHandler = (overrideResponse?: WorkflowsUndoDecision200 | ((info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => Promise<WorkflowsUndoDecision200> | WorkflowsUndoDecision200), options?: RequestHandlerOptions) => {
+  return http.post<{ recordNo: string }>('*/api/v1/workflows/sprs/:recordNo/undo', async (info: Parameters<HttpResponseResolver<{ recordNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -328,8 +335,8 @@ export const getWorkflowsUndoDecisionMockHandler = (overrideResponse?: Workflows
   }, options)
 }
 
-export const getWorkflowsDocumentConfigMockHandler = (overrideResponse?: WorkflowsDocumentConfig200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsDocumentConfig200> | WorkflowsDocumentConfig200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/document-config', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsDocumentConfigMockHandler = (overrideResponse?: WorkflowsDocumentConfig200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsDocumentConfig200> | WorkflowsDocumentConfig200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/document-config', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -340,8 +347,8 @@ export const getWorkflowsDocumentConfigMockHandler = (overrideResponse?: Workflo
   }, options)
 }
 
-export const getWorkflowsOpenRulesMockHandler = (overrideResponse?: WorkflowsOpenRules200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<WorkflowsOpenRules200> | WorkflowsOpenRules200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/workflows/open-rules', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getWorkflowsOpenRulesMockHandler = (overrideResponse?: WorkflowsOpenRules200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<WorkflowsOpenRules200> | WorkflowsOpenRules200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/workflows/open-rules', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

@@ -57,8 +57,9 @@ test.describe("The list grid on the gallery list", () => {
   }) => {
     await signInAs(page, "SUPPORT");
     await page.goto("/gallery");
+    const actions = page.getByRole("group", { name: "Actions" }).first();
     await expect(
-      page.getByRole("button", { name: "Print", exact: true }),
+      actions.getByRole("button", { name: "More", exact: true }),
     ).toBeVisible();
     // The frame is removed when printing ends, so read what it held on the way out.
     await page.evaluate(() => {
@@ -72,7 +73,8 @@ test.describe("The list grid on the gallery list", () => {
       };
     });
     const attached = page.waitForEvent("frameattached");
-    await page.getByRole("button", { name: "Print", exact: true }).click();
+    await actions.getByRole("button", { name: "More", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Print", exact: true }).click();
     expect((await attached).parentFrame()).toBe(page.mainFrame());
     await expect
       .poll(() =>
@@ -146,15 +148,24 @@ test.describe("The same grid on the Orders workspace", () => {
     ).toBeVisible();
   });
 
-  test("Export and Print are on the toolbar, and Print streams the orders into a print frame", async ({
+  test("Export and Print are in the More menu, and Print streams the orders into a print frame", async ({
     page,
   }) => {
     await signInAs(page, "SUPPORT");
     await page.goto("/orders?source=sample");
-    await expect(page.getByRole("button", { name: "Export" })).toBeVisible();
+    const more = page.getByRole("button", { name: "More", exact: true });
+    await expect(page.getByRole("row").nth(1)).toBeVisible();
+    await more.click();
     await expect(
-      page.getByRole("button", { name: "Print", exact: true }),
+      page.getByRole("menuitem", { name: "Export as CSV" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Export as Excel" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("menuitem", { name: "Print", exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.evaluate(() => {
       const remove = (el: HTMLIFrameElement) => {
         el.parentNode?.removeChild(el);
@@ -166,7 +177,8 @@ test.describe("The same grid on the Orders workspace", () => {
       };
     });
     const attached = page.waitForEvent("frameattached");
-    await page.getByRole("button", { name: "Print", exact: true }).click();
+    await more.click();
+    await page.getByRole("menuitem", { name: "Print", exact: true }).click();
     expect((await attached).parentFrame()).toBe(page.mainFrame());
     await expect
       .poll(() =>

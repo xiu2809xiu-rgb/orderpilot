@@ -17,6 +17,50 @@ export const DOCUMENT_LIMITS = {
   fingerprintLength: 12,
 } as const;
 
+/**
+ * The kinds of file the upload takes (CLAUDE.md, section 5; ADR 0082). A row
+ * is the media type the caller must send, the extensions a display name may
+ * carry (the first is the storage key's), and the default size limit, which
+ * the API's configuration may change. The page reads the same table, so what
+ * it offers and what the server takes cannot drift.
+ */
+export const DOCUMENT_KINDS = {
+  pdf: {
+    mediaType: "application/pdf",
+    extensions: ["pdf"],
+    defaultMaxBytes: 10 * 1_048_576,
+  },
+  png: {
+    mediaType: "image/png",
+    extensions: ["png"],
+    defaultMaxBytes: 8 * 1_048_576,
+  },
+  jpeg: {
+    mediaType: "image/jpeg",
+    extensions: ["jpg", "jpeg"],
+    defaultMaxBytes: 8 * 1_048_576,
+  },
+  xlsx: {
+    mediaType:
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    extensions: ["xlsx"],
+    defaultMaxBytes: 5 * 1_048_576,
+  },
+  csv: {
+    mediaType: "text/csv",
+    extensions: ["csv"],
+    defaultMaxBytes: 2 * 1_048_576,
+  },
+} as const;
+export type DocumentKind = keyof typeof DOCUMENT_KINDS;
+
+/** The kind whose media type this is, matched exactly, or undefined. */
+export function documentKindOf(mediaType: string): DocumentKind | undefined {
+  return (Object.keys(DOCUMENT_KINDS) as DocumentKind[]).find(
+    (kind) => DOCUMENT_KINDS[kind].mediaType === mediaType,
+  );
+}
+
 /** The request headers of the upload, besides the content type. */
 export const DOCUMENT_HEADERS = {
   /** The display name, percent-encoded by the browser. */
@@ -26,10 +70,13 @@ export const DOCUMENT_HEADERS = {
 } as const;
 
 /**
- * A document's place in its life. Step 2 uses UPLOADED, READING, READ,
- * UNSUPPORTED, REFUSED and FAILED: the rest are named already so that adding
- * them later costs no migration. READ is a resting place until the step that
- * classifies a document moves it on.
+ * A document's place in its life. Reading the text uses UPLOADED, READING,
+ * UNSUPPORTED, REFUSED and FAILED, and reading its fields adds EXTRACTING,
+ * NEEDS_REVIEW and BLOCKED_BY_POLICY. READ stays: documents read before the
+ * fields step rest there, and nothing moves a document to it any more (it is
+ * outside the unique index, so a document resting on it could be sent again).
+ * CLASSIFYING and CONFIRMED are named already so that adding them later costs
+ * no migration.
  */
 export const DOCUMENT_STATUSES = [
   "UPLOADED",
@@ -43,6 +90,8 @@ export const DOCUMENT_STATUSES = [
   "REFUSED",
   "BLOCKED_BY_POLICY",
   "UNSUPPORTED",
+  /** Deleted by a person or by retention (ADR 0090): no file, no text, no fields. */
+  "DELETED",
 ] as const;
 export const documentStatusSchema = z.enum(DOCUMENT_STATUSES);
 export type DocumentStatus = z.infer<typeof documentStatusSchema>;
@@ -51,8 +100,9 @@ export type DocumentStatus = z.infer<typeof documentStatusSchema>;
  * The statuses of a document that is still being worked on. The same file
  * sent again returns such a document, and the database holds that rule as a
  * partial unique index over exactly these values (the migration says so).
- * READ, UNSUPPORTED, REFUSED and FAILED are finished: the same file sent again
- * makes a new document.
+ * READ, UNSUPPORTED, REFUSED, BLOCKED_BY_POLICY and FAILED are finished: the
+ * same file sent again makes a new document. NEEDS_REVIEW is not: the same file
+ * sent again returns the document with its fields.
  */
 export const DOCUMENT_UNFINISHED_STATUSES = [
   "UPLOADED",
@@ -61,6 +111,22 @@ export const DOCUMENT_UNFINISHED_STATUSES = [
   "EXTRACTING",
   "NEEDS_REVIEW",
 ] as const satisfies readonly DocumentStatus[];
+
+/**
+ * What a page polls on: a document in one of these is still moving by itself.
+ * NEEDS_REVIEW is unfinished (a person has to act) but nothing is moving, so
+ * it is not here.
+ */
+export const DOCUMENT_WORKING_STATUSES = [
+  "UPLOADED",
+  "READING",
+  "CLASSIFYING",
+  "EXTRACTING",
+] as const satisfies readonly DocumentStatus[];
+
+export function isWorkingDocument(status: DocumentStatus): boolean {
+  return (DOCUMENT_WORKING_STATUSES as readonly string[]).includes(status);
+}
 
 export function isUnfinishedDocument(status: DocumentStatus): boolean {
   return (DOCUMENT_UNFINISHED_STATUSES as readonly string[]).includes(status);
@@ -82,6 +148,16 @@ export const DOCUMENT_REFUSALS = [
   "active_content",
   "encrypted",
   "rate_limited",
+  "not_png",
+  "not_jpeg",
+  "not_xlsx",
+  "not_csv",
+  /** A workbook that declares far more than it should unpack to, or an archive inside it. */
+  "zip_bomb",
+  /** A workbook with macros or embedded objects. */
+  "macro",
+  /** A CSV cell that starts like a formula, and would run if the file were opened in Excel. */
+  "formula_in_csv",
 ] as const;
 export const documentRefusalSchema = z.enum(DOCUMENT_REFUSALS);
 export type DocumentRefusal = z.infer<typeof documentRefusalSchema>;
@@ -101,23 +177,55 @@ export const DOCUMENT_REFUSED_REASONS = [
   "too_large_unpacked",
   /** Not a PDF pdf.js can open, though it has the header and the trailer. */
   "unreadable",
+  /** A picture over the pixel or byte cap, or whose header lies about its size (ADR 0085). */
+  "image_too_large",
 ] as const;
 export const DOCUMENT_UNSUPPORTED_REASONS = [
   /** No text layer: a scan. Stored, not read in this version. */
   "no_text_layer",
   /** The uploader did not state the file is synthetic demo data. Stored, never opened. */
   "not_attested",
+  /** A photo or a scan: its text needs a vision model. Stored, not read in this version. */
+  "needs_vision",
+  /** A spreadsheet or CSV with no cell that holds text. */
+  "no_cells",
+  /** More pages or characters than a model is shown. Never cut: a cut PO would be read as a whole one. */
+  "too_long",
+  /** More item lines than the fields of a PO hold. */
+  "too_many_lines",
+  /** More scan pages than a vision model is shown. Never cut (ADR 0085). */
+  "scan_too_long",
+  /** A page the model saw, with no line it could read, or mostly lines it was unsure of. */
+  "nothing_legible",
 ] as const;
+/** BLOCKED_BY_POLICY holds one of these: the data rule refused to send the text to the reader. */
+export const DOCUMENT_BLOCKED_REASONS = ["ai_not_allowed"] as const;
 export const DOCUMENT_FAILED_REASONS = [
   "timed_out",
   "crashed",
   "bad_output",
   "reader_error",
   "storage_error",
+  /** The AI could not be reached or refused to answer. Trying again may help. */
+  "ai_unavailable",
+  "ai_timed_out",
+  /** The provider refused the key (401 or 403). Trying again helps only after the key is put right. */
+  "ai_key_refused",
+  /** The AI answered, but not in the shape asked for, even after asking again. */
+  "ai_bad_answer",
+  /** The daily call or cost limit on the real AI provider was reached. Trying again helps tomorrow, or after a raise. */
+  "ai_daily_limit",
+  /** Something of ours failed after the AI call began. */
+  "fields_error",
 ] as const;
+/**
+ * Every code, from four lists. A code left out of the spread reads back as no
+ * reason at all, silently, so a test holds that each code is in one list only.
+ */
 export const DOCUMENT_REASON_CODES = [
   ...DOCUMENT_REFUSED_REASONS,
   ...DOCUMENT_UNSUPPORTED_REASONS,
+  ...DOCUMENT_BLOCKED_REASONS,
   ...DOCUMENT_FAILED_REASONS,
 ] as const;
 export const documentReasonSchema = z.enum(DOCUMENT_REASON_CODES);
@@ -127,7 +235,7 @@ export type DocumentReason = z.infer<typeof documentReasonSchema>;
 export const DOCUMENT_RETRIES_MAX = 3;
 
 /** The steps a document goes through, as the server reports them. */
-export const DOCUMENT_STEP_KEYS = ["stored", "read"] as const;
+export const DOCUMENT_STEP_KEYS = ["stored", "read", "fields"] as const;
 export const DOCUMENT_STEP_STATES = [
   "done",
   "active",
@@ -153,6 +261,13 @@ export const documentCountsSchema = z.object({
 });
 export type DocumentCounts = z.infer<typeof documentCountsSchema>;
 
+/** How far a vision model has come through the pictures of a document. */
+export const documentVisionSchema = z.object({
+  pagesRead: z.int().min(0),
+  pagesTotal: z.int().min(1),
+});
+export type DocumentVision = z.infer<typeof documentVisionSchema>;
+
 /** A document as its owner sees it. Never the bytes, never the whole hash. */
 export const documentViewSchema = z.object({
   id: z.uuid(),
@@ -175,6 +290,8 @@ export const documentViewSchema = z.object({
   counts: documentCountsSchema.nullable(),
   /** True for a failed document whose uploader may still start a new run. */
   canRetry: z.boolean(),
+  /** Set while, or after, a vision model reads pictures. Never the text. */
+  vision: documentVisionSchema.nullable(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);
@@ -185,6 +302,37 @@ export const documentUploadSchema = documentViewSchema.extend({
 });
 export type DocumentUpload = z.infer<typeof documentUploadSchema>;
 export const documentUploadResponseSchema = dataEnvelope(documentUploadSchema);
+
+/**
+ * Why an upload was deleted. A person's own deletion is PERSON; the retention
+ * sweep's is RETENTION. No request can choose the reason: the route always
+ * deletes as the person (ADR 0090).
+ */
+export const DOCUMENT_DELETE_REASONS = ["PERSON", "RETENTION"] as const;
+export const documentDeleteReasonSchema = z.enum(DOCUMENT_DELETE_REASONS);
+export type DocumentDeleteReason = z.infer<typeof documentDeleteReasonSchema>;
+
+/**
+ * Why a delete was refused with 409, sent as `details[0].message` with
+ * `path: "document"`: a confirmed document is reopened first.
+ */
+export const DOCUMENT_DELETE_REFUSALS = ["document_confirmed"] as const;
+export const documentDeleteRefusalSchema = z.enum(DOCUMENT_DELETE_REFUSALS);
+export type DocumentDeleteRefusal = z.infer<typeof documentDeleteRefusalSchema>;
+
+/**
+ * The answer to a delete. A second delete of the same upload answers the same
+ * (200), with the time of the first, so a retry is safe.
+ */
+export const documentDeletedSchema = z.object({
+  id: z.uuid(),
+  status: z.literal("DELETED"),
+  deletedAt: z.iso.datetime(),
+});
+export type DocumentDeleted = z.infer<typeof documentDeletedSchema>;
+export const documentDeletedResponseSchema = dataEnvelope(
+  documentDeletedSchema,
+);
 
 /** The path of one document, such as /api/v1/documents/<id>. */
 export function documentPath(documentId: string): string {
@@ -201,6 +349,21 @@ export function documentFilePath(documentId: string): string {
  * Both sides read this constant, so a proxy's page can never pass for the file.
  */
 export const DOCUMENT_FILE_MEDIA_TYPE = "application/pdf";
+
+/** The media types of a stored picture the file route may answer with (ADR 0085). */
+export const DOCUMENT_PICTURE_MEDIA_TYPES = [
+  "image/png",
+  "image/jpeg",
+] as const;
+export type DocumentPictureMediaType =
+  (typeof DOCUMENT_PICTURE_MEDIA_TYPES)[number];
+
+/** Every media type the file route may answer with: the PDF, or a picture. */
+export const DOCUMENT_FILE_MEDIA_TYPES = [
+  DOCUMENT_FILE_MEDIA_TYPE,
+  ...DOCUMENT_PICTURE_MEDIA_TYPES,
+] as const;
+export type DocumentFileMediaType = (typeof DOCUMENT_FILE_MEDIA_TYPES)[number];
 
 /** What the web needs to call the upload, which is not generated (the body is raw bytes). */
 export const documentRoutes = {
@@ -224,8 +387,25 @@ export const DOCUMENT_HIDDEN_REASONS = [
   "off_page",
   "invisible_mode",
   "unverified_colour",
+  "squeezed_text",
+  /** A cell of a hidden sheet, row or column of a spreadsheet. */
+  "hidden_cell",
 ] as const;
 export type DocumentHiddenReason = (typeof DOCUMENT_HIDDEN_REASONS)[number];
+
+/**
+ * How well a vision model could read one line of a picture. The model says the
+ * word; the server maps it to a fixed ceiling on confidence (ADR 0085). The
+ * model writes no number.
+ */
+export const DOCUMENT_LEGIBILITIES = ["clear", "faint", "unsure"] as const;
+export const documentLegibilitySchema = z.enum(DOCUMENT_LEGIBILITIES);
+export type DocumentLegibility = z.infer<typeof documentLegibilitySchema>;
+
+/** Who read the words of a page: the PDF text layer, or a vision model looking at a picture. */
+export const DOCUMENT_PAGE_READERS = ["TEXT_LAYER", "MODEL"] as const;
+export const documentPageReaderSchema = z.enum(DOCUMENT_PAGE_READERS);
+export type DocumentPageReader = z.infer<typeof documentPageReaderSchema>;
 
 export const documentSegmentFlagSchema = z.discriminatedUnion("flag", [
   z.object({
@@ -234,6 +414,11 @@ export const documentSegmentFlagSchema = z.discriminatedUnion("flag", [
   }),
   /** Not horizontal: its box is right, but it was not merged into rows. */
   z.object({ flag: z.literal("rotated") }),
+  /** A model read this line from a picture: a claim, not a text layer (ADR 0085). */
+  z.object({
+    flag: z.literal("model_read"),
+    legibility: documentLegibilitySchema,
+  }),
 ]);
 export type DocumentSegmentFlag = z.infer<typeof documentSegmentFlagSchema>;
 
@@ -255,6 +440,8 @@ export const documentPageLayoutSchema = z.object({
   heightPt: z.number(),
   /** The page's own rotation. Text in a rotated page is not read in reading order. */
   rotation: z.int(),
+  /** Rows stored before the vision reader read back as the text layer. */
+  readBy: documentPageReaderSchema.default("TEXT_LAYER"),
   segments: z.array(documentSegmentSchema),
 });
 export type DocumentPageLayout = z.infer<typeof documentPageLayoutSchema>;

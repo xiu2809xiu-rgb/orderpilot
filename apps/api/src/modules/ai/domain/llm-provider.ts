@@ -48,6 +48,20 @@ export interface AiToolResultPart {
   readonly isError: boolean;
 }
 
+/**
+ * Something a provider must get back UNCHANGED in the next request of the same
+ * tool loop, which the gateway carries but never reads. Claude's thinking
+ * blocks and their signatures are the case: the API checks that they come back
+ * exactly as sent, and the model's reasoning is not ours to parse or keep.
+ * Only the provider named here may use it, nothing above the port may store
+ * or log it, and every other provider ignores it.
+ */
+export interface AiReplayPart {
+  readonly type: "replay";
+  readonly provider: AiProviderSetting;
+  readonly data: JsonValue;
+}
+
 export interface AiUserMessage {
   readonly role: "user";
   readonly parts: readonly (AiTextPart | AiImagePart)[];
@@ -55,7 +69,7 @@ export interface AiUserMessage {
 
 export interface AiAssistantMessage {
   readonly role: "assistant";
-  readonly parts: readonly (AiTextPart | AiToolCallPart)[];
+  readonly parts: readonly (AiTextPart | AiToolCallPart | AiReplayPart)[];
 }
 
 export interface AiToolMessage {
@@ -78,6 +92,16 @@ export interface AiJsonOutputRequest {
   readonly schema: JsonSchema;
 }
 
+/** How hard a Claude model thinks. A call may ask for less than the setting, as a transcription does. */
+export const AI_REQUEST_EFFORTS = [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+export type AiRequestEffort = (typeof AI_REQUEST_EFFORTS)[number];
+
 export interface AiStepRequest {
   /** Routes the mock's script and labels nothing else: a real provider ignores it. */
   readonly feature: string;
@@ -88,6 +112,8 @@ export interface AiStepRequest {
   readonly tools: readonly AiToolSpec[];
   readonly jsonOutput?: AiJsonOutputRequest;
   readonly maxOutputTokens: number;
+  /** Overrides the provider's own effort setting for this request. Only Claude reads it. */
+  readonly effort?: AiRequestEffort;
 }
 
 export const FINISH_REASONS = [
@@ -107,6 +133,8 @@ export interface AiStepResult {
   readonly inputTokens: number;
   readonly outputTokens: number;
   readonly finishReason: FinishReason;
+  /** What the same provider needs back if this step asked for a tool. See AiReplayPart. */
+  readonly replay?: AiReplayPart;
 }
 
 export type AiStreamPart =
@@ -118,6 +146,7 @@ export type AiStreamPart =
       readonly inputTokens: number;
       readonly outputTokens: number;
       readonly finishReason: FinishReason;
+      readonly replay?: AiReplayPart;
     };
 
 /**

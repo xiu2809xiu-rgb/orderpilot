@@ -2,7 +2,7 @@ import { FlaskConical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { FileDropzone } from "@/components/kit/FileDropzone";
-import { ACCEPT, MAX_FILES, MAX_MB } from "./uploadRules";
+import { ACCEPT, MAX_FILES, maxMbOf } from "./uploadRules";
 
 interface DropZoneProps {
   onFiles: (files: readonly File[]) => void;
@@ -20,7 +20,13 @@ export function DropZone({ onFiles, onDemo }: DropZoneProps) {
     <FileDropzone
       title={t("drop.title")}
       draggingTitle={t("drop.dragging")}
-      hint={t("drop.limits", { size: MAX_MB, count: MAX_FILES })}
+      hint={t("drop.limits", {
+        pdf: maxMbOf("pdf"),
+        image: maxMbOf("png"),
+        xlsx: maxMbOf("xlsx"),
+        csv: maxMbOf("csv"),
+        count: MAX_FILES,
+      })}
       chooseLabel={t("drop.choose")}
       inputLabel={t("drop.inputLabel")}
       accept={ACCEPT}

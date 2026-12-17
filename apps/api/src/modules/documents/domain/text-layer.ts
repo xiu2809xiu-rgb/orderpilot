@@ -1,4 +1,7 @@
-import type { DocumentHiddenReason } from "@orderpilot/shared";
+import type {
+  DocumentHiddenReason,
+  DocumentLegibility,
+} from "@orderpilot/shared";
 import type { PaintedShape } from "./background-behind.js";
 
 /**
@@ -30,6 +33,16 @@ export interface RawTextItem {
   /** The painting order of the item's first and last glyph, or null when they were not found. */
   readonly firstSeq: number | null;
   readonly lastSeq: number | null;
+  /**
+   * The most that any visible glyph of the item is stretched out of shape (1 or
+   * more), and the least it advances along the line, in font sizes,
+   * as the page's text state set them. They are read glyph by glyph because
+   * pdf.js joins a squeezed piece set close behind plain text into the plain
+   * item, whose own scale and average advance then look plain. Left out, the
+   * reader gave none.
+   */
+  readonly glyphStretch?: number;
+  readonly glyphStep?: number | null;
 }
 
 export interface RawPage {
@@ -43,6 +56,11 @@ export interface RawPage {
   readonly items: readonly RawTextItem[];
   /** What the page paints besides text, in painting order. Empty when the reader could not read it all. */
   readonly shapes: readonly PaintedShape[];
+  /**
+   * The pictures painted on the page, counting one pdf.js left out. With little
+   * text and a picture the page is a scan (ADR 0085). Left out, none.
+   */
+  readonly images?: number;
 }
 
 /** Why a piece of text may be one nobody can see: the list is shared, because the page of a read document carries it. */
@@ -55,7 +73,13 @@ export type HiddenReason = DocumentHiddenReason;
 export type SegmentFlag =
   | { readonly flag: "hidden"; readonly reason: HiddenReason }
   /** Not horizontal on the page: its box is right, but it is not merged into rows. */
-  | { readonly flag: "rotated" };
+  | { readonly flag: "rotated" }
+  /**
+   * A vision model read this line from a picture. What it holds is a claim
+   * about the paper, not the paper: a ceiling caps any value cited from it
+   * (ADR 0085).
+   */
+  | { readonly flag: "model_read"; readonly legibility: DocumentLegibility };
 
 /** [x, y, width, height] as fractions of the page, from its top left corner. */
 export type Box = readonly [number, number, number, number];

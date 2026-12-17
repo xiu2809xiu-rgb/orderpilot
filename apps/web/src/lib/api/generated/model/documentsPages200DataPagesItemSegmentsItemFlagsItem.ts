@@ -8,7 +8,10 @@
 
 export type DocumentsPages200DataPagesItemSegmentsItemFlagsItem = {
   flag: 'hidden';
-  reason: 'white_text' | 'tiny_text' | 'off_page' | 'invisible_mode' | 'unverified_colour';
+  reason: 'white_text' | 'tiny_text' | 'off_page' | 'invisible_mode' | 'unverified_colour' | 'squeezed_text' | 'hidden_cell';
 } | {
   flag: 'rotated';
+} | {
+  flag: 'model_read';
+  legibility: 'clear' | 'faint' | 'unsure';
 };

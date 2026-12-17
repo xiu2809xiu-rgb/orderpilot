@@ -100,6 +100,7 @@ export type ProfilePicturesMineQueryResult = NonNullable<Awaited<ReturnType<type
 export type ProfilePicturesMineQueryError = ErrorType<unknown>
 
 
+/** @summary Your own profile pictures: the approved one, the one waiting for review, the last decision against you, and your uploads left */
 export function useProfilePicturesMine<TData = Awaited<ReturnType<typeof profilePicturesMine>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesMine>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -110,6 +111,7 @@ export function useProfilePicturesMine<TData = Awaited<ReturnType<typeof profile
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your own profile pictures: the approved one, the one waiting for review, the last decision against you, and your uploads left */
 export function useProfilePicturesMine<TData = Awaited<ReturnType<typeof profilePicturesMine>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesMine>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -120,14 +122,12 @@ export function useProfilePicturesMine<TData = Awaited<ReturnType<typeof profile
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your own profile pictures: the approved one, the one waiting for review, the last decision against you, and your uploads left */
 export function useProfilePicturesMine<TData = Awaited<ReturnType<typeof profilePicturesMine>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesMine>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Your own profile pictures: the approved one, the one waiting for review, the last decision against you, and your uploads left
- */
-
+/** @summary Your own profile pictures: the approved one, the one waiting for review, the last decision against you, and your uploads left */
 export function useProfilePicturesMine<TData = Awaited<ReturnType<typeof profilePicturesMine>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesMine>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -192,6 +192,7 @@ export type ProfilePicturesWithdrawQueryResult = NonNullable<Awaited<ReturnType<
 export type ProfilePicturesWithdrawQueryError = ErrorType<unknown>
 
 
+/** @summary Take back your own picture, waiting or approved. One that is already gone answers the same way and changes nothing */
 export function useProfilePicturesWithdraw<TData = Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -202,6 +203,7 @@ export function useProfilePicturesWithdraw<TData = Awaited<ReturnType<typeof pro
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take back your own picture, waiting or approved. One that is already gone answers the same way and changes nothing */
 export function useProfilePicturesWithdraw<TData = Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -212,14 +214,12 @@ export function useProfilePicturesWithdraw<TData = Awaited<ReturnType<typeof pro
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take back your own picture, waiting or approved. One that is already gone answers the same way and changes nothing */
 export function useProfilePicturesWithdraw<TData = Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Take back your own picture, waiting or approved. One that is already gone answers the same way and changes nothing
- */
-
+/** @summary Take back your own picture, waiting or approved. One that is already gone answers the same way and changes nothing */
 export function useProfilePicturesWithdraw<TData = Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof profilePicturesWithdraw>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -285,6 +285,7 @@ export type PictureReviewListQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type PictureReviewListQueryError = ErrorType<unknown>
 
 
+/** @summary Pictures waiting for review, or approved ones, oldest first. Never your own, never a disabled person's */
 export function usePictureReviewList<TData = Awaited<ReturnType<typeof pictureReviewList>>, TError = ErrorType<unknown>>(
  params: undefined |  PictureReviewListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -295,6 +296,7 @@ export function usePictureReviewList<TData = Awaited<ReturnType<typeof pictureRe
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Pictures waiting for review, or approved ones, oldest first. Never your own, never a disabled person's */
 export function usePictureReviewList<TData = Awaited<ReturnType<typeof pictureReviewList>>, TError = ErrorType<unknown>>(
  params?: PictureReviewListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -305,14 +307,12 @@ export function usePictureReviewList<TData = Awaited<ReturnType<typeof pictureRe
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Pictures waiting for review, or approved ones, oldest first. Never your own, never a disabled person's */
 export function usePictureReviewList<TData = Awaited<ReturnType<typeof pictureReviewList>>, TError = ErrorType<unknown>>(
  params?: PictureReviewListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Pictures waiting for review, or approved ones, oldest first. Never your own, never a disabled person's
- */
-
+/** @summary Pictures waiting for review, or approved ones, oldest first. Never your own, never a disabled person's */
 export function usePictureReviewList<TData = Awaited<ReturnType<typeof pictureReviewList>>, TError = ErrorType<unknown>>(
  params?: PictureReviewListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -377,6 +377,7 @@ export type PictureReviewApproveQueryResult = NonNullable<Awaited<ReturnType<typ
 export type PictureReviewApproveQueryError = ErrorType<unknown>
 
 
+/** @summary Approve a pending picture. Any earlier approved picture of that person steps aside. Never your own */
 export function usePictureReviewApprove<TData = Awaited<ReturnType<typeof pictureReviewApprove>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewApprove>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -387,6 +388,7 @@ export function usePictureReviewApprove<TData = Awaited<ReturnType<typeof pictur
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Approve a pending picture. Any earlier approved picture of that person steps aside. Never your own */
 export function usePictureReviewApprove<TData = Awaited<ReturnType<typeof pictureReviewApprove>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewApprove>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -397,14 +399,12 @@ export function usePictureReviewApprove<TData = Awaited<ReturnType<typeof pictur
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Approve a pending picture. Any earlier approved picture of that person steps aside. Never your own */
 export function usePictureReviewApprove<TData = Awaited<ReturnType<typeof pictureReviewApprove>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewApprove>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Approve a pending picture. Any earlier approved picture of that person steps aside. Never your own
- */
-
+/** @summary Approve a pending picture. Any earlier approved picture of that person steps aside. Never your own */
 export function usePictureReviewApprove<TData = Awaited<ReturnType<typeof pictureReviewApprove>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewApprove>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -474,6 +474,7 @@ export type PictureReviewRejectQueryResult = NonNullable<Awaited<ReturnType<type
 export type PictureReviewRejectQueryError = ErrorType<unknown>
 
 
+/** @summary Reject a pending picture with a reason from the list. Another reason needs a note. The picture is deleted */
 export function usePictureReviewReject<TData = Awaited<ReturnType<typeof pictureReviewReject>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewRejectBody: PictureReviewRejectBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewReject>>, TError, TData>> & Pick<
@@ -485,6 +486,7 @@ export function usePictureReviewReject<TData = Awaited<ReturnType<typeof picture
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reject a pending picture with a reason from the list. Another reason needs a note. The picture is deleted */
 export function usePictureReviewReject<TData = Awaited<ReturnType<typeof pictureReviewReject>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewRejectBody: PictureReviewRejectBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewReject>>, TError, TData>> & Pick<
@@ -496,15 +498,13 @@ export function usePictureReviewReject<TData = Awaited<ReturnType<typeof picture
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reject a pending picture with a reason from the list. Another reason needs a note. The picture is deleted */
 export function usePictureReviewReject<TData = Awaited<ReturnType<typeof pictureReviewReject>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewRejectBody: PictureReviewRejectBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewReject>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Reject a pending picture with a reason from the list. Another reason needs a note. The picture is deleted
- */
-
+/** @summary Reject a pending picture with a reason from the list. Another reason needs a note. The picture is deleted */
 export function usePictureReviewReject<TData = Awaited<ReturnType<typeof pictureReviewReject>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewRejectBody: PictureReviewRejectBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewReject>>, TError, TData>>, }
@@ -575,6 +575,7 @@ export type PictureReviewTakeDownQueryResult = NonNullable<Awaited<ReturnType<ty
 export type PictureReviewTakeDownQueryError = ErrorType<unknown>
 
 
+/** @summary Take down an approved picture with a reason. The owner reads it, and the picture is deleted */
 export function usePictureReviewTakeDown<TData = Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewTakeDownBody: PictureReviewTakeDownBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError, TData>> & Pick<
@@ -586,6 +587,7 @@ export function usePictureReviewTakeDown<TData = Awaited<ReturnType<typeof pictu
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take down an approved picture with a reason. The owner reads it, and the picture is deleted */
 export function usePictureReviewTakeDown<TData = Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewTakeDownBody: PictureReviewTakeDownBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError, TData>> & Pick<
@@ -597,15 +599,13 @@ export function usePictureReviewTakeDown<TData = Awaited<ReturnType<typeof pictu
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take down an approved picture with a reason. The owner reads it, and the picture is deleted */
 export function usePictureReviewTakeDown<TData = Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewTakeDownBody: PictureReviewTakeDownBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Take down an approved picture with a reason. The owner reads it, and the picture is deleted
- */
-
+/** @summary Take down an approved picture with a reason. The owner reads it, and the picture is deleted */
 export function usePictureReviewTakeDown<TData = Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError = ErrorType<unknown>>(
  id: string,
     pictureReviewTakeDownBody: PictureReviewTakeDownBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof pictureReviewTakeDown>>, TError, TData>>, }

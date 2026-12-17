@@ -525,7 +525,7 @@ describe("export", () => {
         exportOptions={{ fileName: "customers" }}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(screen.getByRole("button", { name: "More" }));
     expect(screen.getByText("Exports the rows on this page.")).toBeVisible();
     await user.click(screen.getByRole("menuitem", { name: "Export as CSV" }));
     await waitFor(() => {
@@ -546,7 +546,7 @@ describe("export", () => {
     vi.stubGlobal("URL", { createObjectURL: create, revokeObjectURL: vi.fn() });
     const loadRows = vi.fn().mockResolvedValue(ALL);
     render(<Harness exportOptions={{ fileName: "customers", loadRows }} />);
-    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(screen.getByRole("button", { name: "More" }));
     expect(screen.queryByText("Exports the rows on this page.")).toBeNull();
     await user.click(screen.getByRole("menuitem", { name: "Export as CSV" }));
     await waitFor(() => {
@@ -558,10 +558,10 @@ describe("export", () => {
     const user = userEvent.setup();
     const loadRows = vi.fn().mockRejectedValue(new Error("down"));
     render(<Harness exportOptions={{ fileName: "customers", loadRows }} />);
-    await user.click(screen.getByRole("button", { name: "Export" }));
+    await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(screen.getByRole("menuitem", { name: "Export as Excel" }));
-    expect(
-      await screen.findByText("The export failed. Try again."),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The export failed. Try again.",
+    );
   });
 });

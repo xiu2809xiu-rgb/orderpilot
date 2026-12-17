@@ -7,14 +7,14 @@
  */
 
 export type PoVersionsDiffParams = {
-/**
- * @minimum 1
- * @maximum 2147483647
- */
-from: number;
-/**
- * @minimum 1
- * @maximum 2147483647
- */
-to: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  from: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  to: number;
 };

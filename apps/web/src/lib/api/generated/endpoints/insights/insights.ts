@@ -92,6 +92,7 @@ export type InsightsKpisQueryResult = NonNullable<Awaited<ReturnType<typeof insi
 export type InsightsKpisQueryError = ErrorType<unknown>
 
 
+/** @summary Spectra's five measures, as mock lab estimates */
 export function useInsightsKpis<TData = Awaited<ReturnType<typeof insightsKpis>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof insightsKpis>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -102,6 +103,7 @@ export function useInsightsKpis<TData = Awaited<ReturnType<typeof insightsKpis>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Spectra's five measures, as mock lab estimates */
 export function useInsightsKpis<TData = Awaited<ReturnType<typeof insightsKpis>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof insightsKpis>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -112,14 +114,12 @@ export function useInsightsKpis<TData = Awaited<ReturnType<typeof insightsKpis>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Spectra's five measures, as mock lab estimates */
 export function useInsightsKpis<TData = Awaited<ReturnType<typeof insightsKpis>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof insightsKpis>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Spectra's five measures, as mock lab estimates
- */
-
+/** @summary Spectra's five measures, as mock lab estimates */
 export function useInsightsKpis<TData = Awaited<ReturnType<typeof insightsKpis>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof insightsKpis>>, TError, TData>>, }
  , queryClient?: QueryClient

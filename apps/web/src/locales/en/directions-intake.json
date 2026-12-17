@@ -8,13 +8,13 @@
     "switch": "Switch to Support",
     "failed": "Could not switch. Try the Demo role menu in the top bar."
   },
-  "preview": "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
+  "preview": "Demo: a file you send here is stored on the server, and Spark reads what it can: the text of a PDF or a sheet, and a photo or scan only when an AI model is set up. Only synthetic demo data may be used here.",
   "drop": {
     "title": "Drop documents here",
     "or": "or",
     "choose": "Choose files",
     "inputLabel": "Documents to upload",
-    "limits": "PDF, PNG, JPEG, XLSX or CSV. Up to {{size}} MB each, up to {{count}} files.",
+    "limits": "PDF up to {{pdf}} MB, PNG or JPEG up to {{image}} MB, XLSX up to {{xlsx}} MB, CSV up to {{csv}} MB. Up to {{count}} files.",
     "dragging": "Release to add the files",
     "demo": "Use the demo purchase order"
   },
@@ -31,7 +31,8 @@
     "sample": "Sample: {{document}}",
     "noSample": "To be stored.",
     "notRead": "Not sent: only the first file is sent",
-    "notPdf": "Not sent: only PDF files are stored for now"
+    "image": "To be stored. A photo or scan is read by a vision model when one is set up: without one it is stored and not read.",
+    "sheet": "To be stored. Its sheets and cells are read as text."
   },
   "refused": {
     "label": "Files that were not added",
@@ -55,7 +56,6 @@
   "start": "Read with Spark",
   "startNeeds": "Add a file or use the demo purchase order first.",
   "startOrigin": "Say whether the file is synthetic demo data first.",
-  "startNoPdf": "Only PDF files are stored for now. Add a PDF, or use the demo purchase order.",
   "reading": {
     "title": "Spark is reading the document",
     "label": "Reading the document",
@@ -162,15 +162,22 @@
     "failed": "The file could not be sent",
     "retry": "Try again",
     "refusals": {
-      "wrong_type": "Only PDF files can be stored here. This file was not sent as a PDF.",
+      "wrong_type": "Only PDF, PNG, JPEG, XLSX and CSV files are stored here, and the file name must end the way the file is: a PDF as .pdf, a workbook as .xlsx. A macro workbook (.xlsm) is not taken.",
       "too_large": "This file is larger than {{size}} MB.",
-      "empty": "This file is empty or too small to be a PDF.",
+      "empty": "This file is empty or too small to be what its name says.",
       "not_pdf": "This file is not a PDF, whatever its name says.",
       "cut_off": "This PDF is cut off: it has no end. Save it again from where it came from.",
       "interrupted": "The upload stopped before the whole file arrived. Try again.",
       "active_content": "This PDF holds a script, a launch action or an attachment, so it was not stored.",
       "encrypted": "This PDF is protected with a password or encryption. Remove that and try again.",
-      "rate_limited": "You have sent as many documents as are allowed for now. Try again later."
+      "rate_limited": "You have sent as many documents as are allowed for now. Try again later.",
+      "not_png": "This file is not a PNG, or its width or height is past the limit, whatever its name says.",
+      "not_jpeg": "This file is not a JPEG, or its width or height is past the limit, whatever its name says.",
+      "not_xlsx": "This file is not an XLSX workbook, whatever its name says. Save it again as .xlsx from Excel.",
+      "not_csv": "This file is not CSV text: it is not UTF-8, holds control characters, or is past the limit on lines, columns or line length.",
+      "zip_bomb": "This workbook unpacks to far more data than a workbook should, or holds an archive inside it, so it was not stored.",
+      "macro": "This workbook holds a macro or an embedded object, so it was not stored. Save a copy without macros as .xlsx.",
+      "formula_in_csv": "A cell in this CSV starts with = + - or @ and would run as a formula when opened in Excel, so it was not stored. Plain numbers such as -12.50 are fine."
     }
   },
   "readText": {
@@ -178,10 +185,12 @@
     "checking": "Checking on {{name}}",
     "checkingFailed": "Could not check how reading is going",
     "checkingRetry": "Check again",
+    "gone": "This upload was removed, or it is not one of yours.",
     "stepsLabel": "Steps for {{name}}",
     "steps": {
       "stored": "Stored",
-      "read": "Read the text"
+      "read": "Read the text",
+      "fields": "Read the fields"
     },
     "states": {
       "done": "Done",
@@ -193,9 +202,16 @@
     "pages_other": "{{count}} pages",
     "pieces_one": "{{count}} piece of text",
     "pieces_other": "{{count}} pieces of text",
+    "sheets_one": "{{count}} sheet",
+    "sheets_other": "{{count}} sheets",
+    "cells_one": "{{count}} cell with text",
+    "cells_other": "{{count}} cells with text",
+    "doneSheets": "Read {{sheets}} and {{cells}}",
+    "hiddenCells_one": "{{count}} cell is in a hidden sheet, row or column. It is marked, not removed.",
+    "hiddenCells_other": "{{count}} cells are in a hidden sheet, row or column. They are marked, not removed.",
     "done": "Read {{pages}} and {{pieces}}",
-    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
-    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
+    "hidden_one": "{{count}} piece of text may not be visible on the page: it is white, very small, squeezed, outside the page or drawn invisible, or its colour could not be checked. It is marked, not removed.",
+    "hidden_other": "{{count}} pieces of text may not be visible on the page: they are white, very small, squeezed, outside the page or drawn invisible, or their colour could not be checked. They are marked, not removed.",
     "fieldsLater": "Its fields come in the next step.",
     "demoNote": "This is one of the two demo documents. Its review below is a scripted demo, not read from your file.",
     "demoOpen": "Open the demo review",
@@ -203,7 +219,19 @@
     "unsupported": {
       "title": "Stored and not read",
       "no_text_layer": "This looks like a scan: it has no text to read. It is stored, and scans are not read in this version.",
-      "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here."
+      "not_attested": "You did not say this file is synthetic demo data, so it is stored and not read. Only synthetic demo data may be used here.",
+      "needs_vision": "This is a photo or a scan. A vision model is needed to read it, and none is set up here. It is stored, and not read.",
+      "no_cells": "This spreadsheet has no cell that holds text, so there is nothing to read. It is stored.",
+      "too_long": "It has more pages or more text than the reader is shown ({{pages}} pages, {{characters}} characters at most). It is stored, and its fields were not read, because a cut order would be read as a whole one.",
+      "too_many_lines": "It has more item lines than one order's fields hold ({{lines}} at most). It is stored, and its fields were not read.",
+      "scan_too_long": "It has more pictures than the vision reader is given in one document ({{pages}} at most). It is stored, and not read, because a cut document would be read as a whole one.",
+      "nothing_legible": "The AI looked at the picture and could not read any text it could use: there was none, or most of it was too faint to read. It is stored, and nothing was made from it."
+    },
+    "refusedSheet": {
+      "too_many_pages": "This workbook has more sheets than can be read.",
+      "too_much_text": "This file has more rows, cells or text than can be read.",
+      "too_large_unpacked": "A part of this workbook unpacks to far more data than it says, so it was not read.",
+      "unreadable": "This file could not be opened as a workbook or as UTF-8 CSV text."
     },
     "refused": {
       "title": "This file was refused",
@@ -215,7 +243,8 @@
       "too_many_pages": "It has more pages than can be read.",
       "too_much_text": "It has more text than can be read.",
       "too_large_unpacked": "A part of it unpacks to far more data than any page needs, or is packed in a way the reader cannot measure.",
-      "unreadable": "It could not be opened as a PDF."
+      "unreadable": "It could not be opened as a PDF.",
+      "image_too_large": "The picture is larger than can be read: it has too many pixels, or it is too heavy even after it is made smaller. It was not sent anywhere."
     },
     "failed": {
       "title": "Reading did not finish",
@@ -228,8 +257,50 @@
       "retry": "Try again",
       "retrying": "Starting again",
       "noMore": "It has been tried the most times it can be. Add the file again to start over.",
-      "retryFailed": "Could not start reading again"
+      "retryFailed": "Could not start reading again",
+      "ai_unavailable": "The reader of the fields could not be reached or did not answer. The text is read and kept: try again.",
+      "ai_timed_out": "The reader of the fields did not answer in time and was stopped. The text is read and kept: try again.",
+      "ai_key_refused": "The AI service refused the key, so the fields were not read. The text is read and kept. A System admin can check the key with the AI probe, then try again.",
+      "ai_bad_answer": "The reader of the fields answered in a form that could not be used, even when asked again. The text is read and kept.",
+      "ai_daily_limit": "The AI service has reached its limit for today, so the fields were not read. The text is read and kept. Try again tomorrow, or ask a System admin to raise the limit.",
+      "fields_error": "Something went wrong while the fields were being checked and kept. The text is read and kept: try again."
+    },
+    "notRead": {
+      "title": "Its fields were not read",
+      "code": "Reason code",
+      "stored": "The file is stored and nothing was made from it."
+    },
+    "blocked": {
+      "ai_not_allowed": "The data rule does not allow this document to be sent to a reader, so its fields were not read. The text of the file was read, and nothing was sent anywhere."
+    },
+    "failedPicture": {
+      "ai_unavailable": "The vision reader could not be reached or did not answer. The pictures already read are kept: try again.",
+      "ai_timed_out": "The vision reader did not answer in time and was stopped. The pictures already read are kept: try again.",
+      "ai_bad_answer": "The vision reader answered in a form that could not be used, even when asked again. The pictures already read are kept.",
+      "ai_daily_limit": "The AI service has reached its limit for today, so the picture was not read. It is stored. Try again tomorrow, or ask a System admin to raise the limit."
+    },
+    "blockedPicture": {
+      "ai_not_allowed": "The data rule does not allow this picture to be sent to a reader, so it was not read. It is stored, and nothing was sent anywhere."
+    },
+    "vision": {
+      "reading": "Reading the picture with AI",
+      "progress": "Looking at page {{page}} of {{total}}",
+      "partial_one": "{{count}} of {{total}} pages was read and kept. Try again reads the rest.",
+      "partial_other": "{{count}} of {{total}} pages were read and kept. Try again reads the rest."
     }
+  },
+  "sheetView": {
+    "region": "Sheets read from {{name}}",
+    "loading": "Loading the sheets",
+    "failed": "Could not load the list of sheets.",
+    "retry": "Try again",
+    "sheet": "Sheet {{number}}: {{cells}}, in {{rows}} and {{columns}}",
+    "cells_one": "{{count}} cell",
+    "cells_other": "{{count}} cells",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "columns_one": "{{count}} column",
+    "columns_other": "{{count}} columns"
   },
   "pageView": {
     "region": "The pages of {{name}}",
@@ -243,6 +314,8 @@
     "foundHidden_one": "{{count}} of them is marked as possibly hidden.",
     "foundHidden_other": "{{count}} of them are marked as possibly hidden.",
     "noText": "No text was found on this page.",
+    "readByModel_one": "The AI read {{count}} line from the picture of this page, so each box is approximate.",
+    "readByModel_other": "The AI read {{count}} lines from the picture of this page, so each box is approximate.",
     "legend": {
       "title": "What the outlines mean",
       "intro": "Each outline is a piece of text that the server's checks found on this page. A page with no marked outline says nothing more about the file.",
@@ -254,8 +327,11 @@
         "tiny_text": "it is very small",
         "off_page": "it lies outside the page",
         "invisible_mode": "it is drawn invisible",
-        "unverified_colour": "its colour could not be checked"
-      }
+        "unverified_colour": "its colour could not be checked",
+        "squeezed_text": "some of its letters are squashed out of shape or lie on one another",
+        "hidden_cell": "it is in a hidden sheet, row or column"
+      },
+      "introHidden": "The boxes on the page are the fields that were found. Text that may not be visible keeps a dashed outline."
     },
     "failed": {
       "title": "This page could not be drawn",
@@ -275,5 +351,268 @@
       "title": "You cannot see this file",
       "description": "Your role cannot see this file because it carries prices."
     }
+  },
+  "found": {
+    "foundCount_one": "Found {{count}} field.",
+    "foundCount_other": "Found {{count}} fields.",
+    "checkCount_one": "{{count}} to check first.",
+    "checkCount_other": "{{count}} to check first.",
+    "nothingToCheck": "None to check first.",
+    "reader": "Read by: {{reader}}",
+    "readerMock": "Mock AI, by fixed rules",
+    "readerModel": "{{model}}",
+    "confidenceNote": "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
+    "savedAsYouGo": "Each decision is saved as soon as you make it.",
+    "notConfirmed": "Nothing is confirmed yet, and no order is made.",
+    "warningsLabel": "What the reader noted",
+    "list": {
+      "label": "Fields found",
+      "toCheck": "To check ({{count}})",
+      "sure": "The rest ({{count}})"
+    },
+    "row": {
+      "line": "Line {{number}}",
+      "page": "Page {{page}}",
+      "confidence": "{{percent}} percent confidence",
+      "requires": "Requires approval",
+      "select": "Show {{label}} on the page",
+      "notOnPage": "Not found on the page",
+      "noBox": "Not located on the page",
+      "readerSaid": "The reader said: {{text}}",
+      "reading": "Reading {{percent}}%",
+      "confirmed": "Confirmed by you, {{time}}",
+      "corrected": "Corrected by you, {{time}}",
+      "typed": "Typed by you, {{time}}",
+      "readAs": "Read as: {{text}}",
+      "readAsNothing": "Read as: nothing found",
+      "notConfirmedYet": "Not confirmed yet",
+      "mustType": "This was read from text that may be hidden, or that reads like an instruction. It cannot be confirmed as it stands: type what the page shows.",
+      "noValue": "There is no value to confirm. Type one.",
+      "reason": "{{reason}} ({{when}})",
+      "afterCorrection": "checked after your correction",
+      "firstReading": "from the first reading",
+      "droppedLine": "This line is marked as not a line. Restore it to decide its fields."
+    },
+    "bands": {
+      "high": "Confident",
+      "medium": "Check",
+      "low": "Unsure"
+    },
+    "boxes": "Fields on this page",
+    "boxLabel": "{{label}}: {{value}}",
+    "loading": "Loading the fields",
+    "error": {
+      "title": "Could not load the fields",
+      "retry": "Try again"
+    },
+    "denied": {
+      "title": "You cannot see these fields",
+      "description": "Your role cannot see these fields because they carry prices."
+    },
+    "empty": {
+      "title": "No fields were found",
+      "description": "The reader found nothing it could use on this document. Its pages are shown here."
+    },
+    "names": {
+      "customerName": "Customer name",
+      "customerNumber": "Customer number",
+      "poNumber": "PO number",
+      "poDate": "PO date",
+      "requiredDate": "Required date",
+      "currency": "Currency",
+      "incoterms": "Incoterms",
+      "paymentTerms": "Payment terms",
+      "billTo": "Bill to",
+      "shipTo": "Ship to",
+      "buyerContact": "Buyer contact",
+      "linesPartNumber": "Part number",
+      "linesDescription": "Description",
+      "linesQuantity": "Quantity",
+      "linesUnitPrice": "Unit price",
+      "linesAmount": "Line amount",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "freight": "Freight",
+      "total": "Total"
+    },
+    "reasons": {
+      "required_missing": "A required field, and it was not found.",
+      "not_found_on_page": "The reader's words were not found on the page.",
+      "hidden_text": "It comes from text that may not be visible on the page.",
+      "instruction_text": "It comes from text that reads like an instruction to a machine.",
+      "date_ambiguous": "The date can be read two ways.",
+      "number_ambiguous": "The number can be read two ways.",
+      "bad_format": "It does not look like the kind of value this field holds.",
+      "customer_is_supplier": "It names the supplier, not a customer.",
+      "reader_unsure": "The reader was unsure: it chose between values, or the value was hard to read.",
+      "line_does_not_multiply": "Quantity times unit price is not the line amount.",
+      "line_rows_differ": "The lines are not alike enough to be read as one table.",
+      "total_does_not_add_up": "The lines do not add up to the total.",
+      "same_text_in_two_lines": "The same text was read for two lines.",
+      "close_match": "The page's text is close to the value, but not the same.",
+      "reader_probable": "The reader had to judge which value was meant.",
+      "found_elsewhere": "It was found somewhere other than where the reader pointed.",
+      "currency_from_symbol": "The currency was taken from a symbol.",
+      "line_not_checked": "The line could not be checked against its quantity and price.",
+      "total_not_checked": "The total could not be checked against the lines.",
+      "document_hidden_text": "The document holds text that may not be visible.",
+      "document_instruction_text": "The document holds text that reads like an instruction to a machine.",
+      "matched_ignoring_spacing": "It matches the page's text once spacing is ignored.",
+      "ids_dropped": "Some of the pieces it was read from were not on the page and were dropped.",
+      "found_where_pointed": "It was found where the reader pointed.",
+      "format_checked": "Its format was checked.",
+      "line_adds_up": "Quantity times unit price is the line amount.",
+      "total_adds_up": "The lines add up to the total.",
+      "text_read_by_model": "Read by AI from the picture. Check it against the box.",
+      "line_faint": "The AI found this line faint in the picture, so it may have misread a character.",
+      "line_unsure": "The AI was guessing at some characters of this line in the picture."
+    },
+    "warnings": {
+      "not_a_po": "This does not look like a purchase order.",
+      "more_than_one_currency": "More than one currency is printed on it.",
+      "lines_continue_on_another_page": "Its item lines continue on another page.",
+      "too_many_lines": "It has more item lines than were kept.",
+      "other": "The reader noted something else about this document.",
+      "instruction_like_text": "Some text on it reads like an instruction to a machine. It was not followed.",
+      "lines_do_not_add_up": "The lines do not add up to the total."
+    },
+    "demoNote": "The two sample files also have a scripted demo review. It is not read from your file.",
+    "notConfirmedSome": "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+    "noDecide": "You can see these fields but you cannot decide them. Support decides the fields of a document.",
+    "act": {
+      "nameLine": "{{name}}, line {{line}}",
+      "confirm": "Confirm",
+      "edit": "Edit",
+      "reopen": "Reopen",
+      "confirmLabel": "Confirm {{label}}",
+      "editLabel": "Edit {{label}}",
+      "reopenLabel": "Reopen {{label}}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saveLabel": "Save {{label}}",
+      "cancelLabel": "Cancel the edit of {{label}}"
+    },
+    "edit": {
+      "label": "Value of {{label}}",
+      "emptyNote": "The text that was read is not offered here, on purpose.",
+      "keys": "Enter saves. Escape cancels.",
+      "hint": {
+        "text": "Type the value as the page shows it.",
+        "address": "Type the address as the page shows it. Shift and Enter start a new line.",
+        "date": "Type a date as year, month, day, such as 2026-04-03.",
+        "money": "Type an amount in digits with a point, such as 1234.00.",
+        "quantity": "Type a number in digits with a point, such as 12 or 2.5.",
+        "currency": "Type a three-letter currency code, such as USD."
+      }
+    },
+    "refusal": {
+      "blank": "Type a value.",
+      "too_long": "That is too long for this field.",
+      "line_break": "This field takes one line. Remove the line break.",
+      "unseen_character": "That holds a character you cannot see. Type it again.",
+      "bad_format": "That does not look like the kind of value this field holds.",
+      "date_ambiguous": "That date can be read two ways. Type it as year, month, day, such as 2026-04-03.",
+      "number_ambiguous": "That number can be read two ways. Type the digits with a point, such as 1234.00.",
+      "currency_ambiguous": "A symbol alone can mean many currencies. Type a three-letter code, such as USD.",
+      "must_be_typed": "This field was read from text that cannot be confirmed. Type what the page shows.",
+      "nothing_to_confirm": "There is no value to confirm. Type one.",
+      "same_as_hidden_text": "That is the hidden text itself. Type what you can see on the page.",
+      "stale": "This field was changed elsewhere. Here is its current state.",
+      "staleDocument": "This document was changed elsewhere. Here is its current state.",
+      "not_in_review": "This document is not waiting for review.",
+      "fields_left": "Some fields still need a decision: {{list}}.",
+      "noLineLeft": "keep at least one item line",
+      "warning_blocks_confirm": "This document cannot be confirmed while it carries this warning: {{warning}}",
+      "already_stored": "The same file is already being read as another document, so this one cannot be reopened.",
+      "other": "That was not saved.",
+      "removed": "This upload was removed."
+    },
+    "live": {
+      "confirmed": "{{label}} confirmed.",
+      "corrected": "{{label}} corrected.",
+      "reopened": "{{label}} reopened.",
+      "dropped": "Line {{line}} marked as not a line.",
+      "restored": "Line {{line}} restored.",
+      "left_one": "{{count}} left.",
+      "left_other": "{{count}} left.",
+      "noneLeft": "None left.",
+      "confirmedDocument": "The document is confirmed.",
+      "reopenedDocument": "The document is open for review again."
+    },
+    "progress": {
+      "label": "Your decisions",
+      "decided": "{{decided}} of {{total}} decided.",
+      "left": "Still to decide: {{list}}.",
+      "more": "{{list}} and {{count}} more",
+      "done": "Everything that needs you is decided."
+    },
+    "lines": {
+      "title": "Item lines ({{count}})",
+      "line": "Line {{number}}",
+      "lineWith": "Line {{number}}: {{text}}",
+      "noWords": "no part number read",
+      "drop": "Not a line",
+      "restore": "Restore",
+      "dropLabel": "Mark line {{number}} as not a line",
+      "restoreLabel": "Restore line {{number}}",
+      "dropped": "Not a line",
+      "addNote": "Adding a line the reader missed is not possible yet."
+    },
+    "confirm": {
+      "button": "Confirm the document",
+      "asRead_one": "The {{count}} field that reads clearly will be confirmed as read.",
+      "asRead_other": "The {{count}} fields that read clearly will be confirmed as read.",
+      "asReadNone": "No other field is left to confirm as read.",
+      "left_one": "{{count}} field still needs your decision before you can confirm the document.",
+      "left_other": "{{count}} fields still need your decision before you can confirm the document.",
+      "noLine": "Keep at least one item line before you confirm the document.",
+      "warning": "This document cannot be confirmed: {{warning}}",
+      "wait": "Saving your decision."
+    },
+    "confirmedView": {
+      "title": "Confirmed by you",
+      "other": "Confirmed",
+      "when": "{{time}}",
+      "noOrder": "No order has been made from it yet.",
+      "reopen": "Reopen",
+      "reopenNote": "Reopening takes it back to review, with your decisions kept.",
+      "fields": "The final values"
+    }
+  },
+  "modelRead": {
+    "title": "Read by AI, not from a text layer",
+    "warning": "The AI read these words from a picture. It can misread digits. Check each value against the box.",
+    "who": "Model {{model}}, prompt {{promptVersion}}",
+    "leftOut_one": "{{count}} line could not be placed on the picture and was left out.",
+    "leftOut_other": "{{count}} lines could not be placed on the picture and were left out.",
+    "legibility": {
+      "clear": "Clear",
+      "faint": "Faint",
+      "unsure": "Unsure"
+    },
+    "lines": {
+      "label": "Text the AI read",
+      "title_one": "Text the AI read ({{count}} line)",
+      "title_other": "Text the AI read ({{count}} lines)",
+      "none": "The AI returned no lines.",
+      "boxLabel": "The line you chose, on the picture"
+    }
+  },
+  "picture": {
+    "alt": "Page {{page}} of {{name}}, a picture. The words the AI read from it are listed as Text the AI read.",
+    "boxesNote_one": "The AI placed {{count}} line on this picture, so each box is approximate.",
+    "boxesNote_other": "The AI placed {{count}} lines on this picture, so each box is approximate."
+  },
+  "delete": {
+    "button": "Delete upload",
+    "title": "Delete this upload?",
+    "body": "The file, its text and everything the AI read from it are removed at once. A note that it was uploaded stays in the audit trail, and the upload's record goes a day later. This cannot be undone.",
+    "working": "It is still being read. What the reading finds will be thrown away, and any AI use that has already begun is still counted.",
+    "confirmedFirst": "Reopen this document before deleting it.",
+    "cancel": "Cancel",
+    "confirm": "Delete upload",
+    "deleting": "Deleting",
+    "retry": "Try again",
+    "name": "Deleted upload"
   }
 }

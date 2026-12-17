@@ -111,6 +111,7 @@ export type OrdersListQueryResult = NonNullable<Awaited<ReturnType<typeof orders
 export type OrdersListQueryError = ErrorType<unknown>
 
 
+/** @summary Orders, samples and stored, a page at a time. Amounts are masked by role */
 export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TError = ErrorType<unknown>>(
  params: undefined |  OrdersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -121,6 +122,7 @@ export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TE
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Orders, samples and stored, a page at a time. Amounts are masked by role */
 export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TError = ErrorType<unknown>>(
  params?: OrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -131,14 +133,12 @@ export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TE
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Orders, samples and stored, a page at a time. Amounts are masked by role */
 export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TError = ErrorType<unknown>>(
  params?: OrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Orders, samples and stored, a page at a time. Amounts are masked by role
- */
-
+/** @summary Orders, samples and stored, a page at a time. Amounts are masked by role */
 export function useOrdersList<TData = Awaited<ReturnType<typeof ordersList>>, TError = ErrorType<unknown>>(
  params?: OrdersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -205,6 +205,7 @@ export type OrdersCreateQueryResult = NonNullable<Awaited<ReturnType<typeof orde
 export type OrdersCreateQueryError = ErrorType<unknown>
 
 
+/** @summary Start a draft order. One customer and PO number is one order: a repeat is a 409 that names it */
 export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>, TError = ErrorType<unknown>>(
  ordersCreateBody: OrdersCreateBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersCreate>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -215,6 +216,7 @@ export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start a draft order. One customer and PO number is one order: a repeat is a 409 that names it */
 export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>, TError = ErrorType<unknown>>(
  ordersCreateBody: OrdersCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersCreate>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -225,14 +227,12 @@ export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start a draft order. One customer and PO number is one order: a repeat is a 409 that names it */
 export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>, TError = ErrorType<unknown>>(
  ordersCreateBody: OrdersCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersCreate>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Start a draft order. One customer and PO number is one order: a repeat is a 409 that names it
- */
-
+/** @summary Start a draft order. One customer and PO number is one order: a repeat is a 409 that names it */
 export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>, TError = ErrorType<unknown>>(
  ordersCreateBody: OrdersCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersCreate>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -297,6 +297,7 @@ export type OrdersOneQueryResult = NonNullable<Awaited<ReturnType<typeof ordersO
 export type OrdersOneQueryError = ErrorType<unknown>
 
 
+/** @summary One order with its lines and what falls short of stock */
 export function useOrdersOne<TData = Awaited<ReturnType<typeof ordersOne>>, TError = ErrorType<unknown>>(
  orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersOne>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -307,6 +308,7 @@ export function useOrdersOne<TData = Awaited<ReturnType<typeof ordersOne>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One order with its lines and what falls short of stock */
 export function useOrdersOne<TData = Awaited<ReturnType<typeof ordersOne>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersOne>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -317,14 +319,12 @@ export function useOrdersOne<TData = Awaited<ReturnType<typeof ordersOne>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One order with its lines and what falls short of stock */
 export function useOrdersOne<TData = Awaited<ReturnType<typeof ordersOne>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersOne>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One order with its lines and what falls short of stock
- */
-
+/** @summary One order with its lines and what falls short of stock */
 export function useOrdersOne<TData = Awaited<ReturnType<typeof ordersOne>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersOne>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -394,6 +394,7 @@ export type OrdersUpdateQueryResult = NonNullable<Awaited<ReturnType<typeof orde
 export type OrdersUpdateQueryError = ErrorType<unknown>
 
 
+/** @summary Change a draft order. Send the version you read: a stale one is a 409 */
 export function useOrdersUpdate<TData = Awaited<ReturnType<typeof ordersUpdate>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersUpdateBody: OrdersUpdateBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersUpdate>>, TError, TData>> & Pick<
@@ -405,6 +406,7 @@ export function useOrdersUpdate<TData = Awaited<ReturnType<typeof ordersUpdate>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change a draft order. Send the version you read: a stale one is a 409 */
 export function useOrdersUpdate<TData = Awaited<ReturnType<typeof ordersUpdate>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersUpdateBody: OrdersUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersUpdate>>, TError, TData>> & Pick<
@@ -416,15 +418,13 @@ export function useOrdersUpdate<TData = Awaited<ReturnType<typeof ordersUpdate>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change a draft order. Send the version you read: a stale one is a 409 */
 export function useOrdersUpdate<TData = Awaited<ReturnType<typeof ordersUpdate>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersUpdateBody: OrdersUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersUpdate>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Change a draft order. Send the version you read: a stale one is a 409
- */
-
+/** @summary Change a draft order. Send the version you read: a stale one is a 409 */
 export function useOrdersUpdate<TData = Awaited<ReturnType<typeof ordersUpdate>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersUpdateBody: OrdersUpdateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersUpdate>>, TError, TData>>, }
@@ -495,6 +495,7 @@ export type OrdersVoidDraftQueryResult = NonNullable<Awaited<ReturnType<typeof o
 export type OrdersVoidDraftQueryError = ErrorType<unknown>
 
 
+/** @summary Void a draft order, with a reason. This frees its PO number */
 export function useOrdersVoidDraft<TData = Awaited<ReturnType<typeof ordersVoidDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersVoidDraftBody: OrdersVoidDraftBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersVoidDraft>>, TError, TData>> & Pick<
@@ -506,6 +507,7 @@ export function useOrdersVoidDraft<TData = Awaited<ReturnType<typeof ordersVoidD
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Void a draft order, with a reason. This frees its PO number */
 export function useOrdersVoidDraft<TData = Awaited<ReturnType<typeof ordersVoidDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersVoidDraftBody: OrdersVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersVoidDraft>>, TError, TData>> & Pick<
@@ -517,15 +519,13 @@ export function useOrdersVoidDraft<TData = Awaited<ReturnType<typeof ordersVoidD
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Void a draft order, with a reason. This frees its PO number */
 export function useOrdersVoidDraft<TData = Awaited<ReturnType<typeof ordersVoidDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersVoidDraftBody: OrdersVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersVoidDraft>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Void a draft order, with a reason. This frees its PO number
- */
-
+/** @summary Void a draft order, with a reason. This frees its PO number */
 export function useOrdersVoidDraft<TData = Awaited<ReturnType<typeof ordersVoidDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersVoidDraftBody: OrdersVoidDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersVoidDraft>>, TError, TData>>, }
@@ -596,6 +596,7 @@ export type OrdersSubmitDraftQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type OrdersSubmitDraftQueryError = ErrorType<unknown>
 
 
+/** @summary Submit a draft order. Send the version you read. OrderPilot cannot cancel it afterwards. A revised PO is added as a new PO version */
 export function useOrdersSubmitDraft<TData = Awaited<ReturnType<typeof ordersSubmitDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersSubmitDraftBody: OrdersSubmitDraftBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSubmitDraft>>, TError, TData>> & Pick<
@@ -607,6 +608,7 @@ export function useOrdersSubmitDraft<TData = Awaited<ReturnType<typeof ordersSub
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Submit a draft order. Send the version you read. OrderPilot cannot cancel it afterwards. A revised PO is added as a new PO version */
 export function useOrdersSubmitDraft<TData = Awaited<ReturnType<typeof ordersSubmitDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersSubmitDraftBody: OrdersSubmitDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSubmitDraft>>, TError, TData>> & Pick<
@@ -618,15 +620,13 @@ export function useOrdersSubmitDraft<TData = Awaited<ReturnType<typeof ordersSub
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Submit a draft order. Send the version you read. OrderPilot cannot cancel it afterwards. A revised PO is added as a new PO version */
 export function useOrdersSubmitDraft<TData = Awaited<ReturnType<typeof ordersSubmitDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersSubmitDraftBody: OrdersSubmitDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSubmitDraft>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Submit a draft order. Send the version you read. OrderPilot cannot cancel it afterwards. A revised PO is added as a new PO version
- */
-
+/** @summary Submit a draft order. Send the version you read. OrderPilot cannot cancel it afterwards. A revised PO is added as a new PO version */
 export function useOrdersSubmitDraft<TData = Awaited<ReturnType<typeof ordersSubmitDraft>>, TError = ErrorType<unknown>>(
  orderNo: string,
     ordersSubmitDraftBody: OrdersSubmitDraftBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSubmitDraft>>, TError, TData>>, }
@@ -692,6 +692,7 @@ export type PoVersionsListQueryResult = NonNullable<Awaited<ReturnType<typeof po
 export type PoVersionsListQueryError = ErrorType<unknown>
 
 
+/** @summary The PO versions of an order, newest first. Prices are masked by role */
 export function usePoVersionsList<TData = Awaited<ReturnType<typeof poVersionsList>>, TError = ErrorType<unknown>>(
  orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -702,6 +703,7 @@ export function usePoVersionsList<TData = Awaited<ReturnType<typeof poVersionsLi
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The PO versions of an order, newest first. Prices are masked by role */
 export function usePoVersionsList<TData = Awaited<ReturnType<typeof poVersionsList>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -712,14 +714,12 @@ export function usePoVersionsList<TData = Awaited<ReturnType<typeof poVersionsLi
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The PO versions of an order, newest first. Prices are masked by role */
 export function usePoVersionsList<TData = Awaited<ReturnType<typeof poVersionsList>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The PO versions of an order, newest first. Prices are masked by role
- */
-
+/** @summary The PO versions of an order, newest first. Prices are masked by role */
 export function usePoVersionsList<TData = Awaited<ReturnType<typeof poVersionsList>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -789,6 +789,7 @@ export type PoVersionsConfirmQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type PoVersionsConfirmQueryError = ErrorType<unknown>
 
 
+/** @summary Confirm that a PO revises a submitted order. It becomes the next PO version. OrderPilot cannot undo this */
 export function usePoVersionsConfirm<TData = Awaited<ReturnType<typeof poVersionsConfirm>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsConfirmBody: PoVersionsConfirmBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsConfirm>>, TError, TData>> & Pick<
@@ -800,6 +801,7 @@ export function usePoVersionsConfirm<TData = Awaited<ReturnType<typeof poVersion
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm that a PO revises a submitted order. It becomes the next PO version. OrderPilot cannot undo this */
 export function usePoVersionsConfirm<TData = Awaited<ReturnType<typeof poVersionsConfirm>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsConfirmBody: PoVersionsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsConfirm>>, TError, TData>> & Pick<
@@ -811,15 +813,13 @@ export function usePoVersionsConfirm<TData = Awaited<ReturnType<typeof poVersion
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm that a PO revises a submitted order. It becomes the next PO version. OrderPilot cannot undo this */
 export function usePoVersionsConfirm<TData = Awaited<ReturnType<typeof poVersionsConfirm>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsConfirmBody: PoVersionsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsConfirm>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Confirm that a PO revises a submitted order. It becomes the next PO version. OrderPilot cannot undo this
- */
-
+/** @summary Confirm that a PO revises a submitted order. It becomes the next PO version. OrderPilot cannot undo this */
 export function usePoVersionsConfirm<TData = Awaited<ReturnType<typeof poVersionsConfirm>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsConfirmBody: PoVersionsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsConfirm>>, TError, TData>>, }
@@ -889,6 +889,7 @@ export type PoVersionsDiffQueryResult = NonNullable<Awaited<ReturnType<typeof po
 export type PoVersionsDiffQueryError = ErrorType<unknown>
 
 
+/** @summary The differences between two PO versions */
 export function usePoVersionsDiff<TData = Awaited<ReturnType<typeof poVersionsDiff>>, TError = ErrorType<unknown>>(
  orderNo: string,
     params: PoVersionsDiffParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsDiff>>, TError, TData>> & Pick<
@@ -900,6 +901,7 @@ export function usePoVersionsDiff<TData = Awaited<ReturnType<typeof poVersionsDi
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The differences between two PO versions */
 export function usePoVersionsDiff<TData = Awaited<ReturnType<typeof poVersionsDiff>>, TError = ErrorType<unknown>>(
  orderNo: string,
     params: PoVersionsDiffParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsDiff>>, TError, TData>> & Pick<
@@ -911,15 +913,13 @@ export function usePoVersionsDiff<TData = Awaited<ReturnType<typeof poVersionsDi
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The differences between two PO versions */
 export function usePoVersionsDiff<TData = Awaited<ReturnType<typeof poVersionsDiff>>, TError = ErrorType<unknown>>(
  orderNo: string,
     params: PoVersionsDiffParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsDiff>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The differences between two PO versions
- */
-
+/** @summary The differences between two PO versions */
 export function usePoVersionsDiff<TData = Awaited<ReturnType<typeof poVersionsDiff>>, TError = ErrorType<unknown>>(
  orderNo: string,
     params: PoVersionsDiffParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsDiff>>, TError, TData>>, }
@@ -988,6 +988,7 @@ export type PoVersionsOneQueryResult = NonNullable<Awaited<ReturnType<typeof poV
 export type PoVersionsOneQueryError = ErrorType<unknown>
 
 
+/** @summary One PO version with its lines */
 export function usePoVersionsOne<TData = Awaited<ReturnType<typeof poVersionsOne>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionNo: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsOne>>, TError, TData>> & Pick<
@@ -999,6 +1000,7 @@ export function usePoVersionsOne<TData = Awaited<ReturnType<typeof poVersionsOne
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One PO version with its lines */
 export function usePoVersionsOne<TData = Awaited<ReturnType<typeof poVersionsOne>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionNo: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsOne>>, TError, TData>> & Pick<
@@ -1010,15 +1012,13 @@ export function usePoVersionsOne<TData = Awaited<ReturnType<typeof poVersionsOne
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One PO version with its lines */
 export function usePoVersionsOne<TData = Awaited<ReturnType<typeof poVersionsOne>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionNo: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsOne>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One PO version with its lines
- */
-
+/** @summary One PO version with its lines */
 export function usePoVersionsOne<TData = Awaited<ReturnType<typeof poVersionsOne>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionNo: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsOne>>, TError, TData>>, }
@@ -1089,6 +1089,7 @@ export type PoVersionsPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type PoVersionsPreviewQueryError = ErrorType<unknown>
 
 
+/** @summary The differences a revised PO would make. Writes nothing and tells nobody */
 export function usePoVersionsPreview<TData = Awaited<ReturnType<typeof poVersionsPreview>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsPreviewBody: PoVersionsPreviewBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsPreview>>, TError, TData>> & Pick<
@@ -1100,6 +1101,7 @@ export function usePoVersionsPreview<TData = Awaited<ReturnType<typeof poVersion
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The differences a revised PO would make. Writes nothing and tells nobody */
 export function usePoVersionsPreview<TData = Awaited<ReturnType<typeof poVersionsPreview>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsPreviewBody: PoVersionsPreviewBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsPreview>>, TError, TData>> & Pick<
@@ -1111,15 +1113,13 @@ export function usePoVersionsPreview<TData = Awaited<ReturnType<typeof poVersion
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The differences a revised PO would make. Writes nothing and tells nobody */
 export function usePoVersionsPreview<TData = Awaited<ReturnType<typeof poVersionsPreview>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsPreviewBody: PoVersionsPreviewBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsPreview>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The differences a revised PO would make. Writes nothing and tells nobody
- */
-
+/** @summary The differences a revised PO would make. Writes nothing and tells nobody */
 export function usePoVersionsPreview<TData = Awaited<ReturnType<typeof poVersionsPreview>>, TError = ErrorType<unknown>>(
  orderNo: string,
     poVersionsPreviewBody: PoVersionsPreviewBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof poVersionsPreview>>, TError, TData>>, }

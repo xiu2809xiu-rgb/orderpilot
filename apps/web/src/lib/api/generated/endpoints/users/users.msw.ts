@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -37,8 +38,8 @@ export const getUsersEnableResponseMock = (overrideResponse: Partial<Extract<Use
 export const getUsersResetTwoStepResponseMock = (overrideResponse: Partial<Extract<UsersResetTwoStep200, object>> = {}): UsersResetTwoStep200 => ({data: {wasOn: faker.datatype.boolean(), sessionsEnded: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
 
-export const getUsersListMockHandler = (overrideResponse?: UsersList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UsersList200> | UsersList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getUsersListMockHandler = (overrideResponse?: UsersList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<UsersList200> | UsersList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/users', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -49,8 +50,8 @@ export const getUsersListMockHandler = (overrideResponse?: UsersList200 | ((info
   }, options)
 }
 
-export const getUsersGetMockHandler = (overrideResponse?: UsersGet200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<UsersGet200> | UsersGet200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/users/:id', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getUsersGetMockHandler = (overrideResponse?: UsersGet200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<UsersGet200> | UsersGet200), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/v1/users/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -61,8 +62,8 @@ export const getUsersGetMockHandler = (overrideResponse?: UsersGet200 | ((info: 
   }, options)
 }
 
-export const getUsersDisableMockHandler = (overrideResponse?: UsersDisable200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UsersDisable200> | UsersDisable200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/users/:id/disable', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getUsersDisableMockHandler = (overrideResponse?: UsersDisable200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<UsersDisable200> | UsersDisable200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/users/:id/disable', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -73,8 +74,8 @@ export const getUsersDisableMockHandler = (overrideResponse?: UsersDisable200 | 
   }, options)
 }
 
-export const getUsersEnableMockHandler = (overrideResponse?: UsersEnable200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UsersEnable200> | UsersEnable200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/users/:id/enable', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getUsersEnableMockHandler = (overrideResponse?: UsersEnable200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<UsersEnable200> | UsersEnable200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/users/:id/enable', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -85,8 +86,8 @@ export const getUsersEnableMockHandler = (overrideResponse?: UsersEnable200 | ((
   }, options)
 }
 
-export const getUsersResetTwoStepMockHandler = (overrideResponse?: UsersResetTwoStep200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<UsersResetTwoStep200> | UsersResetTwoStep200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/users/:id/two-step/reset', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getUsersResetTwoStepMockHandler = (overrideResponse?: UsersResetTwoStep200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<UsersResetTwoStep200> | UsersResetTwoStep200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/users/:id/two-step/reset', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

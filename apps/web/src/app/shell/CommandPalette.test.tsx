@@ -17,7 +17,7 @@ beforeAll(async () => {
   await i18n.loadNamespaces(
     allFeatures
       .map((feature) => feature.namespace)
-      .concat("common", "record-tabs"),
+      .concat("common", "record-tabs", "settings"),
   );
 });
 
@@ -101,6 +101,7 @@ describe("command palette", () => {
       "Vendors",
       "Items",
       "Settings",
+      "Help and words",
     ]);
   });
 
@@ -117,6 +118,7 @@ describe("command palette", () => {
       "Audit log",
       "Monitoring",
       "Settings",
+      "Help and words",
     ]);
   });
 

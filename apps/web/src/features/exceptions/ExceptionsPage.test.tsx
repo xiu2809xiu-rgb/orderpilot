@@ -231,6 +231,33 @@ describe("the exceptions queue", () => {
     ).toBeNull();
   });
 
+  it("keeps the keyboard order toolbar, then chip, then table", async () => {
+    await i18n.loadNamespaces(["exceptions", "common"]);
+    server.use(getExceptionsListMockHandler(queue([mismatch])));
+    const user = userEvent.setup();
+    renderPage();
+    const chip = await screen.findByRole("button", {
+      name: "Clear filter: Open",
+    });
+    const search = screen.getByRole("searchbox");
+    const table = screen.getByRole("table");
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(search, chip)).toBe(true);
+    expect(follows(chip, table)).toBe(true);
+    // Tab from the search box reaches the chip before anything in the table.
+    search.focus();
+    for (
+      let step = 0;
+      step < 12 && document.activeElement !== chip;
+      step += 1
+    ) {
+      await user.tab();
+      expect(table.contains(document.activeElement)).toBe(false);
+    }
+    expect(chip).toHaveFocus();
+  });
+
   it("shows an empty queue with a next step", async () => {
     await i18n.loadNamespaces(["exceptions", "common"]);
     server.use(getExceptionsListMockHandler(queue([])));

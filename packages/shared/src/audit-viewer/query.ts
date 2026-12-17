@@ -48,7 +48,7 @@ export const auditEventQuerySchema = pageQuerySchema
       .optional(),
   })
   .refine((query) => !query.from || !query.to || query.from <= query.to, {
-    message: "The start of the range must not be after its end",
+    error: "The start of the range must not be after its end",
     path: ["from"],
   });
 export type AuditEventQuery = z.infer<typeof auditEventQuerySchema>;

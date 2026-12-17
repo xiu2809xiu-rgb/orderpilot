@@ -1,7 +1,7 @@
 import type { WorkflowTask } from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
 import { useSessionStore } from "@/stores/session";
-import { HomeHeader } from "./HomeHeader";
+import { HomeHead } from "./HomeHead";
 import "./home.css";
 import { Flows } from "./Flows";
 import { HomeActions } from "./HomeActions";
@@ -11,14 +11,12 @@ import { NeedsYou } from "./NeedsYou";
 import { RoleBlock } from "./RoleBlock";
 import { Shortcuts, useShortcutActions } from "./Shortcuts";
 import { SystemHealth } from "./SystemHealth";
-import { YourNumbers } from "./YourNumbers";
 import { useBlockQueries } from "./useBlockQueries";
 import { useCompleteTask } from "./useCompleteTask";
 import { useDoneToday } from "./useDoneToday";
 import { useHomeAccess } from "./homeAccess";
 import { useHomeTasks } from "./useHomeTasks";
 import { useNeedFocus } from "./useNeedFocus";
-import { introOf } from "./homeIntro";
 
 /** The part of the day in Singapore, for the greeting. */
 function partOfDay(at: Date): "morning" | "afternoon" | "evening" {
@@ -37,10 +35,12 @@ const PAIR = "dx-grid dx-grid-gap grid items-start lg:grid-cols-2";
 const CELL = "dx-grid-cell dx-grid-gap flex min-w-0 flex-col";
 
 /**
- * Home, for the signed-in role, in the order of the person's day. A role with
- * an inbox has the header (the greeting, one sentence saying how much waits,
- * and the buttons), then the overview: its timeline beside its numbers, and
- * the orders in each step where it may read the tracker. "Needs you" comes
+ * Home, for the signed-in role, in the order of the person's day. Every role
+ * has the head: the greeting and the buttons on the left and the role's
+ * numbers on the right (`HomeHead`), because the numbers are what a person
+ * looks at first and the head had nothing on its right. A role with an inbox
+ * then has the overview: its timeline beside the orders in each step where it
+ * may read the tracker, each at its own height. "Needs you" comes
  * after the overview, across the whole page, and shows five tasks with a link
  * to the rest. A role that may decide approvals and read the tracker has the
  * overdue orders directly below "Needs you", across the page. The measures,
@@ -74,7 +74,6 @@ export function HomeBody() {
     },
   });
   const first = (name ?? "").split(" ")[0] ?? "";
-  const intro = introOf(access.block, home, queries, t);
   const beside = access.health ? (
     <SystemHealth className="flex-1" />
   ) : shortcuts.length > 0 ? (
@@ -83,22 +82,24 @@ export function HomeBody() {
 
   return (
     <div className="dx-sheet dx-page">
-      <HomeHeader
+      <HomeHead
         title={t(`greeting.${partOfDay(new Date())}`, { name: first })}
-        intro={intro}
         actions={<HomeActions />}
       />
       {access.block === "tasks" ? (
         <div className="dx-grid dx-page">
-          <div className={PAIR}>
-            <div className={CELL}>
-              <MyTimeline home={home} done={done} />
+          {access.tracker ? (
+            <div className={PAIR}>
+              <div className={CELL}>
+                <MyTimeline home={home} done={done} />
+              </div>
+              <div className={CELL}>
+                <Flows />
+              </div>
             </div>
-            <div className={CELL}>
-              <YourNumbers />
-            </div>
-          </div>
-          <Flows />
+          ) : (
+            <MyTimeline home={home} done={done} />
+          )}
           <NeedsYou home={home} completion={completion} focus={focus} />
           {access.extra ? (
             <RoleBlock block={access.extra} queries={queries} />
@@ -123,7 +124,6 @@ export function HomeBody() {
           {access.extra ? (
             <RoleBlock block={access.extra} queries={queries} />
           ) : null}
-          <YourNumbers />
           <Measures />
           <Flows />
         </div>

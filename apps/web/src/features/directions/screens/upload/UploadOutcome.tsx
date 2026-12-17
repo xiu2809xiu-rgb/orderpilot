@@ -49,7 +49,7 @@ export function UploadOutcome({
     return (
       <Alert variant="destructive">
         <AlertTitle>
-          {code ? t(`send.refusals.${code}`, { size: 10 }) : message}
+          {code ? t(`send.refusals.${code}`, { size: state.limitMb }) : message}
         </AlertTitle>
         <TraceLine traceId={traceId} />
       </Alert>

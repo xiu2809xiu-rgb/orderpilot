@@ -68,10 +68,10 @@ export function makeLinesSchema(t: TFunction<"gallery">) {
     item: requiredLookup(t("lines.errors.item")),
     description: z.string().max(100, t("lines.errors.description")),
     quantity: z.string().regex(/^[1-9]\d{0,6}(\.\d{1,4})?$/, {
-      message: t("lines.errors.quantity"),
+      error: t("lines.errors.quantity"),
     }),
     unitPrice: z.string().regex(/^(\d{1,9}(\.\d{1,4})?)?$/, {
-      message: t("lines.errors.unitPrice"),
+      error: t("lines.errors.unitPrice"),
     }),
     unit: z.string(),
     availableStock: z.string().nullable(),

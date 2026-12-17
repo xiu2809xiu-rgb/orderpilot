@@ -98,6 +98,7 @@ export type UsersListQueryResult = NonNullable<Awaited<ReturnType<typeof usersLi
 export type UsersListQueryError = ErrorType<unknown>
 
 
+/** @summary List users, a page at a time */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params: undefined |  UsersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -108,6 +109,7 @@ export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List users, a page at a time */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params?: UsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -118,13 +120,16 @@ export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List users, a page at a time */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params?: UsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+feat/area4-reset-two-step-button
 /**
  * @summary List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on
  */
+
 
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params?: UsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>>, }
@@ -190,6 +195,7 @@ export type UsersGetQueryResult = NonNullable<Awaited<ReturnType<typeof usersGet
 export type UsersGetQueryError = ErrorType<unknown>
 
 
+/** @summary Read one user */
 export function useUsersGet<TData = Awaited<ReturnType<typeof usersGet>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -200,6 +206,7 @@ export function useUsersGet<TData = Awaited<ReturnType<typeof usersGet>>, TError
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read one user */
 export function useUsersGet<TData = Awaited<ReturnType<typeof usersGet>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -210,14 +217,12 @@ export function useUsersGet<TData = Awaited<ReturnType<typeof usersGet>>, TError
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read one user */
 export function useUsersGet<TData = Awaited<ReturnType<typeof usersGet>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersGet>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read one user
- */
-
+/** @summary Read one user */
 export function useUsersGet<TData = Awaited<ReturnType<typeof usersGet>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersGet>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -282,6 +287,7 @@ export type UsersDisableQueryResult = NonNullable<Awaited<ReturnType<typeof user
 export type UsersDisableQueryError = ErrorType<unknown>
 
 
+/** @summary Disable a user and end their sessions. Users are never deleted */
 export function useUsersDisable<TData = Awaited<ReturnType<typeof usersDisable>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersDisable>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -292,6 +298,7 @@ export function useUsersDisable<TData = Awaited<ReturnType<typeof usersDisable>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Disable a user and end their sessions. Users are never deleted */
 export function useUsersDisable<TData = Awaited<ReturnType<typeof usersDisable>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersDisable>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -302,14 +309,12 @@ export function useUsersDisable<TData = Awaited<ReturnType<typeof usersDisable>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Disable a user and end their sessions. Users are never deleted */
 export function useUsersDisable<TData = Awaited<ReturnType<typeof usersDisable>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersDisable>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Disable a user and end their sessions. Users are never deleted
- */
-
+/** @summary Disable a user and end their sessions. Users are never deleted */
 export function useUsersDisable<TData = Awaited<ReturnType<typeof usersDisable>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersDisable>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -374,6 +379,7 @@ export type UsersEnableQueryResult = NonNullable<Awaited<ReturnType<typeof users
 export type UsersEnableQueryError = ErrorType<unknown>
 
 
+/** @summary Enable a disabled user */
 export function useUsersEnable<TData = Awaited<ReturnType<typeof usersEnable>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersEnable>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -384,6 +390,7 @@ export function useUsersEnable<TData = Awaited<ReturnType<typeof usersEnable>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Enable a disabled user */
 export function useUsersEnable<TData = Awaited<ReturnType<typeof usersEnable>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersEnable>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -394,14 +401,12 @@ export function useUsersEnable<TData = Awaited<ReturnType<typeof usersEnable>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Enable a disabled user */
 export function useUsersEnable<TData = Awaited<ReturnType<typeof usersEnable>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersEnable>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Enable a disabled user
- */
-
+/** @summary Enable a disabled user */
 export function useUsersEnable<TData = Awaited<ReturnType<typeof usersEnable>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersEnable>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -466,6 +471,7 @@ export type UsersResetTwoStepQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type UsersResetTwoStepQueryError = ErrorType<unknown>
 
 
+/** @summary Reset another person's two-step verification and end all their sessions. Never your own. Refused in production */
 export function useUsersResetTwoStep<TData = Awaited<ReturnType<typeof usersResetTwoStep>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersResetTwoStep>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -476,6 +482,7 @@ export function useUsersResetTwoStep<TData = Awaited<ReturnType<typeof usersRese
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reset another person's two-step verification and end all their sessions. Never your own. Refused in production */
 export function useUsersResetTwoStep<TData = Awaited<ReturnType<typeof usersResetTwoStep>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersResetTwoStep>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -486,14 +493,12 @@ export function useUsersResetTwoStep<TData = Awaited<ReturnType<typeof usersRese
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reset another person's two-step verification and end all their sessions. Never your own. Refused in production */
 export function useUsersResetTwoStep<TData = Awaited<ReturnType<typeof usersResetTwoStep>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersResetTwoStep>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Reset another person's two-step verification and end all their sessions. Never your own. Refused in production
- */
-
+/** @summary Reset another person's two-step verification and end all their sessions. Never your own. Refused in production */
 export function useUsersResetTwoStep<TData = Awaited<ReturnType<typeof usersResetTwoStep>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersResetTwoStep>>, TError, TData>>, }
  , queryClient?: QueryClient

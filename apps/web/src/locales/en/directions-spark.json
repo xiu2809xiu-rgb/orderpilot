@@ -1,6 +1,6 @@
 {
   "title": "Spark",
-  "description": "Ask Spark about stock and sales. In this demo its answers are scripted.",
+  "description": "Ask Spark about orders and stock. It looks things up as you and answers in words.",
   "close": "Close Spark",
   "new": "New conversation",
   "maximise": "Maximise Spark",
@@ -14,55 +14,108 @@
     "thinking": "Spark is working"
   },
   "empty": {
-    "title": "Ask about stock or sales",
-    "intro": "Spark reads the item list and the sales history, then answers with the figures and where they come from. It drafts; a person decides and sends.",
+    "title": "Ask about orders or stock",
+    "intro": "Spark looks things up in the orders and the item list, as you, and says what it found and where. It can be wrong, and it changes nothing. A person decides and sends.",
     "suggestions": "Suggested questions",
     "stock": "How many HP monitors do we have?",
-    "trend": "How have sales moved over the last 12 months?"
+    "waiting": "Which orders are waiting for stock?"
   },
-  "note": "Demo: scripted answers from the synthetic data. No AI model is connected.",
+  "note": "Spark is an AI assistant and can be wrong. It reads what your role may see and changes nothing.",
   "input": {
     "label": "Ask Spark",
-    "placeholder": "Ask about stock or sales",
+    "placeholder": "Ask about orders or stock",
     "help": "Enter sends. Shift and Enter start a new line.",
     "send": "Send question",
-    "stop": "Stop answering"
+    "stop": "Stop answering",
+    "dictation": {
+      "button": "Dictate your question in {{language}}",
+      "language": {
+        "label": "Dictation language",
+        "name": {
+          "en": "English",
+          "zh": "中文",
+          "ms": "Bahasa Melayu",
+          "ta": "தமிழ்",
+          "hi": "हिन्दी"
+        },
+        "gloss": {
+          "en": "English",
+          "zh": "Chinese (Mandarin, Simplified)",
+          "ms": "Malay",
+          "ta": "Tamil",
+          "hi": "Hindi"
+        }
+      },
+      "notice": {
+        "title": "Before you dictate",
+        "device": "This browser can turn speech into text on this computer, so the sound stays here. It downloads its {{language}} speech files once.",
+        "service": "This browser sends the sound of your voice to its maker's online speech service, which sends back the text. Do not speak real customer or bank details.",
+        "always": "Spark receives only the text, and only when you press Send.",
+        "setUp": "Set up on this computer",
+        "useService": "Use the speech service",
+        "later": "Not now"
+      },
+      "status": {
+        "preparing": "Setting up dictation on this computer.",
+        "waiting": "Waiting for the microphone. If the browser asks, choose Allow.",
+        "listeningDevice": "Listening on this computer. Press the microphone or Escape to stop.",
+        "listeningService": "Listening through the browser's speech service. Press the microphone or Escape to stop.",
+        "language": "Dictation language: {{language}}.",
+        "done": "Check the words, then press Enter to send. Press the microphone to add more."
+      },
+      "problem": {
+        "blocked": "The microphone is blocked for this site. Allow it in the browser's site settings, then try again.",
+        "noMicrophone": "No microphone was found, or another app is using it.",
+        "noSpeech": "No speech was heard. Press the microphone to try again.",
+        "network": "The speech service could not be reached. Try again, or type your question.",
+        "unsupported": "This browser cannot turn speech into text here. Type your question instead.",
+        "languageUnsupported": "This browser does not offer dictation in {{language}}. Pick English, or type your question.",
+        "deviceSetup": "Dictation could not be set up on this computer.",
+        "deviceSetupEnd": "Dictation could not be set up on this computer. Type your question instead.",
+        "timeLimit": "Dictation stops after 60 seconds. Press the microphone to add more.",
+        "textLimit": "Dictation stopped: a question holds up to 2,000 characters.",
+        "unexpected": "Dictation stopped unexpectedly. Try again, or type your question."
+      }
+    }
   },
   "thread": {
     "label": "Conversation with Spark",
     "you": "You said",
     "spark": "Spark answered",
-    "stopped": "Stopped before the answer was finished."
+    "stopped": "You stopped this question. Spark may still finish it: if it does, the answer is in the conversation when you open it again.",
+    "unanswered": "This question has no answer yet. Spark may still be working on it. Open the conversation again in a moment.",
+    "retry": "Try again"
   },
   "thought": {
     "toggle": "Show or hide the steps",
-    "stock": {
-      "working": "Looking up HP monitors",
-      "done": "Looked up the stock",
-      "steps": {
-        "read": "Read the question",
-        "found_one": "Found {{count}} HP monitor in the item list",
-        "found_other": "Found {{count}} HP monitors in the item list",
-        "added": "Added what is on hand, on sales orders and on purchase orders"
+    "working": "Working on it",
+    "waiting": "Sent your question and waiting for the answer",
+    "done_zero": "Answered without a lookup",
+    "done_one": "Made {{count}} lookup",
+    "done_other": "Made {{count}} lookups",
+    "seconds": "{{value}} s",
+    "tool": {
+      "checkStock": {
+        "ran": "Looked up the stock",
+        "refused": "Was not allowed to look up the stock",
+        "failed": "Could not look up the stock"
+      },
+      "findOrders": {
+        "ran": "Searched the orders",
+        "refused": "Was not allowed to search the orders",
+        "failed": "Could not search the orders"
+      },
+      "getOrder": {
+        "ran": "Read the order",
+        "refused": "Was not allowed to read the order",
+        "failed": "Could not read the order"
+      },
+      "other": {
+        "ran": "Used a tool",
+        "refused": "A tool request was refused",
+        "failed": "A tool request failed"
       }
-    },
-    "trend": {
-      "working": "Reading 24 months of sales",
-      "done": "Read the sales history",
-      "steps": {
-        "read": "Read the question",
-        "added": "Added up the last 12 months and the 12 before",
-        "forecast": "Carried the same months of last year forward for 6 months"
-      }
-    },
-    "other": {
-      "working": "Reading the question",
-      "done": "Read the question",
-      "steps": {
-        "read": "Read the question"
-      }
-    },
-    "seconds": "{{value}} s"
+    }
   },
   "stock": {
     "one": "HP has one monitor in the item list: {{description}} ({{part}}). {{onHand}} are on hand and {{sales}} are on sales orders. {{po}} more are on purchase orders, so {{available}} are available.",
@@ -118,10 +171,44 @@
     "source": "From the monthly sales history of the synthetic demo data.",
     "rangeValue": "{{low}} to {{high}}"
   },
-  "other": {
-    "answer_one": "This is a preview with scripted answers, so Spark cannot answer that one. It can answer this question:",
-    "answer_other": "This is a preview with scripted answers, so Spark cannot answer that one. It can answer these questions:",
-    "noSales": "Sales questions are for roles that may read sales figures."
+  "recent": {
+    "title": "Recent conversations",
+    "loading": "Loading your recent conversations",
+    "error": "Your recent conversations could not be loaded.",
+    "retry": "Try again",
+    "untitled": "Untitled conversation",
+    "open": "Open the conversation: {{title}}",
+    "opening": "Opening the conversation",
+    "openError": "That conversation could not be opened.",
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages"
   },
-  "scripted": "Scripted preview"
+  "answer": {
+    "by": "Answered by",
+    "mock": "Mock AI",
+    "sources": "What Spark looked at",
+    "openOrder": "Open order {{no}}",
+    "openItem": "Open item {{no}}",
+    "phoneNote": "On a phone Spark closes when you open a record. Press Spark to bring the conversation back."
+  },
+  "failed": {
+    "refused": "Spark could not answer that: a lookup it needed was refused, and it does not guess.",
+    "timeout": "Spark took too long to answer.",
+    "provider-error": "The AI service did not answer. Try again in a moment.",
+    "ai_key_refused": "The AI service refused the key. A System admin can check it with the AI probe.",
+    "invalid-output": "Spark's answer could not be read.",
+    "too-many-steps": "Spark needed too many lookups for that question. Try a narrower one.",
+    "daily-limit": "The AI service has reached its limit for today, so Spark could not answer. Try again tomorrow, or ask a System admin to raise the limit.",
+    "internal": "Something went wrong while Spark was answering.",
+    "abandoned": "This question was never answered. Ask it again."
+  },
+  "problem": {
+    "error": "Spark could not be reached, so there is no answer.",
+    "denied": "Your role is not allowed to ask Spark.",
+    "limited_one": "You have asked a lot of questions. Try again in {{count}} second.",
+    "limited_other": "You have asked a lot of questions. Try again in {{count}} seconds.",
+    "limitedLater": "You have reached the limit of questions for now. Try again later.",
+    "busy": "Spark is still answering your last question. Try again in a moment.",
+    "trace": "Trace id: {{traceId}}"
+  }
 }

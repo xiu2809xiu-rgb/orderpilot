@@ -410,7 +410,7 @@ describe("the AI routes over HTTP, with an OpenAI-compatible provider on a fake 
       expect(res.status).toBe(200);
       expect(aiProbeResponseSchema.parse(res.body).data).toMatchObject({
         outcome: "error",
-        reasonCode: "provider-http-401",
+        reasonCode: "ai_key_refused",
         inputTokens: null,
         outputTokens: null,
         attempts: null,
@@ -419,13 +419,13 @@ describe("the AI routes over HTTP, with an OpenAI-compatible provider on a fake 
       expect(stored).toHaveLength(1);
       expect(stored[0]).toMatchObject({
         status: "error",
-        reasonCode: "provider-http-401",
+        reasonCode: "ai_key_refused",
         attempts: 1,
       });
       const [event] = await eventsOf(s.t, "ai.probe", id);
       expect(event?.changes).toMatchObject({
         outcome: "error",
-        reasonCode: "provider-http-401",
+        reasonCode: "ai_key_refused",
       });
     });
 

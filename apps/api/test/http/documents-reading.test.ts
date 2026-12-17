@@ -111,9 +111,9 @@ describe("reading a stored document, through the queue", () => {
     await t.close();
   });
 
-  it("takes an upload through to READ, with its pages stored, its counts shown and an audit row that holds no text", async () => {
+  it("takes an upload through to NEEDS_REVIEW, with its pages stored, its counts shown and an audit row that holds no text", async () => {
     const id = await uploadAttested(t, support, await plainPdf());
-    const done = await waitFor(t, support, id, ["READ"]);
+    const done = await waitFor(t, support, id, ["NEEDS_REVIEW"]);
     expect(done.counts).toMatchObject({ pages: 1, segments: 2, hidden: 0 });
     expect(done.counts?.characters).toBeGreaterThan(30);
     expect(done.reasonCode).toBeNull();
@@ -121,9 +121,12 @@ describe("reading a stored document, through the queue", () => {
     expect(done.steps.map((s) => [s.key, s.state])).toEqual([
       ["stored", "done"],
       ["read", "done"],
+      ["fields", "done"],
     ]);
     expect(done.steps[1]?.startedAt).not.toBeNull();
     expect(done.steps[1]?.finishedAt).not.toBeNull();
+    expect(done.steps[2]?.startedAt).not.toBeNull();
+    expect(done.steps[2]?.finishedAt).not.toBeNull();
 
     const pages = await prismaOf(t).documentPage.findMany({
       where: { documentId: id },
@@ -147,7 +150,7 @@ describe("reading a stored document, through the queue", () => {
       support,
       new Uint8Array(demoPdf("po-letter-so-0119.pdf")),
     );
-    await waitFor(t, support, id, ["READ"]);
+    await waitFor(t, support, id, ["NEEDS_REVIEW"]);
     const res = await call(t, support, "get", `${API}/documents/${id}/pages`);
     expect(res.status).toBe(200);
     const { data } = documentPagesResponseSchema.parse(res.body);
@@ -221,14 +224,35 @@ describe("reading a stored document, through the queue", () => {
     ).toBe(0);
   });
 
-  it("makes a new document when a file is sent again after it was read", async () => {
+  it("returns the same document, with duplicate true, when a file is sent again at NEEDS_REVIEW", async () => {
     const bytes = Buffer.from(await plainPdf());
     const first = await postDocument(t, support, bytes, { attested: true });
     const id = (first.body as { data: { id: string } }).data.id;
-    await waitFor(t, support, id, ["READ"]);
+    await waitFor(t, support, id, ["NEEDS_REVIEW"]);
+    const before = (await documentRows(t)).length;
     const again = await postDocument(t, support, bytes, { attested: true });
-    expect(again.status).toBe(202);
-    const data = (again.body as { data: { id: string; duplicate: boolean } })
+    // Nothing was stored, so 200 and not 202.
+    expect(again.status).toBe(200);
+    const data = (
+      again.body as {
+        data: { id: string; duplicate: boolean; status: DocumentStatus };
+      }
+    ).data;
+    expect(data.duplicate).toBe(true);
+    expect(data.id).toBe(id);
+    expect(data.status).toBe("NEEDS_REVIEW");
+    expect((await documentRows(t)).length).toBe(before);
+  });
+
+  it("starts a new visitor of the demo with nothing: the same file, sent from another sign-in, is a new document", async () => {
+    const bytes = Buffer.from(await plainPdf());
+    const first = await postDocument(t, support, bytes, { attested: true });
+    const id = (first.body as { data: { id: string } }).data.id;
+    await waitFor(t, support, id, ["NEEDS_REVIEW"]);
+    const other = await demoSignIn(t, "SUPPORT");
+    const theirs = await postDocument(t, other, bytes, { attested: true });
+    expect(theirs.status).toBe(202);
+    const data = (theirs.body as { data: { id: string; duplicate: boolean } })
       .data;
     expect(data.duplicate).toBe(false);
     expect(data.id).not.toBe(id);
@@ -241,7 +265,7 @@ describe("reading a stored document, through the queue", () => {
     expect(early.status).toBe(409);
 
     const read = await uploadAttested(t, support, await plainPdf());
-    await waitFor(t, support, read, ["READ"]);
+    await waitFor(t, support, read, ["NEEDS_REVIEW"]);
     const other = await demoSignIn(t, "SUPPORT");
     expect(
       (await call(t, other, "get", `${API}/documents/${read}/pages`)).status,
@@ -280,6 +304,19 @@ describe("a file nobody stated to be synthetic", () => {
       expect.objectContaining({ documentId: id, reasonCode: "not_attested" }),
     ]);
   });
+
+  it("makes a new document when the same file is sent again after it ended UNSUPPORTED", async () => {
+    const bytes = Buffer.from(await plainPdf());
+    const first = await postDocument(t, support, bytes);
+    const id = (first.body as { data: { id: string } }).data.id;
+    await waitFor(t, support, id, ["UNSUPPORTED"]);
+    const again = await postDocument(t, support, bytes);
+    expect(again.status).toBe(202);
+    const data = (again.body as { data: { id: string; duplicate: boolean } })
+      .data;
+    expect(data.duplicate).toBe(false);
+    expect(data.id).not.toBe(id);
+  });
 });
 
 /** A reader that fails for as many reads as it is told to, then reads for real. */
@@ -299,6 +336,7 @@ function flakyReader(
         maxItemsPerPage: 5_000,
         maxStreamBytes: 64 * 1_048_576,
         maxUnpackedBytes: 256 * 1_048_576,
+        maxImagePixels: 24_000_000,
         timeoutMs: 20_000,
         heapMb: 256,
       }).read(bytes);
@@ -345,8 +383,9 @@ describe("a failed read, and reading it again", () => {
       },
     );
     expect(retry.status).toBe(202);
+    // Its pages were never stored, so the read starts again from UPLOADED.
     expect(view(retry.body).status).toBe("UPLOADED");
-    const done = await waitFor(t, support, id, ["READ"]);
+    const done = await waitFor(t, support, id, ["NEEDS_REVIEW"]);
     expect(done.counts?.pages).toBe(1);
     expect(reader.calls.calls).toBe(2);
 
@@ -362,7 +401,11 @@ describe("a failed read, and reading it again", () => {
       (e) => e.entityId === id,
     );
     expect(retried).toHaveLength(1);
-    expect(retried[0]?.changes).toMatchObject({ runNo: 2, retryCount: 1 });
+    expect(retried[0]?.changes).toMatchObject({
+      runNo: 2,
+      retryCount: 1,
+      phase: "read",
+    });
   });
 
   it("refuses a retry of a document that did not fail, and one from another visitor", async () => {
@@ -462,6 +505,19 @@ describe("a document that keeps failing", () => {
       },
     );
     expect(fourth.status).toBe(409);
+  });
+
+  it("makes a new document when the same file is sent again after it ended FAILED", async () => {
+    const bytes = Buffer.from(await plainPdf());
+    const first = await postDocument(t, support, bytes, { attested: true });
+    const id = (first.body as { data: { id: string } }).data.id;
+    await waitFor(t, support, id, ["FAILED"]);
+    const again = await postDocument(t, support, bytes, { attested: true });
+    expect(again.status).toBe(202);
+    const data = (again.body as { data: { id: string; duplicate: boolean } })
+      .data;
+    expect(data.duplicate).toBe(false);
+    expect(data.id).not.toBe(id);
   });
 });
 
@@ -608,13 +664,13 @@ describe("the sweep and a stale job", () => {
       data: { updatedAt: new Date(Date.now() - 3 * 60_000) },
     });
     expect(await sweep.sweep()).toMatchObject({ requeued: 1 });
-    await waitFor(t, support, id, ["READ"]);
+    await waitFor(t, support, id, ["NEEDS_REVIEW"]);
     expect((await documentRows(t)).find((r) => r.id === id)?.runNo).toBe(2);
   });
 
   it("fails a row stuck in READING for more than five minutes as timed_out, and its uploader may try again", async () => {
     const id = await uploadAttested(t, support, await plainPdf());
-    await waitFor(t, support, id, ["READ"]);
+    await waitFor(t, support, id, ["NEEDS_REVIEW"]);
     // The process that was reading it is gone: the row says READING since six minutes ago.
     await prismaOf(t).document.update({
       where: { id },

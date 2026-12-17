@@ -23,6 +23,7 @@ const evidence = (
   segmentIds: outcome === "absent" ? [] : ["s1"],
   hidden: [],
   idsDropped: false,
+  modelRead: null,
   ...patch,
 });
 
@@ -239,5 +240,65 @@ describe("the confidence of a field", () => {
     expect(scorer.score(facts({ caps: ["line_not_checked"] })).uncertain).toBe(
       true,
     );
+  });
+});
+
+describe("the ceiling of a value a model read from a picture (ADR 0085)", () => {
+  const readBy = (legibility: "clear" | "faint" | "unsure") =>
+    scorer.score(
+      facts({
+        evidence: evidence("exact", { modelRead: legibility }),
+        confirms: ["line_adds_up", "total_adds_up"],
+      }),
+    );
+
+  it("caps a clear line at 0.85, a faint one at 0.70 and an unsure one at 0.45, whatever the quote", () => {
+    expect(readBy("clear").confidence).toBe(0.85);
+    expect(readBy("faint").confidence).toBe(0.7);
+    expect(readBy("unsure").confidence).toBe(0.45);
+  });
+
+  it("holds even with the highest levels a reader could be given", () => {
+    const score = HIGH.score(
+      facts({ evidence: evidence("exact", { modelRead: "clear" }) }),
+    );
+    expect(score.confidence).toBe(0.85);
+    expect(score.uncertain).toBe(true);
+  });
+
+  it("names the ceiling as a reason, and no positive that would suggest a certainty", () => {
+    expect(readBy("clear").reasons).toContain("text_read_by_model");
+    expect(readBy("faint").reasons).toEqual(
+      expect.arrayContaining(["text_read_by_model", "line_faint"]),
+    );
+    expect(readBy("unsure").reasons).toEqual(
+      expect.arrayContaining(["text_read_by_model", "line_unsure"]),
+    );
+    for (const legibility of ["clear", "faint", "unsure"] as const) {
+      const reasons = readBy(legibility).reasons;
+      for (const positive of [
+        "found_where_pointed",
+        "format_checked",
+        "line_adds_up",
+        "total_adds_up",
+      ] as const) {
+        expect(reasons, `${legibility} ${positive}`).not.toContain(positive);
+      }
+    }
+  });
+
+  it("leaves the same field on a PDF text layer at 0.98 with a clear reader and 0.95 as it was", () => {
+    const text = scorer.score(facts({ evidence: evidence("exact") }));
+    expect(text.confidence).toBe(0.95);
+    expect(HIGH.score(facts({ evidence: evidence("exact") })).confidence).toBe(
+      0.98,
+    );
+    expect(text.reasons).not.toContain("text_read_by_model");
+  });
+
+  it("applies the document-wide cap of 0.85 when a page was read by a model", () => {
+    const score = HIGH.score(facts({ caps: ["text_read_by_model"] }));
+    expect(score.confidence).toBe(0.85);
+    expect(score.reasons).toContain("text_read_by_model");
   });
 });

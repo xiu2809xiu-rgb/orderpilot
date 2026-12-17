@@ -8,6 +8,7 @@ import { AiPanel } from "./settings/AiPanel";
 import { AppearancePanel } from "./settings/AppearancePanel";
 import { ControlsPanel } from "./settings/ControlsPanel";
 import { HealthPanel } from "./settings/HealthPanel";
+import { HelpPanel } from "./settings/HelpPanel";
 import { PictureReviewPanel } from "./settings/PictureReviewPanel";
 import { PrivacyPanel } from "./settings/PrivacyPanel";
 import type { SectionId } from "./settings/sections";
@@ -19,6 +20,7 @@ const PANELS: Record<SectionId, ComponentType> = {
   account: AccountPanel,
   appearance: AppearancePanel,
   shortcuts: ShortcutsPanel,
+  help: HelpPanel,
   privacy: PrivacyPanel,
   ai: AiPanel,
   controls: ControlsPanel,
