@@ -1,5 +1,6 @@
 import {
   DEFAULT_LANGUAGE,
+  DICTATION_LANGUAGES,
   type DictationLanguageId,
 } from "./dictationLanguage";
 
@@ -37,6 +38,19 @@ export function readChoice(
   if (older === "device")
     return language === DEFAULT_LANGUAGE ? "device" : null;
   return older === "service" ? "service" : null;
+}
+
+/**
+ * True once this person has kept any choice in this browser: a consent to the speech service, or
+ * the set-up of any language's pack. It shows the browser has answered a dictation question before.
+ */
+export function hasDictatedHere(userId: string | undefined): boolean {
+  if (userId === undefined) return false;
+  const older = read(personKey(userId));
+  if (older === "device" || older === "service") return true;
+  return DICTATION_LANGUAGES.some(
+    (language) => read(packKey(userId, language.id)) === "device",
+  );
 }
 
 export function keepChoice(

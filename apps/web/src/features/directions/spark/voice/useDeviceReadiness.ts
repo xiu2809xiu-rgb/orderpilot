@@ -4,10 +4,14 @@ import { languageTag, type DictationLanguageId } from "./dictationLanguage";
 import { speechConstructor, type Availability } from "./speech";
 
 /**
- * What the browser says about recognising each language on the computer,
- * asked when the panel opens (and when the language changes) so that a press
- * has nothing of ours to wait for. An answer is kept only while it can be
- * trusted:
+ * What the browser says about recognising each language on the computer.
+ * For a person who has dictated in this browser before (`warm`) it is asked
+ * when the panel opens (and when the language changes), so that a press has
+ * nothing of ours to wait for. For anyone else the first press asks. The call
+ * is not made at open for everyone because it crashes the page in some
+ * browsers (the Chromium headless shell); a person who has dictated here has
+ * already shown that their browser answers it. An answer is kept only while it
+ * can be trusted:
  * - it is written when a set-up has just succeeded;
  * - it is dropped when a session fails, when the device fails, and whenever
  *   the tab becomes visible again (a pack may have been added or evicted);
@@ -17,6 +21,7 @@ import { speechConstructor, type Availability } from "./speech";
 export function useDeviceReadiness(
   open: boolean,
   language: DictationLanguageId,
+  warm: boolean,
 ) {
   const known = useRef(new Map<DictationLanguageId, Availability>());
   const asking = useRef(new Map<DictationLanguageId, Promise<Availability>>());
@@ -62,20 +67,20 @@ export function useDeviceReadiness(
   }, []);
 
   useEffect(() => {
-    if (open) void check(language);
-  }, [open, language, check]);
+    if (open && warm) void check(language);
+  }, [open, warm, language, check]);
 
   useEffect(() => {
     const onVisible = () => {
       if (document.hidden) return;
       drop();
-      if (open) void check(language);
+      if (open && warm) void check(language);
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [open, language, check, drop]);
+  }, [open, warm, language, check, drop]);
 
   return { check, remember, drop };
 }

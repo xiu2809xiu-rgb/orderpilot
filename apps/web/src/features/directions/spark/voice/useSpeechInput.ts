@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSessionStore } from "@/stores/session";
 import { SPARK_DICTATE_ID, SPARK_INPUT_ID } from "../sparkIds";
 import { DictationSession, type DictationPlace } from "./DictationSession";
-import { forgetChoice, keepChoice, readChoice } from "./dictationChoice";
+import {
+  forgetChoice,
+  hasDictatedHere,
+  keepChoice,
+  readChoice,
+} from "./dictationChoice";
 import { installDevicePack, microphonePermission } from "./dictationDevice";
 import {
   DEFAULT_LANGUAGE,
@@ -58,7 +63,11 @@ interface Options {
   maxLength: number;
   /** The language listened for. It is locked while anything but idle, so it never changes under a session. */
   language: DictationLanguageId;
-  /** The panel is open: the browser is asked about the language then, not at the press. */
+  /**
+   * The panel is open. For a person who has dictated in this browser before, the browser is asked
+   * about the language then, not at the press. For a first-time person the press asks: the call
+   * crashes the page in some browsers (the Chromium headless shell), so it is not made for everyone.
+   */
   open: boolean;
 }
 
@@ -85,8 +94,9 @@ export function useSpeechInput(options: Options): Dictation {
     open,
   } = options;
   const tag = languageTag(language);
-  const readiness = useDeviceReadiness(open, language);
   const person = useSessionStore((state) => state.session?.user.id);
+  // Read at each render: the first kept choice turns the open-time check on from the next one.
+  const readiness = useDeviceReadiness(open, language, hasDictatedHere(person));
   const [phase, setPhaseState] = useState<DictationPhase>("idle");
   const [where, setWhere] = useState<DictationPlace | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);

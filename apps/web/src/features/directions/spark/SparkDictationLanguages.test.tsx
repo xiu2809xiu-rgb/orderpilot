@@ -29,6 +29,7 @@ import {
   serveSpark,
   signIn,
 } from "./sparkTestKit";
+import { keepChoice } from "./voice/dictationChoice";
 import { speechConstructor } from "./voice/speech";
 import { installFakeSpeech, type FakeBrowser } from "./voice/speechTestKit";
 
@@ -329,8 +330,32 @@ describe("dictation languages: what the browser can do", () => {
   });
 });
 
+/** A person who has dictated in this browser before: the panel then asks the browser when it opens. */
+const hasDictatedBefore = () => {
+  keepChoice(SUPPORT_ID, "device", "en");
+};
+
 describe("dictation languages: the pre-check", () => {
+  it("asks the browser nothing when the panel opens for a person who has never dictated here, and asks once at the first press", async () => {
+    const browser = installFakeSpeech({ available: ["available"] });
+    const view = await start();
+    await settle();
+    expect(browser.availableAsked).toHaveLength(0);
+    await press(view, browser);
+    expect(browser.availableAsked).toHaveLength(1);
+  });
+
+  it("asks the browser once when the panel opens for a person with a kept choice", async () => {
+    keepChoice(SUPPORT_ID, "service", "en");
+    const browser = installFakeSpeech({ available: ["available"] });
+    const view = await start();
+    await within(view.dialog).findByRole("button", MIC);
+    await settle();
+    expect(browser.availableAsked).toHaveLength(1);
+  });
+
   it("asks the browser once when the panel opens, also in StrictMode, and a press does not ask again", async () => {
+    hasDictatedBefore();
     const browser = installFakeSpeech({ available: ["available"] });
     const view = await start(true, true);
     await within(view.dialog).findByRole("button", MIC);
@@ -341,6 +366,7 @@ describe("dictation languages: the pre-check", () => {
   });
 
   it("asks once more for each language chosen, once", async () => {
+    hasDictatedBefore();
     const browser = installFakeSpeech({ available: ["available"] });
     const { user, dialog } = await start();
     await within(dialog).findByRole("button", MIC);
@@ -376,6 +402,7 @@ describe("dictation languages: the pre-check", () => {
   });
 
   it("leaves the slow path working when the check at opening fails", async () => {
+    hasDictatedBefore();
     const browser = installFakeSpeech({ available: ["available"] });
     const ctor = must(speechConstructor());
     let asked = 0;
@@ -394,6 +421,7 @@ describe("dictation languages: the pre-check", () => {
   });
 
   it("asks again after a session error, and after the tab is shown again", async () => {
+    hasDictatedBefore();
     const browser = installFakeSpeech({ available: ["available"] });
     const view = await start();
     await press(view, browser);
