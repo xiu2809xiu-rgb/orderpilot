@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { transformJSONSchema } from "@anthropic-ai/sdk/lib/transform-json-schema";
+import { pageAnswerSchema } from "../../documents/domain/extraction/read-page-prompt.js";
 import { poWireAnswerSchema } from "../../documents/domain/extraction/po-wire-schema.js";
 import { jsonSchemaOf } from "../domain/json-schema.js";
 import type { AiStepRequest } from "../domain/llm-provider.js";
@@ -90,5 +92,79 @@ describe("the Claude request's answer schema", () => {
     const sent = JSON.stringify(params.output_config?.format);
     expect(sent).not.toContain("anyOf");
     expect(sent).not.toContain('"type":["');
+  });
+
+  it("writes the PO cell once, under $defs, so Claude can compile the answer (#595)", () => {
+    const params = paramsOf(
+      {
+        ...requestOf(8192),
+        jsonOutput: {
+          name: "extract-po",
+          schema: jsonSchemaOf(poWireAnswerSchema),
+        },
+      },
+      { effort: "low" },
+      "claude-opus-5-5",
+    );
+    const schema = params.output_config?.format?.schema as Record<
+      string,
+      unknown
+    >;
+    // Written out 20 times, Claude refused it: "The compiled grammar is too large".
+    expect(Object.keys(schema.$defs as object)).toEqual(["shared1"]);
+    expect(
+      JSON.stringify(schema).match(/"\$ref":"#\/\$defs\/shared1"/g),
+    ).toHaveLength(20);
+  });
+
+  it("writes an object a strict tool's schema repeats once, too", () => {
+    const cell = {
+      type: "object",
+      properties: { text: { type: "string" } },
+      additionalProperties: false,
+      required: ["text"],
+    };
+    const params = paramsOf(
+      {
+        ...requestOf(8192),
+        tools: [
+          {
+            name: "find",
+            description: "Finds a thing.",
+            inputSchema: {
+              type: "object",
+              properties: { from: cell, to: cell },
+              additionalProperties: false,
+              required: ["from", "to"],
+            },
+          },
+        ],
+      },
+      { effort: "low" },
+      "claude-opus-5-5",
+    );
+    const tool = params.tools?.[0] as { input_schema: Record<string, unknown> };
+    expect(tool.input_schema.$defs).toEqual({ shared1: cell });
+    expect(tool.input_schema.properties).toEqual({
+      from: { $ref: "#/$defs/shared1" },
+      to: { $ref: "#/$defs/shared1" },
+    });
+  });
+
+  it("sends the page read's schema as Claude accepted it, with nothing shared", () => {
+    const params = paramsOf(
+      {
+        ...requestOf(8192),
+        jsonOutput: {
+          name: "document-vision",
+          schema: jsonSchemaOf(pageAnswerSchema),
+        },
+      },
+      { effort: "low" },
+      "claude-opus-5-5",
+    );
+    expect(params.output_config?.format?.schema).toEqual(
+      transformJSONSchema({ ...jsonSchemaOf(pageAnswerSchema) }),
+    );
   });
 });
