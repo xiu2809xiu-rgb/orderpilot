@@ -22,7 +22,13 @@ async function measureRows(
   page: Page,
 ): Promise<{ rows: RowBox[]; inner: number }> {
   return page.evaluate(() => {
-    const nav = document.querySelector('nav[aria-label="Main navigation"]');
+    // The phone drawer draws its own menu while the panel's is hidden: measure
+    // the one on the screen.
+    const nav = [
+      ...document.querySelectorAll<HTMLElement>(
+        'nav[aria-label="Main navigation"]',
+      ),
+    ].find((each) => each.getBoundingClientRect().width > 0);
     const scroll = nav?.querySelector<HTMLElement>(".dx-scroll");
     if (!nav || !scroll) throw new Error("The panel is not drawn");
     const style = getComputedStyle(scroll);
@@ -148,7 +154,7 @@ test.describe("The side panel's rows", () => {
       for (const row of rows) {
         expect(row.height).toBeGreaterThanOrEqual(MIN_ROW - 0.5);
       }
-      const gear = await box(page.locator("a.dx-gear"));
+      const gear = await box(page.locator("a.dx-gear:visible"));
       const person = await box(
         page.getByRole("button", { name: /^Account menu/ }),
       );
@@ -208,8 +214,9 @@ test.describe("Settings and Help", () => {
   // The longest name of the demo personas (WAREHOUSE, "Hafiz Rahman", 12
   // characters) must show whole beside the gear, with the role line under it.
   async function expectNameFits(page: Page) {
-    const name = page.locator(".dx-person .truncate").first();
-    const role = page.locator(".dx-person .truncate").nth(1);
+    // The phone drawer draws its own account row while the panel's is hidden.
+    const name = page.locator(".dx-person:visible .truncate").first();
+    const role = page.locator(".dx-person:visible .truncate").nth(1);
     await expect(name).toHaveText("Hafiz Rahman");
     await expect(role).toBeVisible();
     const fit = await name.evaluate((el) => ({
