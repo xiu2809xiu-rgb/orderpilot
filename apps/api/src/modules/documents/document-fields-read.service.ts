@@ -100,13 +100,24 @@ export class DocumentFieldsReadService {
     request: DocumentRequest,
   ): Promise<DocumentFields> {
     const document = await this.open(actor, id, request, "fields.read");
-    const extraction = await this.documents.extractionOf(id);
-    if (extraction === null) {
+    const found = await this.fieldsOf(document);
+    if (found === null) {
       throw new ConflictError(
         "The fields of this document have not been read.",
       );
     }
-    const modelRead = modelReadOf(await this.documents.pagesOf(id));
+    return found;
+  }
+
+  /**
+   * The stored fields of a document the caller has ALREADY opened through a
+   * gate (this service's `open`, or Spark's own, which applies the same price
+   * rule and scope). It checks nothing itself. Null while none are stored.
+   */
+  async fieldsOf(document: DocumentRecord): Promise<DocumentFields | null> {
+    const extraction = await this.documents.extractionOf(document.id);
+    if (extraction === null) return null;
+    const modelRead = modelReadOf(await this.documents.pagesOf(document.id));
     return this.projection.fields(document, extraction, modelRead);
   }
 }

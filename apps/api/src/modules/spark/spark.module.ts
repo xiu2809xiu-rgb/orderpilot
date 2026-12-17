@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { AiModule } from "../ai/ai.module.js";
+import { DocumentsModule } from "../documents/documents.module.js";
 import { MasterDataModule } from "../master-data/master-data.module.js";
 import { OrdersModule } from "../orders/orders.module.js";
 import { SparkConversationRepository } from "./spark-conversation.repository.js";
@@ -11,13 +12,19 @@ import { SparkToolset } from "./spark-toolset.js";
 
 /**
  * Area 1: Spark's server side (P-95). It asks the AI gateway and nothing else
- * for an answer, and its tools read through two read services only: master
- * data and the orders reader. Both modules export just those services, never
- * one that writes, and the import guard names every outside file this module
+ * for an answer, and its tools read through three read services only: master
+ * data, the orders reader and the reader of a person's own uploads. Each
+ * module exports just that service, never one that writes, and the import guard names every outside file this module
  * may reach.
  */
 @Module({
-  imports: [AiModule, AuditModule, MasterDataModule, OrdersModule],
+  imports: [
+    AiModule,
+    AuditModule,
+    DocumentsModule,
+    MasterDataModule,
+    OrdersModule,
+  ],
   controllers: [SparkController],
   providers: [
     SparkConversationRepository,

@@ -13,6 +13,9 @@ import type {
   ReadOnlyTool,
   ToolContext,
 } from "../../ai/domain/read-only-tool.js";
+import type { AiToolPermissionAsker } from "../../ai/ai-tool-permission.asker.js";
+import type { DocumentSparkReadService } from "../../documents/document-spark-read.service.js";
+import type { DocumentActor } from "../../documents/document-types.js";
 import type { MasterDataService } from "../../master-data/master-data.service.js";
 import type { OrdersService } from "../../orders/orders.service.js";
 import { SparkRun } from "../spark-run.js";
@@ -239,31 +242,74 @@ describe("get_order", () => {
   });
 });
 
+const support: DocumentActor = {
+  userId: "u-1",
+  role: "SUPPORT",
+  displayName: "Support",
+  demo: false,
+  sessionId: "s-1",
+};
+
+/** An asker that holds exactly the permissions it is given. */
+const asking = (...held: string[]) =>
+  ({
+    ask: (request: { permission: string }) =>
+      Promise.resolve({ allowed: held.includes(request.permission) }),
+  }) as unknown as AiToolPermissionAsker;
+
+const toolsetFor = (orders: unknown, asker: AiToolPermissionAsker) =>
+  new SparkToolset(
+    {} as unknown as MasterDataService,
+    orders as OrdersService,
+    {} as unknown as DocumentSparkReadService,
+    asker,
+  );
+
 describe("the toolset", () => {
-  it("makes exactly the three read-only tools, each asking for one permission the route has", () => {
-    const tools = new SparkToolset(
-      {} as unknown as MasterDataService,
-      {} as unknown as OrdersService,
-    ).forRun(new SparkRun());
+  it("makes the five read-only tools for a role that may upload, each asking for one permission the route has", async () => {
+    const tools = await toolsetFor({}, asking("documents.upload")).forRun(
+      new SparkRun(),
+      support,
+      "t-1",
+    );
     expect(tools.map((tool) => tool.name)).toEqual([...SPARK_TOOL_NAMES]);
     expect(tools.map((tool) => tool.name)).toEqual([
       "check_stock",
       "find_orders",
       "get_order",
+      "find_documents",
+      "get_document",
     ]);
-    expect(tools.every((tool) => tool.permission === "orders.read")).toBe(true);
+    expect(tools.map((tool) => tool.permission)).toEqual([
+      "orders.read",
+      "orders.read",
+      "orders.read",
+      "documents.read",
+      "documents.read",
+    ]);
+  });
+
+  it("offers a role that may not upload the three tools only, so it never sees a document tool to be refused", async () => {
+    const tools = await toolsetFor({}, asking()).forRun(
+      new SparkRun(),
+      { ...support, role: "WAREHOUSE" },
+      "t-1",
+    );
+    expect(tools.map((tool) => tool.name)).toEqual([
+      "check_stock",
+      "find_orders",
+      "get_order",
+    ]);
   });
 
   it("binds each set of tools to its own run, so two questions never share what they looked at", async () => {
-    const toolset = new SparkToolset(
-      {} as unknown as MasterDataService,
-      {
-        one: (orderNo: string) => Promise.resolve(detailFor(orderNo)),
-      } as unknown as OrdersService,
+    const toolset = toolsetFor(
+      { one: (orderNo: string) => Promise.resolve(detailFor(orderNo)) },
+      asking(),
     );
     const first = new SparkRun();
     const second = new SparkRun();
-    const getFirst = toolset.forRun(first)[2];
+    const getFirst = (await toolset.forRun(first, support, "t-1"))[2];
     await getFirst?.execute({ orderNo: "SO-0001" }, context("SUPPORT"));
     expect(first.sources).toHaveLength(1);
     expect(second.sources).toHaveLength(0);

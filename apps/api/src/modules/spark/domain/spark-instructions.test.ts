@@ -19,6 +19,6 @@ describe("what the model is told about formatting", () => {
   });
 
   it("has the version the cost report is keyed by moved on", () => {
-    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v3");
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v4");
   });
 });

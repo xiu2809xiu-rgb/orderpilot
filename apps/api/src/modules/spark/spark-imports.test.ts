@@ -33,6 +33,14 @@ const ALLOWED_OUTSIDE: Readonly<Record<string, string>> = {
     "defineReadOnlyTool: the only kind of tool the gateway takes, with no write path",
   "modules/ai/providers/mock-scripts.js":
     "the registry Spark's offline script is added to",
+  "modules/ai/ai-tool-permission.asker.js":
+    "asks whether a role holds a permission, so a tool is offered only to a role that holds it",
+  "modules/documents/document-spark-read.service.js":
+    "the one gate of Spark's reading of a person's own uploads: price rule, scope, origin, status and audit, and no write path",
+  "modules/documents/documents.module.js":
+    "exports that one reader and nothing else of the module",
+  "modules/documents/document-types.js":
+    "the type of the person's scope (account, role, demo sign-in): types only, no code",
   "modules/orders/orders.service.js":
     "the orders reader: lists and reads, and masks money by role",
   "modules/orders/orders.module.js":

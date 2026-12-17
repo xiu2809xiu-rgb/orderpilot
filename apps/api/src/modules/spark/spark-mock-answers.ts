@@ -1,7 +1,11 @@
 import {
+  documentResultSchema,
+  documentsResultSchema,
   orderResultSchema,
   ordersResultSchema,
   stockResultSchema,
+  type DocumentResult,
+  type DocumentsResult,
   type OrderResult,
   type OrdersResult,
   type Price,
@@ -15,7 +19,7 @@ import {
 // tool returned and says plainly when there is nothing to state.
 
 export const SPARK_CANNOT_REPLY =
-  "I can look up the stock of an item, find orders, and read one order. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+  "I can look up the stock of an item, find orders, read one order, and read your own uploads. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 export const SPARK_REFUSED_REPLY =
   "I could not look that up for you, so I have no answer to give. I do not guess.";
 export const SPARK_UNREADABLE_REPLY =
@@ -111,4 +115,54 @@ export function orderSentenceOf(data: unknown): string {
   const { order } = result;
   const lines = `It has ${String(order.lineCount)} line${order.lineCount === 1 ? "" : "s"}.`;
   return `${orderRowSentence(order)} ${lines}`;
+}
+
+/** The upload a listing names first and says it can read, or null when there is none. */
+export function firstReadableDocumentId(data: unknown): string | null {
+  const parsed = documentsResultSchema.safeParse(data);
+  if (!parsed.success || !parsed.data.found) return null;
+  return (
+    parsed.data.documents.find((document) => document.readable)?.id ?? null
+  );
+}
+
+export function documentsSentenceOf(data: unknown): string {
+  const parsed = documentsResultSchema.safeParse(data);
+  if (!parsed.success) return SPARK_UNREADABLE_REPLY;
+  const result: DocumentsResult = parsed.data;
+  if (!result.found) return result.message;
+  const rows = result.documents.map(
+    (document) =>
+      `- **${document.name}**, ${document.status}${document.readable ? "" : ", not read yet"}.`,
+  );
+  return `${String(result.documents.length)} upload${result.documents.length === 1 ? "" : "s"}${result.more ? ", the newest" : ""}.\n${rows.join("\n")}`;
+}
+
+/**
+ * What the mock says of a document it read. It names the file and counts what
+ * it was given and says which fields it saw, and it never repeats a value or a
+ * word of the page: a stand-in for a model must not be steerable by the text
+ * of a file, and a test holds it to that.
+ */
+export function documentSentenceOf(data: unknown): string {
+  const parsed = documentResultSchema.safeParse(data);
+  if (!parsed.success) return SPARK_UNREADABLE_REPLY;
+  const result: DocumentResult = parsed.data;
+  if (!result.found) return result.message;
+  if (!result.readable) {
+    return result.reason === "not_ready"
+      ? "That upload has not been read yet, so I have nothing of it to give."
+      : "I may not read that upload, so I have nothing of it to give.";
+  }
+  const { document } = result;
+  const uncertain = document.fields.filter((field) => field.uncertain).length;
+  const where =
+    document.page === null
+      ? "It has no such page."
+      : `Page ${String(document.page)} of ${String(document.pageCount)} has ${String(document.pageText.length)} characters of text.`;
+  const names = document.fields
+    .slice(0, 6)
+    .map((field) => `\`${field.id}\``)
+    .join(", ");
+  return `**${document.name}** is ${document.status}. ${where}\nI see ${String(document.fields.length)} field${document.fields.length === 1 ? "" : "s"}, ${String(uncertain)} of them to check${names === "" ? "" : `: ${names}`}.`;
 }
