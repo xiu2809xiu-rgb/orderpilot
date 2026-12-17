@@ -587,3 +587,17 @@ The decision is recorded in [ADR 0090](../adr/0090-deleting-an-upload-and-how-lo
 | A domain class that places every status                        | `domain/document-erasure.ts`                                                              | A `Record` over the statuses: a new status fails the type until someone decides what a delete does with it                              |
 | A pure rule of age with the boundary in a test                 | `domain/document-retention.ts`                                                            | "Older than" is strict, 0 means off, and the shorter life of a real upload is one argument, all tested at the millisecond with no clock |
 | A guard on the write of content, not only on the end of a job  | `document-text.service.ts` (`queueScanPages`), `document-vision.service.ts` (`storePage`) | A job that lands after a delete must not re-create the text the person was told was removed                                             |
+
+## Spark reads a person's own uploads (#586)
+
+The decision is recorded in [ADR 0092](../adr/0092-spark-reads-a-persons-own-uploads.md). The code is under `apps/api/src/modules/documents/` and `apps/api/src/modules/spark/`.
+
+| Pattern                                     | Where                                            | Why                                                                                                                                                 |
+| ------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One read gate shared by the tools           | `document-spark-read.service.ts`                 | Price rule, scope, origin and status are checked in one order in one place, so a tool file that shapes an answer cannot leave one out               |
+| A required scope, not a default             | `find-documents.tool.ts`, `get-document.tool.ts` | The tool context cannot tell two demo visitors of a role apart, so a tool made without the person's whole scope does not compile                    |
+| A tool factory that offers by permission    | `spark-toolset.ts`                               | A role that may not upload is never shown the two tools, so it is never refused one and never gets a document chip                                  |
+| A fatal row and a best effort row           | `document-spark-auditor.ts`                      | A read that the trail cannot show is not made, and a refusal still reaches the model when its row cannot be written                                 |
+| Fit the result to the JSON, not to the text | `tools/spark-tool-results.ts` (`fitDocument`)    | A quote costs two characters as JSON, so the cut measures the string the loop will fence, and the loop's own cut never breaks it                    |
+| A lazy chunk behind a button                | `SparkPageButton.tsx`, `SparkPagePreview.tsx`    | Drawing a chip asks for nothing: pdf.js and the file load on the press, one download for one press, and the file is dropped when the page is hidden |
+| An `aria-disabled` button while it loads    | `SparkPageButton.tsx`                            | A disabled button drops focus in some browsers, and focus must never move on its own                                                                |
