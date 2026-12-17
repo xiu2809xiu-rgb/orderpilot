@@ -1,8 +1,7 @@
-import { Inbox } from "lucide-react";
+import { FilePlus2, Inbox } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { FilePlus2 } from "lucide-react";
 import { PageHeader, PermissionDenied } from "@/components/common";
 import { EmptyState } from "@/components/parts/EmptyState";
 import { hasPermission, useSessionStore } from "@/stores/session";
