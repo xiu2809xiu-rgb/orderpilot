@@ -142,7 +142,9 @@ describe("the stored file of a document, for drawing", () => {
       "UNSUPPORTED",
       "FAILED",
     ]);
-    for (const status of DOCUMENT_STATUSES) {
+    // A tombstone is not a status a row is set to by hand: the database holds it with its time and reason,
+    // and the delete's own test shows it answers 404 (ADR 0090).
+    for (const status of DOCUMENT_STATUSES.filter((s) => s !== "DELETED")) {
       const { id } = await stored({ status });
       const get = vi.spyOn(t.app.get(ObjectStorage), "get");
       const res = await getDocumentFile(t, support, id);

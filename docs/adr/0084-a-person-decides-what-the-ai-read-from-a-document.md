@@ -62,4 +62,4 @@ Five facts shape it:
 
 ## Not built
 
-The page (step 6b), its polish on real data (step 7), making an order and adding a missing line, a second person deciding someone else's document, the accuracy check (E-2), Gemini (step 9), delete and retention (step 10), and field-by-field masking (P-37).
+The page (step 6b), its polish on real data (step 7), making an order and adding a missing line, a second person deciding someone else's document, the accuracy check (E-2), Gemini (step 9), delete and retention (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md)), and field-by-field masking (P-37).

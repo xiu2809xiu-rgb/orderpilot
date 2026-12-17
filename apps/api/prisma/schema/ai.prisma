@@ -141,6 +141,9 @@ enum DocumentStatus {
   REFUSED
   BLOCKED_BY_POLICY
   UNSUPPORTED
+  /// Deleted by a person or by retention (ADR 0090). Its file, text and fields are gone;
+  /// the row stays for one day so that the upload limits still count it.
+  DELETED
 }
 
 /// A document a person uploaded (P-18, ADR 0075). The bytes live in the object
@@ -220,6 +223,11 @@ model Document {
   /// are set or neither. No relation, as with uploadedById.
   confirmedAt      DateTime?           @db.Timestamptz(3)
   confirmedById    String?             @db.Uuid
+  /// When the upload was deleted (ADR 0090), by whom (null for retention) and why:
+  /// PERSON or RETENTION. The migration holds that all three agree with the status.
+  deletedAt        DateTime?           @db.Timestamptz(3)
+  deletedById      String?             @db.Uuid
+  deleteReasonCode String?
   pages            DocumentPage[]
   extraction       DocumentExtraction?
 

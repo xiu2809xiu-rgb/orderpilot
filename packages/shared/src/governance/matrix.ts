@@ -45,6 +45,7 @@ export const NEVER_FOR_SYSTEM_ADMIN = [
   "spr.route",
   "documents.upload",
   "documents.review",
+  "documents.delete",
 ] as const satisfies readonly Permission[];
 
 /** Kept on the system admin role, so the matrix can always be edited. */

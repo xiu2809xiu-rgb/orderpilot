@@ -947,6 +947,7 @@ describe("no self-approval and segregation of duties (F-4)", () => {
         "spr.route",
         "documents.upload",
         "documents.review",
+        "documents.delete",
       ]) {
         await database.rolePermission.create({
           data: { role: "SYSTEM_ADMIN", permission },
@@ -963,6 +964,7 @@ describe("no self-approval and segregation of duties (F-4)", () => {
         for (const permission of [
           "documents.upload",
           "documents.review",
+          "documents.delete",
         ] as const) {
           const decision = await t.app.get(PermissionPolicy).decide({
             user: admin,
@@ -978,7 +980,12 @@ describe("no self-approval and segregation of duties (F-4)", () => {
           where: {
             role: "SYSTEM_ADMIN",
             permission: {
-              in: ["spr.route", "documents.upload", "documents.review"],
+              in: [
+                "spr.route",
+                "documents.upload",
+                "documents.review",
+                "documents.delete",
+              ],
             },
           },
         });

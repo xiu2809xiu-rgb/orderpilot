@@ -1,5 +1,6 @@
 import type {
   DocumentCounts,
+  DocumentDeleteReason,
   DocumentReason,
   DocumentStatus,
   Role,
@@ -49,6 +50,10 @@ export interface DocumentRecord {
   /** Set with the status CONFIRMED, by the person who confirmed; cleared by reopening. */
   readonly confirmedAt: Date | null;
   readonly confirmedById: string | null;
+  /** Set with the status DELETED (ADR 0090): when, by whom (null for retention) and why. */
+  readonly deletedAt: Date | null;
+  readonly deletedById: string | null;
+  readonly deleteReasonCode: DocumentDeleteReason | null;
 }
 
 /** What a new row is made of. The status starts as UPLOADED. */

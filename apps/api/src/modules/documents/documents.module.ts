@@ -6,6 +6,8 @@ import { AiModule } from "../ai/ai.module.js";
 import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
+import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
+import { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentFieldsJob } from "./document-fields.job.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
@@ -50,6 +52,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentRepository,
     DocumentAuditor,
     DocumentReviewAuditor,
+    DocumentDeleteAuditor,
+    DocumentEraseService,
     DocumentStore,
     DocumentUploadService,
     DocumentReadService,

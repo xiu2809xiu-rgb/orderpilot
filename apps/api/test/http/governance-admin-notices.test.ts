@@ -239,6 +239,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
         "spr.route",
         "documents.upload",
         "documents.review",
+        "documents.delete",
       ]) {
         const res = await set("SYSTEM_ADMIN", permission, true);
         expect(res.status, permission).toBe(409);
@@ -269,6 +270,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
         "spr.route",
         "documents.upload",
         "documents.review",
+        "documents.delete",
       ] as const) {
         const given = [...extra, permission];
         for (const p of given) {

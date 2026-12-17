@@ -90,6 +90,8 @@ export const DOCUMENT_STATUSES = [
   "REFUSED",
   "BLOCKED_BY_POLICY",
   "UNSUPPORTED",
+  /** Deleted by a person or by retention (ADR 0090): no file, no text, no fields. */
+  "DELETED",
 ] as const;
 export const documentStatusSchema = z.enum(DOCUMENT_STATUSES);
 export type DocumentStatus = z.infer<typeof documentStatusSchema>;
@@ -300,6 +302,37 @@ export const documentUploadSchema = documentViewSchema.extend({
 });
 export type DocumentUpload = z.infer<typeof documentUploadSchema>;
 export const documentUploadResponseSchema = dataEnvelope(documentUploadSchema);
+
+/**
+ * Why an upload was deleted. A person's own deletion is PERSON; the retention
+ * sweep's is RETENTION. No request can choose the reason: the route always
+ * deletes as the person (ADR 0090).
+ */
+export const DOCUMENT_DELETE_REASONS = ["PERSON", "RETENTION"] as const;
+export const documentDeleteReasonSchema = z.enum(DOCUMENT_DELETE_REASONS);
+export type DocumentDeleteReason = z.infer<typeof documentDeleteReasonSchema>;
+
+/**
+ * Why a delete was refused with 409, sent as `details[0].message` with
+ * `path: "document"`: a confirmed document is reopened first.
+ */
+export const DOCUMENT_DELETE_REFUSALS = ["document_confirmed"] as const;
+export const documentDeleteRefusalSchema = z.enum(DOCUMENT_DELETE_REFUSALS);
+export type DocumentDeleteRefusal = z.infer<typeof documentDeleteRefusalSchema>;
+
+/**
+ * The answer to a delete. A second delete of the same upload answers the same
+ * (200), with the time of the first, so a retry is safe.
+ */
+export const documentDeletedSchema = z.object({
+  id: z.uuid(),
+  status: z.literal("DELETED"),
+  deletedAt: z.iso.datetime(),
+});
+export type DocumentDeleted = z.infer<typeof documentDeletedSchema>;
+export const documentDeletedResponseSchema = dataEnvelope(
+  documentDeletedSchema,
+);
 
 /** The path of one document, such as /api/v1/documents/<id>. */
 export function documentPath(documentId: string): string {

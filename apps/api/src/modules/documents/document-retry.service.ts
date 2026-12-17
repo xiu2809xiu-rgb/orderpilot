@@ -11,6 +11,7 @@ import {
 } from "./document.repository.js";
 import { toView } from "./document-view.js";
 import { canRetry } from "./domain/document-lifecycle.js";
+import { isLive } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
 
 /**
@@ -36,7 +37,7 @@ export class DocumentRetryService {
     request: DocumentRequest,
   ): Promise<DocumentView> {
     const document = await this.documents.findById(id);
-    if (document === null || !isInScope(document, actor)) {
+    if (document === null || !isLive(document) || !isInScope(document, actor)) {
       throw new NotFoundError("Document");
     }
     if (document.status !== "FAILED") {

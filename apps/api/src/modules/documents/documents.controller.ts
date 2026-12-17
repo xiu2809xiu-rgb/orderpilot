@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -21,6 +22,7 @@ import {
 import {
   DOCUMENT_HEADERS,
   documentConfirmationResponseSchema,
+  documentDeletedResponseSchema,
   documentDecisionBodySchema,
   documentFieldDecisionBodySchema,
   documentFieldDecisionResponseSchema,
@@ -53,6 +55,7 @@ import {
   documentLineDoc,
   documentLineParams,
 } from "./document-params.js";
+import { DocumentEraseService } from "./document-erase.service.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
 import { DocumentFileService } from "./document-file.service.js";
@@ -120,6 +123,8 @@ export class DocumentsController {
     private readonly reviews: DocumentFieldsReviewService,
     @Inject(DocumentRetryService)
     private readonly retries: DocumentRetryService,
+    @Inject(DocumentEraseService)
+    private readonly erasures: DocumentEraseService,
   ) {}
 
   /**
@@ -415,6 +420,35 @@ export class DocumentsController {
     res.append("Content-Security-Policy", "sandbox");
     // end(), not send(): send adds an ETag and answers 304.
     res.status(200).end(bytes);
+  }
+
+  /**
+   * Deletes your own upload: its file, its text and what the AI read from it go
+   * at once, and the record that it was uploaded goes a day later (ADR 0090).
+   * The reason is never taken from the request: this route always deletes as
+   * the person.
+   */
+  @Delete(":id")
+  @HttpCode(200)
+  @RequirePermission("documents.delete")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first)",
+  })
+  @ApiOkResponse({ schema: openApiSchema(documentDeletedResponseSchema) })
+  async remove(
+    @Param(documentIdParams) params: { id: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.erasures.deleteOwn(
+        actorOf(auth),
+        params.id,
+        requestOf(req),
+      ),
+    };
   }
 
   @Post(":id/retry")

@@ -185,6 +185,7 @@
     "checking": "Checking on {{name}}",
     "checkingFailed": "Could not check how reading is going",
     "checkingRetry": "Check again",
+    "gone": "This upload was removed, or it is not one of yours.",
     "stepsLabel": "Steps for {{name}}",
     "steps": {
       "stored": "Stored",
@@ -523,7 +524,8 @@
       "noLineLeft": "keep at least one item line",
       "warning_blocks_confirm": "This document cannot be confirmed while it carries this warning: {{warning}}",
       "already_stored": "The same file is already being read as another document, so this one cannot be reopened.",
-      "other": "That was not saved."
+      "other": "That was not saved.",
+      "removed": "This upload was removed."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
@@ -600,5 +602,17 @@
     "alt": "Page {{page}} of {{name}}, a picture. The words the AI read from it are listed as Text the AI read.",
     "boxesNote_one": "The AI placed {{count}} line on this picture, so each box is approximate.",
     "boxesNote_other": "The AI placed {{count}} lines on this picture, so each box is approximate."
+  },
+  "delete": {
+    "button": "Delete upload",
+    "title": "Delete this upload?",
+    "body": "The file, its text and everything the AI read from it are removed at once. A note that it was uploaded stays in the audit trail, and the upload's record goes a day later. This cannot be undone.",
+    "working": "It is still being read. What the reading finds will be thrown away, and any AI use that has already begun is still counted.",
+    "confirmedFirst": "Reopen this document before deleting it.",
+    "cancel": "Cancel",
+    "confirm": "Delete upload",
+    "deleting": "Deleting",
+    "retry": "Try again",
+    "name": "Deleted upload"
   }
 }

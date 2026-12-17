@@ -167,6 +167,13 @@ describe("the OpenAPI document (what orval reads)", () => {
     );
   });
 
+  it("describes the delete of an upload on the document's own path, with the shared answer", async () => {
+    const { paths } = await documentOf();
+    const remove = paths["/api/v1/documents/{id}"]?.delete;
+    expect(remove?.operationId).toBe("Documents_remove");
+    expect(JSON.stringify(remove?.responses["200"])).toContain('"DELETED"');
+  });
+
   it("keeps the largest value of the PO version path parameter", async () => {
     const { paths } = await documentOf();
     const one =
