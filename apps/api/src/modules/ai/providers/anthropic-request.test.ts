@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { poWireAnswerSchema } from "../../documents/domain/extraction/po-wire-schema.js";
+import { jsonSchemaOf } from "../domain/json-schema.js";
 import type { AiStepRequest } from "../domain/llm-provider.js";
 import { paramsOf, THINKING_ROOM_TOKENS } from "./anthropic-request.js";
 
@@ -69,5 +71,24 @@ describe("a call's own effort (ADR 0085)", () => {
     const plain = paramsOf(requestOf(8192), { effort: "high" }, "m");
     expect(plain.output_config?.effort).toBe("high");
     expect(plain.max_tokens).toBe(8192 + THINKING_ROOM_TOKENS.high);
+  });
+});
+
+describe("the Claude request's answer schema", () => {
+  it("holds no union for the PO read, which Claude limits to 16 a request", () => {
+    const params = paramsOf(
+      {
+        ...requestOf(8192),
+        jsonOutput: {
+          name: "extract-po",
+          schema: jsonSchemaOf(poWireAnswerSchema),
+        },
+      },
+      { effort: "low" },
+      "claude-opus-5-5",
+    );
+    const sent = JSON.stringify(params.output_config?.format);
+    expect(sent).not.toContain("anyOf");
+    expect(sent).not.toContain('"type":["');
   });
 });

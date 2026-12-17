@@ -168,7 +168,7 @@ describe("DocumentFieldsService.run", () => {
     expect(t.extractions).toHaveLength(1);
     const [extraction] = t.extractions;
     expect(extraction?.mock).toBe(true);
-    expect(extraction?.promptVersion).toBe("extract-po/2");
+    expect(extraction?.promptVersion).toBe("extract-po/3");
     expect(extraction?.lineCount).toBe(1);
     expect(extraction?.fields.find((f) => f.id === "poNumber")?.value).toBe(
       "QB-1001",
@@ -301,10 +301,18 @@ describe("DocumentFieldsService.run", () => {
           "billTo",
           "shipTo",
           "buyerContact",
-        ].map((key) => [key, null]),
+        ].map((key) => [
+          key,
+          { found: false, text: "", at: [], certainty: "unsure" },
+        ]),
       ),
       lines: [],
-      totals: { subtotal: null, tax: null, freight: null, total: null },
+      totals: Object.fromEntries(
+        ["subtotal", "tax", "freight", "total"].map((key) => [
+          key,
+          { found: false, text: "", at: [], certainty: "unsure" },
+        ]),
+      ),
       warnings: ["too_many_lines"],
     };
     const provider = new ScriptedProvider([answer(JSON.stringify(empty))]);
