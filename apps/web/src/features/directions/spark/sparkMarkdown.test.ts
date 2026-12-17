@@ -157,6 +157,33 @@ describe("everything outside the subset stays text, with no link or element", ()
   });
 });
 
+describe("deep nesting and loose lists", () => {
+  it("keeps nesting shallow however many marks open, so no walker can overflow the stack", () => {
+    const deep = "*a ".repeat(5000) + "a* ".repeat(5000);
+    const blocks = parseSparkText(deep);
+    expect(() => plainTextOf(blocks)).not.toThrow();
+    expect(() => countWords(blocks)).not.toThrow();
+    expect(() => takeWords(blocks, 9000)).not.toThrow();
+    expect(plainTextOf(blocks)).toContain("a");
+    expect(countWords(blocks)).toBe(10_000);
+  });
+
+  it("reads a numbered list with blank lines between its items as one list", () => {
+    const blocks = parseSparkText("1. a\n\n2. b\n\n3. c");
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toMatchObject({ type: "list", ordered: true });
+    expect((blocks[0] as { items: unknown[] }).items).toHaveLength(3);
+  });
+
+  it("ends the list when a paragraph follows the blank line, and a year is no list", () => {
+    expect(parseSparkText("1. a\n\ntext").map((b) => b.type)).toEqual([
+      "list",
+      "paragraph",
+    ]);
+    expect(parseSparkText("2026. We sold 5")[0]?.type).toBe("paragraph");
+  });
+});
+
 describe("a stress of marks", () => {
   it("reads 100k characters of markers in a bound that only guards against quadratic time", () => {
     const soup = "*`**[<_ ".repeat(12_500);

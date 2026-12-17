@@ -24,6 +24,13 @@ export type Block =
   | { type: "heading"; children: Inline[] }
   | { type: "list"; ordered: boolean; items: Inline[][] };
 
+/**
+ * How many emphasis marks may wait open at once. Nesting of the result cannot
+ * be deeper, so the walkers below (and the renderer) recurse a few levels at
+ * most, whatever a model writes. A mark past it stays literal text.
+ */
+export const MAX_NESTING = 8;
+
 type Marker = "**" | "*" | "_";
 /** A marker that has been read and is waiting to find its partner. */
 interface Mark {
@@ -75,7 +82,7 @@ export function parseInline(source: string): Inline[] {
     const edgeOpen = marker !== "_" || !isWordChar(before);
     const edgeClose = marker !== "_" || !isWordChar(after);
     const canClose = !isSpace(before) && edgeClose && openCount[marker] > 0;
-    const canOpen = !isSpace(after) && edgeOpen;
+    const canOpen = !isSpace(after) && edgeOpen && open.length < MAX_NESTING;
     flush();
     if (canClose) {
       // The opener nearest to this marker; whatever opened after it never closed.
@@ -148,8 +155,17 @@ export function parseInline(source: string): Inline[] {
 }
 
 const BULLET = /^\s*[-*] +(\S.*)$/u;
-const NUMBER = /^\s*\d{1,9}[.)] +(\S.*)$/u;
+const NUMBER = /^\s*\d{1,3}[.)] +(\S.*)$/u;
 const HEADING = /^#{1,6} +(\S.*)$/u;
+
+/** Whether the next line with anything on it, after `at`, is a numbered item. */
+function numberFollows(lines: string[], at: number): boolean {
+  for (let i = at + 1; i < lines.length; i++) {
+    const line = lines[i] ?? "";
+    if (line.trim() !== "") return NUMBER.test(line);
+  }
+  return false;
+}
 
 /** Reads an answer's text into blocks. Pure, and never throws. */
 export function parseSparkText(text: string): Block[] {
@@ -176,13 +192,15 @@ export function parseSparkText(text: string): Block[] {
     });
     open.list = null;
   };
-  for (const line of text.replace(/\r\n?/gu, "\n").split("\n")) {
+  const all = text.replace(/\r\n?/gu, "\n").split("\n");
+  for (const [at, line] of all.entries()) {
     const bullet = BULLET.exec(line);
     const number = bullet ? null : NUMBER.exec(line);
     const item = bullet ?? number;
     if (line.trim() === "") {
       endParagraph();
-      endList();
+      // A loose numbered list (a blank line between items) is still one list.
+      if (!(open.list?.ordered && numberFollows(all, at))) endList();
     } else if (item?.[1] !== undefined) {
       endParagraph();
       const ordered = number !== null;

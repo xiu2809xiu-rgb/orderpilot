@@ -146,6 +146,8 @@ describe("Spark while the page moves", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Spark" })).toBeNull();
     });
+    // Focus goes to the page the link led to, not to the top of the document.
+    expect(document.getElementById("main")).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Spark" }));
     const again = await screen.findByRole("dialog", { name: "Spark" });
     expect(thread(again).getByText(/holds item/u)).toBeVisible();

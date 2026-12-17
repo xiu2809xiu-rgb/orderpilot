@@ -9,7 +9,8 @@ import { SparkRecent } from "./SparkRecent";
 import { SparkThread } from "./SparkThread";
 import { SparkNavigationProvider } from "./sparkNavigation";
 import { useFollowedLink } from "./useFollowedLink";
-import { SPARK_BUTTON_ID, SPARK_INPUT_ID, SPARK_PANEL_ID } from "./sparkIds";
+import { SPARK_BUTTON_ID, SPARK_PANEL_ID } from "./sparkIds";
+import { focusInput, focusPage, letTabLeave } from "./sparkFocus";
 import { announcementOf } from "./sparkWords";
 import { useSparkChat } from "./useSparkChat";
 import { useDockClearance } from "./useDockClearance";
@@ -23,26 +24,6 @@ import "./spark.css";
 interface SparkPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-function focusInput() {
-  document.getElementById(SPARK_INPUT_ID)?.focus();
-}
-
-/**
- * Radix wraps Tab round inside every dialog, modal or not, so a keyboard user
- * could never reach the page. Spark is not modal, so the key is stopped before
- * Radix hears it and the browser moves on as it would anywhere else.
- */
-function letTabLeave(node: HTMLElement | null) {
-  if (!node) return;
-  const stop = (event: KeyboardEvent) => {
-    if (event.key === "Tab") event.stopPropagation();
-  };
-  node.addEventListener("keydown", stop);
-  return () => {
-    node.removeEventListener("keydown", stop);
-  };
 }
 
 /**
@@ -122,8 +103,9 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (!stayWithPage())
-              document.getElementById(SPARK_BUTTON_ID)?.focus();
+            // Closed by a followed link on a phone: the page is where the person is going.
+            if (stayWithPage()) focusPage();
+            else document.getElementById(SPARK_BUTTON_ID)?.focus();
           }}
         >
           <SparkNavigationProvider value={navigated}>

@@ -57,7 +57,7 @@ export function SparkInline({
         );
       case "strong":
         return (
-          <strong key={index} className="font-medium text-foreground">
+          <strong key={index} className="font-semibold text-foreground">
             <SparkInline nodes={node.children} table={table} />
           </strong>
         );

@@ -155,6 +155,11 @@ export default defineConfig(
             "MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]",
           message: "Spark never draws HTML: a model's words go in as text.",
         },
+        {
+          selector:
+            "MemberExpression[computed=true][property.value=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]",
+          message: "Spark never draws HTML: a model's words go in as text.",
+        },
       ],
     },
   },

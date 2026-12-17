@@ -216,6 +216,7 @@ test.describe("Spark answers through the API", () => {
       await dialog.getByRole("link", { name: /^Item I-0025/ }).click();
       await expect(page).toHaveURL(/\/master-data\/items\/I-0025$/);
       await expect(dialog).toBeHidden();
+      await expect(page.locator("#main")).toBeFocused();
       await page.getByRole("button", { name: "Spark", exact: true }).click();
       await expect(
         page
