@@ -7,13 +7,15 @@ import {
 } from "@/components/kit/Alert";
 import { CopyButton } from "@/components/common/CopyButton";
 import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api/errors";
 import { describeError } from "@/lib/errors";
 
 /**
  * Says that asking how reading is going failed, with the trace id to quote.
- * Check again asks once more. Add another file is the way out of an address
- * that holds a document that cannot be reached (another visitor's, or gone),
- * where checking again can never work.
+ * Check again asks once more. An address that holds a document that cannot be
+ * reached (deleted, another visitor's, or unknown: one 404) is not a failure
+ * to try again: it is said plainly as a notice, and Add another file is the
+ * only way on, since checking again can never work (ADR 0090).
  */
 export function ReadingError({
   error,
@@ -27,10 +29,13 @@ export function ReadingError({
   const { t } = useTranslation("directions-intake");
   const { t: tc } = useTranslation("common");
   const { message, traceId } = describeError(error, tc);
+  const gone = error instanceof ApiError && error.status === 404;
   return (
-    <Alert variant="destructive">
-      <AlertTitle>{t("readText.checkingFailed")}</AlertTitle>
-      <AlertDescription>{message}</AlertDescription>
+    <Alert variant={gone ? "default" : "destructive"}>
+      <AlertTitle>
+        {gone ? t("readText.gone") : t("readText.checkingFailed")}
+      </AlertTitle>
+      {gone ? null : <AlertDescription>{message}</AlertDescription>}
       {traceId ? (
         <AlertDescription>
           <span className="flex flex-wrap items-center gap-1">
@@ -41,15 +46,17 @@ export function ReadingError({
         </AlertDescription>
       ) : null}
       <AlertAction className="flex-wrap">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onCheck}
-          className="pointer-coarse:h-11"
-        >
-          {t("readText.checkingRetry")}
-        </Button>
+        {gone ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onCheck}
+            className="pointer-coarse:h-11"
+          >
+            {t("readText.checkingRetry")}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"

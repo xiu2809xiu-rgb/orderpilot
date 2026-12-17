@@ -276,6 +276,22 @@ describe("sending a file to be stored", () => {
     expect(calls).toBe(1);
   });
 
+  it("leaves the stored file out of the form that Add another file brings back, so the next file is first", async () => {
+    serveStore();
+    const { user } = await addPdfs(pdf("first.pdf"), pdf("second.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    expect(
+      await screen.findByRole("heading", { name: "Add documents" }),
+    ).toBeVisible();
+    expect(screen.getByText("second.pdf")).toBeVisible();
+    expect(screen.queryByText("first.pdf")).toBeNull();
+  });
+
   it("follows the document the server returns when the same file was already there", async () => {
     serveStore({ duplicate: true });
     const { user } = await addPdfs(pdf("again.pdf"));

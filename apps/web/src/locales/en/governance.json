@@ -114,7 +114,8 @@
     "documents": {
       "read": "Read documents",
       "upload": "Upload documents",
-      "review": "Confirm what was read from documents"
+      "review": "Confirm what was read from documents",
+      "delete": "Delete uploads"
     },
     "orders": {
       "read": "Read orders",

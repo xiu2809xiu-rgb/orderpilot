@@ -67,9 +67,9 @@ Step 1 stores a person's own PDF and says so. Nothing opens it. Step 2 reads its
 - **Glyph paint in plain fill mode is not tracked as cover.** A solid-block glyph from an embedded font, filled in white over a dark band, would hide the band as well as a rectangle does, and no operator-list rule can see it without the glyph outlines. Stroked text and Type 3 text are treated as cover; ordinary filled text is not.
 - **The background rule can keep a flag that an honest file does not deserve.** White text on a gradient, on a pattern fill, under a form XObject or on a band drawn with a soft mask stays flagged, because none of them counts as a plain background. A false flag costs a person one look; a missed one would cost a hidden value.
 - **A scan is stored and not read.** There is no OCR, and no page image is sent to a model.
-- **Segments with the text are stored per page, whole.** There is no retention rule yet, as for the file itself in ADR 0075. Deleting a document deletes its pages (the foreign key cascades).
+- **Segments with the text are stored per page, whole.** There is no retention rule yet, as for the file itself in ADR 0075 (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md), adds one and a delete). Deleting a document deletes its pages (the foreign key cascades).
 - **The sweep runs in every API that serves requests.** Each change is conditional on the row still being where the sweep saw it, so two of them do no harm.
 
 ## Not built
 
-Drawing the page in the browser, classifying, extracting, the origin rule from `DATA_ORIGIN`, scans and other file types, a delete route and retention, a `GET` for the text of a page, and running the job in the worker process.
+Drawing the page in the browser, classifying, extracting, the origin rule from `DATA_ORIGIN`, scans and other file types, a delete route and retention (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md)), a `GET` for the text of a page, and running the job in the worker process.

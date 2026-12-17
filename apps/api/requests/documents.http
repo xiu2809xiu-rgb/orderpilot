@@ -254,3 +254,17 @@ Content-Type: application/json
 X-CSRF-Token: {{csrf}}
 
 { "documentVersion": 1 }
+
+### Delete your own upload (documents.delete: Support; ADR 0090). The file, its text
+### and what the AI read from it go at once; a tombstone with no name stays for a day
+### (as long as the upload limits look back), so deleting does not free a limit. A job
+### that is still running is not stopped: its result is thrown away. Answers 200 with
+### { id, status: "DELETED", deletedAt }, and 200 again, with the first time, for an
+### upload already deleted. 404 for someone else's upload and for an unknown id (one
+### shape); 409 with details[0].message "document_confirmed" for a confirmed
+### document: reopen it first. 403 for any role but Support. The reason is never taken
+### from the request. Retention removes uploads nobody confirmed by itself, after
+### DOCUMENT_RETENTION_DAYS (30), or DOCUMENT_REAL_RETENTION_DAYS (7) for one nobody
+### stated to be synthetic.
+DELETE {{baseUrl}}/api/v1/documents/{{documentId}}
+X-CSRF-Token: {{csrf}}

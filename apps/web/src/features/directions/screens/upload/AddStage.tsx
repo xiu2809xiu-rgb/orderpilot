@@ -89,7 +89,11 @@ export function AddStage({
     const file = uploads.fileOf(first.id);
     if (!file) return;
     const stored = await sender.send(file, origin === "synthetic");
-    if (stored) onStored(stored.id);
+    if (!stored) return;
+    // The stored file leaves the list: Add another file, or a delete of the
+    // upload, comes back to the files still to send, never to this one again.
+    remove(first.id);
+    onStored(stored.id);
   }
 
   return (

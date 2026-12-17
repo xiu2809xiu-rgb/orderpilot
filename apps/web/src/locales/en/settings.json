@@ -249,7 +249,8 @@
         "documents": {
           "read": "view",
           "upload": "upload",
-          "review": "check what was read from"
+          "review": "check what was read from",
+          "delete": "delete"
         },
         "tracker": {
           "read": "follow orders in the tracker"
