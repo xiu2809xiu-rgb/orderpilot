@@ -6,6 +6,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/kit/Alert";
+import { CopyButton } from "@/components/common/CopyButton";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeError } from "@/lib/errors";
@@ -62,7 +63,11 @@ export function FieldsFailed({
       <AlertDescription>{message}</AlertDescription>
       {traceId ? (
         <AlertDescription>
-          {tc("errors.traceId")} <code data-numeric>{traceId}</code>
+          <span className="flex flex-wrap items-center gap-1">
+            <span>{tc("errors.traceId")}</span>
+            <code data-numeric>{traceId}</code>
+            <CopyButton value={traceId} what={tc("errors.traceId")} showLabel />
+          </span>
         </AlertDescription>
       ) : null}
       <AlertAction>

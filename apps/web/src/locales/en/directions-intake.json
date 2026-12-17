@@ -362,6 +362,7 @@
     "readerMock": "Mock AI, by fixed rules",
     "readerModel": "{{model}}",
     "confidenceNote": "Confidence is what the reader reported, lowered by what the page shows. It is not a measured accuracy.",
+    "savedAsYouGo": "Each decision is saved as soon as you make it.",
     "notConfirmed": "Nothing is confirmed yet, and no order is made.",
     "warningsLabel": "What the reader noted",
     "list": {
@@ -376,6 +377,7 @@
       "requires": "Requires approval",
       "select": "Show {{label}} on the page",
       "notOnPage": "Not found on the page",
+      "noBox": "Not located on the page",
       "readerSaid": "The reader said: {{text}}",
       "reading": "Reading {{percent}}%",
       "confirmed": "Confirmed by you, {{time}}",

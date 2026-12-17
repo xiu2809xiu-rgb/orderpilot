@@ -5,7 +5,7 @@ import {
   PO_DOCUMENT_TOTAL_KEYS,
   type PoDocumentFieldKey,
 } from "@orderpilot/shared";
-import { poModelAnswerSchema } from "./po-model-schema.js";
+import { poWireAnswerSchema } from "./po-wire-schema.js";
 import { promptTextOf } from "./prompt-text.js";
 import type { ReadPage } from "./segment-index.js";
 import type { Segment } from "../text-layer.js";
@@ -17,7 +17,7 @@ import type { Segment } from "../text-layer.js";
 
 export const EXTRACT_PO_FEATURE = "extract-po";
 /** Changes with any word of the call: the fingerprint test pins the whole of it. */
-export const EXTRACT_PO_PROMPT_VERSION = "extract-po/2";
+export const EXTRACT_PO_PROMPT_VERSION = "extract-po/3";
 export const PO_DOCUMENT_LABEL = "document:po";
 
 /** What each field is, in the words the model reads. A new key does not compile without one. */
@@ -65,10 +65,11 @@ export const EXTRACT_PO_INSTRUCTIONS: string = [
   "- Brackets in the document's own text are shown as round brackets, and its line breaks and invisible characters as spaces.",
   "",
   "For every field return:",
+  '- "found": true when the field is printed on the PO, false when it is not.',
   '- "text": the characters exactly as printed. Copy them: do not reformat, translate, round, add up or work anything out. For a value printed on several rows, such as an address, put each row on its own line.',
   '- "at": the ids of every piece the value is printed in, in reading order, such as ["s12"] or ["s20", "s23", "s26"].',
   '- "certainty": "clear" when the label and the value are plain, "probable" when you had to judge which value is meant, "unsure" when you chose between candidates or the value is hard to read.',
-  "Return null for a field that is not printed. Never guess, never copy a value from another field, and never work out a missing amount, date or total.",
+  'For a field that is not printed return "found": false, "text": "", "at": [] and "certainty": "unsure". Never guess, never copy a value from another field, and never work out a missing amount, date or total.',
   "",
   "The fields:",
   ...PO_DOCUMENT_HEADER_KEYS.map((key) => meaning(key, "")),
@@ -161,14 +162,14 @@ export class PoPromptRenderer {
   }
 }
 
-/** The call for one PO: structurally an `AiObjectInput<PoModelAnswer>`, with no tools. */
+/** The call for one PO: structurally an `AiObjectInput<PoWireAnswer>`, with no tools. */
 export interface PoExtractionCall {
   readonly instructions: string;
   readonly documents: readonly {
     readonly label: string;
     readonly text: string;
   }[];
-  readonly schema: typeof poModelAnswerSchema;
+  readonly schema: typeof poWireAnswerSchema;
 }
 
 /**
@@ -180,6 +181,6 @@ export function poExtractionCall(rendered: string): PoExtractionCall {
   return {
     instructions: EXTRACT_PO_INSTRUCTIONS,
     documents: [{ label: PO_DOCUMENT_LABEL, text: rendered }],
-    schema: poModelAnswerSchema,
+    schema: poWireAnswerSchema,
   };
 }

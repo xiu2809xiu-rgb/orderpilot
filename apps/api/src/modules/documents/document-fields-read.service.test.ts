@@ -31,7 +31,7 @@ const extraction: StoredExtraction = {
   runNo: 1,
   mock: true,
   model: "mock-llm-1",
-  promptVersion: "extract-po/2",
+  promptVersion: "extract-po/3",
   lineCount: 1,
   warnings: ["lines_do_not_add_up"],
   createdAt: NOW,
@@ -115,7 +115,7 @@ describe("DocumentFieldsReadService.fields", () => {
       reader: {
         mock: true,
         model: "mock-llm-1",
-        promptVersion: "extract-po/2",
+        promptVersion: "extract-po/3",
         readAt: NOW.toISOString(),
       },
       lines: 1,
