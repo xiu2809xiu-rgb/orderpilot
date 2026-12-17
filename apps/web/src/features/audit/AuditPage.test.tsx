@@ -127,6 +127,22 @@ describe("AuditPage", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("shows the count from the table's own request, with no second call to the list", async () => {
+    const seen: URL[] = [];
+    server.use(
+      getAuditViewerListMockHandler((info) => {
+        seen.push(new URL(info.request.url));
+        return page([event()], 42);
+      }),
+    );
+    renderAt();
+    await screen.findByText("Farah Finance");
+    const title = screen.getByRole("heading", { level: 1 }).parentElement;
+    if (!title) throw new Error("the heading has no title row");
+    expect(within(title).getByText("42 records")).toBeInTheDocument();
+    expect(seen).toHaveLength(1);
+  });
+
   it("sends the filters from the address bar to the server", async () => {
     const seen: URL[] = [];
     server.use(
