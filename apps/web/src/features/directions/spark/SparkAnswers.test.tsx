@@ -178,7 +178,7 @@ describe("an answer", () => {
     expect(within(dialog).getAllByRole("link")).toHaveLength(2);
   });
 
-  it("shows the text as plain text with its line breaks: no markup, no link from the model's words", async () => {
+  it("keeps raw HTML, a markdown link and an image as text: no element, no link from the model's words", async () => {
     const text =
       "Line one <b>bold</b> [a link](https://example.test)\nLine two <img src=x>";
     serveSpark({
@@ -195,10 +195,204 @@ describe("an answer", () => {
     const paragraph = must(
       (await thread(dialog).findByText(/Line one/)).closest("p"),
     );
-    expect(paragraph.textContent).toContain(text);
-    expect(paragraph).toHaveClass("whitespace-pre-line");
+    expect(paragraph.textContent).toContain(
+      "Line one <b>bold</b> [a link](https://example.test)",
+    );
+    expect(paragraph.textContent).toContain("Line two <img src=x>");
+    expect(paragraph.querySelector("br")).not.toBeNull();
     expect(paragraph.querySelector("b, img, a")).toBeNull();
     expect(within(dialog).queryByRole("link")).toBeNull();
+  });
+
+  it("draws the markdown subset as bold, a list and code, with no mark left", async () => {
+    const text =
+      "**What I can do:**\n- **Stock:** 12 on hand\n- Part `P-1`\n\n1. first\n2. second";
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          { data: result(question, { text }) },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "What can you do?");
+    const answer = must(
+      (await thread(dialog).findByText("What I can do:")).closest(
+        "[data-spark-answer]",
+      ),
+    );
+    expect(must(answer.querySelector("strong")).textContent).toBe(
+      "What I can do:",
+    );
+    const bullets = must(answer.querySelector("ul"));
+    expect(within(bullets).getAllByRole("listitem")).toHaveLength(2);
+    expect(must(answer.querySelector("ol")).children).toHaveLength(2);
+    expect(must(answer.querySelector("code")).textContent).toBe("P-1");
+    expect(answer.textContent).not.toMatch(/\*\*|`/u);
+    // No list or paragraph sits inside the wrong parent.
+    expect(
+      answer.querySelector("p ul, p ol, span ul, span ol, p p"),
+    ).toBeNull();
+  });
+
+  it("makes a vouched record number in the text a link to the server's route, and no other", async () => {
+    const text =
+      "Order **SO-20261210-0001** holds I-0025. Not I-0026, and not I-00251.";
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          {
+            data: result(question, {
+              text,
+              sources: [
+                {
+                  kind: "order",
+                  id: "SO-20261210-0001",
+                  label: "Order SO-20261210-0001",
+                },
+                { kind: "item", id: "I-0025", label: "Item I-0025, Monitor" },
+              ],
+            }),
+          },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "Which order?");
+    const prose = must((await thread(dialog).findByText(/holds/)).closest("p"));
+    const links = within(prose).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/orders/SO-20261210-0001",
+      "/master-data/items/I-0025",
+    ]);
+    expect(within(prose).queryByRole("link", { name: /I-0026/u })).toBeNull();
+    expect(prose.textContent).toContain("Not I-0026, and not I-00251.");
+    // The chips are still there, one for each source.
+    expect(within(dialog).getAllByRole("link")).toHaveLength(4);
+  });
+
+  it("makes no link in the text when Spark looked at nothing", async () => {
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          { data: result(question, { text: "Item I-0025 is fine." }) },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "Anything?");
+    await thread(dialog).findByText(/Item I-0025 is fine/);
+    expect(within(dialog).queryByRole("link")).toBeNull();
+  });
+
+  it("draws only the badge and the sources for an answer with no text", async () => {
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          {
+            data: result(question, {
+              text: "",
+              sources: [{ kind: "item", id: "I-0025", label: "Item I-0025" }],
+            }),
+          },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "Empty?");
+    expect(
+      await thread(dialog).findByRole("link", { name: /Item I-0025/u }),
+    ).toBeVisible();
+    expect(thread(dialog).queryByText(/Spark answered/u)).toBeNull();
+  });
+
+  it("says the answer aloud without its marks, the items of a list one after another", async () => {
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          {
+            data: result(question, {
+              text: "**Stock:**\n- one\n- two\n- three",
+            }),
+          },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "List");
+    await thread(dialog).findByText("one");
+    const aloud = must(
+      within(dialog)
+        .getAllByRole("status")
+        .find((node) => node.textContent.startsWith("Spark answered")),
+    );
+    expect(aloud).toHaveTextContent("Spark answered: Stock: one. two. three");
+    expect(aloud.textContent).not.toMatch(/\*|-/u);
+  });
+
+  it("writes an answer in word by word with its structure, and never a bare mark", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          {
+            data: result(question, {
+              text: "**One two** three\n- four five\n- six seven",
+            }),
+          },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "Write");
+    const strong = await thread(dialog).findByText("One two");
+    expect(strong.tagName).toBe("STRONG");
+    const answer = must(strong.closest("[data-spark-answer]"));
+    // Mid-way: the bold part is there, the list is not, and no mark shows.
+    expect(answer.textContent).not.toMatch(/\*|^-/mu);
+    expect(answer.querySelector("li")).toBeNull();
+    await vi.advanceTimersByTimeAsync(38 * 10);
+    await waitFor(() => {
+      expect(
+        within(answer as HTMLElement).getAllByRole("listitem"),
+      ).toHaveLength(2);
+    });
+    expect(answer.textContent).not.toMatch(/\*/u);
+    vi.useRealTimers();
+  });
+
+  it("does not let the page's own paragraph styles reach a draft reply: its text is never passed through the renderer", async () => {
+    // A draft is a card with fields a person edits and copies; it is built from
+    // facts, not from the model's text, so marks in a field stay as typed.
+    const { DraftReply } = await import("./answers/DraftReply");
+    const { render, screen } = await import("@testing-library/react");
+    render(
+      <DraftReply description="**Panel** `x`" part="P-1" now={5} due={0} />,
+    );
+    const fields = screen.getAllByRole("textbox");
+    const written = fields
+      .map((field) => (field as HTMLInputElement).value)
+      .join("\n");
+    expect(written).toContain("**Panel** `x`");
+    expect(document.querySelector("strong, code")).toBeNull();
   });
 
   it("says that a lookup was refused or failed, and names a tool it does not know only generally", async () => {

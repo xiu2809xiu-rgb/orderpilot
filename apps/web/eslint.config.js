@@ -138,6 +138,27 @@ export default defineConfig(
     },
   },
   {
+    // Spark draws a model's words. They go in as text nodes and nowhere else:
+    // there is no HTML path in this folder (ADR 0090).
+    name: "orderpilot-web/spark-no-html",
+    files: ["src/features/directions/spark/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: "Spark never draws HTML: a model's words go in as text.",
+        },
+        {
+          selector:
+            "MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]",
+          message: "Spark never draws HTML: a model's words go in as text.",
+        },
+      ],
+    },
+  },
+  {
     name: "orderpilot-web/browser-scripts",
     files: ["public/**/*.js"],
     languageOptions: { sourceType: "script", globals: browser },

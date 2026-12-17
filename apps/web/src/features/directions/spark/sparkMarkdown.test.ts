@@ -183,6 +183,10 @@ describe("words, writing in and the spoken text", () => {
     const two = takeWords(blocks, 5);
     expect(two.map((block) => block.type)).toEqual(["paragraph", "list"]);
     expect(plainTextOf(two)).toBe("Stock: 12 on hand one");
+    // Four words end the first paragraph: the list has no word yet, so no bullet shows.
+    expect(takeWords(blocks, 4).map((block) => block.type)).toEqual([
+      "paragraph",
+    ]);
     expect(takeWords(blocks, 0)).toEqual([]);
     expect(takeWords(blocks, 7)).toEqual(blocks);
   });
