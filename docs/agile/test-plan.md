@@ -188,6 +188,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P20 | The Audit filter or page changes while the new list loads                     | The count stays in the title row until the answer or an error       | Component   | Today (#541)                |
 | P21 | A row is ticked on Orders at 390x844 on touch, and at 1024x768                | The pagination ends above the floating bar at both widths           | End-to-end  | Today (#541)                |
 | P22 | Axe with the More menu open, in light and dark                                | No violations, with aria-hidden-focus off (Radix hides the page)    | End-to-end  | Today (#541)                |
+| P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | Each row 48 to 56 px, alike within 1 px, as wide as the panel       | End-to-end  | Today (#588): not yet run   |
+| P24 | The settings gear beside the account button, and the Help and words section   | The gear is a 48 px link; no Help button; the glossary is listed    | Component   | Today (#588)                |
+| P25 | Home's head for Support at 1440, 1024 and 768, and on a phone                 | Numbers right of the greeting, under it at 768, no sideways scroll  | End-to-end  | Today (#588): not yet run   |
 
 ## 5. Entry and exit
 
