@@ -12,4 +12,6 @@ For the pictures of a real provider, the API ran with `AI_PROVIDER=openai-compat
 | Settings, limit reached   | 1 of 1 calls, 0.0096 of 5.00 USD (1,800 tokens in and 120 out at those prices)      | [light](after-settings-ai-limit-reached-light.jpg) | [dark](after-settings-ai-limit-reached-dark.jpg) |
 | Settings, mock            | The default: the mock makes no real calls, so no limit applies                      | [light](after-settings-ai-mock-light.jpg)          | [dark](after-settings-ai-mock-dark.jpg)          |
 
-Not shown: the words of a document read or a profile picture refused by the limit, and the unreadable and no-prices states of "Today's use". Component tests cover each of them.
+The stand-in's log has one streamed request, for the first question, and none for the second; its three earlier requests were checks, made before the site started, that a container could reach it.
+
+Not shown: the words of a document read or a profile picture refused by the limit, and the loading, unreadable and no-prices states of "Today's use". Component tests cover each of them.
