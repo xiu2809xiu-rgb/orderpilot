@@ -188,6 +188,7 @@ describe("a document whose fields could not be read", () => {
     ["ai_timed_out", /did not answer in time/],
     ["ai_key_refused", /refused the key.*System admin/],
     ["ai_bad_answer", /answered in a form that could not be used/],
+    ["ai_daily_limit", /reached its limit for today.*System admin/],
     ["fields_error", /went wrong while the fields were being checked/],
   ])(
     "says why (%s), with its code and trace id, offers Try again, and still draws the page",

@@ -4,13 +4,16 @@ import type { z } from "zod";
 import { DomainError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { AiCallScope, type AiCallUsage } from "./ai-call-scope.js";
+import { AiDailyUsageReader } from "./ai-daily-usage.reader.js";
 import { AiDestinationPolicy } from "./ai-destination.policy.js";
 import { AiRefusalAuditor } from "./ai-refusal.auditor.js";
 import { AiToolPermissionAsker } from "./ai-tool-permission.asker.js";
 import { AiUsageTracker } from "./ai-usage.tracker.js";
 import type { AiCallContext } from "./domain/ai-call-context.js";
+import { AiDailyCeiling } from "./domain/ai-daily-ceiling.js";
 import {
   AiCallInTransactionError,
+  AiDailyLimitError,
   AiDestinationRefusedError,
   AiImageLimitError,
   AiInvalidOutputError,
@@ -60,6 +63,10 @@ export interface AiGatewayLimits {
   readonly maxToolSteps: number;
   readonly maxImagesPerRequest: number;
   readonly maxOutputTokens: number;
+  /** Calls to a real provider allowed in one Singapore day. 0 blocks them all. */
+  readonly dailyCallLimit: number;
+  /** Estimated USD allowed in one Singapore day, such as "5.00". */
+  readonly dailyCostLimitUsd: string;
   /** A plain request's whole time, or a stream's longest silence. */
   readonly timeoutMs: number;
 }
@@ -151,6 +158,7 @@ export class LlmGateway {
   private readonly logger = new Logger(LlmGateway.name);
   private readonly retry = new RetryPolicy();
   private readonly outputGuard: OutputGuard;
+  private readonly ceiling: AiDailyCeiling;
 
   constructor(
     @Inject(LlmProvider) private readonly provider: LlmProvider,
@@ -161,16 +169,22 @@ export class LlmGateway {
     @Inject(AiRefusalAuditor)
     private readonly auditor: Pick<
       AiRefusalAuditor,
-      "destinationRefused" | "toolRefused"
+      "destinationRefused" | "toolRefused" | "limitRefused"
     >,
     @Inject(AiToolPermissionAsker)
     private readonly permissions: Pick<AiToolPermissionAsker, "ask">,
     @Inject(Database)
     private readonly database: Pick<Database, "inTransaction">,
+    @Inject(AiDailyUsageReader)
+    private readonly dailyUsage: Pick<AiDailyUsageReader, "today">,
     @Inject(PromptGuard) private readonly promptGuard: PromptGuard,
     @Inject(AI_GATEWAY_LIMITS) private readonly limits: AiGatewayLimits,
     @Inject(AI_RUNTIME) private readonly runtime: AiRuntime,
   ) {
+    this.ceiling = new AiDailyCeiling(
+      limits.dailyCallLimit,
+      limits.dailyCostLimitUsd,
+    );
     this.outputGuard = new OutputGuard(
       limits.maxOutputTokens * OUTPUT_CHARACTERS_PER_TOKEN,
     );
@@ -331,6 +345,7 @@ export class LlmGateway {
     jsonOutput?: AiStepRequest["jsonOutput"],
   ): Promise<PreparedCall> {
     await this.checkDestination(context);
+    await this.checkDailyLimits(context);
 
     const images = input.images ?? [];
     if (images.length > this.limits.maxImagesPerRequest) {
@@ -438,6 +453,51 @@ export class LlmGateway {
       // The auditor logs its own failure; the refusal below still happens.
     }
     throw new AiDestinationRefusedError(decision.rule, decision.reason);
+  }
+
+  /**
+   * The daily ceiling, once per call and before anything is sent. Never for the
+   * mock: it makes no real call and costs nothing. A day's use that cannot be
+   * read refuses too, so a broken store cannot lift the limit. The refusal is
+   * audited with the figures, and the caller is told none of them. The check
+   * counts finished calls, so calls already in flight can carry the day a
+   * little past a limit (ADR 0089): it is a budget guard, not a hard cap.
+   */
+  private async checkDailyLimits(context: AiCallContext): Promise<void> {
+    if (this.provider.mock) return;
+    let refusal: AiDailyLimitError | null = null;
+    try {
+      const usage = await this.dailyUsage.today(this.runtime.now());
+      const verdict = this.ceiling.check(usage);
+      if (!verdict.ok) {
+        refusal = new AiDailyLimitError(
+          verdict.limit === "calls" ? "daily-call-limit" : "daily-cost-limit",
+          verdict.used,
+          verdict.max,
+        );
+      }
+    } catch {
+      refusal = new AiDailyLimitError("daily-usage-unreadable", null, null);
+    }
+    if (refusal === null) return;
+    try {
+      await this.auditor.limitRefused({
+        context,
+        provider: this.provider.name,
+        reasonCode: refusal.reasonCode,
+        limit:
+          refusal.reasonCode === "daily-call-limit"
+            ? "calls"
+            : refusal.reasonCode === "daily-cost-limit"
+              ? "cost"
+              : "usage",
+        used: refusal.used,
+        max: refusal.max,
+      });
+    } catch {
+      // The auditor logs its own failure; the refusal below still happens.
+    }
+    throw refusal;
   }
 
   private messagesOf(input: AiCallInput, fence: DataFence): AiMessage[] {

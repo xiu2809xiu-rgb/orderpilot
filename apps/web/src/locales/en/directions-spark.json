@@ -178,6 +178,7 @@
     "ai_key_refused": "The AI service refused the key. A System admin can check it with the AI probe.",
     "invalid-output": "Spark's answer could not be read.",
     "too-many-steps": "Spark needed too many lookups for that question. Try a narrower one.",
+    "daily-limit": "The AI service has reached its limit for today, so Spark could not answer. Try again tomorrow, or ask a System admin to raise the limit.",
     "internal": "Something went wrong while Spark was answering.",
     "abandoned": "This question was never answered. Ask it again."
   },

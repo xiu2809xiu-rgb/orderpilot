@@ -9,6 +9,22 @@
 ### The answer holds no key and no base URL. With AI_PROVIDER unset it is the mock.
 GET {{baseUrl}}/api/v1/ai/status
 
+### Today's use of the real AI against the two daily limits (Singapore day), for the System admin.
+### Needs settings.manage. The status above stays open to every role and holds no figure.
+### data.mock is true for the mock, which has no limit. data.readable is false when the day's use
+### could not be read: real calls are then refused. data.costEstimated is false when no prices are set.
+GET {{baseUrl}}/api/v1/ai/usage-today
+
+### Refused (403): any other role than the System admin. The refusal is audited.
+### Sign in as Support first, then send the request above again.
+
+### The daily limits are set on the server, in the root .env, and apply only to a real provider:
+###   AI_DAILY_CALL_LIMIT=200        (0 blocks every real call)
+###   AI_DAILY_COST_LIMIT_USD=5.00   (needs the AI_PRICE_* settings to mean anything)
+### To see a refusal, set AI_DAILY_CALL_LIMIT=0 with a real provider, restart the API, and send the
+### probe below: it answers 200 with data.outcome refused and data.reasonCode daily-call-limit,
+### nothing is sent to the provider, and the audit log gets ai.limit.refused and ai.probe.
+
 ### Probe the provider with one fixed synthetic prompt, asking for plain text.
 ### Needs settings.manage (System admin). Audited as ai.probe, and it writes one usage record
 ### that Monitoring, AI usage shows. The answer is 200 whatever the provider did: read

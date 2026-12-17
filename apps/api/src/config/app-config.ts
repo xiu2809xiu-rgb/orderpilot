@@ -87,6 +87,9 @@ export class AppConfig {
     readonly maxToolSteps: number;
     readonly maxImagesPerRequest: number;
     readonly maxOutputTokens: number;
+    readonly dailyCallLimit: number;
+    /** Dollars with two decimals, as written. */
+    readonly dailyCostLimitUsd: string;
     /** Decimal strings, USD per million tokens. */
     readonly priceInputUsdPerMtok: string;
     readonly priceOutputUsdPerMtok: string;
@@ -326,6 +329,8 @@ function aiSettings(env: Env): AppConfig["ai"] {
     maxToolSteps: env.AI_MAX_TOOL_STEPS,
     maxImagesPerRequest: env.AI_MAX_IMAGES_PER_REQUEST,
     maxOutputTokens: env.AI_MAX_OUTPUT_TOKENS,
+    dailyCallLimit: env.AI_DAILY_CALL_LIMIT,
+    dailyCostLimitUsd: env.AI_DAILY_COST_LIMIT_USD,
     priceInputUsdPerMtok: env.AI_PRICE_INPUT_USD_PER_MTOK,
     priceOutputUsdPerMtok: env.AI_PRICE_OUTPUT_USD_PER_MTOK,
     visionPrices:

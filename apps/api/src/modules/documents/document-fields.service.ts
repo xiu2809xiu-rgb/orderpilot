@@ -5,6 +5,7 @@ import { Database } from "../../database/database.js";
 import { LlmGateway } from "../ai/llm-gateway.js";
 import {
   AiDestinationRefusedError,
+  AiDailyLimitError,
   AiInvalidOutputError,
   AiProviderError,
   KEY_REFUSED_REASON,
@@ -28,6 +29,7 @@ export type FieldsOutcome =
 
 /** The code a failed AI call is ended with: what the person is told, and whether trying again can help. */
 function failureCodeOf(error: unknown): DocumentReason | null {
+  if (error instanceof AiDailyLimitError) return "ai_daily_limit";
   if (error instanceof AiInvalidOutputError) return "ai_bad_answer";
   if (error instanceof AiProviderError) {
     if (error.reasonCode === KEY_REFUSED_REASON) return "ai_key_refused";

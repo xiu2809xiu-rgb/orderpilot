@@ -21,12 +21,15 @@ import type {
 
 import type {
   AiGetStatus200,
+  AiGetUsageToday200,
   AiProbe200,
   AiProbeBody
 } from '../../model';
 
 
 export const getAiGetStatusResponseMock = (overrideResponse: Partial<Extract<AiGetStatus200, object>> = {}): AiGetStatus200 => ({data: {provider: faker.helpers.arrayElement(['mock','gemini','groq','openai-compatible','bedrock','anthropic'] as const), kind: faker.helpers.arrayElement(['mock','openai-compatible','bedrock','anthropic'] as const), model: faker.string.alpha({length: {min: 1, max: 20}}), mock: faker.datatype.boolean()}, ...overrideResponse})
+
+export const getAiGetUsageTodayResponseMock = (overrideResponse: Partial<Extract<AiGetUsageToday200, object>> = {}): AiGetUsageToday200 => ({data: {day: faker.helpers.fromRegExp("^\\d{4}-\\d{2}-\\d{2}$"), mock: faker.datatype.boolean(), readable: faker.datatype.boolean(), calls: faker.number.int({min: 0, max: 9007199254740991}), callLimit: faker.number.int({min: 0, max: 9007199254740991}), costUsd: faker.helpers.fromRegExp("^\\d+\\.\\d{4}$"), costLimitUsd: faker.helpers.fromRegExp("^\\d+\\.\\d{2}$"), costEstimated: faker.datatype.boolean()}, ...overrideResponse})
 
 export const getAiProbeResponseMock = (overrideResponse: Partial<Extract<AiProbe200, object>> = {}): AiProbe200 => ({data: {provider: faker.helpers.arrayElement(['mock','gemini','groq','openai-compatible','bedrock','anthropic'] as const), kind: faker.helpers.arrayElement(['mock','openai-compatible','bedrock','anthropic'] as const), model: faker.string.alpha({length: {min: 1, max: 20}}), mock: faker.datatype.boolean(), outcome: faker.helpers.arrayElement(['ok','error','refused','timeout'] as const), reasonCode: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null]), latencyMs: faker.number.int({min: 0, max: 9007199254740991}), inputTokens: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null]), outputTokens: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null]), attempts: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null])}, ...overrideResponse})
 
@@ -38,6 +41,18 @@ export const getAiGetStatusMockHandler = (overrideResponse?: AiGetStatus200 | ((
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getAiGetStatusResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getAiGetUsageTodayMockHandler = (overrideResponse?: AiGetUsageToday200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiGetUsageToday200> | AiGetUsageToday200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/ai/usage-today', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAiGetUsageTodayResponseMock(),
       { status: 200
       })
   }, options)
@@ -56,5 +71,6 @@ export const getAiProbeMockHandler = (overrideResponse?: AiProbe200 | ((info: Pa
 }
 export const getAiMock = () => [
   getAiGetStatusMockHandler(),
+  getAiGetUsageTodayMockHandler(),
   getAiProbeMockHandler()
 ]

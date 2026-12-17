@@ -332,6 +332,7 @@ describe("an answer that failed", () => {
         ai_key_refused: /AI service refused the key.*System admin.*probe/,
         "invalid-output": /could not be read/,
         "too-many-steps": /too many lookups/,
+        "daily-limit": /reached its limit for today.*System admin/,
         internal: /Something went wrong/,
         abandoned: /never answered/,
       }[code];

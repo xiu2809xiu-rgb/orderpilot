@@ -1,5 +1,6 @@
 import type { SparkErrorCode } from "@orderpilot/shared";
 import {
+  AiDailyLimitError,
   AiDestinationRefusedError,
   KEY_REFUSED_REASON,
   outcomeOfError,
@@ -32,6 +33,7 @@ function codeOf(
   reasonCode: string,
 ): SparkErrorCode {
   if (error instanceof AiDestinationRefusedError) return "refused";
+  if (error instanceof AiDailyLimitError) return "daily-limit";
   if (outcome === "timeout") return "timeout";
   if (reasonCode === "invalid-output") return "invalid-output";
   if (reasonCode === "tool-steps-exceeded") return "too-many-steps";

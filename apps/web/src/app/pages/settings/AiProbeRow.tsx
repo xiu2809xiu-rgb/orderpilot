@@ -26,6 +26,15 @@ function outcomeText(
   if (data.reasonCode === KEY_REFUSED) {
     return t("ai.probe.keyRefused", { code: data.reasonCode });
   }
+  // A daily limit is not an outage either: waiting for tomorrow or a raise helps.
+  if (data.outcome === "refused" && data.reasonCode?.startsWith("daily-")) {
+    // An unreadable tally means no limit was reached: say what happened.
+    const key =
+      data.reasonCode === "daily-usage-unreadable"
+        ? "ai.probe.limitUnreadable"
+        : "ai.probe.limit";
+    return t(key, { code: data.reasonCode });
+  }
   return t(`ai.probe.${data.outcome}`, { code: data.reasonCode ?? "unknown" });
 }
 

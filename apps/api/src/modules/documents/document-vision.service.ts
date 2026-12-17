@@ -4,6 +4,7 @@ import { AppConfig } from "../../config/app-config.js";
 import { Database } from "../../database/database.js";
 import {
   AiDestinationRefusedError,
+  AiDailyLimitError,
   AiInvalidOutputError,
   AiProviderError,
 } from "../ai/domain/ai-errors.js";
@@ -50,6 +51,7 @@ const ASKS_PER_PAGE = 2;
 
 /** The code a failed AI call is ended with, or null when the failure is not a known one. */
 function failureCodeOf(error: unknown): DocumentReason | null {
+  if (error instanceof AiDailyLimitError) return "ai_daily_limit";
   if (error instanceof AiInvalidOutputError) return "ai_bad_answer";
   if (error instanceof AiProviderError) {
     return error.outcome === "timeout" ? "ai_timed_out" : "ai_unavailable";

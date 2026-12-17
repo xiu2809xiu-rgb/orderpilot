@@ -8,6 +8,7 @@ export {
   aiProbeInputSchema,
   aiProbeResponseSchema,
   aiStatusResponseSchema,
+  aiUsageTodayResponseSchema,
   type AiProbeInput,
 } from "@orderpilot/shared";
 

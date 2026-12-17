@@ -297,9 +297,18 @@ describe("the gateway: the destination check", () => {
       {
         destinationRefused: () => Promise.reject(new Error("audit down")),
         toolRefused: () => Promise.resolve(),
+        limitRefused: () => Promise.resolve(),
       },
       { ask: () => Promise.resolve({ allowed: true }) },
       { inTransaction: false },
+      {
+        today: () =>
+          Promise.resolve({
+            dayStart: new Date(0),
+            calls: 0,
+            costUsd: "0.0000",
+          }),
+      },
       new PromptGuard(() => NONCE),
       limits,
       new FakeRuntime(),
@@ -801,9 +810,18 @@ describe("the gateway: tools", () => {
       {
         destinationRefused: () => Promise.resolve(),
         toolRefused: () => Promise.reject(new Error("audit down")),
+        limitRefused: () => Promise.resolve(),
       },
       { ask: () => Promise.resolve({ allowed: true }) },
       { inTransaction: false },
+      {
+        today: () =>
+          Promise.resolve({
+            dayStart: new Date(0),
+            calls: 0,
+            costUsd: "0.0000",
+          }),
+      },
       new PromptGuard(() => NONCE),
       limits,
       new FakeRuntime(),
