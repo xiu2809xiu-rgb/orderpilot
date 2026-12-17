@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   DOCUMENT_EXTRACTION_WARNINGS,
+  documentDeleteReasonSchema,
   documentFoundFieldSchema,
   isUncertain,
   poDocumentFieldKeySchema,
@@ -9,6 +10,7 @@ import {
   DOCUMENT_RETRIES_MAX,
   DOCUMENT_UNFINISHED_STATUSES,
   type DocumentCounts,
+  type DocumentDeleteReason,
   type DocumentExtractionWarning,
   type DocumentReason,
   type DocumentPageReader,
@@ -19,6 +21,7 @@ import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { Document as DocumentRow } from "../../generated/prisma/client.js";
 import type { DocumentRecord, NewDocument } from "./document-types.js";
+import { ERASABLE_STATUSES } from "./domain/document-erasure.js";
 import { canMove, sourcesOf } from "./domain/document-lifecycle.js";
 import { groupOf } from "./domain/extraction/field-order.js";
 import type { ExtractedField } from "./domain/extraction/po-extraction.js";
@@ -79,6 +82,11 @@ function toRecord(row: DocumentRow, visionPagesRead = 0): DocumentRecord {
     updatedAt: row.updatedAt,
     confirmedAt: row.confirmedAt,
     confirmedById: row.confirmedById,
+    deletedAt: row.deletedAt,
+    deletedById: row.deletedById,
+    // The column is free text, held by a CHECK; anything else reads as none.
+    deleteReasonCode:
+      documentDeleteReasonSchema.safeParse(row.deleteReasonCode).data ?? null,
   };
 }
 
@@ -418,11 +426,13 @@ export class DocumentRepository {
     });
   }
 
-  async markObjectDeleted(id: string, now: Date): Promise<void> {
-    await this.database.client.document.updateMany({
+  /** True when this call marked the file as gone, false when it was marked already. */
+  async markObjectDeleted(id: string, now: Date): Promise<boolean> {
+    const marked = await this.database.client.document.updateMany({
       where: { id, objectDeletedAt: null },
       data: { objectDeletedAt: now },
     });
+    return marked.count === 1;
   }
 
   /** Gives a lost UPLOADED row a new run number, so that a new job id is free. Null when the row moved. */
@@ -961,5 +971,139 @@ export class DocumentRepository {
       data: { runNo: { increment: 1 }, visionQueuedAt: now },
     });
     return bumped.count === 1 ? runNo + 1 : null;
+  }
+  // ---- Deleting an upload, and retention (ADR 0090) ---------------------------
+
+  /** How many pages and fields are stored for a document, for the audit row of its deletion. */
+  async contentCountsOf(
+    documentId: string,
+  ): Promise<{ pages: number; fields: number }> {
+    const [pages, fields] = await Promise.all([
+      this.database.client.documentPage.count({ where: { documentId } }),
+      this.database.client.documentField.count({
+        where: { extraction: { documentId } },
+      }),
+    ]);
+    return { pages, fields };
+  }
+
+  /**
+   * Removes the pages, the extraction and its fields, and turns the row into a
+   * tombstone: no file name and no counts, a new run and version so that a late
+   * job finds the row has moved, the time, the person (null for retention) and
+   * the reason. Call it inside the transaction that holds the row's lock. False
+   * when the row is not in a status a delete moves away from, and the content
+   * rows are then left alone too (the caller throws, so nothing is half done).
+   */
+  async eraseContent(
+    id: string,
+    erase: {
+      readonly now: Date;
+      readonly reason: DocumentDeleteReason;
+      readonly deletedById: string | null;
+    },
+  ): Promise<boolean> {
+    const moved = await this.database.client.document.updateMany({
+      where: { id, status: { in: [...ERASABLE_STATUSES] } },
+      data: {
+        status: "DELETED",
+        // A blank, not a null: the column is required, and nothing shows a blank name.
+        fileName: "",
+        version: { increment: 1 },
+        runNo: { increment: 1 },
+        reasonCode: null,
+        pageCount: null,
+        segmentCount: null,
+        charCount: null,
+        hiddenCount: null,
+        visionQueuedAt: null,
+        visionStartedAt: null,
+        visionFinishedAt: null,
+        visionPages: null,
+        deletedAt: erase.now,
+        deletedById: erase.deletedById,
+        deleteReasonCode: erase.reason,
+      },
+    });
+    if (moved.count !== 1) return false;
+    // The fields go with their extraction (the foreign key cascades).
+    await this.database.client.documentExtraction.deleteMany({
+      where: { documentId: id },
+    });
+    await this.database.client.documentPage.deleteMany({
+      where: { documentId: id },
+    });
+    return true;
+  }
+
+  /**
+   * Uploads that are not confirmed and were stored before the cutoff of their
+   * kind, oldest first. A null cutoff switches that kind off.
+   */
+  async expiredForRetention(
+    cutoffs: {
+      readonly attestedBefore: Date | null;
+      readonly notAttestedBefore: Date | null;
+    },
+    limit: number,
+  ): Promise<{ id: string }[]> {
+    const due: Prisma.DocumentWhereInput[] = [];
+    if (cutoffs.attestedBefore !== null) {
+      due.push({ attested: true, createdAt: { lt: cutoffs.attestedBefore } });
+    }
+    if (cutoffs.notAttestedBefore !== null) {
+      due.push({
+        attested: false,
+        createdAt: { lt: cutoffs.notAttestedBefore },
+      });
+    }
+    if (due.length === 0) return [];
+    return this.database.client.document.findMany({
+      where: { status: { in: [...ERASABLE_STATUSES] }, OR: due },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+      select: { id: true },
+    });
+  }
+
+  /** Deleted uploads whose stored file is still there: its deletion did not succeed, and is tried again. */
+  deletedWithObject(
+    limit: number,
+  ): Promise<{ id: string; objectKey: string; runNo: number }[]> {
+    return this.database.client.document.findMany({
+      where: { status: "DELETED", objectDeletedAt: null },
+      orderBy: { deletedAt: "asc" },
+      take: limit,
+      select: { id: true, objectKey: true, runNo: true },
+    });
+  }
+
+  /**
+   * Removes tombstones whose file is gone and that the upload limits no longer
+   * count (stored at or before `limitsLookBackStart`). Returns how many went.
+   */
+  async removeTombstones(
+    limitsLookBackStart: Date,
+    limit: number,
+  ): Promise<number> {
+    const rows = await this.database.client.document.findMany({
+      where: {
+        status: "DELETED",
+        objectDeletedAt: { not: null },
+        createdAt: { lte: limitsLookBackStart },
+      },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+      select: { id: true },
+    });
+    if (rows.length === 0) return 0;
+    const removed = await this.database.client.document.deleteMany({
+      where: {
+        id: { in: rows.map((row) => row.id) },
+        status: "DELETED",
+        objectDeletedAt: { not: null },
+      },
+    });
+    return removed.count;
   }
 }

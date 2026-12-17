@@ -332,7 +332,7 @@ describe("following the reading of a stored document", () => {
     ).toBeVisible();
   }, 15_000);
 
-  it("shows the trace id and a way out when the document in the address cannot be reached at all", async () => {
+  it("says plainly that a document in the address cannot be reached, with its trace id and only a way out", async () => {
     const user = userEvent.setup();
     server.use(
       http.get("*/api/v1/documents/:id", () =>
@@ -350,15 +350,20 @@ describe("following the reading of a stored document", () => {
       ),
     );
     const { router } = upload(undefined, ADDRESS);
+    // A 404 is not a failure to check again: it is said as a notice.
     expect(
       await screen.findByText(
-        "Could not check how reading is going",
+        "This upload was removed, or it is not one of yours.",
         undefined,
         {
           timeout: 5_000,
         },
       ),
     ).toBeVisible();
+    expect(
+      screen.queryByText("Could not check how reading is going"),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
     expect(screen.getByText("trace-gone-4")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Add another file" }));
     expect(

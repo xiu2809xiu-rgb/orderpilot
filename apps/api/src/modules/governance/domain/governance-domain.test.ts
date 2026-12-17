@@ -34,6 +34,7 @@ describe("matrix rules", () => {
       "spr.route",
       "documents.upload",
       "documents.review",
+      "documents.delete",
     ] as const) {
       expect(
         refusalOf(() => {

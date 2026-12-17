@@ -215,6 +215,13 @@ export const envSchema = z
     DOCUMENT_UPLOADS_PER_HOUR: boundedInt(1, 10_000, 10),
     DOCUMENT_UPLOADS_PER_DAY: boundedInt(1, 100_000, 50),
 
+    // How long an upload that is not confirmed is kept, in days from the moment
+    // it was stored (ADR 0090), and how long one nobody stated to be synthetic
+    // is kept. A confirmed document is never removed by this rule. 0 switches
+    // the rule off.
+    DOCUMENT_RETENTION_DAYS: boundedInt(0, 3_650, 30),
+    DOCUMENT_REAL_RETENTION_DAYS: boundedInt(0, 3_650, 7),
+
     // The largest body the upload takes for each kind of file, in MiB (ADR
     // 0082). A bigger body is refused with 413 before it is read to the end.
     DOCUMENT_MAX_PDF_MB: boundedInt(1, 100, 10),

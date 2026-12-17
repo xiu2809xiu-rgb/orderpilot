@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ApiError } from "@/lib/api/errors";
 import { describeError } from "@/lib/errors";
 import type { FoundField } from "./foundFields";
 import type { Refusal } from "./refusalCode";
@@ -29,6 +30,14 @@ export function ReviewRefusal({
   const { t: tc } = useTranslation("common");
   const { code } = refusal;
   if (code === null) {
+    // A 404 on a decision is an upload that was deleted meanwhile (ADR 0090).
+    if (refusal.error instanceof ApiError && refusal.error.status === 404) {
+      return (
+        <p id={id} role="alert" className="fs-14 text-destructive">
+          {t("found.refusal.removed")}
+        </p>
+      );
+    }
     const { message, traceId } = describeError(refusal.error, tc);
     return (
       <p id={id} role="alert" className="fs-14 text-destructive">

@@ -15,6 +15,7 @@ import { DocumentStore } from "./document-store.js";
 import type { DocumentActor, DocumentRequest } from "./document-types.js";
 import { DocumentRepository } from "./document.repository.js";
 import { kindOfObjectKey } from "./domain/allowed-types.js";
+import { isLive } from "./domain/document-erasure.js";
 import { DocumentFileGate } from "./domain/document-file-gate.js";
 import { isInScope } from "./domain/document-scope.js";
 
@@ -59,7 +60,7 @@ export class DocumentFileService {
       throw new DomainError("FORBIDDEN", "You do not have access to this.");
     }
     const document = await this.documents.findById(id);
-    if (document === null || !isInScope(document, actor)) {
+    if (document === null || !isLive(document) || !isInScope(document, actor)) {
       throw new NotFoundError("Document");
     }
     if (!this.gate.canServe(document)) {
