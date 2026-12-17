@@ -18,7 +18,8 @@ const DEMO_PDF = path.resolve(
   import.meta.dirname,
   "../../web/public/demo-documents/po-boxed-so-0102.pdf",
 );
-const NAME = "spark reads this order.pdf";
+// Long on purpose, as people name files: the chip must wrap it inside the panel.
+const NAME = "spark reads this synthetic purchase order from the demo set.pdf";
 
 async function uploadAndWait(page: Page): Promise<void> {
   const original = await readFile(DEMO_PDF);
@@ -61,6 +62,18 @@ test("Support asks Spark about their upload, sees the page it read, and follows 
     "href",
     /\/upload\?document=[0-9a-f-]{36}&page=1$/,
   );
+  // A long file name wraps inside the panel: nothing runs past its edge or scrolls it sideways.
+  const panel = await dialog.boundingBox();
+  const chipBox = await chip.boundingBox();
+  if (panel === null || chipBox === null)
+    throw new Error("No box for the panel or the chip.");
+  expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(panel.x + panel.width);
+  const conversation = dialog.getByRole("list", {
+    name: "Conversation with Spark",
+  });
+  expect(
+    await conversation.evaluate((list) => list.scrollWidth - list.clientWidth),
+  ).toBeLessThanOrEqual(0);
 
   // Show page draws the page in the browser; focus stays on the button.
   const show = dialog.getByRole("button", { name: "Show page 1" });

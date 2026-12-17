@@ -9,7 +9,12 @@ import { sourceLink } from "./sparkWords";
 import { SparkPageButton } from "./SparkPageButton";
 import { useUploadEntry } from "@/app/shell/demoParts";
 
-const CHIP = cn(badgeVariants({ variant: "outline", size: "lg" }), "min-h-7");
+// A chip holds a file name as people write it, long and with no spaces, so it
+// wraps inside the panel instead of running past its edge (#586).
+const CHIP = cn(
+  badgeVariants({ variant: "outline", size: "lg" }),
+  "h-auto min-h-7 max-w-full justify-start py-0.5 text-left whitespace-normal [overflow-wrap:anywhere]",
+);
 
 /**
  * What the tools looked at, as chips. An order or an item opens its own page
@@ -34,7 +39,7 @@ export function SparkSources({ sources }: { sources: readonly SparkSource[] }) {
           return (
             <li
               key={`${source.kind}:${source.id}:${String(source.page ?? "")}`}
-              className="flex flex-col gap-1.5"
+              className="flex max-w-full min-w-0 flex-col gap-1.5"
             >
               {to === null ? (
                 <span className={CHIP}>{source.label}</span>
