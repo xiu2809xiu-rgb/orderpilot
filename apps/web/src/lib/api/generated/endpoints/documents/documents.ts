@@ -30,6 +30,7 @@ import type {
   DocumentsFields200,
   DocumentsPages200,
   DocumentsRead200,
+  DocumentsRemove200,
   DocumentsReopen200,
   DocumentsReopenBody,
   DocumentsRetry200
@@ -137,6 +138,98 @@ export function useDocumentsRead<TData = Awaited<ReturnType<typeof documentsRead
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDocumentsReadQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first)
+ */
+export const documentsRemove = (
+    id: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentsRemove200>(
+      {url: `/api/v1/documents/${id}`, method: 'DELETE', signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentsRemoveQueryKey = (id: string,) => {
+    return [
+    'DELETE', `/api/v1/documents/${id}`
+    ] as const;
+    }
+
+
+export const getDocumentsRemoveQueryOptions = <TData = Awaited<ReturnType<typeof documentsRemove>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRemove>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentsRemoveQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentsRemove>>> = ({ signal }) => documentsRemove(id, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentsRemove>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentsRemoveQueryResult = NonNullable<Awaited<ReturnType<typeof documentsRemove>>>
+export type DocumentsRemoveQueryError = ErrorType<unknown>
+
+
+/** @summary Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first) */
+export function useDocumentsRemove<TData = Awaited<ReturnType<typeof documentsRemove>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRemove>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsRemove>>,
+          TError,
+          Awaited<ReturnType<typeof documentsRemove>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first) */
+export function useDocumentsRemove<TData = Awaited<ReturnType<typeof documentsRemove>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRemove>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsRemove>>,
+          TError,
+          Awaited<ReturnType<typeof documentsRemove>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first) */
+export function useDocumentsRemove<TData = Awaited<ReturnType<typeof documentsRemove>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRemove>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first) */
+export function useDocumentsRemove<TData = Awaited<ReturnType<typeof documentsRemove>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsRemove>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentsRemoveQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -476,6 +476,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -584,6 +585,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -727,6 +729,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -1294,6 +1297,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -1453,6 +1457,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -12846,6 +12851,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -12899,6 +12905,7 @@
                                     "documents.read",
                                     "documents.upload",
                                     "documents.review",
+                                    "documents.delete",
                                     "orders.read",
                                     "orders.create",
                                     "orders.edit",
@@ -12959,6 +12966,7 @@
                                   "documents.read",
                                   "documents.upload",
                                   "documents.review",
+                                  "documents.delete",
                                   "orders.read",
                                   "orders.create",
                                   "orders.edit",
@@ -13113,6 +13121,7 @@
                 "documents.read",
                 "documents.upload",
                 "documents.review",
+                "documents.delete",
                 "orders.read",
                 "orders.create",
                 "orders.edit",
@@ -13209,6 +13218,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -13399,6 +13409,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -13593,6 +13604,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -15893,6 +15905,7 @@
                                 "documents.read",
                                 "documents.upload",
                                 "documents.review",
+                                "documents.delete",
                                 "orders.read",
                                 "orders.create",
                                 "orders.edit",
@@ -16041,6 +16054,7 @@
                               "documents.read",
                               "documents.upload",
                               "documents.review",
+                              "documents.delete",
                               "orders.read",
                               "orders.create",
                               "orders.edit",
@@ -20611,7 +20625,8 @@
                             "FAILED",
                             "REFUSED",
                             "BLOCKED_BY_POLICY",
-                            "UNSUPPORTED"
+                            "UNSUPPORTED",
+                            "DELETED"
                           ]
                         },
                         "attested": {
@@ -20779,6 +20794,59 @@
           }
         },
         "summary": "One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does",
+        "tags": ["Documents"]
+      },
+      "delete": {
+        "operationId": "Documents_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["DELETED"]
+                        },
+                        "deletedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": ["id", "status", "deletedAt"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete your own upload. Answers 200 again for an upload already deleted. 404 for someone else's upload or an unknown id, 409 with document_confirmed for a confirmed document (reopen it first)",
         "tags": ["Documents"]
       }
     },
@@ -21018,7 +21086,8 @@
                             "FAILED",
                             "REFUSED",
                             "BLOCKED_BY_POLICY",
-                            "UNSUPPORTED"
+                            "UNSUPPORTED",
+                            "DELETED"
                           ]
                         },
                         "documentVersion": {
@@ -22054,7 +22123,8 @@
                             "FAILED",
                             "REFUSED",
                             "BLOCKED_BY_POLICY",
-                            "UNSUPPORTED"
+                            "UNSUPPORTED",
+                            "DELETED"
                           ]
                         },
                         "documentVersion": {
@@ -22164,7 +22234,8 @@
                             "FAILED",
                             "REFUSED",
                             "BLOCKED_BY_POLICY",
-                            "UNSUPPORTED"
+                            "UNSUPPORTED",
+                            "DELETED"
                           ]
                         },
                         "documentVersion": {
@@ -22266,7 +22337,8 @@
                             "FAILED",
                             "REFUSED",
                             "BLOCKED_BY_POLICY",
-                            "UNSUPPORTED"
+                            "UNSUPPORTED",
+                            "DELETED"
                           ]
                         },
                         "attested": {
