@@ -10,6 +10,9 @@ import { checkPage, expect, signInAs, test } from "../src/index.js";
 // does), and the run waits for its text to be read. The Mock AI answers, so no
 // model and no key are involved. Each run sends one file: with the other
 // document specs the group stays within the limit of 10 uploads an hour.
+// Each test signs in afresh: its own demo session owns its own uploads, so
+// "my latest upload" is this run's, and its questions use its own per-minute
+// window, not the one the other Spark specs share.
 
 const DEMO_PDF = path.resolve(
   import.meta.dirname,
@@ -41,7 +44,7 @@ async function uploadAndWait(page: Page): Promise<void> {
 test("Support asks Spark about their upload, sees the page it read, and follows it with Spark still open", async ({
   page,
 }) => {
-  await signInAs(page, "SUPPORT");
+  await signInAs(page, "SUPPORT", { fresh: true });
   await uploadAndWait(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Spark", exact: true }).click();
@@ -89,7 +92,7 @@ test("Support asks Spark about their upload, sees the page it read, and follows 
 test("a Warehouse user is not offered the tools, so Spark says it cannot answer", async ({
   page,
 }) => {
-  await signInAs(page, "WAREHOUSE");
+  await signInAs(page, "WAREHOUSE", { fresh: true });
   await page.goto("/");
   await page.getByRole("button", { name: "Spark", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Spark" });
