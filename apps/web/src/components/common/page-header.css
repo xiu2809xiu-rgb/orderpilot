@@ -51,7 +51,8 @@
    the title and the line below it, left-aligned. The head is its own
    container, and a container query reaches only what is inside it, so the
    rule moves the buttons and leaves the columns as they are: the empty
-   second column has no width. The page's width and the sidebar both count. */
+   second column has no width, but its 1rem column gap stays, so the title
+   and the line are 1rem narrower than they need to be. The page's width and the sidebar both count. */
 .dx-page-head.ph-head {
   container-type: inline-size;
 }

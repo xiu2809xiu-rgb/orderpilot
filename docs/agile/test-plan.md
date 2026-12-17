@@ -179,6 +179,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P17 | The tools of the eight list pages, on a pointer and on touch                  | 36 px high on a pointer and 44 px on touch, within 1 px             | End-to-end  | Today (#541): not yet run   |
 | P18 | A page with two mock labels                                                   | One pill holds both words, each in its own element, named with both | Component   | Today (#541)                |
 | P19 | A second New action on a list page                                            | It is a secondary button: the head keeps the one primary            | Component   | Today (#541)                |
+| P20 | The Audit filter or page changes while the new list loads                     | The count stays in the title row until the answer or an error       | Component   | Today (#541)                |
+| P21 | A row is ticked on Orders at 390x844 on touch                                 | The pagination ends above the floating bar, which wraps to two rows | End-to-end  | Today (#541): not yet run   |
+| P22 | Axe with the More menu open, in light and dark                                | No violations, with aria-hidden-focus off (Radix hides the page)    | End-to-end  | Today (#541): not yet run   |
 
 ## 5. Entry and exit
 

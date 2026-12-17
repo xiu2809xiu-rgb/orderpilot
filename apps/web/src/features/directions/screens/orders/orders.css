@@ -28,6 +28,20 @@
   padding-bottom: 4.5rem;
 }
 
+/* On a phone the count and the three 44 px buttons do not fit one row of a
+   358 px column, so the bar wraps to two: its separators would be left at the
+   ends of the rows, so they go, and the page keeps two rows (2 x 44 px, the
+   gap, the padding and the border: 114 px) clear instead of one. */
+@media (max-width: 39.99rem) {
+  .od-work[data-ticked] {
+    padding-bottom: 7.5rem;
+  }
+
+  .od-bulk-sep {
+    display: none;
+  }
+}
+
 .od-foot {
   display: flex;
   flex-wrap: wrap;

@@ -246,6 +246,45 @@ test.describe("The same, on touch at 390 px", () => {
   }
 });
 
+test.describe("The Orders bulk bar at 390 px", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a ticked row leaves the pagination clear of the floating bar", async ({
+    page,
+  }) => {
+    await open(page, pageNamed("Orders"));
+    const rows = page.getByRole("checkbox", { name: /^Select (?!all)/ });
+    await expect(rows.first()).toBeVisible();
+    await rows.first().check();
+    const bar = page.getByRole("group", {
+      name: "Actions for the ticked orders",
+    });
+    await expect(bar).toBeVisible();
+    // Scroll whatever holds the list all the way down.
+    await page.locator(".od-foot").evaluate((foot) => {
+      for (
+        let node: HTMLElement | null = foot;
+        node;
+        node = node.parentElement
+      ) {
+        const style = getComputedStyle(node);
+        if (
+          /(auto|scroll)/.test(style.overflowY) &&
+          node.scrollHeight > node.clientHeight
+        ) {
+          node.scrollTop = node.scrollHeight;
+        }
+      }
+      window.scrollTo(0, document.documentElement.scrollHeight);
+    });
+    const foot = await page.locator(".od-foot").boundingBox();
+    const box = await bar.boundingBox();
+    if (!foot || !box)
+      throw new Error("the pagination or the bar is not drawn");
+    expect(foot.y + foot.height).toBeLessThanOrEqual(box.y + TOLERANCE);
+  });
+});
+
 test.describe("The More menu on Items, by keyboard", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -318,9 +357,14 @@ test.describe("The More menu on Items, by keyboard", () => {
     page,
   }) => {
     await signInAs(page, "SUPPORT");
-    // Hold the orders back so the menu opens while the list is loading.
+    // Hold the orders back until the check is done, so the menu cannot change
+    // underneath axe, and release them explicitly.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route(/\/api\/v1\/orders(\?|$)/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 4000));
+      await held;
       await route.continue();
     });
     await page.goto("/orders");
@@ -331,6 +375,7 @@ test.describe("The More menu on Items, by keyboard", () => {
       .withTags(WCAG_TAGS)
       .disableRules(["aria-hidden-focus"])
       .analyze();
+    release();
     expect(
       violations.filter((v) => v.id === "color-contrast").map((v) => v.help),
     ).toEqual([]);
