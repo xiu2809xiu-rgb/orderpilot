@@ -39,7 +39,7 @@ describe("pnpm eval refuses", () => {
     for (const name of keys) {
       const reasons = refusals({ CI: "true", [name]: FAKE }, [], keys);
       assert.equal(reasons.length, 1, name);
-      assert.match(reasons[0], new RegExp(name));
+      assert.match(reasons[0] ?? "", new RegExp(name));
     }
   });
 
@@ -84,7 +84,7 @@ describe("the environment of a child process", () => {
     assert.equal(env.PROMPTFOO_DISABLE_TELEMETRY, "1");
     assert.equal(env.PROMPTFOO_DISABLE_UPDATE, "1");
     assert.equal(env.PROMPTFOO_CACHE_ENABLED, "false");
-    assert.match(env.PROMPTFOO_CONFIG_DIR, /eval-out/);
+    assert.match(env.PROMPTFOO_CONFIG_DIR ?? "", /eval-out/);
   });
 });
 
@@ -112,6 +112,7 @@ describe("the script itself", () => {
 });
 
 describe("promptfoo stays out of the workspace and the images", () => {
+  /** @param {string} path */
   const text = (path) => readFileSync(join(ROOT, path), "utf8");
 
   it("is in no package.json, no lockfile and no workspace of the main install", () => {

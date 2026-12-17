@@ -21,7 +21,7 @@ export function aiKeyNames(schemaText = readFileSync(ENV_SCHEMA, "utf8")) {
     ...schemaText.matchAll(
       /^\s*(AI_[A-Z0-9_]+|[A-Z0-9_]*API_KEY):\s*optionalSecret/gm,
     ),
-  ].map((m) => m[1]);
+  ].map((m) => m[1] ?? "");
   return [...new Set(names)];
 }
 

@@ -21,13 +21,16 @@ const DEMO = join(ROOT, "apps/web/public/demo-documents");
 // app would check (the cookie, the CSRF header, the statement that the file is
 // synthetic) and serves a document that is read after two polls.
 function standIn() {
+  /** @type {{ uploads: { name: string, bytes: number }[], deletes: string[], bad: string[] }} */
   const seen = { uploads: [], deletes: [], bad: [] };
   let polls = 0;
   const server = createServer((req, res) => {
+    /** @param {number} code @param {object} body @param {Record<string, string | string[]>} [headers] */
     const send = (code, body, headers = {}) => {
       res.writeHead(code, { "content-type": "application/json", ...headers });
       res.end(JSON.stringify(body));
     };
+    /** @type {Buffer[]} */
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
@@ -87,8 +90,9 @@ describe("pnpm eval:app against a stand-in for the app", () => {
   const { server, seen } = standIn();
   let base = "";
   before(async () => {
-    await new Promise((r) => server.listen(0, "127.0.0.1", r));
-    base = `http://127.0.0.1:${String(server.address().port)}`;
+    await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
+    const address = server.address();
+    base = `http://127.0.0.1:${String(address !== null && typeof address === "object" ? address.port : 0)}`;
   });
   after(() => server.close());
 
@@ -111,7 +115,7 @@ describe("pnpm eval:app against a stand-in for the app", () => {
     ]);
     assert.deepEqual(seen.bad, []);
     assert.equal(seen.uploads.length, 1);
-    assert.ok(seen.uploads[0].bytes > 1000);
+    assert.ok((seen.uploads[0]?.bytes ?? 0) > 1000);
     assert.deepEqual(seen.deletes, ["/api/v1/documents/doc-1"]);
   });
 
@@ -128,8 +132,8 @@ describe("pnpm eval:app against a stand-in for the app", () => {
       { intervalMs: 5 },
     );
     assert.equal(results.length, 1);
-    assert.equal(results[0].fields.length, 0);
-    assert.notEqual(results[0].error, null);
+    assert.equal(results[0]?.fields.length, 0);
+    assert.notEqual(results[0]?.error, null);
   });
 });
 

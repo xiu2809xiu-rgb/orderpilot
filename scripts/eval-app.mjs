@@ -94,15 +94,16 @@ export class AppClient {
   /** @param {Response} response */
   #keep(response) {
     for (const line of response.headers.getSetCookie()) {
-      const [pair] = line.split(";");
+      const pair = line.split(";")[0] ?? "";
       const at = pair.indexOf("=");
       if (at > 0)
         this.cookies.set(pair.slice(0, at).trim(), pair.slice(at + 1).trim());
     }
   }
 
-  /** @param {string} method @param {string} path @param {{ headers?: Record<string, string>, body?: BodyInit }} [init] */
+  /** @param {string} method @param {string} path @param {{ headers?: Record<string, string>, body?: Buffer | string }} [init] */
   async call(method, path, init = {}) {
+    /** @type {Record<string, string>} */
     const headers = {
       ...init.headers,
       cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
@@ -146,7 +147,9 @@ export class AppClient {
         `The upload of ${name} was refused (${String(response.status)}).`,
       );
     }
-    const body = await response.json();
+    const body = /** @type {{ data: { id: string } }} */ (
+      await response.json()
+    );
     return body.data.id;
   }
 
@@ -159,7 +162,10 @@ export class AppClient {
         throw new Error(
           `Reading the document failed (${String(response.status)}).`,
         );
-      const { data } = await response.json();
+      const { data } =
+        /** @type {{ data: { status: string, reasonCode?: string | null } }} */ (
+          await response.json()
+        );
       if (!WORKING.includes(data.status)) return data;
       if (Date.now() > deadline)
         throw new Error("The document was still being read after 5 minutes.");
@@ -174,7 +180,10 @@ export class AppClient {
       throw new Error(
         `The fields could not be read (${String(response.status)}).`,
       );
-    const { data } = await response.json();
+    const { data } =
+      /** @type {{ data: { fields: { id: string, value: string | null, confidence: number }[] } }} */ (
+        await response.json()
+      );
     return data.fields.map((f) => ({
       id: f.id,
       value: f.value,
