@@ -22,7 +22,10 @@ import { useOrdersWorkspace } from "./useOrdersWorkspace";
  * may not read orders sees the title and the refusal, and nothing to filter.
  */
 export default function OrdersScreen() {
-  const { t } = useTranslation("directions-orders");
+  // The rows' timers, tags and masked amounts read "directions-parts". Loaded
+  // here, it arrives while the page first loads; left to the rows, it would
+  // suspend a page already on screen and flash its skeleton after the rows.
+  const { t } = useTranslation(["directions-orders", "directions-parts"]);
   const { t: tc } = useTranslation("common");
   const w = useOrdersWorkspace();
   const navigate = useNavigate();
