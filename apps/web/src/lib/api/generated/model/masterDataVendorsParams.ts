@@ -9,20 +9,18 @@ import type { MasterDataVendorsDirection } from './masterDataVendorsDirection.ts
 import type { MasterDataVendorsSort } from './masterDataVendorsSort.ts';
 
 export type MasterDataVendorsParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-/**
- * @maxLength 100
- */
-search?: string;
-sort?: MasterDataVendorsSort;
-direction?: MasterDataVendorsDirection;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  /** @maxLength 100 */
+  search?: string;
+  sort?: MasterDataVendorsSort;
+  direction?: MasterDataVendorsDirection;
 };

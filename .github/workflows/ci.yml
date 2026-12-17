@@ -103,13 +103,13 @@ jobs:
         run: pnpm check:codeowners
 
       # Type-aware ESLint over the whole repository needs more than 2 GB of
-      # heap. V8 sizes its default heap from the machine's memory: about 2 GB on
-      # the 7 GB private runner, and 4 GB on the 16 GB public one this used to run
-      # on (ADR 0040). Only this step gets the larger heap.
+      # heap, and V8 sizes its default heap from the machine's memory. The
+      # repository is public again (ADR 0083), so this runs on the 16 GB runner
+      # and gets 6 GB. Only this step gets the larger heap.
       - name: Lint
         run: pnpm lint
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
+          NODE_OPTIONS: --max-old-space-size=6144
 
       - name: Typecheck
         run: pnpm typecheck

@@ -123,7 +123,10 @@ describe("check_stock", () => {
   });
 
   it("refuses an empty or oversized search before it reads anything", () => {
-    const tool = checkStockTool({} as MasterDataService, new SparkRun());
+    const tool = checkStockTool(
+      {} as unknown as MasterDataService,
+      new SparkRun(),
+    );
     expect(tool.inputSchema.safeParse({ search: "  " }).success).toBe(false);
     expect(tool.inputSchema.safeParse({ search: "x".repeat(61) }).success).toBe(
       false,
@@ -239,8 +242,8 @@ describe("get_order", () => {
 describe("the toolset", () => {
   it("makes exactly the three read-only tools, each asking for one permission the route has", () => {
     const tools = new SparkToolset(
-      {} as MasterDataService,
-      {} as OrdersService,
+      {} as unknown as MasterDataService,
+      {} as unknown as OrdersService,
     ).forRun(new SparkRun());
     expect(tools.map((tool) => tool.name)).toEqual([...SPARK_TOOL_NAMES]);
     expect(tools.map((tool) => tool.name)).toEqual([
@@ -253,7 +256,7 @@ describe("the toolset", () => {
 
   it("binds each set of tools to its own run, so two questions never share what they looked at", async () => {
     const toolset = new SparkToolset(
-      {} as MasterDataService,
+      {} as unknown as MasterDataService,
       {
         one: (orderNo: string) => Promise.resolve(detailFor(orderNo)),
       } as unknown as OrdersService,

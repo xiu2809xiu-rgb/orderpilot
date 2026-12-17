@@ -376,7 +376,7 @@ describe("the task inbox", () => {
     const asked: string[] = [];
     server.use(
       getWorkflowsInboxTasksMockHandler(({ params }) => {
-        asked.push(String(params.role));
+        asked.push(params.role);
         return getWorkflowsInboxTasksResponseMock({
           data: [TASK] as never,
           meta: {
@@ -404,7 +404,7 @@ describe("the task inbox", () => {
     server.use(
       getWorkflowsMyTasksMockHandler(page([SPR_TASK])),
       getWorkflowsInboxTasksMockHandler(({ params }) => {
-        asked.push(String(params.role));
+        asked.push(params.role);
         return getWorkflowsInboxTasksResponseMock({
           data: [TASK] as never,
           meta: { page: 1, pageSize: 25, total: 1, mock: true },

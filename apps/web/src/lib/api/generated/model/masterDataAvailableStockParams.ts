@@ -7,8 +7,6 @@
  */
 
 export type MasterDataAvailableStockParams = {
-/**
- * @pattern ^[A-Za-z0-9-]{1,20}(,[A-Za-z0-9-]{1,20})*$
- */
-itemNos: string;
+  /** @pattern ^[A-Za-z0-9-]{1,20}(,[A-Za-z0-9-]{1,20})*$ */
+  itemNos: string;
 };

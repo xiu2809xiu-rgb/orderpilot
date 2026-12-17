@@ -183,6 +183,7 @@ function setup(options: Setup = {}) {
     repository as unknown as DocumentRepository,
     store as unknown as DocumentStore,
     auditor as unknown as DocumentAuditor,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     { now: () => NOW },
     {
       transaction: (work: () => Promise<unknown>) => {
@@ -197,7 +198,7 @@ function setup(options: Setup = {}) {
     {
       dataOrigin: options.origin ?? "synthetic",
       documents: { vision: { budgetMs: 600_000 } },
-    } as AppConfig,
+    } as unknown as AppConfig,
     pictures as unknown as PageImageProcess,
     queue as unknown as DocumentQueue,
     text as unknown as DocumentTextService,

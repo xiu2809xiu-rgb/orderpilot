@@ -4,7 +4,7 @@ import { QueueService } from "./queue.service.js";
 
 describe("QueueService names", () => {
   // A name is checked before any connection is made, so no Redis is needed.
-  const service = new QueueService({} as RedisService);
+  const service = new QueueService({} as unknown as RedisService);
 
   it("refuses names BullMQ or a log reader would trip over", () => {
     for (const name of [

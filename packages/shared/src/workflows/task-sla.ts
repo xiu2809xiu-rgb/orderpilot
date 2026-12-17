@@ -26,7 +26,7 @@ export const taskSlaChangeSchema = timings.refine(
   (sla) => sla.remindBeforeMinutes < sla.dueAfterMinutes,
   {
     path: ["remindBeforeMinutes"],
-    message: "The reminder must go after the task starts, before it is due.",
+    error: "The reminder must go after the task starts, before it is due.",
   },
 );
 export type TaskSlaChange = z.infer<typeof taskSlaChangeSchema>;

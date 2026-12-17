@@ -1,5 +1,5 @@
 // Origin: shadcn/ui "switch", written out here with our tokens.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Switch as SwitchPrimitive } from "radix-ui";
 

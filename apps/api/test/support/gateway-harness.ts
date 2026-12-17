@@ -140,6 +140,7 @@ export function harness(options: Options = {}) {
 
   const gateway = new LlmGateway(
     provider,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     {
       decide: (request) => {
         decisions.push(request);

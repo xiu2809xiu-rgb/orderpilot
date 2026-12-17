@@ -20,7 +20,7 @@ const originList = z
   .pipe(
     z.array(
       z.string().refine(isOrigin, {
-        message: "Each origin must look like https://host[:port], with no path",
+        error: "Each origin must look like https://host[:port], with no path",
       }),
     ),
   );
@@ -89,7 +89,7 @@ const baseUrlText = z.preprocess(
     .string()
     .trim()
     .refine(isPlainHttpUrl, {
-      message:
+      error:
         "Must be an http or https URL such as https://host/v1, with no user name or password in it",
     })
     .optional(),

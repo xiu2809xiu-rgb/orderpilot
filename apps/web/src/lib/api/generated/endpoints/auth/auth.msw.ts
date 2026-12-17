@@ -14,22 +14,31 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   AuthLogin200,
+  AuthLoginBody,
   AuthLogout200,
   AuthMe200,
   AuthOptions200,
   AuthRefresh200,
   DemoAuthDemoLogin200,
+  DemoAuthDemoLoginBody,
   TwoStepDisable200,
+  TwoStepDisableBody,
   TwoStepEnable200,
+  TwoStepEnableBody,
   TwoStepNewCodes200,
+  TwoStepNewCodesBody,
   TwoStepSetup200,
+  TwoStepSetupBody,
   TwoStepStatus200,
-  TwoStepVerify200
+  TwoStepVerify200,
+  TwoStepVerifyBody
 } from '../../model';
 
 
@@ -58,8 +67,8 @@ export const getTwoStepVerifyResponseMock = (overrideResponse: Partial<Extract<T
 export const getDemoAuthDemoLoginResponseMock = (overrideResponse: Partial<Extract<DemoAuthDemoLogin200, object>> = {}): DemoAuthDemoLogin200 => ({data: {user: {id: faker.string.uuid(), displayName: faker.string.alpha({length: {min: 1, max: 20}}), email: faker.internet.email(), role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const)}, permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), expiresAt: faker.date.past().toISOString().slice(0, 19) + 'Z', demo: faker.datatype.boolean()}, ...overrideResponse})
 
 
-export const getAuthOptionsMockHandler = (overrideResponse?: AuthOptions200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AuthOptions200> | AuthOptions200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/options', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAuthOptionsMockHandler = (overrideResponse?: AuthOptions200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuthOptions200> | AuthOptions200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/options', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -70,8 +79,8 @@ export const getAuthOptionsMockHandler = (overrideResponse?: AuthOptions200 | ((
   }, options)
 }
 
-export const getAuthLoginMockHandler = (overrideResponse?: AuthLogin200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<AuthLogin200> | AuthLogin200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/login', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthLoginMockHandler = (overrideResponse?: AuthLogin200 | ((info: Parameters<HttpResponseResolver<PathParams, AuthLoginBody>>[0]) => Promise<AuthLogin200> | AuthLogin200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, AuthLoginBody>('*/api/v1/auth/login', async (info: Parameters<HttpResponseResolver<PathParams, AuthLoginBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -82,8 +91,8 @@ export const getAuthLoginMockHandler = (overrideResponse?: AuthLogin200 | ((info
   }, options)
 }
 
-export const getAuthRefreshMockHandler = (overrideResponse?: AuthRefresh200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<AuthRefresh200> | AuthRefresh200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/refresh', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthRefreshMockHandler = (overrideResponse?: AuthRefresh200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuthRefresh200> | AuthRefresh200), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/auth/refresh', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -94,8 +103,8 @@ export const getAuthRefreshMockHandler = (overrideResponse?: AuthRefresh200 | ((
   }, options)
 }
 
-export const getAuthLogoutMockHandler = (overrideResponse?: AuthLogout200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<AuthLogout200> | AuthLogout200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/logout', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAuthLogoutMockHandler = (overrideResponse?: AuthLogout200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuthLogout200> | AuthLogout200), options?: RequestHandlerOptions) => {
+  return http.post('*/api/v1/auth/logout', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -106,8 +115,8 @@ export const getAuthLogoutMockHandler = (overrideResponse?: AuthLogout200 | ((in
   }, options)
 }
 
-export const getAuthMeMockHandler = (overrideResponse?: AuthMe200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AuthMe200> | AuthMe200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/me', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAuthMeMockHandler = (overrideResponse?: AuthMe200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuthMe200> | AuthMe200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/me', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -118,8 +127,8 @@ export const getAuthMeMockHandler = (overrideResponse?: AuthMe200 | ((info: Para
   }, options)
 }
 
-export const getTwoStepStatusMockHandler = (overrideResponse?: TwoStepStatus200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<TwoStepStatus200> | TwoStepStatus200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/auth/two-step', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getTwoStepStatusMockHandler = (overrideResponse?: TwoStepStatus200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TwoStepStatus200> | TwoStepStatus200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/auth/two-step', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -130,8 +139,8 @@ export const getTwoStepStatusMockHandler = (overrideResponse?: TwoStepStatus200 
   }, options)
 }
 
-export const getTwoStepSetupMockHandler = (overrideResponse?: TwoStepSetup200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TwoStepSetup200> | TwoStepSetup200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/two-step/setup', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getTwoStepSetupMockHandler = (overrideResponse?: TwoStepSetup200 | ((info: Parameters<HttpResponseResolver<PathParams, TwoStepSetupBody>>[0]) => Promise<TwoStepSetup200> | TwoStepSetup200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TwoStepSetupBody>('*/api/v1/auth/two-step/setup', async (info: Parameters<HttpResponseResolver<PathParams, TwoStepSetupBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -142,8 +151,8 @@ export const getTwoStepSetupMockHandler = (overrideResponse?: TwoStepSetup200 | 
   }, options)
 }
 
-export const getTwoStepEnableMockHandler = (overrideResponse?: TwoStepEnable200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TwoStepEnable200> | TwoStepEnable200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/two-step/enable', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getTwoStepEnableMockHandler = (overrideResponse?: TwoStepEnable200 | ((info: Parameters<HttpResponseResolver<PathParams, TwoStepEnableBody>>[0]) => Promise<TwoStepEnable200> | TwoStepEnable200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TwoStepEnableBody>('*/api/v1/auth/two-step/enable', async (info: Parameters<HttpResponseResolver<PathParams, TwoStepEnableBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -154,8 +163,8 @@ export const getTwoStepEnableMockHandler = (overrideResponse?: TwoStepEnable200 
   }, options)
 }
 
-export const getTwoStepDisableMockHandler = (overrideResponse?: TwoStepDisable200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TwoStepDisable200> | TwoStepDisable200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/two-step/disable', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getTwoStepDisableMockHandler = (overrideResponse?: TwoStepDisable200 | ((info: Parameters<HttpResponseResolver<PathParams, TwoStepDisableBody>>[0]) => Promise<TwoStepDisable200> | TwoStepDisable200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TwoStepDisableBody>('*/api/v1/auth/two-step/disable', async (info: Parameters<HttpResponseResolver<PathParams, TwoStepDisableBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -166,8 +175,8 @@ export const getTwoStepDisableMockHandler = (overrideResponse?: TwoStepDisable20
   }, options)
 }
 
-export const getTwoStepNewCodesMockHandler = (overrideResponse?: TwoStepNewCodes200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TwoStepNewCodes200> | TwoStepNewCodes200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/two-step/recovery-codes', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getTwoStepNewCodesMockHandler = (overrideResponse?: TwoStepNewCodes200 | ((info: Parameters<HttpResponseResolver<PathParams, TwoStepNewCodesBody>>[0]) => Promise<TwoStepNewCodes200> | TwoStepNewCodes200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TwoStepNewCodesBody>('*/api/v1/auth/two-step/recovery-codes', async (info: Parameters<HttpResponseResolver<PathParams, TwoStepNewCodesBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -178,8 +187,8 @@ export const getTwoStepNewCodesMockHandler = (overrideResponse?: TwoStepNewCodes
   }, options)
 }
 
-export const getTwoStepVerifyMockHandler = (overrideResponse?: TwoStepVerify200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<TwoStepVerify200> | TwoStepVerify200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/two-step/verify', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getTwoStepVerifyMockHandler = (overrideResponse?: TwoStepVerify200 | ((info: Parameters<HttpResponseResolver<PathParams, TwoStepVerifyBody>>[0]) => Promise<TwoStepVerify200> | TwoStepVerify200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, TwoStepVerifyBody>('*/api/v1/auth/two-step/verify', async (info: Parameters<HttpResponseResolver<PathParams, TwoStepVerifyBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -190,8 +199,8 @@ export const getTwoStepVerifyMockHandler = (overrideResponse?: TwoStepVerify200 
   }, options)
 }
 
-export const getDemoAuthDemoLoginMockHandler = (overrideResponse?: DemoAuthDemoLogin200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DemoAuthDemoLogin200> | DemoAuthDemoLogin200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/auth/demo-login', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getDemoAuthDemoLoginMockHandler = (overrideResponse?: DemoAuthDemoLogin200 | ((info: Parameters<HttpResponseResolver<PathParams, DemoAuthDemoLoginBody>>[0]) => Promise<DemoAuthDemoLogin200> | DemoAuthDemoLogin200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, DemoAuthDemoLoginBody>('*/api/v1/auth/demo-login', async (info: Parameters<HttpResponseResolver<PathParams, DemoAuthDemoLoginBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

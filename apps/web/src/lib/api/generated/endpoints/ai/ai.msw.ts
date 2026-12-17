@@ -14,12 +14,15 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   AiGetStatus200,
-  AiProbe200
+  AiProbe200,
+  AiProbeBody
 } from '../../model';
 
 
@@ -28,8 +31,8 @@ export const getAiGetStatusResponseMock = (overrideResponse: Partial<Extract<AiG
 export const getAiProbeResponseMock = (overrideResponse: Partial<Extract<AiProbe200, object>> = {}): AiProbe200 => ({data: {provider: faker.helpers.arrayElement(['mock','gemini','groq','openai-compatible','bedrock','anthropic'] as const), kind: faker.helpers.arrayElement(['mock','openai-compatible','bedrock','anthropic'] as const), model: faker.string.alpha({length: {min: 1, max: 20}}), mock: faker.datatype.boolean(), outcome: faker.helpers.arrayElement(['ok','error','refused','timeout'] as const), reasonCode: faker.helpers.arrayElement([faker.string.alpha({length: {min: 1, max: 20}}), null]), latencyMs: faker.number.int({min: 0, max: 9007199254740991}), inputTokens: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null]), outputTokens: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null]), attempts: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null])}, ...overrideResponse})
 
 
-export const getAiGetStatusMockHandler = (overrideResponse?: AiGetStatus200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AiGetStatus200> | AiGetStatus200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/ai/status', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAiGetStatusMockHandler = (overrideResponse?: AiGetStatus200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiGetStatus200> | AiGetStatus200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/ai/status', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -40,8 +43,8 @@ export const getAiGetStatusMockHandler = (overrideResponse?: AiGetStatus200 | ((
   }, options)
 }
 
-export const getAiProbeMockHandler = (overrideResponse?: AiProbe200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<AiProbe200> | AiProbe200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/ai/probe', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getAiProbeMockHandler = (overrideResponse?: AiProbe200 | ((info: Parameters<HttpResponseResolver<PathParams, AiProbeBody>>[0]) => Promise<AiProbe200> | AiProbe200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, AiProbeBody>('*/api/v1/ai/probe', async (info: Parameters<HttpResponseResolver<PathParams, AiProbeBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

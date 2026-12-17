@@ -37,6 +37,7 @@ const config = AppConfig.fromEnv({
 });
 const app = await NestFactory.create<NestExpressApplication>(
   AppModule.register(config),
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
   { preview: true, logger: false },
 );
 applyRouting(app);
