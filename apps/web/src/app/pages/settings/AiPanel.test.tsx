@@ -1,7 +1,8 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, delay, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { AiPanel } from "./AiPanel";
@@ -318,6 +319,26 @@ describe("today's use of the real AI", () => {
     expect(
       screen.getByRole("progressbar", { name: "Estimated cost today" }),
     ).toHaveAttribute("aria-valuenow", "8");
+  });
+
+  it("says it is loading while today's use is asked", async () => {
+    status(GEMINI);
+    server.use(
+      http.get(USAGE, async () => {
+        await delay("infinite");
+        return HttpResponse.json({ data: TODAY });
+      }),
+    );
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(await screen.findByText("Loading today's use")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("has no accessibility violations with both meters drawn", async () => {
+    status(GEMINI);
+    const { container } = renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(await screen.findAllByRole("progressbar")).toHaveLength(2);
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("is left out for a role that may not manage settings, and is never asked for", async () => {
