@@ -16,7 +16,7 @@ import { SAMPLE_RULES } from "../../src/modules/governance/domain/masking.js";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
 import { SalesOrderRepository } from "../../src/modules/orders/sales-order.repository.js";
 import { unfenced } from "../../src/modules/spark/spark-mock-answers.js";
-import { SPARK_CANNOT_REPLY } from "../../src/modules/spark/spark.mock-script.js";
+import { SPARK_CANNOT_REPLY_WITH_UPLOADS } from "../../src/modules/spark/spark.mock-script.js";
 import {
   API,
   auditEvents,
@@ -203,7 +203,8 @@ describe("Spark's tools, answering through the offline mock", () => {
     );
     expect(answer).toMatchObject({
       status: "OK",
-      text: SPARK_CANNOT_REPLY,
+      // Support may upload, so what Spark says it can do names the uploads too.
+      text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
       steps: [],
       sources: [],
     });

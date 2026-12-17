@@ -7,6 +7,7 @@ import type {
 } from "../ai/providers/mock-scripts.js";
 import {
   SPARK_CANNOT_REPLY,
+  SPARK_CANNOT_REPLY_WITH_UPLOADS,
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
 } from "./spark-mock-answers.js";
@@ -340,6 +341,17 @@ describe("the markdown the mock writes", () => {
 describe("the uploads", () => {
   const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
   const offered = ["find_documents", "get_document"];
+
+  it("names uploads in what it can do only to a person offered the tools that read them", () => {
+    const question = "How have sales moved over the last 12 months?";
+    expect(SPARK_CANNOT_REPLY).not.toContain("uploads");
+    expect(textOf(sparkMockScript(contextOf([user(question)])))).toBe(
+      SPARK_CANNOT_REPLY,
+    );
+    expect(
+      textOf(sparkMockScript(contextOf([user(question)], [], offered))),
+    ).toBe(SPARK_CANNOT_REPLY_WITH_UPLOADS);
+  });
 
   it("asks for a tool only when it was offered one, so a role without them is told it cannot answer", () => {
     const question = "What is in my latest upload?";

@@ -19,6 +19,9 @@ import {
 // tool returned and says plainly when there is nothing to state.
 
 export const SPARK_CANNOT_REPLY =
+  "I can look up the stock of an item, find orders, and read one order. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
+/** The same, for a person who is also offered the two tools that read their own uploads (ADR 0092). */
+export const SPARK_CANNOT_REPLY_WITH_UPLOADS =
   "I can look up the stock of an item, find orders, read one order, and read your own uploads. I cannot answer that one, and I do not guess. Try asking about stock, for example: How many HP monitors do we have?";
 export const SPARK_REFUSED_REPLY =
   "I could not look that up for you, so I have no answer to give. I do not guess.";

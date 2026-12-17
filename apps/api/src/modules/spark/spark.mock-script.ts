@@ -10,6 +10,7 @@ import {
 import { SPARK_FEATURE } from "./domain/spark-instructions.js";
 import {
   SPARK_CANNOT_REPLY,
+  SPARK_CANNOT_REPLY_WITH_UPLOADS,
   documentSentenceOf,
   documentsSentenceOf,
   firstReadableDocumentId,
@@ -26,7 +27,7 @@ import { FIND_ORDERS } from "./tools/find-orders.tool.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
 import { GET_ORDER } from "./tools/get-order.tool.js";
 
-export { SPARK_CANNOT_REPLY };
+export { SPARK_CANNOT_REPLY, SPARK_CANNOT_REPLY_WITH_UPLOADS };
 
 /** A tool result as the mock is given it, named from the mock's own types. */
 type AiToolResultPart = MockScriptContext["toolResults"][number];
@@ -139,11 +140,15 @@ export const sparkMockScript: MockScript = (context) => {
     }
     return mockText(sentenceFor(last));
   }
-  const call = callFor(
-    lastQuestionOf(context),
-    new Set(context.request.tools.map((tool) => tool.name)),
+  const offered = new Set(context.request.tools.map((tool) => tool.name));
+  const call = callFor(lastQuestionOf(context), offered);
+  if (call !== null) return mockToolCalls([call]);
+  // What it can do is what it was offered: a role that may not upload is not told of uploads.
+  return mockText(
+    offered.has(FIND_DOCUMENTS)
+      ? SPARK_CANNOT_REPLY_WITH_UPLOADS
+      : SPARK_CANNOT_REPLY,
   );
-  return call === null ? mockText(SPARK_CANNOT_REPLY) : mockToolCalls([call]);
 };
 
 /** Registers the script once, when the API starts, in the registry the mock provider reads. */
