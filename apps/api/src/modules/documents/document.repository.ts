@@ -426,11 +426,13 @@ export class DocumentRepository {
     });
   }
 
-  async markObjectDeleted(id: string, now: Date): Promise<void> {
-    await this.database.client.document.updateMany({
+  /** True when this call marked the file as gone, false when it was marked already. */
+  async markObjectDeleted(id: string, now: Date): Promise<boolean> {
+    const marked = await this.database.client.document.updateMany({
       where: { id, objectDeletedAt: null },
       data: { objectDeletedAt: now },
     });
+    return marked.count === 1;
   }
 
   /** Gives a lost UPLOADED row a new run number, so that a new job id is free. Null when the row moved. */

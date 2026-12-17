@@ -29,7 +29,6 @@ interface Eraser {
   readonly deletedById: string | null;
   /** False for retention, which looks at every scope. */
   readonly onlyScopeOf: DocumentActor | null;
-  readonly demoSession: boolean;
   readonly request: Pick<DocumentRequest, "ip" | "traceId">;
 }
 
@@ -82,7 +81,6 @@ export class DocumentEraseService {
       audit: { kind: "user", userId: actor.userId, role: actor.role },
       deletedById: actor.userId,
       onlyScopeOf: actor,
-      demoSession: actor.demo,
       request,
     });
     if (outcome.kind === "gone") {
@@ -113,7 +111,6 @@ export class DocumentEraseService {
       audit: RETENTION_ACTOR,
       deletedById: null,
       onlyScopeOf: null,
-      demoSession: false,
       request: { ip: null, traceId },
     });
     return outcome.kind === "erased" ? "erased" : "skipped";
@@ -158,7 +155,7 @@ export class DocumentEraseService {
             reason: by.reason,
             pages: content.pages,
             fields: content.fields,
-            demoSession: by.demoSession,
+            demoSession: row.sessionFamilyId !== null,
           },
           by.request,
         );
@@ -186,12 +183,18 @@ export class DocumentEraseService {
     try {
       const gone = await this.store.deleteKeyQuietly(row.objectKey, traceId);
       if (!gone) return false;
-      await this.documents.markObjectDeleted(row.id, this.clock.now());
-      await this.auditor.objectDeleted(
-        by,
-        { documentId: row.id, reason },
-        traceId,
+      // Only the call that marks the file writes the row: a sweep and a delete can both reach it.
+      const marked = await this.documents.markObjectDeleted(
+        row.id,
+        this.clock.now(),
       );
+      if (marked) {
+        await this.auditor.objectDeleted(
+          by,
+          { documentId: row.id, reason },
+          traceId,
+        );
+      }
       return true;
     } catch (error) {
       this.logger.error(

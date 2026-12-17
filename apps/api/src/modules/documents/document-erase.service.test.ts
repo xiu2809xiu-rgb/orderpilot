@@ -26,7 +26,11 @@ const REQUEST: DocumentRequest = { ip: "127.0.0.1", traceId: "trace-1" };
 
 function setup(
   row: Partial<DocumentRecord> | null,
-  options: { eraseThrows?: boolean; objectGone?: boolean } = {},
+  options: {
+    eraseThrows?: boolean;
+    objectGone?: boolean;
+    alreadyMarked?: boolean;
+  } = {},
 ) {
   const calls: string[] = [];
   const document =
@@ -38,6 +42,7 @@ function setup(
           dedupeScope: `user:${ME}`,
           byteSize: 1234,
           objectKey: "documents/2026/12/x.pdf",
+          sessionFamilyId: null,
           objectDeletedAt: null,
           deletedAt: null,
           deleteReasonCode: null,
@@ -54,7 +59,7 @@ function setup(
     }),
     markObjectDeleted: vi.fn(() => {
       calls.push("mark-object-deleted");
-      return Promise.resolve();
+      return Promise.resolve(options.alreadyMarked !== true);
     }),
   };
   const store = {
@@ -214,6 +219,36 @@ describe("DocumentEraseService.purge", () => {
     expect(
       await setup({ status: "DELETED", deletedAt: NOW }).service.purge(ID, "t"),
     ).toBe("skipped");
+  });
+});
+
+describe("DocumentEraseService audit facts", () => {
+  it("says demoSession from the row's session family, on both paths", async () => {
+    const family = "0198f2c8-0000-7000-8000-0000000000cc";
+    const person = setup({ sessionFamilyId: family });
+    await person.service.deleteOwn(actor, ID, REQUEST);
+    expect(person.auditor.deleted).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ demoSession: true }),
+      expect.anything(),
+    );
+    const sweep = setup({ sessionFamilyId: family });
+    await sweep.service.purge(ID, "sweep-1");
+    expect(sweep.auditor.deleted).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ demoSession: true }),
+      expect.anything(),
+    );
+  });
+
+  it("writes the object-deleted row only for the call that marked the file", async () => {
+    const t = setup(
+      { status: "DELETED", deletedAt: NOW, deleteReasonCode: "PERSON" },
+      { alreadyMarked: true },
+    );
+    expect(await t.service.finishObject(ID, "sweep-3")).toBe(true);
+    expect(t.documents.markObjectDeleted).toHaveBeenCalled();
+    expect(t.auditor.objectDeleted).not.toHaveBeenCalled();
   });
 });
 
