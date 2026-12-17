@@ -337,6 +337,8 @@ export function useSpeechInput(options: Options): Dictation {
 
   // A pack is one language's: what was tried or refused for another does not carry over.
   useEffect(() => {
+    // A press still awaiting its checks holds the old language: it must not start a session for it.
+    run.current += 1;
     deviceTried.current = false;
     serviceOk.current = false;
     setGone(false);
