@@ -27,6 +27,15 @@ test.describe("Home's head", () => {
       .boundingBox();
     if (!timeline || !flows) throw new Error("No box");
     expect(flows.x).toBeGreaterThan(timeline.x + timeline.width - 1);
+    // Beside the timeline every step of the flow shows, wrapped into rows,
+    // with none hidden behind a sideways scroll.
+    for (const strip of await page.locator("[data-flow-scroll]").all()) {
+      const fit = await strip.evaluate((el) => ({
+        scroll: el.scrollWidth,
+        client: el.clientWidth,
+      }));
+      expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    }
     // The labels of the tiles are not cut off.
     await expect(
       numbers.getByRole("link", { name: /^Documents to confirm/ }),
