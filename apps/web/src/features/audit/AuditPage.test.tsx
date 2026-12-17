@@ -143,6 +143,25 @@ describe("AuditPage", () => {
     expect(seen).toHaveLength(1);
   });
 
+  it("keeps the count in the title row while a changed filter loads", async () => {
+    const seen: URL[] = [];
+    server.use(
+      getAuditViewerListMockHandler(async (info) => {
+        seen.push(new URL(info.request.url));
+        if (seen.length > 1) await delay("infinite");
+        return page([event()], 42);
+      }),
+    );
+    const user = userEvent.setup();
+    renderAt();
+    await screen.findByText("Farah Finance");
+    await user.click(screen.getByRole("switch", { name: "Refusals only" }));
+    await waitFor(() => {
+      expect(seen.length).toBeGreaterThan(1);
+    });
+    expect(screen.getByText("42 records")).toBeInTheDocument();
+  });
+
   it("sends the filters from the address bar to the server", async () => {
     const seen: URL[] = [];
     server.use(

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable } from "@/components/common";
 import { ApiError } from "@/lib/api/errors";
@@ -24,10 +24,17 @@ export function AuditLogTable({
   const columns = useAuditColumns(openEvent, params.around);
   const list = useAuditViewerList(params, { query: { enabled: !problem } });
 
+  // The count in the page's title row must not blink out while a new filter
+  // or page loads: keep the last answer, and drop it only on a bad filter or
+  // a failed request.
+  const lastTotal = useRef<number>();
+  if (problem || list.isError) lastTotal.current = undefined;
+  else if (list.data) lastTotal.current = list.data.meta.total;
   const total = problem ? undefined : list.data?.meta.total;
+  const reported = lastTotal.current;
   useEffect(() => {
-    onTotal?.(total);
-  }, [onTotal, total]);
+    onTotal?.(reported);
+  }, [onTotal, reported]);
 
   const forbidden =
     list.error instanceof ApiError && list.error.code === "FORBIDDEN";
