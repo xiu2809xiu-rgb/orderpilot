@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ROLES, type Role } from "@orderpilot/shared";
 import { render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -121,5 +123,19 @@ describe("the home skeleton", () => {
     expect(status).toHaveAttribute("aria-busy", "true");
     expect(status).toHaveTextContent("Loading");
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the two-column head", () => {
+  it("is taken by the numbers section on the page and by the placeholder of the skeleton", () => {
+    const css = readFileSync(path.join(__dirname, "home.css"), "utf8");
+    const rule =
+      /\.dx-home-head:has\(([^)]*)\)\s*\{[^}]*grid-template-columns/.exec(css);
+    if (!rule) throw new Error("The wide head rule is missing");
+    const selectors = rule[1].split(",").map((part) => part.trim());
+    // The page puts a section beside the greeting, the skeleton a div that
+    // carries data-numbers: both must open the second column.
+    expect(selectors).toContain("> section");
+    expect(selectors).toContain("> [data-numbers]");
   });
 });
