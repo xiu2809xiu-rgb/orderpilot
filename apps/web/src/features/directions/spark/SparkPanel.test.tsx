@@ -106,7 +106,8 @@ describe("the Spark panel", () => {
       within(dialog).getByRole("button", { name: STOCK_QUESTION }),
     );
     const answer = await thread(dialog).findByText(/It is 1,020\./);
-    expect(must(answer.closest("p"))).toHaveClass("text-foreground");
+    // The colour is on the answer's box, which holds its paragraphs.
+    expect(must(answer.closest(".text-foreground"))).toBeVisible();
     const line = must(
       must(answer.closest("[data-spark-answer]")).querySelector<HTMLElement>(
         "button[aria-expanded]",

@@ -274,3 +274,33 @@
     var(--foreground) 100%
   );
 }
+
+/* An answer's formatted text: lists, code and the links drawn from its sources.
+   Colours are the design tokens. While the answer is being written in, the box
+   carries the shimmer (text clipped to a gradient, so its colour is clear):
+   bold, code and links keep a colour of their own, so they stay readable. */
+.spark-rich ul,
+.spark-rich ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-inline-start: 1.25rem;
+}
+.spark-rich li::marker {
+  color: var(--muted-foreground);
+}
+.spark-rich strong,
+.spark-rich .spark-code,
+.spark-rich .spark-id-link {
+  color: var(--foreground);
+  -webkit-text-fill-color: var(--foreground);
+}
+.spark-rich .spark-code {
+  background-color: var(--muted);
+  border-radius: var(--radius-control);
+  padding: 0.05rem 0.3rem;
+  overflow-wrap: anywhere;
+}
+.spark-rich {
+  overflow-wrap: anywhere;
+}

@@ -337,6 +337,16 @@ The decision is recorded in [ADR 0060](../adr/0060-spark-and-its-read-only-tools
 | Script from the result | `spark.mock-script.ts`, `spark-mock-answers.ts` | The offline mock reads the last user message and the tool result through its own zod schema and builds its sentence from it, so no figure is written in the script                                    |
 | An import allow-list   | `spark-imports.test.ts`                         | The module may reach only the files it lists, and the orders module exports its reader and never its writer                                                                                           |
 
+## Spark's answers on the web: a small AST, then a text-only renderer (#585)
+
+The decision is recorded in [ADR 0091](../adr/0091-spark-answers-draw-a-built-in-markdown-subset.md). Everything is under `apps/web/src/features/directions/spark/`.
+
+| Pattern                    | Where                                                      | Why                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Small AST, then a renderer | `sparkMarkdown.ts`, `SparkRichText.tsx`, `SparkInline.tsx` | The text is read into plain data first and drawn as React text nodes, so no string can become markup, and the writing in cuts data and not text |
+| Vouched links              | `sparkInlineLinks.ts`, `sparkWords.ts`                     | A link is made only from a source the server recorded, so a model cannot point a person anywhere                                                |
+| Context for a side effect  | `sparkNavigation.ts`, `SparkLink.tsx`                      | The panel learns that a link was followed without the thread, the turn and the answer passing a callback down                                   |
+
 ## Seven roles: a parallel change (#335)
 
 The decision is recorded in [ADR 0058](../adr/0058-seven-roles-six-teams-and-an-administrator.md).

@@ -7,7 +7,10 @@ import { SparkHead } from "./SparkHead";
 import { SparkPrompt } from "./SparkPrompt";
 import { SparkRecent } from "./SparkRecent";
 import { SparkThread } from "./SparkThread";
-import { SPARK_BUTTON_ID, SPARK_INPUT_ID, SPARK_PANEL_ID } from "./sparkIds";
+import { SparkNavigationProvider } from "./sparkNavigation";
+import { useFollowedLink } from "./useFollowedLink";
+import { SPARK_BUTTON_ID, SPARK_PANEL_ID } from "./sparkIds";
+import { focusInput, focusPage, letTabLeave } from "./sparkFocus";
 import { announcementOf } from "./sparkWords";
 import { useSparkChat } from "./useSparkChat";
 import { useDockClearance } from "./useDockClearance";
@@ -21,26 +24,6 @@ import "./spark.css";
 interface SparkPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}
-
-function focusInput() {
-  document.getElementById(SPARK_INPUT_ID)?.focus();
-}
-
-/**
- * Radix wraps Tab round inside every dialog, modal or not, so a keyboard user
- * could never reach the page. Spark is not modal, so the key is stopped before
- * Radix hears it and the browser moves on as it would anywhere else.
- */
-function letTabLeave(node: HTMLElement | null) {
-  if (!node) return;
-  const stop = (event: KeyboardEvent) => {
-    if (event.key === "Tab") event.stopPropagation();
-  };
-  node.addEventListener("keydown", stop);
-  return () => {
-    node.removeEventListener("keydown", stop);
-  };
 }
 
 /**
@@ -73,6 +56,11 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   useDockClearance();
   const dictation = useSparkDictation(draft, setDraft, open);
   const cancelDictation = dictation.cancel;
+  const close = useCallback(() => {
+    cancelDictation();
+    onOpenChange(false);
+  }, [cancelDictation, onOpenChange]);
+  const { navigated, stayWithPage } = useFollowedLink(setMaximised, close);
 
   // A question sent from a suggestion ends with its button gone, so focus is
   // put back in the input every time: it stays there while the answer comes.
@@ -97,6 +85,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
           id={SPARK_PANEL_ID}
           ref={letTabLeave}
           className="spark-panel dx-panel-strong"
+          data-spark-panel=""
           data-maximised={maximised}
           // Escape ends dictation, or the notice, first; the next one closes the panel.
           onEscapeKeyDown={(event) => {
@@ -114,73 +103,78 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            document.getElementById(SPARK_BUTTON_ID)?.focus();
+            // Closed by a followed link on a phone: the page is where the person is going.
+            if (stayWithPage()) focusPage();
+            else document.getElementById(SPARK_BUTTON_ID)?.focus();
           }}
         >
-          <SparkHead
-            compact={!empty}
-            state={busy ? "thinking" : "idle"}
-            maximised={maximised}
-            onNew={() => {
-              cancelDictation();
-              reset();
-              setDraft("");
-              focusInput();
-            }}
-            onToggleMaximised={() => {
-              setMaximised((value) => !value);
-            }}
-            onClose={() => {
-              cancelDictation();
-              onOpenChange(false);
-            }}
-          />
-          <div
-            ref={scroller}
-            className="spark-measure spark-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4"
-          >
-            {empty ? (
-              <>
-                <SparkEmpty canReadOrders={canReadOrders} onAsk={ask} />
-                <SparkRecent onOpen={show} />
-              </>
-            ) : (
-              <SparkThread turns={turns} scroller={scroller} onRetry={retry} />
-            )}
-          </div>
-          <div className="spark-measure flex shrink-0 flex-col gap-2 border-t border-border px-4 pt-3 pb-4">
-            {dictation.phase === "choosing" ? (
-              <DictationNotice
-                offers={dictation.offers}
-                onChoose={dictation.choose}
-              />
-            ) : null}
-            <SparkPrompt
-              draft={draft}
-              onDraft={(text) => {
-                // The person's own typing wins over a dictation that is running.
-                dictation.noteEdit(text);
-                setDraft(text);
+          <SparkNavigationProvider value={navigated}>
+            <SparkHead
+              compact={!empty}
+              state={busy ? "thinking" : "idle"}
+              maximised={maximised}
+              onNew={() => {
+                cancelDictation();
+                reset();
+                setDraft("");
+                focusInput();
               }}
-              busy={busy}
-              onStop={halt}
-              onSend={ask}
-              beforeSend={
-                dictation.phase === "off" ? null : (
-                  <DictationButton
-                    pressed={dictation.pressed}
-                    onPress={dictation.press}
-                  />
-                )
-              }
+              onToggleMaximised={() => {
+                setMaximised((value) => !value);
+              }}
+              onClose={close}
             />
-            <DictationStatus dictation={dictation} />
-            <p className="fs-12 text-muted-foreground">{t("note")}</p>
-            {/* The one place an arriving answer is said aloud, once: the thread itself is not live. */}
-            <p role="status" className="sr-only">
-              {saying}
-            </p>
-          </div>
+            <div
+              ref={scroller}
+              className="spark-measure spark-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4"
+            >
+              {empty ? (
+                <>
+                  <SparkEmpty canReadOrders={canReadOrders} onAsk={ask} />
+                  <SparkRecent onOpen={show} />
+                </>
+              ) : (
+                <SparkThread
+                  turns={turns}
+                  scroller={scroller}
+                  onRetry={retry}
+                />
+              )}
+            </div>
+            <div className="spark-measure flex shrink-0 flex-col gap-2 border-t border-border px-4 pt-3 pb-4">
+              {dictation.phase === "choosing" ? (
+                <DictationNotice
+                  offers={dictation.offers}
+                  onChoose={dictation.choose}
+                />
+              ) : null}
+              <SparkPrompt
+                draft={draft}
+                onDraft={(text) => {
+                  // The person's own typing wins over a dictation that is running.
+                  dictation.noteEdit(text);
+                  setDraft(text);
+                }}
+                busy={busy}
+                onStop={halt}
+                onSend={ask}
+                beforeSend={
+                  dictation.phase === "off" ? null : (
+                    <DictationButton
+                      pressed={dictation.pressed}
+                      onPress={dictation.press}
+                    />
+                  )
+                }
+              />
+              <DictationStatus dictation={dictation} />
+              <p className="fs-12 text-muted-foreground">{t("note")}</p>
+              {/* The one place an arriving answer is said aloud, once: the thread itself is not live. */}
+              <p role="status" className="sr-only">
+                {saying}
+              </p>
+            </div>
+          </SparkNavigationProvider>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
