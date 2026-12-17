@@ -5,9 +5,6 @@
  * constructor is looked up by name and checked at run time.
  */
 
-/** The language asked for. en-US is the one every browser's documentation names; others are untested. */
-export const DICTATION_LANG = "en-US";
-
 interface HeardAlternative {
   readonly transcript: string;
 }
@@ -56,7 +53,7 @@ export interface SpeechRecognitionConstructor {
   new (): SpeechRecognitionLike;
   /** Only where the browser can recognise on the device; its absence is a fact the code uses. */
   available?: (options: OnDeviceOptions) => Promise<unknown>;
-  /** What it resolves with differs between browsers, so it is never read. */
+  /** What it resolves with differs between browsers, so it is never trusted as proof: `available()` is asked again after it. */
   install?: (options: OnDeviceOptions) => Promise<unknown>;
 }
 
@@ -91,6 +88,7 @@ export type DictationProblem =
   | "noSpeech"
   | "network"
   | "unsupported"
+  | "languageUnsupported"
   | "deviceSetup"
   | "deviceSetupEnd"
   | "timeLimit"
@@ -111,8 +109,9 @@ export function problemOf(code: string): DictationProblem | null {
     case "network":
       return "network";
     case "service-not-allowed":
-    case "language-not-supported":
       return "unsupported";
+    case "language-not-supported":
+      return "languageUnsupported";
     default:
       return "unexpected";
   }

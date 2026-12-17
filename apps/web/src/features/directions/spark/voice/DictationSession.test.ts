@@ -29,6 +29,7 @@ interface Heard {
 function open(
   browser: FakeBrowser,
   place: DictationPlace = "service",
+  tag = "en-US",
 ): { session: DictationSession; log: Heard; result: "started" | "failed" } {
   const log: Heard = { listening: 0, words: [], problems: [], ended: 0 };
   const events: SessionEvents = {
@@ -38,7 +39,7 @@ function open(
     onEnd: () => (log.ended += 1),
   };
   const Ctor = must(speechConstructor());
-  const session = new DictationSession(Ctor, place, events);
+  const session = new DictationSession(Ctor, place, tag, events);
   const result = session.start();
   expect(browser.instances.length).toBeGreaterThan(0);
   return { session, log, result };
@@ -56,6 +57,15 @@ describe("a dictation session", () => {
     });
     expect(recognition.calls).toEqual(["start"]);
   });
+
+  it.each([["en-US"], ["zh-CN"], ["ms-MY"], ["ta-IN"], ["hi-IN"]])(
+    "listens for the tag it is given: %s",
+    (tag) => {
+      const browser = installFakeSpeech();
+      open(browser, "service", tag);
+      expect(browser.latest().lang).toBe(tag);
+    },
+  );
 
   it("reports the events in the order a browser sends them", () => {
     const browser = installFakeSpeech();

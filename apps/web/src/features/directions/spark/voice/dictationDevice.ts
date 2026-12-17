@@ -1,5 +1,4 @@
 import {
-  DICTATION_LANG,
   availabilityOf,
   type Availability,
   type SpeechRecognitionConstructor,
@@ -23,33 +22,46 @@ export async function microphonePermission(): Promise<
   }
 }
 
-/** Whether this browser can recognise English on the computer. A missing or failing check says "unavailable". */
-export async function deviceAvailability(
+/**
+ * What the browser says about recognising this language on the computer.
+ * "unavailable" where it has no such function (a fact that stays true), and
+ * null where the check itself failed (a fact that may not, so no one keeps it).
+ */
+export async function askAvailability(
   recogniser: SpeechRecognitionConstructor,
-): Promise<Availability> {
+  tag: string,
+): Promise<Availability | null> {
   if (recogniser.available === undefined) return "unavailable";
   try {
     return availabilityOf(
-      await recogniser.available({
-        langs: [DICTATION_LANG],
-        processLocally: true,
-      }),
+      await recogniser.available({ langs: [tag], processLocally: true }),
     );
   } catch {
-    return "unavailable";
+    return null;
   }
 }
 
+/** Whether this browser can recognise the language on the computer. A failing check says "unavailable". */
+export async function deviceAvailability(
+  recogniser: SpeechRecognitionConstructor,
+  tag: string,
+): Promise<Availability> {
+  return (await askAvailability(recogniser, tag)) ?? "unavailable";
+}
+
 /**
- * Downloads the English speech files and checks they are there. It must be
- * called straight from the person's click. False when the browser cannot,
- * refuses, or takes more than INSTALL_MS.
+ * Downloads the speech files of one language and checks they are there. It
+ * must be called straight from the person's click. False when the browser
+ * cannot, refuses, or takes more than INSTALL_MS. What `install()` resolves
+ * with differs between browsers, so it is not read: the answer of
+ * `available()` afterwards is the proof.
  */
 export async function installDevicePack(
   recogniser: SpeechRecognitionConstructor,
+  tag: string,
 ): Promise<boolean> {
   if (recogniser.install === undefined) return false;
-  const options = { langs: [DICTATION_LANG], processLocally: true };
+  const options = { langs: [tag], processLocally: true };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const gaveUp = new Promise<"timeout">((resolve) => {
     timer = setTimeout(() => {
@@ -59,7 +71,7 @@ export async function installDevicePack(
   try {
     const outcome = await Promise.race([recogniser.install(options), gaveUp]);
     if (outcome === "timeout") return false;
-    return (await deviceAvailability(recogniser)) === "available";
+    return (await deviceAvailability(recogniser, tag)) === "available";
   } catch {
     return false;
   } finally {
