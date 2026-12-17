@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { errorBody } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { AiPanel } from "./AiPanel";
@@ -11,6 +11,27 @@ beforeAll(loadSettingsWords);
 
 const STATUS = "*/api/v1/ai/status";
 const PROBE = "*/api/v1/ai/probe";
+const USAGE = "*/api/v1/ai/usage-today";
+
+const TODAY = {
+  day: "2026-12-17",
+  mock: false,
+  readable: true,
+  calls: 12,
+  callLimit: 200,
+  costUsd: "0.4100",
+  costLimitUsd: "5.00",
+  costEstimated: true,
+};
+
+function usage(data: object) {
+  server.use(http.get(USAGE, () => HttpResponse.json({ data })));
+}
+
+// The System admin's panel also asks for today's use; most tests do not care.
+beforeEach(() => {
+  usage(TODAY);
+});
 
 const MOCK = {
   provider: "mock",
@@ -199,6 +220,16 @@ describe("the test of the connection", () => {
       "The request was refused before it was sent. Reason: POLICY_REFUSED.",
     ],
     ["timeout", "TIMEOUT", "The AI took too long to answer. Reason: TIMEOUT."],
+    [
+      "refused",
+      "daily-call-limit",
+      "The request was refused because the daily AI limit has been reached. Reason: daily-call-limit.",
+    ],
+    [
+      "refused",
+      "daily-usage-unreadable",
+      "The request was refused because the daily AI limit has been reached. Reason: daily-usage-unreadable.",
+    ],
   ])(
     "says what a %s outcome means, with its reason",
     async (outcome, code, words) => {
@@ -268,5 +299,105 @@ describe("the test of the connection", () => {
     await userEvent.click(sendTest());
     await screen.findByText(/trace-ai-3/);
     expect(screen.getByText("Google Gemini")).toBeInTheDocument();
+  });
+});
+
+describe("today's use of the real AI", () => {
+  const row = () => screen.findByText("Today's use");
+
+  it("is shown to the System admin, with both figures against their limits as meters", async () => {
+    status(GEMINI);
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    await row();
+    expect(await screen.findByText("12 of 200 calls")).toBeInTheDocument();
+    expect(
+      screen.getByText("0.4100 of 5.00 USD (estimated)"),
+    ).toBeInTheDocument();
+    const calls = screen.getByRole("progressbar", { name: "Calls used today" });
+    expect(calls).toHaveAttribute("aria-valuenow", "6");
+    expect(
+      screen.getByRole("progressbar", { name: "Estimated cost today" }),
+    ).toHaveAttribute("aria-valuenow", "8");
+  });
+
+  it("is left out for a role that may not manage settings, and is never asked for", async () => {
+    let asked = 0;
+    server.use(
+      http.get(USAGE, () => {
+        asked += 1;
+        return HttpResponse.json({ data: TODAY });
+      }),
+    );
+    status(GEMINI);
+    renderSettings(<AiPanel />, { role: "SUPPORT" });
+    await screen.findByText("Google Gemini");
+    expect(screen.queryByText("Today's use")).toBeNull();
+    expect(asked).toBe(0);
+  });
+
+  it("says no limit applies to the mock", async () => {
+    status(MOCK);
+    usage({ ...TODAY, mock: true, calls: 0, costUsd: "0.0000" });
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(
+      await screen.findByText(
+        "No limit applies. The mock makes no real calls.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("says cost is not estimated when no prices are set, so the figure is not mistaken for comfort", async () => {
+    status(GEMINI);
+    usage({ ...TODAY, costEstimated: false, costUsd: "0.0000" });
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(
+      await screen.findByText(
+        "Cost is not estimated because no prices are set, so only the call limit applies.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/USD \(estimated\)/)).toBeNull();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+  });
+
+  it("says real calls are paused when today's use could not be read, and draws no zero", async () => {
+    status(GEMINI);
+    usage({ ...TODAY, readable: false, calls: 0, costUsd: "0.0000" });
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(
+      await screen.findByText(
+        "Today's usage could not be read, so real AI calls are paused.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("draws a limit of 0 as full, not as an empty bar", async () => {
+    status(GEMINI);
+    usage({ ...TODAY, calls: 0, callLimit: 0 });
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(await screen.findByText("0 of 0 calls")).toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", { name: "Calls used today" }),
+    ).toHaveAttribute("aria-valuenow", "100");
+  });
+
+  it("shows the trace id of a failed read, and asks again on Try again", async () => {
+    status(GEMINI);
+    let asked = 0;
+    server.use(
+      http.get(USAGE, () => {
+        asked += 1;
+        return asked === 1
+          ? HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-usage-1"), {
+              status: 500,
+            })
+          : HttpResponse.json({ data: TODAY });
+      }),
+    );
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("trace-usage-1");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("12 of 200 calls")).toBeInTheDocument();
   });
 });

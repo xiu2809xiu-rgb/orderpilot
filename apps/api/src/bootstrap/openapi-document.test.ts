@@ -28,6 +28,7 @@ describe("the OpenAPI document (what orval reads)", () => {
     expect(Object.keys(document.paths).sort()).toEqual([
       "/api/v1/ai/probe",
       "/api/v1/ai/status",
+      "/api/v1/ai/usage-today",
       "/api/v1/analytics/clickstream",
       "/api/v1/audit/chain",
       "/api/v1/audit/events",

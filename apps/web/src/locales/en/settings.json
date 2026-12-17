@@ -466,8 +466,22 @@
       "keyRefused": "The AI service refused the key. Run pnpm ai:key again and paste the key once, then restart the API. Reason: {{code}}.",
       "refused": "The request was refused before it was sent. Reason: {{code}}.",
       "timeout": "The AI took too long to answer. Reason: {{code}}.",
+      "limit": "The request was refused because the daily AI limit has been reached. Reason: {{code}}.",
       "failed": "The test could not run. Trace id {{traceId}}.",
       "footnote": "The provider and model are set on the server, not here."
+    },
+    "usage": {
+      "label": "Today's use",
+      "description": "Real AI calls and their estimated cost since midnight, Singapore time. A call over either limit is refused.",
+      "loading": "Loading today's use",
+      "calls": "{{used}} of {{limit}} calls",
+      "callsMeter": "Calls used today",
+      "cost": "{{used}} of {{limit}} USD (estimated)",
+      "costMeter": "Estimated cost today",
+      "noPrices": "Cost is not estimated because no prices are set, so only the call limit applies.",
+      "mock": "No limit applies. The mock makes no real calls.",
+      "unreadable": "Today's usage could not be read, so real AI calls are paused.",
+      "footnote": "The limits are set on the server, not here."
     }
   },
   "controls": {

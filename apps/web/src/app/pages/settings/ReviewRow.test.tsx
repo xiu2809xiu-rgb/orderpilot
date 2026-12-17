@@ -177,6 +177,10 @@ describe("the AI line", () => {
     ["timeout", "Not checked by AI: the AI did not answer in time."],
     ["failed", "Not checked by AI: the check failed."],
     [
+      "daily-limit",
+      "Not checked by AI: the AI service has reached its limit for today.",
+    ],
+    [
       "mock",
       "Not checked by AI: only a scripted test answer came back, so nothing was examined.",
     ],

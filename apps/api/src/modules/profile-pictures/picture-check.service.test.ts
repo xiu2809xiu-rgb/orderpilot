@@ -1,7 +1,10 @@
 import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AiCallContext } from "../ai/domain/ai-call-context.js";
-import { AiDestinationRefusedError } from "../ai/domain/ai-errors.js";
+import {
+  AiDailyLimitError,
+  AiDestinationRefusedError,
+} from "../ai/domain/ai-errors.js";
 import type { AiObjectInput, LlmGateway } from "../ai/llm-gateway.js";
 import { PictureCheckService } from "./picture-check.service.js";
 import type { PictureActor } from "./picture-types.js";
@@ -152,6 +155,23 @@ describe("PictureCheckService", () => {
       aiStatus: "NOT_ALLOWED",
       aiWhy: "classification-not-allowed",
     });
+  });
+
+  it("records NOT_RUN daily-limit, and not failed, when the daily AI limit was reached", async () => {
+    const warn = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const fake = fakeGateway({
+      generate: () =>
+        Promise.reject(new AiDailyLimitError("daily-call-limit", "200", "200")),
+    });
+    const outcome = await service(fake.gateway).check(PICTURE, ACTOR, "t-2");
+    expect(outcome).toMatchObject({
+      aiStatus: "NOT_RUN",
+      aiWhy: "daily-limit",
+    });
+    // A limit is not a fault of the check, so it is not logged as one.
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it("records NOT_RUN failed for any other failure, and logs only the class and the trace id", async () => {

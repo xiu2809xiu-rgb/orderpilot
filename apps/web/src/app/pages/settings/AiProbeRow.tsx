@@ -26,6 +26,10 @@ function outcomeText(
   if (data.reasonCode === KEY_REFUSED) {
     return t("ai.probe.keyRefused", { code: data.reasonCode });
   }
+  // A daily limit is not an outage either: waiting for tomorrow or a raise helps.
+  if (data.outcome === "refused" && data.reasonCode?.startsWith("daily-")) {
+    return t("ai.probe.limit", { code: data.reasonCode });
+  }
   return t(`ai.probe.${data.outcome}`, { code: data.reasonCode ?? "unknown" });
 }
 

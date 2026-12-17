@@ -553,3 +553,14 @@ The page is under `apps/web/src/features/directions/screens/upload/`. The server
 | The rules of the list as pure functions         | `reviewState.ts`                                         | What needs a person, what is left and why Confirm the document is off are one tested set of functions, the same rule as the server's, not conditions spread over components                                                         |
 | Refusal words chosen by code                    | `ReviewRefusal.tsx`, `refusalCode.ts`                    | The server's English is never shown. The code in `details` picks the page's own words, and a fault with no code gets the app's usual error with its trace id                                                                        |
 | An edit that starts from what the person owns   | `FoundFieldEdit.tsx` (`editStart`)                       | A field read from hidden or instruction-like text starts empty, so the text it was read from is never one Enter away from being saved as the person's own                                                                           |
+
+## A daily ceiling on real AI providers (#573)
+
+The decision is recorded in [ADR 0089](../adr/0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md). The code is under `apps/api/src/modules/ai/`.
+
+| Pattern                                                 | Where                                                                | Why                                                                                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A pure domain guard, handed the usage and deciding      | `domain/ai-daily-ceiling.ts`                                         | The limits, the boundary at the limit and the cost in millionths of a dollar are tested with no database and no clock        |
+| A read port shared by the check and the admin's view    | `ai-daily-usage.reader.ts`, `ai-usage-today.service.ts`              | The refusal and the figures on the settings page come from one query, so they cannot disagree about what today is            |
+| A check that fails closed, beside the destination check | `llm-gateway.ts` (`checkDailyLimits`)                                | An unreadable day refuses the call instead of lifting the limit. The mock returns before any query                           |
+| Figures kept off the error, handed to the auditor       | `domain/ai-errors.ts` (`AiDailyLimitError`), `ai-refusal.auditor.ts` | The exception filter copies `details` into every response, so the spend is a private field and only the audit row carries it |
