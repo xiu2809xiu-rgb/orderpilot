@@ -35,8 +35,6 @@
     "emptyDescription": "Nothing needs this role right now. New tasks appear here as orders move.",
     "emptyOverdue": "Nothing is overdue.",
     "showAll": "Show all tasks",
-    "count_one": "{{count}} task",
-    "count_other": "{{count}} tasks",
     "noInboxTitle": "Your role has no task inbox",
     "noInboxDescription": "Ask for the permission to open other roles' inboxes, or sign in as a role that has tasks.",
     "myHeading": "My tasks",

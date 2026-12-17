@@ -174,6 +174,16 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P10 | The page frame: one record open, then two, then back to one                   | No strip for one record; the strip for two; focus to the page       | Component   | Today (#541)                |
 | P11 | A long list scrolled to its end, at 1440x900 and 390x844                      | The demo data line ends the page and covers no row                  | End-to-end  | Today (#541): not yet run   |
 | P12 | A failed load shown in an error panel                                         | Words and trace id read left to right; the copy button says Copy    | Component   | Today (#541)                |
+| P13 | Export and Print on a list page                                               | They sit in a More menu, never disabled; blocked items say why      | Component   | Today (#541)                |
+| P14 | More opened from the keyboard on Items                                        | Enter opens the first item, End reaches Print, Esc returns to More  | End-to-end  | Today (#541)                |
+| P15 | A print is running when a row is ticked on Orders                             | The print is not cancelled, and its progress stays in view          | Component   | Today (#541)                |
+| P16 | The head of the eight list pages                                              | One title, a count equal to the list's total, one pill, one primary | End-to-end  | Today (#541)                |
+| P17 | The tools of the eight list pages, on a pointer and on touch                  | 36 px high on a pointer and 44 px on touch, within 1 px             | End-to-end  | Today (#541)                |
+| P18 | A page with two mock labels                                                   | One pill holds both words, each in its own element, named with both | Component   | Today (#541)                |
+| P19 | A second New action on a list page                                            | It is a secondary button: the head keeps the one primary            | Component   | Today (#541)                |
+| P20 | The Audit filter or page changes while the new list loads                     | The count stays in the title row until the answer or an error       | Component   | Today (#541)                |
+| P21 | A row is ticked on Orders at 390x844 on touch, and at 1024x768                | The pagination ends above the floating bar at both widths           | End-to-end  | Today (#541)                |
+| P22 | Axe with the More menu open, in light and dark                                | No violations, with aria-hidden-focus off (Radix hides the page)    | End-to-end  | Today (#541)                |
 
 ## 5. Entry and exit
 

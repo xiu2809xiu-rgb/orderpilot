@@ -11,38 +11,6 @@
   margin-inline: auto;
 }
 
-/* The head is one row: title and what it says on the left, the two ways in on the right. */
-.od-page .dx-page-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 1rem;
-  align-items: end;
-}
-
-.od-page .ph-title-row,
-.od-page .dx-title-context,
-.od-page .dx-page-intro {
-  grid-column: 1;
-}
-
-.od-page .dx-page-actions {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-  margin-top: 0;
-  align-self: end;
-}
-
-@media (max-width: 47.99rem) {
-  .od-page .dx-page-head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .od-page .dx-page-actions {
-    grid-column: 1;
-    grid-row: auto;
-    margin-top: 0.75rem;
-  }
-}
 .od-work {
   display: flex;
   min-height: 0;
@@ -53,10 +21,34 @@
 
 /* While a row is ticked, the floating bar (.od-bulk-float below) sits over
    the bottom of the page: this keeps the pagination and the last rows' own
-   row-menu buttons clear of it, rather than let the bar cover them. 3.5rem
-   is the bar's own height (padding and a line of buttons) plus its inset. */
+   row-menu buttons clear of it at the end of the scroll, rather than let the
+   bar cover them. The room is the bar's height plus its distance from the
+   bottom, plus a little air. From 1200px the bar sits 0.5rem from the bottom
+   and is one row (padding, border and 44 px buttons on touch: 3.9rem). */
 .od-work[data-ticked] {
-  padding-bottom: 3.5rem;
+  padding-bottom: 5rem;
+}
+
+/* Under 1200px the bar sits 4.5rem higher, so the toasts fit under it: the
+   page keeps that too (0.5rem + 4.5rem + 3.9rem, and air). */
+@media (max-width: 1199.98px) {
+  .od-work[data-ticked] {
+    padding-bottom: 9.5rem;
+  }
+}
+
+/* On a phone the count and the three 44 px buttons do not fit one row of a
+   358 px column, so the bar wraps to two: its separators would be left at the
+   ends of the rows, so they go. Two rows, the gap, the padding and the border
+   are 7.6rem, and the bar still sits 5rem up. */
+@media (max-width: 39.99rem) {
+  .od-work[data-ticked] {
+    padding-bottom: 13.5rem;
+  }
+
+  .od-bulk-sep {
+    display: none;
+  }
 }
 
 .od-foot {
@@ -129,11 +121,6 @@
 
 .od-bulk-sep {
   color: var(--muted-foreground);
-}
-
-/* Export and Print sit in a fieldset only to be disabled together: it draws as nothing. */
-.od-takeaway {
-  display: contents;
 }
 
 .od-toolbar {
@@ -1535,7 +1522,7 @@
     gap: 0.5rem;
   }
 
-  /* Four buttons do not fit one row of a 358 px column: two by two reads as one block. */
+  /* Four tools do not fit one row of a 358 px column: two by two reads as one block. */
   .od-toolbar {
     display: grid;
     width: 100%;
@@ -1544,6 +1531,12 @@
 
   .od-toolbar > * {
     min-width: 0;
+  }
+
+  /* A failed export or a print's progress reads across the whole row. */
+  .od-toolbar > [data-tool="more"]:nth-child(odd),
+  .od-toolbar > .lp-tool-note {
+    grid-column: 1 / -1;
   }
 
   .od-toolbar button {
@@ -1568,11 +1561,6 @@
 .od-more:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-/* Orders keeps its head to the title and one line: the date is the shell's job here. */
-.od-page .dx-title-context {
-  display: none;
 }
 
 /*

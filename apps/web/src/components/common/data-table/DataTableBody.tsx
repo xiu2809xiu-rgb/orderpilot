@@ -72,12 +72,13 @@ export function DataTableBody<Row>({
   const span =
     Math.max(1, columns.length) + (selection ? 1 : 0) + (rowActions ? 1 : 0);
   const first = firstSticky(selection !== undefined);
-  // An empty list offers its page's primary action ("New order") as the next step.
+  // An empty list offers its page's primary action ("New order") as the next
+  // step, as a secondary button: the header's is the view's one primary.
   const primary = usePrimaryActionStore((state) => state.current);
   const PrimaryIcon = primary?.icon ?? Plus;
   const primaryButton =
     primary && !primary.disabled ? (
-      <Button onClick={primary.run}>
+      <Button variant="outline" onClick={primary.run}>
         <PrimaryIcon aria-hidden="true" />
         {primary.label}
       </Button>

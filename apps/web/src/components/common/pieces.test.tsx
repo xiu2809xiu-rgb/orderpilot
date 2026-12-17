@@ -31,6 +31,16 @@ afterEach(() => {
 });
 
 describe("badges", () => {
+  it("draws two labels in one pill, each in its own element, named with both", () => {
+    const { container } = render(<DemoBadge kind="mock" also="synthetic" />);
+    expect(container.querySelectorAll('[data-slot="badge"]')).toHaveLength(1);
+    expect(screen.getByText("Mock")).toBeVisible();
+    expect(screen.getByText("Synthetic demo data")).toBeVisible();
+    expect(
+      screen.getByRole("group", { name: "Mock, Synthetic demo data" }),
+    ).toBeVisible();
+  });
+
   it("says Mock, Mock AI and Synthetic demo data", () => {
     render(
       <>
@@ -203,6 +213,34 @@ describe("page layout and states", () => {
     ).toBeInTheDocument();
     const card = screen.getByRole("region", { name: "Lines" });
     expect(within(card).getByRole("button", { name: "Add" })).toBeVisible();
+  });
+
+  it("puts the one primary last in the head, as a link with its N hint when it has an href", () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Orders"
+          total={3}
+          actions={<button type="button">Upload a PO</button>}
+          primaryAction={{
+            label: "New order",
+            href: "/orders/new",
+            onRun: () => undefined,
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const buttons = within(
+      screen.getByRole("banner", { hidden: true }),
+    ).queryAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Upload a PO"]);
+    const link = screen.getByRole("link", { name: /New order/ });
+    expect(link).toHaveAttribute("href", "/orders/new");
+    expect(link).toHaveAttribute("aria-keyshortcuts", "N");
+    expect(link).toHaveTextContent(/N$/);
+    expect(link.dataset.variant).toBe("default");
+    const actions = link.parentElement;
+    expect(actions?.lastElementChild).toBe(link);
   });
 
   it("announces loading once", () => {

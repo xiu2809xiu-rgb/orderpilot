@@ -369,7 +369,8 @@ describe("Print, for a long list", () => {
       actions: [{ id: "print", kind: "print", ...READ }],
       loadPage,
     });
-    await userEvent.click(screen.getByRole("button", { name: "Print" }));
+    await userEvent.click(screen.getByRole("button", { name: "More" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Print" }));
     await waitFor(() => {
       expect(rowsInFrame).toBe(1000);
     });

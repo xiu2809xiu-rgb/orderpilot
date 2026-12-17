@@ -22,13 +22,7 @@ export function SelectionCount({ count, onClear }: SelectionCountProps) {
         {count > 0 ? t("selection.count", { count }) : ""}
       </span>
       {count > 0 ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="pointer-coarse:h-11"
-          onClick={onClear}
-        >
+        <Button type="button" variant="ghost" onClick={onClear}>
           <X aria-hidden="true" />
           {t("selection.clear")}
         </Button>

@@ -476,6 +476,15 @@
     grid-column: 1 / -1;
     margin-left: 0;
   }
+
+  /* More alone at the start of a row fills it; a failed export or a print's
+     progress reads across the whole row. */
+  .dt-tools > [data-tool="more"]:nth-child(odd),
+  .lp-tools > [data-tool="more"]:nth-child(odd),
+  .dt-tools > .lp-tool-note,
+  .lp-tools > .lp-tool-note {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 47.99rem) {
