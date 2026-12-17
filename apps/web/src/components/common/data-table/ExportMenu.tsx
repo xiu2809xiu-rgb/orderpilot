@@ -1,5 +1,4 @@
 import { Download } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,12 +8,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { toCsv } from "./export/csv";
-import { CSV_MIME, XLSX_MIME, downloadFile } from "./export/download";
 import type { DataTableColumn } from "./types";
-
-// A byte order mark makes Excel read the CSV as UTF-8.
-const BOM = String.fromCodePoint(0xfeff);
+import { useExport } from "./useExport";
 
 export interface ExportOptions<Row> {
   /** Without extension, for example "orders". */
@@ -40,40 +35,16 @@ export function ExportMenu<Row>({
   loadRows,
 }: ExportMenuProps<Row>) {
   const { t } = useTranslation("components");
-  const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
-
-  async function run(format: "csv" | "xlsx") {
-    setFailed(false);
-    setMessage(t("table.exporting"));
-    try {
-      const data = loadRows ? await loadRows() : rows;
-      if (format === "csv") {
-        downloadFile(
-          `${fileName}.csv`,
-          `${BOM}${toCsv(columns, data)}`,
-          CSV_MIME,
-        );
-      } else {
-        const { toXlsx } = await import("./export/excel");
-        downloadFile(
-          `${fileName}.xlsx`,
-          await toXlsx(columns, data, fileName),
-          XLSX_MIME,
-        );
-      }
-      setMessage(t("table.exportDone"));
-    } catch {
-      setFailed(true);
-      setMessage(t("table.exportFailed"));
-    }
-  }
+  const { run, message, failed } = useExport(columns, rows, {
+    fileName,
+    loadRows,
+  });
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+          <Button variant="outline">
             <Download aria-hidden="true" />
             {t("table.export")}
           </Button>

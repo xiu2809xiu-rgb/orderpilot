@@ -6,7 +6,6 @@ import type { CheckException } from "@orderpilot/shared";
 import {
   DataTable,
   DemoBadge,
-  FilterChips,
   PageHeader,
   RelativeTime,
   StatusBadge,
@@ -19,6 +18,7 @@ import { useExceptionsList } from "@/lib/api/generated/endpoints/exceptions/exce
 import { tableStatusOf } from "@/lib/query-status";
 import { CheckColumnFilter } from "./CheckColumnFilter";
 import { checkLabelOf } from "./checkLabels";
+import { ExceptionChips } from "./ExceptionChips";
 import { DiscrepancyCell } from "./DiscrepancyCell";
 
 const URL_FILTERS = ["state", "rule"] as const;
@@ -189,22 +189,6 @@ export default function ExceptionsPage() {
         meta={<DemoBadge kind="mock" />}
         total={list.data?.meta.total}
       />
-      <FilterChips
-        chips={
-          state === "ALL"
-            ? []
-            : [{ id: "state", label: t(`list.state.${state}`) }]
-        }
-        filters={query.filters}
-        onChange={(filters) => {
-          setQuery({
-            ...query,
-            page: 1,
-            filters:
-              "state" in filters ? filters : { ...filters, state: "ALL" },
-          });
-        }}
-      />
       <DataTable
         tableId="exceptions"
         caption={t("list.caption")}
@@ -218,6 +202,9 @@ export default function ExceptionsPage() {
         status={tableStatusOf(list)}
         error={list.error}
         onRetry={() => void list.refetch()}
+        applied={
+          <ExceptionChips state={state} query={query} setQuery={setQuery} />
+        }
         empty={{
           title: t("list.emptyTitle"),
           description: t("list.emptyDescription"),
