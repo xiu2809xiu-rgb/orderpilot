@@ -34,6 +34,7 @@ export function ReadingOutcome({
   retryFailed,
   onRetry,
   onDemo,
+  startPage,
 }: {
   document: DocumentsRead200Data;
   demo: boolean;
@@ -41,6 +42,7 @@ export function ReadingOutcome({
   retryFailed: boolean;
   onRetry: () => void;
   onDemo: () => void;
+  startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const code = document.reasonCode;
@@ -51,10 +53,24 @@ export function ReadingOutcome({
     (status === "NEEDS_REVIEW" || status === "CONFIRMED") &&
     document.counts
   ) {
-    return <FieldsFound document={document} demo={demo} onDemo={onDemo} />;
+    return (
+      <FieldsFound
+        document={document}
+        demo={demo}
+        onDemo={onDemo}
+        startPage={startPage}
+      />
+    );
   }
   if (status === "READ" && document.counts) {
-    return <ReadSummary document={document} demo={demo} onDemo={onDemo} />;
+    return (
+      <ReadSummary
+        document={document}
+        demo={demo}
+        onDemo={onDemo}
+        startPage={startPage}
+      />
+    );
   }
   if (status === "REFUSED" && code) {
     return <ReadingRefused document={document} code={code} />;

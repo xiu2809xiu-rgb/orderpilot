@@ -18,10 +18,12 @@ export function ReadSummary({
   document,
   demo,
   onDemo,
+  startPage,
 }: {
   document: DocumentsRead200Data;
   demo: boolean;
   onDemo: () => void;
+  startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   if (!document.counts) return null;
@@ -36,7 +38,11 @@ export function ReadSummary({
       {sheet ? (
         <SheetSummary documentId={document.id} name={document.name} />
       ) : (
-        <PageView documentId={document.id} name={document.name} />
+        <PageView
+          documentId={document.id}
+          name={document.name}
+          initialPage={startPage}
+        />
       )}
       {demo ? (
         <div>

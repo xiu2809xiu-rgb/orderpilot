@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDocumentsPages } from "@/lib/api/generated/endpoints/documents/documents";
@@ -32,16 +32,21 @@ export function PageView({
   page: shown,
   onPage,
   layer,
+  initialPage,
 }: {
   documentId: string;
   name: string;
   page?: number;
   onPage?: (page: number) => void;
   layer?: (pageNo: number) => ReactNode;
+  /** Where an uncontrolled view starts, and turns to when it changes: a link from Spark names the page it read. */
+  initialPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
-  const [own, setOwn] = useState(1);
-  const pageNo = shown ?? own;
+  const [own, setOwn] = useState(initialPage ?? 1);
+  useEffect(() => {
+    if (initialPage !== undefined) setOwn(initialPage);
+  }, [initialPage]);
   const setPageNo = (next: number) => {
     setOwn(next);
     onPage?.(next);
@@ -63,6 +68,9 @@ export function PageView({
         }
       : null;
   const layout = pages.data?.data.pages ?? [];
+  // A page the file does not have (a stale link) shows the first, never an empty frame.
+  const wanted = shown ?? own;
+  const pageNo = layout.length > 0 && wanted > layout.length ? 1 : wanted;
   const page = layout.find((candidate) => candidate.pageNo === pageNo);
 
   return (
