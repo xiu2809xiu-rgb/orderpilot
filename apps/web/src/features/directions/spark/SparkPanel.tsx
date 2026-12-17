@@ -8,6 +8,7 @@ import { SparkPrompt } from "./SparkPrompt";
 import { SparkRecent } from "./SparkRecent";
 import { SparkThread } from "./SparkThread";
 import { SparkNavigationProvider } from "./sparkNavigation";
+import { useFollowedLink } from "./useFollowedLink";
 import { SPARK_BUTTON_ID, SPARK_INPUT_ID, SPARK_PANEL_ID } from "./sparkIds";
 import { announcementOf } from "./sparkWords";
 import { useSparkChat } from "./useSparkChat";
@@ -23,9 +24,6 @@ interface SparkPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-/** Below this width the panel covers the whole page (spark.css). */
-const PHONE = "(max-width: 39.99rem)";
 
 function focusInput() {
   document.getElementById(SPARK_INPUT_ID)?.focus();
@@ -71,14 +69,17 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   const [maximised, setMaximised] = useState(false);
   const [draft, setDraft] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
-  // A link followed on a phone puts the panel away, and then focus stays with the page.
-  const leftForPage = useRef(false);
   const empty = turns.length === 0;
   const said = turns.find((turn) => turn.id === announced);
   const saying = said ? announcementOf(t, said) : "";
   useDockClearance();
   const dictation = useSparkDictation(draft, setDraft, open);
   const cancelDictation = dictation.cancel;
+  const close = useCallback(() => {
+    cancelDictation();
+    onOpenChange(false);
+  }, [cancelDictation, onOpenChange]);
+  const { navigated, stayWithPage } = useFollowedLink(setMaximised, close);
 
   // A question sent from a suggestion ends with its button gone, so focus is
   // put back in the input every time: it stays there while the answer comes.
@@ -92,17 +93,6 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
   );
   // Stop turns into a disabled Send in the same button, so a keyboard user
   // who pressed it would be left on a disabled control: focus goes to the input.
-  // A link in an answer moves the page, and Spark stays open beside it. Where the
-  // panel covers the page (a phone) it would hide the record, so it closes and the
-  // conversation stays: the Spark button brings it back. Maximised, it is restored.
-  const navigated = useCallback(() => {
-    setMaximised(false);
-    if (window.matchMedia(PHONE).matches) {
-      leftForPage.current = true;
-      cancelDictation();
-      onOpenChange(false);
-    }
-  }, [onOpenChange, cancelDictation]);
   const halt = useCallback(() => {
     stop();
     focusInput();
@@ -132,8 +122,8 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            if (leftForPage.current) leftForPage.current = false;
-            else document.getElementById(SPARK_BUTTON_ID)?.focus();
+            if (!stayWithPage())
+              document.getElementById(SPARK_BUTTON_ID)?.focus();
           }}
         >
           <SparkNavigationProvider value={navigated}>
@@ -150,10 +140,7 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
               onToggleMaximised={() => {
                 setMaximised((value) => !value);
               }}
-              onClose={() => {
-                cancelDictation();
-                onOpenChange(false);
-              }}
+              onClose={close}
             />
             <div
               ref={scroller}
