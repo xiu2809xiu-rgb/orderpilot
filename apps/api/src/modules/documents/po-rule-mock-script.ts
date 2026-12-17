@@ -5,6 +5,7 @@ import {
 } from "../ai/providers/mock-scripts.js";
 import { PoPromptParser } from "./domain/extraction/po-prompt-parser.js";
 import { PO_DOCUMENT_LABEL } from "./domain/extraction/po-prompt.js";
+import { poAnswerToWire } from "./domain/extraction/po-wire-schema.js";
 import { PoRuleReader } from "./domain/extraction/po-rule-reader.js";
 
 /**
@@ -27,7 +28,9 @@ export const poRuleMockScript: MockScript = (context) => {
   const block = parser.blockOf(context.userText, PO_DOCUMENT_LABEL);
   if (block === null) return mockText(PO_RULE_NO_DOCUMENT);
   try {
-    return mockJson(new PoRuleReader().read(parser.parse(block)));
+    return mockJson(
+      poAnswerToWire(new PoRuleReader().read(parser.parse(block))),
+    );
   } catch (error) {
     // A line the renderer never writes: say so in words, never in a value.
     if (error instanceof RangeError) return mockText(PO_RULE_NO_DOCUMENT);
