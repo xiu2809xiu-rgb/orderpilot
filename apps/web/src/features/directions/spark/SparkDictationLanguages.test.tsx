@@ -109,6 +109,22 @@ describe("dictation languages: the choice", () => {
     expect(picker(dialog)).toHaveValue("en");
   });
 
+  it("keeps the picker out of the input row, under it, with a visible label", async () => {
+    installFakeSpeech({ available: ["available"] });
+    const { dialog } = await start();
+    await within(dialog).findByRole("button", MIC);
+    const select = picker(dialog);
+    expect(select.closest(".kit-prompt-bar")).toBeNull();
+    expect(mic(dialog).closest(".kit-prompt-bar")).not.toBeNull();
+    const bar = must(dialog.querySelector(".kit-prompt-bar"));
+    expect(
+      bar.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const label = within(dialog).getByText("Dictation language");
+    expect(label).toHaveAttribute("aria-hidden", "true");
+    expect(label).toBeVisible();
+  });
+
   it.each([
     ["en", "en-US"],
     ["zh", "zh-CN"],

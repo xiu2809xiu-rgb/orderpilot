@@ -14,7 +14,8 @@ import { focusInput, focusPage, letTabLeave } from "./sparkFocus";
 import { announcementOf } from "./sparkWords";
 import { useSparkChat } from "./useSparkChat";
 import { useDockClearance } from "./useDockClearance";
-import { DictationControls } from "./voice/DictationControls";
+import { DictationButton } from "./voice/DictationButton";
+import { DictationLanguageRow } from "./voice/DictationLanguageRow";
 import { DictationNotice } from "./voice/DictationNotice";
 import { DictationStatus } from "./voice/DictationStatus";
 import { useSparkDictation } from "./voice/useSparkDictation";
@@ -164,15 +165,21 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
                 onSend={ask}
                 beforeSend={
                   dictation.phase === "off" ? null : (
-                    <DictationControls
-                      dictation={dictation}
-                      language={dictation.language}
+                    <DictationButton
+                      pressed={dictation.pressed}
                       languageName={languageGloss}
-                      onLanguage={dictation.setLanguage}
+                      onPress={dictation.press}
                     />
                   )
                 }
               />
+              {dictation.phase === "off" ? null : (
+                <DictationLanguageRow
+                  language={dictation.language}
+                  onLanguage={dictation.setLanguage}
+                  locked={dictation.phase !== "idle"}
+                />
+              )}
               <DictationStatus
                 dictation={dictation}
                 language={languageGloss}
