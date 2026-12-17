@@ -1,4 +1,4 @@
-import { Fragment, useId } from "react";
+import { Fragment, useId, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { featureNamespaces } from "@/features/nav";
@@ -6,10 +6,12 @@ import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
 import { Brand } from "./Brand";
 import { PanelEntryRow } from "./PanelEntryRow";
-import { PanelFoot } from "./PanelFoot";
 import { currentRow, panelMenu } from "./panelMenu";
 import { UserMenu } from "./UserMenu";
 import { useScrollEdges } from "./useScrollEdges";
+
+/** `--rows` is read by the group's flex rule in shell.css. */
+const rowsOf = (count: number) => ({ "--rows": count }) as CSSProperties;
 
 interface SidePanelProps {
   /** The 64 px rail: icons with tooltips. Never set inside the sheet. */
@@ -19,7 +21,7 @@ interface SidePanelProps {
 
 /**
  * The panel: the product name on top, the role's menu grouped by what people
- * are doing, then settings and help, and the signed-in person at the bottom.
+ * are doing, and the signed-in person at the bottom, with a gear for settings beside them.
  * Only the groups scroll, and only when they do not fit.
  */
 export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
@@ -61,6 +63,8 @@ export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
                 ) : null}
                 <section
                   aria-labelledby={`${id}-${group.id}`}
+                  // The group grows by its rows, so every row gets an equal share.
+                  style={rowsOf(group.rows.length)}
                   className={cn(
                     collapsed &&
                       "not-first:border-t not-first:border-sidebar-border not-first:pt-2",
@@ -72,7 +76,7 @@ export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
                   >
                     {t(`shell.groups.${group.id}`)}
                   </h2>
-                  <ul className="flex flex-col gap-0.5">
+                  <ul>
                     {group.rows.map((row) => (
                       <li key={row.entry.id}>
                         <PanelEntryRow
@@ -89,10 +93,9 @@ export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
             ))}
           </div>
         </div>
-        <PanelFoot collapsed={collapsed} onNavigate={onNavigate} />
       </nav>
-      <div className="dx-foot shrink-0 pt-1 pb-3">
-        <UserMenu collapsed={collapsed} />
+      <div className="dx-foot shrink-0 pt-2 pb-3">
+        <UserMenu collapsed={collapsed} onNavigate={onNavigate} />
       </div>
     </div>
   );

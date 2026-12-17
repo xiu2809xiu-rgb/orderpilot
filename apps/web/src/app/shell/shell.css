@@ -28,19 +28,57 @@
   }
 }
 
-/* The gap between groups adapts to the room the window leaves: each spacer
-   between two groups takes an equal share of the free height, from a floor of
-   8 px to a ceiling of 28 px. The middle scrolls only when even the floor
-   does not fit. */
+/* The panel's rows use the panel's height. Each group is a flex column that
+   grows by its number of rows (--rows, set by SidePanel), so the free height is
+   shared per row and every row, in every group, ends up the same height: from
+   3 rem (48 px) up to a ceiling of 3.5 rem (56 px). What the ceiling leaves goes
+   to the gaps between groups, up to 2.5 rem each, and then stays empty below the
+   last group. A group's grow is 100 a row against 1 for a spacer, so the rows
+   come first; the grows are large because a flex line whose grows add up to
+   less than 1 is only partly filled. The middle scrolls only when even the 48 px
+   floor does not fit. */
 .dx-groups {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
+  --panel-title-h: 1.375rem;
+  --panel-row-gap: 0.25rem;
+  --panel-section-extra: 0px;
+}
+.dx-rail .dx-groups {
+  /* The rail has no titles, and a group after the first has a 0.5 rem top
+     padding and a 1 px border instead. */
+  --panel-title-h: 0px;
+  --panel-section-extra: calc(0.5rem + 1px);
+}
+.dx-groups > section {
+  display: flex;
+  flex: calc(var(--rows, 1) * 100) 1 auto;
+  flex-direction: column;
+  max-height: calc(
+    var(--panel-title-h) + var(--panel-section-extra) + var(--rows, 1) *
+      3.5rem + (var(--rows, 1) - 1) * var(--panel-row-gap)
+  );
+}
+.dx-groups > section > ul {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--panel-row-gap);
+}
+.dx-groups > section > ul > li {
+  display: flex;
+  flex: 1 1 3rem;
+  min-height: 3rem;
+  max-height: 3.5rem;
+}
+.dx-groups .dx-entry {
+  height: auto;
 }
 .dx-gap {
   flex: 1 1 0;
   min-height: 0.5rem;
-  max-height: 1.75rem;
+  max-height: 2.5rem;
 }
 .dx-group-title {
   margin-bottom: 0.125rem;
@@ -78,19 +116,22 @@
   --fade-bottom: 12px;
 }
 
-/* One row of the panel: 40 px, 16 px text at weight 500, an 18 px icon. Richie
-   asked for bigger text than the app's 14 px, and 16 is the next size of the
-   scale. The size is one variable, so going back to 14 is a one-line change. */
+/* One row of the panel: 48 px or more, 16 px text at weight 500 (600 on the
+   current page), a 20 px icon. Richie asked for bigger text than the app's 14
+   px, and 16 is the next size of the scale. The size is one variable, so going
+   back to 14 is a one-line change. 48 px is above the 44 px touch target for a
+   mouse and a finger alike. */
 :root {
   --panel-text: var(--type-16);
+  --panel-row-h: 3rem;
 }
 .dx-entry {
   position: relative;
   display: flex;
   width: 100%;
-  height: 2.5rem;
+  height: var(--panel-row-h);
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.875rem;
   padding-inline: var(--dx-entry-pad);
   border-radius: var(--dx-entry-radius);
   color: var(--sidebar-foreground);
@@ -103,11 +144,6 @@
     background-color var(--motion-fast) var(--ease-out),
     color var(--motion-fast) var(--ease-out);
 }
-@media (pointer: coarse) {
-  .dx-entry {
-    height: 2.75rem;
-  }
-}
 .dx-entry:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
@@ -119,6 +155,8 @@
 /* The signed-in person: an avatar beside two lines of text. */
 .dx-person {
   height: 3rem;
+  flex: 1 1 auto;
+  min-width: 0;
   cursor: pointer;
 }
 /* The signed-in person's row. The availability button is laid over the corner
@@ -130,6 +168,23 @@
    centred, so the same place is 0.40 of its width from the middle. */
 .dx-person-row {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+/* The settings gear beside the account button: a 48 px square. */
+.dx-entry.dx-gear {
+  flex: 0 0 3rem;
+  width: 3rem;
+  height: 3rem;
+  justify-content: center;
+  padding-inline: 0;
+}
+/* The 64 px rail has no room for two buttons side by side: the avatar, then
+   the gear under it. */
+.dx-rail .dx-person-row {
+  flex-direction: column;
+  align-items: stretch;
 }
 .dx-person-dot {
   --av: 2rem;
@@ -150,7 +205,7 @@
 @media (pointer: coarse) {
   /* Open panel: a 44 px box. Its left edge is 8 px inside the avatar's right
      edge, so at least 24 px of the avatar stays the account button's, and its
-     top edge is the row's top edge, so it never reaches the Help row. The dot
+     top edge is the row's top edge, so it never reaches the row above. The dot
      sits on the avatar's top right corner, through --ap-dot-x and --ap-dot-y
      (availabilityDot.css places it inside the box with them). */
   .dx-person-dot {
@@ -161,7 +216,7 @@
     --ap-dot-y: calc((3rem - var(--av)) / 2 + 2px);
   }
   /* Rail: no overlay. A read-only dot, and the account button keeps its whole
-     46 by 48 px. Settings carries the control. */
+     46 by 48 px. The Settings page carries the control. */
   .dx-rail .dx-person-dot {
     pointer-events: none;
     inset-inline-start: calc(50% + var(--av) * 0.4);
@@ -183,6 +238,7 @@
   background-image: var(--dx-current-image);
   color: var(--dx-current-fg);
   box-shadow: var(--dx-current-shadow);
+  font-weight: 600;
 }
 /* The strip of open records: inset and glass like the top bar above it, the
    same corner, with each record a quiet pill. The open one is marked the way

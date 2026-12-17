@@ -18,6 +18,7 @@ describe("the shell around every page", () => {
   beforeAll(async () => {
     await i18n.loadNamespaces([
       "common",
+      "settings",
       "directions-spark",
       "directions-parts",
       ...allFeatures.map((feature) => feature.namespace),
@@ -37,7 +38,11 @@ describe("the shell around every page", () => {
       "data-collapsed",
       "false",
     );
-    expect(within(nav).getByRole("link", { name: "Settings" })).toHaveAttribute(
+    // Settings is the gear beside the account button, outside the menu.
+    expect(
+      within(nav).queryByRole("link", { name: "Settings" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -100,7 +105,8 @@ describe("the shell around every page", () => {
     const names = within(places)
       .getAllByRole("option")
       .map((option) => option.textContent);
-    // The same places as the panel: Orders once, and no order tracker.
+    // The same places as the panel: Orders once, and no order tracker, then
+    // Settings and Help and words, which the gear and the palette reach.
     expect(names).toEqual([
       "Home",
       "My tasks",
@@ -110,6 +116,7 @@ describe("the shell around every page", () => {
       "Vendors",
       "Items",
       "Settings",
+      "Help and words",
     ]);
     await user.click(within(places).getByRole("option", { name: "Customers" }));
     await waitFor(() => {

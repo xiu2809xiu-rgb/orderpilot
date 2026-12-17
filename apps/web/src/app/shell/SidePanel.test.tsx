@@ -72,7 +72,7 @@ function renderIn(
 }
 
 describe("the side panel", () => {
-  it("groups a role's entries by what people are doing, with Settings last", () => {
+  it("groups a role's entries by what people are doing, and holds no Settings or Help row", () => {
     serve({ tasks: 0, exceptions: 0 });
     renderIn("SYSTEM_ADMIN");
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
@@ -84,14 +84,11 @@ describe("the side panel", () => {
       within(nav)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual([
-      "Home",
-      "Users",
-      "Roles",
-      "Audit log",
-      "Monitoring",
-      "Settings",
-    ]);
+    ).toEqual(["Home", "Users", "Roles", "Audit log", "Monitoring"]);
+    // Settings is the gear beside the account button, outside the menu.
+    expect(within(nav).queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Settings" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Help" })).toBeNull();
   });
 
   it("shows Orders once, and no row for the order tracker beside it", () => {
@@ -151,7 +148,7 @@ describe("the side panel", () => {
     );
   });
 
-  it("marks Settings when it is the open page", () => {
+  it("marks the Settings gear when Settings is the open page", () => {
     serve({ tasks: 0, exceptions: 0 });
     renderIn("SUPPORT", <SidePanel collapsed={false} />, "/settings");
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute(
@@ -176,7 +173,7 @@ describe("the side panel", () => {
     expect(screen.getByRole("link", { name: "Orders" })).toBeVisible();
   });
 
-  describe("Settings, for a reviewer of profile pictures", () => {
+  describe("the Settings gear, for a reviewer of profile pictures", () => {
     /** Answers the waiting-pictures list with a fixed total and counts the asks. */
     function servePictures(total: number) {
       const calls = { pictures: 0 };
@@ -189,12 +186,14 @@ describe("the side panel", () => {
       return calls;
     }
 
-    it("carries the number of pictures that wait, in its name", async () => {
+    it("carries the number of pictures that wait, in its name and as a badge", async () => {
       serve({ tasks: 0, exceptions: 0 });
       servePictures(3);
       renderIn("SYSTEM_ADMIN");
       expect(
-        await screen.findByRole("link", { name: /^Settings\s*3\s*waiting$/ }),
+        await screen.findByRole("link", {
+          name: "Settings, 3 profile pictures waiting",
+        }),
       ).toHaveAttribute("href", "/settings");
     });
 
@@ -300,11 +299,10 @@ describe("the side panel", () => {
     expect(await screen.findByRole("link", { name: "My tasks" })).toBeVisible();
   });
 
-  it("keeps help and the signed-in person at the foot, and opens the account menu from the person", async () => {
+  it("keeps the signed-in person at the foot, and opens the account menu from the person", async () => {
     const user = userEvent.setup();
     serve({ tasks: 0, exceptions: 0 });
     renderIn("SUPPORT");
-    expect(screen.getByRole("button", { name: "Help" })).toBeVisible();
     const person = screen.getByRole("button", { name: /^Account menu/ });
     // The name and the role are what a person reads, so they are in the name too.
     expect(person).toHaveAccessibleName(/Mei Tan/);
@@ -319,23 +317,29 @@ describe("the side panel", () => {
     );
   });
 
-  it("lists the keys that work on every page under Help", async () => {
+  it("puts the gear after the account button, beside it and not inside it", () => {
+    serve({ tasks: 0, exceptions: 0 });
+    renderIn("SUPPORT");
+    const person = screen.getByRole("button", { name: /^Account menu/ });
+    const gear = screen.getByRole("link", { name: "Settings" });
+    // A link in a button is invalid, and the inner one could not be reached.
+    expect(person.contains(gear)).toBe(false);
+    expect(gear.parentElement).toBe(person.parentElement);
+    expect(
+      person.compareDocumentPosition(gear) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(gear).toHaveClass("dx-gear");
+    expect(gear).toHaveTextContent("");
+  });
+
+  it("names the gear in a tooltip on keyboard focus, even with the panel open", async () => {
     const user = userEvent.setup();
     serve({ tasks: 0, exceptions: 0 });
     renderIn("SUPPORT");
-    await user.click(screen.getByRole("button", { name: "Help" }));
-    const help = await screen.findByRole("dialog");
-    expect(
-      within(help).getByRole("heading", { name: "Keyboard shortcuts" }),
-    ).toBeVisible();
-    for (const does of [
-      "Search or jump to a page, order or record",
-      "Search the list on this page",
-      "Start a new record",
-      "Close a panel, menu or dialog",
-    ]) {
-      expect(within(help).getByText(does)).toBeVisible();
-    }
+    await user.tab();
+    const gear = screen.getByRole("link", { name: "Settings" });
+    gear.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Settings");
   });
 
   it("keeps every name for a screen reader when it is a rail", () => {
@@ -344,7 +348,6 @@ describe("the side panel", () => {
     for (const name of ["Home", "My tasks", "Orders", "Settings"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    expect(screen.getByRole("button", { name: "Help" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^Account menu/ }),
     ).toHaveAccessibleName(/Mei Tan/);

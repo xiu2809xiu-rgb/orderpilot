@@ -37,6 +37,8 @@ export const NAMESPACES = [
   "common",
   "components",
   "record-tabs",
+  // The name of the Help and words section of Settings.
+  "settings",
   ...featureNamespaces,
 ];
 

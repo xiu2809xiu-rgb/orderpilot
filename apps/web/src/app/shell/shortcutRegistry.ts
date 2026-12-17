@@ -15,8 +15,6 @@ export interface Shortcut {
   /** Held with Ctrl, or Command on a Mac: every handler takes either. */
   mod: boolean;
   group: "everywhere" | "lists";
-  /** Listed in the small Help panel as well as on the Settings page. */
-  quick: boolean;
   /** Only where Spark exists for the signed-in role. */
   needs?: "spark";
   /** The line of small print under it has its own text. */
@@ -24,9 +22,8 @@ export interface Shortcut {
 }
 
 /**
- * The keys the app answers to. The handlers read their key from here and the
- * Help panel and Settings draw their lists from here, so the three cannot say
- * different things. Esc is answered by the dialogs and menus themselves (Radix);
+ * The keys the app answers to. The handlers read their key from here and
+ * Settings draws its list from here, so the two cannot say different things. Esc is answered by the dialogs and menus themselves (Radix);
  * it is listed here so that people can find it.
  */
 export const SHORTCUTS: readonly Shortcut[] = [
@@ -35,7 +32,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "k",
     mod: true,
     group: "everywhere",
-    quick: true,
     hasNote: false,
   },
   {
@@ -43,7 +39,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: ".",
     mod: true,
     group: "everywhere",
-    quick: true,
     needs: "spark",
     hasNote: false,
   },
@@ -52,7 +47,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "Escape",
     mod: false,
     group: "everywhere",
-    quick: true,
     hasNote: false,
   },
   {
@@ -60,7 +54,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "z",
     mod: true,
     group: "everywhere",
-    quick: false,
     hasNote: false,
   },
   {
@@ -68,7 +61,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "/",
     mod: false,
     group: "lists",
-    quick: true,
     hasNote: true,
   },
   {
@@ -76,7 +68,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "n",
     mod: false,
     group: "lists",
-    quick: true,
     hasNote: true,
   },
   {
@@ -84,7 +75,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "s",
     mod: true,
     group: "lists",
-    quick: false,
     hasNote: false,
   },
   {
@@ -92,7 +82,6 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "Enter",
     mod: true,
     group: "lists",
-    quick: false,
     hasNote: false,
   },
 ];
