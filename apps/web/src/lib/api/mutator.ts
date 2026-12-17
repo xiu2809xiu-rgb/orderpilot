@@ -13,6 +13,25 @@ export interface MutatorConfig {
 }
 
 /**
+ * How long the app waits for one of Spark's answers. The API may take as long
+ * as AI_TIMEOUT_MS times its attempts times its tool steps (18 minutes with
+ * the defaults), but nobody watches a panel that long: after three minutes
+ * the app stops waiting on purpose and the person can stop or ask again. The
+ * default of 15 seconds is for calls that read data, and would cut a real
+ * model's answer off while the server goes on to store it.
+ */
+export const SPARK_ANSWER_TIMEOUT_MS = 180_000;
+
+const SPARK_ASK_PATH = /^\/api\/v1\/spark\/conversations\/[^/]+\/messages$/;
+
+/** The generated code cannot pass a timeout, so the one slow route is found here. */
+function timeoutOf(config: MutatorConfig): number | undefined {
+  return config.method === "POST" && SPARK_ASK_PATH.test(config.url)
+    ? SPARK_ANSWER_TIMEOUT_MS
+    : undefined;
+}
+
+/**
  * The one door for generated hooks (orval's `mutator`). The request goes
  * through the app's ApiClient, so it carries the CSRF header and the request
  * id, refreshes an expired session once, and fails with an ApiError that holds
@@ -24,6 +43,7 @@ export function apiMutator<T>(config: MutatorConfig): Promise<T> {
     url: withQuery(config.url, config.params),
     body: config.data,
     signal: config.signal,
+    timeoutMs: timeoutOf(config),
   });
 }
 

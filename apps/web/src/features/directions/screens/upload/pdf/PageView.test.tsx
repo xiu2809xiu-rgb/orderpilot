@@ -168,6 +168,29 @@ describe("drawing a stored document's page", () => {
     expect(screen.getByText("No text was found on this page.")).toBeVisible();
     expect(screen.queryByText("What the outlines mean")).toBeNull();
   });
+
+  it("says a scanned page was read by the AI from its picture, that each box is approximate, and has no legend of the server's checks", async () => {
+    servePages([
+      {
+        readBy: "MODEL",
+        segments: [
+          { box: [0.1, 0.1, 0.2, 0.02] },
+          { box: [0.1, 0.2, 0.2, 0.02] },
+        ],
+      },
+    ]);
+    mountView();
+    await drawn();
+    const picture = screen.getByRole("img", { name: "Page 1 of po.pdf" });
+    const description = document.getElementById(
+      picture.getAttribute("aria-describedby") ?? "",
+    );
+    expect(description).toHaveTextContent(
+      "The AI read 2 lines from the picture of this page, so each box is approximate.",
+    );
+    expect(screen.queryByText(/server's checks/)).toBeNull();
+    expect(screen.queryByText("What the outlines mean")).toBeNull();
+  });
 });
 
 describe("the page's size and sharpness", () => {

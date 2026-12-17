@@ -9,6 +9,11 @@ export interface PrimaryAction {
   icon?: LucideIcon;
   /** Opens the dialog or goes to the form. Runs on a click and on the N key. */
   onRun: () => void;
+  /**
+   * Where the button goes, when it is a way to another page. The header then
+   * draws a link, so it can be opened in a new tab; `onRun` still serves the N key.
+   */
+  href?: string;
   disabled?: boolean;
 }
 

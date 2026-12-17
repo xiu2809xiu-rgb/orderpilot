@@ -209,7 +209,7 @@ describe("the prompt of extract-po", () => {
     ).toEqual({ ok: false, reason: "characters_over_limit" });
   });
 
-  it("pins extract-po/1 to the whole call: its instructions, its document and its schema", () => {
+  it("pins extract-po/3 to the whole call: its instructions, its document and its schema", () => {
     const fingerprintPages = [
       page(1, [
         segment(1, 0, "Visible start"),
@@ -239,7 +239,7 @@ describe("the prompt of extract-po", () => {
     expect(
       { [EXTRACT_PO_PROMPT_VERSION]: fingerprint },
       "The call changed: change EXTRACT_PO_PROMPT_VERSION (and this record) with it.",
-    ).toEqual({ "extract-po/1": "594c8e9afeee5060" });
+    ).toEqual({ "extract-po/3": "1d9fd297348a953c" });
   });
 
   it("builds the whole call with no tools", () => {
@@ -269,5 +269,34 @@ describe("the prompt of extract-po", () => {
     expect(EXTRACT_PO_INSTRUCTIONS).toContain("Return at most 40 lines.");
     expect(EXTRACT_PO_INSTRUCTIONS.includes("\u2014")).toBe(false);
     expect(EXTRACT_PO_INSTRUCTIONS.includes("\u2013")).toBe(false);
+  });
+});
+
+describe("a page read by a model, in the prompt (ADR 0085)", () => {
+  it("marks a model-read piece, and keeps the hidden mark apart from it", () => {
+    const text = rendered(
+      page(1, [
+        segment(1, 0, "Plain", at(0.06, 0)),
+        segment(2, 0, "Seen", at(0.5, 0), [
+          { flag: "model_read", legibility: "faint" },
+        ]),
+        segment(3, 1, "Both", at(0.2, 1), [
+          { flag: "hidden", reason: "white_text" },
+          { flag: "model_read", legibility: "clear" },
+        ]),
+        segment(4, 2, "Hidden only", at(0.2, 2), [
+          { flag: "hidden", reason: "tiny_text" },
+        ]),
+      ]),
+    );
+    expect(text).toContain("[s1@6] Plain");
+    expect(text).toContain("[s2@50 model-read] Seen");
+    expect(text).toContain("[s3@20 hidden model-read] Both");
+    expect(text).toContain("[s4@20 hidden] Hidden only");
+  });
+
+  it("explains the mark to the model, and the version moved with the words", () => {
+    expect(EXTRACT_PO_INSTRUCTIONS).toContain("model-read");
+    expect(EXTRACT_PO_PROMPT_VERSION).toBe("extract-po/3");
   });
 });

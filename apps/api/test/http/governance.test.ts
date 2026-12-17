@@ -498,7 +498,7 @@ describe("governance: the role-permission matrix over HTTP", () => {
       );
       expect(res.status).toBe(200);
       const rules = (res.body as { data: { origins: string[] }[] }).data;
-      expect(rules).toHaveLength(3);
+      expect(rules).toHaveLength(4);
       for (const rule of rules) expect(rule.origins).toEqual(["synthetic"]);
     });
 
@@ -513,6 +513,17 @@ describe("governance: the role-permission matrix over HTTP", () => {
       ).toBe(true);
       const refused = await check({
         provider: "bedrock",
+        classification: "internal",
+        origin: "real",
+      });
+      expect(
+        (refused.body as { data: { allowed: boolean; rule: string } }).data,
+      ).toMatchObject({ allowed: false, rule: "synthetic-data-only" });
+    });
+
+    it("treats Claude as the others: synthetic data only", async () => {
+      const refused = await check({
+        provider: "anthropic",
         classification: "internal",
         origin: "real",
       });
@@ -607,6 +618,45 @@ describe("governance: the role-permission matrix over HTTP", () => {
       await removeQuietly("LOGISTICS", "tracker.read");
       await seed();
       expect((await access("LOGISTICS")).permissions).toContain("tracker.read");
+    });
+
+    it("gives an existing database the approver's four reads (ADR 0058 step 4), and keeps one an administrator revoked", async () => {
+      const reads = [
+        "aiUsage.read",
+        "exceptions.read",
+        "insights.read",
+        "workflows.inboxes.any",
+      ] as const;
+      // The administrator revokes one on the matrix, which records it, and
+      // the other three are taken out with no record, as a database made
+      // before this step holds none of the four for the approver.
+      const revoked = cell("APPROVER", "aiUsage.read");
+      expect(
+        (await put("SYSTEM_ADMIN", revoked, { granted: false })).status,
+      ).toBe(200);
+      for (const permission of reads)
+        await removeQuietly("APPROVER", permission);
+      expect((await access("APPROVER")).permissions).not.toContain(
+        "insights.read",
+      );
+      try {
+        await seed();
+        const held: readonly string[] = (await access("APPROVER")).permissions;
+        expect(held).toEqual(
+          expect.arrayContaining([
+            "exceptions.read",
+            "insights.read",
+            "workflows.inboxes.any",
+          ]),
+        );
+        expect(held).not.toContain("aiUsage.read");
+      } finally {
+        await put("SYSTEM_ADMIN", revoked, { granted: true });
+        await seed();
+      }
+      expect((await access("APPROVER")).permissions).toEqual(
+        expect.arrayContaining([...reads]),
+      );
     });
 
     it("forgets a revocation once the permission is granted again", async () => {

@@ -1,0 +1,150 @@
+import type {
+  DocumentFieldReason,
+  PoDocumentFieldKey,
+} from "@orderpilot/shared";
+import { describe, expect, it } from "vitest";
+import { DocumentConfirmation } from "./document-confirmation.js";
+import type { ReviewField } from "./field-review.js";
+
+const confirmation = new DocumentConfirmation();
+
+function field(
+  key: PoDocumentFieldKey,
+  line: number | null,
+  over: Partial<ReviewField> = {},
+): ReviewField {
+  return {
+    id: line === null ? key : `${key}[${String(line)}]`,
+    key,
+    lineIndex: line,
+    required: false,
+    value: "x",
+    printed: "x",
+    uncertain: false,
+    reasons: [],
+    reviewStatus: "PENDING",
+    finalValue: null,
+    reviewedById: null,
+    reviewedAt: null,
+    fieldVersion: 1,
+    ...over,
+  };
+}
+const decided = {
+  reviewStatus: "CONFIRMED" as const,
+  finalValue: "x",
+  reviewedById: "u1",
+};
+const reasons = (...r: DocumentFieldReason[]) => r;
+
+describe("DocumentConfirmation", () => {
+  it("lists every field that needs a person and is undecided, by id only", () => {
+    const answer = confirmation.check(
+      [
+        field("poNumber", null, { required: true }),
+        field("customerName", null, { required: true, ...decided }),
+        field("incoterms", null, { uncertain: true }),
+        field("paymentTerms", null, { reasons: reasons("hidden_text") }),
+        field("billTo", null, { reasons: reasons("instruction_text") }),
+        field("shipTo", null, { value: null }),
+        field("buyerContact", null),
+        field("lines.partNumber", 0, { required: true }),
+      ],
+      [],
+      [],
+    );
+    expect(answer).toEqual({
+      ok: false,
+      code: "fields_left",
+      ids: [
+        "poNumber",
+        "incoterms",
+        "paymentTerms",
+        "billTo",
+        "shipTo",
+        "lines.partNumber[0]",
+      ],
+    });
+  });
+
+  it("is ready when what needs a person is decided, and confirms the clear rest as read", () => {
+    const answer = confirmation.check(
+      [
+        field("poNumber", null, { required: true, ...decided }),
+        field("buyerContact", null),
+        field("incoterms", null, { ...decided, reviewStatus: "CORRECTED" }),
+        field("lines.partNumber", 0, { required: true, ...decided }),
+        field("lines.description", 0),
+      ],
+      [],
+      [],
+    );
+    expect(answer).toEqual({
+      ok: true,
+      asRead: ["buyerContact", "lines.description[0]"],
+    });
+  });
+
+  it("leaves a dropped line out: its undecided required fields do not block, and are not confirmed", () => {
+    const fields = [
+      field("poNumber", null, { required: true, ...decided }),
+      field("lines.partNumber", 0, { required: true, ...decided }),
+      field("lines.partNumber", 1, { required: true, uncertain: true }),
+      field("lines.description", 1),
+    ];
+    expect(confirmation.check(fields, [], [])).toMatchObject({
+      ok: false,
+      code: "fields_left",
+    });
+    expect(confirmation.check(fields, [1], [])).toEqual({
+      ok: true,
+      asRead: [],
+    });
+  });
+
+  it("refuses a document with no line left, with the word lines as the only path", () => {
+    const fields = [
+      field("poNumber", null, { required: true, ...decided }),
+      field("lines.partNumber", 0, { required: true, uncertain: true }),
+    ];
+    expect(confirmation.check(fields, [0], [])).toEqual({
+      ok: false,
+      code: "fields_left",
+      ids: ["lines"],
+    });
+  });
+
+  it.each(["not_a_po", "more_than_one_currency"] as const)(
+    "refuses a document with the warning %s, whatever was decided",
+    (warning) => {
+      expect(
+        confirmation.check(
+          [
+            field("poNumber", null, { required: true, ...decided }),
+            field("lines.partNumber", 0, decided),
+          ],
+          [],
+          [warning],
+        ),
+      ).toEqual({ ok: false, code: "warning_blocks_confirm" });
+    },
+  );
+
+  it.each([
+    "lines_continue_on_another_page",
+    "other",
+    "instruction_like_text",
+    "lines_do_not_add_up",
+  ] as const)("shows the warning %s and does not block", (warning) => {
+    expect(
+      confirmation.check(
+        [
+          field("poNumber", null, { required: true, ...decided }),
+          field("lines.partNumber", 0, decided),
+        ],
+        [],
+        [warning],
+      ),
+    ).toMatchObject({ ok: true });
+  });
+});

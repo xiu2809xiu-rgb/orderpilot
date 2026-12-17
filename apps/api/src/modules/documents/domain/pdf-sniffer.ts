@@ -1,16 +1,7 @@
-import { DOCUMENT_LIMITS, type DocumentRefusal } from "@orderpilot/shared";
+import { DOCUMENT_LIMITS } from "@orderpilot/shared";
+import type { SniffResult } from "./sniff-result.js";
 
-export type SniffResult =
-  | { readonly ok: true }
-  | {
-      readonly ok: false;
-      readonly code: Extract<
-        DocumentRefusal,
-        "empty" | "not_pdf" | "cut_off" | "active_content" | "encrypted"
-      >;
-      /** The PDF name that was found, from the fixed list below. Never bytes from the file. */
-      readonly matched?: string;
-    };
+export type { SniffResult };
 
 const HEADER = Buffer.from("%PDF-");
 const TRAILER = Buffer.from("%%EOF");

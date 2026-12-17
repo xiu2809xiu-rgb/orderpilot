@@ -63,10 +63,12 @@ describe("the file list, before anything is read", () => {
     const rows = within(list).getAllByRole("listitem");
     expect(
       within(must(rows[0])).getByText(
-        "Not sent: only PDF files are stored for now",
+        "To be stored. Its sheets and cells are read as text.",
       ),
     ).toBeVisible();
-    expect(within(must(rows[1])).getByText("Sample: PO 4471-26")).toBeVisible();
+    expect(
+      within(must(rows[1])).getByText("Not sent: only the first file is sent"),
+    ).toBeVisible();
     expect(
       within(must(rows[2])).getByText("Not sent: only the first file is sent"),
     ).toBeVisible();
@@ -100,12 +102,12 @@ describe("the file list, before anything is read", () => {
     ).toBeNull();
   });
 
-  it("sends the first PDF to be stored, not the first file, and goes on to its sample once it is read", async () => {
+  it("sends the first file that was taken, and goes on to its sample once it is read", async () => {
     const fetchMock = stubDemo();
     const seen = serveStore();
     const user = await addFiles([
-      new File(["a,b\n1,2\n"], "stock.csv"),
       pdf("po-4471-26.pdf"),
+      new File(["a,b\n1,2\n"], "stock.csv"),
     ]);
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
@@ -116,16 +118,31 @@ describe("the file list, before anything is read", () => {
     expect(seen[0]?.headers.get("X-File-Name")).toBe("po-4471-26.pdf");
   });
 
-  it("keeps the button off, and says how to go on, when no listed file is a PDF", async () => {
-    await addFiles([new File(["a,b\n"], "stock.csv")]);
+  it("takes a CSV on its own: Read waits for the answer, and the file says its cells are read as text", async () => {
+    const user = await addFiles([new File(["a,b\n"], "stock.csv")]);
     expect(
       screen.getByRole("button", { name: "Read with Spark" }),
     ).toBeDisabled();
     expect(
-      screen.getByText(/Only PDF files are stored for now. Add a PDF/),
+      screen.getByText("Say whether the file is synthetic demo data first."),
     ).toBeVisible();
     expect(
-      screen.getByText("Not sent: only PDF files are stored for now"),
+      screen.getByText("To be stored. Its sheets and cells are read as text."),
+    ).toBeVisible();
+    await answer(user, "synthetic");
+    expect(
+      screen.getByRole("button", { name: "Read with Spark" }),
+    ).toBeEnabled();
+  });
+
+  it("says a photo or scan is stored and not read in this version", async () => {
+    await addFiles([
+      new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0])], "scan.png"),
+    ]);
+    expect(
+      screen.getByText(
+        "To be stored. A photo or scan is read by a vision model when one is set up: without one it is stored and not read.",
+      ),
     ).toBeVisible();
   });
 

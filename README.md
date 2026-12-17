@@ -45,7 +45,7 @@ Which folders belong to each of the four areas:
 - **GitHub as code:** issue forms, the pull request template, labels, the sprint milestones, the backlog, the board and the wiki, all kept as code in [`.github/`](.github/) and [`scripts/github/`](scripts/github/README.md), and a sprint recorder that files each finished story under its sprint.
 - **The workspace and its checks:** `pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, with Git hooks that check every commit and refuse a push to `main`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **CI and security scans:** the verify job, Semgrep, gitleaks and OSV run on every pull request and are required. See [security testing](docs/security/security-testing.md).
-- **GitHub protection on `main`:** the `Protect main` ruleset, and Dependabot alerts and security updates. The repository is private, so GitHub's secret scanning and private vulnerability reporting are off; [SECURITY.md](SECURITY.md) says what covers them.
+- **GitHub protection on `main`:** the `Protect main` ruleset, and Dependabot alerts and security updates. The repository is public, by Richie's choice of 16 Dec 2026 (ADR 0083); [SECURITY.md](SECURITY.md) says how to report a problem privately.
 
 ### What is still to come
 
@@ -57,6 +57,19 @@ Which folders belong to each of the four areas:
 | P-23 to P-25 | The 3D scene, deployment, and the slides                                                                           |
 
 [The build report](docs/BUILD_REPORT.md) tracks each story as it lands.
+
+## Deployment
+
+The live demo is **not live yet**: its files and runbook are written (P-24 part 1, [ADR 0086](docs/adr/0086-the-deployment.md)), and it goes live once the accounts exist. This link is added after the first successful deploy. The steps are in [docs/deploy.md](docs/deploy.md).
+
+| Part      | Choice                                                         |
+| --------- | -------------------------------------------------------------- |
+| Host      | Amazon Lightsail, Singapore, Ubuntu 24.04, 2 GB and 2 vCPU     |
+| Database  | Neon (PostgreSQL), `aws-ap-southeast-1`                        |
+| Documents | A Lightsail bucket in Singapore                                |
+| HTTPS     | Caddy, for `orderpilotapp.com` (an `sslip.io` name until then) |
+| Images    | GitHub Container Registry, the last five versions              |
+| Data      | Synthetic only                                                 |
 
 ## The team
 

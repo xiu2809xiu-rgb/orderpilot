@@ -94,6 +94,7 @@ export type ExceptionsListQueryResult = NonNullable<Awaited<ReturnType<typeof ex
 export type ExceptionsListQueryError = ErrorType<unknown>
 
 
+/** @summary The exceptions queue, newest first, a page at a time. Mock data */
 export function useExceptionsList<TData = Awaited<ReturnType<typeof exceptionsList>>, TError = ErrorType<unknown>>(
  params: undefined |  ExceptionsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exceptionsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -104,6 +105,7 @@ export function useExceptionsList<TData = Awaited<ReturnType<typeof exceptionsLi
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The exceptions queue, newest first, a page at a time. Mock data */
 export function useExceptionsList<TData = Awaited<ReturnType<typeof exceptionsList>>, TError = ErrorType<unknown>>(
  params?: ExceptionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exceptionsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -114,14 +116,12 @@ export function useExceptionsList<TData = Awaited<ReturnType<typeof exceptionsLi
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The exceptions queue, newest first, a page at a time. Mock data */
 export function useExceptionsList<TData = Awaited<ReturnType<typeof exceptionsList>>, TError = ErrorType<unknown>>(
  params?: ExceptionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exceptionsList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The exceptions queue, newest first, a page at a time. Mock data
- */
-
+/** @summary The exceptions queue, newest first, a page at a time. Mock data */
 export function useExceptionsList<TData = Awaited<ReturnType<typeof exceptionsList>>, TError = ErrorType<unknown>>(
  params?: ExceptionsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exceptionsList>>, TError, TData>>, }
  , queryClient?: QueryClient

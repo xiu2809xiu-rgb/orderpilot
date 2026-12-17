@@ -1,9 +1,8 @@
-import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { formatLongDay } from "@/lib/format";
 import { opticalStyle } from "@/lib/opticalEdge";
+import { PrimaryButton } from "./PrimaryButton";
 import { usePrimaryAction, type PrimaryAction } from "./primaryAction";
 import { WholeInTitle } from "./WholeInTitle";
 import "./page-header.css";
@@ -54,7 +53,6 @@ export function PageHeader({
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const { t } = useTranslation("components");
   usePrimaryAction(primaryAction);
-  const Icon = primaryAction?.icon ?? Plus;
   const line = description ?? intro;
   return (
     <header className="dx-page-head ph-head">
@@ -86,22 +84,7 @@ export function PageHeader({
       {actions || primaryAction ? (
         <div className="dx-page-actions">
           {actions}
-          {primaryAction ? (
-            <Button
-              onClick={primaryAction.onRun}
-              disabled={primaryAction.disabled}
-              aria-keyshortcuts="N"
-            >
-              <Icon aria-hidden="true" />
-              {primaryAction.label}
-              <kbd
-                aria-hidden="true"
-                className="ml-1 hidden rounded border border-primary-foreground/40 px-1 font-mono text-xs opacity-80 md:inline"
-              >
-                N
-              </kbd>
-            </Button>
-          ) : null}
+          {primaryAction ? <PrimaryButton action={primaryAction} /> : null}
         </div>
       ) : null}
     </header>

@@ -57,7 +57,7 @@ const holdReasonSchema = z
   .min(3)
   .max(500)
   .refine((text) => !containsAccountNumber(text), {
-    message: "Leave account numbers out of this text.",
+    error: "Leave account numbers out of this text.",
   });
 
 export const bankHoldParamsSchema = z.object({ id: z.uuid() });

@@ -1,7 +1,16 @@
 import { chromium, type Locator, type Page } from "@playwright/test";
-import { BASE_URL, expect, signInAs, test } from "../src/index.js";
+import {
+  BASE_URL,
+  expect,
+  expectNoButton,
+  expectRefused,
+  signInAs,
+  test,
+} from "../src/index.js";
 
-// The Spark orb. CI runs headless Chromium with no GPU, on data without the
+// Spark's answers, then the orb. The answers run on the mock provider, CI's
+// default, which asks the stock tool for the HP monitor question and says what
+// the tool returned. The orb: CI runs headless Chromium with no GPU, on data without the
 // demo storyline, so this asserts only what holds there: an orb is on the
 // screen at once whatever draws it, and reduced motion gives the still orb with
 // no GPU work. The measured figures (how long the GPU orb takes, how much idle
@@ -101,5 +110,170 @@ test.describe("The Spark orb under reduced motion", () => {
       .locator(".spark-orb-still")
       .evaluate((node) => getComputedStyle(node, "::before").display);
     expect(light).toBe("none");
+  });
+});
+
+test.describe("Spark answers through the API", () => {
+  const QUESTION = "How many HP monitors do we have?";
+
+  test("Support asks about stock and sees an answer from the mock with its source, and the conversation reopens after a reload", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Spark" });
+    await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
+    await page.keyboard.press("Enter");
+
+    // What Spark looked at, as a chip that opens the item, and who answered.
+    const chip = dialog.getByRole("link", { name: /I-0025/ });
+    await expect(chip).toBeVisible();
+    await expect(chip).toHaveAttribute("href", "/master-data/items/I-0025");
+    await expect(dialog.getByText(/Mock AI/)).toBeVisible();
+    // In the thread only: the panel also says the answer aloud in a hidden live region.
+    await expect(
+      dialog
+        .getByRole("list", { name: "Conversation with Spark" })
+        .getByText(/on hand/),
+    ).toBeVisible();
+
+    // After a reload the conversation is in the list, and opens with its answer.
+    await page.reload();
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const again = page.getByRole("dialog", { name: "Spark" });
+    // The first match is the newest: a retried run leaves older conversations with the same title.
+    await again
+      .getByRole("button", { name: `Open the conversation: ${QUESTION}` })
+      .first()
+      .click();
+    // In the thread: until it is drawn, the empty panel shows the same words as a suggestion and in the list.
+    await expect(
+      again
+        .getByRole("list", { name: "Conversation with Spark" })
+        .getByText(QUESTION),
+    ).toBeVisible();
+    await expect(again.getByRole("link", { name: /I-0025/ })).toBeVisible();
+    await expect(again.getByText(/Mock AI/)).toBeVisible();
+  });
+
+  // #462: under an answer, the toggle that shows the lookups is 44 px tall on a
+  // touch screen, the app's rule for touch, and keeps its 32 px for a mouse.
+  for (const { device, use, tall } of [
+    {
+      device: "a touch screen at 390 px",
+      use: { hasTouch: true, viewport: { width: 390, height: 844 } },
+      tall: true,
+    },
+    {
+      device: "a mouse at 1440 px",
+      use: { hasTouch: false, viewport: { width: 1440, height: 900 } },
+      tall: false,
+    },
+  ]) {
+    test.describe(`on ${device}`, () => {
+      test.use(use);
+
+      test(`the steps toggle under an answer is ${tall ? "44 px tall or more" : "32 px tall"}`, async ({
+        page,
+      }) => {
+        await signInAs(page, "SUPPORT");
+        await page.goto("/");
+        await page.getByRole("button", { name: "Spark", exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: "Spark" });
+        await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
+        await page.keyboard.press("Enter");
+        const toggle = dialog.getByRole("button", { name: /^Made 1 lookup/ });
+        await expect(toggle).toBeVisible();
+        const box = await toggle.boundingBox();
+        if (box === null) throw new Error("The steps toggle has no box.");
+        if (tall) expect(box.height).toBeGreaterThanOrEqual(44);
+        else expect(Math.round(box.height)).toBe(32);
+      });
+    });
+  }
+
+  // A stand-in for the browser's recogniser: CI has no microphone and no speech
+  // service, so this tests Spark's flow and not real recognition, which was only
+  // tried by hand. It sends its events in a browser's order and then ends.
+  test("Support dictates a question through the speech service, reads it in the field, and nothing is sent until Enter", async ({
+    page,
+  }) => {
+    await page.addInitScript((words) => {
+      class StandIn {
+        lang = "";
+        continuous = false;
+        interimResults = false;
+        maxAlternatives = 1;
+        onstart: (() => void) | null = null;
+        onaudiostart: (() => void) | null = null;
+        onspeechstart: (() => void) | null = null;
+        onresult: ((event: unknown) => void) | null = null;
+        onerror: ((event: unknown) => void) | null = null;
+        onend: (() => void) | null = null;
+        start() {
+          setTimeout(() => {
+            this.onstart?.();
+            this.onaudiostart?.();
+            const part = (isFinal: boolean) => ({
+              results: [{ isFinal, length: 1, 0: { transcript: words } }],
+            });
+            this.onresult?.(part(false));
+            this.onresult?.(part(true));
+            this.onend?.();
+          }, 50);
+        }
+        stop() {
+          // Nothing is running that could be stopped: the events are already timed.
+        }
+        abort() {
+          // As stop.
+        }
+      }
+      Reflect.deleteProperty(window, "SpeechRecognition");
+      Reflect.set(window, "webkitSpeechRecognition", StandIn);
+    }, QUESTION);
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/messages")) {
+        asked.push(request.url());
+      }
+    });
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Spark" });
+    await dialog.getByRole("button", { name: "Dictate your question" }).click();
+    await expect(dialog.getByText("Before you dictate")).toBeVisible();
+    await dialog
+      .getByRole("button", { name: "Use the speech service" })
+      .click();
+    const field = dialog.getByRole("textbox", { name: "Ask Spark" });
+    await expect(field).toHaveValue(QUESTION);
+    await expect(
+      dialog.getByText(/^Check the words, then press Enter to send/),
+    ).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await field.press("Enter");
+    await expect(dialog.getByRole("link", { name: /I-0025/ })).toBeVisible();
+    expect(asked).toHaveLength(1);
+  });
+
+  test("a role without spark.use has no Spark button, and a direct call is refused", async ({
+    page,
+  }) => {
+    // Shown first for a role that has it, so the button's name cannot be the thing that is wrong.
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Spark", exact: true }),
+    ).toBeVisible();
+
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/");
+    await expectNoButton(page, "Spark");
+    await expectRefused("SYSTEM_ADMIN", "GET", "/spark/conversations");
+    await expectRefused("SYSTEM_ADMIN", "POST", "/spark/conversations", {});
   });
 });

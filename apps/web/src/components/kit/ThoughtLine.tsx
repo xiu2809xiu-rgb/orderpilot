@@ -105,7 +105,7 @@ export function ThoughtLine({
           onClick={() => {
             setOpen((value) => !value);
           }}
-          className="inline-flex min-h-8 items-center gap-2 self-start rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-2 self-start rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {line}
           <ChevronDown

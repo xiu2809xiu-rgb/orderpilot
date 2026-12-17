@@ -378,6 +378,7 @@ describe("with every key absent and the network refusing", () => {
     vi.stubEnv("AI_PROVIDER", "");
     vi.stubEnv("GROQ_API_KEY", "");
     vi.stubEnv("GEMINI_API_KEY", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
     vi.stubEnv("AI_API_KEY", "");
     const provider = new MockLlmProvider(createProductionMockScripts());
     const result = await provider.step(

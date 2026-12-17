@@ -1,45 +1,96 @@
-import { Module } from "@nestjs/common";
+import { Inject, Module, type OnModuleInit } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { AppConfig } from "../../config/app-config.js";
 import { QueueModule } from "../../queue/queue.module.js";
+import { AiModule } from "../ai/ai.module.js";
+import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
+import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
+import { DocumentEraseService } from "./document-erase.service.js";
+import { DocumentFieldsJob } from "./document-fields.job.js";
+import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
+import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentReadService } from "./document-read.service.js";
+import { DocumentReviewAuditor } from "./document-review-auditor.js";
 import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentStore } from "./document-store.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
 import { DocumentTextJob } from "./document-text.job.js";
 import { DocumentTextService } from "./document-text.service.js";
+import { DocumentVisionJob } from "./document-vision.job.js";
+import {
+  DocumentVisionService,
+  pictureCapsOf,
+} from "./document-vision.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
+import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { DocumentsController } from "./documents.controller.js";
+import { poRuleMockScript } from "./po-rule-mock-script.js";
+import { PageImageProcess } from "./reader/page-image-process.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
+import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
 
 /**
  * Area 1, document AI and integration: a person's own document, uploaded and
  * stored (P-18, step 1, ADR 0075) and then read for its text and the position
- * of every piece (step 2, ADR 0076). Storage, the database, Redis and the queue
- * are global modules; the guards are the app's. Nothing here classifies a
- * document or sends it to an AI.
+ * of every piece (step 2, ADR 0076), and then its fields are read through the AI
+ * gateway by a second job (step 5, ADR 0079). Storage, the database, Redis and
+ * the queue are global modules; the guards are the app's. Nothing here
+ * classifies a document. The module registers the Mock AI's rules for reading
+ * the fields of a PO, which the gateway runs when the fields job asks.
  */
 @Module({
-  imports: [AuditModule, QueueModule],
+  imports: [AuditModule, QueueModule, AiModule],
   controllers: [DocumentsController],
   providers: [
     { provide: DocumentClock, useClass: SystemDocumentClock },
     DocumentRepository,
     DocumentAuditor,
+    DocumentReviewAuditor,
+    DocumentDeleteAuditor,
+    DocumentEraseService,
     DocumentStore,
     DocumentUploadService,
     DocumentReadService,
     DocumentFileService,
+    DocumentFieldsReadService,
+    DocumentFieldsReviewService,
     DocumentRetryService,
     DocumentQueue,
     DocumentTextService,
     DocumentSweepService,
     DocumentTextJob,
+    DocumentFieldsService,
+    DocumentFieldsJob,
+    DocumentVisionService,
+    DocumentVisionJob,
+    {
+      // The one picture turner: one child at a time. Sized for the vision
+      // model's tier, so that the boxes it returns are pixels of what is sent.
+      provide: PageImageProcess,
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) =>
+        new PageImageProcess({
+          ...pictureCapsOf(
+            config.documents.vision,
+            config.ai.visionModel ?? config.ai.model ?? "",
+          ),
+          timeoutMs: config.documents.vision.renderTimeoutMs,
+          heapMb: config.documents.vision.heapMb,
+          // A page of a PDF is opened under the reader's own limits.
+          pdf: {
+            maxPages: config.documents.read.maxPages,
+            maxStreamBytes: config.documents.read.maxStreamBytes,
+            maxUnpackedBytes: config.documents.read.maxUnpackedBytes,
+            maxImagePixels: config.documents.read.maxImagePixels,
+          },
+        }),
+    },
     {
       // The one reader of the API process: one child at a time.
       provide: PdfReaderProcess,
@@ -47,6 +98,22 @@ import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
       useFactory: (config: AppConfig) =>
         new PdfReaderProcess(config.documents.read),
     },
+    {
+      // The one spreadsheet reader: one child at a time, with its own queue of reads.
+      provide: SheetReaderProcess,
+      inject: [AppConfig],
+      useFactory: (config: AppConfig) =>
+        new SheetReaderProcess(config.documents.read),
+    },
   ],
 })
-export class DocumentsModule {}
+export class DocumentsModule implements OnModuleInit {
+  constructor(
+    @Inject(MockScriptRegistry) private readonly scripts: MockScriptRegistry,
+  ) {}
+
+  /** The Mock AI's answer for reading a PO, registered here as AiModule documents. */
+  onModuleInit(): void {
+    this.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
+  }
+}

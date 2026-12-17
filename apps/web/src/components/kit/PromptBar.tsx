@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
 import { BorderBeam } from "./BorderBeam";
@@ -33,6 +34,8 @@ interface PromptBarProps {
   help?: string;
   maxRows?: number;
   className?: string;
+  /** A control for the row, placed before Send (a caller's microphone, say). The bar knows nothing of it. */
+  beforeSend?: ReactNode;
 }
 
 // The send arrow and the stop square are the same seven points, so one path
@@ -92,10 +95,10 @@ function SendGlyph({ busy }: { busy: boolean }) {
  * Spark's input: a field that grows with what is typed, a send button that
  * turns into Stop while Spark works, and a border that glows (a light runs
  * round it) while it does. Enter sends, Shift and Enter start a new line. The
- * original's attachment, model and effort menus, dictation and spark particles
- * are left out: Spark's answers here are scripted and have no such choices. A
- * label and a help line are always shown, and nothing is sent while the field
- * is empty.
+ * original's attachment, model and effort menus, its own dictation and spark
+ * particles are left out: Spark has no such choices, and a caller that offers
+ * dictation passes its button as `beforeSend`. A label and a help line are
+ * always shown, and nothing is sent while the field is empty.
  */
 export function PromptBar({
   inputId,
@@ -109,6 +112,7 @@ export function PromptBar({
   help,
   maxRows = 5,
   className,
+  beforeSend,
 }: PromptBarProps) {
   const generated = useId();
   const id = inputId ?? generated;
@@ -165,6 +169,7 @@ export function PromptBar({
           onKeyDown={onKeyDown}
           className="fs-14 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-foreground outline-none placeholder:text-muted-foreground"
         />
+        {beforeSend}
         <button
           type="button"
           aria-label={busy ? stopLabel : sendLabel}

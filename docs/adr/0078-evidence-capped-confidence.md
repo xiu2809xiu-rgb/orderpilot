@@ -40,6 +40,10 @@ Four facts shape it:
 11. **Pure classes, behind an import allow-list.** Everything is under `apps/api/src/modules/documents/domain/extraction/`. A file there may import only `zod`, `@orderpilot/shared`, the types of `../text-layer.js` and the folder's own files, and may call no clock, randomness, environment, console or network. `extraction-imports.test.ts` holds both lists, so nothing a model says reaches a writer through these classes.
 12. **The vocabulary is in shared,** in `packages/shared/src/document-fields.ts`: the keys, their kinds, the required keys, the certainties, the outcomes, the reasons and the warnings, because the validators of step 6 and the editor of step 7 need the same lists. How a role that may not see amounts is handled, and which keys and reasons that touches, is decided later, with area 4's review.
 
+## Amended by ADR 0085
+
+[ADR 0085](0085-a-vision-model-reads-a-photo-or-a-scan.md) amends decisions 1 and 4 for a page that a vision model read from a picture. Decision 1 said the box comes from the server's own segments: for a picture the server has no geometry, so the model gives pixel boxes, the server turns them into fractions of the picture it sent, and the page pads them as approximate. Decision 4 gains three ceilings for such a line, 0.85 clear, 0.70 faint and 0.45 unsure, and a document-wide 0.85. A value read from a picture is never lifted by arithmetic or by "found where pointed". A page read from a PDF text layer is unchanged.
+
 ## Alternatives considered
 
 - **A number from the model.** A model's 0.87 is not evidence, and a document can steer it.

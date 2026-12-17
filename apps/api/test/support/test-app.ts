@@ -58,6 +58,7 @@ export async function createTestApp(
       controllers,
     }),
   ).compile();
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: false,
   });
@@ -94,6 +95,7 @@ export interface TestContext {
 export async function createTestContext(): Promise<TestContext> {
   const app = await NestFactory.createApplicationContext(
     AppModule.register(testConfig()),
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
     { logger: false },
   );
   return { app, close: () => app.close() };

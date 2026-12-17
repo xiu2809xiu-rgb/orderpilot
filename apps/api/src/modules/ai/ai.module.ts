@@ -9,11 +9,13 @@ import {
   AiDestinationPolicy,
   GovernanceAiDestinationPolicy,
 } from "./ai-destination.policy.js";
+import { AiDailyUsageReader } from "./ai-daily-usage.reader.js";
 import { AiProbeService } from "./ai-probe.service.js";
 import { AiRefusalAuditor } from "./ai-refusal.auditor.js";
 import { AiStatusService } from "./ai-status.service.js";
 import { AiToolPermissionAsker } from "./ai-tool-permission.asker.js";
 import { AiController } from "./ai.controller.js";
+import { AiUsageTodayService } from "./ai-usage-today.service.js";
 import { AiUsageRecordRepository } from "./ai-usage-record.repository.js";
 import { AiUsageTracker } from "./ai-usage.tracker.js";
 import { AiPricing } from "./domain/ai-pricing.js";
@@ -37,7 +39,9 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
  * model, and the mock's script registry, so that a feature registers its mock
  * script at start-up. The provider, the tracker and the policy adapters are
  * not exported: nothing a feature could use to reach a provider around the
- * gateway leaves this module.
+ * gateway leaves this module. AiStatusService is exported because it only
+ * reads: it copies the provider's name, model and mock flag, so a feature can
+ * say which one answered, and it holds no key and no address.
  *
  * It is a plain module, not a dynamic one. The tool check asks the permission
  * policy, but importing AuthModule.register(config) here would make Nest build
@@ -70,10 +74,13 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     {
       provide: AiPricing,
       useFactory: (settings: AppConfig) =>
-        new AiPricing({
-          inputUsdPerMtok: settings.ai.priceInputUsdPerMtok,
-          outputUsdPerMtok: settings.ai.priceOutputUsdPerMtok,
-        }),
+        new AiPricing(
+          {
+            inputUsdPerMtok: settings.ai.priceInputUsdPerMtok,
+            outputUsdPerMtok: settings.ai.priceOutputUsdPerMtok,
+          },
+          settings.ai.visionPrices,
+        ),
       inject: [AppConfig],
     },
     {
@@ -83,6 +90,8 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
         maxToolSteps: settings.ai.maxToolSteps,
         maxImagesPerRequest: settings.ai.maxImagesPerRequest,
         maxOutputTokens: settings.ai.maxOutputTokens,
+        dailyCallLimit: settings.ai.dailyCallLimit,
+        dailyCostLimitUsd: settings.ai.dailyCostLimitUsd,
         timeoutMs: settings.ai.timeoutMs,
       }),
       inject: [AppConfig],
@@ -96,11 +105,13 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     AiToolPermissionAsker,
     AiRefusalAuditor,
     AiUsageRecordRepository,
+    AiDailyUsageReader,
     AiUsageTracker,
     LlmGateway,
     AiStatusService,
+    AiUsageTodayService,
     AiProbeService,
   ],
-  exports: [LlmGateway, MockScriptRegistry],
+  exports: [LlmGateway, MockScriptRegistry, AiStatusService],
 })
 export class AiModule {}

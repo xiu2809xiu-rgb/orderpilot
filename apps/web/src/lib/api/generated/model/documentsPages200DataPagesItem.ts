@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { DocumentsPages200DataPagesItemReadBy } from './documentsPages200DataPagesItemReadBy.ts';
 import type { DocumentsPages200DataPagesItemSegmentsItem } from './documentsPages200DataPagesItemSegmentsItem.ts';
 
 export type DocumentsPages200DataPagesItem = {
@@ -20,5 +21,6 @@ export type DocumentsPages200DataPagesItem = {
      * @maximum 9007199254740991
      */
   rotation: number;
+  readBy: DocumentsPages200DataPagesItemReadBy;
   segments: DocumentsPages200DataPagesItemSegmentsItem[];
 };

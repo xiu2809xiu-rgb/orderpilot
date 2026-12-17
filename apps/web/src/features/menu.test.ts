@@ -41,10 +41,14 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
     masterData: MASTER_DATA,
     reports: ["KPIs"],
   },
+  // ADR 0058 step 4: the approver reads what Management reads, so its menu
+  // gains Exceptions, KPIs and Monitoring.
   APPROVER: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
+    reports: ["Exceptions", "KPIs"],
+    system: ["Monitoring"],
   },
   SUPPORT: {
     home: INBOX,

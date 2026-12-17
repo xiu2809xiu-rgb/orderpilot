@@ -54,6 +54,7 @@ const SDK_PACKAGES = [
   "ai",
   "@ai-sdk/openai-compatible",
   "@ai-sdk/amazon-bedrock",
+  "@anthropic-ai/sdk",
 ] as const;
 const SDK_DIRECTORY = "modules/ai/providers/";
 

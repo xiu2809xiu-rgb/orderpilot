@@ -1,0 +1,9 @@
+[Unit]
+Description=OrderPilot nightly backup, 03:30 Singapore time
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Singapore
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useMediaQuery, REDUCED_MOTION } from "@/lib/useMediaQuery";
 import type { DocumentsPages200DataPagesItem } from "@/lib/api/generated/model";
@@ -12,10 +12,13 @@ import "./pdf.css";
 
 /**
  * One page of the document, drawn by pdf.js on a canvas, with the outlines of
- * the text the server found laid over it once it is drawn. The box takes the
- * page's own shape from the server before pdf.js has loaded, so nothing moves
- * when the drawing arrives. On a failure the canvas is removed (the box is
- * hidden, not unmounted, so its width is still watched when Try again draws).
+ * the text the server found laid over it once it is drawn. Under a scanned
+ * page that a vision model read from its picture, the words say so instead,
+ * and that each box is approximate, since the model placed it (ADR 0085). The
+ * box takes the page's own shape from the server before pdf.js has loaded, so
+ * nothing moves when the drawing arrives. On a failure the canvas is removed
+ * (the box is hidden, not unmounted, so its width is still watched when Try
+ * again draws).
  * The edge is a ring, not a border: a border would sit inside the box that
  * carries the aspect ratio, and the canvas would then show a pixel or two
  * shorter than the buffer drawn from the width.
@@ -25,11 +28,14 @@ export function PageCanvas({
   page,
   state,
   onRetry,
+  layer,
 }: {
   name: string;
   page: DocumentsPages200DataPagesItem;
   state: PdfDocumentState;
   onRetry: () => void;
+  /** Drawn over the page once it is drawn, as the outlines are. When there is one, only the outlines of hidden text stay. */
+  layer?: ReactNode;
 }) {
   const { t } = useTranslation("directions-intake");
   const box = useRef<HTMLDivElement>(null);
@@ -58,12 +64,14 @@ export function PageCanvas({
   const found =
     page.segments.length === 0
       ? t("pageView.noText")
-      : [
-          t("pageView.found", { count: page.segments.length }),
-          hidden > 0 ? t("pageView.foundHidden", { count: hidden }) : null,
-        ]
-          .filter(Boolean)
-          .join(" ");
+      : page.readBy === "MODEL"
+        ? t("pageView.readByModel", { count: page.segments.length })
+        : [
+            t("pageView.found", { count: page.segments.length }),
+            hidden > 0 ? t("pageView.foundHidden", { count: hidden }) : null,
+          ]
+            .filter(Boolean)
+            .join(" ");
 
   return (
     <div className="flex flex-col gap-s1">
@@ -92,7 +100,13 @@ export function PageCanvas({
           />
         )}
         {drawing.drawn && !failure ? (
-          <OutlineLayer segments={page.segments} />
+          <>
+            <OutlineLayer
+              segments={page.segments}
+              onlyHidden={layer !== undefined}
+            />
+            {layer}
+          </>
         ) : null}
         {drawing.drawn || failure ? null : (
           <div

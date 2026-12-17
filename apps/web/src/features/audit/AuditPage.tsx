@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DemoBadge, PageHeader } from "@/components/common";
 import { AuditLogTable } from "./AuditLogTable";
@@ -9,15 +10,17 @@ import { useAuditQuery } from "./auditQuery";
 export default function AuditPage() {
   const { t } = useTranslation("audit");
   const { eventId, openEvent } = useAuditQuery();
+  const [total, setTotal] = useState<number>();
   return (
     <div className="dx-sheet-wide dx-page">
       <PageHeader
         title={t("title")}
         description={t("description")}
         meta={<DemoBadge kind="synthetic" />}
+        {...(total === undefined ? {} : { total })}
       />
       <ChainCheckCard />
-      <AuditLogTable />
+      <AuditLogTable onTotal={setTotal} />
       <EventDetailSheet
         eventId={eventId}
         onClose={() => {

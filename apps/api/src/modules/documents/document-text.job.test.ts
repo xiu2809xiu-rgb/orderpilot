@@ -8,11 +8,11 @@ import type { DocumentTextService } from "./document-text.service.js";
 
 function jobWith(sweep: () => Promise<unknown>) {
   return new DocumentTextJob(
-    {} as AppConfig,
-    {} as RedisService,
-    {} as DocumentTextService,
+    {} as unknown as AppConfig,
+    {} as unknown as RedisService,
+    {} as unknown as DocumentTextService,
     { sweep } as unknown as DocumentSweepService,
-    {} as HttpAdapterHost,
+    {} as unknown as HttpAdapterHost,
   );
 }
 

@@ -19,6 +19,8 @@ export const MatrixCopy200DataPermissionsItem = {
   aiUsageread: 'aiUsage.read',
   documentsread: 'documents.read',
   documentsupload: 'documents.upload',
+  documentsreview: 'documents.review',
+  documentsdelete: 'documents.delete',
   ordersread: 'orders.read',
   orderscreate: 'orders.create',
   ordersedit: 'orders.edit',
@@ -34,4 +36,5 @@ export const MatrixCopy200DataPermissionsItem = {
   taskscomplete: 'tasks.complete',
   maskingcustomerNote: 'masking.customerNote',
   sprroute: 'spr.route',
+  sparkuse: 'spark.use',
 } as const;

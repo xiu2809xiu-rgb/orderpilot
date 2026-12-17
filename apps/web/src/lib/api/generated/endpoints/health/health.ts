@@ -95,6 +95,7 @@ export type HealthSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof hea
 export type HealthSummaryQueryError = ErrorType<unknown>
 
 
+/** @summary Service health: status and the names of the checks */
 export function useHealthSummary<TData = Awaited<ReturnType<typeof healthSummary>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthSummary>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -105,6 +106,7 @@ export function useHealthSummary<TData = Awaited<ReturnType<typeof healthSummary
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Service health: status and the names of the checks */
 export function useHealthSummary<TData = Awaited<ReturnType<typeof healthSummary>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthSummary>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -115,14 +117,12 @@ export function useHealthSummary<TData = Awaited<ReturnType<typeof healthSummary
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Service health: status and the names of the checks */
 export function useHealthSummary<TData = Awaited<ReturnType<typeof healthSummary>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthSummary>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Service health: status and the names of the checks
- */
-
+/** @summary Service health: status and the names of the checks */
 export function useHealthSummary<TData = Awaited<ReturnType<typeof healthSummary>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthSummary>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -187,6 +187,7 @@ export type HealthLiveQueryResult = NonNullable<Awaited<ReturnType<typeof health
 export type HealthLiveQueryError = ErrorType<unknown>
 
 
+/** @summary Liveness: the process is up */
 export function useHealthLive<TData = Awaited<ReturnType<typeof healthLive>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthLive>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -197,6 +198,7 @@ export function useHealthLive<TData = Awaited<ReturnType<typeof healthLive>>, TE
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Liveness: the process is up */
 export function useHealthLive<TData = Awaited<ReturnType<typeof healthLive>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthLive>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -207,14 +209,12 @@ export function useHealthLive<TData = Awaited<ReturnType<typeof healthLive>>, TE
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Liveness: the process is up */
 export function useHealthLive<TData = Awaited<ReturnType<typeof healthLive>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthLive>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Liveness: the process is up
- */
-
+/** @summary Liveness: the process is up */
 export function useHealthLive<TData = Awaited<ReturnType<typeof healthLive>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthLive>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -279,6 +279,7 @@ export type HealthReadyQueryResult = NonNullable<Awaited<ReturnType<typeof healt
 export type HealthReadyQueryError = ErrorType<HealthReady503>
 
 
+/** @summary Readiness: every registered check is up */
 export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<HealthReady503>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -289,6 +290,7 @@ export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Readiness: every registered check is up */
 export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<HealthReady503>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -299,14 +301,12 @@ export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Readiness: every registered check is up */
 export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<HealthReady503>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Readiness: every registered check is up
- */
-
+/** @summary Readiness: every registered check is up */
 export function useHealthReady<TData = Awaited<ReturnType<typeof healthReady>>, TError = ErrorType<HealthReady503>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof healthReady>>, TError, TData>>, }
  , queryClient?: QueryClient
