@@ -230,11 +230,21 @@ describe("pnpm eval:app refuses", () => {
     );
     assert.throws(
       () => pickCases(all.slice(0, 4), 3),
-      /has 2 documents, fewer than the 3 asked for\. pnpm eval writes all 40/,
+      /has 2 documents, fewer than the 3 asked for\. pnpm eval writes the whole hold-out/,
     );
   });
 
-  it("a hold-out pick that takes one layout only, so a small run still covers the four", () => {
+  it("to start without telling the person the count and the cost", () => {
+    const text = warning(6, "http://localhost:3000");
+    assert.match(text, /6 synthetic PO documents/);
+    assert.match(text, /paid call/);
+    assert.match(text, /AI_DAILY_CALL_LIMIT/);
+    assert.match(text, /Type yes/);
+  });
+});
+
+describe("pnpm eval:app picks the hold-out", () => {
+  it("one of each layout first, so four documents cover the four layouts", () => {
     const all = ["boxed", "branded", "letter", "table"].flatMap((layout) =>
       Array.from({ length: 10 }, (_, i) => ({
         id: `${layout}-${String(i)}`,
@@ -247,13 +257,5 @@ describe("pnpm eval:app refuses", () => {
       new Set(pickCases(all, 4).map((c) => c.layout)),
       new Set(["boxed", "branded", "letter", "table"]),
     );
-  });
-
-  it("to start without telling the person the count and the cost", () => {
-    const text = warning(6, "http://localhost:3000");
-    assert.match(text, /6 synthetic PO documents/);
-    assert.match(text, /paid call/);
-    assert.match(text, /AI_DAILY_CALL_LIMIT/);
-    assert.match(text, /Type yes/);
   });
 });

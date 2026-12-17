@@ -133,7 +133,7 @@ function scoreApp(file: string, folder: string): void {
   process.exitCode = report.pass ? 0 : 1;
 }
 
-/** Reads every kept run of pnpm eval:app and writes them side by side. A file that is not a run is named, not read. */
+/** Reads every kept run of pnpm eval:app and writes them side by side. A .json file that is not a run is named and left out. */
 function compare(folder: string): void {
   const runsFolder = resolve(folder, "app-runs");
   let names: string[] = [];
@@ -141,8 +141,9 @@ function compare(folder: string): void {
     names = readdirSync(runsFolder)
       .filter((n) => n.endsWith(".json"))
       .sort();
-  } catch {
-    // No folder yet is no runs yet: compareRuns says so.
+  } catch (error) {
+    // No folder yet is no runs yet, and compareRuns says so. Anything else is a real fault.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
   const runs: AppRun[] = [];
   const skipped: string[] = [];
@@ -174,7 +175,13 @@ else if (command === "cases-json")
 else if (command === "score-app" && first !== undefined && second !== undefined)
   scoreApp(first, second);
 else if (command === "cases" && first !== undefined) writeCases(first);
-else if (command === "compare") compare(first ?? OUT);
+// pnpm runs this from apps/api, so a folder given on the command line is taken from where pnpm was started.
+else if (command === "compare")
+  compare(
+    first === undefined
+      ? OUT
+      : resolve(process.env.INIT_CWD ?? process.cwd(), first),
+  );
 else if (command === "gate" && first !== undefined && second !== undefined)
   gate(first, second);
 else {

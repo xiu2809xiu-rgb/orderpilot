@@ -318,7 +318,7 @@ export function pickCases(all, holdout) {
   // Fewer would make the report name a hold-out count that was never uploaded.
   if (held.length < holdout) {
     throw new Error(
-      `The hold-out folder has ${String(held.length)} documents, fewer than the ${String(holdout)} asked for. pnpm eval writes all 40 of them.`,
+      `The hold-out folder has ${String(held.length)} documents, fewer than the ${String(holdout)} asked for. pnpm eval writes the whole hold-out.`,
     );
   }
   return [...own, ...held];

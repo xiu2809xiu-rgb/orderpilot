@@ -71,7 +71,7 @@ const labelOf = (r: AppReader): string =>
 /** How a person reads the model of a run, for example "Mock AI (mock-po-rules, prompt po-2)". */
 export function readerLabel(readers: readonly AppReader[]): string {
   const [first, ...rest] = readers;
-  if (first === undefined) return "no document was read";
+  if (first === undefined) return "no model named";
   return rest.length === 0
     ? labelOf(first)
     : `more than one: ${readers.map(labelOf).join("; ")}`;
@@ -99,7 +99,10 @@ export function appDisclaimer(readers: readonly AppReader[]): string {
   if (rest.length > 0) {
     return `Synthetic demo data. The app used more than one model in this run (${readerLabel(readers)}), so the figure is not one model's. Run it again once the app's settings are steady.`;
   }
-  if (first === undefined || first.mock) {
+  if (first === undefined) {
+    return "Synthetic demo data. No document was read, or the app did not say which model read them, so this figure says nothing about any model.";
+  }
+  if (first.mock) {
     return "Synthetic demo data. The app read these POs with its Mock AI, the rules that were written and tuned on these templates, so this run shows that `pnpm eval:app` works from end to end. It is not a measure of accuracy on real documents.";
   }
   return `Synthetic demo data. The app read these POs with ${first.model}, through its gateway, data policy and daily ceiling. The documents come from our generator's four templates and one Chromium-printed PO, so the figure says how well this model reads these synthetic layouts, not how well it reads every customer's PO.`;

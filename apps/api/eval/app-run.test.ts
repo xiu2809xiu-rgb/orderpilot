@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -76,7 +78,7 @@ describe("the model of a run", () => {
     expect(readerLabel([REAL])).toBe("claude-opus-5-5 (prompt po-2)");
     expect(readerLabel([MOCK])).toBe("Mock AI (mock-po-rules, prompt po-2)");
     expect(readerLabel([MOCK, REAL])).toMatch(/^more than one: /);
-    expect(readerLabel([])).toBe("no document was read");
+    expect(readerLabel([])).toBe("no model named");
   });
 
   it("names the file by its time and model, so a folder lists runs in order", () => {
@@ -106,11 +108,12 @@ describe("the words of an app report", () => {
     expect(real).toContain("not how well it reads every customer's PO");
   });
 
-  it("say a run the app's Mock AI read only shows the command works, and that a mixed run is not one model's", () => {
+  it("say a run the app's Mock AI read only shows the command works, a mixed run is not one model's, and a run with no model named says nothing about any", () => {
     expect(appDisclaimer([MOCK])).toContain(
       "It is not a measure of accuracy on real documents.",
     );
-    expect(appDisclaimer([])).toContain("Mock AI");
+    expect(appDisclaimer([])).not.toContain("Mock AI");
+    expect(appDisclaimer([])).toContain("says nothing about any model");
     expect(appDisclaimer([MOCK, REAL])).toContain("not one model's");
   });
 });
@@ -158,6 +161,12 @@ describe("pnpm eval:compare after pnpm eval:app, through the command line", () =
     spawnSync(process.execPath, [tsx, "eval/eval-cli.ts", ...args], {
       cwd: api,
       encoding: "utf8",
+    });
+  const cliFrom = (startedIn: string, ...args: string[]) =>
+    spawnSync(process.execPath, [tsx, "eval/eval-cli.ts", ...args], {
+      cwd: api,
+      encoding: "utf8",
+      env: { ...process.env, INIT_CWD: startedIn },
     });
 
   it("keeps each scored run with its model, and puts the kept runs side by side", () => {
@@ -208,5 +217,30 @@ describe("pnpm eval:compare after pnpm eval:app, through the command line", () =
     expect(readFileSync(join(folder, "app-report.md"), "utf8")).toContain(
       "The app read these POs with claude-opus-5-5",
     );
+  });
+
+  it("takes a folder named on the command line from where pnpm was started, not from apps/api", () => {
+    const parent = mkdtempSync(join(tmpdir(), "eval-from-"));
+    try {
+      mkdirSync(join(parent, "mine", "app-runs"), { recursive: true });
+      const compared = cliFrom(parent, "compare", "mine");
+      expect(compared.status).toBe(0);
+      expect(compared.stdout).toContain("No runs yet.");
+      expect(existsSync(join(parent, "mine", "compare.md"))).toBe(true);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  });
+
+  it("stops on a runs folder it cannot read, rather than saying there are no runs", () => {
+    const parent = mkdtempSync(join(tmpdir(), "eval-broken-"));
+    try {
+      writeFileSync(join(parent, "app-runs"), "not a folder");
+      const compared = cli("compare", parent);
+      expect(compared.status).not.toBe(0);
+      expect(compared.stdout).not.toContain("No runs yet.");
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
   });
 });
