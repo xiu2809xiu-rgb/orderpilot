@@ -8,6 +8,7 @@ import type {
   JsonSchema,
   JsonValue,
 } from "../domain/llm-provider.js";
+import { withSharedDefinitions } from "../domain/shared-definitions.js";
 
 // The gateway's request in the Messages API's words. Only what Claude Opus 5.5
 // accepts is ever set: no `thinking` (it always runs, adaptive), no sampling
@@ -97,20 +98,24 @@ function messageOf(message: AiMessage): Anthropic.Messages.MessageParam {
 
 /**
  * A schema in the form the strict modes accept: every object closed, and the
- * constraints Claude does not enforce moved into the description. Null when
- * the schema cannot be made so. The gateway's zod check still decides whether
- * an answer is valid, so this only helps the model.
+ * constraints Claude does not enforce moved into the description. An object
+ * that appears more than once is written once under $defs, or Claude refuses
+ * the PO answer's compiled grammar as too large (#595). Null when the schema
+ * cannot be made so. The gateway's zod check still decides whether an answer
+ * is valid, so this only helps the model.
  */
-function strictSchemaOf(schema: JsonSchema): Record<string, unknown> | null {
+export function claudeSchemaOf(
+  schema: JsonSchema,
+): Record<string, unknown> | null {
   try {
-    return transformJSONSchema({ ...schema });
+    return withSharedDefinitions(transformJSONSchema({ ...schema }));
   } catch {
     return null;
   }
 }
 
 function toolOf(spec: AiToolSpec): Anthropic.Messages.Tool {
-  const strict = strictSchemaOf(spec.inputSchema);
+  const strict = claudeSchemaOf(spec.inputSchema);
   if (strict !== null && strict.type === "object") {
     return {
       name: spec.name,
@@ -161,7 +166,7 @@ export function paramsOf(
   const format =
     request.jsonOutput === undefined
       ? null
-      : (strictSchemaOf(request.jsonOutput.schema) ?? {
+      : (claudeSchemaOf(request.jsonOutput.schema) ?? {
           ...request.jsonOutput.schema,
         });
   return {
