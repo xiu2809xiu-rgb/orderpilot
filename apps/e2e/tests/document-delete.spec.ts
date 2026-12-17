@@ -56,9 +56,14 @@ test("Support deletes their own upload after reading it, and the page leaves it"
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await dialog.getByRole("button", { name: "Delete upload" }).click();
 
-  // The page leaves the upload: the add form is back and the address holds no document.
+  // The page leaves the upload: the add form is back, without the deleted file, and the
+  // address holds no document.
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).not.toHaveURL(/[?&]document=/);
+  await expect(
+    page.getByRole("heading", { name: "Add documents" }),
+  ).toBeVisible();
+  await expect(page.getByText("customer order to delete.pdf")).toHaveCount(0);
   // The address of the deleted upload now answers that it is gone.
   await page.goto(address);
   await expect(
