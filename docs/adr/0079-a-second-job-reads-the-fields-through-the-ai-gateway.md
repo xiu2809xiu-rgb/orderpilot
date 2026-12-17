@@ -73,3 +73,11 @@ Step 2 reads the text of a stored PDF. Step 5's first part (ADR 0078) wrote the 
 ## Not built
 
 Confirming or correcting a field (step 6), the review on the page replacing the scripted demo (step 7), the accuracy run (step 8), Gemini (step 9), telling the kinds of document apart (step 4), scans, other file types, a mask by role, and an order made from the fields.
+
+## Amendment of 17 Dec 2026: Claude's limits on the answer schema (#584)
+
+With Claude as the provider every read of the fields failed with `ai_unavailable`: the usage rows showed `extract-po | anthropic | claude-opus-5-5 | error | provider-http-400` in about 0.4 s. Claude's structured outputs allow at most 16 parameters with union types in a request (also at most 24 optional properties, every object closed, and no `minLength`, `maxLength`, `minimum`, `maximum`, `maxItems` or `minItems` above 1). The answer schema had 20, because each of its 20 cells was nullable, and a nullable cell is an `anyOf` with `null`. The mock never sees these limits, so CI passed.
+
+1. **The model fills a wire schema with no union.** Each cell is always `{ found, text, at, certainty }`. A cell the PO does not print is `found: false`, and its other keys are ignored. `poAnswerFromWire` turns it back into the `null` that the assembler and everything after it use, so `PoModelAnswer` is unchanged.
+2. **The prompt describes the found flag** instead of null, and `EXTRACT_PO_PROMPT_VERSION` is `extract-po/3`. The Mock AI answers in the wire form, so its answer passes the gateway's check as a model's would.
+3. **A guard test** (`model-schema-limits.test.ts`) takes every schema the API hands to `generateObject`, passes it through `jsonSchemaOf` and the SDK's `transformJSONSchema`, and checks the limits above. It prints how many unions each schema has. A new schema that breaks a limit fails in CI, and a request test checks that the PO request holds no `anyOf`.

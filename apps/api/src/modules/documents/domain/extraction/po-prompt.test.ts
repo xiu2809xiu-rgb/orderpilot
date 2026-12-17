@@ -209,7 +209,7 @@ describe("the prompt of extract-po", () => {
     ).toEqual({ ok: false, reason: "characters_over_limit" });
   });
 
-  it("pins extract-po/2 to the whole call: its instructions, its document and its schema", () => {
+  it("pins extract-po/3 to the whole call: its instructions, its document and its schema", () => {
     const fingerprintPages = [
       page(1, [
         segment(1, 0, "Visible start"),
@@ -239,7 +239,7 @@ describe("the prompt of extract-po", () => {
     expect(
       { [EXTRACT_PO_PROMPT_VERSION]: fingerprint },
       "The call changed: change EXTRACT_PO_PROMPT_VERSION (and this record) with it.",
-    ).toEqual({ "extract-po/2": "f6b3ff5ff925ea67" });
+    ).toEqual({ "extract-po/3": "1d9fd297348a953c" });
   });
 
   it("builds the whole call with no tools", () => {
@@ -297,6 +297,6 @@ describe("a page read by a model, in the prompt (ADR 0085)", () => {
 
   it("explains the mark to the model, and the version moved with the words", () => {
     expect(EXTRACT_PO_INSTRUCTIONS).toContain("model-read");
-    expect(EXTRACT_PO_PROMPT_VERSION).toBe("extract-po/2");
+    expect(EXTRACT_PO_PROMPT_VERSION).toBe("extract-po/3");
   });
 });

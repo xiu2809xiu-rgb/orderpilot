@@ -8,6 +8,7 @@ import {
 import type { AiCallContext } from "../ai/domain/ai-call-context.js";
 import { AiInvalidOutputError } from "../ai/domain/ai-errors.js";
 import { PoExtractionAssembler } from "./domain/extraction/po-extraction.js";
+import { poAnswerFromWire } from "./domain/extraction/po-wire-schema.js";
 import {
   EXTRACT_PO_FEATURE,
   EXTRACT_PO_PROMPT_VERSION,
@@ -68,9 +69,10 @@ describe("the Mock AI's script for reading a PO", () => {
       poExtractionCall(rendered),
     );
     expect(result.mock).toBe(true);
-    expect(result.object).toEqual(ruleAnswerOf(pages));
-    expect(result.object.header.poNumber?.text).toBe("QB-1001");
-    const outcome = new PoExtractionAssembler().assemble(result.object, pages);
+    const answer = poAnswerFromWire(result.object);
+    expect(answer).toEqual(ruleAnswerOf(pages));
+    expect(answer.header.poNumber?.text).toBe("QB-1001");
+    const outcome = new PoExtractionAssembler().assemble(answer, pages);
     if (!outcome.ok) throw new Error(outcome.reason);
     expect(outcome.fields.find((f) => f.id === "total")?.value).toBe("10.00");
     expect(h.rows).toHaveLength(1);
@@ -130,7 +132,9 @@ describe("the Mock AI's script for reading a PO", () => {
       context,
       extra,
     );
-    expect(result.object.header.poNumber?.text).toBe("QB-1001");
+    expect(poAnswerFromWire(result.object).header.poNumber?.text).toBe(
+      "QB-1001",
+    );
   });
 });
 
