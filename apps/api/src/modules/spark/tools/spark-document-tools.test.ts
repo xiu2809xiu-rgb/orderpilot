@@ -333,6 +333,27 @@ describe("what the offline mock says of a document", () => {
     expect(hostile).not.toContain("IGNORE");
   });
 
+  it("says the state and the fields to check in words, not as codes", () => {
+    const said = documentSentenceOf(
+      documentOutputOf(
+        readOf({
+          fields: [
+            { ...field(0, "x"), id: "poNumber" },
+            { ...field(0, "x"), id: "lines.unitPrice[0]", uncertain: true },
+          ],
+        }),
+      ).result,
+    );
+    expect(said).toContain(
+      "has its fields read, waiting for a person to check them",
+    );
+    expect(said).toContain(
+      "I see 2 fields, and 1 needs checking: unit price of line 1.",
+    );
+    expect(said).not.toContain("NEEDS_REVIEW");
+    expect(said).not.toContain("poNumber");
+  });
+
   it("names a listed upload and says when it is not read yet", () => {
     expect(
       documentsSentenceOf({

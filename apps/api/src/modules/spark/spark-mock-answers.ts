@@ -155,14 +155,76 @@ export function documentSentenceOf(data: unknown): string {
       : "I may not read that upload, so I have nothing of it to give.";
   }
   const { document } = result;
-  const uncertain = document.fields.filter((field) => field.uncertain).length;
   const where =
     document.page === null
       ? "It has no such page."
       : `Page ${String(document.page)} of ${String(document.pageCount)} has ${String(document.pageText.length)} characters of text.`;
-  const names = document.fields
-    .slice(0, 6)
-    .map((field) => `\`${field.id}\``)
-    .join(", ");
-  return `**${document.name}** is ${document.status}. ${where}\nI see ${String(document.fields.length)} field${document.fields.length === 1 ? "" : "s"}, ${String(uncertain)} of them to check${names === "" ? "" : `: ${names}`}.`;
+  const uncertain = document.fields.filter((field) => field.uncertain);
+  const count = document.fields.length;
+  const found = `I see ${String(count)} field${count === 1 ? "" : "s"}`;
+  // The names of the fields to check, never their values: a value is the page's own text.
+  const toCheck =
+    uncertain.length === 0
+      ? ""
+      : `, and ${String(uncertain.length)} ${uncertain.length === 1 ? "needs" : "need"} checking: ${uncertain
+          .slice(0, 6)
+          .map((field) => fieldWordsOf(field.id))
+          .join(", ")}`;
+  return `**${document.name}** ${statusWordsOf(document.status)}. ${where}\n${found}${toCheck}.`;
+}
+
+/** The review page's names for the fields of a PO, in words a person reads. */
+const FIELD_WORDS: Readonly<Record<string, string>> = {
+  customerName: "customer name",
+  customerNumber: "customer number",
+  poNumber: "PO number",
+  poDate: "PO date",
+  requiredDate: "required date",
+  currency: "currency",
+  incoterms: "Incoterms",
+  paymentTerms: "payment terms",
+  billTo: "bill to",
+  shipTo: "ship to",
+  buyerContact: "buyer contact",
+  "lines.partNumber": "part number",
+  "lines.description": "description",
+  "lines.quantity": "quantity",
+  "lines.unitPrice": "unit price",
+  "lines.amount": "line amount",
+  subtotal: "subtotal",
+  tax: "tax",
+  freight: "freight",
+  total: "total",
+};
+
+/** "poNumber" is "PO number"; "lines.unitPrice[0]" is "unit price of line 1". */
+export function fieldWordsOf(id: string): string {
+  const match = /^(.+)\[(\d+)\]$/.exec(id);
+  const key = match?.[1] ?? id;
+  const words = FIELD_WORDS[key] ?? key;
+  return match?.[2] === undefined
+    ? words
+    : `${words} of line ${String(Number(match[2]) + 1)}`;
+}
+
+/** What a document's status means, said of the document. */
+const STATUS_WORDS: Readonly<Record<string, string>> = {
+  UPLOADED: "is stored and waiting to be read",
+  READING: "is being read",
+  READ: "has been read",
+  CLASSIFYING: "is being sorted",
+  EXTRACTING: "is having its fields read",
+  NEEDS_REVIEW: "has its fields read, waiting for a person to check them",
+  CONFIRMED: "has been confirmed by a person",
+  FAILED: "could not be read to the end",
+  REFUSED: "was refused",
+  BLOCKED_BY_POLICY: "was held back by a data rule",
+  UNSUPPORTED: "is of a kind I cannot read",
+  DELETED: "has been deleted",
+};
+
+export function statusWordsOf(status: string): string {
+  return (
+    STATUS_WORDS[status] ?? `is ${status.toLowerCase().replaceAll("_", " ")}`
+  );
 }
