@@ -330,6 +330,41 @@ describe("the boxes on the page and the list, chosen both ways", () => {
     );
   });
 
+  it("says so on a field that has a value but no box, and lights nothing on the page for it", async () => {
+    const user = userEvent.setup();
+    serveFields({
+      view: fieldsView({
+        fields: SAMPLE_FIELDS.map((field) =>
+          field.id === "paymentTerms" ? { ...field, box: null } : field,
+        ),
+      }),
+    });
+    servePages(TWO_PAGES);
+    mount();
+    const pick = await row(/^Payment terms/);
+    const item = pick.closest("li") as HTMLElement;
+    expect(within(item).getByText("Not located on the page")).toBeVisible();
+    expect(within(item).queryByText("Not found on the page")).toBeNull();
+    // A field that is on the page says nothing of the kind.
+    const placed = (await row(/^Customer name/)).closest("li") as HTMLElement;
+    expect(within(placed).queryByText("Not located on the page")).toBeNull();
+    await user.click(pick);
+    expect(pick).toHaveAttribute("aria-pressed", "true");
+    const lit = within(await boxes())
+      .queryAllByRole("button")
+      .filter((button) => button.getAttribute("data-selected") === "true");
+    expect(lit).toEqual([]);
+  });
+
+  it("says that each decision is saved as soon as it is made", async () => {
+    serveFields();
+    servePages(TWO_PAGES);
+    mount();
+    expect(
+      await screen.findByText("Each decision is saved as soon as you make it."),
+    ).toBeVisible();
+  });
+
   it("lights only the row for a field that is not on the page, and leaves the page where it is", async () => {
     const user = userEvent.setup();
     serveFields();
@@ -380,6 +415,20 @@ describe("the other states of the fields", () => {
     expect(
       screen.queryByRole("status", { name: "Loading the fields" }),
     ).toBeNull();
+  });
+
+  it("copies the trace id of a failed fields read with its Copy button", async () => {
+    const user = userEvent.setup();
+    // user-event installs its own clipboard; spy on it after setup.
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue(undefined);
+    serveFields({ status: 503, traceId: "trace-fields-copy" });
+    servePages(TWO_PAGES);
+    mount();
+    expect(await screen.findByText("trace-fields-copy")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /copy trace id/i }));
+    expect(writeText).toHaveBeenCalledWith("trace-fields-copy");
   });
 
   it("shows the error with its trace id and Try again, and keeps the page drawn", async () => {

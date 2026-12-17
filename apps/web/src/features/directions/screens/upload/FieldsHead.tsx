@@ -70,6 +70,7 @@ export function FieldsHead({
             </AlertDescription>
           ) : null}
           <AlertDescription>{t("found.confidenceNote")}</AlertDescription>
+          <AlertDescription>{t("found.savedAsYouGo")}</AlertDescription>
         </>
       ) : null}
       <AlertDescription>

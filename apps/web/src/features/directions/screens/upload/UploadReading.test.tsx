@@ -319,6 +319,12 @@ describe("following the reading of a stored document", () => {
       ),
     ).toBeVisible();
     expect(screen.getByText("trace-poll-9")).toBeVisible();
+    // The trace id can be copied, as it can on the page failure.
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue(undefined);
+    await user.click(screen.getByRole("button", { name: /copy trace id/i }));
+    expect(writeText).toHaveBeenCalledWith("trace-poll-9");
     fail = false;
     await user.click(screen.getByRole("button", { name: "Check again" }));
     expect(
