@@ -51,7 +51,7 @@ export function SparkInline({
         );
       case "code":
         return (
-          <code key={index} className="spark-code fs-13 font-mono">
+          <code key={index} className="spark-code fs-12 font-mono">
             <Linked text={node.text} table={table} mono />
           </code>
         );
