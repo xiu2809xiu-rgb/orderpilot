@@ -167,7 +167,7 @@ test.describe("Settings and Help", () => {
     const person = await box(
       page.getByRole("button", { name: /^Account menu/ }),
     );
-    const gear = page.getByRole("link", { name: "Settings" });
+    const gear = page.locator("a.dx-gear");
     const found = await box(gear);
     expect(found.width).toBeCloseTo(48, 0);
     expect(found.height).toBeCloseTo(48, 0);
@@ -196,6 +196,51 @@ test.describe("Settings and Help", () => {
     const found = await box(page.locator("a.dx-gear"));
     expect(found.y).toBeGreaterThanOrEqual(person.y + person.height - 1);
     expect(found.height).toBeCloseTo(48, 0);
+    // The gear takes the account button's width and sits under its centre.
+    expect(Math.abs(found.width - person.width)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(found.x + found.width / 2 - (person.x + person.width / 2)),
+    ).toBeLessThanOrEqual(1);
+    // The foot of the rail stays inside a 768 px high window.
+    expect(found.y + found.height).toBeLessThanOrEqual(768);
+  });
+
+  // The longest name of the demo personas (WAREHOUSE, "Hafiz Rahman", 12
+  // characters) must show whole beside the gear, with the role line under it.
+  async function expectNameFits(page: Page) {
+    const name = page.locator(".dx-person .truncate").first();
+    const role = page.locator(".dx-person .truncate").nth(1);
+    await expect(name).toHaveText("Hafiz Rahman");
+    await expect(role).toBeVisible();
+    const fit = await name.evaluate((el) => ({
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+    }));
+    expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    const page_ = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }));
+    expect(page_.scroll).toBeLessThanOrEqual(page_.client);
+  }
+
+  test("the longest demo name shows whole in the open panel", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAs(page, "WAREHOUSE");
+    await page.goto("/");
+    await expectNameFits(page);
+  });
+
+  test("the longest demo name shows whole in the phone drawer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInAs(page, "WAREHOUSE");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expectNameFits(page);
   });
 
   test("Help and words is a section of Settings with the glossary, and passes the page checks", async ({

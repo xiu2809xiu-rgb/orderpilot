@@ -26,7 +26,8 @@ async function menuAddresses(page: Page): Promise<string[]> {
     );
   const gear = page.locator("a.dx-gear");
   await expect(gear).toHaveAttribute("href", "/settings");
-  return [...new Set([...hrefs, "/settings", HELP_ADDRESS])];
+  const settings = (await gear.getAttribute("href")) ?? "";
+  return [...new Set([...hrefs, settings, HELP_ADDRESS])];
 }
 
 async function openPalette(page: Page) {
