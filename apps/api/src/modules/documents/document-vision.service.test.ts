@@ -310,7 +310,8 @@ describe("DocumentVisionService.run", () => {
       const provider = new ScriptedProvider([answer(GOOD)]);
       const t = setup({
         harness: { provider },
-        lockedRow: record({ status }),
+        // Claimed, as a row of this run would be: only the status says it moved on.
+        lockedRow: record({ status, visionStartedAt: NOW }),
       });
       expect(await t.service.run(ID, 1, "t")).toBe("skipped");
       expect(t.insertedPages).toEqual([]);
