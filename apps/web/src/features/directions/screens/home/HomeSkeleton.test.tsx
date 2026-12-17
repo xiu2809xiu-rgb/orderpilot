@@ -132,7 +132,7 @@ describe("the two-column head", () => {
     const rule =
       /\.dx-home-head:has\(([^)]*)\)\s*\{[^}]*grid-template-columns/.exec(css);
     if (!rule) throw new Error("The wide head rule is missing");
-    const selectors = rule[1].split(",").map((part) => part.trim());
+    const selectors = (rule[1] ?? "").split(",").map((part) => part.trim());
     // The page puts a section beside the greeting, the skeleton a div that
     // carries data-numbers: both must open the second column.
     expect(selectors).toContain("> section");
