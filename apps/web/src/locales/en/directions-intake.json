@@ -611,7 +611,6 @@
     "confirm": "Delete upload",
     "deleting": "Deleting",
     "retry": "Try again",
-    "name": "Deleted upload",
-    "removed": "This upload was removed."
+    "name": "Deleted upload"
   }
 }
