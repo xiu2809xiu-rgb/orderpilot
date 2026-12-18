@@ -19,4 +19,9 @@ export type SparkRead200DataMessagesItemSourcesItem = {
      * @maxLength 200
      */
   label: string;
+  /**
+     * @minimum 1
+     * @maximum 9999
+     */
+  page?: number;
 };

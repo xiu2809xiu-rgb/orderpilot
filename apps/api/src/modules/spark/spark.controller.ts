@@ -77,6 +77,13 @@ function callerOf(auth: AuthContext, req: RequestInfo): SparkCaller {
       userId: auth.user.id,
       sessionId: auth.demo ? auth.sessionId : null,
     },
+    actor: {
+      userId: auth.user.id,
+      role: auth.user.role,
+      displayName: auth.user.displayName,
+      demo: auth.demo,
+      sessionId: auth.sessionId,
+    },
     requestId: requestIdOf(req),
     ip: req.ip ?? null,
   };

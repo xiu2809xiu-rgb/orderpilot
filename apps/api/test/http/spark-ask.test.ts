@@ -18,7 +18,7 @@ import { AiProviderError } from "../../src/modules/ai/domain/ai-errors.js";
 import { MOCK_MODEL } from "../../src/modules/ai/providers/mock-llm-provider.js";
 import { SPARK_INSTRUCTIONS } from "../../src/modules/spark/domain/spark-instructions.js";
 import { SparkConversationRepository } from "../../src/modules/spark/spark-conversation.repository.js";
-import { SPARK_CANNOT_REPLY } from "../../src/modules/spark/spark.mock-script.js";
+import { SPARK_CANNOT_REPLY_WITH_UPLOADS } from "../../src/modules/spark/spark.mock-script.js";
 import {
   API,
   auditEvents,
@@ -162,7 +162,8 @@ describe("asking Spark a question, with the offline mock", () => {
       seq: 2,
       role: "ASSISTANT",
       status: "OK",
-      text: SPARK_CANNOT_REPLY,
+      // Support may upload, so what Spark says it can do names the uploads too.
+      text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
       sources: [],
       steps: [],
       provider: { provider: "mock", model: MOCK_MODEL, mock: true },
@@ -269,7 +270,7 @@ describe("asking Spark a question, with the offline mock", () => {
     });
     const everything = JSON.stringify(events);
     expect(everything).not.toContain("marker-order-7731");
-    expect(everything).not.toContain(SPARK_CANNOT_REPLY);
+    expect(everything).not.toContain(SPARK_CANNOT_REPLY_WITH_UPLOADS);
     expect(everything).not.toContain("I cannot answer that one");
   });
 });
@@ -291,7 +292,7 @@ describe("a question and its answer, with a provider the test controls", () => {
   });
 
   describe("the second turn", () => {
-    it("sends the model no earlier answer text, no source label and no tool a record could have named, and offers it only the three read-only tools", async () => {
+    it("sends the model no earlier answer text, no source label and no tool a record could have named, and offers it only the read-only tools of its role", async () => {
       const id = await start(t, support);
       // A thread whose first answer carries hostile text in its prose, in a
       // source label and in a tool name, as an order's description could.
@@ -344,11 +345,14 @@ describe("a question and its answer, with a provider the test controls", () => {
       expect(request?.messages.at(-1)).toMatchObject({ role: "user" });
       expect(request?.instructions).toContain(SPARK_INSTRUCTIONS);
       expect(request?.feature).toBe("spark");
-      // Only the three read-only tools are offered: nothing the model says can be a call to anything else.
+      // Only read-only tools are offered: nothing the model says can be a call to anything else.
+      // Support may upload, so it also gets the two that read its own uploads (ADR 0092).
       expect(request?.tools.map((tool) => tool.name)).toEqual([
         "check_stock",
         "find_orders",
         "get_order",
+        "find_documents",
+        "get_document",
       ]);
     });
   });

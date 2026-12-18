@@ -41,7 +41,7 @@ function serve(role: Role) {
 
 describe("the order of Home for a team with tasks", () => {
   it.each(INBOX_ROLES)(
-    "puts the timeline and the numbers first, then the flows, then Needs you, then the measures (%s)",
+    "puts the numbers in the head, then the timeline and the flows, then Needs you, then the measures (%s)",
     async (role) => {
       serve(role);
       renderHome(role);
@@ -59,8 +59,8 @@ describe("the order of Home for a team with tasks", () => {
       const overdue = role === "APPROVER";
       const measures = sessionFor(role).permissions.includes("insights.read");
       expect(names).toEqual([
-        "My timeline",
         "Your numbers",
+        "My timeline",
         "Orders in each step",
         "Needs you",
         ...(overdue ? ["Most overdue, by amount"] : []),
@@ -69,33 +69,45 @@ describe("the order of Home for a team with tasks", () => {
     },
   );
 
-  it("gives Needs you the whole width below the timeline beside the numbers", async () => {
+  it("puts the numbers in the head and the flows beside the timeline, with Needs you on a row of its own", async () => {
     serve("SUPPORT");
     renderHome("SUPPORT");
     await screen.findByRole("heading", { level: 2, name: "My timeline" });
     const needs = screen.getByRole("region", { name: "Needs you" });
     const timeline = screen.getByRole("region", { name: "My timeline" });
+    const flows = screen.getByRole("region", { name: "Orders in each step" });
     const numbers = screen.getByRole("region", { name: "Your numbers" });
+    // The numbers sit in the head, beside the greeting, not in the pair.
+    const head = numbers.closest("div.dx-home-head");
+    if (!head) throw new Error("The numbers are not in the head");
+    expect(head.contains(screen.getByRole("heading", { level: 1 }))).toBe(true);
+    expect(head.querySelector("header")?.contains(numbers)).toBe(false);
     // Needs you is not inside the pair: it stands on a row of the page of its own.
     const pair = timeline.closest("div.lg\\:grid-cols-2");
     if (!pair) throw new Error("The timeline is not in a pair");
-    expect(pair.contains(numbers)).toBe(true);
+    expect(pair.contains(flows)).toBe(true);
+    expect(pair.contains(numbers)).toBe(false);
     expect(pair.contains(needs)).toBe(false);
-    // And it comes after the pair in the page.
+    // The head comes first, then the pair, then Needs you.
+    expect(
+      head.compareDocumentPosition(pair) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(
       pair.compareDocumentPosition(needs) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
-  it("says how many wait once, in the sentence under the greeting", async () => {
+  it("does not say in a sentence how many wait: the numbers say it", async () => {
     serve("SUPPORT");
     renderHome("SUPPORT");
-    await screen.findByText(
-      "1 task is waiting for you. 1 is past its due time.",
-    );
+    await screen.findByRole("heading", { level: 2, name: "My timeline" });
     const timeline = screen.getByRole("region", { name: "My timeline" });
+    await within(timeline).findByText(/^The last task is due /);
+    expect(
+      screen.queryByText(/is waiting for you|are waiting for you/),
+    ).toBeNull();
+    expect(screen.queryByText(/past (its|their) due time/)).toBeNull();
     expect(within(timeline).queryByText(/waiting/)).toBeNull();
-    expect(within(timeline).getByText(/^The last task is due /)).toBeVisible();
   });
 });
 

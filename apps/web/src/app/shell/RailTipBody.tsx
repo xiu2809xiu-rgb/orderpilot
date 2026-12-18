@@ -22,9 +22,11 @@ const TOUCH_HOLD_MS = 1600;
  */
 export default function RailTipBody({
   tip,
+  side = "right",
   children,
 }: {
   tip: ReactNode;
+  side?: "right" | "top";
   children: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
@@ -58,7 +60,7 @@ export default function RailTipBody({
         {children}
       </TooltipTrigger>
       <TooltipContent
-        side="right"
+        side={side}
         className="fs-14"
         // Escape must still put a name away while a touch holds it.
         onEscapeKeyDown={release}

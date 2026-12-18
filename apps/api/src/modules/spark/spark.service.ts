@@ -22,6 +22,7 @@ import { Database } from "../../database/database.js";
 import { AiStatusService } from "../ai/ai-status.service.js";
 import type { AiCallContext } from "../ai/domain/ai-call-context.js";
 import { LlmGateway, type AiStreamEvent } from "../ai/llm-gateway.js";
+import type { DocumentActor } from "../documents/document-types.js";
 import { isAbandoned, type PendingLimits } from "./domain/pending-question.js";
 import { failureOf, type SparkFailure } from "./domain/spark-failure.js";
 import { HISTORY_MESSAGE_LIMIT, historyOf } from "./domain/spark-history.js";
@@ -51,6 +52,8 @@ export interface SparkCaller {
   readonly userId: string;
   readonly role: Role;
   readonly scope: SparkScope;
+  /** The whole scope of the person for the tools that read their uploads: account, role and, in a demo, the sign-in. */
+  readonly actor: DocumentActor;
   /** The request id: the audit rows carry it, and so does the trace id of the gateway call. */
   readonly requestId: string;
   readonly ip: string | null;
@@ -430,7 +433,7 @@ export class SparkService {
         {
           instructions: SPARK_INSTRUCTIONS,
           messages: [...historyOf(earlier), { role: "user", text: question }],
-          tools: this.toolset.forRun(run),
+          tools: await this.toolset.forRun(run, caller.actor, traceId),
         },
       )) {
         if (event.type === "tool-activity") {

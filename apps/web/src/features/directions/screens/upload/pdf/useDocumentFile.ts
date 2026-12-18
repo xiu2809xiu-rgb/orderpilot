@@ -29,9 +29,17 @@ export function fileMediaTypeOf(name: string): string {
  *   person at the same tab is never shown it either: adoptSession puts every
  *   query on screen back to loading before the new person is drawn.
  * - `retry: false`: Try again is the person's to press.
+ * - `enabled`: false until the caller knows the file name, so a picture is not
+ *   asked for as a PDF.
  */
-export function useDocumentFile(documentId: string, name = "") {
+export function useDocumentFile(
+  documentId: string,
+  name = "",
+  options: { readonly enabled?: boolean } = {},
+) {
   return useQuery({
+    // Spark's preview asks only once it knows the name, which says how the bytes are drawn.
+    enabled: options.enabled ?? true,
     queryKey: documentFileKey(documentId),
     queryFn: ({ signal }) =>
       apiClient.download(documentFilePath(documentId), {

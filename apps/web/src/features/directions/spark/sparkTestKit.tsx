@@ -72,6 +72,8 @@ export function problemBody(code: string, traceId = "trace-spark-1") {
 /** What the fake API was asked, in order. */
 export interface Calls {
   created: number;
+  /** How often the dictation rule was asked. */
+  rule: number;
   asked: { conversationId: string; question: string }[];
   /** Set when a request of the question route was aborted by the browser. */
   aborted: boolean;
@@ -95,15 +97,16 @@ export const conversationIdOf = (n: number): string =>
 
 /** Serves the Spark routes on the test server and records what they were asked. */
 export function serveSpark(serve: Serve = {}): Calls {
-  const calls: Calls = { created: 0, asked: [], aborted: false };
+  const calls: Calls = { created: 0, rule: 0, asked: [], aborted: false };
   server.use(
-    http.get("*/api/v1/spark/dictation", () =>
-      serve.dictation === "fail"
+    http.get("*/api/v1/spark/dictation", () => {
+      calls.rule += 1;
+      return serve.dictation === "fail"
         ? HttpResponse.json(problemBody("INTERNAL_ERROR"), { status: 500 })
         : HttpResponse.json({
             data: { browserService: serve.dictation ?? true },
-          }),
-    ),
+          });
+    }),
     http.get("*/api/v1/spark/conversations", () =>
       serve.list instanceof Response
         ? serve.list

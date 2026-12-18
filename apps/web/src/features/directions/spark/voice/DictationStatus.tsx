@@ -8,14 +8,20 @@ import type { Dictation } from "./useSpeechInput";
  */
 export function DictationStatus({
   dictation,
+  language,
+  languageChanged = false,
 }: {
   dictation: Pick<Dictation, "phase" | "where" | "problem" | "done">;
+  /** The language in English words, for the words that name it. */
+  language: string;
+  /** The language was just chosen: said once, while nothing else is. */
+  languageChanged?: boolean;
 }) {
   const { t } = useTranslation("directions-spark");
   const { phase, where, problem, done } = dictation;
   const base = "input.dictation";
   let words = "";
-  if (problem !== null) words = t(`${base}.problem.${problem}`);
+  if (problem !== null) words = t(`${base}.problem.${problem}`, { language });
   else if (phase === "preparing") words = t(`${base}.status.preparing`);
   else if (phase === "waiting") words = t(`${base}.status.waiting`);
   else if (phase === "listening") {
@@ -25,6 +31,9 @@ export function DictationStatus({
         : `${base}.status.listeningDevice`,
     );
   } else if (done) words = t(`${base}.status.done`);
+  else if (languageChanged && phase === "idle") {
+    words = t(`${base}.status.language`, { language });
+  }
   return (
     <p
       role="status"

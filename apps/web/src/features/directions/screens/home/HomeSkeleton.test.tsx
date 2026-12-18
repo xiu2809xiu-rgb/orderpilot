@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { ROLES, type Role } from "@orderpilot/shared";
 import { render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -31,7 +33,7 @@ describe("the home skeleton", () => {
   });
 
   it.each(ROLES)(
-    "has the top row and as many count blocks as the page of %s",
+    "has the top row and the numbers beside the head as the page of %s",
     (role) => {
       useSessionStore.setState({ status: "active", session: sessionFor(role) });
       const { container } = render(<HomeSkeleton />);
@@ -43,13 +45,11 @@ describe("the home skeleton", () => {
         container.querySelector("[data-extra]")?.getAttribute("data-extra") ??
           null,
       ).toBe(BY_ROLE[role].extra);
+      // The numbers' room sits beside the head, and only for a role that has counts.
       const counts = cuesFor(sessionFor(role)).length;
-      // The count blocks are the last grid's children.
-      const grids = container.querySelectorAll(":scope > div > div.grid");
-      const last = grids[grids.length - 1];
-      const drawn =
-        counts === 0 || grids.length < 2 ? 0 : (last?.children.length ?? 0);
-      expect(drawn).toBe(counts);
+      expect(container.querySelector("[data-numbers]") !== null).toBe(
+        counts > 0,
+      );
     },
   );
 
@@ -123,5 +123,19 @@ describe("the home skeleton", () => {
     expect(status).toHaveAttribute("aria-busy", "true");
     expect(status).toHaveTextContent("Loading");
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe("the two-column head", () => {
+  it("is taken by the numbers section on the page and by the placeholder of the skeleton", () => {
+    const css = readFileSync(path.join(__dirname, "home.css"), "utf8");
+    const rule =
+      /\.dx-home-head:has\(([^)]*)\)\s*\{[^}]*grid-template-columns/.exec(css);
+    if (!rule) throw new Error("The wide head rule is missing");
+    const selectors = (rule[1] ?? "").split(",").map((part) => part.trim());
+    // The page puts a section beside the greeting, the skeleton a div that
+    // carries data-numbers: both must open the second column.
+    expect(selectors).toContain("> section");
+    expect(selectors).toContain("> [data-numbers]");
   });
 });

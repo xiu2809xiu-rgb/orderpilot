@@ -23,6 +23,7 @@ export function ReadingStage({
   onAgain,
   focusOnOpen = false,
   onFocused,
+  startPage,
 }: {
   documentId: string;
   onDemo: (sample: PreviewName) => void;
@@ -31,6 +32,8 @@ export function ReadingStage({
   focusOnOpen?: boolean;
   /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
   onFocused?: () => void;
+  /** The page the address asks for, from a link in Spark. */
+  startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -104,6 +107,7 @@ export function ReadingStage({
             retrying={retrying.isPending}
             retryFailed={retrying.isError}
             onRetry={retry}
+            startPage={startPage}
             onDemo={() => {
               if (sample) onDemo(sample);
             }}

@@ -66,7 +66,7 @@ describe("the words for a browser's error", () => {
     ["no-speech", "noSpeech"],
     ["network", "network"],
     ["service-not-allowed", "unsupported"],
-    ["language-not-supported", "unsupported"],
+    ["language-not-supported", "languageUnsupported"],
     ["bad-grammar", "unexpected"],
     ["something-new", "unexpected"],
   ])("tells %s as %s", (code, problem) => {

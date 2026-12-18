@@ -13,7 +13,7 @@ import { useOrdersCount } from "../orders/useOrdersCount";
  * The label takes up to two lines and the figure sits at the foot, so a row of
  * tiles keeps its figures on one line whether or not a label wraps.
  */
-const TILE = "dx-card flex h-full min-h-24 flex-col justify-between gap-2 p-4";
+const TILE = "dx-card flex h-full min-h-20 flex-col justify-between gap-2 p-4";
 const LABEL = "fs-14 min-w-0 text-muted-foreground";
 
 /**
@@ -77,11 +77,11 @@ export function CountTile({ cue }: { cue: FeatureCue }) {
       press
       intensity={0.1}
       size={200}
-      className="dx-card h-full min-h-24"
+      className="dx-card h-full min-h-20"
     >
       <Link
         to={cue.to}
-        className="group flex h-full min-h-24 flex-col justify-between gap-2 p-4 transition-colors hover:bg-(--dx-hover-bg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="group flex h-full min-h-20 flex-col justify-between gap-2 p-4 transition-colors hover:bg-(--dx-hover-bg) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         <span className={`${LABEL} flex items-start justify-between gap-2`}>
           <span className="text-trim-start">{label}</span>

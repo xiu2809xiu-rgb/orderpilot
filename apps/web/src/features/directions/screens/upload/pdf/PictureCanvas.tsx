@@ -5,7 +5,7 @@ import "../upload.css";
 import "./pdf.css";
 
 // Chunks keep the argument list of fromCharCode short for a large picture.
-function dataUrlOf(bytes: ArrayBuffer, mediaType: string): string {
+export function dataUrlOf(bytes: ArrayBuffer, mediaType: string): string {
   const view = new Uint8Array(bytes);
   let binary = "";
   for (let at = 0; at < view.length; at += 0x8000) {

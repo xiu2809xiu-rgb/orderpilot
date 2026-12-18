@@ -6,6 +6,10 @@ import type {
   SparkSource,
 } from "@orderpilot/shared";
 import { z } from "zod";
+import type {
+  SparkDocumentList,
+  SparkDocumentRead,
+} from "../../documents/document-spark-read.service.js";
 
 // What each of Spark's tools hands the model, and the sources it hands the
 // run. Every result is built by NAMING the fields it keeps, one by one: a
@@ -30,8 +34,18 @@ const TEXT_CUT = 120;
  */
 export const MAX_RESULT_CHARACTERS = 12_000;
 
+/**
+ * The first `end` characters, without a lone high surrogate at the cut: a
+ * half of an emoji would reach the model as an ill-formed character.
+ */
+function head(text: string, end: number): string {
+  const part = text.slice(0, Math.max(0, end));
+  const last = part.charCodeAt(part.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? part.slice(0, -1) : part;
+}
+
 const cut = (text: string): string =>
-  text.length > TEXT_CUT ? `${text.slice(0, TEXT_CUT - 1)}…` : text;
+  text.length > TEXT_CUT ? `${head(text, TEXT_CUT - 1)}…` : text;
 
 /** Money as the model gets it: a value, or the fact that the person's role may not see one. */
 export const priceSchema = z.union([
@@ -260,3 +274,217 @@ export const notFoundOrder = (): ToolOutput<OrderResult> => ({
   result: { found: false, message: NO_SUCH_ORDER },
   sources: [],
 });
+
+// ---- find_documents and get_document ---------------------------------------
+
+/** The most uploads one list shows. */
+export const MAX_DOCUMENTS = 10;
+/** The most fields, and the most characters of one page's text, one read gives the model. */
+export const MAX_DOCUMENT_FIELDS = 40;
+export const MAX_PAGE_TEXT = 4_000;
+
+const documentListedSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+  pageCount: z.int().nullable(),
+  uploadedAt: z.string(),
+  readable: z.boolean(),
+});
+
+export const documentsResultSchema = z.union([
+  z.object({
+    found: z.literal(true),
+    documents: z.array(documentListedSchema),
+    /** True when more uploads matched than are shown. */
+    more: z.boolean(),
+  }),
+  z.object({ found: z.literal(false), message: z.string() }),
+]);
+export type DocumentsResult = z.infer<typeof documentsResultSchema>;
+
+const documentFieldSchema = z.object({
+  /** The field's own name, such as poNumber or lines.unitPrice[0]. */
+  id: z.string(),
+  value: z.string().nullable(),
+  confidence: z.number(),
+  uncertain: z.boolean(),
+  page: z.int().nullable(),
+  review: z.string(),
+});
+
+const documentDetailSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.string(),
+  pageCount: z.int(),
+  /** The page whose text is given, or null when the document has no such page. */
+  page: z.int().nullable(),
+  fields: z.array(documentFieldSchema),
+  /** Fields left out to keep the result short. */
+  fieldsOmitted: z.int(),
+  pageText: z.string(),
+  truncated: z.boolean(),
+  /** Pieces of the page left out because nobody can see them. Only the count. */
+  hiddenSegmentsDropped: z.int(),
+});
+
+export const documentResultSchema = z.union([
+  z.object({
+    found: z.literal(true),
+    readable: z.literal(true),
+    document: documentDetailSchema,
+  }),
+  z.object({
+    found: z.literal(true),
+    readable: z.literal(false),
+    reason: z.enum(["price_hidden", "real_origin", "not_ready"]),
+    status: z.string().optional(),
+  }),
+  z.object({ found: z.literal(false), message: z.string() }),
+]);
+export type DocumentResult = z.infer<typeof documentResultSchema>;
+
+export const NO_SUCH_DOCUMENT =
+  "There is no upload of yours with that id. Use find_documents to list yours.";
+export const NO_DOCUMENTS = "You have no upload that I can read.";
+
+export function documentsOutputOf(
+  list: SparkDocumentList,
+): ToolOutput<DocumentsResult> {
+  if (list.kind === "refused") {
+    return {
+      result: {
+        found: false,
+        message: "Your role may not have uploads read to it.",
+      },
+      sources: [],
+    };
+  }
+  if (list.documents.length === 0) {
+    return { result: { found: false, message: NO_DOCUMENTS }, sources: [] };
+  }
+  return {
+    result: {
+      found: true,
+      more: list.more,
+      documents: list.documents.slice(0, MAX_DOCUMENTS).map((document) => ({
+        id: document.id,
+        name: cut(document.name),
+        status: document.status,
+        pageCount: document.pageCount,
+        uploadedAt: document.uploadedAt.toISOString(),
+        readable: document.readable,
+      })),
+    },
+    // A list is not a reading: it adds no chip.
+    sources: [],
+  };
+}
+
+export const notFoundDocument = (): ToolOutput<DocumentResult> => ({
+  result: { found: false, message: NO_SUCH_DOCUMENT },
+  sources: [],
+});
+
+const jsonLength = (value: unknown): number => JSON.stringify(value).length;
+
+/**
+ * What one read gives the model, kept under MAX_RESULT_CHARACTERS as JSON. It
+ * measures the JSON and not the raw text: a quote or a backslash costs two
+ * characters there. Fields go first from the end (the model is told how many),
+ * then the page's text is shortened. The loop's own cut at 20,000 would break
+ * the JSON and never has to fire.
+ */
+function fitDocument(
+  detail: z.infer<typeof documentDetailSchema>,
+): z.infer<typeof documentDetailSchema> {
+  const wrap = (document: typeof detail): DocumentResult => ({
+    found: true,
+    readable: true,
+    document,
+  });
+  let fitted = detail;
+  while (
+    fitted.fields.length > 0 &&
+    jsonLength(wrap(fitted)) > MAX_RESULT_CHARACTERS
+  ) {
+    fitted = {
+      ...fitted,
+      fields: fitted.fields.slice(0, -1),
+      fieldsOmitted: fitted.fieldsOmitted + 1,
+    };
+  }
+  while (
+    fitted.pageText.length > 0 &&
+    jsonLength(wrap(fitted)) > MAX_RESULT_CHARACTERS
+  ) {
+    const over = jsonLength(wrap(fitted)) - MAX_RESULT_CHARACTERS;
+    fitted = {
+      ...fitted,
+      pageText: head(fitted.pageText, fitted.pageText.length - over),
+      truncated: true,
+    };
+  }
+  return fitted;
+}
+
+export function documentOutputOf(
+  read: SparkDocumentRead,
+): ToolOutput<DocumentResult> {
+  switch (read.kind) {
+    case "not_found":
+      return notFoundDocument();
+    case "refused":
+      return {
+        result: { found: true, readable: false, reason: read.reason },
+        sources: [],
+      };
+    case "not_ready":
+      return {
+        result: {
+          found: true,
+          readable: false,
+          reason: "not_ready",
+          status: read.status,
+        },
+        sources: [],
+      };
+    case "read": {
+      const kept = read.fields.slice(0, MAX_DOCUMENT_FIELDS);
+      const detail = fitDocument({
+        id: read.id,
+        name: cut(read.name),
+        status: read.status,
+        pageCount: read.pageCount,
+        page: read.page,
+        fields: kept.map((field) => ({
+          id: field.id,
+          value: field.value === null ? null : cut(field.value),
+          confidence: field.confidence,
+          uncertain: field.uncertain,
+          page: field.page,
+          review: field.review,
+        })),
+        fieldsOmitted: read.fields.length - kept.length,
+        pageText: head(read.pageText, MAX_PAGE_TEXT),
+        truncated: read.truncated || read.pageText.length > MAX_PAGE_TEXT,
+        hiddenSegmentsDropped: read.hiddenSegmentsDropped,
+      });
+      return {
+        result: { found: true, readable: true, document: detail },
+        sources: [
+          {
+            kind: "document",
+            id: read.id,
+            label: (read.page === null
+              ? `Document ${cut(read.name)}`
+              : `Document ${cut(read.name)}, page ${String(read.page)}`
+            ).slice(0, 200),
+            ...(read.page === null ? {} : { page: read.page }),
+          },
+        ],
+      };
+    }
+  }
+}

@@ -5,6 +5,7 @@ import {
   type SparkSource,
   type SparkStep,
 } from "@orderpilot/shared";
+import { parseSparkText, plainTextOf } from "./sparkMarkdown";
 import type { Problem, Turn } from "./sparkTurns";
 
 export type Translate = (
@@ -19,6 +20,8 @@ const TOOL_WORDS = new Map<string, string>([
   ["check_stock", "checkStock"],
   ["find_orders", "findOrders"],
   ["get_order", "getOrder"],
+  ["find_documents", "findDocuments"],
+  ["get_document", "getDocument"],
 ]);
 
 /** What a tool step says, in the person's words: what ran, or that it was refused or failed. */
@@ -31,9 +34,24 @@ export function stepWords(t: Translate, step: SparkStep): string {
 /**
  * Where a source opens in the app, or null for a kind that has no page. The
  * link is made here from the server's own record, never from the model's text.
+ * That holds for a record number written in the answer's prose as well: the
+ * text only chooses where an id is shown (sparkInlineLinks.ts), and the target
+ * is this function's.
+ *
+ * A document opens the review page at the page Spark read, and only when the
+ * person's session can open that page (`documentsOpen`: it is a demo part, and
+ * the role may upload). Anyone else gets a plain chip, never a link that lands
+ * on a refusal or a missing page.
  */
-export function sourceLink(source: SparkSource): string | null {
+export function sourceLink(
+  source: SparkSource,
+  documentsOpen = false,
+): string | null {
   switch (source.kind) {
+    case "document":
+      return documentsOpen
+        ? `/upload?document=${encodeURIComponent(source.id)}${source.page === undefined ? "" : `&page=${String(source.page)}`}`
+        : null;
     case "order":
       return `/orders/${encodeURIComponent(source.id)}`;
     case "item":
@@ -76,7 +94,7 @@ export function problemWords(t: Translate, problem: Problem): string {
  */
 export function announcementOf(t: Translate, turn: Turn): string {
   if (turn.phase === "answered" && turn.answer !== null) {
-    return `${t("thread.spark")}: ${turn.answer.text}`;
+    return `${t("thread.spark")}: ${plainTextOf(parseSparkText(turn.answer.text))}`;
   }
   if (turn.phase === "failed" && turn.answer !== null) {
     return failureWords(t, turn.answer.errorCode);

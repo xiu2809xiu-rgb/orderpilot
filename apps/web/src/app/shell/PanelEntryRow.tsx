@@ -60,7 +60,7 @@ export function PanelEntryRow({
         onClick={onNavigate}
         className="dx-entry"
       >
-        <entry.icon className="size-[18px] shrink-0" aria-hidden="true" />
+        <entry.icon className="size-5 shrink-0" aria-hidden="true" />
         <span className={cn("min-w-0 truncate", collapsed && "sr-only")}>
           {label}
         </span>
@@ -78,7 +78,7 @@ export function PanelEntryRow({
               />
             </>
           ) : (
-            <CountBadge className="ml-auto" size="sm">
+            <CountBadge className="ml-auto" size="md">
               {shown}
               <span className="sr-only"> {t("nav.waitingWord")}</span>
             </CountBadge>

@@ -112,6 +112,12 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     AiUsageTodayService,
     AiProbeService,
   ],
-  exports: [LlmGateway, MockScriptRegistry, AiStatusService],
+  exports: [
+    LlmGateway,
+    MockScriptRegistry,
+    AiStatusService,
+    // Only asks whether a role holds a permission: Spark offers a tool to a role that does.
+    AiToolPermissionAsker,
+  ],
 })
 export class AiModule {}

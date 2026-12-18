@@ -210,6 +210,7 @@ A service that changes something on behalf of a user takes the `AuthContext` and
 | Declarative route handle  | `lib/records.ts`, `handle.record` on record routes            | A route says in one line that it is a record; the tab strip, the crumbs and `RecordLink` all read it                                                       | P-43  |
 | Display list              | `Canvas` in `packages/synthetic-documents`                    | A layout records what to draw once, and a text writer and a scan writer each turn it into a PDF; a field's box comes from the same measurement as its text | P-52  |
 | Strategy                  | `layouts/` in `packages/synthetic-documents`                  | Four PO layouts and Spectra's house style place the same built fields; the customer number picks one, and a test checks that each places every field       | P-52  |
+| Scorer with a gate        | `apps/api/eval/accuracy-scorer.ts`, `accuracy-report.ts`      | One pure class says what is right and one gate says what fails a run, so a test, promptfoo and the run against the app share a single rule                 | E-2   |
 | Overlay over a read model | `workflows/mock/mock-decision-overlay.ts`                     | A mock keeps what people did in memory, so a task leaves and Undo works, until the state machine replaces it                                               | P-33  |
 | Declarative tile          | `FeatureCue` in `features/define.ts`, `cuesFor` in `nav.ts`   | A tile names its route and its API list with the same filters, so its count is that list's total                                                           | P-33  |
 | Lookup table              | `checks/domain/mock-sales-flow.ts`                            | One named table maps the sample states onto the nine sales steps, so the steps add up to the open orders                                                   | P-33  |
@@ -336,6 +337,16 @@ The decision is recorded in [ADR 0060](../adr/0060-spark-and-its-read-only-tools
 | Fails closed           | `domain/spark-origin.ts`                        | Inside Spark only the exact word `synthetic` is synthetic, so a setting nobody can read counts as real data and the destination check refuses (the config reads an unset line as synthetic)           |
 | Script from the result | `spark.mock-script.ts`, `spark-mock-answers.ts` | The offline mock reads the last user message and the tool result through its own zod schema and builds its sentence from it, so no figure is written in the script                                    |
 | An import allow-list   | `spark-imports.test.ts`                         | The module may reach only the files it lists, and the orders module exports its reader and never its writer                                                                                           |
+
+## Spark's answers on the web: a small AST, then a text-only renderer (#585)
+
+The decision is recorded in [ADR 0091](../adr/0091-spark-answers-draw-a-built-in-markdown-subset.md). Everything is under `apps/web/src/features/directions/spark/`.
+
+| Pattern                    | Where                                                      | Why                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Small AST, then a renderer | `sparkMarkdown.ts`, `SparkRichText.tsx`, `SparkInline.tsx` | The text is read into plain data first and drawn as React text nodes, so no string can become markup, and the writing in cuts data and not text |
+| Vouched links              | `sparkInlineLinks.ts`, `sparkWords.ts`                     | A link is made only from a source the server recorded, so a model cannot point a person anywhere                                                |
+| Context for a side effect  | `sparkNavigation.ts`, `SparkLink.tsx`                      | The panel learns that a link was followed without the thread, the turn and the answer passing a callback down                                   |
 
 ## Seven roles: a parallel change (#335)
 
@@ -577,3 +588,17 @@ The decision is recorded in [ADR 0090](../adr/0090-deleting-an-upload-and-how-lo
 | A domain class that places every status                        | `domain/document-erasure.ts`                                                              | A `Record` over the statuses: a new status fails the type until someone decides what a delete does with it                              |
 | A pure rule of age with the boundary in a test                 | `domain/document-retention.ts`                                                            | "Older than" is strict, 0 means off, and the shorter life of a real upload is one argument, all tested at the millisecond with no clock |
 | A guard on the write of content, not only on the end of a job  | `document-text.service.ts` (`queueScanPages`), `document-vision.service.ts` (`storePage`) | A job that lands after a delete must not re-create the text the person was told was removed                                             |
+
+## Spark reads a person's own uploads (#586)
+
+The decision is recorded in [ADR 0092](../adr/0092-spark-reads-a-persons-own-uploads.md). The code is under `apps/api/src/modules/documents/` and `apps/api/src/modules/spark/`.
+
+| Pattern                                     | Where                                            | Why                                                                                                                                                 |
+| ------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One read gate shared by the tools           | `document-spark-read.service.ts`                 | Price rule, scope, origin and status are checked in one order in one place, so a tool file that shapes an answer cannot leave one out               |
+| A required scope, not a default             | `find-documents.tool.ts`, `get-document.tool.ts` | The tool context cannot tell two demo visitors of a role apart, so a tool made without the person's whole scope does not compile                    |
+| A tool factory that offers by permission    | `spark-toolset.ts`                               | A role that may not upload is never shown the two tools, so it is never refused one and never gets a document chip                                  |
+| A fatal row and a best effort row           | `document-spark-auditor.ts`                      | A read that the trail cannot show is not made, and a refusal still reaches the model when its row cannot be written                                 |
+| Fit the result to the JSON, not to the text | `tools/spark-tool-results.ts` (`fitDocument`)    | A quote costs two characters as JSON, so the cut measures the string the loop will fence, and the loop's own cut never breaks it                    |
+| A lazy chunk behind a button                | `SparkPageButton.tsx`, `SparkPagePreview.tsx`    | Drawing a chip asks for nothing: pdf.js and the file load on the press, one download for one press, and the file is dropped when the page is hidden |
+| An `aria-disabled` button while it loads    | `SparkPageButton.tsx`                            | A disabled button drops focus in some browsers, and focus must never move on its own                                                                |

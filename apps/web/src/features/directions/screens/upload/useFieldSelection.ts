@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { isOnPage, type FoundField } from "./foundFields";
 
 /**
@@ -19,9 +19,13 @@ export interface Selection {
  * brought into view once it exists: a box only exists when its page is drawn,
  * so it says so itself, and the row after a choice made on a box.
  */
-export function useFieldSelection() {
+export function useFieldSelection(startPage?: number) {
   const [selection, setSelection] = useState<Selection | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(startPage ?? 1);
+  // A link from Spark can ask for another page while this one is open.
+  useEffect(() => {
+    if (startPage !== undefined) setPage(startPage);
+  }, [startPage]);
 
   const choose = useCallback((field: FoundField, from: "list" | "box") => {
     setSelection((before) => ({
