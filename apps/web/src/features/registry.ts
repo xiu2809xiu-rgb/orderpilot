@@ -5,7 +5,6 @@ import type { Feature } from "./define";
 import workflows from "./workflows";
 import documents from "./documents";
 import orders from "./orders";
-import orderTracker from "./order-tracker";
 import exceptions from "./exceptions";
 import masterData from "./master-data";
 import insights from "./insights";
@@ -20,7 +19,6 @@ export const allFeatures: readonly Feature[] = [
   workflows,
   orders,
   documents,
-  orderTracker,
   exceptions,
   masterData,
   insights,

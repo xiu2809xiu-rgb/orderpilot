@@ -11,8 +11,8 @@ import { RecordLinkText } from "./RecordLinkText";
 import { useOrderLinks } from "./homeLinks";
 import type { useBlockQueries } from "./useBlockQueries";
 
-/** The whole list this block is the top of, as the tracker's address: `links.list` moves it. */
-const ALL = "/order-tracker?overdue=true";
+/** The whole list this block is the top of. */
+const ALL = "/orders?overdue=true";
 
 /**
  * The overdue orders worth the most: the block of a role without an inbox that
@@ -39,7 +39,7 @@ export function OverdueBlock({
         title: tHome("overdue.emptyTitle"),
         description: tHome("overdue.emptyDescription"),
       }}
-      viewAll={{ to: links.list(ALL), total: query.data?.meta.total ?? 0 }}
+      viewAll={{ to: ALL, total: query.data?.meta.total ?? 0 }}
       row={(order) => (
         <HomeRow
           title={order.status.label}

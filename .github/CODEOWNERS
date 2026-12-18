@@ -101,7 +101,6 @@
 /apps/api/src/modules/insights/                                   @ITnyp @MaineJermaine @xiu2809xiu-rgb
 /apps/api/prisma/schema/checks.prisma                             @ITnyp @MaineJermaine @xiu2809xiu-rgb
 /apps/api/test/http/checks.test.ts                                @ITnyp @MaineJermaine @xiu2809xiu-rgb
-/apps/web/src/features/order-tracker/                             @ITnyp @MaineJermaine @xiu2809xiu-rgb
 /apps/web/src/features/exceptions/                                @ITnyp @MaineJermaine @xiu2809xiu-rgb
 /apps/web/src/features/insights/                                  @ITnyp @MaineJermaine @xiu2809xiu-rgb
 /docs/team/area-3-*.md                                            @ITnyp @MaineJermaine @xiu2809xiu-rgb

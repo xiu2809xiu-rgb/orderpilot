@@ -16,7 +16,6 @@ export const NAMESPACES = [
   "directions",
   "directions-orders",
   "directions-parts",
-  "order-tracker",
   "home",
   "components",
   "common",
