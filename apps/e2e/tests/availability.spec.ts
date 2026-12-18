@@ -28,8 +28,10 @@ import { sessionFor, type StoredSession } from "../src/session.js";
 // address allows 30 a minute. One run stays under it, but a retry of this
 // serial group repeats every write of the first run and the two together can
 // pass it inside a minute, so each write the spec makes through the API waits
-// out a 429 (see put). The picks made by the app itself cannot wait, and a
-// retry starts its tests again after the failed one's own time. Count again when a test is added.
+// out a 429 (see put). The picks made by the app itself cannot wait and are
+// not protected: a retry starts after the failed test's own time, so the window
+// has most likely drained by then, but nothing here proves it.
+// Count again when a test is added.
 
 const SETTER = "SUPPORT" satisfies Role;
 const LOOKER = "PRODUCT_MANAGER" satisfies Role;
@@ -55,6 +57,8 @@ const WRITE_WINDOW_MS = 60_000;
 /**
  * A test that writes may wait out one window for the first write and one for
  * its put back, on top of its own 60 s. Only these tests and the hooks get it.
+ * One wait per test is what is expected: the first wait drains the window, so
+ * the later writes of a test should not be refused again.
  */
 const WRITING_TEST_TIMEOUT_MS = 60_000 + 2 * (WRITE_WINDOW_MS + 5_000);
 
