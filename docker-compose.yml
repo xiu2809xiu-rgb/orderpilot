@@ -160,6 +160,13 @@ services:
   minio:
     build:
       context: ./docker/minio
+      # Bake, which CI builds with, never takes the last stage (it runs apk
+      # upgrade) from the cache: a cached layer keeps the packages of the day it
+      # was first built, after Alpine ships a fix (#606). The Go build stays
+      # cached. bake --set ignores no-cache-filter, so it lives here.
+      x-bake:
+        no-cache-filter:
+          - runtime
     image: orderpilot/minio:RELEASE.2025-10-15T17-29-55Z
     restart: unless-stopped
     environment:
