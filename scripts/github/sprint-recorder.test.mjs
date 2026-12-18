@@ -86,7 +86,7 @@ test("an issue closing is a target", () => {
 });
 
 test("a merged pull request is a target", () => {
-  const target = targetFromEvent("pull_request_target", {
+  const target = targetFromEvent("pull_request", {
     action: "closed",
     pull_request: { number: 3, merged: true },
   });
@@ -94,7 +94,7 @@ test("a merged pull request is a target", () => {
 });
 
 test("a pull request closed without merging is not", () => {
-  const target = targetFromEvent("pull_request_target", {
+  const target = targetFromEvent("pull_request", {
     action: "closed",
     pull_request: { number: 3, merged: false },
   });
