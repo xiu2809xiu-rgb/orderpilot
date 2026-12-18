@@ -105,11 +105,12 @@ function wordIdsOf(text: string): (number | null)[] {
   };
   // "No.PO-MV-4569" is a label printed against its value with no space (the
   // text layer has no gap to show). A full stop between two letters is the end
-  // of a label there, so the value may be quoted alone; "7,149.60", "1.0" and
-  // "30.10.2026" keep their stop because a digit stands beside it.
+  // of a label there, so the value may be quoted alone. Only a capital after
+  // the stop counts, so "john.smith" and "www.site.com" stay one word, and
+  // "7,149.60", "1.0" and "30.10.2026" keep their stop because a digit is beside it.
   const isLetterDots = (a: number, dot: number, b: number): boolean => {
     const c = (i: number): string => text.charAt(points[i]?.at ?? 0);
-    return c(dot) === "." && !/\p{N}/u.test(c(a)) && !/\p{N}/u.test(c(b));
+    return c(dot) === "." && !/\p{N}/u.test(c(a)) && /\p{Lu}/u.test(c(b));
   };
   let next = 0;
   for (let j = 0; j < points.length; j++) {

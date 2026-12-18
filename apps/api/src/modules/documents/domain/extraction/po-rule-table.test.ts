@@ -21,8 +21,6 @@ const texts = (result: TableResult) =>
     line.amount?.text ?? null,
   ]);
 
-type RuleBoardHeading = RuleRowSpec;
-
 const HEADING: RuleRowSpec = [
   [6, "Part number"],
   [30, "Description"],
@@ -32,7 +30,7 @@ const HEADING: RuleRowSpec = [
 ];
 
 describe("a description that runs into the unit column", () => {
-  const unitHeading: RuleBoardHeading = [
+  const unitHeading: RuleRowSpec = [
     [5, "LN"],
     [9, "PART NO."],
     [24, "DESCRIPTION"],

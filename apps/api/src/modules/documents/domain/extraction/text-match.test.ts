@@ -34,6 +34,8 @@ describe("a label printed against its value", () => {
     expect(spanIn("Total 7,149.60", "149.60")).toBeNull();
     expect(spanIn("Rev 1.0", "0")).toBeNull();
     expect(spanIn("Ref 30.10.2026", "10.2026")).toBeNull();
+    expect(spanIn("john.smith", "smith")).toBeNull();
+    expect(spanIn("www.site.com", "site.com")).toBeNull();
   });
 });
 
