@@ -190,15 +190,39 @@ describe("pnpm eval:app when the app will not delete an upload", () => {
     }
   });
 
+  it("names a refusal other than 403 and does not blame the permission", async () => {
+    const { server, control } = standIn();
+    await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
+    control.deleteStatus = 409;
+    try {
+      const address = server.address();
+      const client = new AppClient(
+        `http://127.0.0.1:${String(address !== null && typeof address === "object" ? address.port : 0)}`,
+      );
+      await client.signInAsSupport();
+      const { undeleted } = await collect(client, cases, { intervalMs: 5 });
+      assert.equal(undeleted[0]?.status, 409);
+      const text = undeletedReport(undeleted).join("\n");
+      assert.match(text, /the delete was refused with 409/);
+      assert.doesNotMatch(text, /local:setup/);
+    } finally {
+      server.close();
+    }
+  });
+
   it("lists an upload whose delete throws, with the error", async () => {
     const { server } = standIn();
     await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
     try {
       const address = server.address();
       const base = `http://127.0.0.1:${String(address !== null && typeof address === "object" ? address.port : 0)}`;
-      const real = new AppClient(base);
+      // Reject inside fetch, so the real remove() is the code under test.
+      const real = new AppClient(base, (input, init) =>
+        init?.method === "DELETE"
+          ? Promise.reject(new Error("socket hang up"))
+          : fetch(input, init),
+      );
       await real.signInAsSupport();
-      real.remove = () => Promise.reject(new Error("socket hang up"));
       const { undeleted } = await collect(real, cases, { intervalMs: 5 });
       assert.equal(undeleted.length, 1);
       assert.equal(undeleted[0]?.status, null);
