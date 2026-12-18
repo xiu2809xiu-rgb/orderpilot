@@ -1,4 +1,4 @@
-// Guards the sprint recorder's safety. It runs on `pull_request_target`, with a
+// Guards the sprint recorder's safety. It runs on `pull_request` (closed), with a
 // token that can write, so what it may not do matters as much as what it does.
 
 import assert from "node:assert/strict";
@@ -39,7 +39,9 @@ test("it listens only for closing", () => {
     [...code.matchAll(/^ {4}types: (.+)$/gm)].map((match) => match[1]),
     ["[closed]", "[closed]"],
   );
-  assert.equal(/^ {2}pull_request:/m.test(code), false);
+  // GitHub refuses pull_request_target on a public repository by default (#591).
+  assert.equal(/^ {2}pull_request:/m.test(code), true);
+  assert.equal(/^ {2}pull_request_target:/m.test(code), false);
 });
 
 test("it never touches the pull request's own code", () => {
