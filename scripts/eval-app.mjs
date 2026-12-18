@@ -86,6 +86,15 @@ export function appRefusals(env) {
     : [];
 }
 
+/** The app answered a delete with something but 200. */
+export class DeleteRefused extends Error {
+  /** @param {number} status */
+  constructor(status) {
+    super(`the app answered ${String(status)}`);
+    this.status = status;
+  }
+}
+
 /** A small client of the app's API, with the cookies and the CSRF header it needs. */
 export class AppClient {
   /** @param {string} base @param {typeof fetch} [fetchFn] */
@@ -211,15 +220,23 @@ export class AppClient {
     };
   }
 
-  /** @param {string} id */
+  /**
+   * The route answers 200 for a deleted upload and 200 again for one already
+   * deleted, so anything else means the upload is still there.
+   *
+   * @param {string} id
+   */
   async remove(id) {
-    await this.call("DELETE", `/documents/${id}`);
+    const response = await this.call("DELETE", `/documents/${id}`);
+    if (response.status !== 200) throw new DeleteRefused(response.status);
   }
 }
 
 /**
  * Uploads each case, waits, and collects what the app stored. A case that did
  * not end in NEEDS_REVIEW has an error and no fields, and the gate fails it.
+ * An upload the app would not delete is listed apart: the measurement is still
+ * valid, but the person has to know the upload stayed on the site.
  *
  * @param {AppClient} client
  * @param {{ id: string, pdfPath: string }[]} cases
@@ -232,7 +249,7 @@ export async function collect(
 ) {
   /** @type {{ caseId: string, error: string | null, reader: object | null, fields: object[] }[]} */
   const results = [];
-  /** @type {string[]} */
+  /** @type {{ caseId: string, id: string }[]} */
   const uploaded = [];
   for (const c of cases) {
     log(`uploading ${c.id}`);
@@ -241,7 +258,7 @@ export async function collect(
         c.pdfPath,
         `${c.id.replace(/[^a-z0-9]+/gi, "-")}.pdf`,
       );
-      uploaded.push(id);
+      uploaded.push({ caseId: c.id, id });
       const document = await client.waitUntilRead(id, { intervalMs });
       if (document.status !== "NEEDS_REVIEW") {
         results.push({
@@ -268,10 +285,50 @@ export async function collect(
       });
     }
   }
+  /** @type {{ caseId: string, id: string, status: number | null, error: string }[]} */
+  const undeleted = [];
   if (!keep) {
-    for (const id of uploaded) await client.remove(id).catch(() => undefined);
+    for (const { caseId, id } of uploaded) {
+      try {
+        await client.remove(id);
+      } catch (error) {
+        undeleted.push({
+          caseId,
+          id,
+          status: error instanceof DeleteRefused ? error.status : null,
+          error: error instanceof Error ? error.message : "unknown error",
+        });
+      }
+    }
   }
-  return results;
+  return { results, undeleted };
+}
+
+/**
+ * The lines that say which uploads stayed on the app, or none.
+ *
+ * @param {{ caseId: string, status: number | null, error: string }[]} undeleted
+ * @returns {string[]}
+ */
+export function undeletedReport(undeleted) {
+  if (undeleted.length === 0) return [];
+  const lines = [
+    "",
+    `${String(undeleted.length)} upload(s) could not be deleted and are still on the app:`,
+    ...undeleted.map(
+      (u) =>
+        `- ${u.caseId}: ${u.status === null ? `the delete failed (${u.error})` : `the delete was refused with ${String(u.status)}`}`,
+    ),
+  ];
+  if (undeleted.some((u) => u.status === 403)) {
+    lines.push(
+      "A 403 usually means the app's database lacks Support's documents.delete default permission.",
+      "Run pnpm local:setup to add it, then delete these uploads on the Upload page.",
+    );
+  } else {
+    lines.push("Delete these uploads on the Upload page.");
+  }
+  return lines;
 }
 
 /** @param {string[]} argv */
@@ -385,7 +442,7 @@ async function main() {
 
   const client = new AppClient(options.api);
   await client.signInAsSupport();
-  const results = await collect(client, cases, {
+  const { results, undeleted } = await collect(client, cases, {
     keep: options.keep,
     log: console.log,
   });
@@ -402,6 +459,9 @@ async function main() {
       stdio: "inherit",
     },
   );
+  // Printed after the score, and the exit code stays the gate's: the
+  // measurement is valid even when the clean-up was not.
+  for (const line of undeletedReport(undeleted)) console.error(line);
   return scored.status ?? 1;
 }
 
