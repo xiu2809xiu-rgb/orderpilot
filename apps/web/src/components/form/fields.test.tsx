@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { stringContaining } from "@/test/description";
 import { normaliseDecimal } from "./decimal";
 import { KitForm, LABELS, renderInRouter, signInAs, VALID } from "./kitHarness";
 
@@ -142,9 +143,7 @@ describe("the kit's fields", () => {
     ];
     for (const [control, message] of wired) {
       expect(control).toHaveAttribute("aria-invalid", "true");
-      expect(control).toHaveAccessibleDescription(
-        expect.stringContaining(message),
-      );
+      expect(control).toHaveAccessibleDescription(stringContaining(message));
     }
     expect(await axeViolations(document.body)).toEqual([]);
   });
