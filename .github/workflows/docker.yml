@@ -74,7 +74,10 @@ jobs:
       # the CI build and `docker compose up --build` cannot drift apart. The
       # worker is the API image with another command, so it is not built twice.
       # Only MinIO is cached, in the GitHub Actions cache it shares with the
-      # verify job: it is the slow one, and its compiled layer is small. The
+      # verify job: it is the slow one, and its compiled layer is small. Its last
+      # stage, which runs apk upgrade, is never taken from the cache (x-bake in
+      # docker-compose.yml): a cached layer kept busybox 1.38.0-r9 after Alpine
+      # shipped the fix (#606). The
       # Node images reinstall from the lockfile each run.
       - name: Build every image
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
