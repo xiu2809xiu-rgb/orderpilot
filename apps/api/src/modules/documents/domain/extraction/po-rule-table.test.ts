@@ -21,6 +21,8 @@ const texts = (result: TableResult) =>
     line.amount?.text ?? null,
   ]);
 
+type RuleBoardHeading = RuleRowSpec;
+
 const HEADING: RuleRowSpec = [
   [6, "Part number"],
   [30, "Description"],
@@ -28,6 +30,71 @@ const HEADING: RuleRowSpec = [
   [72, "Unit price"],
   [86, "Amount"],
 ];
+
+describe("a description that runs into the unit column", () => {
+  const unitHeading: RuleBoardHeading = [
+    [5, "LN"],
+    [9, "PART NO."],
+    [24, "DESCRIPTION"],
+    [49, "UOM"],
+    [57, "QTY"],
+    [62, "UNIT PRICE"],
+    [78, "LINE AMOUNT"],
+  ];
+
+  it("drops a unit word that the text layer joined to the description, only when nothing stands in the unit column", () => {
+    const result = tableOf([
+      unitHeading,
+      [
+        [5, "1"],
+        [9, "DS-1"],
+        [24, "Access Control Terminal PCS"],
+        [59, "4"],
+        [64, "117.80"],
+        [80, "471.20"],
+      ],
+      [
+        [5, "2"],
+        [9, "PZ-2"],
+        [24, "Tower Server"],
+        [49, "PCS"],
+        [59, "3"],
+        [64, "2.00"],
+        [80, "6.00"],
+      ],
+    ]);
+    expect(texts(result).map((line) => line[1])).toEqual([
+      "Access Control Terminal",
+      "Tower Server",
+    ]);
+  });
+
+  it("keeps a last word that is not a unit, and keeps every word when the table has no unit column", () => {
+    const withUnit = tableOf([
+      unitHeading,
+      [
+        [5, "1"],
+        [9, "DS-1"],
+        [24, "Access Control Terminal Lite"],
+        [59, "4"],
+        [64, "117.80"],
+        [80, "471.20"],
+      ],
+    ]);
+    expect(texts(withUnit)[0]?.[1]).toBe("Access Control Terminal Lite");
+    const without = tableOf([
+      HEADING,
+      [
+        [6, "AB-1"],
+        [30, "Access Control Terminal PCS"],
+        [62, "4"],
+        [72, "2.00"],
+        [86, "8.00"],
+      ],
+    ]);
+    expect(texts(without)[0]?.[1]).toBe("Access Control Terminal PCS");
+  });
+});
 
 describe("the item table of the rule reader", () => {
   it("finds the heading row by three words of the table's own, and no row before it is a line", () => {
