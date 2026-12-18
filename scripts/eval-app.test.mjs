@@ -9,6 +9,7 @@ import {
   appRefusals,
   assertAllowedFile,
   collect,
+  undeletedReport,
   parseArgs,
   pickCases,
   warning,
@@ -24,6 +25,7 @@ function standIn() {
   /** @type {{ uploads: { name: string, bytes: number }[], deletes: string[], bad: string[] }} */
   const seen = { uploads: [], deletes: [], bad: [] };
   let polls = 0;
+  const control = { deleteStatus: 200 };
   const server = createServer((req, res) => {
     /** @param {number} code @param {object} body @param {Record<string, string | string[]>} [headers] */
     const send = (code, body, headers = {}) => {
@@ -84,12 +86,13 @@ function standIn() {
       }
       if (req.method === "DELETE") {
         seen.deletes.push(url);
+        if (control.deleteStatus !== 200) return send(control.deleteStatus, {});
         return send(200, { data: {} });
       }
       return send(404, {});
     });
   });
-  return { server, seen };
+  return { server, seen, control };
 }
 
 describe("pnpm eval:app against a stand-in for the app", () => {
@@ -111,7 +114,10 @@ describe("pnpm eval:app against a stand-in for the app", () => {
         pdfPath: join(DEMO, "po-table-so-0115.pdf"),
       },
     ];
-    const results = await collect(client, cases, { intervalMs: 5 });
+    const { results, undeleted } = await collect(client, cases, {
+      intervalMs: 5,
+    });
+    assert.deepEqual(undeleted, []);
     assert.deepEqual(results, [
       {
         caseId: "demo/po-table-so-0115",
@@ -132,7 +138,7 @@ describe("pnpm eval:app against a stand-in for the app", () => {
 
   it("records a case with an error, and no fields, when the app does not answer", async () => {
     const client = new AppClient("http://127.0.0.1:1");
-    const results = await collect(
+    const { results } = await collect(
       client,
       [
         {
@@ -145,6 +151,67 @@ describe("pnpm eval:app against a stand-in for the app", () => {
     assert.equal(results.length, 1);
     assert.equal(results[0]?.fields.length, 0);
     assert.notEqual(results[0]?.error, null);
+  });
+});
+
+describe("pnpm eval:app when the app will not delete an upload", () => {
+  const cases = [
+    {
+      id: "demo/po-table-so-0115",
+      pdfPath: join(DEMO, "po-table-so-0115.pdf"),
+    },
+  ];
+
+  it("lists the upload with its case id and the 403, and keeps the measurement", async () => {
+    const { server, control } = standIn();
+    await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
+    control.deleteStatus = 403;
+    try {
+      const address = server.address();
+      const client = new AppClient(
+        `http://127.0.0.1:${String(address !== null && typeof address === "object" ? address.port : 0)}`,
+      );
+      await client.signInAsSupport();
+      const { results, undeleted } = await collect(client, cases, {
+        intervalMs: 5,
+      });
+      assert.equal(results[0]?.error, null);
+      assert.equal(undeleted.length, 1);
+      assert.equal(undeleted[0]?.caseId, "demo/po-table-so-0115");
+      assert.equal(undeleted[0]?.status, 403);
+      const text = undeletedReport(undeleted).join("\n");
+      assert.match(
+        text,
+        /demo\/po-table-so-0115: the delete was refused with 403/,
+      );
+      assert.match(text, /pnpm local:setup/);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("lists an upload whose delete throws, with the error", async () => {
+    const { server } = standIn();
+    await new Promise((r) => server.listen(0, "127.0.0.1", () => r(undefined)));
+    try {
+      const address = server.address();
+      const base = `http://127.0.0.1:${String(address !== null && typeof address === "object" ? address.port : 0)}`;
+      const real = new AppClient(base);
+      await real.signInAsSupport();
+      real.remove = () => Promise.reject(new Error("socket hang up"));
+      const { undeleted } = await collect(real, cases, { intervalMs: 5 });
+      assert.equal(undeleted.length, 1);
+      assert.equal(undeleted[0]?.status, null);
+      const text = undeletedReport(undeleted).join("\n");
+      assert.match(text, /the delete failed \(socket hang up\)/);
+      assert.doesNotMatch(text, /local:setup/);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("reports nothing when every upload was deleted", async () => {
+    assert.deepEqual(undeletedReport([]), []);
   });
 });
 
