@@ -8,6 +8,7 @@ import {
 
 const facts = (over: Partial<RoutingFacts> = {}): RoutingFacts => ({
   type: "CUSTOMER_PO",
+  confidence: 0.95,
   reasons: ["found_where_pointed"],
   unknownReasons: false,
   decidedType: null,
@@ -22,12 +23,10 @@ describe("which types go on to the PO reader (S7)", () => {
     expect(readsPoFields(facts())).toBe(true);
   });
 
-  it("lets it go on when the words are not a title, when the document hides text elsewhere, or when they were model-read", () => {
-    expect(readsPoFields(withReasons("cited_words_not_a_title"))).toBe(true);
-    expect(readsPoFields(withReasons("document_hidden_text"))).toBe(true);
-    expect(readsPoFields(withReasons("text_read_by_model", "line_faint"))).toBe(
-      true,
-    );
+  it("lets it go on with reasons that only note where the words were found", () => {
+    expect(
+      readsPoFields(withReasons("found_elsewhere", "matched_ignoring_spacing")),
+    ).toBe(true);
   });
 
   it("stops it when nothing was found, a cited piece is hidden or instruction-like, or the words name another type", () => {
@@ -39,6 +38,26 @@ describe("which types go on to the PO reader (S7)", () => {
     ] as const) {
       expect(readsPoFields(withReasons(reason)), reason).toBe(false);
     }
+  });
+
+  it("stops it for each doubtful reason: a title that is not one, an unsure reader or line, a close match, text hidden or speaking elsewhere, model-read text", () => {
+    for (const reason of [
+      "cited_words_not_a_title",
+      "reader_unsure",
+      "line_unsure",
+      "line_faint",
+      "close_match",
+      "document_hidden_text",
+      "document_instruction_text",
+      "text_read_by_model",
+    ] as const) {
+      expect(readsPoFields(withReasons(reason)), reason).toBe(false);
+    }
+  });
+
+  it("stops it when the type is uncertain, whatever its reasons", () => {
+    expect(readsPoFields(facts({ confidence: 0.6 }))).toBe(false);
+    expect(readsPoFields(facts({ confidence: 0.45, reasons: [] }))).toBe(false);
   });
 
   it("stops it when an unknown reason was read", () => {
@@ -55,6 +74,7 @@ describe("which types go on to the PO reader (S7)", () => {
       readsPoFields(
         facts({
           decidedType: "CUSTOMER_PO",
+          confidence: 0.2,
           reasons: ["hidden_text", "not_found_on_page"],
           unknownReasons: true,
           type: "OTHER",

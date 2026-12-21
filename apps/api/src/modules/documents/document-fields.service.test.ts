@@ -605,16 +605,29 @@ describe("DocumentFieldsService.run, the type first (A-1, ADR 0095)", () => {
     expect(t.audits.map((a) => a.name)).toEqual(["fields-read"]);
   });
 
-  it("fails a run whose stored type does not go on, as a fault of ours, with no call", async () => {
+  it("rests a run whose stored type does not go on at NEEDS_REVIEW, with no call and no throw", async () => {
     const t = setup({
       document: record({ classification: storedType({ type: "AWB" }) }),
     });
-    expect(await t.service.run(ID, 1, "t")).toBe("failed");
-    expect(t.ends[0]).toMatchObject({
-      status: "FAILED",
-      reasonCode: "fields_error",
-    });
+    expect(await t.service.run(ID, 1, "t")).toBe("typed");
+    expect(t.ends[0]).toMatchObject({ status: "NEEDS_REVIEW" });
     expect(t.h.rows).toHaveLength(0);
+  });
+
+  it("judges a stored draft again: one stored with a doubtful reason or a low score rests at review", async () => {
+    for (const over of [
+      { reasons: ["document_hidden_text" as const] },
+      { reasons: ["cited_words_not_a_title" as const], confidence: 0.6 },
+      { confidence: 0.6 },
+    ]) {
+      const t = setup({
+        document: record({ classification: storedType(over) }),
+      });
+      expect(await t.service.run(ID, 1, "t"), JSON.stringify(over)).toBe(
+        "typed",
+      );
+      expect(t.h.rows).toHaveLength(0);
+    }
   });
 
   it("ends FAILED ai_bad_answer for an invalid type answer, with nothing stored", async () => {

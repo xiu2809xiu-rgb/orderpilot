@@ -928,22 +928,31 @@ export class DocumentRepository {
     documentId: string,
     classification: NewClassification,
   ): Promise<void> {
-    await this.database.client.documentClassification.create({
-      data: {
-        documentId,
-        runNo: classification.runNo,
-        mock: classification.mock,
-        model: classification.model,
-        promptVersion: classification.promptVersion,
-        type: classification.type,
-        certainty: classification.certainty,
-        confidence: classification.confidence,
-        reasons: [...classification.reasons],
-        evidence: classification.evidence,
-        segmentIds: [...classification.segmentIds],
-        page: classification.page,
-        box:
-          classification.box === null ? Prisma.DbNull : [...classification.box],
+    const data = {
+      runNo: classification.runNo,
+      mock: classification.mock,
+      model: classification.model,
+      promptVersion: classification.promptVersion,
+      type: classification.type,
+      certainty: classification.certainty,
+      confidence: classification.confidence,
+      reasons: [...classification.reasons],
+      evidence: classification.evidence,
+      segmentIds: [...classification.segmentIds],
+      page: classification.page,
+      box:
+        classification.box === null ? Prisma.DbNull : [...classification.box],
+    };
+    // An upsert: a row that no longer parses reads as no type, and it must be
+    // replaced, not collide with the unique key on every retry.
+    await this.database.client.documentClassification.upsert({
+      where: { documentId },
+      create: { documentId, ...data },
+      update: {
+        ...data,
+        decidedType: null,
+        decidedById: null,
+        decidedAt: null,
       },
     });
   }

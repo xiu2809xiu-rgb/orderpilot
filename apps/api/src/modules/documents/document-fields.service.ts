@@ -231,13 +231,21 @@ export class DocumentFieldsService {
   ): Promise<"go" | FieldsOutcome> {
     const stored = document.classification;
     if (stored !== null) {
-      // A run that stored a type that does not go on ended in the same
-      // transaction, and a person's decision moves a document here only for a
-      // customer PO. So this is a fault of ours, and the run fails.
+      // A draft is judged again by today's rules, so a row stored under older
+      // rules, or one whose PO call failed, is never trusted on its own. A
+      // type that does not go on rests at review, with no new call.
       if (!readsPoFields(stored)) {
-        throw new Error(
-          "A stored type that does not go on reached the PO reader",
+        const done = await this.documents.endFields(
+          document.id,
+          document.runNo,
+          {
+            status: "NEEDS_REVIEW",
+            reasonCode: null,
+            traceId,
+            now: this.clock.now(),
+          },
         );
+        return done ? "typed" : "skipped";
       }
       return "go";
     }
@@ -249,6 +257,7 @@ export class DocumentFieldsService {
     );
     const goes = readsPoFields({
       type: read.scored.type,
+      confidence: read.scored.confidence,
       reasons: read.scored.reasons,
       unknownReasons: false,
       decidedType: null,

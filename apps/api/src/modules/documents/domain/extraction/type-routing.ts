@@ -1,6 +1,7 @@
-import type {
-  ClassifiedDocumentType,
-  DocumentTypeReason,
+import {
+  isUncertain,
+  type ClassifiedDocumentType,
+  type DocumentTypeReason,
 } from "@orderpilot/shared";
 
 // Whether a type goes on to the PO reader, and whether a person must choose it
@@ -11,6 +12,8 @@ import type {
 export interface RoutingFacts {
   /** What the reader said. */
   readonly type: ClassifiedDocumentType;
+  /** What the type scored, 0 to 0.98. */
+  readonly confidence: number;
   /** The known reasons only. */
   readonly reasons: readonly DocumentTypeReason[];
   /** A reason was stored that this build does not know: the worst case. */
@@ -22,13 +25,24 @@ export interface RoutingFacts {
 /**
  * Reasons that stop a draft Customer PO going on without a person: nothing
  * printed was found, a cited piece is one a person may not see or one that
- * speaks to the reader, or the cited words name another type.
+ * speaks to the reader, the cited words are not a title or name another type,
+ * the reader or the line was unsure, the document hides or speaks elsewhere,
+ * or the words were read by a model and not found in the text. Each one also
+ * caps the confidence, so the confidence test below is the second guard.
  */
 const STOPS_A_PO_DRAFT: readonly DocumentTypeReason[] = [
   "not_found_on_page",
   "hidden_text",
   "instruction_text",
   "title_does_not_name_type",
+  "cited_words_not_a_title",
+  "reader_unsure",
+  "line_unsure",
+  "line_faint",
+  "close_match",
+  "document_hidden_text",
+  "document_instruction_text",
+  "text_read_by_model",
 ];
 
 /** Reasons that make the type one a person must choose, not confirm. */
@@ -40,13 +54,14 @@ const MUST_BE_CHOSEN: readonly DocumentTypeReason[] = [
 /**
  * Whether the PO reader runs. A decided type goes on only when it is a
  * customer PO: a person said so, whatever the reader cited. A draft goes on
- * only when it is a customer PO and what is printed shows it. A weaker reason
- * (cited words that are not a title, document-wide caps, model-read text)
- * only lowers the confidence: the person still decides the type.
+ * only when it is a customer PO, is not uncertain and has none of the reasons
+ * above: a type that is doubtful rests at review for a person, before a second
+ * model call is made.
  */
 export function readsPoFields(facts: RoutingFacts): boolean {
   if (facts.decidedType !== null) return facts.decidedType === "CUSTOMER_PO";
   if (facts.type !== "CUSTOMER_PO" || facts.unknownReasons) return false;
+  if (isUncertain(facts.confidence)) return false;
   return !facts.reasons.some((reason) => STOPS_A_PO_DRAFT.includes(reason));
 }
 

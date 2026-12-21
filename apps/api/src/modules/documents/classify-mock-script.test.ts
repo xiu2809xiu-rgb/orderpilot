@@ -208,6 +208,7 @@ describe("the Mock AI's type on real files, through the reader process", () => {
       expect(
         readsPoFields({
           type: scored.type,
+          confidence: scored.confidence,
           reasons: scored.reasons,
           unknownReasons: false,
           decidedType: null,
@@ -228,6 +229,7 @@ describe("the Mock AI's type on real files, through the reader process", () => {
     expect(
       readsPoFields({
         type: scored.type,
+        confidence: scored.confidence,
         reasons: scored.reasons,
         unknownReasons: false,
         decidedType: null,
@@ -254,6 +256,7 @@ describe("the Mock AI's type on real files, through the reader process", () => {
       expect(
         readsPoFields({
           type: scored.type,
+          confidence: scored.confidence,
           reasons: scored.reasons,
           unknownReasons: false,
           decidedType: null,
