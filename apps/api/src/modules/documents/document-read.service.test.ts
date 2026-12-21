@@ -1,4 +1,4 @@
-import type { DocumentStatus } from "@orderpilot/shared";
+import { DOCUMENT_STATUSES, type DocumentStatus } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { DocumentReadService } from "./document-read.service.js";
 import type { DocumentActor, DocumentListRecord } from "./document-types.js";
@@ -48,7 +48,7 @@ describe("DocumentReadService.list", () => {
   it("asks for the eleven listed statuses when no state is given, never DELETED", async () => {
     const { service, asked } = setup();
     await service.list(actorOf(false), { page: 1, pageSize: 25 });
-    expect(asked[0]?.statuses).toHaveLength(11);
+    expect(asked[0]?.statuses).toHaveLength(DOCUMENT_STATUSES.length - 1);
     expect(asked[0]?.statuses).not.toContain("DELETED");
   });
 

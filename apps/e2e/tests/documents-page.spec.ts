@@ -72,11 +72,15 @@ test("a Support visitor finds their own upload on the Documents page, opens its 
   await page.goto("/documents");
   await expect(page.getByText("No documents yet")).toBeVisible();
   await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await checkPage(page);
 });
 
 test("the system admin is refused the page and the list", async ({ page }) => {
   await signInAs(page, "SYSTEM_ADMIN");
   await page.goto("/documents");
-  await expect(page.getByText("You do not have access")).toBeVisible();
+  await expect(
+    page.getByText("You do not have access", { exact: true }),
+  ).toBeVisible();
+  await checkPage(page);
   await expectRefused("SYSTEM_ADMIN", "GET", "/documents");
 });

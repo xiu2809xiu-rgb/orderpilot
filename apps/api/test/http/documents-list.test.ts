@@ -140,10 +140,12 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
     }
   });
 
-  it("refuses page 0, a page size of 201, NEEDS_REVIEW and DELETED as a state with 400 in the one envelope", async () => {
+  it("refuses page 0, a page past the cap, a page size of 201, NEEDS_REVIEW and DELETED as a state with 400 in the one envelope", async () => {
     const b = await demoSignIn(t, "SUPPORT");
     for (const query of [
       "?page=0",
+      // A skip this large overflows the database's integer, so it must stop at the schema.
+      "?page=99999999999&pageSize=200",
       "?pageSize=201",
       "?state=NEEDS_REVIEW",
       "?state=DELETED",
@@ -296,7 +298,8 @@ describe("listing a person's own documents (#524, ADR 0094)", () => {
       );
     }
     expect(new Set(ids).size).toBe(3);
-    expect(ids.slice(0, 2)).toEqual([
+    // The visitor's own first upload is the newest, so the seeded pair follows it.
+    expect(ids.slice(1, 3)).toEqual([
       "0198f2c8-0000-7000-8000-0000000000b2",
       "0198f2c8-0000-7000-8000-0000000000b1",
     ]);

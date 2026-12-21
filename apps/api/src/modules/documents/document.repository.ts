@@ -273,7 +273,7 @@ export class DocumentRepository {
   /**
    * One page of a scope's uploads in the given statuses, newest first, and how
    * many there are in all. The (dedupeScope, createdAt) index serves the scope
-   * and the order; the id breaks a tie of two uploads in one millisecond, so a
+   * and the createdAt order only; the status filter and the id, which breaks a tie of two uploads in one millisecond, so a
    * page never repeats or skips a row. Six columns, no join, no content.
    */
   async pageInScope(
