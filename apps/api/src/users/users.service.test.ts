@@ -49,7 +49,7 @@ function build(config: AppConfig) {
     database as unknown as Database,
     twoStep as unknown as TwoStepRepository,
     config,
-    {} as RolePermissionRepository,
+    {} as unknown as RolePermissionRepository,
   );
   return { service, users, tokens, audit, database, twoStep };
 }
