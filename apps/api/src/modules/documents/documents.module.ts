@@ -30,7 +30,9 @@ import {
 } from "./document-vision.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
+import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
+import { classifyMockScript } from "./classify-mock-script.js";
 import { DocumentsController } from "./documents.controller.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { PageImageProcess } from "./reader/page-image-process.js";
@@ -118,8 +120,9 @@ export class DocumentsModule implements OnModuleInit {
     @Inject(MockScriptRegistry) private readonly scripts: MockScriptRegistry,
   ) {}
 
-  /** The Mock AI's answer for reading a PO, registered here as AiModule documents. */
+  /** The Mock AI's answers for reading a PO and for telling a type, registered here as AiModule documents. */
   onModuleInit(): void {
     this.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
+    this.scripts.register(CLASSIFY_DOCUMENT_FEATURE, classifyMockScript);
   }
 }
