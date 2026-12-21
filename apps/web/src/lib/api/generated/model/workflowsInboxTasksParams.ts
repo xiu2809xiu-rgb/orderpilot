@@ -12,7 +12,7 @@ import type { WorkflowsInboxTasksPriority } from './workflowsInboxTasksPriority.
 export type WorkflowsInboxTasksParams = {
   /**
    * @minimum 1
-   * @maximum 9007199254740991
+   * @maximum 100000
    */
   page?: number;
   /**

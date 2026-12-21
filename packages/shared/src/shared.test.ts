@@ -29,7 +29,9 @@ import {
   multiplyDecimal,
   roundToCents,
   orderSchema,
+  MAX_PAGE,
   pageEnvelope,
+  pageQuerySchema,
   parseRecordNumber,
   recordNumberSchema,
   salesHeaderSchema,
@@ -114,6 +116,16 @@ describe("envelopes", () => {
       }).success,
     ).toBe(true);
     expect(schema.safeParse({ data: ["1.00"] }).success).toBe(false);
+  });
+
+  it("stops a page query at the last page it allows", () => {
+    expect(pageQuerySchema.safeParse({ page: MAX_PAGE }).success).toBe(true);
+    expect(pageQuerySchema.safeParse({ page: MAX_PAGE + 1 }).success).toBe(
+      false,
+    );
+    expect(pageQuerySchema.safeParse({ page: "99999999999" }).success).toBe(
+      false,
+    );
   });
 });
 
