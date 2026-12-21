@@ -107,4 +107,32 @@ describe("an order typed in here that no team holds", () => {
       ).toBe(true);
     });
   });
+
+  it("names the team that holds it in the row and the peek, and the peek links to its steps (prompt 020)", async () => {
+    stubApi({
+      specs: [
+        {
+          ...TYPED,
+          workflowLabel: "Fields confirmed",
+          workflowOwner: "PRODUCT_MANAGER",
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    open();
+    const link = await screen.findByRole("link", { name: TYPED.orderNo });
+    const row = link.closest("tr");
+    if (!row) throw new Error("no row");
+    expect(within(row).getByText("Held at Product manager")).toBeVisible();
+    expect(within(row).queryByText(/Nobody/)).toBeNull();
+    await user.click(within(row).getByText(TYPED.customerName));
+    const peek = await screen.findByRole("dialog");
+    expect(await within(peek).findByText("Product manager")).toBeVisible();
+    expect(
+      await within(peek).findByText(/follows only the demo orders for now/),
+    ).toBeVisible();
+    expect(
+      within(peek).getByRole("link", { name: "See its steps" }),
+    ).toHaveAttribute("href", `/workflows/orders/${TYPED.orderNo}`);
+  });
 });

@@ -10,6 +10,7 @@ import type { OrdersCreate201DataCaptureState } from './ordersCreate201DataCaptu
 import type { OrdersCreate201DataLinesItem } from './ordersCreate201DataLinesItem.ts';
 import type { OrdersCreate201DataShortage } from './ordersCreate201DataShortage.ts';
 import type { OrdersCreate201DataSource } from './ordersCreate201DataSource.ts';
+import type { OrdersCreate201DataWorkflowOwnerRole } from './ordersCreate201DataWorkflowOwnerRole.ts';
 
 export type OrdersCreate201Data = {
   /** @minLength 1 */
@@ -35,6 +36,8 @@ export type OrdersCreate201Data = {
      * @nullable
      */
   workflowStatus: string | null;
+  /** @nullable */
+  workflowOwnerRole: OrdersCreate201DataWorkflowOwnerRole;
   amount: OrdersCreate201DataAmount;
   /** @minLength 1 */
   currencyCode: string;

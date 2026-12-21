@@ -1,0 +1,51 @@
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { hasPermission, useSessionStore } from "@/stores/session";
+import { isInFlowHere, isTypedHere, type EntryFacts } from "./orderRow";
+
+/**
+ * What the page and the peek say in place of a journey. An order entered here
+ * that a team holds has its steps on area 2's steps page, because the tracker
+ * follows only the demo orders for now, so it links there for a role that may
+ * read the workflow. The other orders keep their own sentence.
+ */
+export function NoJourney({
+  row,
+  refused = false,
+}: {
+  row: EntryFacts & { orderNo: string };
+  /** The role may not read the tracker, which holds the journey. */
+  refused?: boolean;
+}) {
+  const { t } = useTranslation("directions-orders");
+  const mayRead = useSessionStore((state) =>
+    hasPermission(state.session, "workflows.read"),
+  );
+  if (refused) {
+    return (
+      <p className="fs-14 max-w-prose text-muted-foreground">
+        {t("order.trackerRefused")}
+      </p>
+    );
+  }
+  if (isInFlowHere(row)) {
+    return (
+      <p className="fs-14 max-w-prose text-muted-foreground">
+        {t("peek.noJourneyInFlow")}{" "}
+        {mayRead ? (
+          <Link
+            to={`/workflows/orders/${row.orderNo}`}
+            className="rounded-sm text-primary underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+          >
+            {t("peek.seeSteps")}
+          </Link>
+        ) : null}
+      </p>
+    );
+  }
+  return (
+    <p className="fs-14 max-w-prose text-muted-foreground">
+      {t(isTypedHere(row) ? "peek.noJourneyTypedHere" : "peek.noJourney")}
+    </p>
+  );
+}

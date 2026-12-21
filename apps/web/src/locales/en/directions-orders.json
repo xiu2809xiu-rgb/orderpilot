@@ -175,6 +175,8 @@
     "journey": "Journey",
     "noJourney": "This order has no journey yet: the tracker does not know it.",
     "noJourneyTypedHere": "This order has no journey: it is not in the order flow.",
+    "noJourneyInFlow": "The order tracker follows only the demo orders for now, so it has no journey for this order.",
+    "seeSteps": "See its steps",
     "open": "Open order",
     "region": "Order summary"
   },
@@ -238,6 +240,8 @@
     },
     "submitted": {
       "title": "Submitted. No team has a task for it",
+      "heldTitle": "Submitted. Held at {{team}}",
+      "heldBody": "This order is entered and saved. It is not approved. Its next task is with {{team}}, and Held at shows who has it from here on.",
       "body": "This order is entered and saved. It is not approved. Keep handling it as you do today: it does not appear in the Order tracker. It counts as an open order on the customer's page and on its items' pages.",
       "mistake": "If it was submitted by mistake: OrderPilot cannot cancel it, and its PO number stays with it. If the customer sends a corrected PO with the same number, enter it in New order and confirm that it revises this order. Otherwise tell whoever looks after OrderPilot.",
       "who": "See who submitted it, and when",

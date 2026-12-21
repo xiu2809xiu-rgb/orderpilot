@@ -26,6 +26,13 @@ const factsSchema = z.object({
   orderTotal: decimalStringSchema.optional(),
   /** The customer's PO version the order runs on (ADR 0072); absent counts as 1. */
   poVersionNo: z.int().min(1).optional(),
+  /** Where a cancelled order stopped, and why (#251, point 5). */
+  cancelled: z
+    .object({
+      atStep: z.string().min(1).nullable(),
+      reason: z.string().min(1),
+    })
+    .optional(),
   /** An SPR was raised on the stock check, which then cannot be undone (#500's review). */
   sprRaised: z.boolean().optional(),
 });
@@ -46,6 +53,18 @@ export class OrderWorkflowRepository {
   async find(orderRef: string): Promise<StoredOrder | null> {
     const [found] = await this.findMany([orderRef]);
     return found?.stored ?? null;
+  }
+
+  /**
+   * When the machine started this order, so when a typed order was submitted.
+   * Null for an order it does not run, a seeded sample included.
+   */
+  async runningSince(orderRef: string): Promise<Date | null> {
+    const row = await this.database.client.workflowInstance.findFirst({
+      where: { orderRef, definition: { key: SALES_FLOW_KEY } },
+      select: { startedAt: true, facts: true },
+    });
+    return row && row.facts !== null ? row.startedAt : null;
   }
 
   /** False when this event is already there. The key is unique per order. */
@@ -230,6 +249,9 @@ function factsOf(state: OrderSnapshot): Prisma.InputJsonObject {
     ...(state.poVersionNo === undefined
       ? {}
       : { poVersionNo: state.poVersionNo }),
+    ...(state.cancelled === undefined
+      ? {}
+      : { cancelled: { ...state.cancelled } }),
     ...(state.sprRaised === undefined ? {} : { sprRaised: state.sprRaised }),
   };
 }

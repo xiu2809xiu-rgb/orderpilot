@@ -59,6 +59,7 @@ const orderRow = (orderNo: string): SalesOrderRow => ({
   orderDate: "2026-11-02",
   shipmentDate: null,
   workflowStatus: "Open",
+  workflowOwnerRole: null,
   amount: hidden,
   currencyCode: "USD",
   shortage: null,

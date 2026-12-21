@@ -18,7 +18,8 @@ import { orderHref } from "../home/homeLinks";
 import { OrderJourney } from "../order/OrderJourney";
 import { ShipLine } from "../order/ShipLine";
 import { useOrderJourney } from "../order/useOrderJourney";
-import { isTypedHere, isUntracked, type OrderRow } from "./orderRow";
+import { NoJourney } from "./NoJourney";
+import { isUntracked, type OrderRow } from "./orderRow";
 import { focusPeekOpener } from "./peekFocus";
 import { PeekFacts } from "./PeekFacts";
 
@@ -119,13 +120,7 @@ export function OrderPeek({
                     <Skeleton className="h-40" />
                   </div>
                 ) : notInTracker || !journey ? (
-                  <p className="fs-14 text-muted-foreground">
-                    {t(
-                      isTypedHere(row)
-                        ? "peek.noJourneyTypedHere"
-                        : "peek.noJourney",
-                    )}
-                  </p>
+                  <NoJourney row={row} />
                 ) : timeline.isError ? (
                   <ErrorPanel
                     error={timeline.error}

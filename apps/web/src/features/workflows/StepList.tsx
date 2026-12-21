@@ -12,8 +12,17 @@ const ICONS = {
   skipped: CircleSlash,
 } as const;
 
-/** The steps an order passes through, in order, with where it is now. */
-export function StepList({ steps }: { steps: readonly OrderStep[] }) {
+/**
+ * The steps an order passes through, in order, with where it is now. On a
+ * cancelled order the steps it never reached read as cancelled, not as unneeded.
+ */
+export function StepList({
+  steps,
+  cancelled = false,
+}: {
+  steps: readonly OrderStep[];
+  cancelled?: boolean;
+}) {
   const { t } = useTranslation(["workflows", "common"]);
   return (
     <ol className="space-y-1">
@@ -51,7 +60,9 @@ export function StepList({ steps }: { steps: readonly OrderStep[] }) {
                 >
                   {step.overdue
                     ? t("task.overdue")
-                    : t(`order.stepState.${step.state}`)}
+                    : cancelled && step.state === "skipped"
+                      ? t("order.stepState.cancelled")
+                      : t(`order.stepState.${step.state}`)}
                 </StatusBadge>
                 {step.optional ? (
                   <span className="text-xs text-muted-foreground">
@@ -63,7 +74,9 @@ export function StepList({ steps }: { steps: readonly OrderStep[] }) {
                 {t("order.owner", {
                   role: t(`roles.${step.ownerRole}`, { ns: "common" }),
                 })}
-                {step.state === "skipped" ? null : (
+                {/* A stored order's steps have no due time until a task sets one. */}
+                {step.state === "skipped" ||
+                (!step.completedAt && !step.dueAt) ? null : (
                   <>
                     {" · "}
                     {step.completedAt

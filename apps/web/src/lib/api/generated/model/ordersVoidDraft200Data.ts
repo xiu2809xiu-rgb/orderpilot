@@ -10,6 +10,7 @@ import type { OrdersVoidDraft200DataCaptureState } from './ordersVoidDraft200Dat
 import type { OrdersVoidDraft200DataLinesItem } from './ordersVoidDraft200DataLinesItem.ts';
 import type { OrdersVoidDraft200DataShortage } from './ordersVoidDraft200DataShortage.ts';
 import type { OrdersVoidDraft200DataSource } from './ordersVoidDraft200DataSource.ts';
+import type { OrdersVoidDraft200DataWorkflowOwnerRole } from './ordersVoidDraft200DataWorkflowOwnerRole.ts';
 
 export type OrdersVoidDraft200Data = {
   /** @minLength 1 */
@@ -35,6 +36,8 @@ export type OrdersVoidDraft200Data = {
      * @nullable
      */
   workflowStatus: string | null;
+  /** @nullable */
+  workflowOwnerRole: OrdersVoidDraft200DataWorkflowOwnerRole;
   amount: OrdersVoidDraft200DataAmount;
   /** @minLength 1 */
   currencyCode: string;

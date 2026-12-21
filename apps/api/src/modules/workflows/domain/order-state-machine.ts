@@ -65,6 +65,15 @@ export interface OrderSnapshot {
    */
   readonly poVersionNo?: number;
   /**
+   * Where a cancelled order stopped, and why, so its steps can still say what
+   * was done; absent on every order not cancelled.
+   */
+  readonly cancelled?: {
+    /** The step it waited on when it was cancelled; null if it waited on none. */
+    readonly atStep: string | null;
+    readonly reason: string;
+  };
+  /**
    * An SPR was raised on this stock check: from its raise, through its
    * decision, until it is withdrawn or a revised PO starts a new check. The
    * check cannot be undone under it. Absent on orders from before it was kept.
@@ -572,7 +581,7 @@ export class OrderStateMachine {
       );
     }
 
-    const moved = nextState(state, command, transition);
+    const moved = nextState(state, command, transition, this.rules);
     const next: OrderSnapshot =
       moved.status === state.status
         ? moved
@@ -695,8 +704,8 @@ export class OrderStateMachine {
   }
 }
 
-/** Held by the short-stock hold and nothing else, which a revised PO or an undo lifts. */
-function heldOnlyForStock(state: OrderSnapshot): boolean {
+/** Held by the short-stock hold and nothing else, which a revised PO, an undo or Support's cancel lifts. */
+export function heldOnlyForStock(state: OrderSnapshot): boolean {
   return (
     state.status === "OnHold" &&
     state.holds.length === 1 &&
@@ -745,6 +754,7 @@ function nextState(
   state: OrderSnapshot,
   command: OrderCommand,
   transition: Transition,
+  rules: OrderFlowRules,
 ): OrderSnapshot {
   switch (command.type) {
     case "STOCK_CHECKED":
@@ -805,7 +815,17 @@ function nextState(
       };
     }
     case "CANCELLED":
-      return { ...state, status: "Cancelled", holds: [], resumeTo: null };
+      return {
+        ...state,
+        status: "Cancelled",
+        holds: [],
+        resumeTo: null,
+        // Read before the holds go: a held order stopped where it was held.
+        cancelled: {
+          atStep: currentStepOf(state, rules),
+          reason: command.reason.trim(),
+        },
+      };
     case "SALES_APPROVED":
       return {
         ...state,

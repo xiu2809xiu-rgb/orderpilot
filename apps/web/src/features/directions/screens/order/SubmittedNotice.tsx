@@ -1,18 +1,21 @@
 import type { SalesOrderDetail } from "@orderpilot/shared";
 import { Info } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { AuditLink } from "@/components/common/AuditLink";
 import { hasPermission, useSessionStore } from "@/stores/session";
-import { isTypedHere } from "../orders/orderRow";
+import { isInFlowHere, isTypedHere } from "../orders/orderRow";
 import { focusActivityPanel } from "./focusActivityPanel";
-import { takeSubmittedFocus } from "./submittedFocus";
+import { peekSubmittedFocus, takeSubmittedFocus } from "./submittedFocus";
 
 /**
- * What a submitted order is, and what is not true of it yet. Shown only for an
- * order entered here, submitted, that no team holds: it says the order is not
- * approved, that no team has a task for it, and where to see who submitted it.
+ * What a submitted order is, and what is not true of it yet. For an order
+ * entered here, submitted, that no team holds, it is always shown: it says the
+ * order is not approved, that no team has a task for it, and where to see who
+ * submitted it. For one a team holds (prompt 020) it is shown only straight
+ * after the submit, so the focus has somewhere to go: it names the team that
+ * holds the order, as Held at does, and says it is not approved.
  * A role that may edit orders also reads what a mistake means, because only
  * that role could have made one. It names no price, so a masked role reads the
  * same words.
@@ -26,14 +29,19 @@ import { takeSubmittedFocus } from "./submittedFocus";
  */
 export function SubmittedNotice({ detail }: { detail: SalesOrderDetail }) {
   const { t } = useTranslation("directions-orders");
+  const { t: tc } = useTranslation("common");
   const titleId = useId();
   const region = useRef<HTMLElement>(null);
   const [params, setParams] = useSearchParams();
   const mayEdit = useSessionStore((state) =>
     hasPermission(state.session, "orders.edit"),
   );
-  const shown = isTypedHere(detail);
-  const { orderNo } = detail;
+  const { orderNo, workflowOwnerRole: team } = detail;
+  // Read once, at mount: a reload, or a later visit, finds no fresh mark.
+  const [fresh] = useState(() => peekSubmittedFocus(orderNo));
+  const heldBy =
+    fresh && team !== null && isInFlowHere(detail) ? tc(`roles.${team}`) : null;
+  const shown = isTypedHere(detail) || heldBy !== null;
   useEffect(() => {
     // In an effect: a second run, in strict mode, finds the mark taken.
     if (shown && takeSubmittedFocus(orderNo)) region.current?.focus();
@@ -50,10 +58,14 @@ export function SubmittedNotice({ detail }: { detail: SalesOrderDetail }) {
       <Info aria-hidden="true" className="mt-0.5 size-4 text-(--info)" />
       <div className="fs-14 min-w-0 space-y-1">
         <h2 id={titleId} className="font-medium text-foreground">
-          {t("order.submitted.title")}
+          {heldBy === null
+            ? t("order.submitted.title")
+            : t("order.submitted.heldTitle", { team: heldBy })}
         </h2>
         <p className="max-w-prose text-muted-foreground">
-          {t("order.submitted.body")}
+          {heldBy === null
+            ? t("order.submitted.body")
+            : t("order.submitted.heldBody", { team: heldBy })}
         </p>
         {mayEdit ? (
           <p className="max-w-prose text-muted-foreground">

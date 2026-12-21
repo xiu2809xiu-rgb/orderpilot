@@ -262,3 +262,36 @@ describe("what the page asks for", () => {
     });
   });
 });
+
+describe("the notice of a submitted order a team holds (prompt 020)", () => {
+  const HELD: OrderSpec = {
+    ...TYPED,
+    workflowLabel: "Fields confirmed",
+    workflowOwner: "PRODUCT_MANAGER",
+  };
+  const heldNotice = () =>
+    screen.findByRole("region", {
+      name: "Submitted. Held at Product manager",
+    });
+
+  it("is shown straight after the submit, names the team, says it is not approved, and takes focus", async () => {
+    stubApi({ specs: [HELD] });
+    markSubmittedFocus(NO);
+    open(HELD);
+    const region = await heldNotice();
+    expect(region).toHaveTextContent("It is not approved.");
+    expect(region).toHaveTextContent("Its next task is with Product manager");
+    expect(region).not.toHaveTextContent(/No team has a task/);
+    await waitFor(() => {
+      expect(region).toHaveFocus();
+    });
+  });
+
+  it("is not shown on a later visit or after a reload", async () => {
+    stubApi({ specs: [HELD] });
+    open(HELD);
+    await screen.findByRole("heading", { level: 1, name: NO });
+    await screen.findByRole("table", { name: "Lines of the order" });
+    expect(screen.queryByRole("region", { name: /^Submitted\./ })).toBeNull();
+  });
+});

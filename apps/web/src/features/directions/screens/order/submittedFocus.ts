@@ -20,3 +20,12 @@ export function takeSubmittedFocus(orderNo: string): boolean {
   marked = null;
   return Date.now() - mark.at <= FRESH_MS;
 }
+
+/**
+ * True while the order's mark is fresh, without taking it: the notice for an
+ * order a team holds is drawn only straight after its submit, and the focus
+ * is still taken once by `takeSubmittedFocus`.
+ */
+export function peekSubmittedFocus(orderNo: string): boolean {
+  return marked?.orderNo === orderNo && Date.now() - marked.at <= FRESH_MS;
+}

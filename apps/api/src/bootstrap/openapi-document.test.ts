@@ -116,6 +116,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/workflows/inboxes/{role}/reminders",
       "/api/v1/workflows/inboxes/{role}/tasks",
       "/api/v1/workflows/open-rules",
+      "/api/v1/workflows/orders/{orderNo}/cancel",
       "/api/v1/workflows/orders/{orderNo}/flow",
       "/api/v1/workflows/orders/{orderNo}/payments",
       "/api/v1/workflows/orders/{orderNo}/payments/{paymentId}/undo",

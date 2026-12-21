@@ -66,6 +66,8 @@ export interface OrderStatusView {
   readonly since: Date;
   /** False once nothing is left to do on the order. */
   readonly open: boolean;
+  /** Where a cancelled order stopped, and why; absent on any other. */
+  readonly cancelled?: OrderSnapshot["cancelled"];
 }
 
 /** What the machine needs to start an order: see `OrderStateMachine.start`. */
@@ -355,6 +357,7 @@ export class OrderWorkflowService {
       ownerRole: waitingOn?.role ?? null,
       since: new Date(state.enteredAt),
       open: state.status !== "Closed" && state.status !== "Cancelled",
+      ...(state.cancelled ? { cancelled: state.cancelled } : {}),
     };
   }
 

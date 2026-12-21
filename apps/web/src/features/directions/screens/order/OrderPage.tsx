@@ -17,7 +17,12 @@ import { OrderStatus } from "./OrderStatus";
 import { OrderTabs } from "./OrderTabs";
 import { stageFactsOf } from "./stageFacts";
 import { SubmittedNotice } from "./SubmittedNotice";
-import { ALL_DONE, isTypedHere, isUntracked } from "../orders/orderRow";
+import {
+  ALL_DONE,
+  isInFlowHere,
+  isTypedHere,
+  isUntracked,
+} from "../orders/orderRow";
 import { untracked } from "./untracked";
 import { useOrderAction } from "./useOrderAction";
 import { useOrderFlow } from "./useOrderFlow";
@@ -116,6 +121,9 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
   if (!events) return <OrderSkeleton />;
   const customer = found?.customerName ?? events.customerName;
   const typedHere = found !== undefined && isTypedHere(found);
+  // Entered here and submitted, held by a team or not: it has no PO file and
+  // no checks, whoever holds it.
+  const enteredHere = typedHere || (found !== undefined && isInFlowHere(found));
   const { stageLabel, heldAt } = stageFactsOf({ t, tc, order, found });
   const late = events.overdue.overdue;
   const step = journey?.current ?? null;
@@ -166,7 +174,7 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
           journey={journey}
           late={late}
           refused={trackerRefused}
-          typedHere={typedHere}
+          entry={found ?? null}
           tone={tone}
         />
         <section
@@ -179,7 +187,7 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
             timeline={events}
             toConfirm={toConfirm}
             inWorkflow={asksTracker}
-            typedHere={typedHere}
+            typedHere={enteredHere}
           />
         </section>
       </div>

@@ -86,6 +86,8 @@ export interface OrderSpec {
   entered?: "draft" | "submitted" | "void";
   /** The label area 2 reports for an entered order, when a team holds it. */
   workflowLabel?: string;
+  /** The team area 2 reports as holding an entered order, with its label. */
+  workflowOwner?: "SUPPORT" | "PRODUCT_MANAGER" | "FINANCE";
   /** The PO version a submitted order is at; 1 when it is not said. */
   poVersionNo?: number;
   /** How many items are short, when `shortBy` is set. The first is I-0190. */
@@ -169,6 +171,7 @@ function ordersRow(spec: OrderSpec, masked: boolean) {
     workflowStatus: spec.entered
       ? (spec.workflowLabel ?? null)
       : spec.status.label,
+    workflowOwnerRole: spec.entered ? (spec.workflowOwner ?? null) : null,
     amount: amount(spec.value, masked),
     currencyCode: "USD",
     shortage: spec.shortBy

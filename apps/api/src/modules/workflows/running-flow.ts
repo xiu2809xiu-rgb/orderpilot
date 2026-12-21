@@ -39,14 +39,21 @@ export function runningFlowOf(
   pi: Omit<OrderPi, "reissuable"> | null = null,
 ): UnmaskedOrderFlow {
   const since = view.since.toISOString();
-  const currentIndex =
-    view.currentStep === null
-      ? sample.steps.length
-      : sample.steps.findIndex((step) => step.key === view.currentStep);
+  const cancelled = view.status === "Cancelled" ? view.cancelled : undefined;
+  // A cancelled order waits on nothing, yet only the steps before where it stopped were done.
+  const reached = cancelled ? cancelled.atStep : view.currentStep;
+  const found =
+    reached === null
+      ? -1
+      : sample.steps.findIndex((step) => step.key === reached);
+  const currentIndex = found === -1 ? sample.steps.length : found;
   const steps = sample.steps.map((step, index): OrderStep => {
     if (index < currentIndex) {
       if (step.state === "skipped" || step.state === "done") return step;
       return { ...step, state: "done", completedAt: since, overdue: false };
+    }
+    if (cancelled) {
+      return { ...step, state: "skipped", completedAt: null, overdue: false };
     }
     if (index === currentIndex) {
       return {
@@ -58,7 +65,7 @@ export function runningFlowOf(
     }
     return { ...step, state: "upcoming", completedAt: null, overdue: false };
   });
-  const current = steps[currentIndex];
+  const current = cancelled ? undefined : steps[currentIndex];
   const confirmations = [...sample.payment.confirmations, ...payments];
 
   return {
@@ -78,6 +85,7 @@ export function runningFlowOf(
             view.status === "AwaitingPayment" && payments.length === 0,
         }
       : null,
+    cancelled: cancelled ? { reason: cancelled.reason, at: since } : null,
   };
 }
 

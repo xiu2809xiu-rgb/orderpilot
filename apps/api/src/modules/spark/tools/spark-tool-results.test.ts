@@ -67,6 +67,7 @@ function orderRow(orderNo: string, amount: MaskedField): SalesOrderRow {
     orderDate: "2026-11-02",
     shipmentDate: null,
     workflowStatus: "Awaiting payment",
+    workflowOwnerRole: null,
     amount,
     currencyCode: "USD",
     shortage: null,
