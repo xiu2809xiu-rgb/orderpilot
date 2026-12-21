@@ -127,6 +127,41 @@ describe("AuditPage", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("shows the count from the table's own request, with no second call to the list", async () => {
+    const seen: URL[] = [];
+    server.use(
+      getAuditViewerListMockHandler((info) => {
+        seen.push(new URL(info.request.url));
+        return page([event()], 42);
+      }),
+    );
+    renderAt();
+    await screen.findByText("Farah Finance");
+    const title = screen.getByRole("heading", { level: 1 }).parentElement;
+    if (!title) throw new Error("the heading has no title row");
+    expect(within(title).getByText("42 records")).toBeInTheDocument();
+    expect(seen).toHaveLength(1);
+  });
+
+  it("keeps the count in the title row while a changed filter loads", async () => {
+    const seen: URL[] = [];
+    server.use(
+      getAuditViewerListMockHandler(async (info) => {
+        seen.push(new URL(info.request.url));
+        if (seen.length > 1) await delay("infinite");
+        return page([event()], 42);
+      }),
+    );
+    const user = userEvent.setup();
+    renderAt();
+    await screen.findByText("Farah Finance");
+    await user.click(screen.getByRole("switch", { name: "Refusals only" }));
+    await waitFor(() => {
+      expect(seen.length).toBeGreaterThan(1);
+    });
+    expect(screen.getByText("42 records")).toBeInTheDocument();
+  });
+
   it("sends the filters from the address bar to the server", async () => {
     const seen: URL[] = [];
     server.use(

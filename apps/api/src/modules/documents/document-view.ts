@@ -22,5 +22,13 @@ export function toView(document: DocumentRecord): DocumentView {
     steps: stepsOf(document),
     counts: document.counts,
     canRetry: canRetry(document),
+    // Set from the moment the read finds pictures, so the page can say what it waits for.
+    vision:
+      document.visionPages === null
+        ? null
+        : {
+            pagesRead: Math.min(document.visionPagesRead, document.visionPages),
+            pagesTotal: document.visionPages,
+          },
   };
 }

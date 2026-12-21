@@ -1,7 +1,7 @@
 // From shadcn/ui (new-york), adapted to our tokens. The default trigger is the
 // height of Input; size "sm" fits a filter bar or a form's compact grid. On a
 // touch screen each option row is 44 px tall, as the warehouse tablets need.
-import * as React from "react";
+import type * as React from "react";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";

@@ -1,0 +1,128 @@
+import { DOCUMENT_BLOCKING_WARNINGS } from "@orderpilot/shared";
+import type { FoundField } from "./foundFields";
+import { lineOf, nameKey } from "./foundFields";
+
+export interface LineState {
+  readonly lineIndex: number;
+  readonly dropped: boolean;
+}
+
+/** The ids of the controls of a row and a line, which focus is sent to by id. */
+export const confirmId = (field: FoundField) => `found-confirm-${field.id}`;
+export const editId = (field: FoundField) => `found-edit-${field.id}`;
+export const reopenId = (field: FoundField) => `found-reopen-${field.id}`;
+export const dropId = (lineIndex: number) => `found-drop-${String(lineIndex)}`;
+export const restoreId = (lineIndex: number) =>
+  `found-restore-${String(lineIndex)}`;
+export const CONFIRM_DOCUMENT_ID = "found-confirm-document";
+export const CONFIRMED_HEADING_ID = "found-confirmed-heading";
+
+export const isDecided = (field: FoundField) =>
+  field.review.status !== "PENDING";
+
+/** The words of a field's name and line, shared by the row, the live region and the buttons. */
+export const labelOf = (
+  field: FoundField,
+  t: (key: string, options?: Record<string, unknown>) => string,
+) => {
+  const name = t(nameKey(field.key));
+  const line = lineOf(field);
+  return line === null ? name : t("found.act.nameLine", { name, line });
+};
+
+/** "Unit price, line 2" in the middle of a sentence: "unit price, line 2", but "PO number" keeps its capitals. */
+export const midSentence = (label: string) =>
+  /^[A-Z][a-z]/.test(label)
+    ? `${label.slice(0, 1).toLowerCase()}${label.slice(1)}`
+    : label;
+
+/**
+ * True when the server will not confirm the document until a person decides
+ * this field: it is unsure, required, read from hidden text, or has no value.
+ * The same rule as the server's, so that the page can say what is left before
+ * it asks; the server still has the last word.
+ */
+export const needsPerson = (field: FoundField) =>
+  field.uncertain ||
+  field.required ||
+  field.review.mustBeTyped ||
+  field.value === null ||
+  field.value === "";
+
+/** Confirm is offered only where there is a value to stand behind and it may be confirmed as it stands. */
+export const mayConfirm = (field: FoundField) =>
+  !field.review.mustBeTyped && field.value !== null && field.value !== "";
+
+export const droppedLines = (lineStates: readonly LineState[]) =>
+  new Set(lineStates.filter((s) => s.dropped).map((s) => s.lineIndex));
+
+export const isDropped = (
+  field: FoundField,
+  dropped: ReadonlySet<number>,
+): boolean => field.lineIndex !== null && dropped.has(field.lineIndex);
+
+export interface Progress {
+  /** Fields that need a person, on the lines that are kept. */
+  readonly total: number;
+  readonly decided: number;
+  /** Those still undecided, in the order the list shows them. */
+  readonly left: readonly FoundField[];
+  /** Clear, optional, undecided fields that Confirm the document confirms as read. */
+  readonly asRead: number;
+  readonly lineKept: boolean;
+}
+
+export function progressOf(
+  fields: readonly FoundField[],
+  lineStates: readonly LineState[],
+): Progress {
+  const dropped = droppedLines(lineStates);
+  const kept = fields.filter((field) => !isDropped(field, dropped));
+  const needing = kept.filter(needsPerson);
+  const left = listOrder(needing.filter((field) => !isDecided(field)));
+  return {
+    total: needing.length,
+    decided: needing.length - left.length,
+    left,
+    asRead: kept.filter((f) => !isDecided(f) && !needsPerson(f)).length,
+    lineKept: kept.some((field) => field.lineIndex !== null),
+  };
+}
+
+/**
+ * The fields in the order the list shows them: the ones to check first, then
+ * the rest, each in the server's order. Focus after a decision follows it.
+ */
+export const listOrder = (fields: readonly FoundField[]) => [
+  ...fields.filter((field) => field.uncertain),
+  ...fields.filter((field) => !field.uncertain),
+];
+
+/** The blocking warning of the document, if it carries one. */
+export const blockingWarning = (warnings: readonly string[]) =>
+  warnings.find((warning) =>
+    (DOCUMENT_BLOCKING_WARNINGS as readonly string[]).includes(warning),
+  ) ?? null;
+
+/**
+ * The control to focus after a decision: the next field that still needs a
+ * person (after `from` in list order, then from the top), its Confirm button or
+ * its Edit button when it cannot be confirmed as it stands; with none left,
+ * Confirm the document.
+ */
+export function nextTarget(
+  fields: readonly FoundField[],
+  lineStates: readonly LineState[],
+  from: FoundField | null,
+): string {
+  const { left } = progressOf(fields, lineStates);
+  if (left.length === 0) return CONFIRM_DOCUMENT_ID;
+  const order = listOrder(fields);
+  const at = from ? order.findIndex((field) => field.id === from.id) : -1;
+  const ids = new Set(left.map((field) => field.id));
+  const next =
+    order.slice(at + 1).find((field) => ids.has(field.id)) ??
+    order.find((field) => ids.has(field.id));
+  if (!next) return CONFIRM_DOCUMENT_ID;
+  return mayConfirm(next) ? confirmId(next) : editId(next);
+}

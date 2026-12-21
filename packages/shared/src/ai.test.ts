@@ -3,6 +3,8 @@ import {
   AI_PROVIDER_SETTINGS,
   aiProbeInputSchema,
   aiProbeResponseSchema,
+  aiUsageTodayResponseSchema,
+  aiUsageTodaySchema,
   aiProviderSettingSchema,
   aiStatusResponseSchema,
   aiStatusSchema,
@@ -29,18 +31,19 @@ const probe = {
 } as const;
 
 describe("the AI provider setting", () => {
-  it("names the five values of AI_PROVIDER", () => {
+  it("names the six values of AI_PROVIDER", () => {
     expect([...AI_PROVIDER_SETTINGS]).toEqual([
       "mock",
       "gemini",
       "groq",
       "openai-compatible",
       "bedrock",
+      "anthropic",
     ]);
   });
 
   it("refuses a name nobody planned", () => {
-    expect(aiProviderSettingSchema.safeParse("anthropic").success).toBe(false);
+    expect(aiProviderSettingSchema.safeParse("claude").success).toBe(false);
   });
 });
 
@@ -118,6 +121,34 @@ describe("the AI probe", () => {
     expect(
       aiProbeResponseSchema.safeParse({ data: { ...probe, latencyMs: -1 } })
         .success,
+    ).toBe(false);
+  });
+});
+
+describe("today's AI use", () => {
+  const today = {
+    day: "2026-12-17",
+    mock: false,
+    readable: true,
+    calls: 12,
+    callLimit: 200,
+    costUsd: "0.4100",
+    costLimitUsd: "5.00",
+    costEstimated: true,
+  };
+
+  it("carries the day, the figures and their limits", () => {
+    expect(aiUsageTodayResponseSchema.safeParse({ data: today }).success).toBe(
+      true,
+    );
+  });
+
+  it("refuses a negative count and a cost that is not dollars", () => {
+    expect(aiUsageTodaySchema.safeParse({ ...today, calls: -1 }).success).toBe(
+      false,
+    );
+    expect(
+      aiUsageTodaySchema.safeParse({ ...today, costUsd: "abc" }).success,
     ).toBe(false);
   });
 });

@@ -1,0 +1,35 @@
+# This folder is its own pnpm root, not part of the main workspace. promptfoo
+# has a large dependency tree, so it never enters the main lockfile, the main
+# `pnpm audit` or any Docker image (ADR 0093). The settings below copy the main
+# workspace's supply-chain rules.
+packages: []
+saveExact: true
+savePrefix: ""
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude: []
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+audit:
+  level: high
+  ignore: []
+# The only build script promptfoo's tree asks for (spike of 18 Dec 2026). Each
+# entry says what the script does and why it may or may not run.
+allowBuilds:
+  # Checks the platform binary that the tools built on esbuild use. Reviewed: 2026-12-18
+  esbuild: true
+
+# Forced versions, each with a reason and a review date, as in the main workspace.
+overrides:
+  # promptfoo 0.127.0 pulls @opencode-ai/sdk, which asks for cross-spawn 7.0.x.
+  # It has one critical and two high advisories (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f
+  # and the batch-file one), all about spawning programs on Windows. Our runs are on Linux
+  # and macOS or Windows with fixed file paths, but the scan is right to refuse it.
+  # 7.1.2 was published on 2026-11-29, so it is past the 7-day window. Drop this when
+  # promptfoo depends on cross-spawn 7.1.1 or later. Review: 2026-12-30.
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.2
+  # promptfoo's socket.io-client takes engine.io-client, which takes ws 8.21.x. It has a
+  # high advisory (unbounded automatic pong responses, fixed in 8.23.0). promptfoo opens
+  # that socket only to share results, which no script here does. 8.23.1 was published
+  # on 2026-11-27, past the 7-day window. Drop this when engine.io-client asks for ws
+  # 8.23.0 or later. Review: 2026-12-30.
+  "ws@>=8.0.0 <8.23.0": 8.23.1

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable } from "@/components/common";
 import { ApiError } from "@/lib/api/errors";
@@ -11,12 +12,29 @@ import { toListRequest, useAuditQuery } from "./auditQuery";
  * filters are the server's. There is no export here (it is area 4's later
  * story), so the table is given no export options.
  */
-export function AuditLogTable() {
+export function AuditLogTable({
+  onTotal,
+}: {
+  /** Told how many events match, from this table's own request, for the page's head. */
+  onTotal?: (total: number | undefined) => void;
+}) {
   const { t } = useTranslation("audit");
   const { query, setQuery, openEvent } = useAuditQuery();
   const { params, problem } = toListRequest(query);
   const columns = useAuditColumns(openEvent, params.around);
   const list = useAuditViewerList(params, { query: { enabled: !problem } });
+
+  // The count in the page's title row must not blink out while a new filter
+  // or page loads: keep the last answer, and drop it only on a bad filter or
+  // a failed request.
+  const lastTotal = useRef<number | undefined>(undefined);
+  if (problem || list.isError) lastTotal.current = undefined;
+  else if (list.data) lastTotal.current = list.data.meta.total;
+  const total = problem ? undefined : list.data?.meta.total;
+  const reported = lastTotal.current;
+  useEffect(() => {
+    onTotal?.(reported);
+  }, [onTotal, reported]);
 
   const forbidden =
     list.error instanceof ApiError && list.error.code === "FORBIDDEN";
@@ -43,7 +61,7 @@ export function AuditLogTable() {
         caption={t("table.caption")}
         columns={columns}
         rows={problem ? [] : (list.data?.data ?? [])}
-        total={problem ? 0 : (list.data?.meta.total ?? 0)}
+        total={total ?? 0}
         query={query}
         onQueryChange={setQuery}
         rowKey={(row) => row.id}

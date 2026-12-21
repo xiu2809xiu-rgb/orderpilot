@@ -1,143 +1,151 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "@/components/kit/env";
-import { stockFacts, type StockFacts } from "./sparkFacts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { SparkMessage } from "@orderpilot/shared";
+import { ServerAnswerer, type SparkAnswerer } from "./sparkAnswerer";
+import { problemOf, turnsOf, type Turn } from "./sparkTurns";
 
-export type SparkKind = "stock" | "trend" | "other";
-export type TurnPhase = "thinking" | "streaming" | "done" | "stopped";
+export type { Turn, TurnPhase } from "./sparkTurns";
 
-export interface Turn {
-  id: number;
-  question: string;
-  kind: SparkKind;
-  phase: TurnPhase;
-  /** How long the looking-up took, in seconds, once it is over. */
-  seconds: number | null;
-}
-
-/** How long Spark "looks things up" before it starts to answer. */
-export const THINK_MS = 1500;
-/** Under reduced motion the pause is short and the answer arrives whole. */
-export const THINK_MS_STILL = 250;
-
-const WORD_CHARACTER = /[a-z0-9]/;
+const secondsSince = (started: number) => (performance.now() - started) / 1000;
 
 /**
- * Whole-word match, so "hp" is not found inside another word. It walks the
- * text instead of building a pattern from the word: a pattern made from data
- * is what the static scan refuses, and the walk needs no escaping.
+ * The conversation of the Spark panel. A question is sent to the answerer
+ * and its turn thinks until the answer, or the reason there is none, comes
+ * back. Only one turn works at a time; `stop` abandons it where it is. The
+ * answerer is the seam: by default it is the API.
  */
-function mentions(text: string, word: string): boolean {
-  const needle = word.toLowerCase();
-  if (needle === "") return false;
-  let at = text.indexOf(needle);
-  while (at !== -1) {
-    const before = at === 0 ? "" : (text[at - 1] ?? "");
-    const after = text[at + needle.length] ?? "";
-    if (!WORD_CHARACTER.test(before) && !WORD_CHARACTER.test(after))
-      return true;
-    at = text.indexOf(needle, at + 1);
-  }
-  return false;
-}
-
-/**
- * Which scripted answer a typed question gets. The suggested questions are
- * sent with their kind. A typed one gets the stock answer only when it is
- * about the item that answer is for (the brand and the product, or one of its
- * item or part numbers), and the sales answer only when it is about sales and
- * the role may read them. Anything else gets the plain reply that this is a
- * preview: a near miss ("Dell monitors", "hp") must never be answered with
- * another item's figures.
- */
-export function classify(
-  question: string,
-  mayReadSales: boolean,
-  facts: StockFacts = stockFacts(),
-): SparkKind {
-  const text = question.toLowerCase();
-  const aboutBrand = mentions(text, facts.brand);
-  const aboutProduct = mentions(text, "monitor") || mentions(text, "monitors");
-  const aboutItem = facts.items.some(
-    (item) => mentions(text, item.itemNo) || mentions(text, item.partNumber),
-  );
-  if ((aboutBrand && aboutProduct) || aboutItem) return "stock";
-  const aboutSales = ["sales", "revenue", "forecast", "trend"].some((word) =>
-    mentions(text, word),
-  );
-  return mayReadSales && aboutSales ? "trend" : "other";
-}
-
-/**
- * The conversation of the Spark panel. Every answer is scripted: a turn thinks
- * for a moment, then streams (the turn's own component reveals the words and
- * calls `finish`), then is done. Only one turn works at a time; `stop` ends it
- * where it is.
- */
-export function useSparkChat() {
+export function useSparkChat(given?: SparkAnswerer) {
+  const answerer = useMemo(() => given ?? new ServerAnswerer(), [given]);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const timer = useRef<number | null>(null);
-  const started = useRef(0);
+  /** The turn whose result has just arrived: the panel says it once, aloud. */
+  const [announced, setAnnounced] = useState<number | null>(null);
+  const running = useRef<{ id: number; controller: AbortController } | null>(
+    null,
+  );
   const next = useRef(1);
 
-  const clear = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  };
-  useEffect(() => clear, []);
+  const abandon = useCallback(() => {
+    running.current?.controller.abort();
+    running.current = null;
+  }, []);
+  useEffect(() => abandon, [abandon]);
 
-  const update = (id: number, change: Partial<Turn>) => {
+  const update = useCallback((id: number, change: Partial<Turn>) => {
     setTurns((all) =>
       all.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)),
     );
-  };
-
-  const send = useCallback((question: string, kind: SparkKind) => {
-    const id = next.current;
-    next.current += 1;
-    started.current = performance.now();
-    setTurns((all) => [
-      ...all,
-      { id, question, kind, phase: "thinking", seconds: null },
-    ]);
-    clear();
-    timer.current = window.setTimeout(
-      () => {
-        timer.current = null;
-        update(id, {
-          phase: "streaming",
-          seconds: (performance.now() - started.current) / 1000,
-        });
-      },
-      prefersReducedMotion() ? THINK_MS_STILL : THINK_MS,
-    );
   }, []);
 
-  const finish = useCallback((id: number) => {
-    update(id, { phase: "done" });
-  }, []);
+  /** Asks for turn `id`, which is already on screen as thinking. */
+  const run = useCallback(
+    (id: number, question: string) => {
+      abandon();
+      const controller = new AbortController();
+      running.current = { id, controller };
+      const startedAt = performance.now();
+      update(id, {
+        phase: "thinking",
+        answer: null,
+        problem: null,
+        startedAt,
+        seconds: null,
+      });
+      setAnnounced(null);
+      answerer.answer(question, controller.signal).then(
+        ({ answer }) => {
+          if (controller.signal.aborted) return;
+          running.current = null;
+          update(id, {
+            phase: answer.status === "FAILED" ? "failed" : "answered",
+            answer,
+            fresh: true,
+            seconds: secondsSince(startedAt),
+          });
+          setAnnounced(id);
+        },
+        (error: unknown) => {
+          // Stopping has already settled the turn.
+          if (controller.signal.aborted) return;
+          running.current = null;
+          update(id, {
+            phase: "problem",
+            problem: problemOf(error),
+            seconds: secondsSince(startedAt),
+          });
+          setAnnounced(id);
+        },
+      );
+    },
+    [abandon, answerer, update],
+  );
+
+  const send = useCallback(
+    (question: string) => {
+      const id = next.current;
+      next.current += 1;
+      setTurns((all) => [
+        ...all,
+        {
+          id,
+          question,
+          phase: "thinking",
+          answer: null,
+          problem: null,
+          fresh: false,
+          startedAt: performance.now(),
+          seconds: null,
+        },
+      ]);
+      run(id, question);
+    },
+    [run],
+  );
+
+  /** Asks the same question again, in the same place in the thread. */
+  const retry = useCallback(
+    (id: number) => {
+      const turn = turns.find((candidate) => candidate.id === id);
+      if (turn) run(id, turn.question);
+    },
+    [run, turns],
+  );
 
   const stop = useCallback(() => {
-    clear();
+    const current = running.current;
+    if (current === null) return;
+    // Only this side lets go: the server may still finish the answer, and then
+    // it is in the conversation when it is opened again.
+    abandon();
+    update(current.id, { phase: "stopped" });
     setTurns((all) =>
       all.map((turn) =>
-        turn.phase === "thinking" || turn.phase === "streaming"
-          ? {
-              ...turn,
-              phase: "stopped",
-              seconds:
-                turn.seconds ?? (performance.now() - started.current) / 1000,
-            }
+        turn.id === current.id
+          ? { ...turn, seconds: secondsSince(turn.startedAt) }
           : turn,
       ),
     );
-  }, []);
+  }, [abandon, update]);
 
   const reset = useCallback(() => {
-    clear();
+    abandon();
+    answerer.forget();
+    setAnnounced(null);
     setTurns([]);
-  }, []);
+  }, [abandon, answerer]);
+
+  /** Shows a stored conversation, and goes on in it with the next question. */
+  const show = useCallback(
+    (conversationId: string, messages: readonly SparkMessage[]) => {
+      abandon();
+      answerer.resume(conversationId);
+      setAnnounced(null);
+      const opened = turnsOf(messages, next.current);
+      next.current += opened.length;
+      setTurns(opened);
+    },
+    [abandon, answerer],
+  );
 
   const last = turns[turns.length - 1];
-  const busy = last?.phase === "thinking" || last?.phase === "streaming";
-  return { turns, busy, send, finish, stop, reset };
+  const busy = last?.phase === "thinking";
+  return { turns, busy, announced, send, retry, stop, reset, show };
 }

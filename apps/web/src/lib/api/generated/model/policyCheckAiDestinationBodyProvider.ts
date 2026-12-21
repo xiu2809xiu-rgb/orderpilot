@@ -13,4 +13,5 @@ export const PolicyCheckAiDestinationBodyProvider = {
   mock: 'mock',
   'openai-compatible': 'openai-compatible',
   bedrock: 'bedrock',
+  anthropic: 'anthropic',
 } as const;

@@ -7,7 +7,15 @@ import { expect, expectRealPage, signInAs, test } from "../src/index.js";
 // on a real page. A menu entry added by a later story is covered with no edit
 // here, because the entries are read from the page.
 
-/** The address of every link in the sidebar, once each. */
+/** The section of Settings that holds the glossary, which the palette lists too. */
+const HELP_ADDRESS = "/settings?section=help";
+
+/**
+ * The address of every place the panel and the palette share, once each: the
+ * links of the menu, then Settings (the gear beside the account button, outside
+ * the menu) and Help and words (a section of Settings, which the panel no
+ * longer has a row for, so the palette is where it is listed).
+ */
 async function menuAddresses(page: Page): Promise<string[]> {
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await expect(nav.getByRole("link").first()).toBeVisible();
@@ -16,7 +24,10 @@ async function menuAddresses(page: Page): Promise<string[]> {
     .evaluateAll((links) =>
       links.map((link) => link.getAttribute("href") ?? ""),
     );
-  return [...new Set(hrefs)];
+  const gear = page.locator("a.dx-gear");
+  await expect(gear).toHaveAttribute("href", "/settings");
+  const settings = (await gear.getAttribute("href")) ?? "";
+  return [...new Set([...hrefs, settings, HELP_ADDRESS])];
 }
 
 async function openPalette(page: Page) {

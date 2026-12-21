@@ -58,6 +58,12 @@ function Page() {
   );
 }
 
+/** What the provider says about whether this session has Spark. */
+function Offered() {
+  const spark = useSparkPanel();
+  return <output>{spark.available ? "offered" : "not offered"}</output>;
+}
+
 function mount() {
   return render(
     <MemoryRouter>
@@ -119,6 +125,56 @@ describe("the Spark button", () => {
     await user.keyboard("{Control>}.{/Control}");
     await panel();
     expect(sparkButton()).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("who is offered Spark", () => {
+  it("is every signed-in person who holds spark.use, in a real deployment as in a demo", async () => {
+    vi.stubEnv("DEV", false);
+    useSessionStore.setState({
+      status: "active",
+      session: { ...sessionFor("SUPPORT"), demo: false },
+    });
+    const user = userEvent.setup();
+    mount();
+    await user.click(sparkButton());
+    await panel();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    await user.keyboard("{Control>}.{/Control}");
+    await panel();
+  });
+
+  it("is nobody whose session lacks spark.use: not offered, and the shortcut does nothing", async () => {
+    useSessionStore.setState({
+      status: "active",
+      session: sessionFor("SYSTEM_ADMIN"),
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <SparkPanelProvider>
+          <Offered />
+        </SparkPanelProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("not offered");
+    await user.keyboard("{Control>}.{/Control}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is offered to a role that holds spark.use", () => {
+    render(
+      <MemoryRouter>
+        <SparkPanelProvider>
+          <Offered />
+        </SparkPanelProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("offered");
+    expect(screen.getByRole("status")).not.toHaveTextContent("not offered");
   });
 });
 
@@ -287,13 +343,11 @@ describe("the orb's graphics program", () => {
 
   it("is prepared for no session that cannot open Spark", async () => {
     browser();
-    vi.stubEnv("DEV", false);
     useSessionStore.setState({
       status: "active",
-      session: { ...sessionFor("SUPPORT"), demo: false },
+      session: sessionFor("SYSTEM_ADMIN"),
     });
     mount();
-    fireEvent.pointerOver(sparkButton());
     await vi.dynamicImportSettled();
     expect(prepare).not.toHaveBeenCalled();
   });

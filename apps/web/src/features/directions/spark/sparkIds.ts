@@ -7,3 +7,4 @@
 export const SPARK_BUTTON_ID = "spark-button";
 export const SPARK_PANEL_ID = "spark-panel";
 export const SPARK_INPUT_ID = "spark-input";
+export const SPARK_DICTATE_ID = "spark-dictate";

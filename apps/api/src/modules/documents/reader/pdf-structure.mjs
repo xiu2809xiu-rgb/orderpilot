@@ -439,10 +439,76 @@ function hasFilteredInlineImage(bytes, work) {
   }
 }
 
+const WIDTH_KEY = /\/Width(?![^\s()<>[\]{}/%])\s*(\d+)/g;
+const HEIGHT_KEY = /\/Height(?![^\s()<>[\]{}/%])\s*(\d+)/g;
+
+/** The pixels an image stream's dictionary declares: the largest width times the largest height the region holds. */
+function declaredPixels(dict) {
+  let width = 0;
+  let height = 0;
+  for (const m of dict.matchAll(WIDTH_KEY))
+    width = Math.max(width, Number(m[1]));
+  for (const m of dict.matchAll(HEIGHT_KEY))
+    height = Math.max(height, Number(m[1]));
+  return width * height;
+}
+
+/** Whether the filter of a stream holds the JPEG filter: alone, or in a chain the scan cannot undo. */
+function jpegFilter(dict) {
+  let found = "none";
+  for (const [, key, value] of dict.matchAll(FILTER_KEY)) {
+    if (key !== "Filter" && !shortKeyIsFilter(value)) continue;
+    const names = [...(value ?? "").matchAll(NAME)].map((m) => m[1] ?? "");
+    if (!names.some((n) => n === "DCTDecode" || n === "DCT")) continue;
+    if (names.length > 1) return "chained";
+    found = "alone";
+  }
+  return found;
+}
+
+/**
+ * The pixels a JPEG's own frame header declares, which is what pdf.js's
+ * decoder allocates: the dictionary's /Width and /Height are not consulted.
+ * 0 when no frame header is found, and Infinity for a stream that holds no
+ * readable marker walk, so that a file that hides one is refused.
+ */
+function jpegPixels(body) {
+  let at = 2;
+  while (at + 9 < body.length) {
+    if (body[at] !== 0xff) return Infinity;
+    const marker = body[at + 1] ?? 0;
+    if (marker === 0xff) {
+      at += 1;
+      continue;
+    }
+    // Start of frame, but not the tables DHT (C4), JPG (C8) and DAC (CC).
+    if (
+      marker >= 0xc0 &&
+      marker <= 0xcf &&
+      ![0xc4, 0xc8, 0xcc].includes(marker)
+    )
+      return body.readUInt16BE(at + 5) * body.readUInt16BE(at + 7);
+    if (
+      marker === 0xd8 ||
+      (marker >= 0xd0 && marker <= 0xd7) ||
+      marker === 0x01
+    ) {
+      at += 2;
+      continue;
+    }
+    at += 2 + body.readUInt16BE(at + 2);
+  }
+  return Infinity;
+}
+
 /**
  * @param {Buffer} buf the file
- * @param {{ maxStreamBytes: number, maxUnpackedBytes: number }} limits
- * @returns {{ findings: string[], unpackedTooLarge: boolean, unscanned: boolean }}
+ * @param {{ maxStreamBytes: number, maxUnpackedBytes: number, maxImagePixels?: number }} limits
+ *   `maxImagePixels` turns on the check of the size of every image stream, for
+ *   the child that draws pages: pdf.js's own `maxImageSize` reads only the
+ *   size the main image's dictionary declares, and a JPEG header or a soft
+ *   mask can ask for far more.
+ * @returns {{ findings: string[], unpackedTooLarge: boolean, unscanned: boolean, imageTooLarge: boolean }}
  *   `unpackedTooLarge` is also true for a stream that cannot be measured.
  */
 export function scanStructure(buf, limits) {
@@ -450,6 +516,7 @@ export function scanStructure(buf, limits) {
   const findings = new Set();
   let unpackedTooLarge = false;
   let unscanned = false;
+  let imageTooLarge = false;
   let unpacked = 0;
   let previousEnd = 0;
   const inlineWork = { left: WORK };
@@ -484,6 +551,21 @@ export function scanStructure(buf, limits) {
       const body = buf.subarray(stream.start, stream.end);
       if (objectStream) regions.push(body.toString("latin1"));
       noteInlineImages(body);
+    }
+    if (limits.maxImagePixels !== undefined) {
+      const jpeg = jpegFilter(dict);
+      const pixels = Math.max(
+        declaredPixels(dict),
+        jpeg === "alone"
+          ? jpegPixels(buf.subarray(stream.start, stream.end))
+          : jpeg === "chained"
+            ? Infinity
+            : 0,
+      );
+      if (pixels > limits.maxImagePixels) {
+        imageTooLarge = true;
+        findings.add("oversized_image");
+      }
     }
     if (filter !== "flate") continue;
 
@@ -525,5 +607,10 @@ export function scanStructure(buf, limits) {
       if (finding !== undefined) findings.add(finding);
     }
   }
-  return { findings: [...findings], unpackedTooLarge, unscanned };
+  return {
+    findings: [...findings],
+    unpackedTooLarge,
+    unscanned,
+    imageTooLarge,
+  };
 }

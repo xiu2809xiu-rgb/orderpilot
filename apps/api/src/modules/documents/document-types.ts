@@ -1,5 +1,6 @@
 import type {
   DocumentCounts,
+  DocumentDeleteReason,
   DocumentReason,
   DocumentStatus,
   Role,
@@ -29,10 +30,30 @@ export interface DocumentRecord {
   readonly retryCount: number;
   readonly readStartedAt: Date | null;
   readonly readFinishedAt: Date | null;
-  /** Set once the document is read. */
+  /** When the fields job claimed the current run, and when the run ended. The read times are never touched by them. */
+  readonly fieldsStartedAt: Date | null;
+  readonly fieldsFinishedAt: Date | null;
+  /** Set once the pages are stored, and never cleared after that. */
   readonly counts: DocumentCounts | null;
   readonly objectDeletedAt: Date | null;
+  /**
+   * The vision job (ADR 0085): queued when the read finds pictures to show a
+   * model, claimed by the job, ended with the run. Pages is how many pictures
+   * the run shows, and pagesRead how many are stored so far.
+   */
+  readonly visionQueuedAt: Date | null;
+  readonly visionStartedAt: Date | null;
+  readonly visionFinishedAt: Date | null;
+  readonly visionPages: number | null;
+  readonly visionPagesRead: number;
   readonly updatedAt: Date;
+  /** Set with the status CONFIRMED, by the person who confirmed; cleared by reopening. */
+  readonly confirmedAt: Date | null;
+  readonly confirmedById: string | null;
+  /** Set with the status DELETED (ADR 0090): when, by whom (null for retention) and why. */
+  readonly deletedAt: Date | null;
+  readonly deletedById: string | null;
+  readonly deleteReasonCode: DocumentDeleteReason | null;
 }
 
 /** What a new row is made of. The status starts as UPLOADED. */

@@ -1,0 +1,14 @@
+# The accuracy harness's promptfoo config (ADR 0093). One provider, the Mock AI
+# rule reader behind provider.mjs, and one test per document. The cases file is
+# written by `pnpm eval` just before the run. Never add a model provider here:
+# a real model is tried only through the running app (`pnpm eval:app`).
+description: Extraction harness run of the Mock AI on synthetic POs
+prompts:
+  - "{{caseId}}"
+providers:
+  - file://provider.mjs
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assert-document.mjs
+tests: file://../../eval-out/cases.json

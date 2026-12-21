@@ -40,6 +40,10 @@ Four facts shape it:
 11. **Pure classes, behind an import allow-list.** Everything is under `apps/api/src/modules/documents/domain/extraction/`. A file there may import only `zod`, `@orderpilot/shared`, the types of `../text-layer.js` and the folder's own files, and may call no clock, randomness, environment, console or network. `extraction-imports.test.ts` holds both lists, so nothing a model says reaches a writer through these classes.
 12. **The vocabulary is in shared,** in `packages/shared/src/document-fields.ts`: the keys, their kinds, the required keys, the certainties, the outcomes, the reasons and the warnings, because the validators of step 6 and the editor of step 7 need the same lists. How a role that may not see amounts is handled, and which keys and reasons that touches, is decided later, with area 4's review.
 
+## Amended by ADR 0085
+
+[ADR 0085](0085-a-vision-model-reads-a-photo-or-a-scan.md) amends decisions 1 and 4 for a page that a vision model read from a picture. Decision 1 said the box comes from the server's own segments: for a picture the server has no geometry, so the model gives pixel boxes, the server turns them into fractions of the picture it sent, and the page pads them as approximate. Decision 4 gains three ceilings for such a line, 0.85 clear, 0.70 faint and 0.45 unsure, and a document-wide 0.85. A value read from a picture is never lifted by arithmetic or by "found where pointed". A page read from a PDF text layer is unchanged.
+
 ## Alternatives considered
 
 - **A number from the model.** A model's 0.87 is not evidence, and a document can steer it.
@@ -67,6 +71,9 @@ Four facts shape it:
 - **English months only,** and a mark on an amount is not checked against the currency field.
 - **A number glued to a word is called absent when a model quotes it without the word.** `50pcs`, `USD7,149.60` and `Rs.1,23,456.00` are one word each, so `50`, `7,149.60` and `1,23,456.00` cut a word. That costs a look.
 - **A multi-line value cited without its ids falls to absent** when its lines are printed in more than one place, and is relocated only when each line is in exactly one place.
+- **A letter's bill-to is left for a person, and its buyer is read by where it sits (#598).** A PO written as a letter prints the customer's address under its name and signs with the buyer's name under "Yours faithfully", and neither has a label. The signatory is a convention of the form, so the Mock AI's rule reader takes the name under a closing phrase as the buyer, at "probable" certainty. The address could as well be a head office or a branch, and nothing on the page says it is the billing address, so the reader does not guess it: it stays empty and a person fills it. The generator's truth, which calls the letterhead the bill-to, is what the accuracy check scores against. The eleven letter POs still show `billTo` as missed in `pnpm eval`, by decision.
+- **A full stop between a letter and a capital letter ends a word for the quote check (#598).** A printed "No.PO-MV-4569" has no space for the text layer to keep, and a quote of the number alone was refused as cutting a word. A stop with a digit beside it ("7,149.60", "1.0", "30.10.2026") still joins.
+- **A unit word at the end of a description is cut when the table has a unit column with nothing in it (#598).** The text layer can join a long description to the unit beside it ("Terminal PCS"). Only a known unit word is cut.
 - **Nothing calls a model for a document until step 5's second part.**
 
 ## Not built

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { apiPath } from "./auth-routes.js";
+import { documentLegibilitySchema, documentStatusSchema } from "./documents.js";
+import { dataEnvelope } from "./envelope.js";
 
 // The fields of a customer purchase order, as the extraction rules (ADR 0078)
 // name them. Names carry "DOCUMENT" or "PO_DOCUMENT" because FIELD_KINDS and
@@ -163,6 +166,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "not_found_on_page",
   "hidden_text",
   "instruction_text",
+  "line_unsure",
   "date_ambiguous",
   "number_ambiguous",
   "bad_format",
@@ -172,6 +176,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "line_rows_differ",
   "total_does_not_add_up",
   "same_text_in_two_lines",
+  "line_faint",
   "close_match",
   "reader_probable",
   "found_elsewhere",
@@ -180,6 +185,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "total_not_checked",
   "document_hidden_text",
   "document_instruction_text",
+  "text_read_by_model",
   "matched_ignoring_spacing",
   "ids_dropped",
   "found_where_pointed",
@@ -214,3 +220,128 @@ export const DOCUMENT_EXTRACTION_LIMITS = {
   maxCharacters: 60_000,
   maxLines: 40,
 } as const;
+
+// ---- What the fields route answers (P-18, step 5) -------------------------------
+
+// ---- What a person decided (P-18, step 6) -----------------------------------------
+
+/** Where a field stands with the person: untouched, confirmed as read, or typed over. */
+export const DOCUMENT_REVIEW_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "CORRECTED",
+] as const;
+export const documentReviewStatusSchema = z.enum(DOCUMENT_REVIEW_STATUSES);
+export type DocumentReviewStatus = z.infer<typeof documentReviewStatusSchema>;
+
+/**
+ * What a person decided about one field. The reader's own answer stays beside
+ * it, untouched: `finalValue` is what the person stands behind.
+ */
+export const documentFieldReviewSchema = z.object({
+  status: documentReviewStatusSchema,
+  /** Null while PENDING. Else the read value (CONFIRMED) or the typed one (CORRECTED). */
+  finalValue: z.string().nullable(),
+  reviewedAt: z.iso.datetime().nullable(),
+  /** Counted up by every write to this field. A decision names the one it saw. */
+  fieldVersion: z.int().min(1),
+  /** The reading came from hidden or instruction-like text: it cannot be confirmed, only typed. */
+  mustBeTyped: z.boolean(),
+  /**
+   * Reasons of the first reading that the decided values no longer hold, after
+   * the checks of the whole PO ran again. The rest of `reasons` stay as they
+   * were read.
+   */
+  clearedReasons: z.array(z.enum(DOCUMENT_FIELD_REASONS)),
+});
+export type DocumentFieldReview = z.infer<typeof documentFieldReviewSchema>;
+
+/**
+ * One field found on a document, as the page shows it. Named "found" because
+ * `DocumentField` and `documentFieldSchema` belong to the workflow's document
+ * config. The value is what the rules read from the page's own text: never
+ * what a model said it was.
+ */
+export const documentFoundFieldSchema = z.object({
+  /** "poNumber", or "lines.unitPrice[0]". */
+  id: z.string(),
+  key: poDocumentFieldKeySchema,
+  group: z.enum(DOCUMENT_FIELD_GROUPS),
+  lineIndex: z.int().min(0).nullable(),
+  required: z.boolean(),
+  value: z.string().nullable(),
+  /** The page's own text of the value. Null when absent or not printed. */
+  printed: z.string().nullable(),
+  /** The reader's words, only when the value was not found on the page. Never a value. */
+  claimed: z.string().nullable(),
+  evidence: z.enum(DOCUMENT_EVIDENCE_OUTCOMES),
+  segmentIds: z.array(z.string()),
+  page: z.int().min(1).nullable(),
+  /** [x, y, width, height] as fractions of the page, from its top left corner. */
+  box: z.tuple([z.number(), z.number(), z.number(), z.number()]).nullable(),
+  /** From 0 to 0.98, never 1. */
+  confidence: z.number().min(0).lt(1),
+  uncertain: z.boolean(),
+  /** Why the reader scored it so, from the first reading. A decision never changes these. */
+  reasons: z.array(z.enum(DOCUMENT_FIELD_REASONS)),
+  review: documentFieldReviewSchema,
+});
+export type DocumentFoundField = z.infer<typeof documentFoundFieldSchema>;
+
+/** Who read the fields, and when. `model` is the Mock AI's name for a mock reading. */
+export const documentFieldsReaderSchema = z.object({
+  mock: z.boolean(),
+  model: z.string(),
+  promptVersion: z.string(),
+  readAt: z.iso.datetime(),
+});
+
+/** Whether a person marked one line "Not a line". */
+export const documentLineStateSchema = z.object({
+  lineIndex: z.int().min(0),
+  dropped: z.boolean(),
+});
+export type DocumentLineState = z.infer<typeof documentLineStateSchema>;
+
+/** The fields of one document, in the order a person reviews them. */
+/** One line a vision model read from a picture, as the list "Text the AI read" shows it. */
+export const documentModelLineSchema = z.object({
+  segmentId: z.string().regex(/^s[1-9][0-9]*$/),
+  page: z.int().min(1),
+  text: z.string(),
+  legibility: documentLegibilitySchema,
+});
+export type DocumentModelLine = z.infer<typeof documentModelLineSchema>;
+
+export const documentModelReadSchema = z.object({
+  model: z.string(),
+  promptVersion: z.string(),
+  /** Lines the model returned that could not be placed on the page, and were left out. */
+  linesLeftOut: z.int().min(0),
+  lines: z.array(documentModelLineSchema),
+});
+export type DocumentModelRead = z.infer<typeof documentModelReadSchema>;
+
+export const documentFieldsSchema = z.object({
+  documentId: z.uuid(),
+  status: documentStatusSchema,
+  /** Counted up by every change to the document, its fields and its lines. A document decision names the one it saw. */
+  documentVersion: z.int().min(1),
+  confirmedAt: z.iso.datetime().nullable(),
+  confirmedById: z.uuid().nullable(),
+  lineStates: z.array(documentLineStateSchema),
+  reader: documentFieldsReaderSchema,
+  /** The item lines kept. */
+  lines: z.int().min(0),
+  warnings: z.array(z.enum(DOCUMENT_EXTRACTION_WARNINGS)),
+  fields: z.array(documentFoundFieldSchema),
+  /** Set when a vision model read pictures of this document, with every line it read. */
+  modelRead: documentModelReadSchema.nullable(),
+});
+export type DocumentFields = z.infer<typeof documentFieldsSchema>;
+export const documentFieldsResponseSchema = dataEnvelope(documentFieldsSchema);
+
+/** The path of a document's fields: /api/v1/documents/<id>/fields. */
+export function documentFieldsPath(documentId: string): string {
+  return apiPath(`/documents/${documentId}/fields`);
+}

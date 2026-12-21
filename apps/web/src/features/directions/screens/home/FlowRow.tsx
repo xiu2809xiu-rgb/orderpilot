@@ -25,8 +25,9 @@ export interface FlowCell {
  * One flow as a row of cells: the step's name, the orders at it as a large
  * figure and a bar sized against the busiest step. The row is ReUI's stepper
  * as a list; the cell with the most orders is its current step, so it carries
- * the accent and a screen reader hears which it is. It scrolls inside its box
- * on a narrow screen rather than squeezing nine columns.
+ * the accent and a screen reader hears which it is. Where its box is narrower
+ * than the nine cells need (beside the timeline, or on a phone) the cells wrap
+ * into rows of equal tiles, so no step is squeezed or hidden behind a scroll.
  */
 export function FlowRow({
   label,
@@ -40,12 +41,12 @@ export function FlowRow({
   const most = Math.max(1, ...cells.map((cell) => cell.count ?? 0));
   const busiest = cells.findIndex((cell) => cell.busiest);
   return (
-    <div className="overflow-x-auto" data-flow-scroll>
+    <div className="@container overflow-x-auto" data-flow-scroll>
       <Stepper
         label={label}
         labels={labels}
         value={busiest + 1}
-        className="min-w-[52rem] gap-2"
+        className="gap-2 @max-[52rem]:grid @max-[52rem]:grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))]"
       >
         {cells.map((cell, index) => {
           // A cell is named by its own text, in this order: the step, then

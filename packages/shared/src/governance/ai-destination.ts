@@ -2,7 +2,12 @@ import { z } from "zod";
 import { classificationSchema } from "./classification.js";
 
 /** The providers the AI gateway (P-17) can send to. */
-export const AI_PROVIDERS = ["mock", "openai-compatible", "bedrock"] as const;
+export const AI_PROVIDERS = [
+  "mock",
+  "openai-compatible",
+  "bedrock",
+  "anthropic",
+] as const;
 export const aiProviderSchema = z.enum(AI_PROVIDERS);
 export type AiProvider = z.infer<typeof aiProviderSchema>;
 

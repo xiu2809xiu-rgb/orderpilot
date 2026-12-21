@@ -21,7 +21,11 @@ export async function callAs(
   route: string,
   body?: unknown,
   held?: StoredSession,
-): Promise<{ status: number; body: unknown }> {
+): Promise<{
+  status: number;
+  body: unknown;
+  headers: Record<string, string>;
+}> {
   const session = held ?? (await sessionFor(role));
   const api = await request.newContext({ storageState: session });
   try {
@@ -37,7 +41,7 @@ export async function callAs(
     } catch {
       // Not JSON: the text stands as the body.
     }
-    return { status: res.status(), body: parsed };
+    return { status: res.status(), body: parsed, headers: res.headers() };
   } finally {
     await api.dispose();
   }

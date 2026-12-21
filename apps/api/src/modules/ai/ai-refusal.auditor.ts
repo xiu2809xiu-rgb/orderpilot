@@ -13,6 +13,18 @@ export interface DestinationRefusal {
   readonly reason: string;
 }
 
+/** A call the daily ceiling refused. The figures are for the audit row only: no response carries them. */
+export interface LimitRefusal {
+  readonly context: AiCallContext;
+  /** The AI_PROVIDER setting's name. */
+  readonly provider: string;
+  readonly reasonCode: string;
+  /** "calls", "cost", or "usage" when today's use could not be read. */
+  readonly limit: string;
+  readonly used: string | null;
+  readonly max: string | null;
+}
+
 function actorOf(context: AiCallContext): AuditActor {
   return context.actor
     ? { kind: "user", userId: context.actor.userId, role: context.actor.role }
@@ -21,7 +33,7 @@ function actorOf(context: AiCallContext): AuditActor {
 
 /**
  * Writes the audit event of a refusal by the gateway: a destination the policy
- * would not allow, or a tool call a model asked for and was not allowed.
+ * would not allow, a daily limit reached, or a tool call a model asked for and was not allowed.
  * Same shape as a refused request (AuthAuditor): the person is the actor, and
  * `changes` holds the reason. It holds no prompt, document, answer or tool
  * argument.
@@ -51,6 +63,29 @@ export class AiRefusalAuditor {
         classification: context.classification,
         origin: context.origin,
         feature: context.feature,
+      },
+    });
+  }
+
+  async limitRefused(refusal: LimitRefusal): Promise<void> {
+    const { context } = refusal;
+    await this.write(context, {
+      action: "ai.limit.refused",
+      entityType: "AiCall",
+      entityId: context.documentId ?? context.feature,
+      summary: `An AI call for ${context.feature} was refused: ${refusal.reasonCode}.`,
+      changes: {
+        reasonCode: refusal.reasonCode,
+        limit: refusal.limit,
+        used: refusal.used,
+        max: refusal.max,
+        provider: refusal.provider,
+        classification: context.classification,
+        origin: context.origin,
+        feature: context.feature,
+        ...(context.documentId === undefined
+          ? {}
+          : { documentId: context.documentId }),
       },
     });
   }

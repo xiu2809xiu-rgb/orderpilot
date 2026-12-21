@@ -23,6 +23,9 @@ export class AiDestinationRefusedError extends DomainError {
   }
 }
 
+/** The reason code, in the usage record and every layer above it, of a key the provider refused. */
+export const KEY_REFUSED_REASON = "ai_key_refused";
+
 /** How a failed provider request ended, in the words of the usage record's status. */
 export type AiFailureOutcome = "error" | "timeout";
 
@@ -44,11 +47,23 @@ export class AiProviderError extends DomainError {
     status: number,
     retryAfterMs: number | null = null,
   ): AiProviderError {
+    // A 401 or 403 is the provider refusing the key: it fails the same way
+    // every time, and "try again" is the wrong advice, so it has its own code.
+    if (status === 401 || status === 403) return AiProviderError.keyRefused();
     return new AiProviderError(
       `provider-http-${String(status)}`,
       "error",
       "The AI provider could not answer.",
       retryAfterMs,
+    );
+  }
+
+  /** The provider refused the key (401 or 403). Never retried. */
+  static keyRefused(): AiProviderError {
+    return new AiProviderError(
+      KEY_REFUSED_REASON,
+      "error",
+      "The AI provider refused the key.",
     );
   }
 
@@ -63,6 +78,19 @@ export class AiProviderError extends DomainError {
   /** A response arrived, but it is not an answer this gateway can read. */
   static badResponse(): AiProviderError {
     return new AiProviderError("provider-bad-response");
+  }
+
+  /**
+   * The model declined (Claude's stop_reason "refusal"). Its own code, so the
+   * usage record tells it from an outage, and never retried: asking the same
+   * question again gets the same refusal and costs the same.
+   */
+  static refusal(): AiProviderError {
+    return new AiProviderError(
+      "provider-refusal",
+      "error",
+      "The AI provider declined to answer this request.",
+    );
   }
 
   /** The connection never produced a response. */
@@ -162,12 +190,45 @@ export class AiImageLimitError extends DomainError {
   }
 }
 
+/** Why a call was refused by the daily ceiling. */
+export type AiDailyLimitReason =
+  "daily-call-limit" | "daily-cost-limit" | "daily-usage-unreadable";
+
+/**
+ * The real provider's daily call or cost limit was reached, or today's use
+ * could not be read, which refuses too (fails closed). RATE_LIMITED is the
+ * API's own code for "not now, later", so no new code is added.
+ *
+ * The figures are private fields, read only by the gateway's auditor. They are
+ * never in `details`: the exception filter copies `details` into every HTTP
+ * response, and a person who is not the System admin must not read the spend.
+ */
+export class AiDailyLimitError extends DomainError {
+  readonly outcome = "refused" as const;
+
+  constructor(
+    readonly reasonCode: AiDailyLimitReason,
+    /** What was counted today, for the audit row only. Null when it could not be read. */
+    readonly used: string | null,
+    /** The limit that was reached, for the audit row only. */
+    readonly max: string | null,
+  ) {
+    super(
+      "RATE_LIMITED",
+      reasonCode === "daily-usage-unreadable"
+        ? "The AI service is paused because today's usage could not be checked."
+        : "The AI service has reached its limit for today. Try again tomorrow, or ask a System admin to raise the limit.",
+    );
+  }
+}
+
 function isOutcomeError(error: unknown): error is AiOutcomeError {
   return (
     error instanceof AiToolStepsExceededError ||
     error instanceof AiToolsNeedActorError ||
     error instanceof AiCallInTransactionError ||
     error instanceof AiImageLimitError ||
+    error instanceof AiDailyLimitError ||
     error instanceof AiProviderError ||
     error instanceof AiInvalidOutputError
   );

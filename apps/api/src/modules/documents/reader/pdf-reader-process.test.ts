@@ -57,6 +57,7 @@ const SETTINGS: ReaderSettings = {
   maxItemsPerPage: 5_000,
   maxStreamBytes: 8 * 1_048_576,
   maxUnpackedBytes: 32 * 1_048_576,
+  maxImagePixels: 24_000_000,
   timeoutMs: 20_000,
   heapMb: 256,
 };
@@ -223,7 +224,7 @@ describe("the PDF reader process: squeezed text", () => {
       const segments = await segmentsOf(await narrowTextPdf(kind));
       expect(segments.map((s) => s.text)).toContain(words);
       for (const segment of segments) {
-        expect(reasonsOfSegment(segment)).not.toContain("squeezed_text");
+        expect(reasonsOfSegment(segment)).toEqual([]);
       }
     },
     60_000,
@@ -1175,4 +1176,50 @@ describe("the PDF reader process: a child that goes wrong", () => {
   it("names its failure in an error that can be told apart", () => {
     expect(new ReaderFailedError("timed_out", "x")).toBeInstanceOf(Error);
   });
+});
+
+describe("the PDF reader process: honest text in other scripts", () => {
+  const fixtureDir = resolve(
+    import.meta.dirname,
+    "../../../../test/fixtures/reader",
+  );
+  // Printed by Chromium (apps/e2e/scripts/print-reader-fixtures.mjs), which
+  // draws right-to-left words in the reverse of the order pdf.js reports.
+  const fixture = (name: string): Uint8Array =>
+    new Uint8Array(readFileSync(resolve(fixtureDir, name)));
+  const segmentsOf = async (bytes: Uint8Array) =>
+    new TextLayerIndexer().index(await readOk(bytes))[0]?.segments ?? [];
+
+  // Each page also holds the Latin line "Quantity 10 units", so each case
+  // looks for a letter of its own script, to prove that line was read.
+  it.each([
+    ["a Hebrew line with digits", "hebrew.pdf", /[\u0590-\u05FF]/u],
+    [
+      "an Arabic line with digits",
+      "arabic.pdf",
+      /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFC]/u,
+    ],
+    ["Chinese and full-width lines", "cjk.pdf", /[\u4E00-\u9FFF]/u],
+  ])(
+    "raises no flag on %s",
+    async (_label, name, script) => {
+      const segments = await segmentsOf(fixture(name));
+      expect(segments.some((s) => script.test(s.text))).toBe(true);
+      for (const segment of segments) {
+        expect(reasonsOfSegment(segment)).toEqual([]);
+      }
+    },
+    60_000,
+  );
+
+  it("still flags a white right-to-left word, and only that one", async () => {
+    const segments = await segmentsOf(fixture("hebrew-white.pdf"));
+    const white = segments.find((s) => s.text.includes("אלף"));
+    expect(white && reasonsOfSegment(white)).toEqual(["white_text"]);
+    const honest = segments.filter((s) => s !== white);
+    expect(honest.length).toBeGreaterThan(0);
+    for (const segment of honest) {
+      expect(reasonsOfSegment(segment)).toEqual([]);
+    }
+  }, 60_000);
 });

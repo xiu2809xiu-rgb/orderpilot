@@ -1,0 +1,67 @@
+# Runbook: measuring extraction accuracy
+
+Synthetic demo data only. [ADR 0093](../adr/0093-extraction-accuracy-harness-with-promptfoo-and-the-app.md) says why it is built this way.
+
+There are three commands, and they answer different questions.
+
+| Command             | Who runs it            | What it reads POs with          | What its score means                                                                                              |
+| ------------------- | ---------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pnpm eval`         | Anyone, and CI         | The Mock AI rules               | The harness works and nothing regressed. The mock was tuned on these templates, so it is not an accuracy measure. |
+| `pnpm eval:app`     | The lead, by hand only | The app's own AI                | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer.          |
+| `pnpm eval:compare` | The lead               | Nothing: it reads the kept runs | The runs of `pnpm eval:app` side by side, one row per run and model.                                              |
+
+## `pnpm eval`: the check that CI runs
+
+One-time set-up on a machine (promptfoo is installed apart from the workspace):
+
+```
+pnpm install
+pnpm --dir tools/ai-eval install --frozen-lockfile
+```
+
+Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs into `eval-out/holdout`, runs every document through promptfoo, applies the gate and writes `eval-out/report.md` and `eval-out/results.json`. It takes under a minute on a laptop. The exit code is 0 only when the gate passes.
+
+It needs no key, no network and no running stack. It refuses to run when `CI` is set and an AI key is in the environment, when `AI_PROVIDER` is not `mock`, and when `--providers` is passed.
+
+## `pnpm eval:app`: a real model, through the running app
+
+Only the lead runs this. It goes through the app and never around it, so the gateway, the data-to-AI policy, the daily ceiling (`AI_DAILY_CALL_LIMIT`, `AI_DAILY_COST_LIMIT_USD`) and the audit all apply, as for any upload.
+
+1. Put the provider's key in your root `.env` yourself, with `pnpm ai:key`. This script never asks for a key and never sends one.
+2. Start the app (`pnpm dev` or the Docker stack) with demo mode on, and restart it after changing `.env`.
+3. Run `pnpm eval:app`. By default it uploads the 5 demo POs and the Chromium-printed PO (6 documents). `--holdout 4` adds four hold-out POs, one of each layout, and `--api http://localhost:PORT` points it at another address. The app takes 10 uploads an hour and 50 a day, so a run of more than 10 documents is refused: use a smaller `--holdout` and run again in the next hour.
+4. It says how many documents it will upload, and warns that each may be a paid call. Type `yes` to continue. Anything else sends nothing.
+5. It signs in as a Support user, uploads each file as synthetic, waits for the fields job, reads the stored fields and the model the app says read them, deletes its uploads (unless `--keep`) and checks that the app said 200 to each delete, writes `eval-out/app-report.md` and keeps the run in `eval-out/app-runs`.
+
+If the app refuses or fails a delete, the score report is printed as usual, and after it the run lists each upload it could not delete, with the case id and the status (or the error), on the error output. A 403 adds the usual cause: the app's database lacks Support's `documents.delete` default permission, which `pnpm local:setup` adds. Delete those uploads on the Upload page afterwards. The exit code stays the gate's, because the measurement is valid even when the clean-up was not, so read the end of the output and not only the exit code.
+
+Cost: with a priced model (`pnpm ai:key` sets prices for Claude), a PO read is a few cents, and six documents are well under the 5.00 USD daily ceiling. The app refuses a call past the ceiling, and the run then reports those documents as errors.
+
+On 18 Dec 2026 it ran against a Docker build whose app used the Mock AI, with no key: its last run read 10 documents, 209 of 213 fields were right, the gate passed, and the uploads were deleted afterwards. Its report says how many documents it covers, whether the hold-out is included, and which model read them.
+
+First real-model run, 18 Dec 2026 (about 11:26, Singapore time): the lead's own site, which used `claude-opus-5-5` (prompt `extract-po/3`). It read 6 documents, the five demo POs and the Chromium-printed PO: 128 of 129 fields right (99.2%), required fields 60 of 60, match-critical fields 42 of 42, no confident faults, and the gate passed. The one field not right was `billTo` on `demo/po-letter-so-0119`. The app's own usage estimate went from 2 to 8 calls and from 0.0415 to 0.2728 USD, so six calls and about 0.23 USD. This is six documents, not the 40-document hold-out, so it does not show that the 95% target holds on the hold-out. The six uploads stayed on that site: every delete was refused with 403 because its database lacked the `documents.delete` default, and the script then said nothing (#604).
+
+It refuses any file that is not a PDF in the demo folder, the hold-out folder or the test fixtures, so a file in `samples/` can never be uploaded. It never runs when `CI` is set.
+
+A real model's figure is worth recording only when the report says where it came from. Copy the report's header lines, the model's name and the date into the note you write, and say that the hold-out shares its four templates with the demo files.
+
+## Comparing models
+
+The app reads with one model at a time, so a comparison is made of runs.
+
+1. Set `AI_PROVIDER` (and its key, with `pnpm ai:key`) in the root `.env` for the first model, restart the app, and run `pnpm eval:app`.
+2. Change `AI_PROVIDER` to the next model, restart the app, and run `pnpm eval:app` again with the same options, so both runs read the same documents. Mind the 10 uploads an hour.
+3. Run `pnpm eval:compare`. It lists every run kept in `eval-out/app-runs`, in Singapore time, with the model the app named, the documents read, the field figures and the gate, and writes `eval-out/compare.md`. It says when the runs did not ask for the same documents.
+
+A run is labelled with the model in the app's own answer, so a run made after a change that did not take (the app not restarted) shows the old model. Delete a run file you do not want compared.
+
+## Reading the report
+
+- The headline is the share of fields right, over every field the ground truth holds, with the number of documents beside it. A line is compared by position, so a model that returns lines in another order scores every line wrong.
+- A wrong value given at 0.9 confidence or more, or a value invented at 0.9 or more, fails the gate whatever the headline says. So does any wrong part number, quantity, unit price or currency.
+- "Fields not right" lists each field by document. "Invented values" lists values the model gave for fields the truth does not hold.
+- The Chromium-printed PO is its own row, because it is the only document our generator did not make.
+
+## When promptfoo's pin moves
+
+Check `npm view promptfoo time` for a version older than 7 days, change the pin in `tools/ai-eval/package.json`, run `pnpm --dir tools/ai-eval install`, then `pnpm --dir tools/ai-eval audit --audit-level high`, then `pnpm eval`. Review the two overrides in `tools/ai-eval/pnpm-workspace.yaml` and drop one when promptfoo no longer needs it.

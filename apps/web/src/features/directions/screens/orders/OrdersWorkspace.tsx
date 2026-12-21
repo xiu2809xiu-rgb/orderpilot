@@ -65,7 +65,7 @@ export function OrdersWorkspace({
           prefs={w.table.prefs}
           rows={takeaway}
           ticked={ticked}
-          ready={status === "ready"}
+          status={status}
           appliedWords={appliedWords}
           sort={w.sort}
           onSort={w.onSort}

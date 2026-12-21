@@ -40,11 +40,12 @@ describe("describeAccess", () => {
   it("tells a support role's access one line to each kind of work", () => {
     expect(sentences(DEFAULT_ROLE_PERMISSIONS.SUPPORT)).toEqual({
       Orders: "View, create and edit draft orders",
-      Documents: "View and upload documents",
+      Documents: "View, upload, check what was read from and delete documents",
       Tracking:
         "Follow orders in the tracker, check exceptions, see workflows and tasks and see stock purchase requests",
       "Tasks and approvals":
         "Complete tasks assigned to you and route stock purchase requests to the approvers",
+      Spark: "Ask Spark about stock and orders",
       "Sensitive data": "See the sample customer note",
     });
   });

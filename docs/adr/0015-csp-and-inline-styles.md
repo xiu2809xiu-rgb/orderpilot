@@ -18,7 +18,7 @@ A Content-Security-Policy is the browser's second line of defence against cross-
    base-uri 'self'; frame-ancestors 'none'; form-action 'self'
    ```
 
-   plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Permissions-Policy` that turns off the camera, microphone and location.
+   plus `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Permissions-Policy` that turns off the camera and location, and the microphone for every origin but our own ([ADR 0088](0088-sparks-dictation.md) changed `microphone=()` to `microphone=(self)` for Spark's dictation).
 
 2. **Scripts stay strict.** No `unsafe-inline`, no `unsafe-eval`, no nonces. There is no inline script in `index.html`. The script that stops the wrong theme flashing is a file, `public/theme-init.js`, loaded as a blocking `<script src>` in the head.
 3. **Styles may be inline** (`style-src 'unsafe-inline'`). Blocking them would break menus, popovers and dialogs, and the risk it accepts is narrow: an attacker who can inject markup could restyle the page, but still cannot run script. Stylesheets themselves come from our origin.

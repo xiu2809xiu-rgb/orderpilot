@@ -56,22 +56,36 @@ x-app-env: &app-env
   AI_PROVIDER: ${AI_PROVIDER:-mock}
   GEMINI_API_KEY:
   GROQ_API_KEY:
+  ANTHROPIC_API_KEY:
   AI_BASE_URL:
   AI_API_KEY:
   AI_MODEL:
   AI_VISION_MODEL:
   AI_STRUCTURED_OUTPUT:
+  AI_EFFORT:
   AI_TIMEOUT_MS:
   AI_MAX_ATTEMPTS:
   AI_MAX_TOOL_STEPS:
   AI_MAX_IMAGES_PER_REQUEST:
   AI_MAX_OUTPUT_TOKENS:
+  AI_DAILY_CALL_LIMIT:
+  AI_DAILY_COST_LIMIT_USD:
   AI_PRICE_INPUT_USD_PER_MTOK:
   AI_PRICE_OUTPUT_USD_PER_MTOK:
+  AI_VISION_PRICE_INPUT_USD_PER_MTOK:
+  AI_VISION_PRICE_OUTPUT_USD_PER_MTOK:
   AI_BEDROCK_REGION:
   AI_BEDROCK_ACCESS_KEY_ID:
   AI_BEDROCK_SECRET_ACCESS_KEY:
   AI_BEDROCK_SESSION_TOKEN:
+  # Spark (P-95): what the stored data is, and its question limits. The origin
+  # must reach the container, or "real" in the .env would be ignored and Spark
+  # would declare real data synthetic. It is passed as it is, with no default
+  # here: unset is synthetic away from production, and APP_ENV=production
+  # refuses to start without it. The limits are passed as they are.
+  DATA_ORIGIN:
+  SPARK_QUESTIONS_PER_MINUTE:
+  SPARK_QUESTIONS_PER_DAY:
 
 x-api-build: &api-build
   context: .
@@ -106,7 +120,7 @@ services:
   postgres:
     # PostgreSQL 18 with the pgvector extension (ADR 0017). The migrations enable
     # vector and pg_trgm.
-    image: pgvector/pgvector:0.8.6-pg18-trixie
+    image: pgvector/pgvector:0.8.7-pg18-trixie
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-orderpilot}
@@ -129,7 +143,7 @@ services:
       start_period: 5s
 
   redis:
-    image: redis:8.10.2-alpine
+    image: redis:8.12.2-alpine
     restart: unless-stopped
     # Append-only, so queued jobs survive a restart.
     command: ["redis-server", "--appendonly", "yes"]
@@ -146,6 +160,13 @@ services:
   minio:
     build:
       context: ./docker/minio
+      # Bake, which CI builds with, never takes the last stage (it runs apk
+      # upgrade) from the cache: a cached layer keeps the packages of the day it
+      # was first built, after Alpine ships a fix (#606). The Go build stays
+      # cached. bake --set ignores no-cache-filter, so it lives here.
+      x-bake:
+        no-cache-filter:
+          - runtime
     image: orderpilot/minio:RELEASE.2025-10-15T17-29-55Z
     restart: unless-stopped
     environment:
@@ -173,7 +194,7 @@ services:
   # The only place OrderPilot sends email in development and demos (ADR 0018):
   # it catches every message and shows it in a web page. Nothing leaves the stack.
   mailpit:
-    image: axllent/mailpit:v1.32.0
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
@@ -273,7 +294,7 @@ services:
   # laptop only, the port is bound to this machine).
   otel-lgtm:
     profiles: ["observability"]
-    image: grafana/otel-lgtm:0.38.1
+    image: grafana/otel-lgtm:0.43.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3300}:3000"

@@ -19,6 +19,7 @@ function headingOf(main: HTMLElement): string {
  * The page keeps the focus it took itself (a search field, a dialog): only a
  * focus left on nothing, or on a control outside the page, moves to `main`.
  * `main` is the target of the skip link as well, so both land on one place.
+ * Focus inside the Spark panel is left where it is.
  */
 export function usePageArrival(main: RefObject<HTMLElement | null>): string {
   const { t } = useTranslation();
@@ -37,7 +38,10 @@ export function usePageArrival(main: RefObject<HTMLElement | null>): string {
     if (moved) {
       setAnnouncement("");
       const active = document.activeElement;
-      if (!active || !region.contains(active)) {
+      // Spark stays open while the page moves, so a link followed inside it
+      // keeps its focus: the page's own announcement below is the one said.
+      const inSpark = Boolean(active?.closest("[data-spark-panel]"));
+      if (!inSpark && (!active || !region.contains(active))) {
         region.focus({ preventScroll: true });
       }
     }

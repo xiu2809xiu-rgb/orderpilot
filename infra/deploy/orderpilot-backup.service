@@ -1,0 +1,11 @@
+[Unit]
+Description=OrderPilot nightly backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/opt/orderpilot
+ExecStart=/opt/orderpilot/backup.sh

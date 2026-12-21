@@ -62,7 +62,7 @@ export function ColumnSettings<Row>({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+        <Button variant="outline">
           <Columns3 aria-hidden="true" />
           {t("table.columns")}
         </Button>

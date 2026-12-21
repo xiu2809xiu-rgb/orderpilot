@@ -10,12 +10,14 @@ import type { UploadRow } from "./useUploads";
 export type SampleNote =
   | { kind: "sample"; document: string }
   | { kind: "later" }
-  | { kind: "notPdf" }
+  | { kind: "image" }
+  | { kind: "sheet" }
   | { kind: "none" };
 
 const NOTE_KEY = {
   later: "files.notRead",
-  notPdf: "files.notPdf",
+  image: "files.image",
+  sheet: "files.sheet",
   none: "files.noSample",
 } as const;
 

@@ -58,7 +58,7 @@ describe("the availability button's place in the side panel", () => {
     expect(open).toContain(
       "inset-inline-start: calc(var(--dx-entry-pad) + var(--av) - 0.5rem)",
     );
-    // Top edge: the row's top, so the box never reaches the Help row above.
+    // Top edge: the row's top, so the box never reaches the row above.
     expect(open).toMatch(/\btop:\s*0;/);
     expect(open).toContain("translate: none");
   });
