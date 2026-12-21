@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
-import { defineFeature, devOnlyPage } from "../define";
+import { lazy } from "react";
+import { defineFeature } from "../define";
 
 export default defineFeature({
   id: "documents",
@@ -8,16 +9,15 @@ export default defineFeature({
   permission: "documents.read",
   menu: [
     {
-      id: "documents.inbox",
+      id: "documents.documents",
       module: "documents",
-      label: "documents:menu.inbox",
+      label: "documents:menu.documents",
       to: "/documents",
       icon: FileText,
+      // Only a role that uploads can have documents of its own (ADR 0094).
+      permission: "documents.upload",
     },
   ],
   cues: [],
-  planned: true,
-  Page: devOnlyPage(
-    import.meta.env.DEV ? () => import("./DocumentsPage") : undefined,
-  ),
+  Page: lazy(() => import("./DocumentsPage")),
 });

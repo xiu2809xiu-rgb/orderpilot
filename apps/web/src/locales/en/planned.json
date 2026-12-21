@@ -3,11 +3,6 @@
   "heading": "What arrives here",
   "developerNote": "Developer view: this page is not built yet, and it is hidden from everyone else.",
   "lists": {
-    "documents": [
-      "Upload a customer PO and see what the AI read",
-      "Field-by-field confidence, with the source highlighted",
-      "Confirm or correct before anything reaches the ERP"
-    ],
     "constellation": [
       "Orders as points, grouped by stage",
       "Click a point to open the order",

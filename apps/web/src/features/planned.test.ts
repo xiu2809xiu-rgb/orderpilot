@@ -16,11 +16,10 @@ afterEach(() => {
 });
 
 describe("planned features", () => {
-  it("are the four that still render a placeholder", () => {
+  it("are the three that still render a placeholder", () => {
     expect(planned.map((f) => f.id).sort()).toEqual([
       "connectors",
       "constellation",
-      "documents",
       "mapping",
     ]);
   });

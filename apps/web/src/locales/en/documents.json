@@ -1,7 +1,41 @@
 {
   "title": "Documents",
-  "description": "Customer purchase orders and the documents around them.",
-  "menu": {
-    "inbox": "Inbox"
+  "description": "The documents you uploaded, newest first, and where each one is. Only you see them.",
+  "menu": { "documents": "Documents" },
+  "caption": "Your documents, newest first",
+  "columns": {
+    "name": "Name",
+    "state": "State",
+    "uploaded": "Uploaded",
+    "kind": "Kind",
+    "size": "Size"
+  },
+  "states": {
+    "uploaded": "Uploaded",
+    "reading": "Reading",
+    "needs_review": "Needs review",
+    "confirmed": "Confirmed",
+    "unsupported": "Unsupported",
+    "failed": "Failed"
+  },
+  "kinds": {
+    "pdf": "PDF",
+    "png": "PNG",
+    "jpeg": "JPEG",
+    "xlsx": "XLSX",
+    "csv": "CSV",
+    "unknown": "Unknown"
+  },
+  "filters": { "state": "State", "allStates": "All states" },
+  "empty": {
+    "title": "No documents yet",
+    "description": "Documents you upload appear here, newest first, with the state of each.",
+    "cannotUpload": "Your role does not upload documents, so there are none of yours to list.",
+    "upload": "Upload a document"
+  },
+  "files": {
+    "bytes": "{{size}} B",
+    "size": "{{size}} KB",
+    "sizeMb": "{{size}} MB"
   }
 }
