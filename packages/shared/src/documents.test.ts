@@ -18,6 +18,13 @@ import {
   documentPageLayoutSchema,
   documentSegmentFlagSchema,
   DOCUMENT_KINDS,
+  DOCUMENT_KIND_IDS,
+  DOCUMENT_STATES,
+  LISTED_DOCUMENT_STATUSES,
+  documentListQuerySchema,
+  documentListRowSchema,
+  documentStateOf,
+  statusesInState,
   documentKindOf,
   documentReasonSchema,
   isWorkingDocument,
@@ -315,5 +322,70 @@ describe("the reasons and flags of a document read from a picture (ADR 0085)", (
       segments: [],
     });
     expect(page.readBy).toBe("TEXT_LAYER");
+  });
+});
+
+describe("the six states of the Documents page", () => {
+  it("places every status but DELETED in exactly one of the six states, and DELETED in none", () => {
+    for (const status of DOCUMENT_STATUSES) {
+      const state = documentStateOf(status);
+      if (status === "DELETED") expect(state).toBeNull();
+      else expect(DOCUMENT_STATES, status).toContain(state);
+    }
+  });
+
+  it("lists every status but DELETED, and the six states' statuses add up to that list with none twice", () => {
+    expect(LISTED_DOCUMENT_STATUSES).toHaveLength(DOCUMENT_STATUSES.length - 1);
+    expect(LISTED_DOCUMENT_STATUSES).not.toContain("DELETED");
+    const all = DOCUMENT_STATES.flatMap((state) => [...statusesInState(state)]);
+    expect(hasDuplicates(all)).toBe(false);
+    expect([...all].sort()).toEqual([...LISTED_DOCUMENT_STATUSES].sort());
+  });
+
+  it("puts READ, REFUSED and BLOCKED_BY_POLICY in unsupported and FAILED alone in failed", () => {
+    for (const status of [
+      "READ",
+      "REFUSED",
+      "BLOCKED_BY_POLICY",
+      "UNSUPPORTED",
+    ] as const) {
+      expect(documentStateOf(status), status).toBe("unsupported");
+    }
+    expect(statusesInState("failed")).toEqual(["FAILED"]);
+  });
+
+  it("takes page 1 and 25 by default, and refuses page 0, a page size of 201, NEEDS_REVIEW and DELETED as a state", () => {
+    expect(documentListQuerySchema.parse({})).toEqual({
+      page: 1,
+      pageSize: 25,
+    });
+    expect(documentListQuerySchema.safeParse({ page: "0" }).success).toBe(
+      false,
+    );
+    expect(documentListQuerySchema.safeParse({ pageSize: "201" }).success).toBe(
+      false,
+    );
+    for (const state of ["NEEDS_REVIEW", "DELETED"]) {
+      expect(documentListQuerySchema.safeParse({ state }).success, state).toBe(
+        false,
+      );
+    }
+  });
+
+  it("names every kind of DOCUMENT_KINDS in the kind schema", () => {
+    expect([...DOCUMENT_KIND_IDS].sort()).toEqual(
+      Object.keys(DOCUMENT_KINDS).sort(),
+    );
+  });
+
+  it("gives a list row exactly id, name, kind, byteSize, state and createdAt", () => {
+    expect(Object.keys(documentListRowSchema.shape).sort()).toEqual([
+      "byteSize",
+      "createdAt",
+      "id",
+      "kind",
+      "name",
+      "state",
+    ]);
   });
 });

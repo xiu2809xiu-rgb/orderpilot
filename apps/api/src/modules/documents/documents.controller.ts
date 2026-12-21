@@ -9,6 +9,7 @@ import {
   PayloadTooLargeException,
   Post,
   Put,
+  Query,
   Req,
   Res,
 } from "@nestjs/common";
@@ -22,6 +23,8 @@ import {
 import {
   DOCUMENT_HEADERS,
   documentConfirmationResponseSchema,
+  documentListQuerySchema,
+  documentListSchema,
   documentDeletedResponseSchema,
   documentDecisionBodySchema,
   documentFieldDecisionBodySchema,
@@ -32,6 +35,7 @@ import {
   documentPagesResponseSchema,
   documentViewResponseSchema,
   type DocumentDecisionBody,
+  type DocumentListQuery,
   type DocumentFieldDecisionBody,
   type DocumentLineDecisionBody,
 } from "@orderpilot/shared";
@@ -40,7 +44,7 @@ import type { AuthContext } from "../../auth/auth-context.js";
 import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { AppConfig } from "../../config/app-config.js";
 import { discardRest } from "../../common/discard-rest.js";
-import { openApiSchema } from "../../common/openapi.js";
+import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
 import {
   BodyTooLargeError,
@@ -217,6 +221,23 @@ export class DocumentsController {
       }
       throw error;
     }
+  }
+
+  @Get()
+  @RequirePermission("documents.read")
+  @ApiOperation({
+    summary:
+      "Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload",
+  })
+  @openApiQuery(documentListQuerySchema)
+  @ApiOkResponse({ schema: openApiSchema(documentListSchema) })
+  async list(
+    @Query(new ZodValidationPipe(documentListQuerySchema))
+    query: DocumentListQuery,
+    @Auth() auth: AuthContext,
+  ) {
+    const page = await this.reads.list(actorOf(auth), query);
+    return { data: page.items, meta: page.meta };
   }
 
   @Get(":id")

@@ -419,7 +419,7 @@ describe("accessibility (axe)", () => {
   // One page each, so a slow run on a busy machine does not take both pages
   // past the 15 s budget of one test.
   it("finds nothing on the not-found page", async () => {
-    const { container } = renderApp("/documents", {
+    const { container } = renderApp("/nowhere", {
       session: sessionFor("SUPPORT"),
     });
     await screen.findByRole("heading", { name: "Page not found" });

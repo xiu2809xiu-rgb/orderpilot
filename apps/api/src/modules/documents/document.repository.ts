@@ -20,7 +20,11 @@ import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { Document as DocumentRow } from "../../generated/prisma/client.js";
-import type { DocumentRecord, NewDocument } from "./document-types.js";
+import type {
+  DocumentListRecord,
+  DocumentRecord,
+  NewDocument,
+} from "./document-types.js";
 import { ERASABLE_STATUSES } from "./domain/document-erasure.js";
 import { canMove, sourcesOf } from "./domain/document-lifecycle.js";
 import { groupOf } from "./domain/extraction/field-order.js";
@@ -264,6 +268,42 @@ export class DocumentRepository {
       },
     });
     return rows.map((row) => toRecord(row, row._count.pages));
+  }
+
+  /**
+   * One page of a scope's uploads in the given statuses, newest first, and how
+   * many there are in all. The (dedupeScope, createdAt) index serves the scope
+   * and the createdAt order only; the status filter and the id, which breaks a tie of two uploads in one millisecond, so a
+   * page never repeats or skips a row. Six columns, no join, no content.
+   */
+  async pageInScope(
+    dedupeScope: string,
+    statuses: readonly DocumentRecord["status"][],
+    page: { readonly page: number; readonly pageSize: number },
+  ): Promise<{
+    readonly rows: readonly DocumentListRecord[];
+    readonly total: number;
+  }> {
+    // One where for both statements, so the total cannot disagree with the rows.
+    const where = { dedupeScope, status: { in: [...statuses] } };
+    const [rows, total] = await Promise.all([
+      this.database.client.document.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page.page - 1) * page.pageSize,
+        take: page.pageSize,
+        select: {
+          id: true,
+          fileName: true,
+          byteSize: true,
+          objectKey: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+      this.database.client.document.count({ where }),
+    ]);
+    return { rows, total };
   }
 
   /** Throws DocumentAlreadyStoredError when the partial unique index refuses the row. */

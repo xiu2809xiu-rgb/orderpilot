@@ -602,3 +602,14 @@ The decision is recorded in [ADR 0092](../adr/0092-spark-reads-a-persons-own-upl
 | Fit the result to the JSON, not to the text | `tools/spark-tool-results.ts` (`fitDocument`)    | A quote costs two characters as JSON, so the cut measures the string the loop will fence, and the loop's own cut never breaks it                    |
 | A lazy chunk behind a button                | `SparkPageButton.tsx`, `SparkPagePreview.tsx`    | Drawing a chip asks for nothing: pdf.js and the file load on the press, one download for one press, and the file is dropped when the page is hidden |
 | An `aria-disabled` button while it loads    | `SparkPageButton.tsx`                            | A disabled button drops focus in some browsers, and focus must never move on its own                                                                |
+
+## The Documents page (#524)
+
+The decision is recorded in [ADR 0094](../adr/0094-the-documents-page-lists-a-persons-own-uploads.md).
+
+| Pattern                                               | Where                                                  | Why                                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| A table that places every status in a state           | `packages/shared/src/documents.ts`                     | A new status fails the type until someone decides how a person sees it; the list and its filter read one table |
+| One read rule for one document and for a page of them | `document-read.service.ts`, `domain/document-scope.ts` | The list filters on the same scope string and tombstone rule as `GET /:id`, so the two cannot disagree         |
+| A link only where the page opens                      | `DocumentsPage.tsx`, `demoParts.ts`                    | Never a link to a refusal or a missing page, and never a record row for a page that is not a record            |
+| A delete forgets every cached page that showed it     | `DeleteUpload.tsx`                                     | One key prefix removes the list's pages and no other document's                                                |

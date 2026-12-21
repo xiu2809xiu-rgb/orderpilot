@@ -14,7 +14,7 @@ import type { OrdersListStock } from './ordersListStock.ts';
 export type OrdersListParams = {
   /**
    * @minimum 1
-   * @maximum 9007199254740991
+   * @maximum 100000
    */
   page?: number;
   /**

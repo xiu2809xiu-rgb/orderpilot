@@ -1,0 +1,32 @@
+# ADR 0094: The Documents page lists a person's own uploads
+
+- **Status:** Proposed on 18 Dec 2026, for Richie. Angelyn (area 4) confirms the first decision, that the list applies no price rule.
+- **Date:** 2026-12-18
+- **Story:** [#524](https://github.com/xiu2809xiu-rgb/orderpilot/issues/524), after [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md) (deleting an upload) and [ADR 0092](0092-spark-reads-a-persons-own-uploads.md) (the rule for a link to the review page).
+
+## Context
+
+- There was no list route: `GET /api/v1/documents/:id` read one upload and nothing read them all. The upload page lists only the files added in the current visit, in memory, before they are sent.
+- A document has twelve statuses. The story asks for six words a person can read.
+- Only Support holds `documents.upload`, so only Support has uploads of its own. Seven roles hold `documents.read`.
+- The review page (`/upload?document=<id>`) is a demo part ([ADR 0054](0054-spectra-is-the-products-design-and-its-prototype-screens-are-the-pages.md) point 6) and is not a record page.
+
+## Decisions
+
+1. **The list is the read rule of `GET /documents/:id`, applied to every row.** The same scope string (`dedupeScopeOf`, never `uploadedById`, because every demo visitor of a role is one account), the same tombstone rule (a deleted upload is neither listed nor counted), `documents.read`, no price rule and no audit row on success. A row carries id, name, kind, size, state and time, and nothing of a document's content, so nothing in it falls under a masking rule.
+2. **Six states, and every status but DELETED sits in exactly one.** Uploaded, reading, needs review, confirmed, unsupported (READ, REFUSED, BLOCKED_BY_POLICY and UNSUPPORTED: this version reads the file no further) and failed (FAILED alone, where Try again may help). A new status fails the type until someone places it. READ is never "reading", because it never moves.
+3. **One state filter, a fixed newest-first order, no search and no sort.** A search typed into the address is dropped, so no chip claims a filter the rows do not have. No migration and no new index. The existing `(dedupeScope, createdAt)` index serves the scope and the order of createdAt; the status filter and the id tie-breaker are applied to rows already narrowed to one scope, which is bounded by the upload limits and the retention sweep.
+4. **The menu entry needs `documents.upload`, and the route needs `documents.read`.** A role that cannot upload is not offered an entry whose list is always empty, and can still open the page by address and read why it is empty.
+5. **A row's name and its View action open the review page only where the session can open it** (ADR 0092's rule: never a link to a refusal or a missing page). The row is not a record row and passes no `rowHref`, because that prop is the template's contract for record pages, and its Ctrl+click would replace the list in the current tab.
+6. **The page asks on every visit and does not poll.** A delete on the review page removes every cached page of the list, on success and on its 404 branch, so a return visit never draws the deleted upload before it asks again.
+
+## Alternatives rejected
+
+The raw statuses as chips and filter values; REFUSED as failed; an entry for every reader; a `(dedupeScope, status, createdAt)` index; lifting `RequireDemo` from `/upload`; a poll while a row is moving (more than #524 asks, and P-15 brings live updates); `rowHref` to the review page.
+
+## Consequences
+
+- A password sign-in on a production build sees its rows without links, until the upload page stops being a demo part.
+- A click on a row's other cells opens nothing; only the name and View do.
+- A list left open does not change until it is asked again.
+- A failed refetch on a return visit replaces the cached rows with the error panel, as on every list.

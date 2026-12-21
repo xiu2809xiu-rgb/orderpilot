@@ -26,6 +26,7 @@ import type {
   DocumentsDecideLine200,
   DocumentsDecideLineBody,
   DocumentsFields200,
+  DocumentsList200,
   DocumentsPages200,
   DocumentsRead200,
   DocumentsRemove200,
@@ -34,6 +35,8 @@ import type {
   DocumentsRetry200
 } from '../../model';
 
+
+export const getDocumentsListResponseMock = (overrideResponse: Partial<Extract<DocumentsList200, object>> = {}): DocumentsList200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['pdf','png','jpeg','xlsx','csv'] as const), null]), byteSize: faker.number.int({min: 0, max: 9007199254740991}), state: faker.helpers.arrayElement(['uploaded','reading','needs_review','confirmed','unsupported','failed'] as const), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
 export const getDocumentsReadResponseMock = (overrideResponse: Partial<Extract<DocumentsRead200, object>> = {}): DocumentsRead200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','image_too_large','no_text_layer','not_attested','needs_vision','no_cells','too_long','too_many_lines','scan_too_long','nothing_legible','ai_not_allowed','timed_out','crashed','bad_output','reader_error','storage_error','ai_unavailable','ai_timed_out','ai_key_refused','ai_bad_answer','ai_daily_limit','fields_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read','fields'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean(), vision: faker.helpers.arrayElement([{pagesRead: faker.number.int({min: 0, max: 9007199254740991}), pagesTotal: faker.number.int({min: 1, max: 9007199254740991})},null,])}, ...overrideResponse})
 
@@ -53,6 +56,18 @@ export const getDocumentsReopenResponseMock = (overrideResponse: Partial<Extract
 
 export const getDocumentsRetryResponseMock = (overrideResponse: Partial<Extract<DocumentsRetry200, object>> = {}): DocumentsRetry200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','image_too_large','no_text_layer','not_attested','needs_vision','no_cells','too_long','too_many_lines','scan_too_long','nothing_legible','ai_not_allowed','timed_out','crashed','bad_output','reader_error','storage_error','ai_unavailable','ai_timed_out','ai_key_refused','ai_bad_answer','ai_daily_limit','fields_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read','fields'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean(), vision: faker.helpers.arrayElement([{pagesRead: faker.number.int({min: 0, max: 9007199254740991}), pagesTotal: faker.number.int({min: 1, max: 9007199254740991})},null,])}, ...overrideResponse})
 
+
+export const getDocumentsListMockHandler = (overrideResponse?: DocumentsList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DocumentsList200> | DocumentsList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/documents', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsListResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
 export const getDocumentsReadMockHandler = (overrideResponse?: DocumentsRead200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsRead200> | DocumentsRead200), options?: RequestHandlerOptions) => {
   return http.get<{ id: string }>('*/api/v1/documents/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
@@ -162,6 +177,7 @@ export const getDocumentsRetryMockHandler = (overrideResponse?: DocumentsRetry20
   }, options)
 }
 export const getDocumentsMock = () => [
+  getDocumentsListMockHandler(),
   getDocumentsReadMockHandler(),
   getDocumentsRemoveMockHandler(),
   getDocumentsPagesMockHandler(),
