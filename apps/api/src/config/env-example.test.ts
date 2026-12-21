@@ -142,12 +142,12 @@ describe("docker-compose.yml", () => {
 
 describe("the pgvector and Mailpit additions", () => {
   it("runs PostgreSQL from the pgvector image at one exact tag, and checks it over TCP", () => {
-    expect(compose).toContain("image: pgvector/pgvector:0.8.6-pg18-trixie");
+    expect(compose).toContain("image: pgvector/pgvector:0.8.7-pg18-trixie");
     expect(compose).toContain("pg_isready -h 127.0.0.1");
   });
 
   it("runs Mailpit, with SMTP settings built from its two ports", () => {
-    expect(compose).toContain("image: axllent/mailpit:v1.32.0");
+    expect(compose).toContain("image: axllent/mailpit:v1.35.1");
     const raw = parse(example);
     expect(raw.MAILPIT_SMTP_PORT).toBeDefined();
     expect(raw.MAILPIT_UI_PORT).toBeDefined();
@@ -205,7 +205,7 @@ describe("the database roles", () => {
 
 describe("the observability profile", () => {
   it("runs otel-lgtm at one exact tag, only under the observability profile", () => {
-    expect(compose).toContain("image: grafana/otel-lgtm:0.38.1");
+    expect(compose).toContain("image: grafana/otel-lgtm:0.43.0");
     expect(compose).toMatch(/otel-lgtm:\n\s+profiles: \["observability"\]/);
   });
 

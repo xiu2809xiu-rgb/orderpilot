@@ -28,6 +28,17 @@ const spanIn = (original: string, quote: string): string | null => {
   return found === null ? null : original.slice(found.start, found.end);
 };
 
+describe("a label printed against its value", () => {
+  it("lets a value be quoted after a full stop between two letters, but keeps the stop in 7,149.60 and 1.0", () => {
+    expect(spanIn("No.PO-MV-4569", "PO-MV-4569")).toBe("PO-MV-4569");
+    expect(spanIn("Total 7,149.60", "149.60")).toBeNull();
+    expect(spanIn("Rev 1.0", "0")).toBeNull();
+    expect(spanIn("Ref 30.10.2026", "10.2026")).toBeNull();
+    expect(spanIn("john.smith", "smith")).toBeNull();
+    expect(spanIn("www.site.com", "site.com")).toBeNull();
+  });
+});
+
 describe("matching a quote to a piece of text", () => {
   it("matches only whole words: PO-LK-4926 is found at 19 to 29 of its line, 4926 and -4926 are not, and 50 is not found in 150", () => {
     expect(findExact(matchTextOf(LINE), "PO-LK-4926")).toEqual({

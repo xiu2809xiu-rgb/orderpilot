@@ -15,6 +15,43 @@ import { PoRuleReader } from "./po-rule-reader.js";
 
 const NO_FAULTS = { wrongAtNinety: [], invented: [], missed: [] };
 
+describe("the rule reader on a letter, where the buyer signs it", () => {
+  const letter = (name: string): RuleRowSpec[] => [
+    [
+      [10, "Larkfield Imports Pte Ltd"],
+      [70, "Date:"],
+      [81, "25 Sep 2026"],
+    ],
+    [[10, "9 Quay Lane"]],
+    [[10, "To: Spectra Demo Pte Ltd"]],
+    [[10, "Purchase order no. PO-LK-4163"]],
+    [[10, "Yours faithfully,"]],
+    [[10, name]],
+    [[10, "Purchasing Department"]],
+  ];
+
+  it("reads the name under the closing words as the buyer, only as probable, and leaves the bill-to for a person", () => {
+    const { header } = ruleAnswerOf(rulePages(letter("Dariusz Penhallow")));
+    expect(header.buyerContact?.text).toBe("Dariusz Penhallow");
+    expect(header.buyerContact?.certainty).toBe("probable");
+    expect(header.billTo).toBeNull();
+  });
+
+  it("reads no buyer from a line that is not a name, or from a letter with no closing words", () => {
+    expect(
+      ruleAnswerOf(rulePages(letter("Ref 4417"))).header.buyerContact,
+    ).toBeNull();
+    expect(
+      ruleAnswerOf(rulePages(letter("Spectra Trading Pte Ltd"))).header
+        .buyerContact,
+    ).toBeNull();
+    const open = letter("Dariusz Penhallow").filter(
+      (row) => row[0]?.[1] !== "Yours faithfully,",
+    );
+    expect(ruleAnswerOf(rulePages(open)).header.buyerContact).toBeNull();
+  });
+});
+
 describe("the rule reader on a hand-made PO with its labels above their values", () => {
   const rows: RuleRowSpec[] = [
     [
