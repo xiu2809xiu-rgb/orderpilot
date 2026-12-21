@@ -1,0 +1,89 @@
+import type { DocumentTypeReason } from "@orderpilot/shared";
+import { describe, expect, it } from "vitest";
+import {
+  mustBeChosen,
+  readsPoFields,
+  type RoutingFacts,
+} from "./type-routing.js";
+
+const facts = (over: Partial<RoutingFacts> = {}): RoutingFacts => ({
+  type: "CUSTOMER_PO",
+  reasons: ["found_where_pointed"],
+  unknownReasons: false,
+  decidedType: null,
+  ...over,
+});
+
+const withReasons = (...reasons: DocumentTypeReason[]): RoutingFacts =>
+  facts({ reasons });
+
+describe("which types go on to the PO reader (S7)", () => {
+  it("lets a Customer PO draft go on when its cited words were found, are visible and name it", () => {
+    expect(readsPoFields(facts())).toBe(true);
+  });
+
+  it("lets it go on when the words are not a title, when the document hides text elsewhere, or when they were model-read", () => {
+    expect(readsPoFields(withReasons("cited_words_not_a_title"))).toBe(true);
+    expect(readsPoFields(withReasons("document_hidden_text"))).toBe(true);
+    expect(readsPoFields(withReasons("text_read_by_model", "line_faint"))).toBe(
+      true,
+    );
+  });
+
+  it("stops it when nothing was found, a cited piece is hidden or instruction-like, or the words name another type", () => {
+    for (const reason of [
+      "not_found_on_page",
+      "hidden_text",
+      "instruction_text",
+      "title_does_not_name_type",
+    ] as const) {
+      expect(readsPoFields(withReasons(reason)), reason).toBe(false);
+    }
+  });
+
+  it("stops it when an unknown reason was read", () => {
+    expect(readsPoFields(facts({ unknownReasons: true }))).toBe(false);
+  });
+
+  it("never reads another type", () => {
+    expect(readsPoFields(facts({ type: "PACKING_LIST" }))).toBe(false);
+    expect(readsPoFields(facts({ type: "OTHER" }))).toBe(false);
+  });
+
+  it("always reads a decided Customer PO, and never a decided other type, whatever the draft", () => {
+    expect(
+      readsPoFields(
+        facts({
+          decidedType: "CUSTOMER_PO",
+          reasons: ["hidden_text", "not_found_on_page"],
+          unknownReasons: true,
+          type: "OTHER",
+        }),
+      ),
+    ).toBe(true);
+    expect(readsPoFields(facts({ decidedType: "PACKING_LIST" }))).toBe(false);
+    expect(readsPoFields(facts({ decidedType: "OTHER" }))).toBe(false);
+  });
+});
+
+describe("which types a person must choose (S8)", () => {
+  it("is true for hidden_text, for instruction_text and for an unknown reason", () => {
+    expect(mustBeChosen(withReasons("hidden_text"))).toBe(true);
+    expect(mustBeChosen(withReasons("instruction_text"))).toBe(true);
+    expect(mustBeChosen(facts({ unknownReasons: true }))).toBe(true);
+  });
+
+  it("is false otherwise, decided or not", () => {
+    expect(mustBeChosen(withReasons("not_found_on_page"))).toBe(false);
+    expect(mustBeChosen(withReasons("cited_words_not_a_title"))).toBe(false);
+    expect(
+      mustBeChosen(facts({ decidedType: "OTHER", reasons: ["reader_unsure"] })),
+    ).toBe(false);
+  });
+
+  it("stays true after a decision, so the page never offers Confirm type", () => {
+    expect(
+      mustBeChosen(facts({ decidedType: "OTHER", reasons: ["hidden_text"] })),
+    ).toBe(true);
+  });
+});
