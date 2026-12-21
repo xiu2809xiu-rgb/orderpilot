@@ -98,7 +98,7 @@ export type UsersListQueryResult = NonNullable<Awaited<ReturnType<typeof usersLi
 export type UsersListQueryError = ErrorType<unknown>
 
 
-/** @summary List users, a page at a time */
+/** @summary List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params: undefined |  UsersListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -109,7 +109,7 @@ export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List users, a page at a time */
+/** @summary List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params?: UsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -120,17 +120,12 @@ export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List users, a page at a time */
+/** @summary List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params?: UsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-feat/area4-reset-two-step-button
-/**
- * @summary List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on
- */
-
-
+/** @summary List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on */
 export function useUsersList<TData = Awaited<ReturnType<typeof usersList>>, TError = ErrorType<unknown>>(
  params?: UsersListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof usersList>>, TError, TData>>, }
  , queryClient?: QueryClient
