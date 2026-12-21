@@ -22,6 +22,7 @@ import { isLive } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
 import { modelReadOf } from "./domain/review/model-read-list.js";
 import { ReviewProjection } from "./domain/review/review-view.js";
+import { servesPoFields } from "./domain/review/type-decision.js";
 
 /**
  * The fields found on one document, for the review page. The checks run in a
@@ -116,6 +117,10 @@ export class DocumentFieldsReadService {
    * rule and scope). It checks nothing itself. Null while none are stored.
    */
   async fieldsOf(document: DocumentRecord): Promise<DocumentFields | null> {
+    // The fields of a document a person says is not a PO are not served: not to
+    // the page, not to a field route and not to Spark. They stay stored, and
+    // come back when the type is changed back (A-1, ADR 0095).
+    if (!servesPoFields(document)) return null;
     const extraction = await this.documents.extractionOf(document.id);
     if (extraction === null) return null;
     const modelRead = modelReadOf(await this.documents.pagesOf(document.id));

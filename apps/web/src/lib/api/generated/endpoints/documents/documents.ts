@@ -27,6 +27,8 @@ import type {
   DocumentsDecideFieldBody,
   DocumentsDecideLine200,
   DocumentsDecideLineBody,
+  DocumentsDecideType200,
+  DocumentsDecideTypeBody,
   DocumentsFields200,
   DocumentsList200,
   DocumentsListParams,
@@ -737,7 +739,108 @@ export function useDocumentsDecideLine<TData = Awaited<ReturnType<typeof documen
 
 
 /**
- * @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review
+ * @summary Confirm, choose or change the type of your own document, which the AI read as a draft. Confirm takes the AI's type once; change chooses one of the seven, the AI's own included. A type read from hidden or instruction-like text cannot be confirmed, only chosen (400 with must_be_chosen). A customer PO decision for a document whose fields were never read starts reading them, once. The same decision again answers 200 and writes nothing. 403 without documents.review or for a role that may not see prices, 404 for someone else's document, 409 for a stale version, a document not in review, or one read before its type was (not_classified)
+ */
+export const documentsDecideType = (
+    id: string,
+    documentsDecideTypeBody: DocumentsDecideTypeBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentsDecideType200>(
+      {url: `/api/v1/documents/${id}/type`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: documentsDecideTypeBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentsDecideTypeQueryKey = (id: string,
+    documentsDecideTypeBody?: DocumentsDecideTypeBody,) => {
+    return [
+    'PUT', `/api/v1/documents/${id}/type`, documentsDecideTypeBody
+    ] as const;
+    }
+
+
+export const getDocumentsDecideTypeQueryOptions = <TData = Awaited<ReturnType<typeof documentsDecideType>>, TError = ErrorType<unknown>>(id: string,
+    documentsDecideTypeBody: DocumentsDecideTypeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideType>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentsDecideTypeQueryKey(id,documentsDecideTypeBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentsDecideType>>> = ({ signal }) => documentsDecideType(id,documentsDecideTypeBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentsDecideType>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentsDecideTypeQueryResult = NonNullable<Awaited<ReturnType<typeof documentsDecideType>>>
+export type DocumentsDecideTypeQueryError = ErrorType<unknown>
+
+
+/** @summary Confirm, choose or change the type of your own document, which the AI read as a draft. Confirm takes the AI's type once; change chooses one of the seven, the AI's own included. A type read from hidden or instruction-like text cannot be confirmed, only chosen (400 with must_be_chosen). A customer PO decision for a document whose fields were never read starts reading them, once. The same decision again answers 200 and writes nothing. 403 without documents.review or for a role that may not see prices, 404 for someone else's document, 409 for a stale version, a document not in review, or one read before its type was (not_classified) */
+export function useDocumentsDecideType<TData = Awaited<ReturnType<typeof documentsDecideType>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentsDecideTypeBody: DocumentsDecideTypeBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideType>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsDecideType>>,
+          TError,
+          Awaited<ReturnType<typeof documentsDecideType>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm, choose or change the type of your own document, which the AI read as a draft. Confirm takes the AI's type once; change chooses one of the seven, the AI's own included. A type read from hidden or instruction-like text cannot be confirmed, only chosen (400 with must_be_chosen). A customer PO decision for a document whose fields were never read starts reading them, once. The same decision again answers 200 and writes nothing. 403 without documents.review or for a role that may not see prices, 404 for someone else's document, 409 for a stale version, a document not in review, or one read before its type was (not_classified) */
+export function useDocumentsDecideType<TData = Awaited<ReturnType<typeof documentsDecideType>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentsDecideTypeBody: DocumentsDecideTypeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideType>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsDecideType>>,
+          TError,
+          Awaited<ReturnType<typeof documentsDecideType>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm, choose or change the type of your own document, which the AI read as a draft. Confirm takes the AI's type once; change chooses one of the seven, the AI's own included. A type read from hidden or instruction-like text cannot be confirmed, only chosen (400 with must_be_chosen). A customer PO decision for a document whose fields were never read starts reading them, once. The same decision again answers 200 and writes nothing. 403 without documents.review or for a role that may not see prices, 404 for someone else's document, 409 for a stale version, a document not in review, or one read before its type was (not_classified) */
+export function useDocumentsDecideType<TData = Awaited<ReturnType<typeof documentsDecideType>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentsDecideTypeBody: DocumentsDecideTypeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideType>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm, choose or change the type of your own document, which the AI read as a draft. Confirm takes the AI's type once; change chooses one of the seven, the AI's own included. A type read from hidden or instruction-like text cannot be confirmed, only chosen (400 with must_be_chosen). A customer PO decision for a document whose fields were never read starts reading them, once. The same decision again answers 200 and writes nothing. 403 without documents.review or for a role that may not see prices, 404 for someone else's document, 409 for a stale version, a document not in review, or one read before its type was (not_classified) */
+export function useDocumentsDecideType<TData = Awaited<ReturnType<typeof documentsDecideType>>, TError = ErrorType<unknown>>(
+ id: string,
+    documentsDecideTypeBody: DocumentsDecideTypeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsDecideType>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentsDecideTypeQueryOptions(id,documentsDecideTypeBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review
  */
 export const documentsConfirm = (
     id: string,
@@ -788,7 +891,7 @@ export type DocumentsConfirmQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type DocumentsConfirmQueryError = ErrorType<unknown>
 
 
-/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
+/** @summary Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>> & Pick<
@@ -800,7 +903,7 @@ export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsC
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
+/** @summary Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>> & Pick<
@@ -812,13 +915,13 @@ export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsC
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
+/** @summary Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
+/** @summary Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review */
 export function useDocumentsConfirm<TData = Awaited<ReturnType<typeof documentsConfirm>>, TError = ErrorType<unknown>>(
  id: string,
     documentsConfirmBody: DocumentsConfirmBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsConfirm>>, TError, TData>>, }

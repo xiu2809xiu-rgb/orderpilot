@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  documentConfirmPath,
+  documentFieldReviewPath,
   documentFieldsPath,
+  documentTypeDecisionResponseSchema,
+  documentTypePath,
   documentViewResponseSchema,
+  errorEnvelopeSchema,
   type DocumentStatus,
   type DocumentView,
 } from "@orderpilot/shared";
@@ -260,5 +265,401 @@ describe("a document read where the data is real", () => {
         where: { documentId: id },
       }),
     ).toBe(0);
+  });
+});
+
+describe("a person decides the type (ADR 0095)", () => {
+  let t: TestApp;
+  let support: Browser;
+
+  beforeAll(async () => {
+    await resetTestData();
+    t = await createTestApp(READING);
+    support = await demoSignIn(t, "SUPPORT");
+  }, 60_000);
+  afterAll(async () => {
+    await t.close();
+  });
+
+  const putType = (b: Browser | null, id: string, body: object) =>
+    call(t, b, "put", documentTypePath(id), { csrf: true, body });
+  const postConfirm = (
+    b: Browser | null,
+    id: string,
+    documentVersion: number,
+  ) =>
+    call(t, b, "post", documentConfirmPath(id), {
+      csrf: true,
+      body: { documentVersion },
+    });
+  const viewOf = async (b: Browser, id: string) =>
+    view((await getDocument(t, b, id)).body);
+  const codeOf = (res: { body: unknown }): string | undefined =>
+    errorEnvelopeSchema.parse(res.body).error.details?.[0]?.message;
+  const refusals = async (id: string) =>
+    (await auditEvents(t))
+      .filter((e) => e.action === "document.review-refused")
+      .filter((e) => e.entityId === id)
+      .map((e) => e.changes);
+  const classificationRow = (id: string) =>
+    prismaOf(t).documentClassification.findUniqueOrThrow({
+      where: { documentId: id },
+    });
+
+  /** A new visitor with a PI read and resting for a person: its type is a draft. */
+  async function freshPi(browser: Browser | null = null) {
+    const b = browser ?? (await demoSignIn(t, "SUPPORT"));
+    const id = await send(t, b, demoPdf("pi-so-0063.pdf"), {
+      fileName: `${PRIVATE_NAME}.pdf`,
+    });
+    const done = await waitFor(t, b, id, ["NEEDS_REVIEW"]);
+    return { b, id, done };
+  }
+
+  it("refuses to confirm the document before its type, audited, then confirms the type and the document (S9)", async () => {
+    const { b, id, done } = await freshPi();
+    expect(done.classification?.decision).toBeNull();
+    const early = await postConfirm(b, id, done.documentVersion);
+    expect(early.status).toBe(409);
+    expect(codeOf(early)).toBe("type_left");
+    expect(await refusals(id)).toContainEqual(
+      expect.objectContaining({ reasonCode: "type_left", route: "confirm" }),
+    );
+    expect((await viewOf(b, id)).status).toBe("NEEDS_REVIEW");
+
+    const typed = await putType(b, id, {
+      action: "confirm",
+      documentVersion: done.documentVersion,
+    });
+    expect(typed.status, JSON.stringify(typed.body)).toBe(200);
+    const { data } = documentTypeDecisionResponseSchema.parse(typed.body);
+    expect(data).toMatchObject({
+      documentId: id,
+      status: "NEEDS_REVIEW",
+      documentVersion: done.documentVersion + 1,
+      fieldsStarted: false,
+    });
+    expect(data.classification.type).toBe("PROFORMA_INVOICE");
+    expect(data.classification.decision).toMatchObject({
+      type: "PROFORMA_INVOICE",
+      decidedById: b.session.user.id,
+    });
+
+    const confirmed = await postConfirm(b, id, data.documentVersion);
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+    expect((await viewOf(b, id)).status).toBe("CONFIRMED");
+    const audit = await auditEvents(t);
+    expect(
+      audit.find((e) => e.action === "document.confirmed" && e.entityId === id)
+        ?.changes,
+    ).toMatchObject({ documentType: "PROFORMA_INVOICE", confirmedAsRead: 0 });
+    expect(
+      audit.find(
+        (e) => e.action === "document.type-confirmed" && e.entityId === id,
+      )?.changes,
+    ).toMatchObject({
+      type: "PROFORMA_INVOICE",
+      fieldsStarted: false,
+      documentVersion: data.documentVersion,
+    });
+  });
+
+  it("answers the same confirm again with 200 and writes one audit row; a confirm after a change is 409 stale", async () => {
+    const { b, id, done } = await freshPi();
+    const body = { action: "confirm", documentVersion: done.documentVersion };
+    expect((await putType(b, id, body)).status).toBe(200);
+    expect((await putType(b, id, body)).status).toBe(200);
+    expect(
+      (await auditEvents(t)).filter(
+        (e) => e.action === "document.type-confirmed" && e.entityId === id,
+      ),
+    ).toHaveLength(1);
+
+    const second = await freshPi();
+    const changed = await putType(second.b, second.id, {
+      action: "change",
+      type: "OTHER",
+      documentVersion: second.done.documentVersion,
+    });
+    expect(changed.status).toBe(200);
+    const late = await putType(second.b, second.id, {
+      action: "confirm",
+      documentVersion: second.done.documentVersion + 1,
+    });
+    expect(late.status).toBe(409);
+    expect(codeOf(late)).toBe("stale");
+    const changedRow = (await auditEvents(t)).find(
+      (e) => e.action === "document.type-changed" && e.entityId === second.id,
+    );
+    expect(changedRow?.changes).toMatchObject({
+      readType: "PROFORMA_INVOICE",
+      fromType: "PROFORMA_INVOICE",
+      toType: "OTHER",
+      mustBeChosen: false,
+      fieldsStarted: false,
+    });
+  });
+
+  it("refuses to confirm a type read from hidden text with 400 must_be_chosen, audited, and accepts a change to the same type (S8)", async () => {
+    const { b, id, done } = await freshPi();
+    await prismaOf(t).documentClassification.update({
+      where: { documentId: id },
+      data: { reasons: { push: "hidden_text" } },
+    });
+    const now = await viewOf(b, id);
+    expect(now.classification?.mustBeChosen).toBe(true);
+    const refused = await putType(b, id, {
+      action: "confirm",
+      documentVersion: done.documentVersion,
+    });
+    expect(refused.status).toBe(400);
+    expect(codeOf(refused)).toBe("must_be_chosen");
+    expect(await refusals(id)).toContainEqual(
+      expect.objectContaining({
+        reasonCode: "must_be_chosen",
+        route: "type.review",
+      }),
+    );
+    const chosen = await putType(b, id, {
+      action: "change",
+      type: "PROFORMA_INVOICE",
+      documentVersion: done.documentVersion,
+    });
+    expect(chosen.status).toBe(200);
+    expect(
+      (await auditEvents(t)).find(
+        (e) => e.action === "document.type-changed" && e.entityId === id,
+      )?.changes,
+    ).toMatchObject({ mustBeChosen: true, toType: "PROFORMA_INVOICE" });
+  });
+
+  it("refuses a role without documents.review, someone else's document, a stale version, a confirmed document, a document with no type and a type outside the seven (S12)", async () => {
+    const { b, id, done } = await freshPi();
+    const body = { action: "confirm", documentVersion: done.documentVersion };
+
+    const warehouse = await demoSignIn(t, "WAREHOUSE");
+    expect((await putType(warehouse, id, body)).status).toBe(403);
+    expect((await putType(null, id, body)).status).toBe(401);
+
+    const other = await demoSignIn(t, "SUPPORT");
+    expect((await putType(other, id, body)).status).toBe(404);
+    expect(await refusals(id)).toContainEqual(
+      expect.objectContaining({ reasonCode: "out_of_scope" }),
+    );
+
+    const stale = await putType(b, id, { ...body, documentVersion: 99 });
+    expect(stale.status).toBe(409);
+    expect(codeOf(stale)).toBe("stale");
+
+    const invalid = await putType(b, id, {
+      action: "change",
+      type: "SPR_FORM",
+      documentVersion: done.documentVersion,
+    });
+    expect(invalid.status).toBe(400);
+
+    await prismaOf(t).documentClassification.delete({
+      where: { documentId: id },
+    });
+    const none = await putType(b, id, body);
+    expect(none.status).toBe(409);
+    expect(codeOf(none)).toBe("not_classified");
+    expect(await refusals(id)).toContainEqual(
+      expect.objectContaining({ reasonCode: "not_classified" }),
+    );
+
+    const second = await freshPi();
+    const typed = await putType(second.b, second.id, {
+      action: "confirm",
+      documentVersion: second.done.documentVersion,
+    });
+    const typedVersion = documentTypeDecisionResponseSchema.parse(typed.body)
+      .data.documentVersion;
+    expect((await postConfirm(second.b, second.id, typedVersion)).status).toBe(
+      200,
+    );
+    const confirmed = await putType(second.b, second.id, {
+      action: "change",
+      type: "OTHER",
+      documentVersion: typedVersion + 1,
+    });
+    expect(confirmed.status).toBe(409);
+    expect(codeOf(confirmed)).toBe("not_in_review");
+  });
+
+  it("answers 403 price_masked, audited, to a role that may not see prices even when granted documents.review", async () => {
+    const { id, done } = await freshPi();
+    const database = prismaOf(t);
+    await database.rolePermission.createMany({
+      data: [{ role: "WAREHOUSE", permission: "documents.review" }],
+      skipDuplicates: true,
+    });
+    try {
+      const warehouse = await demoSignIn(t, "WAREHOUSE");
+      const res = await putType(warehouse, id, {
+        action: "confirm",
+        documentVersion: done.documentVersion,
+      });
+      expect(res.status).toBe(403);
+      expect(await refusals(id)).toContainEqual(
+        expect.objectContaining({
+          reasonCode: "price_masked",
+          route: "type.review",
+        }),
+      );
+    } finally {
+      await database.rolePermission.deleteMany({
+        where: { permission: "documents.review", role: "WAREHOUSE" },
+      });
+    }
+  });
+
+  it("never writes the reader's answer: a decision lands beside the type, which keeps its words (S13)", async () => {
+    const { b, id, done } = await freshPi();
+    const before = await classificationRow(id);
+    await putType(b, id, {
+      action: "change",
+      type: "SALES_INVOICE",
+      documentVersion: done.documentVersion,
+    });
+    const after = await classificationRow(id);
+    expect(after.type).toBe(before.type);
+    expect(after.confidence.toString()).toBe(before.confidence.toString());
+    expect(after.reasons).toEqual(before.reasons);
+    expect(after.decidedType).toBe("SALES_INVOICE");
+    expect(after.decidedById).toBe(b.session.user.id);
+  });
+
+  it("reads a document as a PO at most once, and serves no PO fields while its type is not a customer PO (S15, S18)", async () => {
+    const id = await send(
+      t,
+      support,
+      makeCsv([
+        ["Part", "Qty", "Price"],
+        ["SYN-1001", "4", "10"],
+        ["Synthetic demo data"],
+      ]),
+      { contentType: "text/csv", fileName: "sheet.csv" },
+    );
+    const done = await waitFor(t, support, id, ["NEEDS_REVIEW"]);
+    expect(done.classification?.type).toBe("OTHER");
+    expect(done.fieldsRead).toBe(false);
+
+    const toPo = await putType(support, id, {
+      action: "change",
+      type: "CUSTOMER_PO",
+      documentVersion: done.documentVersion,
+    });
+    expect(toPo.status, JSON.stringify(toPo.body)).toBe(200);
+    const started = documentTypeDecisionResponseSchema.parse(toPo.body).data;
+    expect(started).toMatchObject({
+      status: "EXTRACTING",
+      fieldsStarted: true,
+    });
+    const read = await waitFor(t, support, id, ["NEEDS_REVIEW"]);
+    expect(read.fieldsRead).toBe(true);
+    const runNo = (
+      await prismaOf(t).document.findUniqueOrThrow({ where: { id } })
+    ).runNo;
+    expect(await featuresOf(t, id)).toEqual([
+      "classify-document",
+      "extract-po",
+    ]);
+
+    const fieldsRes = await call(t, support, "get", documentFieldsPath(id));
+    expect(fieldsRes.status).toBe(200);
+    const fieldId = (
+      fieldsRes.body as {
+        data: { fields: { id: string; review: { fieldVersion: number } }[] };
+      }
+    ).data.fields[0];
+    if (fieldId === undefined) throw new Error("no field was read");
+
+    const toOther = await putType(support, id, {
+      action: "change",
+      type: "OTHER",
+      documentVersion: read.documentVersion,
+    });
+    expect(toOther.status).toBe(200);
+    expect(
+      documentTypeDecisionResponseSchema.parse(toOther.body).data.fieldsStarted,
+    ).toBe(false);
+    // While the type is not a customer PO, the fields are not served or decided.
+    expect((await call(t, support, "get", documentFieldsPath(id))).status).toBe(
+      409,
+    );
+    const field = await call(
+      t,
+      support,
+      "put",
+      documentFieldReviewPath(id, fieldId.id),
+      {
+        csrf: true,
+        body: { action: "confirm", fieldVersion: fieldId.review.fieldVersion },
+      },
+    );
+    expect(field.status).toBe(409);
+    expect(codeOf(field)).toBe("not_in_review");
+    expect(await refusals(id)).toContainEqual(
+      expect.objectContaining({
+        reasonCode: "not_in_review",
+        route: "field.review",
+      }),
+    );
+
+    const back = await viewOf(support, id);
+    const again = await putType(support, id, {
+      action: "change",
+      type: "CUSTOMER_PO",
+      documentVersion: back.documentVersion,
+    });
+    expect(again.status).toBe(200);
+    expect(
+      documentTypeDecisionResponseSchema.parse(again.body).data.fieldsStarted,
+    ).toBe(false);
+    expect(await featuresOf(t, id)).toEqual([
+      "classify-document",
+      "extract-po",
+    ]);
+    expect(
+      (await prismaOf(t).document.findUniqueOrThrow({ where: { id } })).runNo,
+    ).toBe(runNo);
+    expect((await call(t, support, "get", documentFieldsPath(id))).status).toBe(
+      200,
+    );
+  });
+
+  it("still refuses to confirm a decided customer PO whose reader said it is not a PO (S10)", async () => {
+    const { b, id, done } = await freshPi();
+    const toPo = await putType(b, id, {
+      action: "change",
+      type: "CUSTOMER_PO",
+      documentVersion: done.documentVersion,
+    });
+    expect(toPo.status).toBe(200);
+    const read = await waitFor(t, b, id, ["NEEDS_REVIEW"]);
+    expect(read.fieldsRead).toBe(true);
+    // The reader says so by its own rules for a PI; the row is set here so that the test does not rest on them.
+    await prismaOf(t).documentExtraction.update({
+      where: { documentId: id },
+      data: { warnings: ["not_a_po"] },
+    });
+    const refused = await postConfirm(b, id, read.documentVersion);
+    expect(refused.status).toBe(409);
+    expect(codeOf(refused)).toBe("warning_blocks_confirm");
+  });
+
+  it("holds codes only in the rows of its decisions: no title and no file name (S14)", async () => {
+    const written = JSON.stringify(
+      (await auditEvents(t)).filter((e) =>
+        [
+          "document.type-confirmed",
+          "document.type-changed",
+          "document.review-refused",
+        ].includes(e.action),
+      ),
+    );
+    expect(written).not.toContain(PRIVATE_NAME);
+    expect(written).not.toContain("PROFORMA INVOICE");
   });
 });

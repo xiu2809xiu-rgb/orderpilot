@@ -33,11 +33,14 @@ import {
   documentLineDecisionBodySchema,
   documentLineDecisionResponseSchema,
   documentPagesResponseSchema,
+  documentTypeDecisionBodySchema,
+  documentTypeDecisionResponseSchema,
   documentViewResponseSchema,
   type DocumentDecisionBody,
   type DocumentListQuery,
   type DocumentFieldDecisionBody,
   type DocumentLineDecisionBody,
+  type DocumentTypeDecisionBody,
 } from "@orderpilot/shared";
 import type { Request, Response } from "express";
 import type { AuthContext } from "../../auth/auth-context.js";
@@ -350,13 +353,40 @@ export class DocumentsController {
     };
   }
 
+  @Put(":id/type")
+  @HttpCode(200)
+  @RequirePermission("documents.review")
+  @documentIdDoc
+  @ApiOperation({
+    summary:
+      "Confirm, choose or change the type of your own document, which the AI read as a draft. Confirm takes the AI's type once; change chooses one of the seven, the AI's own included. A type read from hidden or instruction-like text cannot be confirmed, only chosen (400 with must_be_chosen). A customer PO decision for a document whose fields were never read starts reading them, once. The same decision again answers 200 and writes nothing. 403 without documents.review or for a role that may not see prices, 404 for someone else's document, 409 for a stale version, a document not in review, or one read before its type was (not_classified)",
+  })
+  @ApiBody({ schema: openApiSchema(documentTypeDecisionBodySchema) })
+  @ApiOkResponse({ schema: openApiSchema(documentTypeDecisionResponseSchema) })
+  async decideType(
+    @Param(documentIdParams) params: { id: string },
+    @Body(new ZodValidationPipe(documentTypeDecisionBodySchema))
+    body: DocumentTypeDecisionBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.reviews.decideType(
+        actorOf(auth),
+        params.id,
+        body,
+        requestOf(req),
+      ),
+    };
+  }
+
   @Post(":id/confirm")
   @HttpCode(200)
   @RequirePermission("documents.review")
   @documentIdDoc
   @ApiOperation({
     summary:
-      "Confirm your own document: every field that needs a person must be decided, and the clear ones are confirmed as read. Idempotent: a document already confirmed by you at the next version answers 200. 409 with fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
+      "Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
   })
   @ApiBody({ schema: openApiSchema(documentDecisionBodySchema) })
   @ApiOkResponse({ schema: openApiSchema(documentConfirmationResponseSchema) })

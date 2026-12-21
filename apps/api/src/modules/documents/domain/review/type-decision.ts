@@ -1,0 +1,152 @@
+import type {
+  ClassifiedDocumentType,
+  DocumentStatus,
+} from "@orderpilot/shared";
+import { mustBeChosen, type RoutingFacts } from "../extraction/type-routing.js";
+
+/** What a person's decision about a type reads of the locked row. */
+export interface TypeDecisionFacts {
+  readonly status: DocumentStatus;
+  readonly version: number;
+  /** The stored type with the person who decided it, or null for a document read before A-1. */
+  readonly classification:
+    (RoutingFacts & { readonly decidedById: string | null }) | null;
+  /** Whether an extraction is stored, whatever type is decided after it. */
+  readonly extracted: boolean;
+  /** The person deciding now. */
+  readonly userId: string;
+}
+
+export type TypeAction =
+  | { readonly action: "confirm" }
+  | { readonly action: "change"; readonly type: ClassifiedDocumentType };
+
+export type TypeRefusal =
+  "not_in_review" | "not_classified" | "must_be_chosen" | "stale";
+
+export type TypeOutcome =
+  /** Nothing to write: the same decision again, answered as it stands. */
+  | { readonly kind: "repeat" }
+  /** The decision is already as asked, under the version the person saw. */
+  | { readonly kind: "same" }
+  | {
+      readonly kind: "write";
+      readonly how: "confirmed" | "changed";
+      /** The type decided. */
+      readonly type: ClassifiedDocumentType;
+      /** The decision it replaces, or the reader's type when none was stored. */
+      readonly fromType: ClassifiedDocumentType;
+      /** A customer PO decision for a document whose fields were never read starts the PO reader. */
+      readonly startsFields: boolean;
+    }
+  | { readonly kind: "refuse"; readonly code: TypeRefusal };
+
+/**
+ * A person's decision about the type of a document (A-1, ADR 0095), as pure
+ * choices over the locked row, in the order of the design:
+ *
+ * 1. the same decision by the same person at the next version is a repeat,
+ *    even when the first press moved the document on;
+ * 2. the document must be waiting for review, and have a type;
+ * 3. a type read from hidden or instruction-like text is chosen, never
+ *    confirmed, so one click cannot take what a person may not see;
+ * 4. the version must be the one the person saw;
+ * 5. a confirm takes the reader's type once, and never puts the AI's draft
+ *    back over a decision: after any decision only a change is accepted.
+ *
+ * It never writes the reader's answer: the caller stores the decision beside it.
+ */
+export class TypeDecision {
+  decide(
+    facts: TypeDecisionFacts,
+    action: TypeAction,
+    seenVersion: number,
+  ): TypeOutcome {
+    const stored = facts.classification;
+    if (stored !== null && this.isRepeat(facts, stored, action, seenVersion)) {
+      return { kind: "repeat" };
+    }
+    if (facts.status !== "NEEDS_REVIEW") {
+      return { kind: "refuse", code: "not_in_review" };
+    }
+    if (stored === null) return { kind: "refuse", code: "not_classified" };
+    if (action.action === "confirm" && mustBeChosen(stored)) {
+      return { kind: "refuse", code: "must_be_chosen" };
+    }
+    if (facts.version !== seenVersion) {
+      return { kind: "refuse", code: "stale" };
+    }
+
+    if (action.action === "confirm") {
+      if (stored.decidedType === null) {
+        return this.write("confirmed", stored.type, stored.type, facts);
+      }
+      // Never the draft back over a decision: the page that sent this is out of date.
+      return stored.decidedType === stored.type
+        ? { kind: "same" }
+        : { kind: "refuse", code: "stale" };
+    }
+    if (stored.decidedType === action.type) return { kind: "same" };
+    return this.write(
+      "changed",
+      action.type,
+      stored.decidedType ?? stored.type,
+      facts,
+    );
+  }
+
+  /**
+   * The same person sending the same decision again after it was written: the
+   * version has moved by exactly one. A confirm of a type that must be chosen
+   * is never a repeat.
+   */
+  private isRepeat(
+    facts: TypeDecisionFacts,
+    stored: NonNullable<TypeDecisionFacts["classification"]>,
+    action: TypeAction,
+    seenVersion: number,
+  ): boolean {
+    if (
+      stored.decidedType === null ||
+      stored.decidedById !== facts.userId ||
+      facts.version !== seenVersion + 1
+    ) {
+      return false;
+    }
+    return action.action === "confirm"
+      ? stored.decidedType === stored.type && !mustBeChosen(stored)
+      : stored.decidedType === action.type;
+  }
+
+  private write(
+    how: "confirmed" | "changed",
+    type: ClassifiedDocumentType,
+    fromType: ClassifiedDocumentType,
+    facts: TypeDecisionFacts,
+  ): TypeOutcome {
+    return {
+      kind: "write",
+      how,
+      type,
+      fromType,
+      startsFields: type === "CUSTOMER_PO" && !facts.extracted,
+    };
+  }
+}
+
+/**
+ * Whether the PO fields of a document are served and decided: the type to act
+ * on is the person's decision, or the reader's type while none is decided, and
+ * it must be a customer PO. A document read before A-1 has no type row and
+ * serves its fields as it always did.
+ */
+export function servesPoFields(document: {
+  readonly classification: {
+    readonly type: ClassifiedDocumentType;
+    readonly decidedType: ClassifiedDocumentType | null;
+  } | null;
+}): boolean {
+  const stored = document.classification;
+  if (stored === null) return true;
+  return (stored.decidedType ?? stored.type) === "CUSTOMER_PO";
+}

@@ -148,3 +148,55 @@ describe("DocumentConfirmation", () => {
     ).toMatchObject({ ok: true });
   });
 });
+
+describe("DocumentConfirmation and the type (A-1, ADR 0095)", () => {
+  it("keeps today's rules for a document with no type row", () => {
+    expect(confirmation.typeCheck(null)).toEqual({
+      ok: true,
+      checksFields: true,
+    });
+  });
+
+  it("leaves an undecided type to the person: type_left (S9)", () => {
+    expect(confirmation.typeCheck({ decidedType: null })).toEqual({
+      ok: false,
+      code: "type_left",
+    });
+  });
+
+  it("applies the field rules to a decided customer PO, and none to another decided type", () => {
+    expect(confirmation.typeCheck({ decidedType: "CUSTOMER_PO" })).toEqual({
+      ok: true,
+      checksFields: true,
+    });
+    for (const type of [
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "PACKING_LIST",
+      "AWB",
+      "BILL_OF_LADING",
+      "OTHER",
+    ] as const) {
+      expect(confirmation.typeCheck({ decidedType: type })).toEqual({
+        ok: true,
+        checksFields: false,
+      });
+    }
+  });
+
+  it("still blocks a decided customer PO whose reader said it is not a PO, and one with two currencies (S10)", () => {
+    const fields = [
+      field("poNumber", null, { ...decided }),
+      field("quantity" as PoDocumentFieldKey, 0, { ...decided }),
+    ];
+    for (const warning of ["not_a_po", "more_than_one_currency"] as const) {
+      expect(confirmation.typeCheck({ decidedType: "CUSTOMER_PO" }).ok).toBe(
+        true,
+      );
+      expect(confirmation.check(fields, [], [warning])).toEqual({
+        ok: false,
+        code: "warning_blocks_confirm",
+      });
+    }
+  });
+});
