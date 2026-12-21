@@ -28,6 +28,8 @@ import type {
   DocumentsDecideLine200,
   DocumentsDecideLineBody,
   DocumentsFields200,
+  DocumentsList200,
+  DocumentsListParams,
   DocumentsPages200,
   DocumentsRead200,
   DocumentsRemove200,
@@ -56,6 +58,99 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+/**
+ * @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload
+ */
+export const documentsList = (
+    params?: DocumentsListParams,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DocumentsList200>(
+      {url: `/api/v1/documents`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+
+
+
+
+export const getDocumentsListQueryKey = (params?: DocumentsListParams,) => {
+    return [
+    `/api/v1/documents`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getDocumentsListQueryOptions = <TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDocumentsListQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof documentsList>>> = ({ signal }) => documentsList(params, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DocumentsListQueryResult = NonNullable<Awaited<ReturnType<typeof documentsList>>>
+export type DocumentsListQueryError = ErrorType<unknown>
+
+
+/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+ params: undefined |  DocumentsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsList>>,
+          TError,
+          Awaited<ReturnType<typeof documentsList>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+ params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof documentsList>>,
+          TError,
+          Awaited<ReturnType<typeof documentsList>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+ params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Your own documents, newest first, a page at a time: each one's name, kind, size, state and when it was sent. Filter by state. Someone else's are never listed, and neither is a deleted upload */
+export function useDocumentsList<TData = Awaited<ReturnType<typeof documentsList>>, TError = ErrorType<unknown>>(
+ params?: DocumentsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof documentsList>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDocumentsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 /**
  * @summary One of your own documents: its name, size, a short fingerprint, its state, the steps it went through with their times, what reading found and why it stopped. Someone else's answers 404, as an unknown id does
