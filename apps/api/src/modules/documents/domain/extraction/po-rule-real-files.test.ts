@@ -74,12 +74,7 @@ const MISSES: readonly { file: string; field: string; why: string }[] = [
   {
     file: "po-letter-so-0119",
     field: "billTo",
-    why: "The address is the letterhead under the customer's name and has no label, and an address with no label is not read: it could as well be a branch.",
-  },
-  {
-    file: "po-letter-so-0119",
-    field: "buyerContact",
-    why: "The buyer is the name under 'Yours faithfully', and the reader only reads a contact that has a label.",
+    why: "The address is the letterhead under the customer's name and has no label, and an address with no label is not read: it could as well be a branch (ADR 0078, notes).",
   },
 ];
 
