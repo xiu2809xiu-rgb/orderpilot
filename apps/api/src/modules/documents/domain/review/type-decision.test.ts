@@ -33,6 +33,7 @@ function facts(
       ? null
       : {
           type: over.type ?? "PACKING_LIST",
+          confidence: 0.95,
           reasons: over.reasons ?? [],
           unknownReasons: over.unknownReasons ?? false,
           decidedType: over.decidedType ?? null,
