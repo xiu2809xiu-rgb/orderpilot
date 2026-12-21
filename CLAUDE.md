@@ -224,12 +224,12 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Slides                  | Marp                                                                                                                                                                            | Planned: P-25                        |
 | Monitoring              | OpenTelemetry (API 1.10.0, SDK 3.1.2) for traces and metrics, `/metrics` with prom-client 15.1.3, and an `AnalyticsTracker` class                                               | Today (G-1)                          |
 | Generated API client    | orval 8.52.0 turns the API's OpenAPI spec into typed TanStack Query hooks and MSW 2.15.0 mocks, used by every area base                                                         | Today (P-26, ADR 0019)               |
-| Database image          | The `pgvector/pgvector` 0.8.6 PostgreSQL 18 image, with the `pgvector` and `pg_trgm` extensions                                                                                 | Today (P-9, ADR 0017)                |
-| Email in development    | Mailpit v1.32.0, the only place OrderPilot sends email in development and demos                                                                                                 | Today (P-9): no mail sender yet      |
+| Database image          | The `pgvector/pgvector` 0.8.7 PostgreSQL 18 image, with the `pgvector` and `pg_trgm` extensions                                                                                 | Today (P-9, ADR 0017)                |
+| Email in development    | Mailpit v1.35.1, the only place OrderPilot sends email in development and demos                                                                                                 | Today (P-9): no mail sender yet      |
 | AI SDK                  | The Vercel AI SDK under `LlmGateway` (`ai` 7.1.4, `@ai-sdk/openai-compatible` 3.0.104, `@ai-sdk/amazon-bedrock` 5.0.160) and `@anthropic-ai/sdk` 1.20.0 for Claude (ADR 0081)   | Today (P-17)                         |
 | AI evaluation           | promptfoo 0.127.0 in `tools/ai-eval`, apart from the workspace: a harness and regression gate on the Mock AI in CI, no real-model figure (ADR 0093). E-3 tests planned          | Today (E-2): harness; E-3 planned    |
 | Document output         | React-PDF and ExcelJS 4.4.0 for the template engine                                                                                                                             | Today (P-12): table export; B-3 rest |
-| Optional observability  | Grafana's `otel-lgtm` image 0.38.1 as a compose profile for traces, metrics and logs, and Sentry 11.26.0 for errors in the web app and the API. Both stay off unless configured | Today (G-1, ADRs 0021 and 0022)      |
+| Optional observability  | Grafana's `otel-lgtm` image 0.43.0 as a compose profile for traces, metrics and logs, and Sentry 11.26.0 for errors in the web app and the API. Both stay off unless configured | Today (G-1, ADRs 0021 and 0022)      |
 
 ## 3. Repository layout
 
