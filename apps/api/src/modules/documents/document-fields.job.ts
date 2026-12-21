@@ -22,8 +22,9 @@ const STOP_LIMIT_MS = 5_000;
 
 /**
  * Consumes the `document-fields` queue, one job at a time, inside the API
- * process that serves requests, as the read job does (ADR 0076, ADR 0079). It
- * has a queue and a connection of its own because a model call can take
+ * process that serves requests, as the read job does (ADR 0076, ADR 0079). The
+ * job reads the type of a document first and a customer PO's fields next
+ * (ADR 0095); its names stay as they were. It has a queue and a connection of its own because a model call can take
  * minutes, and it must not hold up the reading of other files. It starts only
  * where an HTTP server exists and reading is switched on. It has no sweep: the
  * read job's timer sweeps the fields rows too.

@@ -157,8 +157,15 @@ describe("the id of a job", () => {
 describe("the limit of a claimed fields run", () => {
   const settings = { timeoutMs: 60_000, maxAttempts: 3 };
 
-  it("is the attempts times (the attempts times the timeout, plus 30 seconds), plus two minutes", () => {
+  it("is the calls times the attempts times (the attempts times the timeout, plus 30 seconds), plus two minutes", () => {
     expect(fieldsRunLimitMs(settings)).toBe(
+      2 * 3 * (3 * 60_000 + 30_000) + 120_000,
+    );
+  });
+
+  it("counts the two calls of a run, the type and the fields, and one call when asked", () => {
+    expect(fieldsRunLimitMs(settings, 2)).toBe(fieldsRunLimitMs(settings));
+    expect(fieldsRunLimitMs(settings, 1)).toBe(
       3 * (3 * 60_000 + 30_000) + 120_000,
     );
   });
@@ -166,7 +173,7 @@ describe("the limit of a claimed fields run", () => {
   it("grows with the timeout, so a slower model is never failed under its own limit", () => {
     const longer = fieldsRunLimitMs({ ...settings, timeoutMs: 120_000 });
     expect(longer).toBeGreaterThan(fieldsRunLimitMs(settings));
-    expect(longer).toBe(3 * (3 * 120_000 + 30_000) + 120_000);
+    expect(longer).toBe(2 * 3 * (3 * 120_000 + 30_000) + 120_000);
   });
 
   it("grows with the attempts", () => {

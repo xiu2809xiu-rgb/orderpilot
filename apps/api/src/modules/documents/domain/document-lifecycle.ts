@@ -30,6 +30,9 @@ const FIELDS_LIMIT_FLOOR_MS = 10 * 60_000;
 const FIELDS_LIMIT_SLACK_MS = 2 * 60_000;
 const BETWEEN_ATTEMPTS_MS = 30_000;
 
+/** The most model calls one claimed fields run makes: the type, then the fields of a customer PO. */
+export const FIELDS_CALLS_PER_RUN = 2;
+
 /**
  * How long a claimed fields run may last before the sweep calls it timed out.
  * The gateway tries a provider request up to `maxAttempts` times and, apart
@@ -38,17 +41,21 @@ const BETWEEN_ATTEMPTS_MS = 30_000;
  * 30 seconds between them). Two minutes of slack for the rest of the run, and
  * never under ten minutes. Computed from the settings, so that a longer
  * `AI_TIMEOUT_MS` lengthens it and a slow model is never failed under its own
- * limit.
+ * limit. A run makes at most two calls under its one claim, the type and then
+ * the fields (A-1, ADR 0095), so the worst honest run is two such calls.
  */
-export function fieldsRunLimitMs(settings: {
-  readonly timeoutMs: number;
-  readonly maxAttempts: number;
-}): number {
+export function fieldsRunLimitMs(
+  settings: {
+    readonly timeoutMs: number;
+    readonly maxAttempts: number;
+  },
+  callsPerRun = FIELDS_CALLS_PER_RUN,
+): number {
   const { timeoutMs, maxAttempts } = settings;
   const oneRound = maxAttempts * timeoutMs + BETWEEN_ATTEMPTS_MS;
   return Math.max(
     FIELDS_LIMIT_FLOOR_MS,
-    maxAttempts * oneRound + FIELDS_LIMIT_SLACK_MS,
+    callsPerRun * maxAttempts * oneRound + FIELDS_LIMIT_SLACK_MS,
   );
 }
 

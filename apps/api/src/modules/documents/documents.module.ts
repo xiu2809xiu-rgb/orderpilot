@@ -19,6 +19,7 @@ import { DocumentReviewAuditor } from "./document-review-auditor.js";
 import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentSparkAuditor } from "./document-spark-auditor.js";
 import { DocumentSparkReadService } from "./document-spark-read.service.js";
+import { DocumentTypeReader } from "./document-type-reader.js";
 import { DocumentStore } from "./document-store.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
 import { DocumentTextJob } from "./document-text.job.js";
@@ -43,10 +44,12 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
  * Area 1, document AI and integration: a person's own document, uploaded and
  * stored (P-18, step 1, ADR 0075) and then read for its text and the position
  * of every piece (step 2, ADR 0076), and then its fields are read through the AI
- * gateway by a second job (step 5, ADR 0079). Storage, the database, Redis and
- * the queue are global modules; the guards are the app's. Nothing here
- * classifies a document. The module registers the Mock AI's rules for reading
- * the fields of a PO, which the gateway runs when the fields job asks.
+ * gateway by a second job (step 5, ADR 0079). That job first asks what kind of
+ * document it is (A-1, ADR 0095) and reads the fields of a customer PO only.
+ * Storage, the database, Redis and the queue are global modules; the guards
+ * are the app's. The module registers the Mock AI's rules for reading the type
+ * of a document and the fields of a PO, which the gateway runs when the
+ * fields job asks.
  */
 @Module({
   imports: [AuditModule, QueueModule, AiModule],
@@ -71,6 +74,7 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentTextService,
     DocumentSweepService,
     DocumentTextJob,
+    DocumentTypeReader,
     DocumentFieldsService,
     DocumentFieldsJob,
     DocumentVisionService,

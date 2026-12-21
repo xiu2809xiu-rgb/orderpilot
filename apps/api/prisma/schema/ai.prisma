@@ -149,7 +149,8 @@ enum DocumentStatus {
 /// A document a person uploaded (P-18, ADR 0075). The bytes live in the object
 /// store under objectKey; the file name is a label for people and is never part
 /// of a key. Its text is read by a job in a separate process (step 2, ADR 0076);
-/// nothing classifies or decides on it yet. One unfinished document per file
+/// its fields job reads its type and a customer PO's fields (A-1, ADR 0095),
+/// and a person decides on it. One unfinished document per file
 /// and scope is held by a partial unique index in the migration, which Prisma
 /// cannot express.
 model Document {
