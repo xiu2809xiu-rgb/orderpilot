@@ -84,12 +84,7 @@ for (const role of ROLES) {
 
 // A page that is not built has no address: it is the same not-found page as
 // any unknown one, never a placeholder.
-for (const path of [
-  "/documents",
-  "/mapping",
-  "/connectors",
-  "/constellation",
-]) {
+for (const path of ["/mapping", "/connectors", "/constellation"]) {
   test(`${path} is not found while it is not built`, async ({ page }) => {
     await signInAs(page, "SYSTEM_ADMIN");
     await page.goto(path);
