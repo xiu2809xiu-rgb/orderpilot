@@ -76,3 +76,22 @@ Asked four questions, Azri chose:
 - **Area 1's own test.** `test/http/order-handoff.test.ts` expected the logging stand-in; it now expects area 2's class and checks that a call starts the workflow. The stand-in is no longer bound, and whether to delete it is area 1's choice.
 - **The web.** Only the English wording of the two new task kinds, and the timeline step they belong to. The panel and the read side are prompt 020.
 - **Results.** The state machine tests, area 1's contract run against the real class on the test database (with a transaction, a rollback probe and five refusals), and ten HTTP tests pass. Five rules broken on purpose were each caught: a PO version after the PI allowed (2 tests fail), a repeat submit starting again (9), a short order not held (3), a done task's time rewritten (1), and the PO version not stored (6).
+
+## Review fixes: the plan
+
+Angelyn's review of #500 (13 Dec, at `3f6d935a`) asked for changes. This plan was written and committed before the fixes. Azri's prompt, as typed:
+
+```text
+fix Angelyn's review points on #500
+```
+
+Her points 1 and 2 need no code here. Point 1, the end-to-end test that looks for the old notice, is fixed by prompt 020, which is stacked on this branch so the two merge back to back (Azri's choice, 13 Dec). Point 2, the conflict in `workflows.msw.ts`, went with the merge of `main` on 14 Dec. The rest, one change each:
+
+3. **No stock-check undo once an SPR is raised.** The order gains one fact, `sprRaised`: set by `SPR_RAISED`, kept through the decision, cleared by `SPR_RAISE_WITHDRAWN` and by `PO_REVISED`. `STOCK_CHECK_UNDONE` is refused while it is set. `SPR_DECISION_UNDONE` from StockChecked is refused when the order is covered or its SPR was cleared, so a revised PO cannot bring an old decision back. The seeded orders that wait on an SPR get the fact too.
+4. **Any hold that includes `stock` waits on Support's revised PO.** `waitingOnOf` asks whether the holds include `stock`, not whether it is the only one. The revised PO and the undo still need the other holds cleared first.
+5. **"Ask the customer to revise the PO" lives only while the order is held for stock.** The task repository counts it as open only on an order held for `stock`, so no reminder or escalation runs on it otherwise. Marking it done or undoing it is refused, and audited, unless the order is held for stock.
+6. **No 500 for a very large total.** `prepaymentDueOf` scales the percent first. A figure that is not a number, or a due amount too large to hold, now throws a `ConflictError` (the handoff's audited refusal) instead of answering null, which also meant "nothing due". Null now means only a percent of 0.
+7. **The stock check's refusals are the transition's.** `StockCheckService` no longer answers a sample with its own 404. The transition checks the role first, with `mayMake` (the same method as prompt 020's), and then refuses a sample with an audited 409. A role that may not act gets the same 403 for any order.
+8. **The trail names the person.** A system actor may say whom it acts for. The handoff's actor names the person who submitted the order or confirmed the PO version. The event's data and the audit row carry their id and name, and the summary reads "order handoff for <name>".
+
+Tests: the state machine's unit tests for 3, 4 and 8; the payment gate's for 6; and HTTP tests for 3, 5, 7 and 8 in `workflow-stock-check.test.ts`. Each rule is broken on purpose once to show a test catches it. Her points "for later" stay later, listed in the reply on the pull request.
