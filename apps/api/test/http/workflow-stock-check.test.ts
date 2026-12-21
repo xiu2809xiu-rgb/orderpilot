@@ -19,6 +19,7 @@ import {
 import type { OrderActor } from "../../src/modules/workflows/domain/order-state-machine.js";
 import { OrderWorkflowService } from "../../src/modules/workflows/order-workflow.service.js";
 import { WorkflowOrderHandoff } from "../../src/modules/workflows/workflow-order-handoff.js";
+import { WorkflowTaskRepository } from "../../src/modules/workflows/workflow-task.repository.js";
 import { UserRepository } from "../../src/users/user.repository.js";
 import {
   API,
@@ -314,6 +315,16 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
       ]);
       const [started] = await eventsOf(order.orderNo, "workflow.started");
       expect(started?.actor).toEqual({ kind: "system", name: "order handoff" });
+      // #500's review, point 8: the trail names whose submit it was.
+      expect(started?.summary).toBe(
+        `order handoff for ${support.name} started the workflow of ${order.orderNo}`,
+      );
+      expect(started?.changes).toMatchObject({
+        data: {
+          onBehalfOfUserId: support.userId,
+          onBehalfOfName: support.name,
+        },
+      });
       const [kept] = await eventsOf(order.orderNo, "order.submitted");
       expect(kept?.changes).toMatchObject({ workflowEffect: "applied" });
     });
@@ -531,16 +542,49 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
       expect(await openKinds(order.orderNo)).toEqual(["CHECK_STOCK"]);
     });
 
-    it("answers 404 for a sample the machine does not run, and 409 for a second answer", async () => {
+    it("refuses a sample the machine does not run, and a second answer, with an audited 409", async () => {
       const order = await submitted();
       await check("PRODUCT_MANAGER", order.orderNo, true);
 
       const sample = await check("PRODUCT_MANAGER", refused.sample, true);
       const twice = await check("PRODUCT_MANAGER", order.orderNo, false);
 
-      expect(sample.status, sample.text).toBe(404);
+      expect(sample.status, sample.text).toBe(409);
       expect(twice.status, twice.text).toBe(409);
+      expect(
+        await eventsOf(refused.sample, "workflow.transition.refused"),
+      ).not.toHaveLength(0);
       expect(await openKinds(order.orderNo)).toEqual(["SEND_PI"]);
+    });
+
+    // #500's review, point 7: the role comes first, so it tells nothing apart.
+    it("gives a role that may not check the same audited 403 for a sample as for a running order", async () => {
+      const order = await submitted();
+      const role = ROLES.find(
+        (r) =>
+          r !== "PRODUCT_MANAGER" &&
+          DEFAULT_ROLE_PERMISSIONS[r].includes("tasks.complete"),
+      );
+      if (!role) throw new Error("No other role completes tasks");
+      const refusalsOf = async (orderNo: string) =>
+        (await eventsOf(orderNo, "workflow.transition.refused")).filter(
+          (event) =>
+            (event.changes as { code?: string } | null)?.code === "FORBIDDEN",
+        ).length;
+      const before = await refusalsOf(refused.sample);
+
+      const onSample = await check(role, refused.sample, true);
+      const onRunning = await check(role, order.orderNo, true);
+      const undoSample = await undo(role, refused.sample);
+
+      expect(onSample.status, onSample.text).toBe(403);
+      expect(onRunning.status, onRunning.text).toBe(403);
+      expect(undoSample.status, undoSample.text).toBe(403);
+      expect(errorOf(onSample)).toMatchObject({
+        code: errorOf(onRunning).code,
+      });
+      expect(await refusalsOf(refused.sample)).toBe(before + 2);
+      expect(await refusalsOf(order.orderNo)).toBe(1);
     });
 
     it("keeps the SPR path for a sample with a suggested SPR", async () => {
@@ -570,6 +614,172 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
         holds: [],
       });
       expect(await openKinds(short)).toContain("RAISE_SPR");
+    });
+
+    describe("the review of #500", () => {
+      const CHECKS = { kind: "system", name: "checks" } as const;
+      const askedOf = async (orderNo: string) => {
+        const asked = (await tasksOf(orderNo)).find(
+          (task) => task.kind === "REQUEST_PO_REVISION",
+        );
+        if (!asked) throw new Error("No task to ask for the revised PO");
+        return asked;
+      };
+
+      it("refuses to undo a stock check once an SPR was raised on it, and audits it (point 3)", async () => {
+        const order = await submitted();
+        const pm = await actorOf("PRODUCT_MANAGER");
+        await workflow().apply(
+          order.orderNo,
+          { type: "STOCK_CHECKED", stockCoversOrder: false },
+          pm,
+          INFO,
+        );
+        await workflow().apply(order.orderNo, { type: "SPR_RAISED" }, pm, INFO);
+        await workflow().decideSpr(
+          order.orderNo,
+          { type: "SPR_REJECTED", reason: "The quantity is wrong" },
+          {
+            recordNo: `SPR-${order.orderNo}`,
+            amount: "62.50",
+            requesterUserId: pm.userId,
+          },
+          await actorOf("APPROVER"),
+          INFO,
+        );
+
+        const res = await undo("PRODUCT_MANAGER", order.orderNo);
+
+        expect(res.status, res.text).toBe(409);
+        expect(errorOf(res).message).toContain(
+          "an SPR was raised on this stock check",
+        );
+        const refusals = await eventsOf(
+          order.orderNo,
+          "workflow.transition.refused",
+        );
+        expect(
+          refusals.map((e) => (e.changes as { event?: string }).event),
+        ).toContain("STOCK_CHECK_UNDONE");
+        expect(await workflow().snapshotOf(order.orderNo)).toMatchObject({
+          status: "StockChecked",
+          sprRaised: true,
+        });
+      });
+
+      it("keeps a stock hold with Support while a check holds the order too, and drops the request with the hold (points 4 and 5)", async () => {
+        const order = await submitted();
+        await check("PRODUCT_MANAGER", order.orderNo, false);
+        const openOnOrder = async () =>
+          (await t.app.get(WorkflowTaskRepository).open())
+            .filter((task) => task.orderRef === order.orderNo)
+            .map((task) => task.kind);
+        await workflow().apply(
+          order.orderNo,
+          {
+            type: "HOLD_RAISED",
+            source: "check",
+            ref: "CHK-R500",
+            reason: "A cross-document check failed",
+          },
+          CHECKS,
+          INFO,
+        );
+
+        expect(await workflow().statusOf(order.orderNo)).toMatchObject({
+          holds: ["stock", "check:CHK-R500"],
+          currentStep: "stock-checked",
+          ownerRole: "SUPPORT",
+        });
+        expect(await openOnOrder()).toEqual(["REQUEST_PO_REVISION"]);
+
+        await workflow().apply(
+          order.orderNo,
+          { type: "HOLD_CLEARED", source: "stock" },
+          CHECKS,
+          INFO,
+        );
+
+        // Still OPEN in its row, but with no stock hold nobody can act on it.
+        expect(await openOnOrder()).toEqual([]);
+      });
+
+      it("refuses Support's undo of the request once the hold has lifted, and audits it (point 5)", async () => {
+        const order = await submitted();
+        await check("PRODUCT_MANAGER", order.orderNo, false);
+        const asked = await askedOf(order.orderNo);
+        const done = await send("SUPPORT", `${W}/tasks/${asked.id}/complete`);
+        expect(done.status, done.text).toBe(200);
+        const lifted = await undo("PRODUCT_MANAGER", order.orderNo);
+        expect(lifted.status, lifted.text).toBe(200);
+
+        const res = await send("SUPPORT", `${W}/tasks/${asked.id}/undo`);
+
+        expect(res.status, res.text).toBe(409);
+        expect(await openKinds(order.orderNo)).toEqual(["CHECK_STOCK"]);
+        const refusals = (await auditEvents(t)).filter(
+          (event) =>
+            event.entityId === asked.id &&
+            event.action === "workflows.task.refused",
+        );
+        expect(refusals.map((e) => e.changes)).toContainEqual(
+          expect.objectContaining({ reason: "not-held-for-stock" }),
+        );
+      });
+
+      it("lets Support undo the request while the order is still held for stock (point 5)", async () => {
+        const order = await submitted();
+        await check("PRODUCT_MANAGER", order.orderNo, false);
+        const asked = await askedOf(order.orderNo);
+        await send("SUPPORT", `${W}/tasks/${asked.id}/complete`);
+
+        const res = await send("SUPPORT", `${W}/tasks/${asked.id}/undo`);
+
+        expect(res.status, res.text).toBe(200);
+        expect(await openKinds(order.orderNo)).toEqual(["REQUEST_PO_REVISION"]);
+      });
+
+      it("names who confirmed a revised PO on the workflow's audit row (point 8)", async () => {
+        const order = await submitted();
+        const support = await actorOf("SUPPORT");
+        await check("PRODUCT_MANAGER", order.orderNo, false);
+
+        const res = await confirmPo(order, "3");
+
+        expect(res.status, res.text).toBe(201);
+        const [revised] = (
+          await eventsOf(order.orderNo, "workflow.transition")
+        ).filter((event) => event.summary.includes("PO_REVISED"));
+        expect(revised?.summary).toMatch(
+          new RegExp(`^order handoff for ${support.name}: PO_REVISED`),
+        );
+        expect(revised?.changes).toMatchObject({
+          data: {
+            poVersionNo: "2",
+            onBehalfOfUserId: support.userId,
+            onBehalfOfName: support.name,
+          },
+        });
+      });
+
+      it("refuses a total too large for its prepayment with an audited refusal, not a 500 (point 6)", async () => {
+        const orderNo = freshOrderNo();
+
+        const refusal = await within(() =>
+          handoff().submitted(
+            submittedFact(orderNo, {
+              total: "999999999999999.9999",
+              prepaymentPercent: "100",
+            }),
+          ),
+        ).then(
+          () => null,
+          (error: unknown) => error,
+        );
+
+        expect(refusal).toMatchObject({ code: "CONFLICT" });
+        expect(await workflow().hasWorkflow(orderNo)).toBe(false);
+      });
     });
   });
 });
