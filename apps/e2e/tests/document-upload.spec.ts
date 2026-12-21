@@ -56,6 +56,7 @@ test("Support stores a demo PDF sent under another name, and sees it read", asyn
     page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
   ).toBeVisible({ timeout: 30_000 });
   await expect(steps).toContainText("Read the text");
+  await expect(steps).toContainText("Read what the document is");
   await expect(steps).toContainText("Read the fields");
 
   await expectItsFields(page);
