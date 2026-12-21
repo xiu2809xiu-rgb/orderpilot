@@ -155,6 +155,7 @@ export class DocumentEraseService {
             reason: by.reason,
             pages: content.pages,
             fields: content.fields,
+            classified: content.classified,
             demoSession: row.sessionFamilyId !== null,
           },
           by.request,

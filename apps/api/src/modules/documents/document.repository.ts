@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   DOCUMENT_EXTRACTION_WARNINGS,
   documentDeleteReasonSchema,
@@ -9,6 +9,7 @@ import {
   documentSegmentSchema,
   DOCUMENT_RETRIES_MAX,
   DOCUMENT_UNFINISHED_STATUSES,
+  type ClassifiedDocumentType,
   type DocumentCounts,
   type DocumentDeleteReason,
   type DocumentExtractionWarning,
@@ -19,10 +20,15 @@ import {
 import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
-import type { Document as DocumentRow } from "../../generated/prisma/client.js";
+import type {
+  Document as DocumentRow,
+  DocumentClassification as ClassificationRow,
+} from "../../generated/prisma/client.js";
+import { classificationOf } from "./document-classification.repository.js";
 import type {
   DocumentListRecord,
   DocumentRecord,
+  NewClassification,
   NewDocument,
 } from "./document-types.js";
 import { ERASABLE_STATUSES } from "./domain/document-erasure.js";
@@ -40,7 +46,28 @@ export class DocumentAlreadyStoredError extends Error {
   }
 }
 
-function toRecord(row: DocumentRow, visionPagesRead = 0): DocumentRecord {
+/** What every read of a document loads besides its columns: the model pages read, the type row and whether fields are stored. */
+const RECORD_INCLUDE = {
+  _count: { select: { pages: { where: { readBy: "MODEL" } } } },
+  classification: true,
+  extraction: { select: { id: true } },
+} as const;
+
+interface LoadedRow extends DocumentRow {
+  readonly _count: { readonly pages: number };
+  readonly classification: ClassificationRow | null;
+  readonly extraction: { readonly id: string } | null;
+}
+
+function toRecord(
+  row: DocumentRow,
+  visionPagesRead = 0,
+  loaded: {
+    readonly classification: ClassificationRow | null;
+    readonly extraction: { readonly id: string } | null;
+    readonly note: (message: string) => void;
+  } | null = null,
+): DocumentRecord {
   const counts =
     row.pageCount !== null &&
     row.segmentCount !== null &&
@@ -91,6 +118,11 @@ function toRecord(row: DocumentRow, visionPagesRead = 0): DocumentRecord {
     // The column is free text, held by a CHECK; anything else reads as none.
     deleteReasonCode:
       documentDeleteReasonSchema.safeParse(row.deleteReasonCode).data ?? null,
+    classification:
+      loaded === null
+        ? null
+        : classificationOf(loaded.classification, loaded.note),
+    extracted: loaded !== null && loaded.extraction !== null,
   };
 }
 
@@ -186,7 +218,19 @@ export interface VisionClaimedRow extends SweepRow {
  */
 @Injectable()
 export class DocumentRepository {
+  private readonly logger = new Logger(DocumentRepository.name);
+
   constructor(@Inject(Database) private readonly database: Database) {}
+
+  private recordOf(row: LoadedRow): DocumentRecord {
+    return toRecord(row, row._count.pages, {
+      classification: row.classification,
+      extraction: row.extraction,
+      note: (message) => {
+        this.logger.warn(message);
+      },
+    });
+  }
 
   /**
    * Locks the person's User row until the transaction ends, so one person's
@@ -201,11 +245,9 @@ export class DocumentRepository {
   async findById(id: string): Promise<DocumentRecord | null> {
     const row = await this.database.client.document.findUnique({
       where: { id },
-      include: {
-        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
-      },
+      include: RECORD_INCLUDE,
     });
-    return row ? toRecord(row, row._count.pages) : null;
+    return row ? this.recordOf(row) : null;
   }
 
   /** The unfinished document of this exact file in this scope, if any. At most one: the index holds it. */
@@ -219,11 +261,9 @@ export class DocumentRepository {
         dedupeScope,
         status: { in: [...DOCUMENT_UNFINISHED_STATUSES] },
       },
-      include: {
-        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
-      },
+      include: RECORD_INCLUDE,
     });
-    return row ? toRecord(row, row._count.pages) : null;
+    return row ? this.recordOf(row) : null;
   }
 
   /**
@@ -263,11 +303,9 @@ export class DocumentRepository {
       where: { dedupeScope, status: { not: "DELETED" } },
       orderBy: { createdAt: "desc" },
       take: Math.min(Math.max(limit, 1), 50),
-      include: {
-        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
-      },
+      include: RECORD_INCLUDE,
     });
-    return rows.map((row) => toRecord(row, row._count.pages));
+    return rows.map((row) => this.recordOf(row));
   }
 
   /**
@@ -879,6 +917,92 @@ export class DocumentRepository {
     }
   }
 
+  // ---- The type of a document (A-1, ADR 0095) ---------------------------------
+
+  /**
+   * Writes what reading the type found. Call it in the transaction that ends
+   * the run or lets it go on, so a document never rests with a type half
+   * stored. Only the reader's answer is written: a decision has its own method.
+   */
+  async insertClassification(
+    documentId: string,
+    classification: NewClassification,
+  ): Promise<void> {
+    await this.database.client.documentClassification.create({
+      data: {
+        documentId,
+        runNo: classification.runNo,
+        mock: classification.mock,
+        model: classification.model,
+        promptVersion: classification.promptVersion,
+        type: classification.type,
+        certainty: classification.certainty,
+        confidence: classification.confidence,
+        reasons: [...classification.reasons],
+        evidence: classification.evidence,
+        segmentIds: [...classification.segmentIds],
+        page: classification.page,
+        box:
+          classification.box === null ? Prisma.DbNull : [...classification.box],
+      },
+    });
+  }
+
+  /**
+   * Writes a person's decision beside the reader's answer, which is never
+   * touched. Call it under the row's lock. False when there is no type row.
+   */
+  async decideType(
+    documentId: string,
+    decision: {
+      readonly type: ClassifiedDocumentType;
+      readonly userId: string;
+      readonly at: Date;
+    },
+  ): Promise<boolean> {
+    const done = await this.database.client.documentClassification.updateMany({
+      where: { documentId },
+      data: {
+        decidedType: decision.type,
+        decidedById: decision.userId,
+        decidedAt: decision.at,
+      },
+    });
+    return done.count === 1;
+  }
+
+  /**
+   * A person decided that a document is a customer PO, and its fields were
+   * never read: NEEDS_REVIEW back to EXTRACTING, with a new run and the field
+   * times cleared, only if the row is still at the version they saw. The run
+   * and the version go up by one. Null when the row moved.
+   */
+  async startFieldsForType(
+    id: string,
+    seenVersion: number,
+  ): Promise<DocumentRecord | null> {
+    const started = await this.database.client.document.updateMany({
+      where: {
+        id,
+        // Built from the lifecycle table, so the move is allowed in one place.
+        status: {
+          in: [...sourcesOf("EXTRACTING")].filter((s) => s === "NEEDS_REVIEW"),
+        },
+        version: seenVersion,
+      },
+      data: {
+        status: "EXTRACTING",
+        runNo: { increment: 1 },
+        version: { increment: 1 },
+        reasonCode: null,
+        traceId: null,
+        fieldsStartedAt: null,
+        fieldsFinishedAt: null,
+      },
+    });
+    return started.count === 1 ? this.findById(id) : null;
+  }
+
   // ---- Reading pictures with a model (ADR 0085) -------------------------------
 
   /**
@@ -1035,21 +1159,24 @@ export class DocumentRepository {
   }
   // ---- Deleting an upload, and retention (ADR 0090) ---------------------------
 
-  /** How many pages and fields are stored for a document, for the audit row of its deletion. */
+  /** How many pages, fields and type rows (0 or 1) are stored for a document, for the audit row of its deletion. */
   async contentCountsOf(
     documentId: string,
-  ): Promise<{ pages: number; fields: number }> {
-    const [pages, fields] = await Promise.all([
+  ): Promise<{ pages: number; fields: number; classified: number }> {
+    const [pages, fields, classified] = await Promise.all([
       this.database.client.documentPage.count({ where: { documentId } }),
       this.database.client.documentField.count({
         where: { extraction: { documentId } },
       }),
+      this.database.client.documentClassification.count({
+        where: { documentId },
+      }),
     ]);
-    return { pages, fields };
+    return { pages, fields, classified };
   }
 
   /**
-   * Removes the pages, the extraction and its fields, and turns the row into a
+   * Removes the pages, the extraction and its fields, the type row, and turns the row into a
    * tombstone: no file name and no counts, a new run and version so that a late
    * job finds the row has moved, the time, the person (null for retention) and
    * the reason. Call it inside the transaction that holds the row's lock. False
@@ -1089,6 +1216,9 @@ export class DocumentRepository {
     if (moved.count !== 1) return false;
     // The fields go with their extraction (the foreign key cascades).
     await this.database.client.documentExtraction.deleteMany({
+      where: { documentId: id },
+    });
+    await this.database.client.documentClassification.deleteMany({
       where: { documentId: id },
     });
     await this.database.client.documentPage.deleteMany({

@@ -176,6 +176,20 @@ describe("deleting an upload, and retention (ADR 0090)", () => {
     const content = await contentOf(t, id);
     expect(content.pages).toBeGreaterThan(0);
     expect(content.fields).toBeGreaterThan(0);
+    // A type row stands for the one the fields job writes from A-1 on (ADR 0095): it goes with the content.
+    await prismaOf(t).documentClassification.create({
+      data: {
+        documentId: id,
+        runNo: 1,
+        mock: true,
+        model: "mock",
+        promptVersion: "classify-document/1",
+        type: "CUSTOMER_PO",
+        certainty: "clear",
+        confidence: 0.95,
+        evidence: "exact",
+      },
+    });
     // The file is there before: a missing key afterwards proves a deletion, not a key built wrong.
     expect(await listObjectKeys()).toContain(before.objectKey);
     const usageBefore = await prismaOf(t).aiUsageRecord.count({
@@ -233,8 +247,14 @@ describe("deleting an upload, and retention (ADR 0090)", () => {
       reasonCode: "PERSON",
       pagesErased: content.pages,
       fieldsErased: content.fields,
+      classifiedErased: 1,
       demoSession: true,
     });
+    expect(
+      await prismaOf(t).documentClassification.count({
+        where: { documentId: id },
+      }),
+    ).toBe(0);
     expect(JSON.stringify(deleted[0])).not.toContain(FILE_NAME);
     expect(JSON.stringify(deleted[0])).not.toContain(before.sha256);
     const gone = (await rowsOf(t, "document.object-deleted")).filter(

@@ -70,12 +70,17 @@ export function fieldsRunLimitMs(settings: {
  * (ADR 0084). A reopened document is inside the unique index again, so the
  * move can be refused by it when the same file was sent again meanwhile.
  *
+ * NEEDS_REVIEW goes to EXTRACTING too: a person's decision that a document
+ * is a customer PO starts the PO reader for one whose fields were never read
+ * (A-1, ADR 0095). EXTRACTING and NEEDS_REVIEW are both inside the partial
+ * unique index, so that move cannot clash with it.
+ *
  * FAILED goes back to UPLOADED when its pages are not stored (read it again)
  * and to EXTRACTING when they are (read its fields again).
  */
 const SOURCES: Partial<Record<DocumentStatus, readonly DocumentStatus[]>> = {
   READING: ["UPLOADED", "READING"],
-  EXTRACTING: ["READING", "FAILED"],
+  EXTRACTING: ["READING", "FAILED", "NEEDS_REVIEW"],
   // A person confirms a document that needs review, and may reopen it until an order is made from it.
   NEEDS_REVIEW: ["EXTRACTING", "CONFIRMED"],
   CONFIRMED: ["NEEDS_REVIEW"],

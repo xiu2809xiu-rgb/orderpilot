@@ -51,7 +51,9 @@ function setup(
   const documents = {
     lock: vi.fn(() => Promise.resolve(document)),
     findById: vi.fn(() => Promise.resolve(document)),
-    contentCountsOf: vi.fn(() => Promise.resolve({ pages: 2, fields: 9 })),
+    contentCountsOf: vi.fn(() =>
+      Promise.resolve({ pages: 2, fields: 9, classified: 1 }),
+    ),
     eraseContent: vi.fn(() => {
       calls.push("erase-content");
       if (options.eraseThrows) return Promise.reject(new Error("db"));
@@ -111,6 +113,16 @@ describe("DocumentEraseService.deleteOwn", () => {
       "mark-object-deleted",
       "audit-object-deleted",
     ]);
+  });
+
+  it("audits how many type rows went with the content", async () => {
+    const t = setup({});
+    await t.service.deleteOwn(actor, ID, REQUEST);
+    expect(t.auditor.deleted).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ pages: 2, fields: 9, classified: 1 }),
+      expect.anything(),
+    );
   });
 
   it("keeps the file when the transaction fails, so a row that is still there never loses its file", async () => {

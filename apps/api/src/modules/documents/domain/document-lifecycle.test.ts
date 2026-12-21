@@ -49,6 +49,8 @@ const MOVES: readonly (readonly [DocumentStatus, DocumentStatus])[] = [
   ["EXTRACTING", "BLOCKED_BY_POLICY"],
   ["EXTRACTING", "FAILED"],
   ["FAILED", "EXTRACTING"],
+  // A person's decision that a document is a customer PO, for one whose fields were never read (A-1).
+  ["NEEDS_REVIEW", "EXTRACTING"],
   // A person's decisions (step 6): confirm the document, and reopen it.
   ["NEEDS_REVIEW", "CONFIRMED"],
   ["CONFIRMED", "NEEDS_REVIEW"],
@@ -92,11 +94,16 @@ describe("the moves between statuses", () => {
       "REFUSED",
       "UNSUPPORTED",
       "BLOCKED_BY_POLICY",
-      "NEEDS_REVIEW",
     ] as const) {
       expect(canMove(from, "UPLOADED"), from).toBe(false);
       expect(canMove(from, "EXTRACTING"), from).toBe(false);
     }
+    expect(canMove("NEEDS_REVIEW", "UPLOADED")).toBe(false);
+    expect(sourcesOf("EXTRACTING")).toEqual([
+      "READING",
+      "FAILED",
+      "NEEDS_REVIEW",
+    ]);
   });
 
   it("ends the fields only from EXTRACTING", () => {

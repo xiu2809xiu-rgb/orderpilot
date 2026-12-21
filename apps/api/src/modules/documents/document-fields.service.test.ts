@@ -88,6 +88,8 @@ const record = (over: Partial<DocumentRecord> = {}): DocumentRecord => ({
   deletedAt: null,
   deletedById: null,
   deleteReasonCode: null,
+  classification: null,
+  extracted: false,
   ...over,
 });
 
