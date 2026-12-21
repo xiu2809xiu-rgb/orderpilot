@@ -92,6 +92,16 @@ export interface AiJsonOutputRequest {
   readonly schema: JsonSchema;
 }
 
+/** How hard a Claude model thinks. A call may ask for less than the setting, as a transcription does. */
+export const AI_REQUEST_EFFORTS = [
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] as const;
+export type AiRequestEffort = (typeof AI_REQUEST_EFFORTS)[number];
+
 export interface AiStepRequest {
   /** Routes the mock's script and labels nothing else: a real provider ignores it. */
   readonly feature: string;
@@ -102,6 +112,8 @@ export interface AiStepRequest {
   readonly tools: readonly AiToolSpec[];
   readonly jsonOutput?: AiJsonOutputRequest;
   readonly maxOutputTokens: number;
+  /** Overrides the provider's own effort setting for this request. Only Claude reads it. */
+  readonly effort?: AiRequestEffort;
 }
 
 export const FINISH_REASONS = [

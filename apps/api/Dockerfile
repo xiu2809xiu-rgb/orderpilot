@@ -59,6 +59,8 @@ FROM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf4
 # Upstream rebuilds its images days after Alpine ships a fix, so the packages are
 # brought up to date here. The "Docker images" job fails on what this misses.
 RUN apk upgrade --no-cache
+# Links the GHCR package to this repository, so the run's own token may push it.
+LABEL org.opencontainers.image.source="https://github.com/xiu2809xiu-rgb/orderpilot"
 ARG GIT_SHA=unknown
 ENV NODE_ENV=production \
     CHECKPOINT_DISABLE=1 \
@@ -84,6 +86,7 @@ CMD ["node", "dist/main.js"]
 
 # One shot: migrate, then the seed, which is safe to run again.
 FROM build AS migrate
+LABEL org.opencontainers.image.source="https://github.com/xiu2809xiu-rgb/orderpilot"
 ENV NODE_ENV=production
 WORKDIR /repo/apps/api
 # The migrations run the workspace's own Prisma CLI, so the global npm and pnpm

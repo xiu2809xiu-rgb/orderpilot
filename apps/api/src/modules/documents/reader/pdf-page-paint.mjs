@@ -139,7 +139,7 @@ const keepsAxes = (m) =>
   (m[1] === 0 && m[2] === 0) || (m[0] === 0 && m[3] === 0);
 
 /** True when a constructPath buffer is one rectangle: moveTo, three lineTo, closePath. */
-function isRectangle(buffer) {
+export function isRectangle(buffer) {
   if (buffer?.length !== 13) return false;
   const [m, x0, y0, l1, x1, y1, l2, x2, y2, l3, x3, y3, close] = buffer;
   if (m !== DRAW_MOVE || close !== DRAW_CLOSE) return false;

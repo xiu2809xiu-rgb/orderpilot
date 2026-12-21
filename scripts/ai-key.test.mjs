@@ -244,6 +244,46 @@ describe("configureAiKey", () => {
     assert.equal(readFileSync(envPath(), "utf8"), "KEEP=1\n");
   });
 
+  it("refuses a key pasted twice, says so, keeps .env as it was and never prints it", async () => {
+    const claude = "sk-ant-fake-test-key-0001";
+    const gemini = "AIzaFakeTestKeyForTests01";
+    const groq = "gsk_fake_test_key_for_tests_01";
+    const plain = "plainfakekeyvalue01";
+    const cases = [
+      ["anthropic", claude + claude],
+      ["gemini", gemini + gemini],
+      ["groq", groq + groq],
+      // Same text twice, whatever the provider's prefix is.
+      ["groq", plain + plain],
+      // A prefix twice with something between the two.
+      ["anthropic", `${claude}-${claude}`],
+    ];
+    for (const [provider, doubled] of cases) {
+      writeFileSync(envPath(), "KEEP=1\n");
+      lines = [];
+      assert.equal(await run([provider ?? "", doubled ?? "", "m"]), 1);
+      assert.match(output(), /pasted twice/);
+      assert.match(output(), /once/);
+      assert.match(output(), /Nothing was changed/);
+      assert.ok(!output().includes(doubled ?? ""));
+      assert.equal(readFileSync(envPath(), "utf8"), "KEEP=1\n");
+    }
+  });
+
+  it("trims spaces and quote marks around a key, and writes it bare", async () => {
+    for (const wrapped of [
+      `  ${FAKE_KEY}  `,
+      `"${FAKE_KEY}"`,
+      `'${FAKE_KEY}'`,
+      ` "${FAKE_KEY}" `,
+    ]) {
+      rmSync(envPath(), { force: true });
+      assert.equal(await run(["gemini", wrapped, "m"]), 0);
+      const text = readFileSync(envPath(), "utf8").split("\n");
+      assert.ok(text.includes(`GEMINI_API_KEY=${FAKE_KEY}`), wrapped);
+    }
+  });
+
   it("changes nothing for an unknown provider, an empty model or a bad one", async () => {
     writeFileSync(envPath(), "KEEP=1\n");
     assert.equal(await run(["openrouter", FAKE_KEY, "m"]), 1);
@@ -281,6 +321,54 @@ describe("configureAiKey", () => {
 });
 
 describe("configureAiKey with anthropic", () => {
+  it("sets AI_TIMEOUT_MS=180000 when there is none, and says so", async () => {
+    writeFileSync(envPath(), "KEEP=1\n");
+    assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+    const text = readFileSync(envPath(), "utf8").split("\n");
+    assert.ok(text.includes("AI_TIMEOUT_MS=180000"));
+    assert.match(output(), /AI_TIMEOUT_MS=180000/);
+    assert.ok(!output().includes(FAKE_KEY));
+  });
+
+  it("raises a smaller AI_TIMEOUT_MS to 180000", async () => {
+    writeFileSync(envPath(), "AI_TIMEOUT_MS=60000\nKEEP=1\n");
+    assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+    const text = readFileSync(envPath(), "utf8").split("\n");
+    assert.ok(text.includes("AI_TIMEOUT_MS=180000"));
+    assert.ok(!text.includes("AI_TIMEOUT_MS=60000"));
+  });
+
+  it("keeps a larger AI_TIMEOUT_MS written with quotes or a comment", async () => {
+    for (const line of [
+      'AI_TIMEOUT_MS="300000"',
+      "AI_TIMEOUT_MS=300000 # slow",
+    ]) {
+      writeFileSync(envPath(), `${line}\n`);
+      assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+      const text = readFileSync(envPath(), "utf8");
+      assert.ok(text.includes(line), line);
+      assert.ok(!text.includes("AI_TIMEOUT_MS=180000"), line);
+    }
+  });
+
+  it("keeps a larger AI_TIMEOUT_MS and does not claim to have set it", async () => {
+    writeFileSync(envPath(), "AI_TIMEOUT_MS=300000\n");
+    assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
+    const text = readFileSync(envPath(), "utf8").split("\n");
+    assert.ok(text.includes("AI_TIMEOUT_MS=300000"));
+    assert.ok(!output().includes("AI_TIMEOUT_MS=180000"));
+  });
+
+  it("does not touch AI_TIMEOUT_MS for gemini or groq", async () => {
+    for (const provider of ["gemini", "groq"]) {
+      writeFileSync(envPath(), "AI_TIMEOUT_MS=60000\n");
+      assert.equal(await run([provider, FAKE_KEY, "some-model"]), 0);
+      const text = readFileSync(envPath(), "utf8").split("\n");
+      assert.ok(text.includes("AI_TIMEOUT_MS=60000"), provider);
+      assert.ok(!text.includes("AI_TIMEOUT_MS=180000"), provider);
+    }
+  });
+
   it("writes the five lines on a new file, with the default model and its list prices", async () => {
     assert.equal(existsSync(envPath()), false);
     assert.equal(await run(["anthropic", FAKE_KEY, ""]), 0);
@@ -330,6 +418,7 @@ describe("configureAiKey with anthropic", () => {
         `ANTHROPIC_API_KEY=${FAKE_KEY}`,
         "AI_MODEL=claude-sonnet-5-5",
         "AI_PRICE_OUTPUT_USD_PER_MTOK=10",
+        "AI_TIMEOUT_MS=180000",
         "",
       ].join("\n"),
     );
@@ -344,7 +433,7 @@ describe("configureAiKey with anthropic", () => {
     assert.equal(readFileSync(envPath(), "utf8"), first);
   });
 
-  it("changes only its five variables on the real .env.example", async () => {
+  it("changes only its six variables on the real .env.example", async () => {
     writeFileSync(
       join(root, ".env.example"),
       readFileSync(REAL_EXAMPLE, "utf8"),
@@ -359,6 +448,7 @@ describe("configureAiKey with anthropic", () => {
         "AI_PRICE_INPUT_USD_PER_MTOK=4",
         "AI_PRICE_OUTPUT_USD_PER_MTOK=20",
         "AI_PROVIDER=anthropic",
+        "AI_TIMEOUT_MS=180000",
         `ANTHROPIC_API_KEY=${FAKE_KEY}`,
       ].sort(),
     );

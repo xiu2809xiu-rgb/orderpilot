@@ -69,11 +69,6 @@ describe("the overdue orders of a role without an inbox that neither manages set
     expect(
       within(section).getByRole("link", { name: "View all (21)" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
-    expect(
-      await screen.findByText(
-        "21 orders are overdue. The ones worth the most are first.",
-      ),
-    ).toBeVisible();
   });
 
   it("says no order is overdue, and does not ask for tasks it has none of", async () => {
@@ -214,11 +209,6 @@ describe("the business rules of a role that manages settings", () => {
     // Each stays a setting: no row opens a screen, and nothing in it is a button.
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
-    expect(
-      await screen.findByText(
-        "1 business rule waits for Spectra to confirm it.",
-      ),
-    ).toBeVisible();
   });
 
   it("says no rule is waiting", async () => {

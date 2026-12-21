@@ -1,5 +1,5 @@
 // Origin: shadcn/ui "tabs", written out here with our tokens. The look is in tabs.css.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import "./tabs.css";

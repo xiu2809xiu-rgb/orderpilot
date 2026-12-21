@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import { toView } from "./document-view.js";
 import type { DocumentActor } from "./document-types.js";
 import { DocumentRepository } from "./document.repository.js";
+import { isLive } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
 
 /** Reading one document back: the uploader's own, or, in a demo, the same sign-in's. */
@@ -16,7 +17,7 @@ export class DocumentReadService {
   /** A document that is someone else's answers exactly as an unknown id does. */
   async read(actor: DocumentActor, id: string): Promise<DocumentView> {
     const document = await this.documents.findById(id);
-    if (document === null || !isInScope(document, actor)) {
+    if (document === null || !isLive(document) || !isInScope(document, actor)) {
       throw new NotFoundError("Document");
     }
     return toView(document);
@@ -29,7 +30,7 @@ export class DocumentReadService {
    */
   async pages(actor: DocumentActor, id: string): Promise<DocumentPages> {
     const document = await this.documents.findById(id);
-    if (document === null || !isInScope(document, actor)) {
+    if (document === null || !isLive(document) || !isInScope(document, actor)) {
       throw new NotFoundError("Document");
     }
     if (document.counts === null) {
@@ -43,6 +44,7 @@ export class DocumentReadService {
         widthPt: page.widthPt,
         heightPt: page.heightPt,
         rotation: page.rotation,
+        readBy: page.readBy,
         segments: page.segments.map(
           ({ id: segmentId, row, box, fontSize, flags }) => ({
             id: segmentId,

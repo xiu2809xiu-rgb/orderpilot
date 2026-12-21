@@ -1,5 +1,5 @@
 // Origin: shadcn/ui "radio-group", written out here with our tokens.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 

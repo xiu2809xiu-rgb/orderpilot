@@ -1,0 +1,49 @@
+# ADR 0086: The deployment of the live demo
+
+- **Status:** Accepted on 16 Dec 2026: Richie chose Neon, the US$12 Lightsail plan and the domain, and asked how the AWS deployment works. The lead made the technical calls below.
+- **Date:** 2026-12-17
+- **Story:** [#53](https://github.com/xiu2809xiu-rgb/orderpilot/issues/53) (P-24), part 1: the files, the workflow and the runbook. Part 2 ([#552](https://github.com/xiu2809xiu-rgb/orderpilot/issues/552)), the scans, is the section "Part 2: the scans" below.
+- **Amends:** item 7 of [ADR 0031](0031-docker-and-the-deployment-target.md) (`APP_ENV=production` on the server) and the consequence of [ADR 0011](0011-s3-compatible-document-storage.md) that the demo keeps documents in MinIO.
+
+## Context
+
+The brief asks for a live demo on Amazon Lightsail in Singapore over HTTPS, deployed on each merge to `main`, with roll-back and backups. Accounts do not exist yet, so everything here is written to work once Richie creates them. The server has 2 GB of memory and 2 vCPU.
+
+## Decision
+
+1. **Where it runs.** One Lightsail instance (Ubuntu 24.04, the US$12 plan, a static IP, firewall 22, 80 and 443). Docker Compose, project `orderpilot`, in `/opt/orderpilot`. Only Caddy publishes ports, so Docker's own firewall rules cannot expose anything else.
+2. **PostgreSQL is Neon**, in `aws-ap-southeast-1`, not a container. A 2 GB server cannot carry PostgreSQL, the API and the PDF readers. The API connects with Neon's pooled URL (`DATABASE_URL`). Migrations and backups use the direct URL (`DIRECT_URL`), because `prisma migrate deploy` takes advisory locks that a transaction-mode pooler breaks. `apps/api/prisma.config.ts` prefers `DIRECT_URL` and falls back to `DATABASE_URL`, so no other machine changes.
+3. **Documents are in an S3 bucket** (Lightsail object storage, Singapore) through the storage service's existing settings: a region, no `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE=false` and `S3_CREATE_BUCKET=false`. No API code changes, and the source-built MinIO stays for laptops and CI only.
+4. **Redis is a container** (for BullMQ), with a 64 MB limit, `noeviction` and an append-only file, because a queue must never drop a job.
+5. **HTTPS.** Caddy gets a certificate for `DEPLOY_DOMAIN` and proxies to the web container only, the same path CI's stack smoke test uses. The domain is `orderpilotapp.com` once it points at the server, and the static IP written as `203-0-113-10.sslip.io` until then. Switching is two edits in the server's `.env` and one variable in GitHub, then a deploy.
+6. **`APP_ENV=demo`, not `production`.** The config schema refuses `DEMO_MODE` and any demo password under `production`, and the live demo needs the role sign-in. `demo` still requires `COOKIE_SECURE=true`, a real `JWT_SECRET` and a real `BANK_FINGERPRINT_KEY`. The server also sets `NODE_ENV=production`, `DATA_ORIGIN=synthetic` and no `DEMO_PASSWORD`, so the password sign-in stays off. `TRUST_PROXY_HOPS` is 2: Caddy, then nginx.
+7. **Migrations never seed.** The migrate image's default command also runs the seed. The production file overrides it with `prisma migrate deploy` only; the seed is run once by hand. A deploy therefore cannot touch the data people have edited.
+8. **Release pointer and automatic roll-back, not blue-green.** Images are tagged with the first 12 characters of the commit. `deploy.sh` keeps the current and previous tags in `/opt/orderpilot/.release`. A release pulls, migrates, starts the API and worker, waits for `/health/ready` for up to 120 seconds, then starts the rest. If any step fails it starts the previous tag again and exits non-zero, so the workflow is red even when the roll-back worked. One server runs one copy.
+9. **The schema only moves forward.** Rolling back images does not roll back the schema, so every migration must leave the previous release working: add first, remove one release later.
+10. **The workflow holds no secret of its own.** `deploy.yml` runs after CI passes on a push to `main`. It does nothing unless the repository variable `DEPLOY_ENABLED` is `true`, and it stops before building when a secret of the `production` environment is missing. Secrets (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`) live only in that environment, limited to `main`. The server logs in to GHCR with the run's own token, passed on stdin, and logs out when the script ends, so it keeps no GitHub credential. The server's host key is pinned, never learned on first use. Deploy waits for the CI workflow only, not for the image scans of `docker.yml` or `security.yml`, which run beside it; it deploys only the head of `main`, so an older commit whose CI finishes late is skipped.
+11. **Backups.** A nightly job (03:30 Singapore) dumps Neon with `pg_dump` over the direct URL, keeps seven days on the server, and copies the dump to a separate bucket with its own key. The documents bucket has object versioning switched on. Neon keeps its own history too, but its length depends on the plan, so it is not relied on.
+12. **Memory budget.** Limits: Caddy 64 MB, web 48 MB, API 640 MB, worker 384 MB, Redis 96 MB, about 1.23 GB, plus a 2 GB swap file at swappiness 10. This is a budget, not a measurement.
+
+## Consequences
+
+- The first request after Neon has been idle waits for its compute to wake, about a second or more.
+- Whether Prisma's `pg` adapter works through Neon's pooler with no extra settings is unconfirmed. The first deploy's smoke test is the check. If it fails, the app uses the direct URL too.
+- A change to `infra/` no longer runs the heavy CI jobs (`scripts/ci/changed-inputs.mjs`).
+- Part 2 adds the OWASP ZAP baseline scan of the live URL, SARIF uploads of the Trivy scans, and Trivy over the pulled third-party images (below).
+- The live link is added to the README only once the first deploy succeeds.
+
+## Part 2: the scans (17 Dec 2026)
+
+13. **ZAP from its own image.** `dast.yml` runs `zap-baseline.py` from ZAP 2.17.1's image, pinned by digest, every Monday at 07:00 Singapore time and by hand, never on a pull request. It adds the AJAX spider (`-j`), because the site is a single-page app whose links a plain spider does not see. Warnings do not fail it (`-I`); the summary goes on the run's page and the reports are kept 30 days. It runs only when the repository variables `DEPLOY_ENABLED` is `true` and `DEPLOY_DOMAIN` is set.
+14. **`DEPLOY_DOMAIN` is a repository variable**, not a variable of the `production` environment: a job's condition cannot read an environment's variables, and the ZAP job needs no environment and no secret. Deploy reads it the same way. It is a domain name, not a secret.
+15. **The pulled images are their own job, which reports and does not fail.** Trivy reads every image named in `docker-compose.yml` and `infra/deploy/docker-compose.prod.yml` from the registry, once each (`scripts/ci/pulled-images.mjs`), except Grafana's `otel-lgtm`, which runs only on a developer's machine. The first run found 248 fixable HIGH or CRITICAL findings in six of the seven image references, and Caddy and PostgreSQL had no newer build: a job that failed on them would stay red whatever we did, and a red job nobody can fix is soon ignored. So the findings go to the log and the Security tab, where each closes when an image moves to a fixed build or is dismissed there with a reason. Dependabot proposes newer images for the local stack monthly; the server's images, pinned by digest, are moved by hand. It is not a required check. It runs weekly, by hand, and when a compose file, `.trivyignore`, `docker.yml` or the list script changes, so a pull request that moves an image shows what the move fixes.
+16. **Code scanning gets one run per job.** Outside pull requests, each Trivy image job writes SARIF for every image and merges them into one run under one category (`trivy-built-images`, `trivy-pulled-images`; `scripts/ci/merge-sarif.mjs`). With one category per job, every upload replaces the last, so a fixed finding closes and a new image tag leaves no category behind. A rule's help text is then the first image's, as Trivy itself does within one image; each alert's message names its own package. A failed upload does not fail the job. Only these two jobs get `security-events: write`.
+
+## Alternatives considered
+
+- **PostgreSQL in a container on the server:** rejected, memory, and backups become ours to run.
+- **Blue-green on one 2 GB server:** rejected, two copies of the API do not fit.
+- **A GHCR token stored on the server:** rejected, the run's own token does the same job and expires.
+- **ZAP's GitHub Action** instead of its image: rejected, it adds a third-party script to the job (as with Trivy in ADR 0031).
+- **One code-scanning category per image:** rejected, an image that moves to a new tag would leave its old category with open alerts that no upload closes.
+- **The pulled images in the required `Docker images` job, or failing their own job on a fixable finding:** rejected, as decision 15 says.

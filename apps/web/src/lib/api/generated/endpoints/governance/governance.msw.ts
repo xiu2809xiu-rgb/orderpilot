@@ -14,33 +14,41 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   BankHoldClear200,
+  BankHoldClearBody,
   BankHoldGet200,
   BankHoldList200,
   BankHoldRecordVerification200,
+  BankHoldRecordVerificationBody,
   GovernanceNoticeList200,
   GovernanceNoticeRead200,
   MatrixCopy200,
+  MatrixCopyBody,
   MatrixRead200,
   MatrixSetDataScope200,
+  MatrixSetDataScopeBody,
   MatrixSetPermission200,
+  MatrixSetPermissionBody,
   PolicyAiDestinations200,
   PolicyCheckAiDestination200,
+  PolicyCheckAiDestinationBody,
   PolicyMaskingSample200
 } from '../../model';
 
 
-export const getMatrixReadResponseMock = (overrideResponse: Partial<Extract<MatrixRead200, object>> = {}): MatrixRead200 => ({data: {permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), roles: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)})), locked: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permission: faker.helpers.arrayElement(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), kind: faker.helpers.arrayElement(['never','always'] as const), reason: faker.string.alpha({length: {min: 1, max: 20}})}))}, meta: {total: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
+export const getMatrixReadResponseMock = (overrideResponse: Partial<Extract<MatrixRead200, object>> = {}): MatrixRead200 => ({data: {permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), roles: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)})), locked: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permission: faker.helpers.arrayElement(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), kind: faker.helpers.arrayElement(['never','always'] as const), reason: faker.string.alpha({length: {min: 1, max: 20}})}))}, meta: {total: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
-export const getMatrixSetPermissionResponseMock = (overrideResponse: Partial<Extract<MatrixSetPermission200, object>> = {}): MatrixSetPermission200 => ({data: {role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)}, ...overrideResponse})
+export const getMatrixSetPermissionResponseMock = (overrideResponse: Partial<Extract<MatrixSetPermission200, object>> = {}): MatrixSetPermission200 => ({data: {role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)}, ...overrideResponse})
 
-export const getMatrixSetDataScopeResponseMock = (overrideResponse: Partial<Extract<MatrixSetDataScope200, object>> = {}): MatrixSetDataScope200 => ({data: {role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)}, ...overrideResponse})
+export const getMatrixSetDataScopeResponseMock = (overrideResponse: Partial<Extract<MatrixSetDataScope200, object>> = {}): MatrixSetDataScope200 => ({data: {role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)}, ...overrideResponse})
 
-export const getMatrixCopyResponseMock = (overrideResponse: Partial<Extract<MatrixCopy200, object>> = {}): MatrixCopy200 => ({data: {role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)}, ...overrideResponse})
+export const getMatrixCopyResponseMock = (overrideResponse: Partial<Extract<MatrixCopy200, object>> = {}): MatrixCopy200 => ({data: {role: faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), dataScope: faker.helpers.arrayElement(['all','brands','own'] as const)}, ...overrideResponse})
 
 export const getPolicyMaskingSampleResponseMock = (overrideResponse: Partial<Extract<PolicyMaskingSample200, object>> = {}): PolicyMaskingSample200 => ({data: {rules: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.string.alpha({length: {min: 1, max: 20}}), label: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), reason: faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), visibleTo: faker.helpers.arrayElements(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), sample: faker.datatype.boolean()})), records: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({customerNo: faker.string.alpha({length: {min: 10, max: 20}}), customerName: faker.string.alpha({length: {min: 10, max: 20}}), note: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}}))}, meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
@@ -56,13 +64,13 @@ export const getBankHoldRecordVerificationResponseMock = (overrideResponse: Part
 
 export const getBankHoldClearResponseMock = (overrideResponse: Partial<Extract<BankHoldClear200, object>> = {}): BankHoldClear200 => ({data: {id: faker.string.uuid(), vendorNo: faker.string.alpha({length: {min: 10, max: 20}}), accountCode: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), status: faker.helpers.arrayElement(['open','cleared'] as const), source: faker.helpers.arrayElement(['vendor-record','vendor-pi','vendor-invoice'] as const), sourceRef: faker.string.alpha({length: {min: 10, max: 20}}), changedByUserId: faker.helpers.arrayElement([faker.string.uuid(), null]), differingFields: faker.helpers.arrayElements(['bankAccountNo','swiftCode','iban'] as const), fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.helpers.arrayElement(['bankAccountNo','swiftCode','iban'] as const), differs: faker.datatype.boolean(), before: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}, after: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}})), verifications: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), verifiedByUserId: faker.string.uuid(), outcome: faker.helpers.arrayElement(['confirmed','rejected'] as const), contactedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', contactFromStoredRecord: faker.datatype.boolean(), recordedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', note: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}})), blockedReason: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), openedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', resolution: faker.helpers.arrayElement([faker.helpers.arrayElement(['accept-new-details','keep-stored-details'] as const), null]), clearedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), clearedByUserId: faker.helpers.arrayElement([faker.string.uuid(), null]), clearReason: faker.helpers.arrayElement([{field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])},null,])}, ...overrideResponse})
 
-export const getGovernanceNoticeListResponseMock = (overrideResponse: Partial<Extract<GovernanceNoticeList200, object>> = {}): GovernanceNoticeList200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(['admin-role-widened'] as const), actorName: faker.string.alpha({length: {min: 1, max: 20}}), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), fromRole: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', read: faker.datatype.boolean()})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991}), unread: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
+export const getGovernanceNoticeListResponseMock = (overrideResponse: Partial<Extract<GovernanceNoticeList200, object>> = {}): GovernanceNoticeList200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(['admin-role-widened'] as const), actorName: faker.string.alpha({length: {min: 1, max: 20}}), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const, { min: 1, max: 27 }), fromRole: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', read: faker.datatype.boolean()})), meta: {page: faker.number.int({min: 1, max: 9007199254740991}), pageSize: faker.number.int({min: 1, max: 200}), total: faker.number.int({min: 0, max: 9007199254740991}), unread: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
 
-export const getGovernanceNoticeReadResponseMock = (overrideResponse: Partial<Extract<GovernanceNoticeRead200, object>> = {}): GovernanceNoticeRead200 => ({data: {id: faker.string.uuid(), kind: faker.helpers.arrayElement(['admin-role-widened'] as const), actorName: faker.string.alpha({length: {min: 1, max: 20}}), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const), fromRole: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', read: faker.datatype.boolean()}, ...overrideResponse})
+export const getGovernanceNoticeReadResponseMock = (overrideResponse: Partial<Extract<GovernanceNoticeRead200, object>> = {}): GovernanceNoticeRead200 => ({data: {id: faker.string.uuid(), kind: faker.helpers.arrayElement(['admin-role-widened'] as const), actorName: faker.string.alpha({length: {min: 1, max: 20}}), permissions: faker.helpers.arrayElements(['users.read','users.manage','roles.read','roles.manage','settings.manage','audit.read','aiUsage.read','documents.read','documents.upload','documents.review','documents.delete','orders.read','orders.create','orders.edit','tracker.read','exceptions.read','insights.read','approvals.decide','payments.confirm','payments.post','workflows.read','spr.read','workflows.inboxes.any','tasks.complete','masking.customerNote','spr.route','spark.use'] as const, { min: 1, max: 27 }), fromRole: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', read: faker.datatype.boolean()}, ...overrideResponse})
 
 
-export const getMatrixReadMockHandler = (overrideResponse?: MatrixRead200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MatrixRead200> | MatrixRead200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/governance/matrix', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMatrixReadMockHandler = (overrideResponse?: MatrixRead200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MatrixRead200> | MatrixRead200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/governance/matrix', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -73,8 +81,8 @@ export const getMatrixReadMockHandler = (overrideResponse?: MatrixRead200 | ((in
   }, options)
 }
 
-export const getMatrixSetPermissionMockHandler = (overrideResponse?: MatrixSetPermission200 | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<MatrixSetPermission200> | MatrixSetPermission200), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/governance/matrix/:role/permissions/:permission', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getMatrixSetPermissionMockHandler = (overrideResponse?: MatrixSetPermission200 | ((info: Parameters<HttpResponseResolver<{ role: string; permission: string }, MatrixSetPermissionBody>>[0]) => Promise<MatrixSetPermission200> | MatrixSetPermission200), options?: RequestHandlerOptions) => {
+  return http.put<{ role: string; permission: string }, MatrixSetPermissionBody>('*/api/v1/governance/matrix/:role/permissions/:permission', async (info: Parameters<HttpResponseResolver<{ role: string; permission: string }, MatrixSetPermissionBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -85,8 +93,8 @@ export const getMatrixSetPermissionMockHandler = (overrideResponse?: MatrixSetPe
   }, options)
 }
 
-export const getMatrixSetDataScopeMockHandler = (overrideResponse?: MatrixSetDataScope200 | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<MatrixSetDataScope200> | MatrixSetDataScope200), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/governance/matrix/:role/data-scope', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getMatrixSetDataScopeMockHandler = (overrideResponse?: MatrixSetDataScope200 | ((info: Parameters<HttpResponseResolver<{ role: string }, MatrixSetDataScopeBody>>[0]) => Promise<MatrixSetDataScope200> | MatrixSetDataScope200), options?: RequestHandlerOptions) => {
+  return http.put<{ role: string }, MatrixSetDataScopeBody>('*/api/v1/governance/matrix/:role/data-scope', async (info: Parameters<HttpResponseResolver<{ role: string }, MatrixSetDataScopeBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -97,8 +105,8 @@ export const getMatrixSetDataScopeMockHandler = (overrideResponse?: MatrixSetDat
   }, options)
 }
 
-export const getMatrixCopyMockHandler = (overrideResponse?: MatrixCopy200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<MatrixCopy200> | MatrixCopy200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/governance/matrix/copy', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getMatrixCopyMockHandler = (overrideResponse?: MatrixCopy200 | ((info: Parameters<HttpResponseResolver<PathParams, MatrixCopyBody>>[0]) => Promise<MatrixCopy200> | MatrixCopy200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, MatrixCopyBody>('*/api/v1/governance/matrix/copy', async (info: Parameters<HttpResponseResolver<PathParams, MatrixCopyBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -109,8 +117,8 @@ export const getMatrixCopyMockHandler = (overrideResponse?: MatrixCopy200 | ((in
   }, options)
 }
 
-export const getPolicyMaskingSampleMockHandler = (overrideResponse?: PolicyMaskingSample200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PolicyMaskingSample200> | PolicyMaskingSample200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/governance/masking/sample', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getPolicyMaskingSampleMockHandler = (overrideResponse?: PolicyMaskingSample200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PolicyMaskingSample200> | PolicyMaskingSample200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/governance/masking/sample', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -121,8 +129,8 @@ export const getPolicyMaskingSampleMockHandler = (overrideResponse?: PolicyMaski
   }, options)
 }
 
-export const getPolicyAiDestinationsMockHandler = (overrideResponse?: PolicyAiDestinations200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PolicyAiDestinations200> | PolicyAiDestinations200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/governance/ai-destinations', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getPolicyAiDestinationsMockHandler = (overrideResponse?: PolicyAiDestinations200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PolicyAiDestinations200> | PolicyAiDestinations200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/governance/ai-destinations', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -133,8 +141,8 @@ export const getPolicyAiDestinationsMockHandler = (overrideResponse?: PolicyAiDe
   }, options)
 }
 
-export const getPolicyCheckAiDestinationMockHandler = (overrideResponse?: PolicyCheckAiDestination200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PolicyCheckAiDestination200> | PolicyCheckAiDestination200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/governance/ai-destinations/check', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getPolicyCheckAiDestinationMockHandler = (overrideResponse?: PolicyCheckAiDestination200 | ((info: Parameters<HttpResponseResolver<PathParams, PolicyCheckAiDestinationBody>>[0]) => Promise<PolicyCheckAiDestination200> | PolicyCheckAiDestination200), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, PolicyCheckAiDestinationBody>('*/api/v1/governance/ai-destinations/check', async (info: Parameters<HttpResponseResolver<PathParams, PolicyCheckAiDestinationBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -145,8 +153,8 @@ export const getPolicyCheckAiDestinationMockHandler = (overrideResponse?: Policy
   }, options)
 }
 
-export const getBankHoldListMockHandler = (overrideResponse?: BankHoldList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<BankHoldList200> | BankHoldList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/governance/bank-holds', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getBankHoldListMockHandler = (overrideResponse?: BankHoldList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BankHoldList200> | BankHoldList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/governance/bank-holds', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -157,8 +165,8 @@ export const getBankHoldListMockHandler = (overrideResponse?: BankHoldList200 | 
   }, options)
 }
 
-export const getBankHoldGetMockHandler = (overrideResponse?: BankHoldGet200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<BankHoldGet200> | BankHoldGet200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/governance/bank-holds/:id', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getBankHoldGetMockHandler = (overrideResponse?: BankHoldGet200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<BankHoldGet200> | BankHoldGet200), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/v1/governance/bank-holds/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -169,8 +177,8 @@ export const getBankHoldGetMockHandler = (overrideResponse?: BankHoldGet200 | ((
   }, options)
 }
 
-export const getBankHoldRecordVerificationMockHandler = (overrideResponse?: BankHoldRecordVerification200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BankHoldRecordVerification200> | BankHoldRecordVerification200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/governance/bank-holds/:id/verifications', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getBankHoldRecordVerificationMockHandler = (overrideResponse?: BankHoldRecordVerification200 | ((info: Parameters<HttpResponseResolver<{ id: string }, BankHoldRecordVerificationBody>>[0]) => Promise<BankHoldRecordVerification200> | BankHoldRecordVerification200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, BankHoldRecordVerificationBody>('*/api/v1/governance/bank-holds/:id/verifications', async (info: Parameters<HttpResponseResolver<{ id: string }, BankHoldRecordVerificationBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -181,8 +189,8 @@ export const getBankHoldRecordVerificationMockHandler = (overrideResponse?: Bank
   }, options)
 }
 
-export const getBankHoldClearMockHandler = (overrideResponse?: BankHoldClear200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<BankHoldClear200> | BankHoldClear200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/governance/bank-holds/:id/clear', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getBankHoldClearMockHandler = (overrideResponse?: BankHoldClear200 | ((info: Parameters<HttpResponseResolver<{ id: string }, BankHoldClearBody>>[0]) => Promise<BankHoldClear200> | BankHoldClear200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, BankHoldClearBody>('*/api/v1/governance/bank-holds/:id/clear', async (info: Parameters<HttpResponseResolver<{ id: string }, BankHoldClearBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -193,8 +201,8 @@ export const getBankHoldClearMockHandler = (overrideResponse?: BankHoldClear200 
   }, options)
 }
 
-export const getGovernanceNoticeListMockHandler = (overrideResponse?: GovernanceNoticeList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<GovernanceNoticeList200> | GovernanceNoticeList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/governance/notices', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getGovernanceNoticeListMockHandler = (overrideResponse?: GovernanceNoticeList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<GovernanceNoticeList200> | GovernanceNoticeList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/governance/notices', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -205,8 +213,8 @@ export const getGovernanceNoticeListMockHandler = (overrideResponse?: Governance
   }, options)
 }
 
-export const getGovernanceNoticeReadMockHandler = (overrideResponse?: GovernanceNoticeRead200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<GovernanceNoticeRead200> | GovernanceNoticeRead200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/governance/notices/:id/read', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getGovernanceNoticeReadMockHandler = (overrideResponse?: GovernanceNoticeRead200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<GovernanceNoticeRead200> | GovernanceNoticeRead200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/governance/notices/:id/read', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

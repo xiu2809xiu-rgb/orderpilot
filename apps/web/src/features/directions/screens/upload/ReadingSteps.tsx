@@ -1,22 +1,27 @@
-import { Check, Circle, Loader2, OctagonX } from "lucide-react";
+import { Check, Circle, CircleSlash, Loader2, OctagonX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 /** One step as the server reports it. */
 export interface ReadingStep {
-  key: "stored" | "read";
+  key: "stored" | "read" | "fields";
   state: "done" | "active" | "waiting" | "stopped";
 }
 
 /**
  * The steps a stored document goes through, with each state said in words as
- * well as shown, so that nothing rests on colour or on an icon.
+ * well as shown, so that nothing rests on colour or on an icon. A step that
+ * stopped is red only when the document failed or was refused: a document
+ * that was stored and not read (too long, or not allowed to be sent on) is not
+ * a fault, so its stopped step keeps a neutral icon and the same word.
  */
 export function ReadingSteps({
   steps,
   name,
+  failed = false,
 }: {
   steps: readonly ReadingStep[];
   name: string;
+  failed?: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
   return (
@@ -34,7 +39,17 @@ export function ReadingSteps({
               className="size-4 motion-safe:animate-spin"
             />
           ) : step.state === "stopped" ? (
-            <OctagonX aria-hidden="true" className="size-4 text-destructive" />
+            failed ? (
+              <OctagonX
+                aria-hidden="true"
+                className="size-4 text-destructive"
+              />
+            ) : (
+              <CircleSlash
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+            )
           ) : (
             <Circle
               aria-hidden="true"

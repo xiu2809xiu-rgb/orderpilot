@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn, ExportOptions } from "@/components/common";
-import { ExportMenu } from "@/components/common/data-table/ExportMenu";
 import type { RowPage } from "@/components/common/data-table/useUrlQuery";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "./ActionButton";
 import { blockedReason, KIND_ICONS, labelOf, LEFT_KINDS } from "./actions";
-import { PrintButton } from "./PrintButton";
+import { MoreTools } from "./MoreTools";
 import { SelectionCount } from "./SelectionCount";
 import type { ListAction } from "./types";
+
+const TAKE_AWAY: readonly string[] = ["export", "print"];
 
 interface ActionBarProps<Row> {
   /** Only the actions this role may use, in the bar's order. */
@@ -63,35 +64,11 @@ export function ActionBar<Row>({
 
   const draw = (action: ListAction<Row>) => {
     const label = labelOf(action, t);
-    if (action.kind === "export") {
-      return exportOptions ? (
-        <ExportMenu
-          key={action.id}
-          columns={columns}
-          rows={rows}
-          {...exportOptions}
-        />
-      ) : null;
-    }
-    if (action.kind === "print") {
-      return (
-        <PrintButton
-          key={action.id}
-          label={label}
-          title={title}
-          filters={filterWords}
-          columns={columns}
-          rows={rows}
-          pages={pages}
-        />
-      );
-    }
     return (
       <ActionButton
         key={action.id}
         label={label}
         icon={action.icon ?? KIND_ICONS[action.kind]}
-        primary={action.kind === "new"}
         blocked={blockedReason(action, selection, t)}
         onRun={() => {
           onRun(action, selection);
@@ -101,7 +78,13 @@ export function ActionBar<Row>({
   };
 
   const left = actions.filter((a) => LEFT_KINDS.includes(a.kind));
-  const right = actions.filter((a) => !LEFT_KINDS.includes(a.kind));
+  const right = actions.filter(
+    (a) => !LEFT_KINDS.includes(a.kind) && !TAKE_AWAY.includes(a.kind),
+  );
+  const printAction = actions.find((a) => a.kind === "print");
+  const hasExport =
+    Boolean(exportOptions) && actions.some((a) => a.kind === "export");
+  const hasMore = hasExport || printAction !== undefined;
   return (
     <div
       role="group"
@@ -112,10 +95,27 @@ export function ActionBar<Row>({
       {selectable ? (
         <SelectionCount count={selection.length} onClear={onClearSelection} />
       ) : null}
-      {right.length > 0 || tools ? (
+      {right.length > 0 || tools || hasMore ? (
         <div className={cn("lp-tools", !compact && "lp-tools-end")}>
           {tools}
           {right.map(draw)}
+          {hasMore ? (
+            <MoreTools
+              columns={columns}
+              rows={rows}
+              exportOptions={hasExport ? exportOptions : undefined}
+              print={
+                printAction
+                  ? {
+                      label: labelOf(printAction, t),
+                      title,
+                      filters: filterWords,
+                      pages,
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
         </div>
       ) : null}
     </div>

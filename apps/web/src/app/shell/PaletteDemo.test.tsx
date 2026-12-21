@@ -66,14 +66,17 @@ async function openPalette(user: ReturnType<typeof userEvent.setup>) {
 
 const goTo = () => within(screen.getByRole("group", { name: "Go to" }));
 const demo = () => within(screen.getByRole("group", { name: "Demo" }));
+const tools = () => within(screen.getByRole("group", { name: "Tools" }));
 
 describe("Upload and Spark in the palette", () => {
-  it("lists both under Demo in a demo session, with the top bar's labels, and never under Go to", async () => {
+  it("lists Upload under Demo and Spark under Tools, with the top bar's labels, and neither under Go to", async () => {
     const user = userEvent.setup();
     show("SUPPORT", true);
     await openPalette(user);
     expect(demo().getByRole("option", { name: "Upload" })).toBeVisible();
-    expect(demo().getByRole("option", { name: "Spark" })).toBeVisible();
+    expect(tools().getByRole("option", { name: "Spark" })).toBeVisible();
+    // Spark is not a demo part any more: it is not under Demo.
+    expect(demo().queryByRole("option", { name: "Spark" })).toBeNull();
     // "Go to" is the menu and nothing else (ADR 0036): the end-to-end test of
     // every role's menu counts its rows against the side panel's links.
     expect(goTo().queryByRole("option", { name: "Upload" })).toBeNull();
@@ -101,14 +104,22 @@ describe("Upload and Spark in the palette", () => {
     expect(screen.getByTestId("probe")).toHaveTextContent("/");
   });
 
-  it("offers neither outside a demo session", async () => {
+  it("offers Spark, and not Upload, outside a demo session", async () => {
     const user = userEvent.setup();
     show("SUPPORT", false);
     const box = await openPalette(user);
     expect(screen.queryByRole("option", { name: "Upload" })).toBeNull();
-    expect(screen.queryByRole("option", { name: "Spark" })).toBeNull();
+    expect(tools().getByRole("option", { name: "Spark" })).toBeVisible();
     await user.type(box, "upload");
     expect(screen.queryByRole("option", { name: "Upload" })).toBeNull();
+  });
+
+  it("offers neither to a session without spark.use that is not a demo", async () => {
+    const user = userEvent.setup();
+    show("SYSTEM_ADMIN", false);
+    await openPalette(user);
+    expect(screen.queryByRole("option", { name: "Upload" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Spark" })).toBeNull();
   });
 
   it("leaves Upload to the roles that may upload, as the top bar does", async () => {
@@ -116,7 +127,7 @@ describe("Upload and Spark in the palette", () => {
     show("WAREHOUSE", true);
     await openPalette(user);
     expect(screen.queryByRole("option", { name: "Upload" })).toBeNull();
-    expect(demo().getByRole("option", { name: "Spark" })).toBeVisible();
+    expect(tools().getByRole("option", { name: "Spark" })).toBeVisible();
   });
 });
 

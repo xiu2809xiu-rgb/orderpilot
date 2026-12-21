@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DOCUMENT_BLOCKED_REASONS,
   DOCUMENT_FAILED_REASONS,
   DOCUMENT_LIMITS,
   DOCUMENT_REASON_CODES,
@@ -9,7 +10,17 @@ import {
   DOCUMENT_UNSUPPORTED_REASONS,
   DOCUMENT_STATUSES,
   DOCUMENT_UNFINISHED_STATUSES,
+  DOCUMENT_WORKING_STATUSES,
+  DOCUMENT_STEP_KEYS,
   DOCUMENT_FILE_MEDIA_TYPE,
+  DOCUMENT_HIDDEN_REASONS,
+  DOCUMENT_LEGIBILITIES,
+  documentPageLayoutSchema,
+  documentSegmentFlagSchema,
+  DOCUMENT_KINDS,
+  documentKindOf,
+  documentReasonSchema,
+  isWorkingDocument,
   documentFilePath,
   documentPath,
   documentRoutes,
@@ -33,7 +44,7 @@ describe("the document lists", () => {
     }
   });
 
-  it("call exactly the five working statuses unfinished, and READ, UNSUPPORTED, REFUSED and FAILED finished", () => {
+  it("call exactly the five statuses with a person or a job still to act unfinished, and READ, UNSUPPORTED, REFUSED, BLOCKED_BY_POLICY and FAILED finished", () => {
     expect([...DOCUMENT_UNFINISHED_STATUSES]).toEqual([
       "UPLOADED",
       "READING",
@@ -51,11 +62,31 @@ describe("the document lists", () => {
       "UNSUPPORTED",
       "REFUSED",
       "FAILED",
+      "BLOCKED_BY_POLICY",
     ] as const) {
       expect(isUnfinishedDocument(finished), finished).toBe(false);
     }
     expect(isUnfinishedDocument("CONFIRMED")).toBe(false);
     expect(isUnfinishedDocument("FAILED")).toBe(false);
+  });
+
+  it("call UPLOADED, READING, CLASSIFYING and EXTRACTING the working statuses a page polls on, and no resting one", () => {
+    expect([...DOCUMENT_WORKING_STATUSES]).toEqual([
+      "UPLOADED",
+      "READING",
+      "CLASSIFYING",
+      "EXTRACTING",
+    ]);
+    for (const status of DOCUMENT_STATUSES) {
+      expect(isWorkingDocument(status), status).toBe(
+        DOCUMENT_WORKING_STATUSES.some((s) => s === status),
+      );
+    }
+    expect(isWorkingDocument("NEEDS_REVIEW")).toBe(false);
+  });
+
+  it("list the three steps a page draws", () => {
+    expect([...DOCUMENT_STEP_KEYS]).toEqual(["stored", "read", "fields"]);
   });
 
   it("fix the limits the screens and the server share", () => {
@@ -68,13 +99,98 @@ describe("the document lists", () => {
   });
 });
 
+describe("the kinds of file the upload takes", () => {
+  it("are the five of CLAUDE.md, each with its media type, extensions and default size limit", () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(DOCUMENT_KINDS).map(([kind, row]) => [
+          kind,
+          [row.mediaType, [...row.extensions], row.defaultMaxBytes],
+        ]),
+      ),
+    ).toEqual({
+      pdf: ["application/pdf", ["pdf"], 10 * 1_048_576],
+      png: ["image/png", ["png"], 8 * 1_048_576],
+      jpeg: ["image/jpeg", ["jpg", "jpeg"], 8 * 1_048_576],
+      xlsx: [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ["xlsx"],
+        5 * 1_048_576,
+      ],
+      csv: ["text/csv", ["csv"], 2 * 1_048_576],
+    });
+  });
+
+  it("are found by the media type, matched exactly", () => {
+    expect(documentKindOf("image/png")).toBe("png");
+    expect(documentKindOf("image/png; charset=x")).toBeUndefined();
+    expect(
+      documentKindOf("application/vnd.ms-excel.sheet.macroEnabled.12"),
+    ).toBeUndefined();
+  });
+
+  it("name the new refusals and reasons", () => {
+    for (const code of [
+      "not_png",
+      "not_jpeg",
+      "not_xlsx",
+      "not_csv",
+      "zip_bomb",
+      "macro",
+      "formula_in_csv",
+    ]) {
+      expect(DOCUMENT_REFUSALS).toContain(code);
+    }
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("needs_vision");
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("no_cells");
+    expect(DOCUMENT_HIDDEN_REASONS).toContain("hidden_cell");
+  });
+});
+
 describe("the reasons a document was not read", () => {
   it("hold no duplicate, and name each group once", () => {
     expect(hasDuplicates(DOCUMENT_REASON_CODES)).toBe(false);
     expect(DOCUMENT_REASON_CODES).toHaveLength(
       DOCUMENT_REFUSED_REASONS.length +
         DOCUMENT_UNSUPPORTED_REASONS.length +
+        DOCUMENT_BLOCKED_REASONS.length +
         DOCUMENT_FAILED_REASONS.length,
+    );
+  });
+
+  it("parse every code, and name each in one list only: a code left out of the spread would read back as no reason", () => {
+    const lists = [
+      DOCUMENT_REFUSED_REASONS,
+      DOCUMENT_UNSUPPORTED_REASONS,
+      DOCUMENT_BLOCKED_REASONS,
+      DOCUMENT_FAILED_REASONS,
+    ] as const;
+    for (const code of DOCUMENT_REASON_CODES) {
+      expect(documentReasonSchema.safeParse(code).success, code).toBe(true);
+      expect(
+        lists.filter((list) => (list as readonly string[]).includes(code)),
+        code,
+      ).toHaveLength(1);
+    }
+    for (const list of lists) {
+      for (const code of list) expect(DOCUMENT_REASON_CODES).toContain(code);
+    }
+  });
+
+  it("put the new codes in the group of the status that holds them", () => {
+    expect([...DOCUMENT_UNSUPPORTED_REASONS]).toEqual(
+      expect.arrayContaining(["too_long", "too_many_lines"]),
+    );
+    expect([...DOCUMENT_BLOCKED_REASONS]).toEqual(["ai_not_allowed"]);
+    expect([...DOCUMENT_FAILED_REASONS]).toEqual(
+      expect.arrayContaining([
+        "ai_unavailable",
+        "ai_timed_out",
+        "ai_key_refused",
+        "ai_bad_answer",
+        "ai_daily_limit",
+        "fields_error",
+      ]),
     );
   });
 
@@ -145,6 +261,7 @@ describe("the upload route", () => {
       "status",
       "steps",
       "traceId",
+      "vision",
     ]);
   });
 
@@ -157,5 +274,46 @@ describe("the upload route", () => {
     expect(DOCUMENT_FILE_MEDIA_TYPE).toBe("application/pdf");
     // The upload takes the same type: one constant for what goes in and what comes out.
     expect(documentRoutes.upload.rawContentType).toBe(DOCUMENT_FILE_MEDIA_TYPE);
+  });
+});
+
+describe("the reasons and flags of a document read from a picture (ADR 0085)", () => {
+  it("names the new reasons, each in one list only", () => {
+    expect(DOCUMENT_REFUSED_REASONS).toContain("image_too_large");
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("scan_too_long");
+    expect(DOCUMENT_UNSUPPORTED_REASONS).toContain("nothing_legible");
+    for (const code of [
+      "image_too_large",
+      "scan_too_long",
+      "nothing_legible",
+    ]) {
+      expect(documentReasonSchema.safeParse(code).success, code).toBe(true);
+    }
+  });
+
+  it("carries the legibility of a line a model read, and nothing else", () => {
+    for (const legibility of DOCUMENT_LEGIBILITIES) {
+      expect(
+        documentSegmentFlagSchema.safeParse({ flag: "model_read", legibility })
+          .success,
+      ).toBe(true);
+    }
+    expect(
+      documentSegmentFlagSchema.safeParse({
+        flag: "model_read",
+        legibility: "excellent",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("reads a page stored before the vision reader as read from the text layer", () => {
+    const page = documentPageLayoutSchema.parse({
+      pageNo: 1,
+      widthPt: 595,
+      heightPt: 842,
+      rotation: 0,
+      segments: [],
+    });
+    expect(page.readBy).toBe("TEXT_LAYER");
   });
 });

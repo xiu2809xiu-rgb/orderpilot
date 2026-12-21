@@ -91,9 +91,10 @@ describe("@orderpilot/eslint-config", () => {
   it("leaves no rule at warn, for any file type", async () => {
     const eslint = makeEslint();
     for (const file of ["clean.ts", "inaccessible.tsx", "clean.js"]) {
-      /** @type {import("eslint").Linter.Config} */
       const config = await eslint.calculateConfigForFile(join(fixtures, file));
+      assert.ok(config, `no configuration for ${file}`);
       for (const [name, entry] of Object.entries(config.rules ?? {})) {
+        /** @type {unknown} */
         const severity = Array.isArray(entry) ? entry[0] : entry;
         assert.ok(
           severity === 0 ||

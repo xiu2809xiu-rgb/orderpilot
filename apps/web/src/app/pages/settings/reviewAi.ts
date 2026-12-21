@@ -7,7 +7,7 @@ const KNOWN_NOT_ALLOWED = [
   "no-rule-for-provider",
   "policy-unavailable",
 ] as const;
-const KNOWN_NOT_RUN = ["timeout", "failed", "mock"] as const;
+const KNOWN_NOT_RUN = ["timeout", "failed", "mock", "daily-limit"] as const;
 
 function known<T extends string>(
   list: readonly T[],

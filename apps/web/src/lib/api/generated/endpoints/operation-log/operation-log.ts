@@ -100,6 +100,7 @@ export type OperationLogListQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type OperationLogListQueryError = ErrorType<unknown>
 
 
+/** @summary A record's operation log: who did what and when, newest first. Never a field value or an IP address */
 export function useOperationLogList<TData = Awaited<ReturnType<typeof operationLogList>>, TError = ErrorType<unknown>>(
  entityType: 'User' | 'Role' | 'Order' | 'Exception' | 'Spr' | 'WorkflowTask',
     entityId: string,
@@ -112,6 +113,7 @@ export function useOperationLogList<TData = Awaited<ReturnType<typeof operationL
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A record's operation log: who did what and when, newest first. Never a field value or an IP address */
 export function useOperationLogList<TData = Awaited<ReturnType<typeof operationLogList>>, TError = ErrorType<unknown>>(
  entityType: 'User' | 'Role' | 'Order' | 'Exception' | 'Spr' | 'WorkflowTask',
     entityId: string,
@@ -124,16 +126,14 @@ export function useOperationLogList<TData = Awaited<ReturnType<typeof operationL
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A record's operation log: who did what and when, newest first. Never a field value or an IP address */
 export function useOperationLogList<TData = Awaited<ReturnType<typeof operationLogList>>, TError = ErrorType<unknown>>(
  entityType: 'User' | 'Role' | 'Order' | 'Exception' | 'Spr' | 'WorkflowTask',
     entityId: string,
     params?: OperationLogListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof operationLogList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary A record's operation log: who did what and when, newest first. Never a field value or an IP address
- */
-
+/** @summary A record's operation log: who did what and when, newest first. Never a field value or an IP address */
 export function useOperationLogList<TData = Awaited<ReturnType<typeof operationLogList>>, TError = ErrorType<unknown>>(
  entityType: 'User' | 'Role' | 'Order' | 'Exception' | 'Spr' | 'WorkflowTask',
     entityId: string,

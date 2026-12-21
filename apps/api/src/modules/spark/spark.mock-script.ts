@@ -10,6 +10,10 @@ import {
 import { SPARK_FEATURE } from "./domain/spark-instructions.js";
 import {
   SPARK_CANNOT_REPLY,
+  SPARK_CANNOT_REPLY_WITH_UPLOADS,
+  documentSentenceOf,
+  documentsSentenceOf,
+  firstReadableDocumentId,
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
   ordersSentenceOf,
@@ -18,10 +22,12 @@ import {
   unfenced,
 } from "./spark-mock-answers.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
+import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
+import { GET_DOCUMENT } from "./tools/get-document.tool.js";
 import { GET_ORDER } from "./tools/get-order.tool.js";
 
-export { SPARK_CANNOT_REPLY };
+export { SPARK_CANNOT_REPLY, SPARK_CANNOT_REPLY_WITH_UPLOADS };
 
 /** A tool result as the mock is given it, named from the mock's own types. */
 type AiToolResultPart = MockScriptContext["toolResults"][number];
@@ -43,7 +49,10 @@ function lastQuestionOf(context: MockScriptContext): string {
 }
 
 /** The tool a question asks for, or null when Spark has none for it. */
-function callFor(question: string): MockToolCallScript | null {
+function callFor(
+  question: string,
+  offered: ReadonlySet<string>,
+): MockToolCallScript | null {
   if (/\bhp\b[^.?!]*\bmonitors?\b/i.test(question)) {
     return { name: CHECK_STOCK, input: { search: "HP Monitor" } };
   }
@@ -68,10 +77,29 @@ function callFor(question: string): MockToolCallScript | null {
   if (/\b(latest|recent|newest)\s+orders\b/i.test(question)) {
     return { name: FIND_ORDERS, input: {} };
   }
+  // A tool the person was not offered is never asked for: it would only be refused.
+  if (!offered.has(FIND_DOCUMENTS)) return null;
+  const document =
+    /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.exec(
+      question,
+    )?.[0];
+  if (document !== undefined) {
+    const page = /\bpage\s+(\d{1,4})\b/i.exec(question)?.[1];
+    return {
+      name: GET_DOCUMENT,
+      input: {
+        documentId: document.toLowerCase(),
+        ...(page === undefined ? {} : { page: Number(page) }),
+      },
+    };
+  }
+  if (/\b(uploads?|uploaded|documents?)\b/i.test(question)) {
+    return { name: FIND_DOCUMENTS, input: {} };
+  }
   return null;
 }
 
-/** The sentence for what a tool returned. Anything but our own three tools reads as nothing. */
+/** The sentence for what a tool returned. Anything but our own tools reads as nothing. */
 function sentenceFor(result: AiToolResultPart): string {
   if (result.isError) return SPARK_REFUSED_REPLY;
   const data = unfenced(result.output);
@@ -82,6 +110,10 @@ function sentenceFor(result: AiToolResultPart): string {
       return ordersSentenceOf(data);
     case GET_ORDER:
       return orderSentenceOf(data);
+    case FIND_DOCUMENTS:
+      return documentsSentenceOf(data);
+    case GET_DOCUMENT:
+      return documentSentenceOf(data);
     default:
       return SPARK_UNREADABLE_REPLY;
   }
@@ -96,9 +128,27 @@ function sentenceFor(result: AiToolResultPart): string {
  */
 export const sparkMockScript: MockScript = (context) => {
   const last = context.toolResults.at(-1);
-  if (last !== undefined) return mockText(sentenceFor(last));
-  const call = callFor(lastQuestionOf(context));
-  return call === null ? mockText(SPARK_CANNOT_REPLY) : mockToolCalls([call]);
+  if (last !== undefined) {
+    // A list of uploads is followed by a read of the first one it says is readable, as a model would.
+    if (last.name === FIND_DOCUMENTS && !last.isError) {
+      const id = firstReadableDocumentId(unfenced(last.output));
+      if (id !== null) {
+        return mockToolCalls([
+          { name: GET_DOCUMENT, input: { documentId: id } },
+        ]);
+      }
+    }
+    return mockText(sentenceFor(last));
+  }
+  const offered = new Set(context.request.tools.map((tool) => tool.name));
+  const call = callFor(lastQuestionOf(context), offered);
+  if (call !== null) return mockToolCalls([call]);
+  // What it can do is what it was offered: a role that may not upload is not told of uploads.
+  return mockText(
+    offered.has(FIND_DOCUMENTS)
+      ? SPARK_CANNOT_REPLY_WITH_UPLOADS
+      : SPARK_CANNOT_REPLY,
+  );
 };
 
 /** Registers the script once, when the API starts, in the registry the mock provider reads. */

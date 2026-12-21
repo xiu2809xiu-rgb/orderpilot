@@ -80,6 +80,18 @@ export async function checkStack(base, get = fetch) {
   const headerProblem = (res) => {
     const policy = res.headers.get("content-security-policy") ?? "";
     if (!policy.includes("script-src 'self'")) return `CSP is "${policy}"`;
+    // Spark's dictation needs the microphone for our own pages: "microphone=()" blocks it for everyone.
+    const permissions = res.headers.get("permissions-policy") ?? "";
+    if (!permissions.includes("microphone=(self)")) {
+      return `Permissions-Policy is "${permissions}": the microphone must be allowed for this site`;
+    }
+    // Only the microphone is opened: the camera and the location stay shut.
+    if (
+      !permissions.includes("camera=()") ||
+      !permissions.includes("geolocation=()")
+    ) {
+      return `Permissions-Policy is "${permissions}": the camera and the location must stay blocked`;
+    }
     return res.headers.get("x-content-type-options") === "nosniff"
       ? null
       : "X-Content-Type-Options is missing";

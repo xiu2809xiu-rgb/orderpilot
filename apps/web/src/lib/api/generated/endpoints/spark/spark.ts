@@ -32,6 +32,8 @@ import type {
   SparkCreate201,
   SparkCreate403,
   SparkCreateBody,
+  SparkDictation200,
+  SparkDictation403,
   SparkList200,
   SparkList403,
   SparkListParams,
@@ -60,6 +62,98 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+/**
+ * @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control
+ */
+export const sparkDictation = (
+
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<SparkDictation200>(
+      {url: `/api/v1/spark/dictation`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getSparkDictationQueryKey = () => {
+    return [
+    `/api/v1/spark/dictation`
+    ] as const;
+    }
+
+
+export const getSparkDictationQueryOptions = <TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSparkDictationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sparkDictation>>> = ({ signal }) => sparkDictation(signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SparkDictationQueryResult = NonNullable<Awaited<ReturnType<typeof sparkDictation>>>
+export type SparkDictationQueryError = ErrorType<SparkDictation403>
+
+
+/** @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control */
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sparkDictation>>,
+          TError,
+          Awaited<ReturnType<typeof sparkDictation>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control */
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof sparkDictation>>,
+          TError,
+          Awaited<ReturnType<typeof sparkDictation>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control */
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control */
+export function useSparkDictation<TData = Awaited<ReturnType<typeof sparkDictation>>, TError = ErrorType<SparkDictation403>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkDictation>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSparkDictationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 /**
  * @summary The caller's own conversations, newest first
@@ -109,6 +203,7 @@ export type SparkListQueryResult = NonNullable<Awaited<ReturnType<typeof sparkLi
 export type SparkListQueryError = ErrorType<SparkList403>
 
 
+/** @summary The caller's own conversations, newest first */
 export function useSparkList<TData = Awaited<ReturnType<typeof sparkList>>, TError = ErrorType<SparkList403>>(
  params: undefined |  SparkListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -119,6 +214,7 @@ export function useSparkList<TData = Awaited<ReturnType<typeof sparkList>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own conversations, newest first */
 export function useSparkList<TData = Awaited<ReturnType<typeof sparkList>>, TError = ErrorType<SparkList403>>(
  params?: SparkListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -129,14 +225,12 @@ export function useSparkList<TData = Awaited<ReturnType<typeof sparkList>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own conversations, newest first */
 export function useSparkList<TData = Awaited<ReturnType<typeof sparkList>>, TError = ErrorType<SparkList403>>(
  params?: SparkListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The caller's own conversations, newest first
- */
-
+/** @summary The caller's own conversations, newest first */
 export function useSparkList<TData = Awaited<ReturnType<typeof sparkList>>, TError = ErrorType<SparkList403>>(
  params?: SparkListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -203,6 +297,7 @@ export type SparkCreateQueryResult = NonNullable<Awaited<ReturnType<typeof spark
 export type SparkCreateQueryError = ErrorType<SparkCreate403>
 
 
+/** @summary Start a conversation. Audited */
 export function useSparkCreate<TData = Awaited<ReturnType<typeof sparkCreate>>, TError = ErrorType<SparkCreate403>>(
  sparkCreateBody: SparkCreateBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkCreate>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -213,6 +308,7 @@ export function useSparkCreate<TData = Awaited<ReturnType<typeof sparkCreate>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start a conversation. Audited */
 export function useSparkCreate<TData = Awaited<ReturnType<typeof sparkCreate>>, TError = ErrorType<SparkCreate403>>(
  sparkCreateBody: SparkCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkCreate>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -223,14 +319,12 @@ export function useSparkCreate<TData = Awaited<ReturnType<typeof sparkCreate>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start a conversation. Audited */
 export function useSparkCreate<TData = Awaited<ReturnType<typeof sparkCreate>>, TError = ErrorType<SparkCreate403>>(
  sparkCreateBody: SparkCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkCreate>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Start a conversation. Audited
- */
-
+/** @summary Start a conversation. Audited */
 export function useSparkCreate<TData = Awaited<ReturnType<typeof sparkCreate>>, TError = ErrorType<SparkCreate403>>(
  sparkCreateBody: SparkCreateBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkCreate>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -295,6 +389,7 @@ export type SparkReadQueryResult = NonNullable<Awaited<ReturnType<typeof sparkRe
 export type SparkReadQueryError = ErrorType<SparkRead403 | SparkRead404>
 
 
+/** @summary One conversation with its messages */
 export function useSparkRead<TData = Awaited<ReturnType<typeof sparkRead>>, TError = ErrorType<SparkRead403 | SparkRead404>>(
  conversationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -305,6 +400,7 @@ export function useSparkRead<TData = Awaited<ReturnType<typeof sparkRead>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One conversation with its messages */
 export function useSparkRead<TData = Awaited<ReturnType<typeof sparkRead>>, TError = ErrorType<SparkRead403 | SparkRead404>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -315,14 +411,12 @@ export function useSparkRead<TData = Awaited<ReturnType<typeof sparkRead>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One conversation with its messages */
 export function useSparkRead<TData = Awaited<ReturnType<typeof sparkRead>>, TError = ErrorType<SparkRead403 | SparkRead404>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkRead>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One conversation with its messages
- */
-
+/** @summary One conversation with its messages */
 export function useSparkRead<TData = Awaited<ReturnType<typeof sparkRead>>, TError = ErrorType<SparkRead403 | SparkRead404>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkRead>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -387,6 +481,7 @@ export type SparkArchiveQueryResult = NonNullable<Awaited<ReturnType<typeof spar
 export type SparkArchiveQueryError = ErrorType<SparkArchive403 | SparkArchive404>
 
 
+/** @summary Archive a conversation. It is kept, and no longer listed. Audited */
 export function useSparkArchive<TData = Awaited<ReturnType<typeof sparkArchive>>, TError = ErrorType<SparkArchive403 | SparkArchive404>>(
  conversationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkArchive>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -397,6 +492,7 @@ export function useSparkArchive<TData = Awaited<ReturnType<typeof sparkArchive>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Archive a conversation. It is kept, and no longer listed. Audited */
 export function useSparkArchive<TData = Awaited<ReturnType<typeof sparkArchive>>, TError = ErrorType<SparkArchive403 | SparkArchive404>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkArchive>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -407,14 +503,12 @@ export function useSparkArchive<TData = Awaited<ReturnType<typeof sparkArchive>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Archive a conversation. It is kept, and no longer listed. Audited */
 export function useSparkArchive<TData = Awaited<ReturnType<typeof sparkArchive>>, TError = ErrorType<SparkArchive403 | SparkArchive404>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkArchive>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Archive a conversation. It is kept, and no longer listed. Audited
- */
-
+/** @summary Archive a conversation. It is kept, and no longer listed. Audited */
 export function useSparkArchive<TData = Awaited<ReturnType<typeof sparkArchive>>, TError = ErrorType<SparkArchive403 | SparkArchive404>>(
  conversationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkArchive>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -484,6 +578,7 @@ export type SparkAskQueryResult = NonNullable<Awaited<ReturnType<typeof sparkAsk
 export type SparkAskQueryError = ErrorType<SparkAsk403 | SparkAsk404 | SparkAsk409 | SparkAsk429>
 
 
+/** @summary Ask a question. The answer comes back stored and audited. A failed model call is still 201, with an answer whose status is FAILED */
 export function useSparkAsk<TData = Awaited<ReturnType<typeof sparkAsk>>, TError = ErrorType<SparkAsk403 | SparkAsk404 | SparkAsk409 | SparkAsk429>>(
  conversationId: string,
     sparkAskBody: SparkAskBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkAsk>>, TError, TData>> & Pick<
@@ -495,6 +590,7 @@ export function useSparkAsk<TData = Awaited<ReturnType<typeof sparkAsk>>, TError
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Ask a question. The answer comes back stored and audited. A failed model call is still 201, with an answer whose status is FAILED */
 export function useSparkAsk<TData = Awaited<ReturnType<typeof sparkAsk>>, TError = ErrorType<SparkAsk403 | SparkAsk404 | SparkAsk409 | SparkAsk429>>(
  conversationId: string,
     sparkAskBody: SparkAskBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkAsk>>, TError, TData>> & Pick<
@@ -506,15 +602,13 @@ export function useSparkAsk<TData = Awaited<ReturnType<typeof sparkAsk>>, TError
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Ask a question. The answer comes back stored and audited. A failed model call is still 201, with an answer whose status is FAILED */
 export function useSparkAsk<TData = Awaited<ReturnType<typeof sparkAsk>>, TError = ErrorType<SparkAsk403 | SparkAsk404 | SparkAsk409 | SparkAsk429>>(
  conversationId: string,
     sparkAskBody: SparkAskBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkAsk>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Ask a question. The answer comes back stored and audited. A failed model call is still 201, with an answer whose status is FAILED
- */
-
+/** @summary Ask a question. The answer comes back stored and audited. A failed model call is still 201, with an answer whose status is FAILED */
 export function useSparkAsk<TData = Awaited<ReturnType<typeof sparkAsk>>, TError = ErrorType<SparkAsk403 | SparkAsk404 | SparkAsk409 | SparkAsk429>>(
  conversationId: string,
     sparkAskBody: SparkAskBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof sparkAsk>>, TError, TData>>, }

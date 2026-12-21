@@ -50,6 +50,7 @@ describe("the parser of the extract-po prompt", () => {
         id: s.id,
         x: Math.min(100, Math.max(0, Math.round(s.box[0] * 100))),
         hidden: s.flags.some((f) => f.flag === "hidden"),
+        modelRead: s.flags.some((f) => f.flag === "model_read"),
         text: promptTextOf(s.text),
         row: s.row,
       })),

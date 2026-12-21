@@ -13,6 +13,7 @@ async function documentOf(demoMode = true) {
     AppModule.register(
       AppConfig.fromEnv(baseEnv({ DEMO_MODE: String(demoMode) })),
     ),
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
     { preview: true, logger: false },
   );
   applyRouting(app);
@@ -27,6 +28,7 @@ describe("the OpenAPI document (what orval reads)", () => {
     expect(Object.keys(document.paths).sort()).toEqual([
       "/api/v1/ai/probe",
       "/api/v1/ai/status",
+      "/api/v1/ai/usage-today",
       "/api/v1/analytics/clickstream",
       "/api/v1/audit/chain",
       "/api/v1/audit/events",
@@ -47,7 +49,12 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/availability",
       "/api/v1/availability/mine",
       "/api/v1/documents/{id}",
+      "/api/v1/documents/{id}/confirm",
+      "/api/v1/documents/{id}/fields",
+      "/api/v1/documents/{id}/fields/{fieldId}/review",
+      "/api/v1/documents/{id}/lines/{lineIndex}/review",
       "/api/v1/documents/{id}/pages",
+      "/api/v1/documents/{id}/reopen",
       "/api/v1/documents/{id}/retry",
       "/api/v1/exceptions",
       "/api/v1/governance/ai-destinations",
@@ -94,6 +101,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/spark/conversations",
       "/api/v1/spark/conversations/{conversationId}",
       "/api/v1/spark/conversations/{conversationId}/messages",
+      "/api/v1/spark/dictation",
       "/api/v1/system/checks",
       "/api/v1/system/checks/status",
       "/api/v1/tracker/flow",
@@ -159,6 +167,13 @@ describe("the OpenAPI document (what orval reads)", () => {
     expect(JSON.stringify(checks?.responses["200"])).toContain(
       '"required":["data","meta"]',
     );
+  });
+
+  it("describes the delete of an upload on the document's own path, with the shared answer", async () => {
+    const { paths } = await documentOf();
+    const remove = paths["/api/v1/documents/{id}"]?.delete;
+    expect(remove?.operationId).toBe("Documents_remove");
+    expect(JSON.stringify(remove?.responses["200"])).toContain('"DELETED"');
   });
 
   it("keeps the largest value of the PO version path parameter", async () => {

@@ -70,8 +70,12 @@ export function documentCapsOf(
         HIDDEN_WITH_TEXT.test(s.text),
     ),
   );
+  const modelReadPage = pages.some((p) =>
+    p.segments.some((s) => s.flags.some((f) => f.flag === "model_read")),
+  );
   return [
     ...(hiddenText ? (["document_hidden_text"] as const) : []),
     ...(flagged.size > 0 ? (["document_instruction_text"] as const) : []),
+    ...(modelReadPage ? (["text_read_by_model"] as const) : []),
   ];
 }

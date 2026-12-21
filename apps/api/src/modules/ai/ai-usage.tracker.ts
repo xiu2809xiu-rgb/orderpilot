@@ -11,6 +11,8 @@ export interface AiUsageEntry {
   readonly provider: AiProviderSetting;
   readonly model: string;
   readonly mock: boolean;
+  /** The call carried page images. */
+  readonly images: boolean;
   readonly inputTokens: number;
   readonly outputTokens: number;
   /** Provider requests made: a retry adds one. */
@@ -55,7 +57,7 @@ export class AiUsageTracker {
             inputTokens: entry.inputTokens,
             outputTokens: entry.outputTokens,
           },
-          { mock: entry.mock },
+          { mock: entry.mock, images: entry.images },
         ),
         latencyMs: Math.max(0, Math.round(entry.latencyMs)),
         status: entry.status,

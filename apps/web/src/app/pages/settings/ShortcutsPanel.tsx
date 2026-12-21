@@ -13,10 +13,9 @@ import { PANEL_GROUPS } from "./panelLayout";
 const GROUPS = ["everywhere", "lists"] as const;
 
 /**
- * Every key the app answers to, from the same registry the handlers and the
- * Help panel read, so the list cannot drift from what the keys do. Spark's key
- * is listed only where Spark is offered. The keys cannot be changed, and the
- * page says so.
+ * Every key the app answers to, from the same registry the handlers read, so
+ * the list cannot drift from what the keys do. Spark's key is listed only
+ * where Spark is offered. The keys cannot be changed, and the page says so.
  */
 export function ShortcutsPanel() {
   const { t } = useTranslation(["settings", "common"]);

@@ -11,8 +11,11 @@ const percent = (fraction: number) => `${String(fraction * 100)}%`;
  */
 export function OutlineLayer({
   segments,
+  onlyHidden = false,
 }: {
   segments: readonly DocumentsPages200DataPagesItemSegmentsItem[];
+  /** True under the boxes of the fields: only text that may be hidden keeps its outline. */
+  onlyHidden?: boolean;
 }) {
   return (
     <div
@@ -23,6 +26,7 @@ export function OutlineLayer({
       {segments.map((segment) => {
         const [x = 0, y = 0, width = 0, height = 0] = segment.box;
         const hidden = segment.flags.some((flag) => flag.flag === "hidden");
+        if (onlyHidden && !hidden) return null;
         const rotated = segment.flags.some((flag) => flag.flag === "rotated");
         return (
           <span

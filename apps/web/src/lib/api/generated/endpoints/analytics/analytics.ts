@@ -95,6 +95,7 @@ export type ClickstreamRecordQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type ClickstreamRecordQueryError = ErrorType<unknown>
 
 
+/** @summary Record a batch of clickstream events (role, route pattern, name, time) */
 export function useClickstreamRecord<TData = Awaited<ReturnType<typeof clickstreamRecord>>, TError = ErrorType<unknown>>(
  clickstreamRecordBody: ClickstreamRecordBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof clickstreamRecord>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -105,6 +106,7 @@ export function useClickstreamRecord<TData = Awaited<ReturnType<typeof clickstre
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Record a batch of clickstream events (role, route pattern, name, time) */
 export function useClickstreamRecord<TData = Awaited<ReturnType<typeof clickstreamRecord>>, TError = ErrorType<unknown>>(
  clickstreamRecordBody: ClickstreamRecordBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof clickstreamRecord>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -115,14 +117,12 @@ export function useClickstreamRecord<TData = Awaited<ReturnType<typeof clickstre
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Record a batch of clickstream events (role, route pattern, name, time) */
 export function useClickstreamRecord<TData = Awaited<ReturnType<typeof clickstreamRecord>>, TError = ErrorType<unknown>>(
  clickstreamRecordBody: ClickstreamRecordBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof clickstreamRecord>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Record a batch of clickstream events (role, route pattern, name, time)
- */
-
+/** @summary Record a batch of clickstream events (role, route pattern, name, time) */
 export function useClickstreamRecord<TData = Awaited<ReturnType<typeof clickstreamRecord>>, TError = ErrorType<unknown>>(
  clickstreamRecordBody: ClickstreamRecordBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof clickstreamRecord>>, TError, TData>>, }
  , queryClient?: QueryClient

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import {
   Outlet,
   RouterProvider,
@@ -46,13 +46,9 @@ function mount(path: string) {
   return router;
 }
 
+// One record has no strip, so the store is what shows whose tab it is.
 function tabNames(): string[] {
-  const nav = screen.queryByRole("navigation", { name: "Open records" });
-  return nav
-    ? within(nav)
-        .getAllByRole("link")
-        .map((link) => link.getAttribute("title") ?? "")
-    : [];
+  return useRecordTabs.getState().tabs.map((tab) => tab.no);
 }
 
 async function ownTabIsOpen() {
@@ -95,9 +91,7 @@ describe("a change of role that stays on a record", () => {
     await waitFor(() => {
       expect(tabNames()).toHaveLength(1);
     });
-    expect(
-      screen.getByRole("link", { name: /SO-0001/ }).getAttribute("href"),
-    ).toBe("/orders/SO-0001");
+    expect(useRecordTabs.getState().tabs[0]?.to).toBe("/orders/SO-0001");
     expect(localStorage.getItem(storageKey(FINANCE.user.id))).toContain(
       "SO-0001",
     );

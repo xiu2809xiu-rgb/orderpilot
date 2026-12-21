@@ -49,7 +49,7 @@ export function targetFromEvent(eventName, payload) {
     return { kind: "issue", number: payload.issue.number };
   }
   if (
-    eventName === "pull_request_target" &&
+    eventName === "pull_request" &&
     payload.action === "closed" &&
     payload.pull_request.merged
   ) {
@@ -118,7 +118,7 @@ async function readPlan(github, target) {
   return planFromPull(data.repository.pullRequest);
 }
 
-// Two runs (issues and pull_request_target) race to set the same milestone. If
+// Two runs (issues and pull_request) race to set the same milestone. If
 // our write fails for good but the milestone is already right, the twin won and
 // there is nothing to do. Any other failure still fails the run.
 async function setMilestone(github, kind, number, milestone) {

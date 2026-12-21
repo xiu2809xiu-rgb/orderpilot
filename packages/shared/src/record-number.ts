@@ -17,7 +17,15 @@ export const recordNumberSchema = z
   );
 export type RecordNumber = z.infer<typeof recordNumberSchema>;
 
-const SINGAPORE_OFFSET_MS = 8 * 60 * 60 * 1000;
+/** Singapore has no daylight saving, so one fixed offset is exact. */
+export const SINGAPORE_OFFSET_MS = 8 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The instant the Singapore day of `date` began: 00:00 Singapore, as a UTC instant. */
+export function singaporeDayStart(date: Date): Date {
+  const shifted = date.getTime() + SINGAPORE_OFFSET_MS;
+  return new Date(Math.floor(shifted / DAY_MS) * DAY_MS - SINGAPORE_OFFSET_MS);
+}
 
 /** `YYYYMMDD` in Singapore time: the day a running number belongs to. */
 export function recordDay(date: Date): string {

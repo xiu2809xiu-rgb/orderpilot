@@ -175,7 +175,7 @@ afterEach(() => {
 });
 
 describe("the home screen", () => {
-  it("greets the person and counts their tasks from the real list", async () => {
+  it("greets the person and counts their tasks from the real list, in the numbers beside the greeting", async () => {
     stubApi();
     home();
     expect(
@@ -184,10 +184,12 @@ describe("the home screen", () => {
         name: /^Good (morning|afternoon|evening), Mei$/,
       }),
     ).toBeVisible();
+    const numbers = await screen.findByRole("region", { name: "Your numbers" });
     expect(
-      await screen.findByText(
-        "3 tasks are waiting for you. 2 are past their due time.",
-      ),
+      await within(numbers).findByRole("link", { name: /^My tasks\s*3$/ }),
+    ).toBeVisible();
+    expect(
+      await within(numbers).findByRole("link", { name: /^Overdue\s*2$/ }),
     ).toBeVisible();
   });
 
@@ -403,7 +405,6 @@ describe("the home screen", () => {
     expect(
       await screen.findByText("Nothing needs you right now"),
     ).toBeVisible();
-    expect(screen.getByText("Nothing is waiting for you.")).toBeVisible();
     expect(
       screen.getByText("Nothing is waiting, so there is nothing to clear."),
     ).toBeVisible();

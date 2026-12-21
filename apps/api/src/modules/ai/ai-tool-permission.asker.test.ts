@@ -16,7 +16,10 @@ function asker(decide: (request: AccessRequest) => AccessDecision) {
   );
   return {
     policy,
-    asker: new AiToolPermissionAsker({ decide: policy }),
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
+    asker: new AiToolPermissionAsker({
+      decide: policy,
+    }),
   };
 }
 

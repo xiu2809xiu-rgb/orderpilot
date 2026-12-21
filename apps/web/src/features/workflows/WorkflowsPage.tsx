@@ -77,6 +77,9 @@ export default function WorkflowsPage() {
           other ? t("inbox.otherDescription") : t("inbox.ownDescription")
         }
         meta={<MockBadges mock={query.data?.meta.mock} />}
+        {...(query.isPending || query.isError
+          ? {}
+          : { total: query.data.meta.total })}
       />
       <WorkflowNav />
       <HandedToYou />
@@ -95,11 +98,6 @@ export default function WorkflowsPage() {
             other
               ? t("inbox.forRole", { role: roleName })
               : t("inbox.waitingOnYou")
-          }
-          description={
-            query.isPending || query.isError
-              ? undefined
-              : t("inbox.count", { count: query.data.meta.total })
           }
           work
           actions={

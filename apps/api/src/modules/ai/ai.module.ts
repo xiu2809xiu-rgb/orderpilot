@@ -9,11 +9,13 @@ import {
   AiDestinationPolicy,
   GovernanceAiDestinationPolicy,
 } from "./ai-destination.policy.js";
+import { AiDailyUsageReader } from "./ai-daily-usage.reader.js";
 import { AiProbeService } from "./ai-probe.service.js";
 import { AiRefusalAuditor } from "./ai-refusal.auditor.js";
 import { AiStatusService } from "./ai-status.service.js";
 import { AiToolPermissionAsker } from "./ai-tool-permission.asker.js";
 import { AiController } from "./ai.controller.js";
+import { AiUsageTodayService } from "./ai-usage-today.service.js";
 import { AiUsageRecordRepository } from "./ai-usage-record.repository.js";
 import { AiUsageTracker } from "./ai-usage.tracker.js";
 import { AiPricing } from "./domain/ai-pricing.js";
@@ -72,10 +74,13 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     {
       provide: AiPricing,
       useFactory: (settings: AppConfig) =>
-        new AiPricing({
-          inputUsdPerMtok: settings.ai.priceInputUsdPerMtok,
-          outputUsdPerMtok: settings.ai.priceOutputUsdPerMtok,
-        }),
+        new AiPricing(
+          {
+            inputUsdPerMtok: settings.ai.priceInputUsdPerMtok,
+            outputUsdPerMtok: settings.ai.priceOutputUsdPerMtok,
+          },
+          settings.ai.visionPrices,
+        ),
       inject: [AppConfig],
     },
     {
@@ -85,6 +90,8 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
         maxToolSteps: settings.ai.maxToolSteps,
         maxImagesPerRequest: settings.ai.maxImagesPerRequest,
         maxOutputTokens: settings.ai.maxOutputTokens,
+        dailyCallLimit: settings.ai.dailyCallLimit,
+        dailyCostLimitUsd: settings.ai.dailyCostLimitUsd,
         timeoutMs: settings.ai.timeoutMs,
       }),
       inject: [AppConfig],
@@ -98,11 +105,19 @@ import { LlmProviderFactory } from "./providers/provider-factory.js";
     AiToolPermissionAsker,
     AiRefusalAuditor,
     AiUsageRecordRepository,
+    AiDailyUsageReader,
     AiUsageTracker,
     LlmGateway,
     AiStatusService,
+    AiUsageTodayService,
     AiProbeService,
   ],
-  exports: [LlmGateway, MockScriptRegistry, AiStatusService],
+  exports: [
+    LlmGateway,
+    MockScriptRegistry,
+    AiStatusService,
+    // Only asks whether a role holds a permission: Spark offers a tool to a role that does.
+    AiToolPermissionAsker,
+  ],
 })
 export class AiModule {}

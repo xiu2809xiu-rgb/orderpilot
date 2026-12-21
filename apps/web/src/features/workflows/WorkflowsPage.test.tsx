@@ -111,6 +111,13 @@ describe("the task inbox", () => {
     expect(screen.getByText("Mock")).toBeInTheDocument();
     expect(screen.getByText("Synthetic demo data")).toBeInTheDocument();
     expect(screen.getByText("Overdue")).toBeInTheDocument();
+    // One pill holds both labels, and the count is in the title row.
+    expect(
+      screen.getByRole("group", { name: "Mock, Synthetic demo data" }),
+    ).toBeVisible();
+    const title = screen.getByRole("heading", { level: 1 }).parentElement;
+    if (!title) throw new Error("the heading has no title row");
+    expect(within(title).getByText("2 records")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open request/ })).toHaveAttribute(
       "href",
       "/workflows/sprs/SPR-20261102-0002",
@@ -369,7 +376,7 @@ describe("the task inbox", () => {
     const asked: string[] = [];
     server.use(
       getWorkflowsInboxTasksMockHandler(({ params }) => {
-        asked.push(String(params.role));
+        asked.push(params.role);
         return getWorkflowsInboxTasksResponseMock({
           data: [TASK] as never,
           meta: {
@@ -397,7 +404,7 @@ describe("the task inbox", () => {
     server.use(
       getWorkflowsMyTasksMockHandler(page([SPR_TASK])),
       getWorkflowsInboxTasksMockHandler(({ params }) => {
-        asked.push(String(params.role));
+        asked.push(params.role);
         return getWorkflowsInboxTasksResponseMock({
           data: [TASK] as never,
           meta: { page: 1, pageSize: 25, total: 1, mock: true },

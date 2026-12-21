@@ -1,5 +1,6 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeAll } from "vitest";
 import i18n from "@/i18n";
 import { createQueryClient } from "@/lib/query";
@@ -16,13 +17,25 @@ export function loadPageViewWords() {
 
 /** Mounts the view for the stand-in document, in a box 480 px wide unless said. */
 export function mountView(
-  options: { width?: number | null; client?: QueryClient } = {},
+  options: {
+    width?: number | null;
+    client?: QueryClient;
+    page?: number;
+    onPage?: (page: number) => void;
+    layer?: (pageNo: number) => ReactNode;
+  } = {},
 ) {
   FakeResizeObserver.width = options.width === undefined ? 480 : options.width;
   const client = options.client ?? createQueryClient();
   const view = render(
     <QueryClientProvider client={client}>
-      <PageView documentId={STORED_ID} name="po.pdf" />
+      <PageView
+        documentId={STORED_ID}
+        name="po.pdf"
+        page={options.page}
+        onPage={options.onPage}
+        layer={options.layer}
+      />
     </QueryClientProvider>,
   );
   return { client, ...view };

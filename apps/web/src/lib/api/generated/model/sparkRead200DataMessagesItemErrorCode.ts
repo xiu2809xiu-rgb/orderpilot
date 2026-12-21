@@ -16,8 +16,10 @@ export const SparkRead200DataMessagesItemErrorCode = {
   refused: 'refused',
   timeout: 'timeout',
   'provider-error': 'provider-error',
+  ai_key_refused: 'ai_key_refused',
   'invalid-output': 'invalid-output',
   'too-many-steps': 'too-many-steps',
+  'daily-limit': 'daily-limit',
   internal: 'internal',
   abandoned: 'abandoned',
 } as const;

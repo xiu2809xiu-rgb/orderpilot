@@ -1,6 +1,7 @@
 import type { Session } from "@orderpilot/shared";
 import {
   Activity,
+  CircleHelp,
   Image as ImageIcon,
   Keyboard,
   Palette,
@@ -17,6 +18,7 @@ export const SECTION_IDS = [
   "account",
   "appearance",
   "shortcuts",
+  "help",
   "privacy",
   "ai",
   "controls",
@@ -47,6 +49,7 @@ export const SECTIONS: readonly SectionDef[] = [
   ACCOUNT_SECTION,
   { id: "appearance", group: "you", icon: Palette, visible: everyone },
   { id: "shortcuts", group: "you", icon: Keyboard, visible: everyone },
+  { id: "help", group: "you", icon: CircleHelp, visible: everyone },
   { id: "privacy", group: "you", icon: Shield, visible: everyone },
   { id: "ai", group: "app", icon: Sparkles, visible: everyone },
   {

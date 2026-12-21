@@ -36,8 +36,14 @@ export const SPARK_ERROR_CODES = [
   "refused",
   "timeout",
   "provider-error",
+  // The provider refused the key. A wait will not help, so it is told apart
+  // from an outage, and the person is pointed to the System admin's probe.
+  "ai_key_refused",
   "invalid-output",
   "too-many-steps",
+  // The daily call or cost limit on the real AI provider was reached, or the
+  // day's use could not be read. Waiting for tomorrow, or a raised limit, helps.
+  "daily-limit",
   "internal",
   // A question nobody answered in time, closed so the thread is not stuck.
   "abandoned",
@@ -62,6 +68,12 @@ export const sparkSourceSchema = z.object({
   kind: z.enum(SPARK_SOURCE_KINDS),
   id: z.string().min(1).max(64),
   label: z.string().min(1).max(200),
+  /**
+   * For a document: the page of it that Spark read, from 1. Left out for every
+   * other kind and for an answer stored before pages were recorded, so an old
+   * answer still reads.
+   */
+  page: z.int().min(1).max(9999).optional(),
 });
 export type SparkSource = z.infer<typeof sparkSourceSchema>;
 
@@ -154,3 +166,15 @@ export const sparkAskResultSchema = z.object({
 });
 export type SparkAskResult = z.infer<typeof sparkAskResultSchema>;
 export const sparkAskResponseSchema = dataEnvelope(sparkAskResultSchema);
+
+/**
+ * What the web app may offer for dictation. It is advice to the web app, not a
+ * policy control: the browser's own speech service is outside the AI gateway,
+ * and a browser could ignore the answer. A failed or missing answer counts as
+ * false on the web side.
+ */
+export const sparkDictationSchema = z.object({
+  browserService: z.boolean(),
+});
+export type SparkDictation = z.infer<typeof sparkDictationSchema>;
+export const sparkDictationResponseSchema = dataEnvelope(sparkDictationSchema);

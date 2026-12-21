@@ -4,6 +4,7 @@ import { baseEnv } from "../../../../test/support/base-env.js";
 import { AppConfig } from "../../../config/app-config.js";
 import { AiProviderError } from "../domain/ai-errors.js";
 import type { AiStepRequest } from "../domain/llm-provider.js";
+import { RetryPolicy } from "../domain/retry-policy.js";
 import { retryAfterMsOf } from "./ai-sdk-translator.js";
 import { OpenAiCompatibleLlmProvider } from "./openai-compatible-llm-provider.js";
 
@@ -161,7 +162,21 @@ describe("a failure of the OpenAI-compatible provider", () => {
 
     const error = await failureOf(() => provider().step(request, SIGNAL));
 
-    expect(error).toMatchObject({ reasonCode: "provider-http-401" });
+    expect(error).toMatchObject({ reasonCode: "ai_key_refused" });
+    expectNoLeak(error);
+  });
+
+  it("is a 403 coded as a refused key", async () => {
+    server.reply({
+      kind: "status",
+      status: 403,
+      body: JSON.stringify({ error: { message: BODY_MARKER } }),
+    });
+
+    const error = await failureOf(() => provider().step(request, SIGNAL));
+
+    expect(error).toMatchObject({ reasonCode: "ai_key_refused" });
+    expect(new RetryPolicy().isTransient(error)).toBe(false);
     expectNoLeak(error);
   });
 

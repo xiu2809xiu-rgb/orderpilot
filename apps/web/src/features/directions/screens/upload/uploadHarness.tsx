@@ -62,31 +62,64 @@ export function reduceMotion() {
 /** The id every stand-in document has. */
 export const STORED_ID = "0192b2b0-0000-7000-8000-000000000a01";
 
+const STAMP = {
+  startedAt: "2026-12-10T04:00:01.000Z",
+  finishedAt: "2026-12-10T04:00:02.000Z",
+};
+const ACTIVE = { startedAt: STAMP.startedAt, finishedAt: null };
+const WAITING = { startedAt: null, finishedAt: null };
+
+/** Statuses that rest on a stored set of pages, as the server's counts show them. */
+const WITH_PAGES = ["READ", "EXTRACTING", "NEEDS_REVIEW", "CONFIRMED"];
+
+/**
+ * The steps of a document as the server reports them (decision 1 of #503):
+ * READ from before has no fields step, and a document that stopped keeps its
+ * fields step "stopped" when its pages are stored, and "waiting" when not.
+ */
+function stepsFor(status: string, stored: boolean) {
+  const done = { state: "done", ...STAMP };
+  const active = { state: "active", ...ACTIVE };
+  const waiting = { state: "waiting", ...WAITING };
+  const stopped = { state: "stopped", ...STAMP };
+  const first = { key: "stored", ...done };
+  const read = (step: Record<string, unknown>) => ({ key: "read", ...step });
+  const fields = (step: Record<string, unknown>) => ({
+    key: "fields",
+    ...step,
+  });
+  switch (status) {
+    case "UPLOADED":
+      return [first, read(waiting), fields(waiting)];
+    case "READING":
+      return [first, read(active), fields(waiting)];
+    case "READ":
+      return [first, read(done)];
+    case "EXTRACTING":
+      return [first, read(done), fields(active)];
+    case "NEEDS_REVIEW":
+    case "CONFIRMED":
+      return [first, read(done), fields(done)];
+    case "REFUSED":
+      return [first, read(stopped)];
+    default:
+      return stored
+        ? [first, read(done), fields(stopped)]
+        : [first, read(stopped), fields(waiting)];
+  }
+}
+
 /** A document as GET /documents/:id answers it, for a state of its reading. */
 export function documentView(
   over: Record<string, unknown> = {},
 ): Record<string, unknown> {
   const status = (over.status as string | undefined) ?? "READ";
-  const read =
-    status === "READ"
-      ? {
-          state: "done",
-          startedAt: "2026-12-10T04:00:01.000Z",
-          finishedAt: "2026-12-10T04:00:02.000Z",
-        }
-      : status === "READING"
-        ? {
-            state: "active",
-            startedAt: "2026-12-10T04:00:01.000Z",
-            finishedAt: null,
-          }
-        : status === "UPLOADED"
-          ? { state: "waiting", startedAt: null, finishedAt: null }
-          : {
-              state: "stopped",
-              startedAt: "2026-12-10T04:00:01.000Z",
-              finishedAt: "2026-12-10T04:00:02.000Z",
-            };
+  const counts =
+    "counts" in over
+      ? over.counts
+      : WITH_PAGES.includes(status)
+        ? { pages: 1, segments: 12, characters: 240, hidden: 0 }
+        : null;
   return {
     id: STORED_ID,
     name: "po.pdf",
@@ -98,21 +131,12 @@ export function documentView(
     reasonCode: null,
     traceId: null,
     objectDeleted: false,
-    steps: [
-      {
-        key: "stored",
-        state: "done",
-        startedAt: "2026-12-10T04:00:00.000Z",
-        finishedAt: "2026-12-10T04:00:00.000Z",
-      },
-      { key: "read", ...read },
-    ],
-    counts:
-      status === "READ"
-        ? { pages: 1, segments: 12, characters: 240, hidden: 0 }
-        : null,
+    steps: stepsFor(status, counts !== null),
     canRetry: false,
+    // The server always says; a picture being read by a model has one.
+    vision: null,
     ...over,
+    counts,
   };
 }
 
@@ -172,6 +196,8 @@ export interface StandInPage {
   readonly widthPt?: number;
   readonly heightPt?: number;
   readonly rotation?: number;
+  /** Who read the page: its text layer (the default) or a vision model, from its picture. */
+  readonly readBy?: "TEXT_LAYER" | "MODEL";
   /** The segments' boxes and flags, in order; ids are s1, s2, ... across the document. */
   readonly segments?: readonly {
     readonly box: readonly [number, number, number, number];
@@ -197,6 +223,7 @@ export function servePages(pages: readonly StandInPage[]) {
             widthPt: page.widthPt ?? 595.28,
             heightPt: page.heightPt ?? 841.89,
             rotation: page.rotation ?? 0,
+            readBy: page.readBy ?? "TEXT_LAYER",
             segments: (page.segments ?? []).map((segment) => ({
               id: `s${String(next++)}`,
               row: 0,

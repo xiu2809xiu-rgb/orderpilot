@@ -72,7 +72,7 @@ describe("the section list", () => {
       screen.queryByRole("heading", { level: 2, name: "System health" }),
     ).not.toBeInTheDocument();
     // The list stays, and none of it is marked as the page being shown.
-    expect(links().length).toBe(5);
+    expect(links().length).toBe(6);
     expect(current()).toEqual([]);
   });
 

@@ -154,7 +154,7 @@ describe("the problem text fed back on a retry", () => {
   it("does not echo what a feature's own check says, because it uses its own words", () => {
     const secret = "SECRET-IN-A-CUSTOM-CHECK";
     const schema = z.object({
-      note: z.string().refine(() => false, { message: secret }),
+      note: z.string().refine(() => false, { error: secret }),
     });
     const result = guard.check(JSON.stringify({ note: "x" }), schema);
     expect(result.ok ? "" : result.problem).not.toContain(secret);
