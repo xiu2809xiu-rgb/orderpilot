@@ -5,6 +5,7 @@ export * from "./audit-viewer/index.js";
 export * from "./auth-routes.js";
 export * from "./checks.js";
 export * from "./confidence.js";
+export * from "./document-classification.js";
 export * from "./document-fields.js";
 export * from "./document-handoff.js";
 export * from "./document-review.js";
