@@ -3,11 +3,14 @@ name: Sprint recorder
 on:
   issues:
     types: [closed]
-  # pull_request_target and not pull_request: a pull request from a fork gets a
-  # read-only token, and could not record anything. This event runs the workflow
-  # as it is on main, and the job below checks out main, so no code from the pull
-  # request ever runs. Keep it that way: never check out the pull request's head.
-  pull_request_target:
+  # pull_request and not pull_request_target: GitHub refuses pull_request_target
+  # on a public repository by default, and every run failed at startup from
+  # 9 Dec 2026 (#591). Every pull request here comes from a branch of this
+  # repository, so the job's token can write the milestone; one from a fork gets
+  # a read-only token and records nothing, which this team accepts. The job
+  # checks out main, so no code from the pull request runs: never check out its
+  # head.
+  pull_request:
     types: [closed]
 
 permissions: {}

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { stringContaining } from "@/test/description";
 import {
   GLOSSARY_KEYS,
   withTermLabel,
@@ -29,7 +30,7 @@ describe("the words withTerms looks for", () => {
       expect(abbr.tagName).toBe("ABBR");
       // The tip is the word's own line, not another word's.
       expect(abbr).toHaveAccessibleDescription(
-        expect.stringContaining(i18n.t(`components:glossary.${key}.meaning`)),
+        stringContaining(i18n.t(`components:glossary.${key}.meaning`)),
       );
     },
   );

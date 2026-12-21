@@ -25,6 +25,7 @@ import {
 import {
   COMPANY_ENDINGS,
   CURRENCY_CODES,
+  LETTER_CLOSINGS,
   OTHER_TITLES,
   TITLE_PHRASES,
   type LabelTarget,
@@ -114,7 +115,7 @@ export class PoRuleReader {
         paymentTerms: scalar("paymentTerms", "text"),
         billTo: cellOf(oneOf(finder.address("billTo"))),
         shipTo: cellOf(oneOf(finder.address("shipTo"))),
-        buyerContact: scalar("buyerContact", "text"),
+        buyerContact: cellOf(this.buyerOf(finder, board, labels)),
       },
       lines: table.lines.map(lineOf),
       totals: {
@@ -176,6 +177,40 @@ export class PoRuleReader {
           (p.text.match(/\p{L}/gu)?.length ?? 0) >= 3,
       );
     return found === undefined ? null : this.probable(found);
+  }
+
+  /**
+   * The buyer: the label's value; else, in a letter, the name under its
+   * closing words. A name is only "probable" there, because nothing on the
+   * page says it is the buyer. The bill-to is not read the same way: the
+   * letterhead address is not labelled as one (ADR 0078, notes).
+   */
+  private buyerOf(
+    finder: ValueFinder,
+    board: RuleBoard,
+    labels: LabelMatcher,
+  ): Candidate | null {
+    const labelled = oneOf(finder.scalar("buyerContact", "text"));
+    if (labelled !== null) return labelled;
+    const closing = board.pieces.find(
+      (p) =>
+        wordsOf(p.text).length <= 3 &&
+        LETTER_CLOSINGS.includes(
+          wordsOf(p.text)
+            .map((word) => word.w)
+            .join(" "),
+        ),
+    );
+    if (closing === undefined) return null;
+    const name = board.below(closing, 2, 1)?.piece;
+    if (name === undefined || labels.of(name) !== null) return null;
+    const words = wordsOf(name.text);
+    const isName =
+      words.length >= 2 &&
+      words.length <= 4 &&
+      !/\d/.test(name.text) &&
+      !endsLikeCompany(name.text);
+    return isName ? this.probable(name) : null;
   }
 
   private probable(piece: RulePiece): Candidate {

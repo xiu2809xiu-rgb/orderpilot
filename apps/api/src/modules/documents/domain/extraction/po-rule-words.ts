@@ -340,6 +340,21 @@ export const BARE_NUMBER_LABELS: readonly string[] = [
   "nr",
   "#",
 ];
+/**
+ * The words that close a letter, in lower case. The name under one is the
+ * letter's signatory: a PO written as a letter prints its buyer there, with
+ * no label.
+ */
+export const LETTER_CLOSINGS: readonly string[] = [
+  "yours faithfully",
+  "yours sincerely",
+  "yours truly",
+  "sincerely",
+  "best regards",
+  "kind regards",
+  "regards",
+];
+
 /** The bare label of a PO date. */
 export const BARE_DATE_LABELS: readonly string[] = ["date", "dated", "issued"];
 /** A bare "date" next to one of these is a signature's date, not the PO's. */
@@ -359,6 +374,7 @@ export type ColumnKind =
   | "unitPrice"
   | "amount"
   | "counter"
+  | "unit"
   | "other";
 
 export interface HeadingWord {
@@ -475,6 +491,7 @@ export const HEADING_WORDS: readonly HeadingWord[] = [
     ],
     ["total", "value", "extended", "net value", "net amount"],
   ),
+  ...heading("unit", ["unit of measure", "uom", "u/m", "um"]),
   ...heading("counter", [
     "line number",
     "line no",
@@ -499,6 +516,31 @@ export const HEADING_WORDS: readonly HeadingWord[] = [
     "#",
   ]),
 ].sort((a, b) => b.words.length - a.words.length);
+
+/**
+ * The words of a unit of measure, in lower case. A description that ends in
+ * one, in a table with a unit column that has no piece of its own, has run
+ * into that column: the word is the unit, not part of the description.
+ */
+export const UNIT_WORDS: readonly string[] = [
+  "pcs",
+  "pc",
+  "ea",
+  "each",
+  "set",
+  "sets",
+  "unit",
+  "units",
+  "nos",
+  "box",
+  "pack",
+  "pkt",
+  "ctn",
+  "roll",
+  "lot",
+  "kit",
+  "pair",
+];
 
 /** Heading kinds that make a row the heading of the item table: three of these, and it is. */
 export const TABLE_OWN_KINDS: readonly ColumnKind[] = [

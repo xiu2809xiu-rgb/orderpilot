@@ -5,6 +5,7 @@ import { z } from "zod";
 import i18n from "@/i18n";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { axeViolations } from "@/test/axe";
+import { stringContaining } from "@/test/description";
 import {
   FormActions,
   FormGrid,
@@ -67,7 +68,7 @@ describe("server errors on a form", () => {
     ).toBeVisible();
     expect(line).toHaveAttribute("aria-invalid", "true");
     expect(line).toHaveAccessibleDescription(
-      expect.stringContaining("Only 40 units of I-0007 are free to promise."),
+      stringContaining("Only 40 units of I-0007 are free to promise."),
     );
     expect(line).toHaveFocus();
     expect(box(LABELS.line(1))).not.toHaveAttribute("aria-invalid");

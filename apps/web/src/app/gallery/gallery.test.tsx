@@ -108,11 +108,11 @@ describe("the component gallery route", () => {
       await within(form).findByRole("button", { name: "Approve" }),
     );
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(within(form).getByRole("status")).toHaveTextContent(
         "An approved order cannot be changed.",
-      ),
-    );
+      );
+    });
   }, 20_000);
 
   it("lets the table be forced into its states", async () => {

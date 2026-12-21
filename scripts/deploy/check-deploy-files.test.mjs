@@ -25,7 +25,7 @@ test("a port on another service is refused", () => {
 
 test("a latest tag, an unpinned image, S3_ENDPOINT and a postgres service are refused", () => {
   const broken = `${real.replace("caddy:2.11-alpine@", "caddy:latest@")}`
-    .replace("redis:8.10.2-alpine@sha256", "redis:8.10.2-alpine#")
+    .replace("redis:8.12.2-alpine@sha256", "redis:8.12.2-alpine#")
     .replace("  S3_REGION:", "  S3_ENDPOINT: http://minio:9000\n  S3_REGION:")
     .replace(
       "\nservices:\n",

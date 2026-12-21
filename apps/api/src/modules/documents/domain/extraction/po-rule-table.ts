@@ -2,6 +2,7 @@ import {
   CURRENCY_CODES,
   HEADING_WORDS,
   TABLE_OWN_KINDS,
+  UNIT_WORDS,
   type ColumnKind,
 } from "./po-rule-words.js";
 import {
@@ -254,6 +255,27 @@ export class PoRuleTable {
     return { cells, full: pieces.length === columns.length };
   }
 
+  /**
+   * A long description runs into the unit column in the text layer ("Terminal
+   * PCS"). It is cut only when the table has a unit column, nothing stands in
+   * it, and the last word is a unit of measure.
+   */
+  private withoutUnit(
+    text: string,
+    assigned: Assigned,
+    columns: readonly Column[],
+  ): string {
+    const unitAt = columns.findIndex((c) => c.kind === "unit");
+    if (unitAt < 0 || assigned.cells[unitAt] !== null) return text;
+    const cut = /^(.+\S)\s+(\p{L}+)$/su.exec(text);
+    const unit = cut?.[2];
+    return cut !== null &&
+      unit !== undefined &&
+      UNIT_WORDS.includes(unit.toLowerCase())
+      ? (cut[1] ?? text)
+      : text;
+  }
+
   /** A row with a total's label ends the table, whatever its other pieces are. */
   private isTotalRow(pieces: readonly RulePiece[]): boolean {
     return pieces.some((piece) => {
@@ -285,8 +307,12 @@ export class PoRuleTable {
       const piece = assigned.cells[index] ?? null;
       const column = columns[index];
       if (piece === null || column === undefined) return null;
+      const text =
+        kind === "description"
+          ? this.withoutUnit(piece.text, assigned, columns)
+          : piece.text;
       return {
-        text: piece.text,
+        text,
         ids: [piece.id],
         certainty: assigned.full && !column.loose ? "clear" : "probable",
       };
