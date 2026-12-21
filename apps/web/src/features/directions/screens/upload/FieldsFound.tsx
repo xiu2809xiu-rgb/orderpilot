@@ -129,12 +129,10 @@ export function FieldsFound({
                           }}
                           onRevealed={revealed}
                         />
-                        {modelRead ? (
-                          <LineBox
-                            page={layout.find((p) => p.pageNo === pageNo)}
-                            segmentId={line}
-                          />
-                        ) : null}
+                        <LineBox
+                          page={layout.find((p) => p.pageNo === pageNo)}
+                          segmentId={line}
+                        />
                       </>
                     )
                   : undefined
@@ -161,6 +159,7 @@ export function FieldsFound({
             </>
           ) : null}
           <FoundColumn
+            documentId={document.id}
             query={query}
             result={result}
             retry={() => {
@@ -174,6 +173,10 @@ export function FieldsFound({
             onRevealed={revealed}
             decisions={decide.decisions}
             readOnlyNote={!decide.can && !confirmed}
+            onShowType={(shownPage, segmentId) => {
+              setPage(shownPage);
+              setLine(segmentId);
+            }}
           />
         </div>
       </div>

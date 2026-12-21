@@ -4,7 +4,7 @@ import { useSessionStore } from "@/stores/session";
 import type { Decisions } from "./FoundColumn";
 import type { FoundField } from "./foundFields";
 import { ReviewRefusal } from "./ReviewRefusal";
-import { editId, progressOf } from "./reviewState";
+import { editId, progressOf, typeLeftOf } from "./reviewState";
 import { useFieldReview } from "./useFieldReview";
 
 /**
@@ -77,7 +77,11 @@ export function useFoundDecisions(
   const decisions: Decisions | null =
     can && result && !confirmed
       ? {
-          progress: progressOf(result.fields, result.lineStates),
+          progress: progressOf(
+            result.fields,
+            result.lineStates,
+            typeLeftOf(result.classification),
+          ),
           busy: review.busy,
           rowReview,
           onDrop: (lineIndex) => void review.decideLine(lineIndex, "drop"),

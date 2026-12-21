@@ -16,6 +16,8 @@ export const restoreId = (lineIndex: number) =>
   `found-restore-${String(lineIndex)}`;
 export const CONFIRM_DOCUMENT_ID = "found-confirm-document";
 export const CONFIRMED_HEADING_ID = "found-confirmed-heading";
+/** Where focus goes when the only thing left is the type: the card that holds its buttons. */
+export const TYPE_CARD_ID = "document-type-card";
 
 export const isDecided = (field: FoundField) =>
   field.review.status !== "PENDING";
@@ -70,11 +72,19 @@ export interface Progress {
   /** Clear, optional, undecided fields that Confirm the document confirms as read. */
   readonly asRead: number;
   readonly lineKept: boolean;
+  /** The type of the document is still a draft: it counts as one more thing a person must decide. */
+  readonly typeLeft: boolean;
 }
+
+/** True when the document has a type that nobody has decided. */
+export const typeLeftOf = (
+  classification: { decision: unknown } | null | undefined,
+) => classification?.decision === null;
 
 export function progressOf(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
+  typeLeft = false,
 ): Progress {
   const dropped = droppedLines(lineStates);
   const kept = fields.filter((field) => !isDropped(field, dropped));
@@ -86,6 +96,7 @@ export function progressOf(
     left,
     asRead: kept.filter((f) => !isDecided(f) && !needsPerson(f)).length,
     lineKept: kept.some((field) => field.lineIndex !== null),
+    typeLeft,
   };
 }
 
@@ -114,9 +125,10 @@ export function nextTarget(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
   from: FoundField | null,
+  typeLeft = false,
 ): string {
   const { left } = progressOf(fields, lineStates);
-  if (left.length === 0) return CONFIRM_DOCUMENT_ID;
+  if (left.length === 0) return typeLeft ? TYPE_CARD_ID : CONFIRM_DOCUMENT_ID;
   const order = listOrder(fields);
   const at = from ? order.findIndex((field) => field.id === from.id) : -1;
   const ids = new Set(left.map((field) => field.id));

@@ -12,7 +12,10 @@ const NAMED = 3;
  */
 export function FieldsProgress({ progress }: { progress: Progress }) {
   const { t } = useTranslation("directions-intake");
-  const names = progress.left.map((field) => midSentence(labelOf(field, t)));
+  const names = [
+    ...(progress.typeLeft ? [t("found.progress.type")] : []),
+    ...progress.left.map((field) => midSentence(labelOf(field, t))),
+  ];
   const shown = names.slice(0, NAMED).join(", ");
   const list =
     names.length > NAMED
@@ -23,7 +26,7 @@ export function FieldsProgress({ progress }: { progress: Progress }) {
       <span className="numeral font-medium">
         {t("found.progress.decided", {
           decided: progress.decided,
-          total: progress.total,
+          total: progress.total + (progress.typeLeft ? 1 : 0),
         })}
       </span>{" "}
       <span className="text-muted-foreground">

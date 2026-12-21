@@ -466,7 +466,9 @@
       "total_adds_up": "The lines add up to the total.",
       "text_read_by_model": "Read by AI from the picture. Check it against the box.",
       "line_faint": "The AI found this line faint in the picture, so it may have misread a character.",
-      "line_unsure": "The AI was guessing at some characters of this line in the picture."
+      "line_unsure": "The AI was guessing at some characters of this line in the picture.",
+      "title_does_not_name_type": "The words it cites are not the name of this type of document.",
+      "cited_words_not_a_title": "The words it cites are not a title at the head of the page."
     },
     "warnings": {
       "not_a_po": "This does not look like a purchase order.",
@@ -526,7 +528,10 @@
       "warning_blocks_confirm": "This document cannot be confirmed while it carries this warning: {{warning}}",
       "already_stored": "The same file is already being read as another document, so this one cannot be reopened.",
       "other": "That was not saved.",
-      "removed": "This upload was removed."
+      "removed": "This upload was removed.",
+      "must_be_chosen": "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
+      "type_left": "Decide the document's type before you confirm the document.",
+      "not_classified": "This document was read before its type was, so there is no type to decide."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
@@ -545,7 +550,8 @@
       "decided": "{{decided}} of {{total}} decided.",
       "left": "Still to decide: {{list}}.",
       "more": "{{list}} and {{count}} more",
-      "done": "Everything that needs you is decided."
+      "done": "Everything that needs you is decided.",
+      "type": "the document type"
     },
     "lines": {
       "title": "Item lines ({{count}})",
@@ -568,7 +574,8 @@
       "left_other": "{{count}} fields still need your decision before you can confirm the document.",
       "noLine": "Keep at least one item line before you confirm the document.",
       "warning": "This document cannot be confirmed: {{warning}}",
-      "wait": "Saving your decision."
+      "wait": "Saving your decision.",
+      "typeLeft": "Decide the document's type first."
     },
     "confirmedView": {
       "title": "Confirmed by you",
@@ -615,5 +622,51 @@
     "deleting": "Deleting",
     "retry": "Try again",
     "name": "Deleted upload"
+  },
+  "type": {
+    "names": {
+      "CUSTOMER_PO": "Customer PO",
+      "PROFORMA_INVOICE": "Proforma invoice",
+      "SALES_INVOICE": "Sales invoice",
+      "PACKING_LIST": "Packing list",
+      "AWB": "Air waybill (AWB)",
+      "BILL_OF_LADING": "Bill of lading (BL)",
+      "OTHER": "Other"
+    },
+    "card": {
+      "heading": "Document type",
+      "notConfirmed": "Not confirmed yet",
+      "confirmed": "Confirmed by {{who}}, {{time}}",
+      "changed": "Changed to {{type}} by {{who}}, {{time}}. The AI read {{draft}}.",
+      "you": "you",
+      "other": "another person",
+      "readerMock": "Read by Mock AI",
+      "readerModel": "Read by {{model}}, prompt {{version}}",
+      "showOnPage": "Show on page",
+      "notAPo": "The fields reader says this does not look like a purchase order.",
+      "mustChoose": "This type was read from text a person may not see. Choose the type you see on the page.",
+      "noDecide": "Only Support decides the type of a document.",
+      "live": {
+        "confirmed": "Type confirmed: {{type}}.",
+        "changed": "Type changed to {{type}}."
+      }
+    },
+    "actions": {
+      "confirm": "Confirm type",
+      "change": "Change type",
+      "save": "Save type",
+      "cancel": "Cancel",
+      "selectLabel": "Type of the document",
+      "choose": "Choose a type",
+      "reload": "Reload",
+      "tryAgain": "Try again"
+    },
+    "changeNote": "OrderPilot will read its fields as a customer PO. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
+    "found": {
+      "other": "OrderPilot reads the fields of a customer PO only. The fields of a {{type}} are read in a later version.",
+      "poDraft": "OrderPilot reads its fields once you decide it is a customer PO.",
+      "confirmButton": "Confirm the document",
+      "confirmedOther": "Confirmed as a {{type}}. No fields were read."
+    }
   }
 }

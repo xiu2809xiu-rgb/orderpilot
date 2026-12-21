@@ -36,11 +36,13 @@ export function ConfirmDocument({
     ? t("found.confirm.warning", {
         warning: t(`found.warnings.${warning}`).replace(/\.$/, ""),
       })
-    : progress.left.length > 0
-      ? t("found.confirm.left", { count: progress.left.length })
-      : !progress.lineKept
-        ? t("found.confirm.noLine")
-        : null;
+    : progress.typeLeft
+      ? t("found.confirm.typeLeft")
+      : progress.left.length > 0
+        ? t("found.confirm.left", { count: progress.left.length })
+        : !progress.lineKept
+          ? t("found.confirm.noLine")
+          : null;
   return (
     <div className="flex flex-col items-start gap-2 border-t border-border px-3 py-3">
       <Button

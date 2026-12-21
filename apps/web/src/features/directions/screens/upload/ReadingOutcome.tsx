@@ -7,7 +7,9 @@ import { ReadingFailed } from "./ReadingFailed";
 import { ReadingNotRead } from "./ReadingNotRead";
 import { ReadingRefused } from "./ReadingRefused";
 import { ReadSummary } from "./ReadSummary";
+import { effectiveType } from "./reviewTypes";
 import { SheetSummary } from "./SheetSummary";
+import { TypeFound } from "./TypeFound";
 import { isSheetName } from "./uploadRules";
 
 /** The reasons a document is stored and its fields are not read, as opposed to a scan or an unattested file. */
@@ -53,6 +55,20 @@ export function ReadingOutcome({
     (status === "NEEDS_REVIEW" || status === "CONFIRMED") &&
     document.counts
   ) {
+    // A type that is not Customer PO, or a PO draft that was not read on, has no fields to show.
+    const { classification } = document;
+    if (
+      classification &&
+      (effectiveType(classification) !== "CUSTOMER_PO" || !document.fieldsRead)
+    ) {
+      return (
+        <TypeFound
+          document={document}
+          classification={classification}
+          startPage={startPage}
+        />
+      );
+    }
     return (
       <FieldsFound
         document={document}
