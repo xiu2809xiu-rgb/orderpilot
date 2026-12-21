@@ -1,5 +1,11 @@
-import { DOCUMENT_LIMITS, type DocumentView } from "@orderpilot/shared";
-import type { DocumentRecord } from "./document-types.js";
+import {
+  DOCUMENT_LIMITS,
+  documentStateOf,
+  type DocumentListRow,
+  type DocumentView,
+} from "@orderpilot/shared";
+import type { DocumentListRecord, DocumentRecord } from "./document-types.js";
+import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { canRetry, stepsOf } from "./domain/document-lifecycle.js";
 
 /**
@@ -30,5 +36,23 @@ export function toView(document: DocumentRecord): DocumentView {
             pagesRead: Math.min(document.visionPagesRead, document.visionPages),
             pagesTotal: document.visionPages,
           },
+  };
+}
+
+/**
+ * A row of the Documents page. The kind comes from the key the server made at
+ * upload, never from the person's file name. A deleted upload has no state, so
+ * one that reaches here is a broken query: fail loudly instead of drawing it.
+ */
+export function toListRow(document: DocumentListRecord): DocumentListRow {
+  const state = documentStateOf(document.status);
+  if (state === null) throw new Error("A deleted upload reached the list");
+  return {
+    id: document.id,
+    name: document.fileName,
+    kind: kindOfObjectKey(document.objectKey) ?? null,
+    byteSize: document.byteSize,
+    state,
+    createdAt: document.createdAt.toISOString(),
   };
 }

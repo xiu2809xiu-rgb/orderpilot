@@ -7,6 +7,16 @@ import type {
 } from "@orderpilot/shared";
 import type { ScopeActor } from "./domain/document-scope.js";
 
+/** What a list row is made of: six columns, no content. */
+export interface DocumentListRecord {
+  readonly id: string;
+  readonly fileName: string;
+  readonly byteSize: number;
+  readonly objectKey: string;
+  readonly status: DocumentStatus;
+  readonly createdAt: Date;
+}
+
 /** A stored document as the services see it. Never the bytes: those live in the object store. */
 export interface DocumentRecord {
   readonly id: string;

@@ -118,6 +118,22 @@ SYN-1002,Synthetic adapter,-12.50
 ### 404, as for an unknown id.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}
 
+### Your own documents, newest first, a page at a time (documents.read). The rule
+### of GET /documents/:id for every row at once: only your own scope (your
+### account's, or in a demo only this sign-in's), never someone else's, and never
+### a deleted upload (its tombstone stays a day for the upload limits, ADR 0090).
+### A row is id, name, kind (pdf, png, jpeg, xlsx or csv, from the stored key),
+### byteSize, state and createdAt: no fingerprint, key, text or field, so no price
+### rule applies here (the fields and file routes keep theirs). state is one of
+### six (ADR 0094): uploaded, reading, needs_review, confirmed, unsupported or
+### failed. page from 1, pageSize 1 to 200 (default 25). page=0, pageSize=201 or
+### an unknown state is 400. A role that uploads nothing gets an empty page; a
+### role without documents.read, such as the system admin, gets 403.
+GET {{baseUrl}}/api/v1/documents?page=1&pageSize=25
+
+### Only the documents waiting for a person to check their fields.
+GET {{baseUrl}}/api/v1/documents?state=needs_review
+
 ### The pages of a document that was read (documents.read): each page's size in
 ### points and its rotation, and for each piece of text its id (s1, s2, ...), its
 ### row, its box as fractions of the page [x, y, width, height] from the top left,
