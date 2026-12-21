@@ -25,8 +25,13 @@ import { sessionFor, type StoredSession } from "../src/session.js";
 // the app (the double-click test alone makes 8 of them, and a retry repeats a
 // test's writes; so does a round of that test whose real gap came out too long
 // on a slow runner, which is tried again at most twice). The stack's one shared
-// address allows 30 a minute, so even a run squeezed into one minute stays
-// under it. Count again when a test is added.
+// address allows 30 a minute. One run stays under it, but a retry of this
+// serial group repeats every write of the first run and the two together can
+// pass it inside a minute, so each write the spec makes through the API waits
+// out a 429 (see put). The picks made by the app itself cannot wait and are
+// not protected: a retry starts after the failed test's own time, so the window
+// has most likely drained by then, but nothing here proves it.
+// Count again when a test is added.
 
 const SETTER = "SUPPORT" satisfies Role;
 const LOOKER = "PRODUCT_MANAGER" satisfies Role;
@@ -47,11 +52,39 @@ const call = (
   body?: unknown,
 ) => callAs(role, method, route, body, sessionOf(role));
 
+/** The most a 429 on the write makes a call wait: the route's window is 60 s. */
+const WRITE_WINDOW_MS = 60_000;
+/**
+ * A test that writes may wait out one window for the first write and one for
+ * its put back, on top of its own 60 s. Only these tests and the hooks get it.
+ * One wait per test is what is expected: the first wait drains the window, so
+ * the later writes of a test should not be refused again.
+ */
+const WRITING_TEST_TIMEOUT_MS = 60_000 + 2 * (WRITE_WINDOW_MS + 5_000);
+
+/**
+ * Sets SUPPORT's availability through the API. The route allows 30 writes a
+ * minute for the stack's one shared address, and a retry of this serial group
+ * repeats every write of the first run, so a 429 is waited out for the
+ * seconds the server names (Retry-After) and the write is tried again, once.
+ * Any other answer is returned as it came, for the caller to assert.
+ */
+async function put(value: string): Promise<number> {
+  const send = () => call(SETTER, "PUT", "/availability/mine", { value });
+  let answer = await send();
+  if (answer.status === 429) {
+    const named = Number(answer.headers["retry-after"]);
+    const seconds = Number.isFinite(named) && named > 0 ? named : 60;
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.min(seconds * 1000, WRITE_WINDOW_MS) + 1_000),
+    );
+    answer = await send();
+  }
+  return answer.status;
+}
+
 async function putBack(): Promise<void> {
-  const { status } = await call(SETTER, "PUT", "/availability/mine", {
-    value: "AVAILABLE",
-  });
-  expect(status, "SUPPORT is put back to Available").toBe(200);
+  expect(await put("AVAILABLE"), "SUPPORT is put back to Available").toBe(200);
 }
 
 async function signIn(page: Page, role: Role): Promise<void> {
@@ -70,6 +103,7 @@ async function asLooker(browser: Browser) {
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
+  test.setTimeout(WRITING_TEST_TIMEOUT_MS);
   for (const role of [SETTER, LOOKER] satisfies Role[]) {
     held.set(role, await sessionFor(role));
   }
@@ -77,6 +111,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  test.setTimeout(WRITING_TEST_TIMEOUT_MS);
   await putBack();
 });
 
@@ -276,6 +311,7 @@ test("it is set back, and the colleague sees no words on that row", async ({
 test("the keyboard walk: Tab to the button, Enter, ArrowRight, Enter", async ({
   page,
 }) => {
+  test.setTimeout(WRITING_TEST_TIMEOUT_MS);
   await signIn(page, SETTER);
   await page.goto("/");
   const button = dot(page);
@@ -294,16 +330,11 @@ test("the keyboard walk: Tab to the button, Enter, ArrowRight, Enter", async ({
 test("a press and a release of the mouse on the ring or the dot opens the menu and picks nothing", async ({
   page,
 }) => {
+  test.setTimeout(WRITING_TEST_TIMEOUT_MS);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await signIn(page, SETTER);
   // A value that a stray pick of the first choice would change.
-  expect(
-    (
-      await call(SETTER, "PUT", "/availability/mine", {
-        value: "DO_NOT_DISTURB",
-      })
-    ).status,
-  ).toBe(200);
+  expect(await put("DO_NOT_DISTURB")).toBe(200);
   const puts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "PUT" && request.url().includes("/availability")) {
@@ -351,6 +382,7 @@ test("a press and a release of the mouse on the ring or the dot opens the menu a
 test("a double click on the ring at gaps of 60, 200, 320 and 400 ms, and a triple click 300 ms apart, open the menu and pick nothing, and a press after a pause picks", async ({
   page,
 }) => {
+  test.setTimeout(WRITING_TEST_TIMEOUT_MS);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await signIn(page, SETTER);
   const puts: string[] = [];
@@ -361,13 +393,7 @@ test("a double click on the ring at gaps of 60, 200, 320 and 400 ms, and a tripl
   });
   const fromDoNotDisturb = async (): Promise<Locator> => {
     // A value that a stray pick of the first choice would change.
-    expect(
-      (
-        await call(SETTER, "PUT", "/availability/mine", {
-          value: "DO_NOT_DISTURB",
-        })
-      ).status,
-    ).toBe(200);
+    expect(await put("DO_NOT_DISTURB")).toBe(200);
     puts.length = 0;
     await page.goto("/settings?section=account");
     const ring = page.locator('.ap-trigger[data-skin="ring"]');
@@ -486,15 +512,10 @@ test("a double click on the ring at gaps of 60, 200, 320 and 400 ms, and a tripl
 test("a held Enter opens the menu and picks nothing, and the value is unchanged", async ({
   page,
 }) => {
+  test.setTimeout(WRITING_TEST_TIMEOUT_MS);
   await signIn(page, SETTER);
   // A value that a pick of the focused choice would send again.
-  expect(
-    (
-      await call(SETTER, "PUT", "/availability/mine", {
-        value: "DO_NOT_DISTURB",
-      })
-    ).status,
-  ).toBe(200);
+  expect(await put("DO_NOT_DISTURB")).toBe(200);
   const puts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "PUT" && request.url().includes("/availability")) {
@@ -633,8 +654,12 @@ test("the dot on the account avatar clears the initials in the open panel and in
     .getByRole("button", { name: /^Account menu/ })
     .locator('[data-slot="avatar"]');
   const check = async (where: string): Promise<void> => {
+    // The button is visible before its inner dot has a layout box, so the
+    // dot is waited for itself; reading the box on a null cost a CI run.
+    const inner = dot(page).locator(".ap-dot");
+    await expect(inner, `the dot is visible ${where}`).toBeVisible();
     const ink = await initialsInk(avatar);
-    const dotBox = await dot(page).locator(".ap-dot").boundingBox();
+    const dotBox = await inner.boundingBox();
     const avatarBox = await avatar.boundingBox();
     expect(dotBox, `the dot has a box ${where}`).not.toBeNull();
     expect(avatarBox, `the avatar has a box ${where}`).not.toBeNull();
@@ -798,18 +823,13 @@ test.describe("on a phone with a touch screen", () => {
   test("a finger on the dot in the phone menu or on the ring in Settings opens the menu and picks nothing", async ({
     page,
   }) => {
+    test.setTimeout(WRITING_TEST_TIMEOUT_MS);
     // A tap is followed by a click, and the pill has grown under the finger:
     // that click must not pick the choice it lands on. A value that a stray
     // pick would change.
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await signIn(page, SETTER);
-    expect(
-      (
-        await call(SETTER, "PUT", "/availability/mine", {
-          value: "DO_NOT_DISTURB",
-        })
-      ).status,
-    ).toBe(200);
+    expect(await put("DO_NOT_DISTURB")).toBe(200);
     const puts: string[] = [];
     page.on("request", (request) => {
       if (
