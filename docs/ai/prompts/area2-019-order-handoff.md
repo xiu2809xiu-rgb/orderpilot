@@ -95,3 +95,15 @@ Her points 1 and 2 need no code here. Point 1, the end-to-end test that looks fo
 8. **The trail names the person.** A system actor may say whom it acts for. The handoff's actor names the person who submitted the order or confirmed the PO version. The event's data and the audit row carry their id and name, and the summary reads "order handoff for <name>".
 
 Tests: the state machine's unit tests for 3, 4 and 8; the payment gate's for 6; and HTTP tests for 3, 5, 7 and 8 in `workflow-stock-check.test.ts`. Each rule is broken on purpose once to show a test catches it. Her points "for later" stay later, listed in the reply on the pull request.
+
+## Review fixes: as built
+
+All six fixes went in as planned, in one commit. What differs from the plan, or was found on the way:
+
+- **`SPR_DECISION_UNDONE` keeps working for older orders.** An order saved before `sprRaised` existed has no value for it, so the undo is refused only when the fact is `false` (a withdrawal or a revised PO cleared it) or the order is covered, never when it is absent.
+- **The role comes before the not-found answer too.** `transition` asks `mayMake` before it looks at the order, so a role that may not act gets 403 for an unknown order as well. The audit row still records the status when there is one.
+- **The due amount is checked twice.** Scaling the percent first keeps the product within the total up to 100%, but a percent above 100, or rounding up from `.9999`, can still pass 15 whole digits. Both are refused before `roundToCents` could throw.
+- **The handoff's own `dueOf` went.** The payment gate now refuses a bad figure itself, with the same words, and area 1 audits it as `order.submit.refused`.
+- **One unit test's fixture was wrong, not the rule.** The table test undid an SPR decision on a covered order at StockChecked, which the fix now refuses. Its case now uses a short order with an SPR raised, the only one a decision can be undone on there.
+
+**Results.** State machine tests 640 passed, the new payment gate tests 7, the stock-check HTTP tests 41 (seven new), and the whole integration project 1257 passed (94 files). After the merge of `main`: typecheck and lint exit 0, API unit tests 3216 and web tests 5123 passed. Eleven rules broken on purpose were each caught: the undo under an SPR (1 test failed), a decision undone on a covered order (2), only a lone stock hold waiting on Support (3), the total multiplied before the percent (2), a bad figure read as nothing due (3), no person in the event (1), the request open on any hold (1), its undo allowed off the hold (1), a sample refused before the role (1), `sprRaised` not stored (1), and the started summary without the person (1).
