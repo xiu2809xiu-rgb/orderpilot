@@ -19,12 +19,13 @@ Catch every disagreement between an order's documents before goods ship, and sho
 
 How area 3 meets the others ([How the areas connect](../../CLAUDE.md#how-the-areas-connect)). The event names below are proposals: P-7 drafts the order and event contract, and the team agrees it in Week 3, with every owner reviewing it.
 
-| With   | Area 3 gives                                                                  | Area 3 takes                                                                                                                        |
-| ------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Area 1 | Requests for an AI explanation of an exception, through area 1's pipeline     | Documents and their confirmed fields, with confidence and source (`document.extracted`, `fields.confirmed`); master data and prices |
-| Area 2 | Check results: `check.completed` with pass or fail, the rule and the evidence | Every status change and task event (`order.status-changed`, `task.overdue`), for the tracker                                        |
-| Area 4 | Exceptions that need a controlled decision, such as a price override          | The policy's decision on who may see and resolve what; masking of prices                                                            |
+| With   | Area 3 gives                                                                  | Area 3 takes                                                                                                                          |
+| ------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Area 1 | Requests for an AI explanation of an exception, through area 1's pipeline     | Documents and their confirmed fields, with confidence and source (`document.extracted`, `document.confirmed`); master data and prices |
+| Area 2 | Check results: `check.completed` with pass or fail, the rule and the evidence | Every status change and task event (`order.status-changed`, `task.overdue`), for the tracker                                          |
+| Area 4 | Exceptions that need a controlled decision, such as a price override          | The policy's decision on who may see and resolve what; masking of prices                                                              |
 
+- **The handoff from a confirmed document** is proposed in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md).
 - **Area 3 keeps no status logic.** It reads each order's status from area 2's events and shows it. A failed check is reported to area 2, whose state machine decides what the failure blocks.
 - **Checks are fixed rules,** never AI. AI only explains an exception, and the explanation is labelled as AI.
 - **Match on Navision numbers,** never on names or descriptions: customer No., item No., External Document No. ([data formats](../data-formats.md)).
@@ -46,7 +47,7 @@ sequenceDiagram
   participant C as Area 3: checks
   participant W as Area 2: workflows
   actor S as Support
-  D-->>C: fields.confirmed (packing list)
+  D-->>C: document.confirmed (packing list)
   C->>C: Run the rules: packing list quantity against the PO
   C->>C: Fail: line 2 is 40, the PO says 50, tolerance 0
   C->>C: Open an exception, with the evidence

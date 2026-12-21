@@ -232,6 +232,8 @@ async function seedOrdersAwaitingSpr(
           holds: [],
           resumeTo: null,
           enteredAt: spr.requestedAt,
+          // Its SPR was raised, so the stock check under it cannot be undone.
+          sprRaised: true,
         },
       },
     });

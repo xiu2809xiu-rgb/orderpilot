@@ -1,6 +1,6 @@
 # Security policy
 
-OrderPilot is a student project, and all its data is synthetic. It runs on our machines and in Docker, and is not deployed anywhere. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
+OrderPilot is a student project, and all its data is synthetic. It runs on our machines and in Docker. A live demo on a cloud server is written but not live yet ([docs/deploy.md](docs/deploy.md)), and it too holds synthetic data only. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
 
 ## How to report
 
@@ -31,14 +31,13 @@ We are a student team, so we reply as soon as we can. There is no bug bounty. On
 | Trivy over every image we build, failing on fixable HIGH or CRITICAL findings                                                   | Required check `Docker images`                                                                                  |
 | Trivy config over every Dockerfile                                                                                              | Required check `IaC and Dockerfile scan`                                                                        |
 
-### Coming with later stories
+### Not required checks
 
-None of these run yet. Until the second one does, Dependabot proposes new versions of the pulled images monthly, and nothing scans them.
-
-| Control                                                            | Story |
-| ------------------------------------------------------------------ | ----- |
-| OWASP ZAP baseline scan of the live URL, weekly and on demand      | P-24  |
-| Trivy over the images the stack pulls (PostgreSQL, Redis, Mailpit) | P-24  |
+| Control                                                                             | Where                                                                             |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Trivy over the images both stacks pull, reporting fixable HIGH or CRITICAL findings | `Pulled images` in `docker.yml`: weekly, by hand, and when a compose file changes |
+| Trivy's image findings in the repository's Security tab                             | Both Trivy image jobs upload SARIF outside pull requests                          |
+| OWASP ZAP baseline scan of the live demo, weekly and on demand                      | `dast.yml`, written, and off until the demo is live                               |
 
 [Security testing](docs/security/security-testing.md) says what runs where and how we triage findings.
 
@@ -51,6 +50,7 @@ A person can turn on two-step verification in Settings, Account ([ADR 0068](docs
 - **The secret is sealed under `JWT_SECRET`,** so it is only as strong as that secret. With the public default of `.env.example` the seal is obfuscation, not protection. Production has no password sign-in, so two-step guards the local and demo stacks today.
 - **Never in a log:** a code, a secret, a setup key or a recovery code is never written to the audit trail, a log line, an error or a URL. Recovery codes are stored as hashes and shown once.
 - **A System admin can reset another person's two-step** (not their own), except in production. The reset ends that person's sessions and is audited. It removes the second step, so in production the route refuses, with an audited refusal, until a person is told when their two-step is reset (issue 390).
+- **An operator script resets two-step when no administrator can (ADR 0080).** Anyone who can already run commands on the server and reach its database may run `pnpm --filter @orderpilot/api two-step:reset -- <email>`, when a person, usually the sole administrator, has lost both the authenticator and the recovery codes, has asked, and the operator has checked who they are. It clears that account's two-step, ends its sessions and writes one audit event by a system actor that names the script. It works in production on purpose, never prints a secret, and tells the person nothing until the notice of issue 390 is built.
 - **Not built:** making it compulsory for a role, "remember this device", codes by email or SMS, passkeys.
 
 ## Uploads
@@ -58,7 +58,7 @@ A person can turn on two-step verification in Settings, Account ([ADR 0068](docs
 Two routes accept a file today.
 
 - **A profile picture (ADR 0069).** It takes one JPEG as the raw request body, at most 256 KB, only from a signed-in person, behind the CSRF check, with a limit of ten uploads in 24 hours and one in flight per person. The server sniffs the bytes, refuses anything that is not a baseline or progressive JPEG of the right shape, removes every metadata segment and cuts everything after the end marker before it stores one byte. A person approves each picture before it is shown, and a pending picture is shown only to its owner and the reviewers.
-- **A person's own PDF (ADR 0075).** It takes one PDF as the raw request body, at most 10 MiB, from a person who holds `documents.upload` (Support), behind the CSRF check, with ten uploads in an hour and 50 in a day per person. The server checks the type and the shape of the file and refuses one that names active content or encryption before it stores it. Every security refusal is audited; the cheap content refusals (wrong type, too large, empty) are sampled, one row per person and code a minute. Only a file its uploader states to be synthetic demo data is read: its text is read in a separate process with caps on pages, text, unpacked size and time, after a scan that refuses what it cannot measure (ADR 0076). The browser draws a read document's pages from a file route that refuses a role that may not see prices, always audited, and sends fixed headers (ADR 0077).
+- **A person's own PDF (ADR 0075).** It takes one PDF as the raw request body, at most 10 MiB, from a person who holds `documents.upload` (Support), behind the CSRF check, with ten uploads in an hour and 50 in a day per person. The server checks the type and the shape of the file and refuses one that names active content or encryption before it stores it. Every security refusal is audited; the cheap content refusals (wrong type, too large, empty) are sampled, one row per person and code a minute. Only a file its uploader states to be synthetic demo data is read: its text is read in a separate process with caps on pages, text, unpacked size and time, after a scan that refuses what it cannot measure (ADR 0076). The browser draws a read document's pages from a file route that refuses a role that may not see prices, always audited, and sends fixed headers (ADR 0077). The fields of a read document are then read through the AI gateway by a second job, which is the only call to a model that a document causes (ADR 0079). The server decides the origin: the data is synthetic only when the deployment says so and the uploader stated it, and nothing a request carries changes that. Anything else is real data, which the policy refuses for every provider, the Mock AI too, and audits. The default provider is the Mock AI, which reads by fixed rules and needs no key.
 
 PNG, JPEG, XLSX and CSV documents are still planned for P-18.
 

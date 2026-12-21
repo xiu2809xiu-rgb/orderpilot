@@ -40,6 +40,7 @@ FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358
 # Upstream rebuilds its images days after Alpine ships a fix, so the packages are
 # brought up to date here. The "Docker images" job fails on what this misses.
 USER root
+LABEL org.opencontainers.image.source="https://github.com/xiu2809xiu-rgb/orderpilot"
 RUN apk upgrade --no-cache
 COPY --from=build /out/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /out/nginx/security-headers.conf /etc/nginx/security-headers.conf

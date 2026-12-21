@@ -20,7 +20,7 @@ const originList = z
   .pipe(
     z.array(
       z.string().refine(isOrigin, {
-        message: "Each origin must look like https://host[:port], with no path",
+        error: "Each origin must look like https://host[:port], with no path",
       }),
     ),
   );
@@ -73,6 +73,28 @@ const priceText = z.preprocess(
     .default("0"),
 );
 
+/** A dollar limit with up to two decimals: "5.00". A blank value falls back to the default. */
+const dailyCostLimitText = z.preprocess(
+  unsetWhenEmpty,
+  z
+    .string()
+    .trim()
+    .regex(
+      /^\d{1,6}(\.\d{1,2})?$/,
+      "Must be dollars with up to two decimals, such as 5.00",
+    )
+    .default("5.00"),
+);
+
+const optionalPriceText = z.preprocess(
+  unsetWhenEmpty,
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,6}(\.\d{1,6})?$/, "Must be a plain decimal such as 3")
+    .optional(),
+);
+
 /** Where an OpenAI-compatible provider is reached: http or https, and no key in the URL. */
 const baseUrlText = z.preprocess(
   unsetWhenEmpty,
@@ -80,7 +102,7 @@ const baseUrlText = z.preprocess(
     .string()
     .trim()
     .refine(isPlainHttpUrl, {
-      message:
+      error:
         "Must be an http or https URL such as https://host/v1, with no user name or password in it",
     })
     .optional(),
@@ -193,6 +215,20 @@ export const envSchema = z
     DOCUMENT_UPLOADS_PER_HOUR: boundedInt(1, 10_000, 10),
     DOCUMENT_UPLOADS_PER_DAY: boundedInt(1, 100_000, 50),
 
+    // How long an upload that is not confirmed is kept, in days from the moment
+    // it was stored (ADR 0090), and how long one nobody stated to be synthetic
+    // is kept. A confirmed document is never removed by this rule. 0 switches
+    // the rule off.
+    DOCUMENT_RETENTION_DAYS: boundedInt(0, 3_650, 30),
+    DOCUMENT_REAL_RETENTION_DAYS: boundedInt(0, 3_650, 7),
+
+    // The largest body the upload takes for each kind of file, in MiB (ADR
+    // 0082). A bigger body is refused with 413 before it is read to the end.
+    DOCUMENT_MAX_PDF_MB: boundedInt(1, 100, 10),
+    DOCUMENT_MAX_IMAGE_MB: boundedInt(1, 100, 8),
+    DOCUMENT_MAX_XLSX_MB: boundedInt(1, 100, 5),
+    DOCUMENT_MAX_CSV_MB: boundedInt(1, 100, 2),
+
     // Reading a stored PDF (P-18, step 2, ADR 0076). The job runs in the API
     // process that serves requests, and parses in a child process it kills at
     // the deadline. A file over a cap is refused, never cut.
@@ -200,6 +236,10 @@ export const envSchema = z
     DOCUMENT_READ_MAX_PAGES: boundedInt(1, 200, 20),
     DOCUMENT_READ_MAX_CHARS: boundedInt(1_000, 5_000_000, 200_000),
     DOCUMENT_READ_MAX_ITEMS_PER_PAGE: boundedInt(10, 100_000, 5_000),
+    // A spreadsheet or CSV is read by the same rules: its sheets count as
+    // pages, and these two cap the rows of a sheet and the cells of all.
+    DOCUMENT_READ_MAX_ROWS: boundedInt(10, 1_000_000, 10_000),
+    DOCUMENT_READ_MAX_CELLS: boundedInt(100, 5_000_000, 100_000),
     // The most one compressed stream, and all of them together, may unpack to.
     DOCUMENT_READ_MAX_STREAM_MB: boundedInt(1, 1_024, 64),
     DOCUMENT_READ_MAX_UNPACKED_MB: boundedInt(1, 4_096, 256),
@@ -207,6 +247,18 @@ export const envSchema = z
     // The child process's V8 heap limit. Memory outside the heap is bounded by
     // the unpacked caps and the deadline.
     DOCUMENT_READ_HEAP_MB: boundedInt(64, 4_096, 256),
+
+    // Pictures read by a vision model (ADR 0085). A picture or a scan over a
+    // cap ends with its own reason, and is never cut. The long edge is also
+    // held to the limit of the model's tier.
+    DOCUMENT_VISION_MAX_PAGES: boundedInt(1, 20, 6),
+    DOCUMENT_VISION_LONG_EDGE: boundedInt(784, 2_576, 1_568),
+    DOCUMENT_VISION_MAX_MEGAPIXELS: boundedInt(1, 50, 24),
+    DOCUMENT_VISION_MAX_IMAGE_KB: boundedInt(100, 20_000, 3_000),
+    DOCUMENT_VISION_RENDER_SECONDS: boundedInt(1, 300, 30),
+    DOCUMENT_VISION_HEAP_MB: boundedInt(128, 4_096, 512),
+    DOCUMENT_VISION_BUDGET_SECONDS: boundedInt(30, 3_600, 600),
+    DOCUMENT_VISION_CONCURRENCY: boundedInt(1, 4, 1),
 
     // Redis, with the database number at the end (redis://host:6379/0).
     REDIS_URL: z
@@ -320,10 +372,19 @@ export const envSchema = z
     AI_MAX_ATTEMPTS: boundedInt(1, 5, 3),
     AI_MAX_TOOL_STEPS: boundedInt(1, 10, 5),
     AI_MAX_IMAGES_PER_REQUEST: boundedInt(1, 10, 3),
-    AI_MAX_OUTPUT_TOKENS: boundedInt(1, 131_072, 4096),
+    AI_MAX_OUTPUT_TOKENS: boundedInt(1, 131_072, 8192),
+    // The daily ceiling on a real provider, per Singapore day (ADR 0089). 0
+    // blocks every real call; there is no unlimited value. The mock is never limited.
+    AI_DAILY_CALL_LIMIT: boundedInt(0, 100_000, 200),
+    AI_DAILY_COST_LIMIT_USD: dailyCostLimitText,
     // Prices drift, so they are configuration and the cost is an estimate.
     AI_PRICE_INPUT_USD_PER_MTOK: priceText,
     AI_PRICE_OUTPUT_USD_PER_MTOK: priceText,
+    // The prices of a call that carries page images, when the vision model is
+    // not the text model. Both or neither: with neither, such a call is costed
+    // at the prices above (ADR 0085).
+    AI_VISION_PRICE_INPUT_USD_PER_MTOK: optionalPriceText,
+    AI_VISION_PRICE_OUTPUT_USD_PER_MTOK: optionalPriceText,
     // Bedrock reads no ambient credentials: AppConfig is the only reader of
     // the environment.
     AI_BEDROCK_REGION: optionalText,
@@ -372,6 +433,17 @@ export const envSchema = z
       });
     }
     requireAiSettings(env, ctx);
+    if (
+      (env.AI_VISION_PRICE_INPUT_USD_PER_MTOK === undefined) !==
+      (env.AI_VISION_PRICE_OUTPUT_USD_PER_MTOK === undefined)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AI_VISION_PRICE_OUTPUT_USD_PER_MTOK"],
+        message:
+          "Set both vision prices or neither: one alone would cost half of every call at the wrong price",
+      });
+    }
     if (env.APP_ENV !== "production") return;
     if (env.DEMO_PASSWORD !== undefined) {
       ctx.addIssue({

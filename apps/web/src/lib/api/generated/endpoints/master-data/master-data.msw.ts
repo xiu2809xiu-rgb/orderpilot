@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -49,8 +50,8 @@ export const getMasterDataVendorsResponseMock = (overrideResponse: Partial<Extra
 export const getMasterDataVendorResponseMock = (overrideResponse: Partial<Extract<MasterDataVendor200, object>> = {}): MasterDataVendor200 => ({data: {no: faker.string.alpha({length: {min: 1, max: 20}}), name: faker.string.alpha({length: {min: 1, max: 20}}), currencyCode: faker.string.alpha({length: {min: 1, max: 20}}), paymentTermsCode: faker.string.alpha({length: {min: 1, max: 20}}), balanceLcy: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}, bankAccounts: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({code: faker.string.alpha({length: {min: 1, max: 20}}), bankName: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}, bankAccountNo: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}, swiftCode: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}, iban: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}})), openPurchaseOrders: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({no: faker.string.alpha({length: {min: 1, max: 20}}), orderDate: faker.string.alpha({length: {min: 1, max: 20}}), expectedReceiptDate: faker.string.alpha({length: {min: 1, max: 20}}), lines: faker.number.int({min: 1, max: 9007199254740991}), outstandingQuantity: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), total: {field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null])}, sprRecordNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({no: faker.string.alpha({length: {min: 1, max: 20}}), description: faker.string.alpha({length: {min: 1, max: 20}}), vendorItemNo: faker.string.alpha({length: {min: 1, max: 20}}), availableStock: faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), availability: faker.helpers.arrayElement(['short','low','ok'] as const)}))}, meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
 
-export const getMasterDataFiltersMockHandler = (overrideResponse?: MasterDataFilters200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataFilters200> | MasterDataFilters200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/filters', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataFiltersMockHandler = (overrideResponse?: MasterDataFilters200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MasterDataFilters200> | MasterDataFilters200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/master-data/filters', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -61,8 +62,8 @@ export const getMasterDataFiltersMockHandler = (overrideResponse?: MasterDataFil
   }, options)
 }
 
-export const getMasterDataItemsMockHandler = (overrideResponse?: MasterDataItems200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataItems200> | MasterDataItems200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/items', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataItemsMockHandler = (overrideResponse?: MasterDataItems200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MasterDataItems200> | MasterDataItems200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/master-data/items', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -73,8 +74,8 @@ export const getMasterDataItemsMockHandler = (overrideResponse?: MasterDataItems
   }, options)
 }
 
-export const getMasterDataAvailableStockMockHandler = (overrideResponse?: MasterDataAvailableStock200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataAvailableStock200> | MasterDataAvailableStock200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/available-stock', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataAvailableStockMockHandler = (overrideResponse?: MasterDataAvailableStock200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MasterDataAvailableStock200> | MasterDataAvailableStock200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/master-data/available-stock', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -85,8 +86,8 @@ export const getMasterDataAvailableStockMockHandler = (overrideResponse?: Master
   }, options)
 }
 
-export const getMasterDataItemMockHandler = (overrideResponse?: MasterDataItem200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataItem200> | MasterDataItem200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/items/:no', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataItemMockHandler = (overrideResponse?: MasterDataItem200 | ((info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => Promise<MasterDataItem200> | MasterDataItem200), options?: RequestHandlerOptions) => {
+  return http.get<{ no: string }>('*/api/v1/master-data/items/:no', async (info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -97,8 +98,8 @@ export const getMasterDataItemMockHandler = (overrideResponse?: MasterDataItem20
   }, options)
 }
 
-export const getMasterDataCustomersMockHandler = (overrideResponse?: MasterDataCustomers200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataCustomers200> | MasterDataCustomers200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/customers', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataCustomersMockHandler = (overrideResponse?: MasterDataCustomers200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MasterDataCustomers200> | MasterDataCustomers200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/master-data/customers', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -109,8 +110,8 @@ export const getMasterDataCustomersMockHandler = (overrideResponse?: MasterDataC
   }, options)
 }
 
-export const getMasterDataLastPricesMockHandler = (overrideResponse?: MasterDataLastPrices200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataLastPrices200> | MasterDataLastPrices200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/customers/:no/last-prices', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataLastPricesMockHandler = (overrideResponse?: MasterDataLastPrices200 | ((info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => Promise<MasterDataLastPrices200> | MasterDataLastPrices200), options?: RequestHandlerOptions) => {
+  return http.get<{ no: string }>('*/api/v1/master-data/customers/:no/last-prices', async (info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -121,8 +122,8 @@ export const getMasterDataLastPricesMockHandler = (overrideResponse?: MasterData
   }, options)
 }
 
-export const getMasterDataCustomerMockHandler = (overrideResponse?: MasterDataCustomer200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataCustomer200> | MasterDataCustomer200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/customers/:no', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataCustomerMockHandler = (overrideResponse?: MasterDataCustomer200 | ((info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => Promise<MasterDataCustomer200> | MasterDataCustomer200), options?: RequestHandlerOptions) => {
+  return http.get<{ no: string }>('*/api/v1/master-data/customers/:no', async (info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -133,8 +134,8 @@ export const getMasterDataCustomerMockHandler = (overrideResponse?: MasterDataCu
   }, options)
 }
 
-export const getMasterDataVendorsMockHandler = (overrideResponse?: MasterDataVendors200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataVendors200> | MasterDataVendors200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/vendors', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataVendorsMockHandler = (overrideResponse?: MasterDataVendors200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MasterDataVendors200> | MasterDataVendors200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/master-data/vendors', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -145,8 +146,8 @@ export const getMasterDataVendorsMockHandler = (overrideResponse?: MasterDataVen
   }, options)
 }
 
-export const getMasterDataVendorMockHandler = (overrideResponse?: MasterDataVendor200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<MasterDataVendor200> | MasterDataVendor200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/master-data/vendors/:no', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getMasterDataVendorMockHandler = (overrideResponse?: MasterDataVendor200 | ((info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => Promise<MasterDataVendor200> | MasterDataVendor200), options?: RequestHandlerOptions) => {
+  return http.get<{ no: string }>('*/api/v1/master-data/vendors/:no', async (info: Parameters<HttpResponseResolver<{ no: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

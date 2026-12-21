@@ -7,8 +7,6 @@
  */
 
 export type AvailabilityLookupParams = {
-/**
- * @maxLength 3700
- */
-ids: string;
+  /** @maxLength 3700 */
+  ids: string;
 };

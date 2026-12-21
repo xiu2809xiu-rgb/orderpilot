@@ -2,7 +2,10 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { PictureAiStatus, PictureAiVerdict } from "@orderpilot/shared";
 import type { PictureConcern } from "@orderpilot/shared";
 import type { AiCallContext } from "../ai/domain/ai-call-context.js";
-import { AiDestinationRefusedError } from "../ai/domain/ai-errors.js";
+import {
+  AiDailyLimitError,
+  AiDestinationRefusedError,
+} from "../ai/domain/ai-errors.js";
 import { LlmGateway } from "../ai/llm-gateway.js";
 import { withDeadline } from "./domain/deadline.js";
 import {
@@ -23,7 +26,7 @@ export const DEFAULT_PICTURE_CHECK_WAIT_MS = 5000;
 /** What became of the check, as it is stored on the picture's row. */
 export interface PictureCheckOutcome {
   readonly aiStatus: PictureAiStatus;
-  /** The rule id when not allowed; "timeout", "failed" or "mock" when not run; else null. */
+  /** The rule id when not allowed; "timeout", "failed", "daily-limit" or "mock" when not run; else null. */
   readonly aiWhy: string | null;
   readonly aiVerdict: PictureAiVerdict | null;
   readonly aiConcerns: readonly PictureConcern[];
@@ -129,6 +132,8 @@ export class PictureCheckService {
       if (error instanceof AiDestinationRefusedError) {
         return notAllowed(error.rule);
       }
+      // Not a failure of the check: the daily limit on the real AI was reached.
+      if (error instanceof AiDailyLimitError) return notRun("daily-limit");
       this.logFailure(error, traceId);
       return notRun("failed");
     }

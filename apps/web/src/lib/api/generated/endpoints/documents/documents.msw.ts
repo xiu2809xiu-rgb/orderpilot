@@ -14,25 +14,48 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  DocumentsConfirm200,
+  DocumentsConfirmBody,
+  DocumentsDecideField200,
+  DocumentsDecideFieldBody,
+  DocumentsDecideLine200,
+  DocumentsDecideLineBody,
+  DocumentsFields200,
   DocumentsPages200,
   DocumentsRead200,
+  DocumentsRemove200,
+  DocumentsReopen200,
+  DocumentsReopenBody,
   DocumentsRetry200
 } from '../../model';
 
 
-export const getDocumentsReadResponseMock = (overrideResponse: Partial<Extract<DocumentsRead200, object>> = {}): DocumentsRead200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','no_text_layer','not_attested','timed_out','crashed','bad_output','reader_error','storage_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean()}, ...overrideResponse})
+export const getDocumentsReadResponseMock = (overrideResponse: Partial<Extract<DocumentsRead200, object>> = {}): DocumentsRead200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','image_too_large','no_text_layer','not_attested','needs_vision','no_cells','too_long','too_many_lines','scan_too_long','nothing_legible','ai_not_allowed','timed_out','crashed','bad_output','reader_error','storage_error','ai_unavailable','ai_timed_out','ai_key_refused','ai_bad_answer','ai_daily_limit','fields_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read','fields'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean(), vision: faker.helpers.arrayElement([{pagesRead: faker.number.int({min: 0, max: 9007199254740991}), pagesTotal: faker.number.int({min: 1, max: 9007199254740991})},null,])}, ...overrideResponse})
 
-export const getDocumentsPagesResponseMock = (overrideResponse: Partial<Extract<DocumentsPages200, object>> = {}): DocumentsPages200 => ({data: {documentId: faker.string.uuid(), pages: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({pageNo: faker.number.int({min: 1, max: 9007199254740991}), widthPt: faker.number.float({fractionDigits: 2}), heightPt: faker.number.float({fractionDigits: 2}), rotation: faker.number.int({min: -9007199254740991, max: 9007199254740991}), segments: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^s[1-9][0-9]*$"), row: faker.number.int({min: 0, max: 9007199254740991}), box: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),]))), fontSize: faker.number.float({fractionDigits: 2}), flags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{flag: faker.helpers.arrayElement(['hidden'] as const), reason: faker.helpers.arrayElement(['white_text','tiny_text','off_page','invisible_mode','unverified_colour','squeezed_text'] as const)},{flag: faker.helpers.arrayElement(['rotated'] as const)},])))}))}))}, ...overrideResponse})
+export const getDocumentsRemoveResponseMock = (overrideResponse: Partial<Extract<DocumentsRemove200, object>> = {}): DocumentsRemove200 => ({data: {id: faker.string.uuid(), status: faker.helpers.arrayElement(['DELETED'] as const), deletedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}, ...overrideResponse})
 
-export const getDocumentsRetryResponseMock = (overrideResponse: Partial<Extract<DocumentsRetry200, object>> = {}): DocumentsRetry200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','no_text_layer','not_attested','timed_out','crashed','bad_output','reader_error','storage_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean()}, ...overrideResponse})
+export const getDocumentsPagesResponseMock = (overrideResponse: Partial<Extract<DocumentsPages200, object>> = {}): DocumentsPages200 => ({data: {documentId: faker.string.uuid(), pages: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({pageNo: faker.number.int({min: 1, max: 9007199254740991}), widthPt: faker.number.float({fractionDigits: 2}), heightPt: faker.number.float({fractionDigits: 2}), rotation: faker.number.int({min: -9007199254740991, max: 9007199254740991}), readBy: faker.helpers.arrayElement(['TEXT_LAYER','MODEL'] as const), segments: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.fromRegExp("^s[1-9][0-9]*$"), row: faker.number.int({min: 0, max: 9007199254740991}), box: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),]))), fontSize: faker.number.float({fractionDigits: 2}), flags: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([{flag: faker.helpers.arrayElement(['hidden'] as const), reason: faker.helpers.arrayElement(['white_text','tiny_text','off_page','invisible_mode','unverified_colour','squeezed_text','hidden_cell'] as const)},{flag: faker.helpers.arrayElement(['rotated'] as const)},{flag: faker.helpers.arrayElement(['model_read'] as const), legibility: faker.helpers.arrayElement(['clear','faint','unsure'] as const)},])))}))}))}, ...overrideResponse})
+
+export const getDocumentsFieldsResponseMock = (overrideResponse: Partial<Extract<DocumentsFields200, object>> = {}): DocumentsFields200 => ({data: {documentId: faker.string.uuid(), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), documentVersion: faker.number.int({min: 1, max: 9007199254740991}), confirmedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), confirmedById: faker.helpers.arrayElement([faker.string.uuid(), null]), lineStates: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({lineIndex: faker.number.int({min: 0, max: 9007199254740991}), dropped: faker.datatype.boolean()})), reader: {mock: faker.datatype.boolean(), model: faker.string.alpha({length: {min: 10, max: 20}}), promptVersion: faker.string.alpha({length: {min: 10, max: 20}}), readAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}, lines: faker.number.int({min: 0, max: 9007199254740991}), warnings: faker.helpers.arrayElements(['not_a_po','more_than_one_currency','lines_continue_on_another_page','too_many_lines','other','instruction_like_text','lines_do_not_add_up'] as const), fields: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), key: faker.helpers.arrayElement(['customerName','customerNumber','poNumber','poDate','requiredDate','currency','incoterms','paymentTerms','billTo','shipTo','buyerContact','lines.partNumber','lines.description','lines.quantity','lines.unitPrice','lines.amount','subtotal','tax','freight','total'] as const), group: faker.helpers.arrayElement(['header','lines','totals'] as const), lineIndex: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null]), required: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), printed: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), claimed: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), evidence: faker.helpers.arrayElement(['exact','normalised','relocated','close','absent','not_printed'] as const), segmentIds: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), page: faker.helpers.arrayElement([faker.number.int({min: 1, max: 9007199254740991}), null]), box: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),]))), null]), confidence: faker.number.float({min: 0, max: 1, fractionDigits: 2}), uncertain: faker.datatype.boolean(), reasons: faker.helpers.arrayElements(['required_missing','not_found_on_page','hidden_text','instruction_text','line_unsure','date_ambiguous','number_ambiguous','bad_format','customer_is_supplier','reader_unsure','line_does_not_multiply','line_rows_differ','total_does_not_add_up','same_text_in_two_lines','line_faint','close_match','reader_probable','found_elsewhere','currency_from_symbol','line_not_checked','total_not_checked','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed','format_checked','line_adds_up','total_adds_up'] as const), review: {status: faker.helpers.arrayElement(['PENDING','CONFIRMED','CORRECTED'] as const), finalValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reviewedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), fieldVersion: faker.number.int({min: 1, max: 9007199254740991}), mustBeTyped: faker.datatype.boolean(), clearedReasons: faker.helpers.arrayElements(['required_missing','not_found_on_page','hidden_text','instruction_text','line_unsure','date_ambiguous','number_ambiguous','bad_format','customer_is_supplier','reader_unsure','line_does_not_multiply','line_rows_differ','total_does_not_add_up','same_text_in_two_lines','line_faint','close_match','reader_probable','found_elsewhere','currency_from_symbol','line_not_checked','total_not_checked','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed','format_checked','line_adds_up','total_adds_up'] as const)}})), modelRead: faker.helpers.arrayElement([{model: faker.string.alpha({length: {min: 10, max: 20}}), promptVersion: faker.string.alpha({length: {min: 10, max: 20}}), linesLeftOut: faker.number.int({min: 0, max: 9007199254740991}), lines: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({segmentId: faker.helpers.fromRegExp("^s[1-9][0-9]*$"), page: faker.number.int({min: 1, max: 9007199254740991}), text: faker.string.alpha({length: {min: 10, max: 20}}), legibility: faker.helpers.arrayElement(['clear','faint','unsure'] as const)}))},null,])}, ...overrideResponse})
+
+export const getDocumentsDecideFieldResponseMock = (overrideResponse: Partial<Extract<DocumentsDecideField200, object>> = {}): DocumentsDecideField200 => ({data: {field: {id: faker.string.alpha({length: {min: 10, max: 20}}), key: faker.helpers.arrayElement(['customerName','customerNumber','poNumber','poDate','requiredDate','currency','incoterms','paymentTerms','billTo','shipTo','buyerContact','lines.partNumber','lines.description','lines.quantity','lines.unitPrice','lines.amount','subtotal','tax','freight','total'] as const), group: faker.helpers.arrayElement(['header','lines','totals'] as const), lineIndex: faker.helpers.arrayElement([faker.number.int({min: 0, max: 9007199254740991}), null]), required: faker.datatype.boolean(), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), printed: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), claimed: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), evidence: faker.helpers.arrayElement(['exact','normalised','relocated','close','absent','not_printed'] as const), segmentIds: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), page: faker.helpers.arrayElement([faker.number.int({min: 1, max: 9007199254740991}), null]), box: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => (faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),faker.number.float({fractionDigits: 2}),]))), null]), confidence: faker.number.float({min: 0, max: 1, fractionDigits: 2}), uncertain: faker.datatype.boolean(), reasons: faker.helpers.arrayElements(['required_missing','not_found_on_page','hidden_text','instruction_text','line_unsure','date_ambiguous','number_ambiguous','bad_format','customer_is_supplier','reader_unsure','line_does_not_multiply','line_rows_differ','total_does_not_add_up','same_text_in_two_lines','line_faint','close_match','reader_probable','found_elsewhere','currency_from_symbol','line_not_checked','total_not_checked','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed','format_checked','line_adds_up','total_adds_up'] as const), review: {status: faker.helpers.arrayElement(['PENDING','CONFIRMED','CORRECTED'] as const), finalValue: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), reviewedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), fieldVersion: faker.number.int({min: 1, max: 9007199254740991}), mustBeTyped: faker.datatype.boolean(), clearedReasons: faker.helpers.arrayElements(['required_missing','not_found_on_page','hidden_text','instruction_text','line_unsure','date_ambiguous','number_ambiguous','bad_format','customer_is_supplier','reader_unsure','line_does_not_multiply','line_rows_differ','total_does_not_add_up','same_text_in_two_lines','line_faint','close_match','reader_probable','found_elsewhere','currency_from_symbol','line_not_checked','total_not_checked','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed','format_checked','line_adds_up','total_adds_up'] as const)}}, documentVersion: faker.number.int({min: 1, max: 9007199254740991}), cleared: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({fieldId: faker.string.alpha({length: {min: 10, max: 20}}), reasons: faker.helpers.arrayElements(['required_missing','not_found_on_page','hidden_text','instruction_text','line_unsure','date_ambiguous','number_ambiguous','bad_format','customer_is_supplier','reader_unsure','line_does_not_multiply','line_rows_differ','total_does_not_add_up','same_text_in_two_lines','line_faint','close_match','reader_probable','found_elsewhere','currency_from_symbol','line_not_checked','total_not_checked','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed','format_checked','line_adds_up','total_adds_up'] as const, { min: 1, max: 30 })}))}, ...overrideResponse})
+
+export const getDocumentsDecideLineResponseMock = (overrideResponse: Partial<Extract<DocumentsDecideLine200, object>> = {}): DocumentsDecideLine200 => ({data: {lineIndex: faker.number.int({min: 0, max: 9007199254740991}), dropped: faker.datatype.boolean(), documentVersion: faker.number.int({min: 1, max: 9007199254740991}), cleared: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({fieldId: faker.string.alpha({length: {min: 10, max: 20}}), reasons: faker.helpers.arrayElements(['required_missing','not_found_on_page','hidden_text','instruction_text','line_unsure','date_ambiguous','number_ambiguous','bad_format','customer_is_supplier','reader_unsure','line_does_not_multiply','line_rows_differ','total_does_not_add_up','same_text_in_two_lines','line_faint','close_match','reader_probable','found_elsewhere','currency_from_symbol','line_not_checked','total_not_checked','document_hidden_text','document_instruction_text','text_read_by_model','matched_ignoring_spacing','ids_dropped','found_where_pointed','format_checked','line_adds_up','total_adds_up'] as const, { min: 1, max: 30 })}))}, ...overrideResponse})
+
+export const getDocumentsConfirmResponseMock = (overrideResponse: Partial<Extract<DocumentsConfirm200, object>> = {}): DocumentsConfirm200 => ({data: {documentId: faker.string.uuid(), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), documentVersion: faker.number.int({min: 1, max: 9007199254740991}), confirmedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), confirmedById: faker.helpers.arrayElement([faker.string.uuid(), null]), confirmedAsRead: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
+
+export const getDocumentsReopenResponseMock = (overrideResponse: Partial<Extract<DocumentsReopen200, object>> = {}): DocumentsReopen200 => ({data: {documentId: faker.string.uuid(), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), documentVersion: faker.number.int({min: 1, max: 9007199254740991}), confirmedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), confirmedById: faker.helpers.arrayElement([faker.string.uuid(), null]), confirmedAsRead: faker.number.int({min: 0, max: 9007199254740991})}, ...overrideResponse})
+
+export const getDocumentsRetryResponseMock = (overrideResponse: Partial<Extract<DocumentsRetry200, object>> = {}): DocumentsRetry200 => ({data: {id: faker.string.uuid(), name: faker.string.alpha({length: {min: 10, max: 20}}), byteSize: faker.number.int({min: 0, max: 9007199254740991}), fingerprint: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['UPLOADED','READING','READ','CLASSIFYING','EXTRACTING','NEEDS_REVIEW','CONFIRMED','FAILED','REFUSED','BLOCKED_BY_POLICY','UNSUPPORTED','DELETED'] as const), attested: faker.datatype.boolean(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', reasonCode: faker.helpers.arrayElement([faker.helpers.arrayElement(['active_content','encrypted','too_many_pages','too_much_text','too_large_unpacked','unreadable','image_too_large','no_text_layer','not_attested','needs_vision','no_cells','too_long','too_many_lines','scan_too_long','nothing_legible','ai_not_allowed','timed_out','crashed','bad_output','reader_error','storage_error','ai_unavailable','ai_timed_out','ai_key_refused','ai_bad_answer','ai_daily_limit','fields_error'] as const), null]), traceId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), objectDeleted: faker.datatype.boolean(), steps: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({key: faker.helpers.arrayElement(['stored','read','fields'] as const), state: faker.helpers.arrayElement(['done','active','waiting','stopped'] as const), startedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), finishedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), counts: faker.helpers.arrayElement([{pages: faker.number.int({min: 0, max: 9007199254740991}), segments: faker.number.int({min: 0, max: 9007199254740991}), characters: faker.number.int({min: 0, max: 9007199254740991}), hidden: faker.number.int({min: 0, max: 9007199254740991})},null,]), canRetry: faker.datatype.boolean(), vision: faker.helpers.arrayElement([{pagesRead: faker.number.int({min: 0, max: 9007199254740991}), pagesTotal: faker.number.int({min: 1, max: 9007199254740991})},null,])}, ...overrideResponse})
 
 
-export const getDocumentsReadMockHandler = (overrideResponse?: DocumentsRead200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DocumentsRead200> | DocumentsRead200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/documents/:id', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDocumentsReadMockHandler = (overrideResponse?: DocumentsRead200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsRead200> | DocumentsRead200), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/v1/documents/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -43,8 +66,20 @@ export const getDocumentsReadMockHandler = (overrideResponse?: DocumentsRead200 
   }, options)
 }
 
-export const getDocumentsPagesMockHandler = (overrideResponse?: DocumentsPages200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<DocumentsPages200> | DocumentsPages200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/documents/:id/pages', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getDocumentsRemoveMockHandler = (overrideResponse?: DocumentsRemove200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsRemove200> | DocumentsRemove200), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/v1/documents/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsRemoveResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDocumentsPagesMockHandler = (overrideResponse?: DocumentsPages200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsPages200> | DocumentsPages200), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/v1/documents/:id/pages', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,8 +90,68 @@ export const getDocumentsPagesMockHandler = (overrideResponse?: DocumentsPages20
   }, options)
 }
 
-export const getDocumentsRetryMockHandler = (overrideResponse?: DocumentsRetry200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<DocumentsRetry200> | DocumentsRetry200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/documents/:id/retry', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getDocumentsFieldsMockHandler = (overrideResponse?: DocumentsFields200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsFields200> | DocumentsFields200), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/v1/documents/:id/fields', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsFieldsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDocumentsDecideFieldMockHandler = (overrideResponse?: DocumentsDecideField200 | ((info: Parameters<HttpResponseResolver<{ id: string; fieldId: string }, DocumentsDecideFieldBody>>[0]) => Promise<DocumentsDecideField200> | DocumentsDecideField200), options?: RequestHandlerOptions) => {
+  return http.put<{ id: string; fieldId: string }, DocumentsDecideFieldBody>('*/api/v1/documents/:id/fields/:fieldId/review', async (info: Parameters<HttpResponseResolver<{ id: string; fieldId: string }, DocumentsDecideFieldBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsDecideFieldResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDocumentsDecideLineMockHandler = (overrideResponse?: DocumentsDecideLine200 | ((info: Parameters<HttpResponseResolver<{ id: string; lineIndex: string }, DocumentsDecideLineBody>>[0]) => Promise<DocumentsDecideLine200> | DocumentsDecideLine200), options?: RequestHandlerOptions) => {
+  return http.put<{ id: string; lineIndex: string }, DocumentsDecideLineBody>('*/api/v1/documents/:id/lines/:lineIndex/review', async (info: Parameters<HttpResponseResolver<{ id: string; lineIndex: string }, DocumentsDecideLineBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsDecideLineResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDocumentsConfirmMockHandler = (overrideResponse?: DocumentsConfirm200 | ((info: Parameters<HttpResponseResolver<{ id: string }, DocumentsConfirmBody>>[0]) => Promise<DocumentsConfirm200> | DocumentsConfirm200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, DocumentsConfirmBody>('*/api/v1/documents/:id/confirm', async (info: Parameters<HttpResponseResolver<{ id: string }, DocumentsConfirmBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsConfirmResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDocumentsReopenMockHandler = (overrideResponse?: DocumentsReopen200 | ((info: Parameters<HttpResponseResolver<{ id: string }, DocumentsReopenBody>>[0]) => Promise<DocumentsReopen200> | DocumentsReopen200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, DocumentsReopenBody>('*/api/v1/documents/:id/reopen', async (info: Parameters<HttpResponseResolver<{ id: string }, DocumentsReopenBody>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDocumentsReopenResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDocumentsRetryMockHandler = (overrideResponse?: DocumentsRetry200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<DocumentsRetry200> | DocumentsRetry200), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/v1/documents/:id/retry', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -68,6 +163,12 @@ export const getDocumentsRetryMockHandler = (overrideResponse?: DocumentsRetry20
 }
 export const getDocumentsMock = () => [
   getDocumentsReadMockHandler(),
+  getDocumentsRemoveMockHandler(),
   getDocumentsPagesMockHandler(),
+  getDocumentsFieldsMockHandler(),
+  getDocumentsDecideFieldMockHandler(),
+  getDocumentsDecideLineMockHandler(),
+  getDocumentsConfirmMockHandler(),
+  getDocumentsReopenMockHandler(),
   getDocumentsRetryMockHandler()
 ]

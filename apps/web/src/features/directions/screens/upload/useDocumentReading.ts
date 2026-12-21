@@ -1,4 +1,4 @@
-import { isUnfinishedDocument, type DocumentStatus } from "@orderpilot/shared";
+import { isWorkingDocument, type DocumentStatus } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   documentsRetry,
@@ -9,9 +9,13 @@ import {
 /** How often the server is asked how reading is going, until it has finished. */
 export const READING_POLL_MS = 1_000;
 
-/** True while the server is still working on the document: keep asking. */
+/**
+ * True while the server is still working on the document: keep asking. A
+ * document at NEEDS_REVIEW is unfinished but nothing is moving any more, so
+ * the poll stops there and the page asks for its fields once.
+ */
 export function isStillWorking(status: DocumentStatus | undefined): boolean {
-  return status === undefined || isUnfinishedDocument(status);
+  return status === undefined || isWorkingDocument(status);
 }
 
 /**

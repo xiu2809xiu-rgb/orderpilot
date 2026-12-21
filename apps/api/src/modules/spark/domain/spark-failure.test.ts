@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AiCallInTransactionError,
+  AiDailyLimitError,
   AiDestinationRefusedError,
   AiInvalidOutputError,
   AiMockScriptMissingError,
@@ -22,10 +23,27 @@ describe("how a failed gateway call is stored", () => {
     });
   });
 
+  it.each([
+    "daily-call-limit",
+    "daily-cost-limit",
+    "daily-usage-unreadable",
+  ] as const)(
+    "says daily-limit for %s, and keeps the reason for the audit row",
+    (reasonCode) => {
+      expect(failureOf(new AiDailyLimitError(reasonCode, "1", "1"))).toEqual({
+        code: "daily-limit",
+        outcome: "refused",
+        reasonCode,
+      });
+    },
+  );
+
   it("reduces the gateway's outcomes to the short list a person may be told", () => {
     const cases: [unknown, string][] = [
       [AiProviderError.timeout(), "timeout"],
       [AiProviderError.fromHttpStatus(429), "provider-error"],
+      [AiProviderError.fromHttpStatus(401), "ai_key_refused"],
+      [AiProviderError.fromHttpStatus(403), "ai_key_refused"],
       [AiProviderError.badResponse(), "provider-error"],
       [AiProviderError.network(), "provider-error"],
       [new AiMockScriptMissingError("spark"), "provider-error"],

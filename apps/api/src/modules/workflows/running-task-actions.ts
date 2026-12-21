@@ -55,6 +55,7 @@ export class RunningTaskActions {
     await this.ownTask(task, auth, info);
     if (!DONE_HERE.has(task.kind)) throw finishedElsewhere();
     if (!task.open) throw new NotFoundError("Task");
+    await this.requireStockHold(task, auth, info);
     if (task.kind === "RAISE_SPR") {
       await this.raises.raise(task, auth, info, now);
     } else if (task.kind === "SEND_PI") {
@@ -90,6 +91,7 @@ export class RunningTaskActions {
     await this.ownTask(task, auth, info);
     if (!DONE_HERE.has(task.kind)) throw finishedElsewhere();
     if (task.open) throw new NotFoundError("A completed task");
+    await this.requireStockHold(task, auth, info);
     if (task.kind === "RAISE_SPR") {
       await this.raises.withdraw(task, auth, info, now);
     } else if (task.kind === "SEND_PI") {
@@ -127,6 +129,38 @@ export class RunningTaskActions {
       traceId: info.traceId,
     });
     throw new DomainError("FORBIDDEN", "This task is not in your inbox.");
+  }
+
+  /**
+   * Support's request for a revised PO belongs to the short-stock hold. Once
+   * the hold has lifted, an undo would bring the task back with its reminders,
+   * so it is refused, and audited, unless the order is still held for stock.
+   */
+  private async requireStockHold(
+    task: StoredTask,
+    auth: AuthContext,
+    info: RequestInfo,
+  ): Promise<void> {
+    if (task.kind !== "REQUEST_PO_REVISION") return;
+    const state = await this.workflow.snapshotOf(task.orderRef);
+    if (state?.status === "OnHold" && state.holds.includes("stock")) return;
+    await this.audit.record({
+      actor: { kind: "user", userId: auth.user.id, role: auth.user.role },
+      action: "workflows.task.refused",
+      entityType: "WorkflowTask",
+      entityId: task.id,
+      summary: `${auth.user.displayName} was refused "${task.title}" for ${task.orderRef}, which is not held for short stock`,
+      changes: {
+        reason: "not-held-for-stock",
+        kind: task.kind,
+        orderNo: task.orderRef,
+      },
+      ip: info.ip,
+      traceId: info.traceId,
+    });
+    throw new ConflictError(
+      "This order is no longer held for short stock, so this task cannot change.",
+    );
   }
 
   private record(

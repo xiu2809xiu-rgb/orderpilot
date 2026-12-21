@@ -3,6 +3,7 @@
 - **Status:** Proposed. The upload is area 1's. Richie accepts or declines it in review, and Angelyn is asked to look at the attestation (decision 7) and the audit rows (decision 11).
 - **Date:** 2026-12-10
 - **Story:** [#487](https://github.com/xiu2809xiu-rgb/orderpilot/issues/487), P-18 step 1 (plan: [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486))
+- **Amended:** 2026-12-16 by [ADR 0082](0082-uploading-png-jpeg-xlsx-and-csv.md): decision 3 now has five rows (PDF, PNG, JPEG, XLSX and CSV), the size limit of decision 1 is one for each kind, and decision 5 gains seven refusal codes.
 
 ## Context
 
@@ -40,7 +41,7 @@ The profile picture route (ADR 0069) is the one upload that exists, and it settl
 
 - **Nothing reads a stored document.** No text is taken from it and no model sees it. The page says so.
 - **The first filter lets some active content through.** A name inside a compressed object stream or hex-escaped passes. Until the reader of step 2 parses the file, a stored PDF is not known to be safe, and nothing opens it.
-- **A stored real document stays in storage.** There is no delete route and no retention rule yet. The audit trail records who stored it and that it was not attested.
+- **A stored real document stays in storage.** There is no delete route and no retention rule yet (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md), adds both). The audit trail records who stored it and that it was not attested.
 - **An API crash between the object write and the commit can leave one orphan object.** The storage port has no listing, so nothing finds it, as ADR 0069 says of pictures.
 - **The status list is wider than its use.** Nine of ten statuses are named and unused, so that no migration is needed when they are.
 - **A new demo sign-in starts a new scope, so it gets a new upload allowance.** In demo mode a sign-in is one click, and the scope is the sign-in family. The only bound on starting new ones is the strict rate limit on the demo sign-in route. A ceiling per account or per address is left out on purpose: the demo account is shared, and a shared ceiling would let one visitor lock out the others.
@@ -48,4 +49,4 @@ The profile picture route (ADR 0069) is the one upload that exists, and it settl
 
 ## Not built
 
-Reading the PDF, classification, extraction, the review of fields, PNG, JPEG, XLSX and CSV, deleting a document, retention, a list of a person's documents, a virus scan, deciding the origin from the attestation, and any call to an AI.
+Reading the PDF, classification, extraction, the review of fields, PNG, JPEG, XLSX and CSV, deleting a document and retention (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md)), a list of a person's documents, a virus scan, deciding the origin from the attestation, and any call to an AI.

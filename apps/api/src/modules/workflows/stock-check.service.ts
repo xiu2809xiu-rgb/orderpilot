@@ -5,7 +5,6 @@ import {
   type StockCheckResult,
 } from "@orderpilot/shared";
 import type { AuthContext } from "../../auth/auth-context.js";
-import { NotFoundError } from "../../common/domain-error.js";
 import type { RequestInfo } from "../governance/authorisation.service.js";
 import { actorOf } from "./actor-of.js";
 import {
@@ -49,7 +48,9 @@ type Next =
  * commit: Support's PI when the stock covers the order; the product manager's
  * SPR for a sample that has a suggested one, as before; and otherwise the
  * short-stock hold, with Support asking the customer for a revised PO (ADR
- * 0049). Its undo takes the answer back while nothing has followed it.
+ * 0049). Its undo takes the answer back while nothing has followed it. The
+ * transition answers a wrong role, an unknown order and a sample, and audits
+ * each refusal, so nothing here answers before it.
  */
 @Injectable()
 export class StockCheckService {
@@ -69,7 +70,6 @@ export class StockCheckService {
     info: RequestInfo,
     now: Date = new Date(),
   ): Promise<StockCheckResult> {
-    await this.requireRunning(orderNo);
     const next = await this.nextOf(orderNo, stockCoversOrder);
     const dueAt = await this.tasks.dueFor(next.kind, now);
     await this.workflow.apply(
@@ -116,7 +116,6 @@ export class StockCheckService {
     info: RequestInfo,
     now: Date = new Date(),
   ): Promise<StockCheckResult> {
-    await this.requireRunning(orderNo);
     const dueAt = await this.tasks.dueFor("CHECK_STOCK", now);
     await this.workflow.apply(
       orderNo,
@@ -161,13 +160,6 @@ export class StockCheckService {
     return this.rules.sprRequiredOnShortfall
       ? { kind: "RAISE_SPR", recordNo: spr.ref.recordNo }
       : { kind: "SEND_PI" };
-  }
-
-  private async requireRunning(orderNo: string): Promise<void> {
-    // A sample answers here like an unknown order: the machine does not run it.
-    if (!(await this.workflow.snapshotOf(orderNo))) {
-      throw new NotFoundError(`Order ${orderNo}'s workflow`);
-    }
   }
 }
 

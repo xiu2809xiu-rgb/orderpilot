@@ -1,0 +1,124 @@
+{
+  "label": "Synthetic demo data",
+  "source": "Written by hand from the page the HTML prints. It was not made by renderDocument or by any generator of ours.",
+  "file": "synthetic-po-chromium.pdf",
+  "layout": "chromium",
+  "fields": [
+    {
+      "id": "customerName",
+      "value": "Larkspur Hardware Sdn Bhd"
+    },
+    {
+      "id": "customerNumber",
+      "value": "LH-7716"
+    },
+    {
+      "id": "poNumber",
+      "value": "LH-2026-0457"
+    },
+    {
+      "id": "poDate",
+      "value": "2026-11-09"
+    },
+    {
+      "id": "requiredDate",
+      "value": "2026-11-23"
+    },
+    {
+      "id": "currency",
+      "value": "USD"
+    },
+    {
+      "id": "incoterms",
+      "value": "CIF Port Klang"
+    },
+    {
+      "id": "paymentTerms",
+      "value": "30 days from invoice date"
+    },
+    {
+      "id": "billTo",
+      "value": "Larkspur Hardware Sdn Bhd, Accounts Payable, Lot 9, Jalan Foxglove 14, Shah Mirela 40000, Malaysia"
+    },
+    {
+      "id": "shipTo",
+      "value": "Larkspur Hardware Sdn Bhd, Receiving Dock 3, Plot 22, Jalan Tarragon, Port Selvane 42000, Malaysia"
+    },
+    {
+      "id": "buyerContact",
+      "value": "Tomasz Whitlock"
+    },
+    {
+      "id": "lines.partNumber[0]",
+      "value": "LH-HX-4421"
+    },
+    {
+      "id": "lines.description[0]",
+      "value": "Cordless drill driver 18V kit"
+    },
+    {
+      "id": "lines.quantity[0]",
+      "value": "25"
+    },
+    {
+      "id": "lines.unitPrice[0]",
+      "value": "64.30"
+    },
+    {
+      "id": "lines.amount[0]",
+      "value": "1607.50"
+    },
+    {
+      "id": "lines.partNumber[1]",
+      "value": "LH-HX-7710"
+    },
+    {
+      "id": "lines.description[1]",
+      "value": "Impact socket set 1/2 inch, 32 piece, metric and imperial sizes"
+    },
+    {
+      "id": "lines.quantity[1]",
+      "value": "12"
+    },
+    {
+      "id": "lines.unitPrice[1]",
+      "value": "38.75"
+    },
+    {
+      "id": "lines.amount[1]",
+      "value": "465.00"
+    },
+    {
+      "id": "lines.partNumber[2]",
+      "value": "LH-HX-2093"
+    },
+    {
+      "id": "lines.description[2]",
+      "value": "Workshop LED lamp rechargeable"
+    },
+    {
+      "id": "lines.quantity[2]",
+      "value": "40"
+    },
+    {
+      "id": "lines.unitPrice[2]",
+      "value": "12.20"
+    },
+    {
+      "id": "lines.amount[2]",
+      "value": "488.00"
+    },
+    {
+      "id": "subtotal",
+      "value": "2560.50"
+    },
+    {
+      "id": "freight",
+      "value": "140.00"
+    },
+    {
+      "id": "total",
+      "value": "2700.50"
+    }
+  ]
+}

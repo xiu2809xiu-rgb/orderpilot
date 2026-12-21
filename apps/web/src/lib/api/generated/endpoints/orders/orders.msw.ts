@@ -14,21 +14,29 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   OrdersCreate201,
+  OrdersCreateBody,
   OrdersList200,
   OrdersOne200,
   OrdersSubmitDraft200,
+  OrdersSubmitDraftBody,
   OrdersUpdate200,
+  OrdersUpdateBody,
   OrdersVoidDraft200,
+  OrdersVoidDraftBody,
   PoVersionsConfirm201,
+  PoVersionsConfirmBody,
   PoVersionsDiff200,
   PoVersionsList200,
   PoVersionsOne200,
-  PoVersionsPreview200
+  PoVersionsPreview200,
+  PoVersionsPreviewBody
 } from '../../model';
 
 
@@ -55,8 +63,8 @@ export const getPoVersionsOneResponseMock = (overrideResponse: Partial<Extract<P
 export const getPoVersionsPreviewResponseMock = (overrideResponse: Partial<Extract<PoVersionsPreview200, object>> = {}): PoVersionsPreview200 => ({data: {fromPoVersionNo: faker.number.int({min: 1, max: 2147483647}), toPoVersionNo: faker.number.int({min: 1, max: 2147483647}), identical: faker.datatype.boolean(), pricesCompared: faker.datatype.boolean(), header: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.helpers.arrayElement(['orderDate','shipmentDate','prepaymentPercent','currencyCode'] as const), from: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), to: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), changed: faker.datatype.boolean()})), total: faker.helpers.arrayElement([{masked: faker.helpers.arrayElement([false] as const), from: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null]), to: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null]), changed: faker.datatype.boolean()},{masked: faker.helpers.arrayElement([true] as const), field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), reason: faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const)},]), lines: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({status: faker.helpers.arrayElement(['added','removed','changed','unchanged'] as const), itemNo: faker.string.alpha({length: {min: 1, max: 20}}), description: faker.string.alpha({length: {min: 1, max: 20}}), fromLineNo: faker.helpers.arrayElement([faker.number.int({min: -9007199254740991, max: 9007199254740991}), null]), toLineNo: faker.helpers.arrayElement([faker.number.int({min: -9007199254740991, max: 9007199254740991}), null]), moved: faker.datatype.boolean(), quantity: {from: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null]), to: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null]), changed: faker.datatype.boolean()}, unitPrice: faker.helpers.arrayElement([{masked: faker.helpers.arrayElement([false] as const), from: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null]), to: faker.helpers.arrayElement([faker.helpers.fromRegExp("^-?\\d{1,15}(\\.\\d{1,4})?$"), null]), changed: faker.datatype.boolean()},{masked: faker.helpers.arrayElement([true] as const), field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), reason: faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const)},])})), counts: {added: faker.number.int({min: 0, max: 9007199254740991}), removed: faker.number.int({min: 0, max: 9007199254740991}), changed: faker.number.int({min: 0, max: 9007199254740991}), moved: faker.number.int({min: 0, max: 9007199254740991}), unchanged: faker.number.int({min: 0, max: 9007199254740991})}}, ...overrideResponse})
 
 
-export const getOrdersListMockHandler = (overrideResponse?: OrdersList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<OrdersList200> | OrdersList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/orders', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getOrdersListMockHandler = (overrideResponse?: OrdersList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<OrdersList200> | OrdersList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/orders', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -67,8 +75,8 @@ export const getOrdersListMockHandler = (overrideResponse?: OrdersList200 | ((in
   }, options)
 }
 
-export const getOrdersCreateMockHandler = (overrideResponse?: OrdersCreate201 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<OrdersCreate201> | OrdersCreate201), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/orders', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getOrdersCreateMockHandler = (overrideResponse?: OrdersCreate201 | ((info: Parameters<HttpResponseResolver<PathParams, OrdersCreateBody>>[0]) => Promise<OrdersCreate201> | OrdersCreate201), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, OrdersCreateBody>('*/api/v1/orders', async (info: Parameters<HttpResponseResolver<PathParams, OrdersCreateBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -79,8 +87,8 @@ export const getOrdersCreateMockHandler = (overrideResponse?: OrdersCreate201 | 
   }, options)
 }
 
-export const getOrdersOneMockHandler = (overrideResponse?: OrdersOne200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<OrdersOne200> | OrdersOne200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/orders/:orderNo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getOrdersOneMockHandler = (overrideResponse?: OrdersOne200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => Promise<OrdersOne200> | OrdersOne200), options?: RequestHandlerOptions) => {
+  return http.get<{ orderNo: string }>('*/api/v1/orders/:orderNo', async (info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -91,8 +99,8 @@ export const getOrdersOneMockHandler = (overrideResponse?: OrdersOne200 | ((info
   }, options)
 }
 
-export const getOrdersUpdateMockHandler = (overrideResponse?: OrdersUpdate200 | ((info: Parameters<Parameters<typeof http.patch>[1]>[0]) => Promise<OrdersUpdate200> | OrdersUpdate200), options?: RequestHandlerOptions) => {
-  return http.patch('*/api/v1/orders/:orderNo', async (info: Parameters<Parameters<typeof http.patch>[1]>[0]) => {
+export const getOrdersUpdateMockHandler = (overrideResponse?: OrdersUpdate200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, OrdersUpdateBody>>[0]) => Promise<OrdersUpdate200> | OrdersUpdate200), options?: RequestHandlerOptions) => {
+  return http.patch<{ orderNo: string }, OrdersUpdateBody>('*/api/v1/orders/:orderNo', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, OrdersUpdateBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -103,8 +111,8 @@ export const getOrdersUpdateMockHandler = (overrideResponse?: OrdersUpdate200 | 
   }, options)
 }
 
-export const getOrdersVoidDraftMockHandler = (overrideResponse?: OrdersVoidDraft200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<OrdersVoidDraft200> | OrdersVoidDraft200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/orders/:orderNo/void', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getOrdersVoidDraftMockHandler = (overrideResponse?: OrdersVoidDraft200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, OrdersVoidDraftBody>>[0]) => Promise<OrdersVoidDraft200> | OrdersVoidDraft200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, OrdersVoidDraftBody>('*/api/v1/orders/:orderNo/void', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, OrdersVoidDraftBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -115,8 +123,8 @@ export const getOrdersVoidDraftMockHandler = (overrideResponse?: OrdersVoidDraft
   }, options)
 }
 
-export const getOrdersSubmitDraftMockHandler = (overrideResponse?: OrdersSubmitDraft200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<OrdersSubmitDraft200> | OrdersSubmitDraft200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/orders/:orderNo/submit', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getOrdersSubmitDraftMockHandler = (overrideResponse?: OrdersSubmitDraft200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, OrdersSubmitDraftBody>>[0]) => Promise<OrdersSubmitDraft200> | OrdersSubmitDraft200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, OrdersSubmitDraftBody>('*/api/v1/orders/:orderNo/submit', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, OrdersSubmitDraftBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -127,8 +135,8 @@ export const getOrdersSubmitDraftMockHandler = (overrideResponse?: OrdersSubmitD
   }, options)
 }
 
-export const getPoVersionsListMockHandler = (overrideResponse?: PoVersionsList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PoVersionsList200> | PoVersionsList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/orders/:orderNo/po-versions', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getPoVersionsListMockHandler = (overrideResponse?: PoVersionsList200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => Promise<PoVersionsList200> | PoVersionsList200), options?: RequestHandlerOptions) => {
+  return http.get<{ orderNo: string }>('*/api/v1/orders/:orderNo/po-versions', async (info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -139,8 +147,8 @@ export const getPoVersionsListMockHandler = (overrideResponse?: PoVersionsList20
   }, options)
 }
 
-export const getPoVersionsConfirmMockHandler = (overrideResponse?: PoVersionsConfirm201 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PoVersionsConfirm201> | PoVersionsConfirm201), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/orders/:orderNo/po-versions', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getPoVersionsConfirmMockHandler = (overrideResponse?: PoVersionsConfirm201 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, PoVersionsConfirmBody>>[0]) => Promise<PoVersionsConfirm201> | PoVersionsConfirm201), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, PoVersionsConfirmBody>('*/api/v1/orders/:orderNo/po-versions', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, PoVersionsConfirmBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -151,8 +159,8 @@ export const getPoVersionsConfirmMockHandler = (overrideResponse?: PoVersionsCon
   }, options)
 }
 
-export const getPoVersionsDiffMockHandler = (overrideResponse?: PoVersionsDiff200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PoVersionsDiff200> | PoVersionsDiff200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/orders/:orderNo/po-versions/diff', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getPoVersionsDiffMockHandler = (overrideResponse?: PoVersionsDiff200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => Promise<PoVersionsDiff200> | PoVersionsDiff200), options?: RequestHandlerOptions) => {
+  return http.get<{ orderNo: string }>('*/api/v1/orders/:orderNo/po-versions/diff', async (info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -163,8 +171,8 @@ export const getPoVersionsDiffMockHandler = (overrideResponse?: PoVersionsDiff20
   }, options)
 }
 
-export const getPoVersionsOneMockHandler = (overrideResponse?: PoVersionsOne200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<PoVersionsOne200> | PoVersionsOne200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/orders/:orderNo/po-versions/:poVersionNo', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getPoVersionsOneMockHandler = (overrideResponse?: PoVersionsOne200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string; poVersionNo: string }>>[0]) => Promise<PoVersionsOne200> | PoVersionsOne200), options?: RequestHandlerOptions) => {
+  return http.get<{ orderNo: string; poVersionNo: string }>('*/api/v1/orders/:orderNo/po-versions/:poVersionNo', async (info: Parameters<HttpResponseResolver<{ orderNo: string; poVersionNo: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -175,8 +183,8 @@ export const getPoVersionsOneMockHandler = (overrideResponse?: PoVersionsOne200 
   }, options)
 }
 
-export const getPoVersionsPreviewMockHandler = (overrideResponse?: PoVersionsPreview200 | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<PoVersionsPreview200> | PoVersionsPreview200), options?: RequestHandlerOptions) => {
-  return http.post('*/api/v1/orders/:orderNo/po-versions/preview', async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+export const getPoVersionsPreviewMockHandler = (overrideResponse?: PoVersionsPreview200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }, PoVersionsPreviewBody>>[0]) => Promise<PoVersionsPreview200> | PoVersionsPreview200), options?: RequestHandlerOptions) => {
+  return http.post<{ orderNo: string }, PoVersionsPreviewBody>('*/api/v1/orders/:orderNo/po-versions/preview', async (info: Parameters<HttpResponseResolver<{ orderNo: string }, PoVersionsPreviewBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

@@ -68,7 +68,7 @@ export function BulkActionBar({
         <span aria-hidden="true" className="od-bulk-sep">
           {MIDDLE_DOT}
         </span>
-        <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+        <Button type="button" variant="ghost" onClick={onClear}>
           <X aria-hidden="true" />
           {t("bulk.clear")}
         </Button>

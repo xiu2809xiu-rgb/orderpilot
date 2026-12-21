@@ -1,7 +1,11 @@
-import { DOCUMENT_HIDDEN_REASONS } from "@orderpilot/shared";
+import {
+  DOCUMENT_HIDDEN_REASONS,
+  type DocumentLegibility,
+} from "@orderpilot/shared";
 import type { Box, HiddenReason } from "../text-layer.js";
 import {
   SegmentIndex,
+  worstLegibility,
   type IndexedSegment,
   type ReadPage,
 } from "./segment-index.js";
@@ -35,7 +39,8 @@ export const MAX_MATCH_WORK = 20_000_000;
 export { CLOSE_MAX_QUOTE, CLOSE_MAX_TEXT, CLOSE_MIN, CLOSE_SIMILARITY };
 
 const BOX_DECIMALS = 5;
-const ID_FORM = /^\[?(s[1-9]\d{0,6})(?:@\d{1,3})?(?: hidden)?\]?$/;
+const ID_FORM =
+  /^\[?(s[1-9]\d{0,6})(?:@\d{1,3})?(?: hidden)?(?: model-read)?\]?$/;
 
 export interface Spot {
   readonly page: number;
@@ -52,6 +57,8 @@ export interface Evidence {
   readonly printed: string | null;
   readonly hidden: readonly HiddenReason[];
   readonly rotated: boolean;
+  /** The least legible of the cited lines a vision model read, or null when none was model-read (ADR 0085). */
+  readonly modelRead: DocumentLegibility | null;
   /** A cited id was malformed, unknown, repeated past the limit, or on another page. */
   readonly idsDropped: boolean;
   readonly spots: readonly Spot[];
@@ -199,6 +206,7 @@ export class EvidenceVerifier {
       printed: null,
       hidden: [],
       rotated: false,
+      modelRead: null,
       idsDropped,
       spots: [],
     };
@@ -366,6 +374,7 @@ export class EvidenceVerifier {
       printed: this.printedOf(sorted),
       hidden: DOCUMENT_HIDDEN_REASONS.filter((r) => hidden.has(r)),
       rotated: entries.some((e) => e.rotated),
+      modelRead: worstLegibility(entries),
       idsDropped,
       spots: [...spots.values()],
     };

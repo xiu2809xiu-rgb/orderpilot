@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import type {
   PageQuery,
   Role,
+  SparkDictation,
   SparkAskResult,
   SparkConversation,
   SparkConversationDetail,
@@ -21,6 +22,7 @@ import { Database } from "../../database/database.js";
 import { AiStatusService } from "../ai/ai-status.service.js";
 import type { AiCallContext } from "../ai/domain/ai-call-context.js";
 import { LlmGateway, type AiStreamEvent } from "../ai/llm-gateway.js";
+import type { DocumentActor } from "../documents/document-types.js";
 import { isAbandoned, type PendingLimits } from "./domain/pending-question.js";
 import { failureOf, type SparkFailure } from "./domain/spark-failure.js";
 import { HISTORY_MESSAGE_LIMIT, historyOf } from "./domain/spark-history.js";
@@ -29,7 +31,10 @@ import {
   SPARK_INSTRUCTIONS,
   SPARK_PROMPT_VERSION,
 } from "./domain/spark-instructions.js";
+import { dictationRuleOf } from "./domain/dictation-rule.js";
 import { declaredOrigin } from "./domain/spark-origin.js";
+import { QuestionWindow, windowKeyOf } from "./domain/question-window.js";
+import { SparkRateLimitedError } from "./domain/spark-rate-limited-error.js";
 import {
   SparkConversationRepository,
   type SparkScope,
@@ -47,12 +52,15 @@ export interface SparkCaller {
   readonly userId: string;
   readonly role: Role;
   readonly scope: SparkScope;
+  /** The whole scope of the person for the tools that read their uploads: account, role and, in a demo, the sign-in. */
+  readonly actor: DocumentActor;
   /** The request id: the audit rows carry it, and so does the trace id of the gateway call. */
   readonly requestId: string;
   readonly ip: string | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60_000;
 const TITLE_LENGTH = 80;
 
 /** A conversation is named after its first question: the person's own words, short. */
@@ -113,6 +121,7 @@ const REFUSED_TOOL: SparkFailure = {
 @Injectable()
 export class SparkService {
   private readonly logger = new Logger(SparkService.name);
+  private readonly perMinute: QuestionWindow;
 
   constructor(
     @Inject(SparkConversationRepository)
@@ -124,7 +133,17 @@ export class SparkService {
     @Inject(Database) private readonly database: Database,
     @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(SPARK_NOW) private readonly now: () => Date,
-  ) {}
+  ) {
+    this.perMinute = new QuestionWindow(
+      config.spark.questionsPerMinute,
+      MINUTE_MS,
+    );
+  }
+
+  /** What the web app may offer for dictation: see dictationRuleOf. */
+  dictation(): SparkDictation {
+    return dictationRuleOf(() => this.config.dataOrigin);
+  }
 
   async list(
     caller: SparkCaller,
@@ -190,12 +209,27 @@ export class SparkService {
     const conversation = await this.own(caller, conversationId, "ask");
     await this.refuseOverDailyCap(caller, conversation.id);
 
-    const asked = await this.storeQuestion(
-      caller,
-      conversation.id,
-      conversation.title,
-      question,
+    // After the caller is known and after the daily cap, so only a question
+    // that is going ahead uses a slot. Not audited: the per-minute limit is a
+    // technical brake, and the daily cap is the business rule.
+    const slot = this.perMinute.take(
+      windowKeyOf(caller.scope),
+      this.now().getTime(),
     );
+    if (!slot.taken) throw new SparkRateLimitedError(slot.retryAfterSeconds);
+    let asked: StoredMessage;
+    try {
+      asked = await this.storeQuestion(
+        caller,
+        conversation.id,
+        conversation.title,
+        question,
+      );
+    } catch (error) {
+      // Another question still waiting (409) is not a question taken.
+      slot.release();
+      throw error;
+    }
     const answerId = randomUUID();
     // The request id is the caller's to choose, so the id of the answer joins it:
     // this is what the usage record is found by, and nobody else can write it.
@@ -399,7 +433,7 @@ export class SparkService {
         {
           instructions: SPARK_INSTRUCTIONS,
           messages: [...historyOf(earlier), { role: "user", text: question }],
-          tools: this.toolset.forRun(run),
+          tools: await this.toolset.forRun(run, caller.actor, traceId),
         },
       )) {
         if (event.type === "tool-activity") {

@@ -43,7 +43,7 @@ const FIXED_HEADERS: ReadonlySet<string> = new Set([
 export interface CallOptions {
   /** Extra request headers, such as a file name. They never replace the accept, content type, CSRF or request id headers, whatever their case. */
   headers?: Readonly<Record<string, string>>;
-  /** For this call only: a large upload needs longer than the client's default. */
+  /** For this call only: a large upload, or an answer from a model, needs longer than the client's default. */
   timeoutMs?: number;
 }
 
@@ -227,6 +227,7 @@ export class ApiClient {
     url: string;
     body?: unknown;
     signal?: AbortSignal;
+    timeoutMs?: number;
   }): Promise<T> {
     const route = {
       method: options.method,
@@ -237,11 +238,9 @@ export class ApiClient {
       request: options.body === undefined ? null : z.unknown(),
       response: z.unknown(),
     };
-    return (
-      options.body === undefined
-        ? this.call(route)
-        : this.call(route, options.body)
-    ) as Promise<T>;
+    return this.#callWith(route, options.body, {
+      timeoutMs: options.timeoutMs,
+    }) as Promise<T>;
   }
 
   /** Refreshes the session. Callers at the same time share one request. */

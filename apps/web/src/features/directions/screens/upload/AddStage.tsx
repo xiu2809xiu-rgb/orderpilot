@@ -16,7 +16,8 @@ import type { UploadRow, useUploads } from "./useUploads";
  * taken with its progress, a message for every file that was not, the question
  * whether the file is synthetic demo data, and the one primary button, Read.
  * Read sends the first file to be stored, once the question is answered; the
- * other files say they are not sent. Once it is stored the page follows the
+ * other files say they are not sent. Any of the five kinds is stored; what
+ * the server then does with it depends on the kind (ADR 0082). Once it is stored the page follows the
  * server as it reads the file (the next stage). With no file to hand, the demo
  * purchase order starts the scripted reading.
  */
@@ -62,15 +63,14 @@ export function AddStage({
   }, [after]);
 
   const checking = rows.some((row) => row.status === "reading");
-  // Only a PDF is stored in this version: the web does not send a file the server would refuse by type.
-  const first = rows.find(
-    (row) => row.status === "ready" && row.kind === "pdf",
-  );
+  // Read sends the first file that was taken: every kind the page takes, the server stores.
+  const first = rows.find((row) => row.status === "ready");
   const sending = sender.state.phase === "sending";
   const note = (row: UploadRow): SampleNote | null => {
     if (row.status !== "ready") return null;
-    if (row.kind !== "pdf") return { kind: "notPdf" };
     if (row.id !== first?.id) return { kind: "later" };
+    if (row.kind === "png" || row.kind === "jpeg") return { kind: "image" };
+    if (row.kind === "xlsx" || row.kind === "csv") return { kind: "sheet" };
     const sample = sampleFor(row.name);
     return sample
       ? { kind: "sample", document: SAMPLE_SHOWN[sample] }
@@ -79,11 +79,7 @@ export function AddStage({
   const hint = checking
     ? t("startChecking")
     : !first
-      ? t(
-          rows.some((row) => row.status === "ready")
-            ? "startNoPdf"
-            : "startNeeds",
-        )
+      ? t("startNeeds")
       : origin === null
         ? t("startOrigin")
         : null;
@@ -93,7 +89,11 @@ export function AddStage({
     const file = uploads.fileOf(first.id);
     if (!file) return;
     const stored = await sender.send(file, origin === "synthetic");
-    if (stored) onStored(stored.id);
+    if (!stored) return;
+    // The stored file leaves the list: Add another file, or a delete of the
+    // upload, comes back to the files still to send, never to this one again.
+    remove(first.id);
+    onStored(stored.id);
   }
 
   return (

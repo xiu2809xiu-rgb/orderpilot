@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from "@nestjs/common";
 import {
   ApiBody,
@@ -33,6 +34,7 @@ import {
   sparkConversationParamsSchema,
   sparkConversationResponseSchema,
   sparkCreateConversationSchema,
+  sparkDictationResponseSchema,
   type PageQuery,
   type SparkAsk,
   type SparkCreateConversation,
@@ -42,7 +44,7 @@ import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
-import { SparkQuestionRateLimit } from "./spark-rate-limit.js";
+import { SparkRateLimitedError } from "./domain/spark-rate-limited-error.js";
 import { SparkService, type SparkCaller } from "./spark.service.js";
 
 const conversationParam = ApiParam({
@@ -57,6 +59,11 @@ interface RequestInfo {
   readonly ip?: string;
 }
 
+/** What the controller needs of the response: to set one header, never the body. */
+interface ResponseHeaders {
+  setHeader(name: string, value: string): unknown;
+}
+
 /**
  * Who is asking. In a demo session, where everyone of a role signs in as one
  * user, the conversations are kept per session, so nobody reads another
@@ -69,6 +76,13 @@ function callerOf(auth: AuthContext, req: RequestInfo): SparkCaller {
     scope: {
       userId: auth.user.id,
       sessionId: auth.demo ? auth.sessionId : null,
+    },
+    actor: {
+      userId: auth.user.id,
+      role: auth.user.role,
+      displayName: auth.user.displayName,
+      demo: auth.demo,
+      sessionId: auth.sessionId,
     },
     requestId: requestIdOf(req),
     ip: req.ip ?? null,
@@ -91,6 +105,16 @@ function callerOf(auth: AuthContext, req: RequestInfo): SparkCaller {
 })
 export class SparkController {
   constructor(@Inject(SparkService) private readonly spark: SparkService) {}
+
+  @Get("dictation")
+  @ApiOperation({
+    summary:
+      "Whether the browser's own speech service may be offered for dictation: true only when the data is declared synthetic. Advice to the web app, not a control",
+  })
+  @ApiOkResponse({ schema: openApiSchema(sparkDictationResponseSchema) })
+  dictation() {
+    return { data: this.spark.dictation() };
+  }
 
   @Get("conversations")
   @ApiOperation({ summary: "The caller's own conversations, newest first" })
@@ -162,7 +186,6 @@ export class SparkController {
   }
 
   @Post("conversations/:conversationId/messages")
-  @SparkQuestionRateLimit()
   @conversationParam
   @ApiOperation({
     summary:
@@ -186,13 +209,22 @@ export class SparkController {
     @Body(new ZodValidationPipe(sparkAskSchema)) body: SparkAsk,
     @Auth() auth: AuthContext,
     @Req() req: RequestInfo,
+    @Res({ passthrough: true }) res: ResponseHeaders,
   ) {
-    return {
-      data: await this.spark.ask(
-        callerOf(auth, req),
-        params.conversationId,
-        body.question,
-      ),
-    };
+    try {
+      return {
+        data: await this.spark.ask(
+          callerOf(auth, req),
+          params.conversationId,
+          body.question,
+        ),
+      };
+    } catch (error) {
+      // A wait says how long in the standard header: `details` is for field issues.
+      if (error instanceof SparkRateLimitedError) {
+        res.setHeader("Retry-After", String(error.retryAfterSeconds));
+      }
+      throw error;
+    }
   }
 }

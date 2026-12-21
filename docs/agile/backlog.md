@@ -757,16 +757,16 @@ The app live on a Lightsail server over HTTPS, deployed on each merge to `main`,
 
 Acceptance criteria:
 
-- From Richie: an Amazon Lightsail server `orderpilot-prod` in Singapore (Ubuntu 24.04 LTS, 4 GB memory, a static IP, and a firewall open on 22, 80 and 443); the path of its SSH key on his PC, and its domain (an `sslip.io` name made from the static IP); a GitHub environment `production`, limited to `main`, holding `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` and `DEPLOY_DOMAIN`.
+- From Richie: an Amazon Lightsail server `orderpilot-prod` in Singapore (Ubuntu 24.04 LTS, the US$12 plan with 2 GB memory, a static IP, and a firewall open on 22, 80 and 443); a Neon project in `aws-ap-southeast-1`; a Lightsail bucket for documents and one for backups; the domain `orderpilotapp.com` at Cloudflare, with an `sslip.io` name made from the static IP until it resolves; a GitHub environment `production`, limited to `main`, holding `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`, and the repository variables `DEPLOY_DOMAIN` and `DEPLOY_ENABLED`.
 - `infra/deploy/`: a server bootstrap run over SSH (Docker, the host firewall on 22, 80 and 443, fail2ban, swap, and automatic security updates).
 - `infra/deploy/`: the app in `/opt/orderpilot`, with its own `.env` created there with generated secrets that are never printed. Richie adds the AI keys to it himself.
-- `infra/deploy/`: Caddy for HTTPS, with the certificate for `DEPLOY_DOMAIN`; `docker-compose.prod.yml`, with no development ports; nightly PostgreSQL and MinIO backups, keeping seven days.
+- `infra/deploy/`: Caddy for HTTPS, with the certificate for `DEPLOY_DOMAIN`; `docker-compose.prod.yml`, with no development ports; nightly backups of the Neon database to a separate bucket, keeping seven days on the server, with versioning on the documents bucket. PostgreSQL is Neon and documents are in a bucket, not containers.
 - `deploy.yml`, on each merge to `main`, after CI: builds the images and pushes them to GHCR, keeping only the latest five versions of each; SSHes to the server and pulls them, logging in to GHCR with the workflow's own short-lived token, so the server holds no GitHub credential; runs the migrations; checks health, and rolls back to the previous images on failure.
 - `docs/deploy.md`: deploy, roll back, rotate secrets, read logs, restore a backup, and shut everything down after the module.
 - The README gets the live demo link and a deployment table.
 - A DAST job: an OWASP ZAP baseline scan of the live URL, weekly and on demand, with its report kept.
 - ADR: the deployment.
-- Decide where the live demo keeps documents: AWS S3 or a maintained S3 store instead of the source-built MinIO, which gets no upstream fixes. Only `S3_ENDPOINT`, the keys and the bucket change (ADR 0011).
+- Decided on 16 Dec 2026: the live demo keeps documents in a Lightsail bucket in Singapore instead of the source-built MinIO. Only the region, the keys and the bucket change (ADR 0011, ADR 0086).
 - Trivy scans the images pushed to GHCR and uploads its reports to code scanning as SARIF, so findings show in the Security tab and not only in the job log (left out of P-13).
 - Trivy also scans the images the stack pulls (PostgreSQL with pgvector, Redis and Mailpit), which P-13 does not: at the time, the Redis and pgvector images had fixable HIGH and CRITICAL findings. Move them to fixed versions, put accepted findings through `.trivyignore`, and pin them by digest (left out of P-13).
 

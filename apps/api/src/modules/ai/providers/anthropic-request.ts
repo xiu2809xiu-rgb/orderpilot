@@ -8,6 +8,7 @@ import type {
   JsonSchema,
   JsonValue,
 } from "../domain/llm-provider.js";
+import { withSharedDefinitions } from "../domain/shared-definitions.js";
 
 // The gateway's request in the Messages API's words. Only what Claude Opus 5.5
 // accepts is ever set: no `thinking` (it always runs, adaptive), no sampling
@@ -97,20 +98,24 @@ function messageOf(message: AiMessage): Anthropic.Messages.MessageParam {
 
 /**
  * A schema in the form the strict modes accept: every object closed, and the
- * constraints Claude does not enforce moved into the description. Null when
- * the schema cannot be made so. The gateway's zod check still decides whether
- * an answer is valid, so this only helps the model.
+ * constraints Claude does not enforce moved into the description. An object
+ * that appears more than once is written once under $defs, or Claude refuses
+ * the PO answer's compiled grammar as too large (#595). Null when the schema
+ * cannot be made so. The gateway's zod check still decides whether an answer
+ * is valid, so this only helps the model.
  */
-function strictSchemaOf(schema: JsonSchema): Record<string, unknown> | null {
+export function claudeSchemaOf(
+  schema: JsonSchema,
+): Record<string, unknown> | null {
   try {
-    return transformJSONSchema({ ...schema });
+    return withSharedDefinitions(transformJSONSchema({ ...schema }));
   } catch {
     return null;
   }
 }
 
 function toolOf(spec: AiToolSpec): Anthropic.Messages.Tool {
-  const strict = strictSchemaOf(spec.inputSchema);
+  const strict = claudeSchemaOf(spec.inputSchema);
   if (strict !== null && strict.type === "object") {
     return {
       name: spec.name,
@@ -126,6 +131,30 @@ function toolOf(spec: AiToolSpec): Anthropic.Messages.Tool {
   };
 }
 
+const MODEL_MAX_OUTPUT_TOKENS = 128_000;
+
+/**
+ * Claude Opus 5.5 always thinks before it answers, and its thinking counts
+ * toward max_tokens. A budget sized for the answer alone (forty PO lines of
+ * JSON) would be spent on thinking at the higher efforts, the answer would end
+ * with finish reason length, and the fields job would fail. So thinking gets
+ * its own room per effort level, added to the answer budget a caller asks for,
+ * which then stays the answer's. With the answer budgets in use (4096 to
+ * 16384) the largest sum is under 50K, well below the model's 128K maximum;
+ * a settings value so large that the sum would pass it is clamped, because the
+ * API refuses more. The room is a ceiling, not a spend: tokens thinking does
+ * not use are not billed.
+ */
+export const THINKING_ROOM_TOKENS: Readonly<
+  Record<AppConfig["ai"]["effort"], number>
+> = {
+  low: 2048,
+  medium: 8192,
+  high: 16384,
+  xhigh: 24576,
+  max: 32768,
+};
+
 export function paramsOf(
   request: AiStepRequest,
   settings: Pick<AppConfig["ai"], "effort">,
@@ -133,20 +162,24 @@ export function paramsOf(
 ): Params {
   // A schema that cannot be made strict is still sent as it is: the model is
   // better asked in the schema's own words than not at all.
+  const effort = request.effort ?? settings.effort;
   const format =
     request.jsonOutput === undefined
       ? null
-      : (strictSchemaOf(request.jsonOutput.schema) ?? {
+      : (claudeSchemaOf(request.jsonOutput.schema) ?? {
           ...request.jsonOutput.schema,
         });
   return {
     model,
-    max_tokens: request.maxOutputTokens,
+    max_tokens: Math.min(
+      request.maxOutputTokens + THINKING_ROOM_TOKENS[effort],
+      MODEL_MAX_OUTPUT_TOKENS,
+    ),
     system: request.instructions,
     messages: request.messages.map(messageOf),
     ...(request.tools.length === 0 ? {} : { tools: request.tools.map(toolOf) }),
     output_config: {
-      effort: settings.effort,
+      effort,
       ...(format === null
         ? {}
         : { format: { type: "json_schema", schema: format } }),

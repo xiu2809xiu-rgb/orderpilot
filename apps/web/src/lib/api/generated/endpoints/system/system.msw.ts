@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -28,8 +29,8 @@ export const getSystemChecksResponseMock = (overrideResponse: Partial<Extract<Sy
 export const getSystemCheckStatusesResponseMock = (overrideResponse: Partial<Extract<SystemCheckStatuses200, object>> = {}): SystemCheckStatuses200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['up','down'] as const), durationMs: faker.number.int({min: 0, max: 9007199254740991})})), ...overrideResponse})
 
 
-export const getSystemChecksMockHandler = (overrideResponse?: SystemChecks200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SystemChecks200> | SystemChecks200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/system/checks', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSystemChecksMockHandler = (overrideResponse?: SystemChecks200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SystemChecks200> | SystemChecks200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/system/checks', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -40,8 +41,8 @@ export const getSystemChecksMockHandler = (overrideResponse?: SystemChecks200 | 
   }, options)
 }
 
-export const getSystemCheckStatusesMockHandler = (overrideResponse?: SystemCheckStatuses200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SystemCheckStatuses200> | SystemCheckStatuses200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/system/checks/status', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getSystemCheckStatusesMockHandler = (overrideResponse?: SystemCheckStatuses200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SystemCheckStatuses200> | SystemCheckStatuses200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/system/checks/status', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

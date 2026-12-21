@@ -131,6 +131,7 @@ export type WorkflowsMyTasksQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type WorkflowsMyTasksQueryError = ErrorType<unknown>
 
 
+/** @summary The caller's own task inbox (mock data) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsMyTasksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -141,6 +142,7 @@ export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsM
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own task inbox (mock data) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -151,14 +153,12 @@ export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsM
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own task inbox (mock data) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The caller's own task inbox (mock data)
- */
-
+/** @summary The caller's own task inbox (mock data) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -224,6 +224,7 @@ export type WorkflowsHandedToMeQueryResult = NonNullable<Awaited<ReturnType<type
 export type WorkflowsHandedToMeQueryError = ErrorType<unknown>
 
 
+/** @summary The SPRs handed to the caller. Empty under the approver group (ADR 0056), where an SPR stays with all the approvers; the route goes with its screen (#251) */
 export function useWorkflowsHandedToMe<TData = Awaited<ReturnType<typeof workflowsHandedToMe>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsHandedToMeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandedToMe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -234,6 +235,7 @@ export function useWorkflowsHandedToMe<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The SPRs handed to the caller. Empty under the approver group (ADR 0056), where an SPR stays with all the approvers; the route goes with its screen (#251) */
 export function useWorkflowsHandedToMe<TData = Awaited<ReturnType<typeof workflowsHandedToMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsHandedToMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandedToMe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -244,14 +246,12 @@ export function useWorkflowsHandedToMe<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The SPRs handed to the caller. Empty under the approver group (ADR 0056), where an SPR stays with all the approvers; the route goes with its screen (#251) */
 export function useWorkflowsHandedToMe<TData = Awaited<ReturnType<typeof workflowsHandedToMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsHandedToMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandedToMe>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The SPRs handed to the caller. Empty under the approver group (ADR 0056), where an SPR stays with all the approvers; the route goes with its screen (#251)
- */
-
+/** @summary The SPRs handed to the caller. Empty under the approver group (ADR 0056), where an SPR stays with all the approvers; the route goes with its screen (#251) */
 export function useWorkflowsHandedToMe<TData = Awaited<ReturnType<typeof workflowsHandedToMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsHandedToMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsHandedToMe>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -316,6 +316,7 @@ export type WorkflowsCompleteTaskQueryResult = NonNullable<Awaited<ReturnType<ty
 export type WorkflowsCompleteTaskQueryError = ErrorType<unknown>
 
 
+/** @summary Mark a task in the caller's own inbox as done. Kept in the mock overlay, audited */
 export function useWorkflowsCompleteTask<TData = Awaited<ReturnType<typeof workflowsCompleteTask>>, TError = ErrorType<unknown>>(
  taskId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCompleteTask>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -326,6 +327,7 @@ export function useWorkflowsCompleteTask<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark a task in the caller's own inbox as done. Kept in the mock overlay, audited */
 export function useWorkflowsCompleteTask<TData = Awaited<ReturnType<typeof workflowsCompleteTask>>, TError = ErrorType<unknown>>(
  taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCompleteTask>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -336,14 +338,12 @@ export function useWorkflowsCompleteTask<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark a task in the caller's own inbox as done. Kept in the mock overlay, audited */
 export function useWorkflowsCompleteTask<TData = Awaited<ReturnType<typeof workflowsCompleteTask>>, TError = ErrorType<unknown>>(
  taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCompleteTask>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Mark a task in the caller's own inbox as done. Kept in the mock overlay, audited
- */
-
+/** @summary Mark a task in the caller's own inbox as done. Kept in the mock overlay, audited */
 export function useWorkflowsCompleteTask<TData = Awaited<ReturnType<typeof workflowsCompleteTask>>, TError = ErrorType<unknown>>(
  taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCompleteTask>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -408,6 +408,7 @@ export type WorkflowsUndoTaskQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type WorkflowsUndoTaskQueryError = ErrorType<unknown>
 
 
+/** @summary Undo a completed task. Audited */
 export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflowsUndoTask>>, TError = ErrorType<unknown>>(
  taskId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoTask>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -418,6 +419,7 @@ export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflows
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a completed task. Audited */
 export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflowsUndoTask>>, TError = ErrorType<unknown>>(
  taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoTask>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -428,14 +430,12 @@ export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflows
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a completed task. Audited */
 export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflowsUndoTask>>, TError = ErrorType<unknown>>(
  taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoTask>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Undo a completed task. Audited
- */
-
+/** @summary Undo a completed task. Audited */
 export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflowsUndoTask>>, TError = ErrorType<unknown>>(
  taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoTask>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -504,6 +504,7 @@ export type WorkflowsInboxTasksQueryResult = NonNullable<Awaited<ReturnType<type
 export type WorkflowsInboxTasksQueryError = ErrorType<unknown>
 
 
+/** @summary Any role's task inbox, for roles that oversee (mock data) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params: undefined |  WorkflowsInboxTasksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>> & Pick<
@@ -515,6 +516,7 @@ export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Any role's task inbox, for roles that oversee (mock data) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>> & Pick<
@@ -526,15 +528,13 @@ export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Any role's task inbox, for roles that oversee (mock data) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Any role's task inbox, for roles that oversee (mock data)
- */
-
+/** @summary Any role's task inbox, for roles that oversee (mock data) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>>, }
@@ -601,6 +601,7 @@ export type WorkflowsMyRemindersQueryResult = NonNullable<Awaited<ReturnType<typ
 export type WorkflowsMyRemindersQueryError = ErrorType<unknown>
 
 
+/** @summary The caller's own reminders (mock data) */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsMyRemindersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -611,6 +612,7 @@ export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own reminders (mock data) */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -621,14 +623,12 @@ export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The caller's own reminders (mock data) */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The caller's own reminders (mock data)
- */
-
+/** @summary The caller's own reminders (mock data) */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -694,6 +694,7 @@ export type WorkflowsNoticesForMeQueryResult = NonNullable<Awaited<ReturnType<ty
 export type WorkflowsNoticesForMeQueryError = ErrorType<unknown>
 
 
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsNoticesForMeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -704,6 +705,7 @@ export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsNoticesForMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -714,14 +716,12 @@ export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsNoticesForMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open
- */
-
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsNoticesForMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -786,6 +786,7 @@ export type WorkflowsSlaSettingsQueryResult = NonNullable<Awaited<ReturnType<typ
 export type WorkflowsSlaSettingsQueryError = ErrorType<unknown>
 
 
+/** @summary When each kind of task is due, and who it escalates to */
 export function useWorkflowsSlaSettings<TData = Awaited<ReturnType<typeof workflowsSlaSettings>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSlaSettings>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -796,6 +797,7 @@ export function useWorkflowsSlaSettings<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary When each kind of task is due, and who it escalates to */
 export function useWorkflowsSlaSettings<TData = Awaited<ReturnType<typeof workflowsSlaSettings>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSlaSettings>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -806,14 +808,12 @@ export function useWorkflowsSlaSettings<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary When each kind of task is due, and who it escalates to */
 export function useWorkflowsSlaSettings<TData = Awaited<ReturnType<typeof workflowsSlaSettings>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSlaSettings>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary When each kind of task is due, and who it escalates to
- */
-
+/** @summary When each kind of task is due, and who it escalates to */
 export function useWorkflowsSlaSettings<TData = Awaited<ReturnType<typeof workflowsSlaSettings>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSlaSettings>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -883,6 +883,7 @@ export type WorkflowsChangeSlaQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type WorkflowsChangeSlaQueryError = ErrorType<unknown>
 
 
+/** @summary Change when a kind of task is due. Audited */
 export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflowsChangeSla>>, TError = ErrorType<unknown>>(
  taskKind: string,
     workflowsChangeSlaBody: WorkflowsChangeSlaBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsChangeSla>>, TError, TData>> & Pick<
@@ -894,6 +895,7 @@ export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change when a kind of task is due. Audited */
 export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflowsChangeSla>>, TError = ErrorType<unknown>>(
  taskKind: string,
     workflowsChangeSlaBody: WorkflowsChangeSlaBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsChangeSla>>, TError, TData>> & Pick<
@@ -905,15 +907,13 @@ export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Change when a kind of task is due. Audited */
 export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflowsChangeSla>>, TError = ErrorType<unknown>>(
  taskKind: string,
     workflowsChangeSlaBody: WorkflowsChangeSlaBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsChangeSla>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Change when a kind of task is due. Audited
- */
-
+/** @summary Change when a kind of task is due. Audited */
 export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflowsChangeSla>>, TError = ErrorType<unknown>>(
  taskKind: string,
     workflowsChangeSlaBody: WorkflowsChangeSlaBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsChangeSla>>, TError, TData>>, }
@@ -983,6 +983,7 @@ export type WorkflowsInboxRemindersQueryResult = NonNullable<Awaited<ReturnType<
 export type WorkflowsInboxRemindersQueryError = ErrorType<unknown>
 
 
+/** @summary Any role's reminders, for roles that oversee (mock data) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params: undefined |  WorkflowsInboxRemindersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>> & Pick<
@@ -994,6 +995,7 @@ export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Any role's reminders, for roles that oversee (mock data) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>> & Pick<
@@ -1005,15 +1007,13 @@ export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Any role's reminders, for roles that oversee (mock data) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Any role's reminders, for roles that oversee (mock data)
- */
-
+/** @summary Any role's reminders, for roles that oversee (mock data) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>>, }
@@ -1079,6 +1079,7 @@ export type WorkflowsOrderFlowQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type WorkflowsOrderFlowQueryError = ErrorType<unknown>
 
 
+/** @summary An order's steps and timeline. On an order the state machine runs, its status and payments are real (meta.mock false); a sample's are mock */
 export function useWorkflowsOrderFlow<TData = Awaited<ReturnType<typeof workflowsOrderFlow>>, TError = ErrorType<unknown>>(
  orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOrderFlow>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1089,6 +1090,7 @@ export function useWorkflowsOrderFlow<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary An order's steps and timeline. On an order the state machine runs, its status and payments are real (meta.mock false); a sample's are mock */
 export function useWorkflowsOrderFlow<TData = Awaited<ReturnType<typeof workflowsOrderFlow>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOrderFlow>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1099,14 +1101,12 @@ export function useWorkflowsOrderFlow<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary An order's steps and timeline. On an order the state machine runs, its status and payments are real (meta.mock false); a sample's are mock */
 export function useWorkflowsOrderFlow<TData = Awaited<ReturnType<typeof workflowsOrderFlow>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOrderFlow>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary An order's steps and timeline. On an order the state machine runs, its status and payments are real (meta.mock false); a sample's are mock
- */
-
+/** @summary An order's steps and timeline. On an order the state machine runs, its status and payments are real (meta.mock false); a sample's are mock */
 export function useWorkflowsOrderFlow<TData = Awaited<ReturnType<typeof workflowsOrderFlow>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOrderFlow>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -1176,6 +1176,7 @@ export type WorkflowsConfirmPaymentQueryResult = NonNullable<Awaited<ReturnType<
 export type WorkflowsConfirmPaymentQueryError = ErrorType<unknown>
 
 
+/** @summary Confirm a payment, with its type. Audited. On an order the state machine runs it is stored, and once the prepayment is covered the order moves to the warehouse; on a sample it is kept in the mock overlay */
 export function useWorkflowsConfirmPayment<TData = Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsConfirmPaymentBody: WorkflowsConfirmPaymentBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError, TData>> & Pick<
@@ -1187,6 +1188,7 @@ export function useWorkflowsConfirmPayment<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm a payment, with its type. Audited. On an order the state machine runs it is stored, and once the prepayment is covered the order moves to the warehouse; on a sample it is kept in the mock overlay */
 export function useWorkflowsConfirmPayment<TData = Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsConfirmPaymentBody: WorkflowsConfirmPaymentBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError, TData>> & Pick<
@@ -1198,15 +1200,13 @@ export function useWorkflowsConfirmPayment<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm a payment, with its type. Audited. On an order the state machine runs it is stored, and once the prepayment is covered the order moves to the warehouse; on a sample it is kept in the mock overlay */
 export function useWorkflowsConfirmPayment<TData = Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsConfirmPaymentBody: WorkflowsConfirmPaymentBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Confirm a payment, with its type. Audited. On an order the state machine runs it is stored, and once the prepayment is covered the order moves to the warehouse; on a sample it is kept in the mock overlay
- */
-
+/** @summary Confirm a payment, with its type. Audited. On an order the state machine runs it is stored, and once the prepayment is covered the order moves to the warehouse; on a sample it is kept in the mock overlay */
 export function useWorkflowsConfirmPayment<TData = Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsConfirmPaymentBody: WorkflowsConfirmPaymentBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsConfirmPayment>>, TError, TData>>, }
@@ -1275,6 +1275,7 @@ export type WorkflowsUndoPaymentQueryResult = NonNullable<Awaited<ReturnType<typ
 export type WorkflowsUndoPaymentQueryError = ErrorType<unknown>
 
 
+/** @summary Undo a payment confirmation. Audited */
 export function useWorkflowsUndoPayment<TData = Awaited<ReturnType<typeof workflowsUndoPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     paymentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoPayment>>, TError, TData>> & Pick<
@@ -1286,6 +1287,7 @@ export function useWorkflowsUndoPayment<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a payment confirmation. Audited */
 export function useWorkflowsUndoPayment<TData = Awaited<ReturnType<typeof workflowsUndoPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoPayment>>, TError, TData>> & Pick<
@@ -1297,15 +1299,13 @@ export function useWorkflowsUndoPayment<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a payment confirmation. Audited */
 export function useWorkflowsUndoPayment<TData = Awaited<ReturnType<typeof workflowsUndoPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoPayment>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Undo a payment confirmation. Audited
- */
-
+/** @summary Undo a payment confirmation. Audited */
 export function useWorkflowsUndoPayment<TData = Awaited<ReturnType<typeof workflowsUndoPayment>>, TError = ErrorType<unknown>>(
  orderNo: string,
     paymentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoPayment>>, TError, TData>>, }
@@ -1376,6 +1376,7 @@ export type WorkflowsReissuePiQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type WorkflowsReissuePiQueryError = ErrorType<unknown>
 
 
+/** @summary Reverse the PI that went out and issue it again, with a reason (#251). Only while the order waits for a payment none has been confirmed against. Audited */
 export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflowsReissuePi>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsReissuePiBody: WorkflowsReissuePiBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReissuePi>>, TError, TData>> & Pick<
@@ -1387,6 +1388,7 @@ export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reverse the PI that went out and issue it again, with a reason (#251). Only while the order waits for a payment none has been confirmed against. Audited */
 export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflowsReissuePi>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsReissuePiBody: WorkflowsReissuePiBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReissuePi>>, TError, TData>> & Pick<
@@ -1398,15 +1400,13 @@ export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reverse the PI that went out and issue it again, with a reason (#251). Only while the order waits for a payment none has been confirmed against. Audited */
 export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflowsReissuePi>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsReissuePiBody: WorkflowsReissuePiBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReissuePi>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Reverse the PI that went out and issue it again, with a reason (#251). Only while the order waits for a payment none has been confirmed against. Audited
- */
-
+/** @summary Reverse the PI that went out and issue it again, with a reason (#251). Only while the order waits for a payment none has been confirmed against. Audited */
 export function useWorkflowsReissuePi<TData = Awaited<ReturnType<typeof workflowsReissuePi>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsReissuePiBody: WorkflowsReissuePiBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReissuePi>>, TError, TData>>, }
@@ -1477,6 +1477,7 @@ export type WorkflowsCheckStockQueryResult = NonNullable<Awaited<ReturnType<type
 export type WorkflowsCheckStockQueryError = ErrorType<unknown>
 
 
+/** @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited */
 export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCheckStockBody: WorkflowsCheckStockBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>> & Pick<
@@ -1488,6 +1489,7 @@ export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited */
 export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>> & Pick<
@@ -1499,15 +1501,13 @@ export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited */
 export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited
- */
-
+/** @summary The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited */
 export function useWorkflowsCheckStock<TData = Awaited<ReturnType<typeof workflowsCheckStock>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCheckStockBody: WorkflowsCheckStockBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCheckStock>>, TError, TData>>, }
@@ -1573,6 +1573,7 @@ export type WorkflowsUndoStockCheckQueryResult = NonNullable<Awaited<ReturnType<
 export type WorkflowsUndoStockCheckQueryError = ErrorType<unknown>
 
 
+/** @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited */
 export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
  orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1583,6 +1584,7 @@ export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited */
 export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1593,14 +1595,12 @@ export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited */
 export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited
- */
-
+/** @summary Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited */
 export function useWorkflowsUndoStockCheck<TData = Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoStockCheck>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -1670,6 +1670,7 @@ export type WorkflowsCancelShortOrderQueryResult = NonNullable<Awaited<ReturnTyp
 export type WorkflowsCancelShortOrderQueryError = ErrorType<unknown>
 
 
+/** @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited */
 export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>> & Pick<
@@ -1681,6 +1682,7 @@ export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof w
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited */
 export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>> & Pick<
@@ -1692,15 +1694,13 @@ export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof w
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited */
 export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited
- */
-
+/** @summary Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited */
 export function useWorkflowsCancelShortOrder<TData = Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsCancelShortOrderBody: WorkflowsCancelShortOrderBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsCancelShortOrder>>, TError, TData>>, }
@@ -1771,6 +1771,7 @@ export type WorkflowsApproveSaleQueryResult = NonNullable<Awaited<ReturnType<typ
 export type WorkflowsApproveSaleQueryError = ErrorType<unknown>
 
 
+/** @summary Approve a sales order before its PI, while SALES_APPROVAL is on (#251, off by default). Area 4's policy says who may; never the person who raised it. Audited */
 export function useWorkflowsApproveSale<TData = Awaited<ReturnType<typeof workflowsApproveSale>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsApproveSaleBody: WorkflowsApproveSaleBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApproveSale>>, TError, TData>> & Pick<
@@ -1782,6 +1783,7 @@ export function useWorkflowsApproveSale<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Approve a sales order before its PI, while SALES_APPROVAL is on (#251, off by default). Area 4's policy says who may; never the person who raised it. Audited */
 export function useWorkflowsApproveSale<TData = Awaited<ReturnType<typeof workflowsApproveSale>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsApproveSaleBody: WorkflowsApproveSaleBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApproveSale>>, TError, TData>> & Pick<
@@ -1793,15 +1795,13 @@ export function useWorkflowsApproveSale<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Approve a sales order before its PI, while SALES_APPROVAL is on (#251, off by default). Area 4's policy says who may; never the person who raised it. Audited */
 export function useWorkflowsApproveSale<TData = Awaited<ReturnType<typeof workflowsApproveSale>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsApproveSaleBody: WorkflowsApproveSaleBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApproveSale>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Approve a sales order before its PI, while SALES_APPROVAL is on (#251, off by default). Area 4's policy says who may; never the person who raised it. Audited
- */
-
+/** @summary Approve a sales order before its PI, while SALES_APPROVAL is on (#251, off by default). Area 4's policy says who may; never the person who raised it. Audited */
 export function useWorkflowsApproveSale<TData = Awaited<ReturnType<typeof workflowsApproveSale>>, TError = ErrorType<unknown>>(
  orderNo: string,
     workflowsApproveSaleBody: WorkflowsApproveSaleBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApproveSale>>, TError, TData>>, }
@@ -1867,6 +1867,7 @@ export type WorkflowsUndoSaleApprovalQueryResult = NonNullable<Awaited<ReturnTyp
 export type WorkflowsUndoSaleApprovalQueryError = ErrorType<unknown>
 
 
+/** @summary Undo a sales approval; only its approver may. Audited */
 export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError = ErrorType<unknown>>(
  orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1877,6 +1878,7 @@ export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof w
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a sales approval; only its approver may. Audited */
 export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1887,14 +1889,12 @@ export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof w
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a sales approval; only its approver may. Audited */
 export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Undo a sales approval; only its approver may. Audited
- */
-
+/** @summary Undo a sales approval; only its approver may. Audited */
 export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError = ErrorType<unknown>>(
  orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoSaleApproval>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -1959,6 +1959,7 @@ export type WorkflowsSprQueryResult = NonNullable<Awaited<ReturnType<typeof work
 export type WorkflowsSprQueryError = ErrorType<unknown>
 
 
+/** @summary A stock purchase requisition, with its suggested fields (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1969,6 +1970,7 @@ export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A stock purchase requisition, with its suggested fields (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1979,14 +1981,12 @@ export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary A stock purchase requisition, with its suggested fields (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary A stock purchase requisition, with its suggested fields (mock data)
- */
-
+/** @summary A stock purchase requisition, with its suggested fields (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -2056,6 +2056,7 @@ export type WorkflowsApproveQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type WorkflowsApproveQueryError = ErrorType<unknown>
 
 
+/** @summary Approve a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsApprove<TData = Awaited<ReturnType<typeof workflowsApprove>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsApproveBody: WorkflowsApproveBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApprove>>, TError, TData>> & Pick<
@@ -2067,6 +2068,7 @@ export function useWorkflowsApprove<TData = Awaited<ReturnType<typeof workflowsA
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Approve a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsApprove<TData = Awaited<ReturnType<typeof workflowsApprove>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsApproveBody: WorkflowsApproveBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApprove>>, TError, TData>> & Pick<
@@ -2078,15 +2080,13 @@ export function useWorkflowsApprove<TData = Awaited<ReturnType<typeof workflowsA
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Approve a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsApprove<TData = Awaited<ReturnType<typeof workflowsApprove>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsApproveBody: WorkflowsApproveBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApprove>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Approve a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited
- */
-
+/** @summary Approve a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsApprove<TData = Awaited<ReturnType<typeof workflowsApprove>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsApproveBody: WorkflowsApproveBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsApprove>>, TError, TData>>, }
@@ -2157,6 +2157,7 @@ export type WorkflowsRejectQueryResult = NonNullable<Awaited<ReturnType<typeof w
 export type WorkflowsRejectQueryError = ErrorType<unknown>
 
 
+/** @summary Reject a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsReject<TData = Awaited<ReturnType<typeof workflowsReject>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsRejectBody: WorkflowsRejectBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReject>>, TError, TData>> & Pick<
@@ -2168,6 +2169,7 @@ export function useWorkflowsReject<TData = Awaited<ReturnType<typeof workflowsRe
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reject a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsReject<TData = Awaited<ReturnType<typeof workflowsReject>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsRejectBody: WorkflowsRejectBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReject>>, TError, TData>> & Pick<
@@ -2179,15 +2181,13 @@ export function useWorkflowsReject<TData = Awaited<ReturnType<typeof workflowsRe
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Reject a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsReject<TData = Awaited<ReturnType<typeof workflowsReject>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsRejectBody: WorkflowsRejectBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReject>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Reject a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited
- */
-
+/** @summary Reject a stock purchase requisition, with a comment. Above the approver's limit it goes on up the chain instead. Audited */
 export function useWorkflowsReject<TData = Awaited<ReturnType<typeof workflowsReject>>, TError = ErrorType<unknown>>(
  recordNo: string,
     workflowsRejectBody: WorkflowsRejectBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsReject>>, TError, TData>>, }
@@ -2253,6 +2253,7 @@ export type WorkflowsUndoDecisionQueryResult = NonNullable<Awaited<ReturnType<ty
 export type WorkflowsUndoDecisionQueryError = ErrorType<unknown>
 
 
+/** @summary Undo a decision on a request. Audited */
 export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workflowsUndoDecision>>, TError = ErrorType<unknown>>(
  recordNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoDecision>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2263,6 +2264,7 @@ export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a decision on a request. Audited */
 export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workflowsUndoDecision>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoDecision>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2273,14 +2275,12 @@ export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Undo a decision on a request. Audited */
 export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workflowsUndoDecision>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoDecision>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Undo a decision on a request. Audited
- */
-
+/** @summary Undo a decision on a request. Audited */
 export function useWorkflowsUndoDecision<TData = Awaited<ReturnType<typeof workflowsUndoDecision>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsUndoDecision>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -2345,6 +2345,7 @@ export type WorkflowsDocumentConfigQueryResult = NonNullable<Awaited<ReturnType<
 export type WorkflowsDocumentConfigQueryError = ErrorType<unknown>
 
 
+/** @summary Field settings and defaults for each document type */
 export function useWorkflowsDocumentConfig<TData = Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2355,6 +2356,7 @@ export function useWorkflowsDocumentConfig<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Field settings and defaults for each document type */
 export function useWorkflowsDocumentConfig<TData = Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2365,14 +2367,12 @@ export function useWorkflowsDocumentConfig<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Field settings and defaults for each document type */
 export function useWorkflowsDocumentConfig<TData = Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Field settings and defaults for each document type
- */
-
+/** @summary Field settings and defaults for each document type */
 export function useWorkflowsDocumentConfig<TData = Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsDocumentConfig>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -2437,6 +2437,7 @@ export type WorkflowsOpenRulesQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type WorkflowsOpenRulesQueryError = ErrorType<unknown>
 
 
+/** @summary The business rules waiting for Spectra to confirm, with their draft values */
 export function useWorkflowsOpenRules<TData = Awaited<ReturnType<typeof workflowsOpenRules>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOpenRules>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -2447,6 +2448,7 @@ export function useWorkflowsOpenRules<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The business rules waiting for Spectra to confirm, with their draft values */
 export function useWorkflowsOpenRules<TData = Awaited<ReturnType<typeof workflowsOpenRules>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOpenRules>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -2457,14 +2459,12 @@ export function useWorkflowsOpenRules<TData = Awaited<ReturnType<typeof workflow
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The business rules waiting for Spectra to confirm, with their draft values */
 export function useWorkflowsOpenRules<TData = Awaited<ReturnType<typeof workflowsOpenRules>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOpenRules>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The business rules waiting for Spectra to confirm, with their draft values
- */
-
+/** @summary The business rules waiting for Spectra to confirm, with their draft values */
 export function useWorkflowsOpenRules<TData = Awaited<ReturnType<typeof workflowsOpenRules>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsOpenRules>>, TError, TData>>, }
  , queryClient?: QueryClient

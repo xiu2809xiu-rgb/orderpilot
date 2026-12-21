@@ -110,6 +110,7 @@ export type AuthOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof authO
 export type AuthOptionsQueryError = ErrorType<unknown>
 
 
+/** @summary What the sign-in page offers. In demo mode each demo account also carries its id */
 export function useAuthOptions<TData = Awaited<ReturnType<typeof authOptions>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authOptions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -120,6 +121,7 @@ export function useAuthOptions<TData = Awaited<ReturnType<typeof authOptions>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the sign-in page offers. In demo mode each demo account also carries its id */
 export function useAuthOptions<TData = Awaited<ReturnType<typeof authOptions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authOptions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -130,14 +132,12 @@ export function useAuthOptions<TData = Awaited<ReturnType<typeof authOptions>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the sign-in page offers. In demo mode each demo account also carries its id */
 export function useAuthOptions<TData = Awaited<ReturnType<typeof authOptions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authOptions>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary What the sign-in page offers. In demo mode each demo account also carries its id
- */
-
+/** @summary What the sign-in page offers. In demo mode each demo account also carries its id */
 export function useAuthOptions<TData = Awaited<ReturnType<typeof authOptions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authOptions>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -204,6 +204,7 @@ export type AuthLoginQueryResult = NonNullable<Awaited<ReturnType<typeof authLog
 export type AuthLoginQueryError = ErrorType<unknown>
 
 
+/** @summary Sign in with an email and a password. With two-step on it answers 401 TWO_STEP_REQUIRED and a challenge cookie instead of a session */
 export function useAuthLogin<TData = Awaited<ReturnType<typeof authLogin>>, TError = ErrorType<unknown>>(
  authLoginBody: AuthLoginBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogin>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -214,6 +215,7 @@ export function useAuthLogin<TData = Awaited<ReturnType<typeof authLogin>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Sign in with an email and a password. With two-step on it answers 401 TWO_STEP_REQUIRED and a challenge cookie instead of a session */
 export function useAuthLogin<TData = Awaited<ReturnType<typeof authLogin>>, TError = ErrorType<unknown>>(
  authLoginBody: AuthLoginBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogin>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -224,14 +226,12 @@ export function useAuthLogin<TData = Awaited<ReturnType<typeof authLogin>>, TErr
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Sign in with an email and a password. With two-step on it answers 401 TWO_STEP_REQUIRED and a challenge cookie instead of a session */
 export function useAuthLogin<TData = Awaited<ReturnType<typeof authLogin>>, TError = ErrorType<unknown>>(
  authLoginBody: AuthLoginBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogin>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Sign in with an email and a password. With two-step on it answers 401 TWO_STEP_REQUIRED and a challenge cookie instead of a session
- */
-
+/** @summary Sign in with an email and a password. With two-step on it answers 401 TWO_STEP_REQUIRED and a challenge cookie instead of a session */
 export function useAuthLogin<TData = Awaited<ReturnType<typeof authLogin>>, TError = ErrorType<unknown>>(
  authLoginBody: AuthLoginBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogin>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -296,6 +296,7 @@ export type AuthRefreshQueryResult = NonNullable<Awaited<ReturnType<typeof authR
 export type AuthRefreshQueryError = ErrorType<unknown>
 
 
+/** @summary Exchange the refresh cookie for a new session. Each refresh token works once */
 export function useAuthRefresh<TData = Awaited<ReturnType<typeof authRefresh>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authRefresh>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -306,6 +307,7 @@ export function useAuthRefresh<TData = Awaited<ReturnType<typeof authRefresh>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Exchange the refresh cookie for a new session. Each refresh token works once */
 export function useAuthRefresh<TData = Awaited<ReturnType<typeof authRefresh>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authRefresh>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -316,14 +318,12 @@ export function useAuthRefresh<TData = Awaited<ReturnType<typeof authRefresh>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Exchange the refresh cookie for a new session. Each refresh token works once */
 export function useAuthRefresh<TData = Awaited<ReturnType<typeof authRefresh>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authRefresh>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Exchange the refresh cookie for a new session. Each refresh token works once
- */
-
+/** @summary Exchange the refresh cookie for a new session. Each refresh token works once */
 export function useAuthRefresh<TData = Awaited<ReturnType<typeof authRefresh>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authRefresh>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -388,6 +388,7 @@ export type AuthLogoutQueryResult = NonNullable<Awaited<ReturnType<typeof authLo
 export type AuthLogoutQueryError = ErrorType<unknown>
 
 
+/** @summary Sign out and revoke the refresh token */
 export function useAuthLogout<TData = Awaited<ReturnType<typeof authLogout>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogout>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -398,6 +399,7 @@ export function useAuthLogout<TData = Awaited<ReturnType<typeof authLogout>>, TE
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Sign out and revoke the refresh token */
 export function useAuthLogout<TData = Awaited<ReturnType<typeof authLogout>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogout>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -408,14 +410,12 @@ export function useAuthLogout<TData = Awaited<ReturnType<typeof authLogout>>, TE
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Sign out and revoke the refresh token */
 export function useAuthLogout<TData = Awaited<ReturnType<typeof authLogout>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogout>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Sign out and revoke the refresh token
- */
-
+/** @summary Sign out and revoke the refresh token */
 export function useAuthLogout<TData = Awaited<ReturnType<typeof authLogout>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authLogout>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -480,6 +480,7 @@ export type AuthMeQueryResult = NonNullable<Awaited<ReturnType<typeof authMe>>>
 export type AuthMeQueryError = ErrorType<unknown>
 
 
+/** @summary The signed-in user, their permissions and expiry */
 export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof authMe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -490,6 +491,7 @@ export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = E
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in user, their permissions and expiry */
 export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authMe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -500,14 +502,12 @@ export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = E
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The signed-in user, their permissions and expiry */
 export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authMe>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The signed-in user, their permissions and expiry
- */
-
+/** @summary The signed-in user, their permissions and expiry */
 export function useAuthMe<TData = Awaited<ReturnType<typeof authMe>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof authMe>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -572,6 +572,7 @@ export type TwoStepStatusQueryResult = NonNullable<Awaited<ReturnType<typeof two
 export type TwoStepStatusQueryError = ErrorType<unknown>
 
 
+/** @summary Whether two-step verification is on, for the account card */
 export function useTwoStepStatus<TData = Awaited<ReturnType<typeof twoStepStatus>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepStatus>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -582,6 +583,7 @@ export function useTwoStepStatus<TData = Awaited<ReturnType<typeof twoStepStatus
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether two-step verification is on, for the account card */
 export function useTwoStepStatus<TData = Awaited<ReturnType<typeof twoStepStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepStatus>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -592,14 +594,12 @@ export function useTwoStepStatus<TData = Awaited<ReturnType<typeof twoStepStatus
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether two-step verification is on, for the account card */
 export function useTwoStepStatus<TData = Awaited<ReturnType<typeof twoStepStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepStatus>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Whether two-step verification is on, for the account card
- */
-
+/** @summary Whether two-step verification is on, for the account card */
 export function useTwoStepStatus<TData = Awaited<ReturnType<typeof twoStepStatus>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepStatus>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -666,6 +666,7 @@ export type TwoStepSetupQueryResult = NonNullable<Awaited<ReturnType<typeof twoS
 export type TwoStepSetupQueryError = ErrorType<unknown>
 
 
+/** @summary Start turning two-step on: a new secret and its setup key. Needs the password of a password session */
 export function useTwoStepSetup<TData = Awaited<ReturnType<typeof twoStepSetup>>, TError = ErrorType<unknown>>(
  twoStepSetupBody: TwoStepSetupBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepSetup>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -676,6 +677,7 @@ export function useTwoStepSetup<TData = Awaited<ReturnType<typeof twoStepSetup>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start turning two-step on: a new secret and its setup key. Needs the password of a password session */
 export function useTwoStepSetup<TData = Awaited<ReturnType<typeof twoStepSetup>>, TError = ErrorType<unknown>>(
  twoStepSetupBody: TwoStepSetupBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepSetup>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -686,14 +688,12 @@ export function useTwoStepSetup<TData = Awaited<ReturnType<typeof twoStepSetup>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Start turning two-step on: a new secret and its setup key. Needs the password of a password session */
 export function useTwoStepSetup<TData = Awaited<ReturnType<typeof twoStepSetup>>, TError = ErrorType<unknown>>(
  twoStepSetupBody: TwoStepSetupBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepSetup>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Start turning two-step on: a new secret and its setup key. Needs the password of a password session
- */
-
+/** @summary Start turning two-step on: a new secret and its setup key. Needs the password of a password session */
 export function useTwoStepSetup<TData = Awaited<ReturnType<typeof twoStepSetup>>, TError = ErrorType<unknown>>(
  twoStepSetupBody: TwoStepSetupBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepSetup>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -760,6 +760,7 @@ export type TwoStepEnableQueryResult = NonNullable<Awaited<ReturnType<typeof two
 export type TwoStepEnableQueryError = ErrorType<unknown>
 
 
+/** @summary Confirm the setup with the first code. Switches two-step on and shows ten recovery codes once */
 export function useTwoStepEnable<TData = Awaited<ReturnType<typeof twoStepEnable>>, TError = ErrorType<unknown>>(
  twoStepEnableBody: TwoStepEnableBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepEnable>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -770,6 +771,7 @@ export function useTwoStepEnable<TData = Awaited<ReturnType<typeof twoStepEnable
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm the setup with the first code. Switches two-step on and shows ten recovery codes once */
 export function useTwoStepEnable<TData = Awaited<ReturnType<typeof twoStepEnable>>, TError = ErrorType<unknown>>(
  twoStepEnableBody: TwoStepEnableBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepEnable>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -780,14 +782,12 @@ export function useTwoStepEnable<TData = Awaited<ReturnType<typeof twoStepEnable
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Confirm the setup with the first code. Switches two-step on and shows ten recovery codes once */
 export function useTwoStepEnable<TData = Awaited<ReturnType<typeof twoStepEnable>>, TError = ErrorType<unknown>>(
  twoStepEnableBody: TwoStepEnableBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepEnable>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Confirm the setup with the first code. Switches two-step on and shows ten recovery codes once
- */
-
+/** @summary Confirm the setup with the first code. Switches two-step on and shows ten recovery codes once */
 export function useTwoStepEnable<TData = Awaited<ReturnType<typeof twoStepEnable>>, TError = ErrorType<unknown>>(
  twoStepEnableBody: TwoStepEnableBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepEnable>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -854,6 +854,7 @@ export type TwoStepDisableQueryResult = NonNullable<Awaited<ReturnType<typeof tw
 export type TwoStepDisableQueryError = ErrorType<unknown>
 
 
+/** @summary Turn two-step off. Needs a current code or a recovery code, and the password of a password session */
 export function useTwoStepDisable<TData = Awaited<ReturnType<typeof twoStepDisable>>, TError = ErrorType<unknown>>(
  twoStepDisableBody: TwoStepDisableBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepDisable>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -864,6 +865,7 @@ export function useTwoStepDisable<TData = Awaited<ReturnType<typeof twoStepDisab
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Turn two-step off. Needs a current code or a recovery code, and the password of a password session */
 export function useTwoStepDisable<TData = Awaited<ReturnType<typeof twoStepDisable>>, TError = ErrorType<unknown>>(
  twoStepDisableBody: TwoStepDisableBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepDisable>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -874,14 +876,12 @@ export function useTwoStepDisable<TData = Awaited<ReturnType<typeof twoStepDisab
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Turn two-step off. Needs a current code or a recovery code, and the password of a password session */
 export function useTwoStepDisable<TData = Awaited<ReturnType<typeof twoStepDisable>>, TError = ErrorType<unknown>>(
  twoStepDisableBody: TwoStepDisableBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepDisable>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Turn two-step off. Needs a current code or a recovery code, and the password of a password session
- */
-
+/** @summary Turn two-step off. Needs a current code or a recovery code, and the password of a password session */
 export function useTwoStepDisable<TData = Awaited<ReturnType<typeof twoStepDisable>>, TError = ErrorType<unknown>>(
  twoStepDisableBody: TwoStepDisableBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepDisable>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -948,6 +948,7 @@ export type TwoStepNewCodesQueryResult = NonNullable<Awaited<ReturnType<typeof t
 export type TwoStepNewCodesQueryError = ErrorType<unknown>
 
 
+/** @summary Make ten new recovery codes. Needs a current code. The old codes stop working */
 export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewCodes>>, TError = ErrorType<unknown>>(
  twoStepNewCodesBody: TwoStepNewCodesBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepNewCodes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -958,6 +959,7 @@ export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewC
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Make ten new recovery codes. Needs a current code. The old codes stop working */
 export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewCodes>>, TError = ErrorType<unknown>>(
  twoStepNewCodesBody: TwoStepNewCodesBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepNewCodes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -968,14 +970,12 @@ export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewC
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Make ten new recovery codes. Needs a current code. The old codes stop working */
 export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewCodes>>, TError = ErrorType<unknown>>(
  twoStepNewCodesBody: TwoStepNewCodesBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepNewCodes>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Make ten new recovery codes. Needs a current code. The old codes stop working
- */
-
+/** @summary Make ten new recovery codes. Needs a current code. The old codes stop working */
 export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewCodes>>, TError = ErrorType<unknown>>(
  twoStepNewCodesBody: TwoStepNewCodesBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepNewCodes>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -1042,6 +1042,7 @@ export type TwoStepVerifyQueryResult = NonNullable<Awaited<ReturnType<typeof two
 export type TwoStepVerifyQueryError = ErrorType<unknown>
 
 
+/** @summary Finish a password sign-in with a code from the authenticator app or a recovery code. The challenge cookie is the credential */
 export function useTwoStepVerify<TData = Awaited<ReturnType<typeof twoStepVerify>>, TError = ErrorType<unknown>>(
  twoStepVerifyBody: TwoStepVerifyBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepVerify>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1052,6 +1053,7 @@ export function useTwoStepVerify<TData = Awaited<ReturnType<typeof twoStepVerify
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Finish a password sign-in with a code from the authenticator app or a recovery code. The challenge cookie is the credential */
 export function useTwoStepVerify<TData = Awaited<ReturnType<typeof twoStepVerify>>, TError = ErrorType<unknown>>(
  twoStepVerifyBody: TwoStepVerifyBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepVerify>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1062,14 +1064,12 @@ export function useTwoStepVerify<TData = Awaited<ReturnType<typeof twoStepVerify
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Finish a password sign-in with a code from the authenticator app or a recovery code. The challenge cookie is the credential */
 export function useTwoStepVerify<TData = Awaited<ReturnType<typeof twoStepVerify>>, TError = ErrorType<unknown>>(
  twoStepVerifyBody: TwoStepVerifyBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepVerify>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Finish a password sign-in with a code from the authenticator app or a recovery code. The challenge cookie is the credential
- */
-
+/** @summary Finish a password sign-in with a code from the authenticator app or a recovery code. The challenge cookie is the credential */
 export function useTwoStepVerify<TData = Awaited<ReturnType<typeof twoStepVerify>>, TError = ErrorType<unknown>>(
  twoStepVerifyBody: TwoStepVerifyBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepVerify>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -1136,6 +1136,7 @@ export type DemoAuthDemoLoginQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type DemoAuthDemoLoginQueryError = ErrorType<unknown>
 
 
+/** @summary Sign in as one of the nine roles. Present only when DEMO_MODE is on */
 export function useDemoAuthDemoLogin<TData = Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError = ErrorType<unknown>>(
  demoAuthDemoLoginBody: DemoAuthDemoLoginBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1146,6 +1147,7 @@ export function useDemoAuthDemoLogin<TData = Awaited<ReturnType<typeof demoAuthD
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Sign in as one of the nine roles. Present only when DEMO_MODE is on */
 export function useDemoAuthDemoLogin<TData = Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError = ErrorType<unknown>>(
  demoAuthDemoLoginBody: DemoAuthDemoLoginBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1156,14 +1158,12 @@ export function useDemoAuthDemoLogin<TData = Awaited<ReturnType<typeof demoAuthD
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Sign in as one of the nine roles. Present only when DEMO_MODE is on */
 export function useDemoAuthDemoLogin<TData = Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError = ErrorType<unknown>>(
  demoAuthDemoLoginBody: DemoAuthDemoLoginBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Sign in as one of the nine roles. Present only when DEMO_MODE is on
- */
-
+/** @summary Sign in as one of the nine roles. Present only when DEMO_MODE is on */
 export function useDemoAuthDemoLogin<TData = Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError = ErrorType<unknown>>(
  demoAuthDemoLoginBody: DemoAuthDemoLoginBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof demoAuthDemoLogin>>, TError, TData>>, }
  , queryClient?: QueryClient

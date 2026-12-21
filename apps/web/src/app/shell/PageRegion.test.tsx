@@ -36,6 +36,10 @@ function Frame() {
   return (
     <>
       <button type="button">Panel control</button>
+      {/* Spark's panel, which is portalled out of main and carries this mark. */}
+      <aside data-spark-panel="">
+        <Link to="/orders/SO-1">Spark link to SO-1</Link>
+      </aside>
       <main ref={main} id="main" tabIndex={-1}>
         <PageRegion />
       </main>
@@ -118,6 +122,36 @@ describe("the page region", () => {
     await waitFor(() => {
       expect(document.getElementById("main")).toHaveFocus();
     });
+  });
+
+  it("leaves the focus in Spark's panel when a link there moves the page, and still says the page", async () => {
+    open("/orders");
+    const user = userEvent.setup();
+    const link = await screen.findByRole("link", {
+      name: "Spark link to SO-1",
+    });
+    await user.click(link);
+    await screen.findByRole("heading", { name: "SO-1" });
+    await waitFor(() => {
+      expect(screen.getByTestId("said")).toHaveTextContent("SO-1");
+    });
+    expect(link).toHaveFocus();
+    expect(document.getElementById("main")).not.toHaveFocus();
+  });
+
+  it("leaves the focus on a link in Spark's panel that is followed with Enter", async () => {
+    open("/orders");
+    const user = userEvent.setup();
+    const link = await screen.findByRole("link", {
+      name: "Spark link to SO-1",
+    });
+    link.focus();
+    await user.keyboard("{Enter}");
+    await screen.findByRole("heading", { name: "SO-1" });
+    await waitFor(() => {
+      expect(screen.getByTestId("said")).toHaveTextContent("SO-1");
+    });
+    expect(link).toHaveFocus();
   });
 
   it("does not take the focus the first page already has", async () => {

@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
 import { Button } from "@/components/ui/button";
 import { sampleFor, type PreviewName } from "./demoDocument";
+import { DeleteUpload } from "./DeleteUpload";
 import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
 import { ReadingSteps } from "./ReadingSteps";
 import { sizeText } from "./sizeText";
+import { VisionProgress } from "./VisionProgress";
 import { isStillWorking, useDocumentReading } from "./useDocumentReading";
 
 /**
@@ -21,6 +23,7 @@ export function ReadingStage({
   onAgain,
   focusOnOpen = false,
   onFocused,
+  startPage,
 }: {
   documentId: string;
   onDemo: (sample: PreviewName) => void;
@@ -29,6 +32,8 @@ export function ReadingStage({
   focusOnOpen?: boolean;
   /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
   onFocused?: () => void;
+  /** The page the address asks for, from a link in Spark. */
+  startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -66,34 +71,50 @@ export function ReadingStage({
   }
 
   const sample = sampleFor(document.name);
+  // A deleted upload keeps no name, so none is ever drawn for one (ADR 0090).
+  const shownName =
+    document.status === "DELETED" ? t("delete.name") : document.name;
   return (
     <Section title={t("readText.title")} work headingRef={heading}>
       <div className="flex flex-col gap-4">
         {failure}
         <p className="fs-14 numeral text-muted-foreground">
           {t("send.facts", {
-            name: document.name,
+            name: shownName,
             size: sizeText(t, document.byteSize),
             fingerprint: document.fingerprint,
           })}
         </p>
         <div role="status" aria-live="polite">
-          <ReadingSteps steps={document.steps} name={document.name} />
+          <ReadingSteps
+            steps={document.steps}
+            name={shownName}
+            failed={
+              document.status === "REFUSED" || document.status === "FAILED"
+            }
+          />
+          {document.vision && isStillWorking(document.status) ? (
+            <VisionProgress vision={document.vision} />
+          ) : null}
         </div>
         {isStillWorking(document.status) ? null : (
           <ReadingOutcome
             document={document}
-            demo={sample !== null && document.status === "READ"}
+            demo={
+              sample !== null &&
+              (document.status === "READ" || document.status === "NEEDS_REVIEW")
+            }
             retrying={retrying.isPending}
             retryFailed={retrying.isError}
             onRetry={retry}
+            startPage={startPage}
             onDemo={() => {
               if (sample) onDemo(sample);
             }}
           />
         )}
-        {isStillWorking(document.status) ? null : (
-          <div>
+        <div className="flex flex-wrap items-center gap-3">
+          {isStillWorking(document.status) ? null : (
             <Button
               type="button"
               variant="outline"
@@ -102,8 +123,13 @@ export function ReadingStage({
             >
               {t("readText.again")}
             </Button>
-          </div>
-        )}
+          )}
+          <DeleteUpload
+            documentId={document.id}
+            status={document.status}
+            onDeleted={onAgain}
+          />
+        </div>
       </div>
     </Section>
   );

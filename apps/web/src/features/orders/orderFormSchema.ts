@@ -82,7 +82,7 @@ export function makeOrderFormSchema(
           DAY.test(order.shipmentDate) &&
           shipmentIsBeforeOrder(order.orderDate, order.shipmentDate)
         ),
-      { path: ["shipmentDate"], message: t("form.errors.shipmentBeforeOrder") },
+      { path: ["shipmentDate"], error: t("form.errors.shipmentBeforeOrder") },
     );
   return fields.and(dates);
 }

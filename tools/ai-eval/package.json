@@ -1,0 +1,16 @@
+{
+  "name": "orderpilot-ai-eval-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The promptfoo runner for the extraction accuracy harness. It lives outside the pnpm workspace on purpose (ADR 0093).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=24.22.0 <25",
+    "pnpm": ">=12.14.0 <13"
+  },
+  "devDependencies": {
+    "promptfoo": "0.127.0"
+  }
+}

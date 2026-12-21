@@ -95,6 +95,8 @@
     "exporting": "Preparing the file",
     "exportFailed": "The export failed. Try again.",
     "exportDone": "The file was downloaded.",
+    "more": "More",
+    "stillLoading": "The list is still loading.",
     "saved": "Saved views",
     "savedNone": "No saved views yet.",
     "savedName": "Name for this view",

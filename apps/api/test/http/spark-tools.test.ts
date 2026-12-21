@@ -16,7 +16,7 @@ import { SAMPLE_RULES } from "../../src/modules/governance/domain/masking.js";
 import { SalesOrder } from "../../src/modules/orders/domain/sales-order.js";
 import { SalesOrderRepository } from "../../src/modules/orders/sales-order.repository.js";
 import { unfenced } from "../../src/modules/spark/spark-mock-answers.js";
-import { SPARK_CANNOT_REPLY } from "../../src/modules/spark/spark.mock-script.js";
+import { SPARK_CANNOT_REPLY_WITH_UPLOADS } from "../../src/modules/spark/spark.mock-script.js";
 import {
   API,
   auditEvents,
@@ -131,12 +131,12 @@ describe("Spark's tools, answering through the offline mock", () => {
     const plain = (value: string) =>
       Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
     expect(answer.text).toContain(first.description);
-    expect(answer.text).toContain(`${plain(first.inventory)} on hand`);
+    expect(answer.text).toContain(`**${plain(first.inventory)}** on hand`);
     expect(answer.text).toContain(
       `${plain(first.qtyOnSalesOrder)} on sales orders`,
     );
     expect(answer.text).toContain(
-      `${plain(first.availableStock)} are available`,
+      `**${plain(first.availableStock)}** are available`,
     );
     expect(answer.steps).toEqual([{ tool: "check_stock", status: "ran" }]);
     expect(answer.sources.length).toBeGreaterThan(0);
@@ -203,7 +203,8 @@ describe("Spark's tools, answering through the offline mock", () => {
     );
     expect(answer).toMatchObject({
       status: "OK",
-      text: SPARK_CANNOT_REPLY,
+      // Support may upload, so what Spark says it can do names the uploads too.
+      text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
       steps: [],
       sources: [],
     });
@@ -631,7 +632,8 @@ describe("a tool the person may not use", () => {
       steps: [{ tool: "check_stock", status: "refused" }],
       sources: [],
     });
-    expect(JSON.stringify(answer)).not.toContain("999");
+    // The model's words, not its number: a random id in the answer can hold 999.
+    expect(JSON.stringify(answer)).not.toContain("of them");
 
     const events = (await auditEvents(t)).filter(
       (e) => e.traceId === requestId || e.traceId.startsWith(`${requestId}:`),
@@ -708,7 +710,8 @@ describe("a tool the permission matrix refuses, with the real policy", () => {
       steps: [{ tool: "check_stock", status: "refused" }],
       sources: [],
     });
-    expect(JSON.stringify(answer)).not.toContain("999");
+    // The model's words, not its number: a random id in the answer can hold 999.
+    expect(JSON.stringify(answer)).not.toContain("of them");
 
     const events = (await auditEvents(t)).filter(
       (e) => e.traceId === requestId || e.traceId.startsWith(`${requestId}:`),

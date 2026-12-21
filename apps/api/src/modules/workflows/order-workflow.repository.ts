@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import {
+  actorLabelOf,
   type OrderEvent,
   type OrderSnapshot,
   type OrderTransitionResult,
@@ -32,6 +33,8 @@ const factsSchema = z.object({
       reason: z.string().min(1),
     })
     .optional(),
+  /** An SPR was raised on the stock check, which then cannot be undone (#500's review). */
+  sprRaised: z.boolean().optional(),
 });
 
 export interface StoredOrder {
@@ -194,7 +197,7 @@ export class OrderWorkflowRepository {
         actorKind: event.actor.kind,
         actorUserId: event.actor.kind === "user" ? event.actor.userId : null,
         actorName: event.actor.name,
-        summary: `${event.actor.name}: ${event.type} on ${orderRef}, ${event.from ?? "new"} to ${event.to}`,
+        summary: `${actorLabelOf(event.actor)}: ${event.type} on ${orderRef}, ${event.from ?? "new"} to ${event.to}`,
         data: Object.keys(data).length > 0 ? data : Prisma.JsonNull,
         occurredAt: event.at,
       },
@@ -249,5 +252,6 @@ function factsOf(state: OrderSnapshot): Prisma.InputJsonObject {
     ...(state.cancelled === undefined
       ? {}
       : { cancelled: { ...state.cancelled } }),
+    ...(state.sprRaised === undefined ? {} : { sprRaised: state.sprRaised }),
   };
 }

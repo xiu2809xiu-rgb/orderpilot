@@ -289,14 +289,26 @@ describe("the gateway: the destination check", () => {
     const provider = new ScriptedProvider([answer("never")]);
     const broken = new LlmGateway(
       provider,
-      { decide: () => Promise.resolve(refused) },
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
+      {
+        decide: () => Promise.resolve(refused),
+      },
       { record: () => Promise.resolve() },
       {
         destinationRefused: () => Promise.reject(new Error("audit down")),
         toolRefused: () => Promise.resolve(),
+        limitRefused: () => Promise.resolve(),
       },
       { ask: () => Promise.resolve({ allowed: true }) },
       { inTransaction: false },
+      {
+        today: () =>
+          Promise.resolve({
+            dayStart: new Date(0),
+            calls: 0,
+            costUsd: "0.0000",
+          }),
+      },
       new PromptGuard(() => NONCE),
       limits,
       new FakeRuntime(),
@@ -420,6 +432,36 @@ describe("the gateway: images and the actor", () => {
     });
     const parts = provider.requests[0]?.messages[0]?.parts ?? [];
     expect(parts.filter((p) => p.type === "image")).toHaveLength(2);
+  });
+
+  it("passes a call's own effort to the provider, and none when it asks for none", async () => {
+    const provider = new ScriptedProvider([answer("ok"), answer("ok")]);
+    const h = harness({ provider });
+    await h.gateway.generateText(context, {
+      instructions: "Look.",
+      images: [image],
+      effort: "low",
+    });
+    await h.gateway.generateText(context, {
+      instructions: "Look.",
+      images: [image],
+    });
+    expect(provider.requests[0]?.effort).toBe("low");
+    expect(provider.requests[1]?.effort).toBeUndefined();
+  });
+
+  it("records that a call carried images, so it is costed at the vision prices, and that a text call did not", async () => {
+    const provider = new ScriptedProvider([answer("ok"), answer("ok")]);
+    const h = harness({ provider });
+    await h.gateway.generateText(context, {
+      instructions: "Look.",
+      images: [image],
+    });
+    await h.gateway.generateText(context, {
+      instructions: "Just words.",
+      messages: [{ role: "user", text: "Say hi." }],
+    });
+    expect(h.rows.map((row) => row.images)).toEqual([true, false]);
   });
 
   it("refuses tools for a call with no person behind it, before the provider", async () => {
@@ -559,9 +601,13 @@ describe("the gateway: a failing provider", () => {
     expect(h.rows[0]).toMatchObject({ status: "ok", attempts: 2 });
   });
 
-  it.each([400, 401, 403])(
-    "does not try again after a %i, and records the status as the code",
-    async (status) => {
+  it.each([
+    [400, "provider-http-400"],
+    [401, "ai_key_refused"],
+    [403, "ai_key_refused"],
+  ])(
+    "does not try again after a %i, and records %s as the code",
+    async (status, code) => {
       const provider = new ScriptedProvider([
         AiProviderError.fromHttpStatus(status),
         answer("never"),
@@ -569,15 +615,13 @@ describe("the gateway: a failing provider", () => {
       const h = harness({ provider });
       await expect(
         h.gateway.generateText(context, input),
-      ).rejects.toMatchObject({
-        reasonCode: `provider-http-${String(status)}`,
-      });
+      ).rejects.toMatchObject({ reasonCode: code });
       expect(provider.requests).toHaveLength(1);
       expect(h.runtime.waits).toEqual([]);
       expect(h.rows).toHaveLength(1);
       expect(h.rows[0]).toMatchObject({
         status: "error",
-        reasonCode: `provider-http-${String(status)}`,
+        reasonCode: code,
         attempts: 1,
       });
     },
@@ -757,6 +801,7 @@ describe("the gateway: tools", () => {
     );
     const gateway = new LlmGateway(
       new MockLlmProvider(scripts),
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
       {
         decide: () =>
           Promise.resolve({ allowed: true, rule: "r", reason: "r" }),
@@ -765,9 +810,18 @@ describe("the gateway: tools", () => {
       {
         destinationRefused: () => Promise.resolve(),
         toolRefused: () => Promise.reject(new Error("audit down")),
+        limitRefused: () => Promise.resolve(),
       },
       { ask: () => Promise.resolve({ allowed: true }) },
       { inTransaction: false },
+      {
+        today: () =>
+          Promise.resolve({
+            dayStart: new Date(0),
+            calls: 0,
+            costUsd: "0.0000",
+          }),
+      },
       new PromptGuard(() => NONCE),
       limits,
       new FakeRuntime(),
@@ -842,12 +896,12 @@ describe("the gateway: a stream", () => {
     await expect(
       readAll(h.gateway.streamText(context, input)),
     ).rejects.toMatchObject({
-      reasonCode: "provider-http-401",
+      reasonCode: "ai_key_refused",
     });
     expect(h.rows).toHaveLength(1);
     expect(h.rows[0]).toMatchObject({
       status: "error",
-      reasonCode: "provider-http-401",
+      reasonCode: "ai_key_refused",
     });
   });
 

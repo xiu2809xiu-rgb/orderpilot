@@ -18,12 +18,14 @@ import { AiProviderError } from "../../src/modules/ai/domain/ai-errors.js";
 import { MOCK_MODEL } from "../../src/modules/ai/providers/mock-llm-provider.js";
 import { SPARK_INSTRUCTIONS } from "../../src/modules/spark/domain/spark-instructions.js";
 import { SparkConversationRepository } from "../../src/modules/spark/spark-conversation.repository.js";
-import { SPARK_CANNOT_REPLY } from "../../src/modules/spark/spark.mock-script.js";
+import { SPARK_CANNOT_REPLY_WITH_UPLOADS } from "../../src/modules/spark/spark.mock-script.js";
 import {
   API,
   auditEvents,
   call,
   demoSignIn,
+  emailForRole,
+  passwordSignIn,
   type Browser,
 } from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
@@ -160,7 +162,8 @@ describe("asking Spark a question, with the offline mock", () => {
       seq: 2,
       role: "ASSISTANT",
       status: "OK",
-      text: SPARK_CANNOT_REPLY,
+      // Support may upload, so what Spark says it can do names the uploads too.
+      text: SPARK_CANNOT_REPLY_WITH_UPLOADS,
       sources: [],
       steps: [],
       provider: { provider: "mock", model: MOCK_MODEL, mock: true },
@@ -267,7 +270,7 @@ describe("asking Spark a question, with the offline mock", () => {
     });
     const everything = JSON.stringify(events);
     expect(everything).not.toContain("marker-order-7731");
-    expect(everything).not.toContain(SPARK_CANNOT_REPLY);
+    expect(everything).not.toContain(SPARK_CANNOT_REPLY_WITH_UPLOADS);
     expect(everything).not.toContain("I cannot answer that one");
   });
 });
@@ -289,7 +292,7 @@ describe("a question and its answer, with a provider the test controls", () => {
   });
 
   describe("the second turn", () => {
-    it("sends the model no earlier answer text, no source label and no tool a record could have named, and offers it only the three read-only tools", async () => {
+    it("sends the model no earlier answer text, no source label and no tool a record could have named, and offers it only the read-only tools of its role", async () => {
       const id = await start(t, support);
       // A thread whose first answer carries hostile text in its prose, in a
       // source label and in a tool name, as an order's description could.
@@ -342,11 +345,14 @@ describe("a question and its answer, with a provider the test controls", () => {
       expect(request?.messages.at(-1)).toMatchObject({ role: "user" });
       expect(request?.instructions).toContain(SPARK_INSTRUCTIONS);
       expect(request?.feature).toBe("spark");
-      // Only the three read-only tools are offered: nothing the model says can be a call to anything else.
+      // Only read-only tools are offered: nothing the model says can be a call to anything else.
+      // Support may upload, so it also gets the two that read its own uploads (ADR 0092).
       expect(request?.tools.map((tool) => tool.name)).toEqual([
         "check_stock",
         "find_orders",
         "get_order",
+        "find_documents",
+        "get_document",
       ]);
     });
   });
@@ -483,6 +489,34 @@ describe("a question and its answer, with a provider the test controls", () => {
     });
   });
 
+  describe("a provider that refuses the key", () => {
+    it("stores the failed answer as ai_key_refused, and the usage row says the same", async () => {
+      const id = await start(t, support);
+      fake.failWith = AiProviderError.fromHttpStatus(401);
+      const requestId = nextId("key-refused");
+      const res = await ask(t, support, id, "Is the key right?", requestId);
+      fake.failWith = null;
+      expect(res.status, res.text).toBe(201);
+      const { answer } = sparkAskResponseSchema.parse(res.body).data;
+      expect(answer).toMatchObject({
+        status: "FAILED",
+        errorCode: "ai_key_refused",
+      });
+      const stored = await db(t).sparkMessage.findFirst({
+        where: { conversationId: id, role: "ASSISTANT" },
+      });
+      const usage = await db(t).aiUsageRecord.findMany({
+        where: { traceId: stored?.traceId ?? "none" },
+      });
+      expect(usage).toHaveLength(1);
+      expect(usage[0]).toMatchObject({
+        status: "error",
+        reasonCode: "ai_key_refused",
+        attempts: 1,
+      });
+    });
+  });
+
   describe("the sequence number", () => {
     it("lets only one of two writes of the same number in: the other is a conflict, not a 500", async () => {
       const id = await start(t, support);
@@ -585,19 +619,18 @@ describe("a destination the policy refuses", () => {
 });
 
 describe("the cost limits", () => {
-  describe("the question route's throttle", () => {
+  describe("the per-minute limit, kept per person", () => {
     let t: TestApp;
-    let support: Browser;
     beforeAll(async () => {
       await resetTestData();
       t = await createTestApp({ SPARK_QUESTIONS_PER_MINUTE: "2" });
-      support = await demoSignIn(t, "SUPPORT");
     });
     afterAll(async () => {
       await t.close();
     });
 
-    it("refuses the question over the limit with RATE_LIMITED, and the other routes are not counted", async () => {
+    it("refuses the question over the limit with RATE_LIMITED and a Retry-After, and the other routes are not counted", async () => {
+      const support = await demoSignIn(t, "SUPPORT");
       const id = await start(t, support);
       const statuses: number[] = [];
       for (const question of ["One", "Two", "Three"]) {
@@ -608,6 +641,9 @@ describe("the cost limits", () => {
       expect(errorEnvelopeSchema.parse(refused.body).error.code).toBe(
         "RATE_LIMITED",
       );
+      const wait = Number(refused.headers["retry-after"]);
+      expect(wait).toBeGreaterThanOrEqual(1);
+      expect(wait).toBeLessThanOrEqual(60);
       // Reading and listing are not paid for by the token.
       for (let i = 0; i < 5; i += 1) {
         expect(
@@ -615,6 +651,72 @@ describe("the cost limits", () => {
         ).toBe(200);
       }
       expect(await messagesOf(t, support, id)).toHaveLength(4);
+      // A refusal is a technical brake and is not audited.
+      expect(
+        (await auditEvents(t)).filter(
+          (e) => e.action === "spark.question.refused",
+        ),
+      ).toHaveLength(0);
+    });
+
+    it("does not make two people share a limit, even from one network address", async () => {
+      const finance = await demoSignIn(t, "FINANCE");
+      const logistics = await demoSignIn(t, "LOGISTICS");
+      const financeId = await start(t, finance);
+      const logisticsId = await start(t, logistics);
+      for (const question of ["One", "Two"]) {
+        expect((await ask(t, finance, financeId, question)).status).toBe(201);
+      }
+      expect((await ask(t, finance, financeId, "Three")).status).toBe(429);
+      // The test client has one address for both people.
+      expect((await ask(t, logistics, logisticsId, "One")).status).toBe(201);
+    });
+
+    it("holds one person's limit across two conversations and two sessions", async () => {
+      const email = await emailForRole("WAREHOUSE");
+      const first = await passwordSignIn(t, email);
+      const second = await passwordSignIn(t, email);
+      const a = await start(t, first);
+      const b = await start(t, second);
+      expect((await ask(t, first, a, "One")).status).toBe(201);
+      expect((await ask(t, second, b, "Two")).status).toBe(201);
+      expect((await ask(t, first, a, "Three")).status).toBe(429);
+      expect((await ask(t, second, b, "Four")).status).toBe(429);
+    });
+
+    it("keeps the testers of one demo role apart: a demo limit is per session", async () => {
+      const one = await demoSignIn(t, "APPROVER");
+      const other = await demoSignIn(t, "APPROVER");
+      const oneId = await start(t, one);
+      const otherId = await start(t, other);
+      for (const question of ["One", "Two"]) {
+        expect((await ask(t, one, oneId, question)).status).toBe(201);
+      }
+      expect((await ask(t, one, oneId, "Three")).status).toBe(429);
+      expect((await ask(t, other, otherId, "One")).status).toBe(201);
+    });
+
+    it("does not count a question that was refused: one that finds another still waiting gives its slot back", async () => {
+      const management = await demoSignIn(t, "MANAGEMENT");
+      const waiting = await start(t, management);
+      await db(t).sparkMessage.create({
+        data: {
+          conversationId: waiting,
+          seq: 1,
+          role: "USER",
+          content: "Still waiting",
+          actorRole: "MANAGEMENT",
+          traceId: "seed-pending-limit",
+          createdAt: minutesAgo(1),
+        },
+      });
+      for (let i = 0; i < 5; i += 1) {
+        expect((await ask(t, management, waiting, "Again?")).status).toBe(409);
+      }
+      const fresh = await start(t, management);
+      expect((await ask(t, management, fresh, "One")).status).toBe(201);
+      expect((await ask(t, management, fresh, "Two")).status).toBe(201);
+      expect((await ask(t, management, fresh, "Three")).status).toBe(429);
     });
   });
 

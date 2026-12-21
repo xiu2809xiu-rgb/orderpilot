@@ -7,6 +7,7 @@ import type {
 } from "../ai/providers/mock-scripts.js";
 import {
   SPARK_CANNOT_REPLY,
+  SPARK_CANNOT_REPLY_WITH_UPLOADS,
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
 } from "./spark-mock-answers.js";
@@ -41,6 +42,7 @@ function resultOf(
 function contextOf(
   messages: AiMessage[],
   toolResults: AiToolResultPart[] = [],
+  toolNames: string[] = [],
 ): MockScriptContext {
   return {
     request: {
@@ -48,7 +50,11 @@ function contextOf(
       promptVersion: "v",
       instructions: "x",
       messages,
-      tools: [],
+      tools: toolNames.map((name) => ({
+        name,
+        description: "x",
+        inputSchema: {},
+      })),
       maxOutputTokens: 100,
     },
     // The traps: both of these count the earlier turns of the conversation.
@@ -172,10 +178,10 @@ describe("the step after a tool", () => {
     );
     const text = textOf(reply);
     expect(text).toContain("HP Monitor 24-inch (I-0025, part PN-9)");
-    expect(text).toContain("880 on hand");
+    expect(text).toContain("**880** on hand");
     expect(text).toContain("6 on sales orders");
     expect(text).toContain("146 more are on purchase orders");
-    expect(text).toContain("1,020 are available");
+    expect(text).toContain("**1,020** are available");
   });
 
   it("follows the data, not a figure written in the script", () => {
@@ -186,8 +192,8 @@ describe("the step after a tool", () => {
     const text = textOf(
       sparkMockScript(contextOf(question, [resultOf("check_stock", changed)])),
     );
-    expect(text).toContain("12 on hand");
-    expect(text).toContain("5 are available");
+    expect(text).toContain("**12** on hand");
+    expect(text).toContain("**5** are available");
     expect(text).not.toContain("880");
   });
 
@@ -198,7 +204,7 @@ describe("the step after a tool", () => {
       output: other.wrap("tool:check_stock", JSON.stringify(stockHit)),
     };
     expect(textOf(sparkMockScript(contextOf(question, [result])))).toContain(
-      "1,020 are available",
+      "**1,020** are available",
     );
   });
 
@@ -259,7 +265,7 @@ describe("the step after a tool", () => {
       ),
     );
     expect(shown).toContain(
-      "SO-0001 for Acme Trading, dated 2026-11-02, Awaiting payment",
+      "**SO-0001** for Acme Trading, dated 2026-11-02, Awaiting payment",
     );
     expect(shown).toContain("amount 5,000 USD");
     expect(shown).toContain("2 lines");
@@ -303,7 +309,102 @@ describe("the step after a tool", () => {
       ),
     );
     expect(text).toContain("12 orders match; these are the 2 most recent.");
-    expect(text).toContain("SO-1 for C-0001, dated 2026-11-02, draft");
+    expect(text).toContain("- **SO-1** for C-0001, dated 2026-11-02, draft");
     expect(text).toContain("short of stock on 1 item");
+  });
+});
+
+describe("the markdown the mock writes", () => {
+  const question = [user("How many HP monitors do we have?")];
+  const text = () =>
+    textOf(
+      sparkMockScript(contextOf(question, [resultOf("check_stock", stockHit)])),
+    );
+
+  it("gives a stock answer a bullet list, a bold figure, and keeps 'on hand' in one run beside its figure", () => {
+    const lines = text().split("\n");
+    expect(lines).toContain("- **880** on hand");
+    expect(lines.filter((line) => line.startsWith("- "))).toHaveLength(3);
+    // The e2e looks for "on hand" in the thread: bold is only on the number.
+    expect(text()).toMatch(/\*\*880\*\* on hand/u);
+  });
+
+  it("writes the item number exactly as the tool returned it, so the web can link it", () => {
+    expect(text()).toContain("(I-0025, part PN-9)");
+  });
+
+  it("uses no link, table, image or HTML, which the instructions forbid", () => {
+    expect(text()).not.toMatch(/\]\(|<[a-z]|^\|/mu);
+  });
+});
+
+describe("the uploads", () => {
+  const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
+  const offered = ["find_documents", "get_document"];
+
+  it("names uploads in what it can do only to a person offered the tools that read them", () => {
+    const question = "How have sales moved over the last 12 months?";
+    expect(SPARK_CANNOT_REPLY).not.toContain("uploads");
+    expect(textOf(sparkMockScript(contextOf([user(question)])))).toBe(
+      SPARK_CANNOT_REPLY,
+    );
+    expect(
+      textOf(sparkMockScript(contextOf([user(question)], [], offered))),
+    ).toBe(SPARK_CANNOT_REPLY_WITH_UPLOADS);
+  });
+
+  it("asks for a tool only when it was offered one, so a role without them is told it cannot answer", () => {
+    const question = "What is in my latest upload?";
+    expect(textOf(sparkMockScript(contextOf([user(question)])))).toBe(
+      SPARK_CANNOT_REPLY,
+    );
+    expect(
+      sparkMockScript(contextOf([user(question)], [], offered)),
+    ).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "find_documents", input: {} }],
+    });
+  });
+
+  it("reads the first upload a list says is readable, and skips one that is not", () => {
+    const list = resultOf("find_documents", {
+      found: true,
+      more: false,
+      documents: [
+        {
+          id: "x",
+          name: "a.pdf",
+          status: "READING",
+          pageCount: null,
+          uploadedAt: "t",
+          readable: false,
+        },
+        {
+          id: ID,
+          name: "b.pdf",
+          status: "NEEDS_REVIEW",
+          pageCount: 1,
+          uploadedAt: "t",
+          readable: true,
+        },
+      ],
+    });
+    expect(
+      sparkMockScript(
+        contextOf([user("What is in my latest upload?")], [list], offered),
+      ),
+    ).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "get_document", input: { documentId: ID } }],
+    });
+  });
+
+  it("reads a named upload and its page, and says no more than a count of what it was given", () => {
+    expect(
+      sparkMockScript(contextOf([user(`Read ${ID} page 2`)], [], offered)),
+    ).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "get_document", input: { documentId: ID, page: 2 } }],
+    });
   });
 });

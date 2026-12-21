@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -34,8 +35,8 @@ export const getAuditViewerChainResponseMock = (overrideResponse: Partial<Extrac
 export const getAuditViewerGetResponseMock = (overrideResponse: Partial<Extract<AuditViewerGet200, object>> = {}): AuditViewerGet200 => ({data: {sequence: faker.number.int({min: 1, max: 9007199254740991}), id: faker.string.uuid(), occurredAt: faker.date.past().toISOString().slice(0, 19) + 'Z', actorKind: faker.helpers.arrayElement(['user','system','ai'] as const), actorUserId: faker.helpers.arrayElement([faker.string.uuid(), null]), actorRole: faker.helpers.arrayElement([faker.helpers.arrayElement(['SYSTEM_ADMIN','PRODUCT_MANAGER','APPROVER','SUPPORT','WAREHOUSE','FINANCE','LOGISTICS','MANAGEMENT','AUDITOR'] as const), null]), actorName: faker.string.alpha({length: {min: 10, max: 20}}), action: faker.string.alpha({length: {min: 10, max: 20}}), entityType: faker.string.alpha({length: {min: 10, max: 20}}), entityId: faker.string.alpha({length: {min: 10, max: 20}}), summary: faker.string.alpha({length: {min: 10, max: 20}}), changes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({field: faker.string.alpha({length: {min: 1, max: 20}}), classification: faker.helpers.arrayElement(['public','internal','confidential','restricted'] as const), masked: faker.datatype.boolean(), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['role','bankDetails','price','policy'] as const), null]), change: faker.datatype.boolean(), before: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), after: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ip: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), traceId: faker.string.alpha({length: {min: 10, max: 20}}), prevHash: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), hash: faker.string.alpha({length: {min: 10, max: 20}}), refusal: faker.datatype.boolean()}, ...overrideResponse})
 
 
-export const getAuditViewerListMockHandler = (overrideResponse?: AuditViewerList200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AuditViewerList200> | AuditViewerList200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/audit/events', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAuditViewerListMockHandler = (overrideResponse?: AuditViewerList200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuditViewerList200> | AuditViewerList200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/audit/events', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -46,8 +47,8 @@ export const getAuditViewerListMockHandler = (overrideResponse?: AuditViewerList
   }, options)
 }
 
-export const getAuditViewerFilterOptionsMockHandler = (overrideResponse?: AuditViewerFilterOptions200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AuditViewerFilterOptions200> | AuditViewerFilterOptions200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/audit/filter-options', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAuditViewerFilterOptionsMockHandler = (overrideResponse?: AuditViewerFilterOptions200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuditViewerFilterOptions200> | AuditViewerFilterOptions200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/audit/filter-options', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -58,8 +59,8 @@ export const getAuditViewerFilterOptionsMockHandler = (overrideResponse?: AuditV
   }, options)
 }
 
-export const getAuditViewerChainMockHandler = (overrideResponse?: AuditViewerChain200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AuditViewerChain200> | AuditViewerChain200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/audit/chain', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAuditViewerChainMockHandler = (overrideResponse?: AuditViewerChain200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AuditViewerChain200> | AuditViewerChain200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/audit/chain', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -70,8 +71,8 @@ export const getAuditViewerChainMockHandler = (overrideResponse?: AuditViewerCha
   }, options)
 }
 
-export const getAuditViewerGetMockHandler = (overrideResponse?: AuditViewerGet200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AuditViewerGet200> | AuditViewerGet200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/audit/events/:id', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAuditViewerGetMockHandler = (overrideResponse?: AuditViewerGet200 | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<AuditViewerGet200> | AuditViewerGet200), options?: RequestHandlerOptions) => {
+  return http.get<{ id: string }>('*/api/v1/audit/events/:id', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

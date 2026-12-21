@@ -30,6 +30,8 @@ type Stage = "add" | "read" | "review";
 /** The document being followed is in the address, so a reload resumes it. */
 const DOCUMENT_PARAM = "document";
 const documentIdSchema = z.uuid();
+/** A link from Spark names the page it read: 1 to 9999, or it is ignored. */
+const pageSchema = z.string().regex(/^[1-9][0-9]{0,3}$/);
 
 /**
  * Upload and review, the entry point for a document: add files (checked in the
@@ -50,6 +52,8 @@ export default function UploadScreen() {
   const [params, setParams] = useSearchParams();
   const parsed = documentIdSchema.safeParse(params.get(DOCUMENT_PARAM));
   const followed = parsed.success ? parsed.data : null;
+  const pageParam = pageSchema.safeParse(params.get("page"));
+  const startPage = pageParam.success ? Number(pageParam.data) : undefined;
   const uploads = useUploads();
   const sender = useDocumentUpload();
   // Which preview document Spark reads is chosen by the file added, when Read with Spark is pressed.
@@ -120,6 +124,7 @@ export default function UploadScreen() {
       {stage === "add" && followed !== null ? (
         <ReadingStage
           documentId={followed}
+          startPage={startPage}
           focusOnOpen={opened === "reading"}
           onFocused={focused}
           onDemo={(sample) => {

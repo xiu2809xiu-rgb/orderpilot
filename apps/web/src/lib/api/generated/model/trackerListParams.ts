@@ -14,30 +14,28 @@ import type { TrackerListOwnerRole } from './trackerListOwnerRole.ts';
 import type { TrackerListSort } from './trackerListSort.ts';
 
 export type TrackerListParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-/**
- * @maxLength 100
- */
-search?: string;
-sort?: TrackerListSort;
-direction?: TrackerListDirection;
-overdue?: TrackerListOverdue;
-open?: TrackerListOpen;
-documentToConfirm?: TrackerListDocumentToConfirm;
-exceptionsOnly?: TrackerListExceptionsOnly;
-/**
- * @minLength 1
- * @maxLength 400
- */
-status?: string;
-ownerRole?: TrackerListOwnerRole;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  /** @maxLength 100 */
+  search?: string;
+  sort?: TrackerListSort;
+  direction?: TrackerListDirection;
+  overdue?: TrackerListOverdue;
+  open?: TrackerListOpen;
+  documentToConfirm?: TrackerListDocumentToConfirm;
+  exceptionsOnly?: TrackerListExceptionsOnly;
+  /**
+   * @minLength 1
+   * @maxLength 400
+   */
+  status?: string;
+  ownerRole?: TrackerListOwnerRole;
 };

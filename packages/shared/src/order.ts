@@ -67,7 +67,7 @@ export const documentRefSchema = z
   })
   .refine((ref) => ref.stage === undefined || isStagedDocumentType(ref.type), {
     path: ["stage"],
-    message: "Only an AWB or a bill of lading has a draft or final stage",
+    error: "Only an AWB or a bill of lading has a draft or final stage",
   });
 export type DocumentRef = z.infer<typeof documentRefSchema>;
 
@@ -89,7 +89,16 @@ export const provenanceSchema = z.object({
 });
 export type Provenance = z.infer<typeof provenanceSchema>;
 
-/** A value plus how sure we are and where it came from. Confidence is a ratio, 0 to 1. */
+/**
+ * A value plus how sure we are and where it came from. Confidence is a ratio, 0 to 1.
+ *
+ * @deprecated Two shapes of one field exist, and the code uses the other:
+ * `documentFoundFieldSchema` in document-fields.ts, whose review values are
+ * PENDING, CONFIRMED and CORRECTED; this shape's are lower case (extracted,
+ * confirmed, corrected). Nothing
+ * but a shared test uses this. For what a confirmed document hands to the
+ * checks, see `documentConfirmedDataSchema` in document-handoff.ts (ADR 0087).
+ */
 export function fieldValue<T extends z.ZodType>(value: T) {
   return z.object({
     value,
@@ -99,8 +108,10 @@ export function fieldValue<T extends z.ZodType>(value: T) {
     review: z.enum(["extracted", "confirmed", "corrected"]),
   });
 }
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated shapes stay, built on each other
 export const textFieldSchema = fieldValue(z.string());
 export type TextField = z.infer<typeof textFieldSchema>;
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated shapes stay, built on each other
 export const decimalFieldSchema = fieldValue(decimalStringSchema);
 export type DecimalField = z.infer<typeof decimalFieldSchema>;
 
@@ -160,7 +171,14 @@ export const orderSchema = z.object({
 });
 export type Order = z.infer<typeof orderSchema>;
 
-/** What the AI reads off a customer PO: every header field and line field, with evidence. */
+/**
+ * What the AI reads off a customer PO: every header field and line field, with evidence.
+ *
+ * @deprecated The documents module stores `documentFoundFieldSchema`
+ * (document-fields.ts) and nothing but a shared test uses this shape, whose
+ * review values differ. What a confirmed document hands on is
+ * `documentConfirmedDataSchema` in document-handoff.ts (ADR 0087).
+ */
 export const extractedOrderSchema = z.object({
   documentId: z.uuid(),
   header: z.object({
@@ -181,4 +199,5 @@ export const extractedOrderSchema = z.object({
     }),
   ),
 });
+// eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated shapes stay, built on each other
 export type ExtractedOrder = z.infer<typeof extractedOrderSchema>;

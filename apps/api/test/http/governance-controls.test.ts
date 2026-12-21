@@ -943,7 +943,12 @@ describe("no self-approval and segregation of duties (F-4)", () => {
 
     it("never lets the system admin route an SPR or take in a document, even with a row in the table (#383)", async () => {
       const database = t.app.get(Database).client;
-      for (const permission of ["spr.route", "documents.upload"]) {
+      for (const permission of [
+        "spr.route",
+        "documents.upload",
+        "documents.review",
+        "documents.delete",
+      ]) {
         await database.rolePermission.create({
           data: { role: "SYSTEM_ADMIN", permission },
         });
@@ -953,22 +958,35 @@ describe("no self-approval and segregation of duties (F-4)", () => {
         expect((await lastRefusal())?.changes).toMatchObject({
           rule: "system-admin",
         });
-        // No route checks documents.upload yet (uploads come with P-18), so
-        // ask the guard's policy directly, as the guard would.
+        // Ask the guard's policy directly, as the guard would, for the two
+        // document permissions: a row in the table never lets the admin through.
         const admin = as("SYSTEM_ADMIN").session.user;
-        const decision = await t.app.get(PermissionPolicy).decide({
-          user: admin,
-          permission: "documents.upload",
-          method: "POST",
-          path: "/documents",
-          params: {},
-        });
-        expect(decision.allowed).toBe(false);
+        for (const permission of [
+          "documents.upload",
+          "documents.review",
+          "documents.delete",
+        ] as const) {
+          const decision = await t.app.get(PermissionPolicy).decide({
+            user: admin,
+            permission,
+            method: "POST",
+            path: "/documents",
+            params: {},
+          });
+          expect(decision.allowed, permission).toBe(false);
+        }
       } finally {
         await database.rolePermission.deleteMany({
           where: {
             role: "SYSTEM_ADMIN",
-            permission: { in: ["spr.route", "documents.upload"] },
+            permission: {
+              in: [
+                "spr.route",
+                "documents.upload",
+                "documents.review",
+                "documents.delete",
+              ],
+            },
           },
         });
       }
@@ -2158,8 +2176,14 @@ describe("the bank-detail hold (F-5)", () => {
           before: null,
           after: null,
         });
-        expect(res.text).not.toContain("9901");
-        expect(res.text).not.toContain("7702");
+        // Ids, chain hashes and the sequence are random or counted, so they can
+        // hold these digits by chance (a hash once did). Look in the rest.
+        const readable = res.text
+          .replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, "")
+          .replace(/[0-9a-f]{32,}/gi, "")
+          .replace(/"sequence":\d+/g, "");
+        expect(readable).not.toContain("9901");
+        expect(readable).not.toContain("7702");
       });
     });
 

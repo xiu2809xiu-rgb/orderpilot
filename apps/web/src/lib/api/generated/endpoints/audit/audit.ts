@@ -97,6 +97,7 @@ export type AuditViewerListQueryResult = NonNullable<Awaited<ReturnType<typeof a
 export type AuditViewerListQueryError = ErrorType<unknown>
 
 
+/** @summary Audit events, newest first, a page at a time and filtered */
 export function useAuditViewerList<TData = Awaited<ReturnType<typeof auditViewerList>>, TError = ErrorType<unknown>>(
  params: undefined |  AuditViewerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -107,6 +108,7 @@ export function useAuditViewerList<TData = Awaited<ReturnType<typeof auditViewer
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Audit events, newest first, a page at a time and filtered */
 export function useAuditViewerList<TData = Awaited<ReturnType<typeof auditViewerList>>, TError = ErrorType<unknown>>(
  params?: AuditViewerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -117,14 +119,12 @@ export function useAuditViewerList<TData = Awaited<ReturnType<typeof auditViewer
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Audit events, newest first, a page at a time and filtered */
 export function useAuditViewerList<TData = Awaited<ReturnType<typeof auditViewerList>>, TError = ErrorType<unknown>>(
  params?: AuditViewerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Audit events, newest first, a page at a time and filtered
- */
-
+/** @summary Audit events, newest first, a page at a time and filtered */
 export function useAuditViewerList<TData = Awaited<ReturnType<typeof auditViewerList>>, TError = ErrorType<unknown>>(
  params?: AuditViewerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -189,6 +189,7 @@ export type AuditViewerFilterOptionsQueryResult = NonNullable<Awaited<ReturnType
 export type AuditViewerFilterOptionsQueryError = ErrorType<unknown>
 
 
+/** @summary The people in the trail by name, never by email, and the action names that exist, for the filters */
 export function useAuditViewerFilterOptions<TData = Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -199,6 +200,7 @@ export function useAuditViewerFilterOptions<TData = Awaited<ReturnType<typeof au
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The people in the trail by name, never by email, and the action names that exist, for the filters */
 export function useAuditViewerFilterOptions<TData = Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -209,14 +211,12 @@ export function useAuditViewerFilterOptions<TData = Awaited<ReturnType<typeof au
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The people in the trail by name, never by email, and the action names that exist, for the filters */
 export function useAuditViewerFilterOptions<TData = Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary The people in the trail by name, never by email, and the action names that exist, for the filters
- */
-
+/** @summary The people in the trail by name, never by email, and the action names that exist, for the filters */
 export function useAuditViewerFilterOptions<TData = Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerFilterOptions>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -281,6 +281,7 @@ export type AuditViewerChainQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type AuditViewerChainQueryError = ErrorType<unknown>
 
 
+/** @summary Check the hash chain: verified up to a sequence, or broken at one */
 export function useAuditViewerChain<TData = Awaited<ReturnType<typeof auditViewerChain>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerChain>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -291,6 +292,7 @@ export function useAuditViewerChain<TData = Awaited<ReturnType<typeof auditViewe
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Check the hash chain: verified up to a sequence, or broken at one */
 export function useAuditViewerChain<TData = Awaited<ReturnType<typeof auditViewerChain>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerChain>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -301,14 +303,12 @@ export function useAuditViewerChain<TData = Awaited<ReturnType<typeof auditViewe
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Check the hash chain: verified up to a sequence, or broken at one */
 export function useAuditViewerChain<TData = Awaited<ReturnType<typeof auditViewerChain>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerChain>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Check the hash chain: verified up to a sequence, or broken at one
- */
-
+/** @summary Check the hash chain: verified up to a sequence, or broken at one */
 export function useAuditViewerChain<TData = Awaited<ReturnType<typeof auditViewerChain>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerChain>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -373,6 +373,7 @@ export type AuditViewerGetQueryResult = NonNullable<Awaited<ReturnType<typeof au
 export type AuditViewerGetQueryError = ErrorType<unknown>
 
 
+/** @summary One audit event, with its changes masked */
 export function useAuditViewerGet<TData = Awaited<ReturnType<typeof auditViewerGet>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -383,6 +384,7 @@ export function useAuditViewerGet<TData = Awaited<ReturnType<typeof auditViewerG
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One audit event, with its changes masked */
 export function useAuditViewerGet<TData = Awaited<ReturnType<typeof auditViewerGet>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -393,14 +395,12 @@ export function useAuditViewerGet<TData = Awaited<ReturnType<typeof auditViewerG
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One audit event, with its changes masked */
 export function useAuditViewerGet<TData = Awaited<ReturnType<typeof auditViewerGet>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerGet>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One audit event, with its changes masked
- */
-
+/** @summary One audit event, with its changes masked */
 export function useAuditViewerGet<TData = Awaited<ReturnType<typeof auditViewerGet>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof auditViewerGet>>, TError, TData>>, }
  , queryClient?: QueryClient

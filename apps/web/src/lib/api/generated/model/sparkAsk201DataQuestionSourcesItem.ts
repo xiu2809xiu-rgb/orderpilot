@@ -19,4 +19,9 @@ export type SparkAsk201DataQuestionSourcesItem = {
      * @maxLength 200
      */
   label: string;
+  /**
+     * @minimum 1
+     * @maximum 9999
+     */
+  page?: number;
 };

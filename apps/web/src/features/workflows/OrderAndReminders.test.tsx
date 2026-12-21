@@ -375,7 +375,7 @@ describe("reminders", () => {
     server.use(
       getWorkflowsMyRemindersMockHandler(reminders),
       getWorkflowsInboxRemindersMockHandler(({ params }) => {
-        asked.push(String(params.role));
+        asked.push(params.role);
         return getWorkflowsMyRemindersResponseMock({
           data: [],
           meta: { page: 1, pageSize: 25, total: 0, mock: true },

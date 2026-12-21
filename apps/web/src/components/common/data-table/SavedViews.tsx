@@ -42,7 +42,7 @@ export function SavedViews({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+        <Button variant="outline">
           <Bookmark aria-hidden="true" />
           {t("table.saved")}
         </Button>

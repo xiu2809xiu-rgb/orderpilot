@@ -53,13 +53,13 @@ describe("the upload screen", () => {
     upload();
     expect(
       await screen.findByText(
-        "PDF, PNG, JPEG, XLSX or CSV. Up to 10 MB each, up to 5 files.",
+        "PDF up to 10 MB, PNG or JPEG up to 8 MB, XLSX up to 5 MB, CSV up to 2 MB. Up to 5 files.",
       ),
     ).toBeVisible();
     // The line says it is a demo on synthetic documents (ADR 0054 decision 6).
     expect(
       screen.getByText(
-        "Demo: a PDF you read here is sent to the server and stored. Only synthetic demo data may be used here. Spark reads two synthetic sample documents only, and no AI model is connected.",
+        "Demo: a file you send here is stored on the server, and Spark reads what it can: the text of a PDF or a sheet, and a photo or scan only when an AI model is set up. Only synthetic demo data may be used here.",
       ),
     ).toBeVisible();
     // Nothing to read yet: the primary button is off and says what to do.
@@ -92,11 +92,13 @@ describe("the upload screen", () => {
       new File([""], "empty.csv"),
     ]);
     const list = await screen.findByRole("list", { name: "Files to read" });
+    // Each file is read on its own, so po.pdf can be ready while invoice.pdf
+    // is still being read: wait until every file has been judged.
     await waitFor(() => {
       expect(within(list).getByText("Ready")).toBeVisible();
+      // Only the file that was taken is in the list.
+      expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     });
-    // Only the file that was taken is in the list.
-    expect(within(list).getAllByRole("listitem")).toHaveLength(1);
     expect(within(list).queryByText(/invoice.pdf/)).toBeNull();
     // The others leave a message each, in a place of their own.
     const notes = await screen.findByRole("list", {
@@ -132,7 +134,23 @@ describe("the upload screen", () => {
     Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 });
     await user.upload(await screen.findByLabelText("Documents to upload"), big);
     expect(
-      await screen.findByText("scan.png is larger than 10 MB."),
+      await screen.findByText("scan.png is larger than 8 MB."),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ["invoice.pdf", 10],
+    ["photo.jpg", 8],
+    ["book.xlsx", 5],
+    ["rows.csv", 2],
+  ])("holds %s to the limit of its own kind, %i MB", async (name, limit) => {
+    const user = userEvent.setup({ applyAccept: false });
+    upload();
+    const big = new File(["x"], name);
+    Object.defineProperty(big, "size", { value: (limit + 1) * 1024 * 1024 });
+    await user.upload(await screen.findByLabelText("Documents to upload"), big);
+    expect(
+      await screen.findByText(`${name} is larger than ${String(limit)} MB.`),
     ).toBeVisible();
   });
 

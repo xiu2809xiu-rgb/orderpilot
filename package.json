@@ -14,6 +14,9 @@
     "prepare": "node scripts/install-hooks.mjs",
     "local:setup": "node scripts/local-setup.mjs",
     "ai:key": "node scripts/ai-key.mjs",
+    "eval": "node scripts/eval.mjs",
+    "eval:app": "node scripts/eval-app.mjs",
+    "eval:compare": "pnpm --dir apps/api exec tsx eval/eval-cli.ts compare",
     "dev": "pnpm --parallel --filter @orderpilot/api --filter @orderpilot/web dev",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present typecheck",
@@ -46,15 +49,15 @@
     "samples:down": "docker compose -f docker-compose.yml -f docker-compose.samples.yml down --remove-orphans"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@orderpilot/eslint-config": "workspace:*",
     "@orderpilot/tsconfig": "workspace:*",
-    "@secretlint/secretlint-rule-preset-recommend": "13.0.7",
-    "@types/node": "24.19.2",
-    "eslint": "10.13.0",
-    "lint-staged": "17.6.0",
-    "prettier": "3.9.10",
+    "@secretlint/secretlint-rule-preset-recommend": "13.1.0",
+    "@types/node": "24.19.5",
+    "eslint": "10.16.0",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
     "secretlint": "13.0.7",
     "typescript": "6.0.3"
   }

@@ -137,3 +137,36 @@ describe("the cost estimate", () => {
     },
   );
 });
+
+describe("the prices of a call with page images (ADR 0085)", () => {
+  const text = { inputUsdPerMtok: "3", outputUsdPerMtok: "15" };
+  const vision = { inputUsdPerMtok: "1", outputUsdPerMtok: "5" };
+  const figures = { inputTokens: 1_000_000, outputTokens: 1_000_000 };
+
+  it("costs a call with images at the vision prices, and a text call at the text prices", () => {
+    const pricing = new AiPricing(text, vision);
+    expect(pricing.estimate(figures, { mock: false, images: true })).toBe(
+      "6.0000",
+    );
+    expect(pricing.estimate(figures, { mock: false, images: false })).toBe(
+      "18.0000",
+    );
+    expect(pricing.estimate(figures, { mock: false })).toBe("18.0000");
+  });
+
+  it("falls back to the text prices when none are set, as it did before", () => {
+    const pricing = new AiPricing(text);
+    expect(pricing.estimate(figures, { mock: false, images: true })).toBe(
+      "18.0000",
+    );
+  });
+
+  it("stays free for the mock", () => {
+    expect(
+      new AiPricing(text, vision).estimate(figures, {
+        mock: true,
+        images: true,
+      }),
+    ).toBe("0.0000");
+  });
+});

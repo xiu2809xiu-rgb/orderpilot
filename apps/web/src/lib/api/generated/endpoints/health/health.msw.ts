@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -31,8 +32,8 @@ export const getHealthLiveResponseMock = (overrideResponse: Partial<Extract<Heal
 export const getHealthReadyResponseMock = (overrideResponse: Partial<Extract<HealthReady200, object>> = {}): HealthReady200 => ({data: {status: faker.helpers.arrayElement(['ok','unavailable'] as const), checks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['up','down'] as const), durationMs: faker.number.int({min: 0, max: 9007199254740991})}))}, ...overrideResponse})
 
 
-export const getHealthSummaryMockHandler = (overrideResponse?: HealthSummary200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HealthSummary200> | HealthSummary200), options?: RequestHandlerOptions) => {
-  return http.get('*/health', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthSummaryMockHandler = (overrideResponse?: HealthSummary200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HealthSummary200> | HealthSummary200), options?: RequestHandlerOptions) => {
+  return http.get('*/health', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -43,8 +44,8 @@ export const getHealthSummaryMockHandler = (overrideResponse?: HealthSummary200 
   }, options)
 }
 
-export const getHealthLiveMockHandler = (overrideResponse?: HealthLive200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HealthLive200> | HealthLive200), options?: RequestHandlerOptions) => {
-  return http.get('*/health/live', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthLiveMockHandler = (overrideResponse?: HealthLive200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HealthLive200> | HealthLive200), options?: RequestHandlerOptions) => {
+  return http.get('*/health/live', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,8 +56,8 @@ export const getHealthLiveMockHandler = (overrideResponse?: HealthLive200 | ((in
   }, options)
 }
 
-export const getHealthReadyMockHandler = (overrideResponse?: HealthReady200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<HealthReady200> | HealthReady200), options?: RequestHandlerOptions) => {
-  return http.get('*/health/ready', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getHealthReadyMockHandler = (overrideResponse?: HealthReady200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<HealthReady200> | HealthReady200), options?: RequestHandlerOptions) => {
+  return http.get('*/health/ready', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

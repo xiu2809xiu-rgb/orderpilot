@@ -81,7 +81,7 @@ describe("settings", () => {
       .getAllByRole("link")
       .map((link) => link.textContent);
 
-  it("lists five sections for a role that does not manage settings, under a title with no date", async () => {
+  it("lists six sections for a role that does not manage settings, under a title with no date", async () => {
     renderApp("/settings", { session: sessionFor("FINANCE") });
     const title = await screen.findByRole("heading", {
       level: 1,
@@ -95,6 +95,7 @@ describe("settings", () => {
       "Account",
       "Appearance",
       "Keyboard shortcuts",
+      "Help and words",
       "Privacy",
       "AI assistant",
     ]);
@@ -126,6 +127,7 @@ describe("settings", () => {
       "Account",
       "Appearance",
       "Keyboard shortcuts",
+      "Help and words",
       "Privacy",
       "AI assistant",
       "Controls",

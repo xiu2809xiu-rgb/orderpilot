@@ -1,9 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { isDecimalString, type OrderStatus } from "@orderpilot/shared";
+import type { OrderStatus } from "@orderpilot/shared";
 import { ConflictError } from "../../common/domain-error.js";
 import {
   OrderHandoff,
   type HandoffAnswer,
+  type HandoffPerson,
   type OrderSubmitted,
   type PoVersionConfirmed,
 } from "../orders/domain/order-handoff.js";
@@ -17,10 +18,16 @@ const NONE: HandoffAnswer = { effect: "none" };
 const APPLIED: HandoffAnswer = { effect: "applied" };
 
 /**
- * Area 1 reports the order; the person who submitted or confirmed is kept in
- * area 1's own audit row and, for a start, as the person who raised the order.
+ * Area 1 reports the order, for the person who submitted it or confirmed the
+ * PO version, so the workflow's event and audit row name them too (ADR 0072).
  */
-const HANDOFF: OrderActor = { kind: "system", name: "order handoff" };
+function handoffFor(person: HandoffPerson): OrderActor {
+  return {
+    kind: "system",
+    name: "order handoff",
+    onBehalfOf: { userId: person.userId, name: person.name },
+  };
+}
 
 /** Statuses after the PI went out, which a new PO version may no longer change. */
 const AFTER_THE_PI: readonly OrderStatus[] = [
@@ -77,13 +84,13 @@ export class WorkflowOrderHandoff extends OrderHandoff {
     await this.workflow.start(
       fact.orderNo,
       {
-        prepaymentDue: dueOf(fact.total, fact.prepaymentPercent),
+        prepaymentDue: prepaymentDueOf(fact.total, fact.prepaymentPercent),
         total: fact.total,
         fieldsConfirmed: true,
         raisedByUserId: fact.submittedBy.userId,
         poVersionNo: fact.poVersionNo,
       },
-      HANDOFF,
+      handoffFor(fact.submittedBy),
       fact.request,
       fact.submittedAt,
     );
@@ -105,9 +112,9 @@ export class WorkflowOrderHandoff extends OrderHandoff {
         type: "PO_REVISED",
         poVersionNo: fact.poVersionNo,
         total: fact.total,
-        prepaymentDue: dueOf(fact.total, fact.prepaymentPercent),
+        prepaymentDue: prepaymentDueOf(fact.total, fact.prepaymentPercent),
       },
-      HANDOFF,
+      handoffFor(fact.confirmedBy),
       fact.request,
       now,
       async () => {
@@ -117,14 +124,6 @@ export class WorkflowOrderHandoff extends OrderHandoff {
     );
     return APPLIED;
   }
-}
-
-/** The figures come from area 1's stored order; one that is not a number is refused, never guessed. */
-function dueOf(total: string, prepaymentPercent: string): string | null {
-  if (!isDecimalString(total) || !isDecimalString(prepaymentPercent)) {
-    throw new ConflictError("The order's total or prepayment is not a number.");
-  }
-  return prepaymentDueOf(total, prepaymentPercent);
 }
 
 /** Why a new PO version cannot change the order now, in words for whoever confirmed it. */

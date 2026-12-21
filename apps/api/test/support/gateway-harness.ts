@@ -1,6 +1,7 @@
 import type {
   AiRefusalAuditor,
   DestinationRefusal,
+  LimitRefusal,
 } from "../../src/modules/ai/ai-refusal.auditor.js";
 import type { AiUsageEntry } from "../../src/modules/ai/ai-usage.tracker.js";
 import type { AiRuntime } from "../../src/modules/ai/domain/ai-runtime.js";
@@ -32,6 +33,8 @@ export const limits: AiGatewayLimits = {
   maxImagesPerRequest: 2,
   maxOutputTokens: 256,
   timeoutMs: 5_000,
+  dailyCallLimit: 100,
+  dailyCostLimitUsd: "5.00",
 };
 
 export class FakeRuntime implements AiRuntime {
@@ -120,6 +123,10 @@ export interface Options {
   readonly inTransaction?: boolean;
   readonly allowTools?: boolean;
   readonly limits?: Partial<AiGatewayLimits>;
+  /** What today's real use reads as, or "unreadable" for a store that throws. Default: nothing used. */
+  readonly daily?: { calls: number; costUsd: string } | "unreadable";
+  /** The audit write of a limit refusal fails. */
+  readonly limitAuditFails?: boolean;
 }
 
 export function harness(options: Options = {}) {
@@ -129,6 +136,8 @@ export function harness(options: Options = {}) {
   const decisions: unknown[] = [];
   const destinationRefusals: DestinationRefusal[] = [];
   const toolRefusals: ToolRefusal[] = [];
+  const limitRefusals: LimitRefusal[] = [];
+  const dailyReads: number[] = [];
   const asked: { role: string; permission: string; userId: string }[] = [];
   const runtime = new FakeRuntime();
   const decision = options.decision ?? {
@@ -140,6 +149,7 @@ export function harness(options: Options = {}) {
 
   const gateway = new LlmGateway(
     provider,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     {
       decide: (request) => {
         decisions.push(request);
@@ -163,7 +173,16 @@ export function harness(options: Options = {}) {
         toolRefusals.push(refusal);
         return Promise.resolve();
       },
-    } satisfies Pick<AiRefusalAuditor, "destinationRefused" | "toolRefused">,
+      limitRefused: (refusal) => {
+        limitRefusals.push(refusal);
+        return options.limitAuditFails
+          ? Promise.reject(new Error("audit store down"))
+          : Promise.resolve();
+      },
+    } satisfies Pick<
+      AiRefusalAuditor,
+      "destinationRefused" | "toolRefused" | "limitRefused"
+    >,
     {
       ask: (request) => {
         asked.push({
@@ -179,6 +198,15 @@ export function harness(options: Options = {}) {
       },
     },
     database,
+    {
+      today: (nowMs) => {
+        dailyReads.push(nowMs);
+        const daily = options.daily ?? { calls: 0, costUsd: "0.0000" };
+        return daily === "unreadable"
+          ? Promise.reject(new Error("usage store down"))
+          : Promise.resolve({ dayStart: new Date(0), ...daily });
+      },
+    },
     new PromptGuard(() => NONCE),
     { ...limits, ...options.limits },
     runtime,
@@ -191,6 +219,8 @@ export function harness(options: Options = {}) {
     decisions,
     destinationRefusals,
     toolRefusals,
+    limitRefusals,
+    dailyReads,
     asked,
     runtime,
     database,

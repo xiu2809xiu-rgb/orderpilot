@@ -26,6 +26,7 @@ const SETTINGS: ReaderSettings = {
   maxItemsPerPage: 5_000,
   maxStreamBytes: 8 * 1_048_576,
   maxUnpackedBytes: 32 * 1_048_576,
+  maxImagePixels: 24_000_000,
   timeoutMs: 20_000,
   heapMb: 256,
 };

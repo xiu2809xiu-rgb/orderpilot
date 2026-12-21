@@ -127,3 +127,4 @@ jobs:
           "$RUNNER_TEMP/osv-scanner" scan source
           --config osv-scanner.toml
           --lockfile pnpm-lock.yaml
+          --lockfile tools/ai-eval/pnpm-lock.yaml

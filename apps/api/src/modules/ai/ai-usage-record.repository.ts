@@ -38,6 +38,31 @@ export interface NewAiUsageRecord {
 export class AiUsageRecordRepository {
   constructor(@Inject(Database) private readonly database: Database) {}
 
+  /**
+   * What the real providers have been used for since `start`: the calls that
+   * reached a provider (a refusal made no request, so it is not counted) and
+   * their estimated cost. Mock rows are left out. This is the one method that
+   * may throw: the gateway reads a failure as "refuse the call".
+   */
+  async usageSince(
+    start: Date,
+  ): Promise<{ readonly calls: number; readonly costUsd: string }> {
+    const total = await this.database.client.aiUsageRecord.aggregate({
+      where: {
+        provider: { not: "mock" },
+        attempts: { gt: 0 },
+        occurredAt: { gte: start },
+      },
+      _count: { _all: true },
+      _sum: { costUsd: true },
+    });
+    return {
+      calls: total._count._all,
+      costUsd:
+        total._sum.costUsd === null ? "0.0000" : total._sum.costUsd.toFixed(4),
+    };
+  }
+
   async insert(record: NewAiUsageRecord): Promise<void> {
     await this.database.client.aiUsageRecord.create({ data: { ...record } });
   }

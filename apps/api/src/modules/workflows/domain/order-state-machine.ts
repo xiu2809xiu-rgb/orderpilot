@@ -17,7 +17,22 @@ export type OrderActor =
       readonly name: string;
       readonly role: Role;
     }
-  | { readonly kind: "system"; readonly name: string };
+  | {
+      readonly kind: "system";
+      readonly name: string;
+      /**
+       * The person whose click the system passes on, such as area 1's submit,
+       * so the trail names them as well as the system (ADR 0072).
+       */
+      readonly onBehalfOf?: { readonly userId: string; readonly name: string };
+    };
+
+/** How the trail names an actor: the system, and whom it acted for. */
+export function actorLabelOf(actor: OrderActor): string {
+  return actor.kind === "system" && actor.onBehalfOf
+    ? `${actor.name} for ${actor.onBehalfOf.name}`
+    : actor.name;
+}
 
 /** What one order's state machine needs to know, and nothing else about the order. */
 export interface OrderSnapshot {
@@ -58,6 +73,12 @@ export interface OrderSnapshot {
     readonly atStep: string | null;
     readonly reason: string;
   };
+  /**
+   * An SPR was raised on this stock check: from its raise, through its
+   * decision, until it is withdrawn or a revised PO starts a new check. The
+   * check cannot be undone under it. Absent on orders from before it was kept.
+   */
+  readonly sprRaised?: boolean;
 }
 
 export type OrderCommand =
@@ -391,8 +412,9 @@ export function waitingOnOf(
   state: OrderSnapshot,
   rules: OrderFlowRules = DEFAULT_ORDER_FLOW_RULES,
 ): WaitingOn | null {
-  // Held for the customer's revised PO, which Support asks for.
-  if (heldOnlyForStock(state)) {
+  // Held for the customer's revised PO, which Support asks for, even when
+  // another hold waits with it: nobody else can move the order on.
+  if (heldForStock(state)) {
     return { step: "stock-checked", role: "SUPPORT" };
   }
   const status = state.status === "OnHold" ? state.resumeTo : state.status;
@@ -528,7 +550,7 @@ export class OrderStateMachine {
         actor,
         at,
         reason: null,
-        data: Object.keys(data).length === 0 ? null : data,
+        data: withPerson(Object.keys(data).length === 0 ? null : data, actor),
       },
     };
   }
@@ -574,7 +596,7 @@ export class OrderStateMachine {
         actor,
         at,
         reason: reasonOf(command),
-        data: dataOf(command, state),
+        data: withPerson(dataOf(command, state), actor),
       },
     };
   }
@@ -626,6 +648,9 @@ export class OrderStateMachine {
         if (state.status === "OnHold" && !heldOnlyForStock(state)) {
           return "a check or a payment holds it too.";
         }
+        if (state.sprRaised) {
+          return "an SPR was raised on this stock check.";
+        }
         return state.salesApproved
           ? "undo the sales approval given on it first."
           : null;
@@ -649,6 +674,13 @@ export class OrderStateMachine {
           : null;
       case "SPR_REJECTED":
         return command.reason.trim() ? null : "say why it was rejected.";
+      // Back at the stock check only a rejected SPR can be undone: never on a
+      // covered order, or once a withdrawal or a revised PO cleared the SPR.
+      case "SPR_DECISION_UNDONE":
+        return state.status === "StockChecked" &&
+          (state.stockCoversOrder !== false || state.sprRaised === false)
+          ? "no SPR was decided on this stock check."
+          : null;
       case "HOLD_RAISED":
         if (!command.reason.trim()) return "say why it is held.";
         return state.holds.includes(holdKeyOf(command))
@@ -679,6 +711,11 @@ export function heldOnlyForStock(state: OrderSnapshot): boolean {
     state.holds.length === 1 &&
     state.holds[0] === "stock"
   );
+}
+
+/** Held for short stock, with or without other holds beside it. */
+function heldForStock(state: OrderSnapshot): boolean {
+  return state.status === "OnHold" && state.holds.includes("stock");
 }
 
 /** Orders that never recorded their PO version run on version 1. */
@@ -749,9 +786,15 @@ function nextState(
         prepaymentDue: command.prepaymentDue,
         orderTotal: command.total,
         poVersionNo: command.poVersionNo,
+        // A new check starts with no SPR on it.
+        sprRaised: false,
         ...(state.salesApproved === undefined ? {} : { salesApproved: false }),
       };
     }
+    case "SPR_RAISED":
+      return { ...state, status: "AwaitingSpr", sprRaised: true };
+    case "SPR_RAISE_WITHDRAWN":
+      return { ...state, status: "StockChecked", sprRaised: false };
     case "HOLD_RAISED":
       return {
         ...state,
@@ -824,6 +867,19 @@ function reasonOf(command: OrderCommand): string | null {
     default:
       return null;
   }
+}
+
+/** The person a system actor acted for, kept in the event so the trail can name them. */
+function withPerson(
+  data: Readonly<Record<string, string>> | null,
+  actor: OrderActor,
+): Readonly<Record<string, string>> | null {
+  if (actor.kind !== "system" || !actor.onBehalfOf) return data;
+  return {
+    ...data,
+    onBehalfOfUserId: actor.onBehalfOf.userId,
+    onBehalfOfName: actor.onBehalfOf.name,
+  };
 }
 
 function dataOf(

@@ -81,3 +81,67 @@ describe("DocumentQueue.enqueue with a Redis that does not answer", () => {
     expect(await off.enqueue(ID, 1, "trace-5")).toBe(false);
   });
 });
+
+describe("DocumentQueue.enqueueFields", () => {
+  /** A queue service that remembers which queue was asked for, and what was added. */
+  function recording() {
+    const added: {
+      queue: string;
+      name: string;
+      data: unknown;
+      opts: unknown;
+    }[] = [];
+    const service = {
+      queue: (name: string) => ({
+        add: (jobName: string, data: unknown, opts: unknown) => {
+          added.push({ queue: name, name: jobName, data, opts });
+          return Promise.resolve({});
+        },
+      }),
+    } as unknown as QueueService;
+    return { added, service };
+  }
+
+  it("adds read-fields to the document-fields queue with an id of its own, one attempt, and the three values", async () => {
+    const { added, service } = recording();
+    const queue = new DocumentQueue(service, config());
+    expect(await queue.enqueueFields(ID, 2, "trace-6")).toBe(true);
+    expect(added).toEqual([
+      {
+        queue: "document-fields",
+        name: "read-fields",
+        data: { documentId: ID, runNo: 2, traceId: "trace-6" },
+        opts: { jobId: `${ID}-f2`, attempts: 1 },
+      },
+    ]);
+  });
+
+  it("keeps the read job on its own queue and id", async () => {
+    const { added, service } = recording();
+    const queue = new DocumentQueue(service, config());
+    await queue.enqueue(ID, 2, "trace-7");
+    expect(added[0]).toMatchObject({
+      queue: "documents",
+      name: "read-document",
+      opts: { jobId: `${ID}-r2`, attempts: 1 },
+    });
+  });
+
+  it("gives up after the same limit when Redis does not answer, and adds nothing while reading is off", async () => {
+    const stuck = new DocumentQueue(
+      queues(() => new Promise(() => undefined)),
+      config(),
+    );
+    let answered: boolean | undefined;
+    void stuck.enqueueFields(ID, 1, "trace-8").then((added) => {
+      answered = added;
+    });
+    await vi.advanceTimersByTimeAsync(ENQUEUE_LIMIT_MS + 1);
+    expect(answered).toBe(false);
+    const { added, service } = recording();
+    expect(
+      await new DocumentQueue(service, config(false)).enqueueFields(ID, 1, "t"),
+    ).toBe(false);
+    expect(added).toEqual([]);
+  });
+});

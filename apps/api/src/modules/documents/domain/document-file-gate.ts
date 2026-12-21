@@ -8,10 +8,16 @@ export interface FileGateFacts {
 }
 
 /**
- * The statuses whose stored file is served for drawing: the document was read,
- * and any step after reading keeps it drawable. BLOCKED_BY_POLICY is left out
- * on purpose: the step that makes that status must first decide whether a
- * blocked document's stored copy is kept, and until then nothing is served.
+ * The statuses whose stored file is served for drawing: the pages are stored
+ * (`counts` is set) and the document is in a status that keeps it drawable.
+ * So a person whose fields could not be read (UNSUPPORTED for a document that
+ * is too long, or FAILED) still sees their page.
+ *
+ * REFUSED and BLOCKED_BY_POLICY are left out on purpose. A refused file is
+ * deleted. A blocked document keeps its stored copy, so that it can be read
+ * again when the data rule changes, and it is not served: the rule said this
+ * data may not go to a provider, and showing it back is a decision for the
+ * step that decides how a blocked document is handled.
  */
 const SERVED: ReadonlySet<DocumentStatus> = new Set([
   "READ",
@@ -19,6 +25,8 @@ const SERVED: ReadonlySet<DocumentStatus> = new Set([
   "EXTRACTING",
   "NEEDS_REVIEW",
   "CONFIRMED",
+  "UNSUPPORTED",
+  "FAILED",
 ]);
 
 /**

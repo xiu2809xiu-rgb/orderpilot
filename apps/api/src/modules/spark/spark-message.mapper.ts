@@ -5,11 +5,25 @@ import {
   sparkStepSchema,
   type SparkConversation,
   type SparkMessage,
+  type SparkSource,
 } from "@orderpilot/shared";
 import type {
   StoredConversation,
   StoredMessage,
 } from "./spark-conversation.repository.js";
+
+/**
+ * The chips of a stored answer, one by one: a source that no longer fits the
+ * contract (a page of 0, say) is dropped alone, and never takes the others
+ * with it. A column that is not a list reads as none.
+ */
+export function sourcesOf(stored: unknown): SparkSource[] {
+  if (!Array.isArray(stored)) return [];
+  return stored.flatMap((item: unknown) => {
+    const parsed = sparkSourceSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
 
 /** What a person reads of a stored conversation. */
 export function conversationOf(stored: StoredConversation): SparkConversation {
@@ -36,7 +50,7 @@ export function messageOf(stored: StoredMessage): SparkMessage {
     role: stored.role,
     status: stored.status,
     text: stored.content,
-    sources: sparkSourceSchema.array().catch([]).parse(stored.sources),
+    sources: sourcesOf(stored.sources),
     steps: sparkStepSchema.array().catch([]).parse(stored.steps),
     provider:
       provider.success && stored.model !== null && stored.mock !== null

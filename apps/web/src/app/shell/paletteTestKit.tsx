@@ -14,7 +14,7 @@ export async function loadPaletteWords(): Promise<void> {
   await i18n.loadNamespaces(
     allFeatures
       .map((feature) => feature.namespace)
-      .concat("common", "record-tabs"),
+      .concat("common", "record-tabs", "settings"),
   );
 }
 
