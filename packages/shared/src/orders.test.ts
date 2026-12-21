@@ -34,6 +34,7 @@ const row = {
   orderDate: "2026-11-08",
   shipmentDate: null,
   workflowStatus: null,
+  workflowOwnerRole: null,
   amount,
   currencyCode: "USD",
   shortage: null,
