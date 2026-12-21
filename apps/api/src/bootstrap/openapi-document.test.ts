@@ -48,6 +48,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/auth/two-step/verify",
       "/api/v1/availability",
       "/api/v1/availability/mine",
+      "/api/v1/documents",
       "/api/v1/documents/{id}",
       "/api/v1/documents/{id}/confirm",
       "/api/v1/documents/{id}/fields",
