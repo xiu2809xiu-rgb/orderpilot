@@ -28,7 +28,8 @@ export function TypeChange({
   startsReading: boolean;
   busy: boolean;
   onSave: (type: ChosenType) => void;
-  onCancel: () => void;
+  /** Absent when there is nothing to go back to: a type that must be chosen. */
+  onCancel?: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const noteId = useId();
@@ -74,16 +75,18 @@ export function TypeChange({
         >
           {t("type.actions.save")}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          onClick={onCancel}
-          className="pointer-coarse:h-11"
-        >
-          {t("type.actions.cancel")}
-        </Button>
+        {onCancel ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={onCancel}
+            className="pointer-coarse:h-11"
+          >
+            {t("type.actions.cancel")}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

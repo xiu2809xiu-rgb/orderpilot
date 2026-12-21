@@ -102,12 +102,15 @@ test("a Support user confirms and corrects the fields of their own PO, confirms 
   await expect(
     page.getByRole("heading", { name: "Document type" }),
   ).toBeVisible();
-  await expect(page.getByText("Customer PO", { exact: true })).toBeVisible();
-  await expect(page.getByText("Not confirmed yet")).toBeVisible();
+  const typeCard = page.getByRole("region", { name: "Document type" });
+  await expect(
+    typeCard.getByText("Customer PO", { exact: true }),
+  ).toBeVisible();
+  await expect(typeCard.getByText("Requires approval")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Confirm the document" }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Confirm type" }).click();
+  await typeCard.getByRole("button", { name: "Confirm type" }).click();
   await expect(page.getByText(/^Confirmed by you, /).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Change type" })).toBeFocused();
   await expect(page.getByRole("button", { name: "Confirm type" })).toHaveCount(

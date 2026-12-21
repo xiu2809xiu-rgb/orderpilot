@@ -40,7 +40,9 @@ test("a PI is read as a proforma invoice with no fields, and Support confirms it
     page.getByRole("heading", { name: "Document type" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByText("Proforma invoice", { exact: true }),
+    page
+      .getByRole("region", { name: "Document type" })
+      .getByText("Proforma invoice", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("group", { name: "Fields found" })).toHaveCount(
     0,

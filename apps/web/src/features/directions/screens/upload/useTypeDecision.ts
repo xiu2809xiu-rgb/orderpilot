@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   documentsConfirm,
@@ -19,6 +19,44 @@ import { isConflict, refusalOf, type Refusal } from "./refusalCode";
 /** The ids that focus is sent to: the card itself, the control a decision leaves behind, and the select. */
 export const TYPE_CHANGE_ID = "document-type-change";
 export const TYPE_SELECT_ID = "document-type-select";
+
+/**
+ * What a card that is about to be replaced leaves for the one that replaces it.
+ * A decision can change which page a document shows (a PO that is now a PI has
+ * no fields to show), and the card of the old page unmounts with its focus
+ * request and its announcement. The new card takes them on mount. It lives in
+ * the module because the two cards share no parent state; it is for one
+ * document and expires, so a card that merely mounts later takes nothing.
+ */
+const HANDOFF_MS = 15_000;
+let handoff: { documentId: string; at: number; announcement: string } | null =
+  null;
+
+function takeTypeHandoff(documentId: string): string | null {
+  const left = handoff;
+  handoff = null;
+  if (left?.documentId !== documentId) return null;
+  return Date.now() - left.at <= HANDOFF_MS ? left.announcement : null;
+}
+
+/** On mount, a card takes what the card it replaced left: focus on its Change type button, and the words. */
+export function useTakeTypeHandoff(
+  documentId: string,
+  say: (words: string) => void,
+) {
+  const taken = useRef(false);
+  useEffect(() => {
+    if (taken.current) return;
+    taken.current = true;
+    const left = takeTypeHandoff(documentId);
+    if (left === null) return;
+    const target =
+      globalThis.document.getElementById(TYPE_CHANGE_ID) ??
+      globalThis.document.getElementById(TYPE_CARD_ID);
+    target?.focus();
+    say(left);
+  }, [documentId, say]);
+}
 
 /**
  * A person's decisions about the type of one document, and the confirming of a
@@ -42,6 +80,18 @@ export function useTypeDecision(
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [handedOff, setHandedOff] = useState(0);
+  // A card that stays has focus and words of its own, so what it left is
+  // dropped after a moment; a card that is replaced is gone before the timer.
+  useEffect(() => {
+    if (handedOff === 0) return;
+    const timer = setTimeout(() => {
+      handoff = null;
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [handedOff]);
   const decideMutation = useMutation({
     mutationFn: (body: DocumentsDecideTypeBody) =>
       documentsDecideType(documentId, body),
@@ -108,14 +158,15 @@ export function useTypeDecision(
         // A reading that was started is polled from here; an old one is asked for once.
         void reload();
         const type = classification.decision?.type ?? classification.type;
-        setAnnouncement(
-          t(
-            body.action === "confirm"
-              ? "type.card.live.confirmed"
-              : "type.card.live.changed",
-            { type: typeName(type) },
-          ),
+        const said = t(
+          body.action === "confirm"
+            ? "type.card.live.confirmed"
+            : "type.card.live.changed",
+          { type: typeName(type) },
         );
+        setAnnouncement(said);
+        handoff = { documentId, at: Date.now(), announcement: said };
+        setHandedOff((n) => n + 1);
       },
     );
 
@@ -152,6 +203,7 @@ export function useTypeDecision(
     busy,
     refusal,
     announcement,
+    say: setAnnouncement,
     reload: () => {
       setRefusal(null);
       void reload();

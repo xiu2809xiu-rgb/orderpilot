@@ -11,6 +11,7 @@ import { TYPE_CARD_ID } from "./reviewState";
 import {
   TYPE_CHANGE_ID,
   TYPE_SELECT_ID,
+  useTakeTypeHandoff,
   useTypeDecision,
 } from "./useTypeDecision";
 
@@ -55,11 +56,14 @@ export function DocumentTypeCard({
     if (focusTo) globalThis.document.getElementById(focusTo.id)?.focus();
   }, [focusTo]);
   const decide = useTypeDecision(documentId, ask);
+  useTakeTypeHandoff(documentId, decide.say);
   const [choosing, setChoosing] = useState(false);
   const { decision } = classification;
   const selecting =
     canDecide && (choosing || (classification.mustBeChosen && !decision));
   const shown = effectiveType(classification);
+  // With nothing decided and no way to confirm, there is nothing to go back to.
+  const canCancel = !(classification.mustBeChosen && !decision);
 
   return (
     <section
@@ -119,11 +123,15 @@ export function DocumentTypeCard({
                   ask(TYPE_CHANGE_ID);
                 });
               }}
-              onCancel={() => {
-                decide.clearRefusal();
-                setChoosing(false);
-                ask(TYPE_CHANGE_ID);
-              }}
+              onCancel={
+                canCancel
+                  ? () => {
+                      decide.clearRefusal();
+                      setChoosing(false);
+                      ask(TYPE_CHANGE_ID);
+                    }
+                  : undefined
+              }
             />
           </>
         ) : (

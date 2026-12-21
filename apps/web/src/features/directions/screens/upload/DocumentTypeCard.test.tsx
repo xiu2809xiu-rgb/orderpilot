@@ -186,6 +186,25 @@ describe("the type card, its buttons", () => {
     expect(screen.getByLabelText("Type of the document")).toBeVisible();
   });
 
+  it("offers no Cancel while a type that must be chosen has no decision, and Cancel again once one is made", () => {
+    const hidden = classification({
+      mustBeChosen: true,
+      uncertain: true,
+      confidence: 0.4,
+      reasons: ["hidden_text"],
+    });
+    const view = mount({ classification: hidden });
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    view.unmount();
+    mount({
+      classification: {
+        ...hidden,
+        decision: { type: "PACKING_LIST", ...DECIDED },
+      },
+    });
+    expect(screen.getByRole("button", { name: "Change type" })).toBeVisible();
+  });
+
   it("starts the select on a blank option, saves only a chosen type, and by keyboard", async () => {
     const user = userEvent.setup();
     mount();

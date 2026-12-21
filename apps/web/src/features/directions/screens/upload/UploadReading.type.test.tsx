@@ -1,10 +1,13 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { server } from "@/test/server";
 import { serveFields } from "./fieldsHarness";
 import { classification } from "./typeHarness";
+import { serveReview } from "./reviewHarness";
+import { STORED_ID as DOC } from "./uploadHarness";
 import {
   documentView,
   reduceMotion,
@@ -102,5 +105,59 @@ describe("where a document at rest goes", () => {
       await screen.findByRole("group", { name: "Fields found" }),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Document type" })).toBeNull();
+  });
+
+  it("keeps focus and the words when a decision swaps the page: a PO changed to a PI lands on Change type, and the change is announced", async () => {
+    const user = userEvent.setup();
+    const stand = serveReview({
+      classification: classification({ type: "CUSTOMER_PO" }),
+    });
+    server.use(
+      http.get("*/api/v1/documents/:id", () =>
+        HttpResponse.json({
+          data: documentView({
+            id: DOC,
+            status: "NEEDS_REVIEW",
+            documentVersion: stand.version,
+            classification: stand.classification,
+            fieldsRead: true,
+            counts: { pages: 2, segments: 3, characters: 100, hidden: 0 },
+          }),
+        }),
+      ),
+      http.put("*/api/v1/documents/:id/type", () => {
+        stand.version += 1;
+        stand.classification = classification({
+          type: "CUSTOMER_PO",
+          decision: { type: "PROFORMA_INVOICE", ...DECIDED },
+        });
+        return HttpResponse.json({
+          data: {
+            documentId: DOC,
+            status: "NEEDS_REVIEW",
+            documentVersion: stand.version,
+            classification: stand.classification,
+            fieldsStarted: false,
+          },
+        });
+      }),
+    );
+    upload(undefined, ADDRESS);
+    await user.click(
+      await screen.findByRole("button", { name: "Change type" }),
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Type of the document"),
+      "Proforma invoice",
+    );
+    await user.click(screen.getByRole("button", { name: "Save type" }));
+    expect(await screen.findByText(/read in a later version/)).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();
+    });
+    expect(
+      screen.getByText("Type changed to Proforma invoice."),
+    ).toBeInTheDocument();
   });
 });
