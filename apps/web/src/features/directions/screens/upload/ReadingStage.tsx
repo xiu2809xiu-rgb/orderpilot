@@ -7,7 +7,7 @@ import { DeleteUpload } from "./DeleteUpload";
 import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
 import { ReadingSteps } from "./ReadingSteps";
-import { sizeText } from "./sizeText";
+import { sizeText } from "@/lib/sizeText";
 import { VisionProgress } from "./VisionProgress";
 import { isStillWorking, useDocumentReading } from "./useDocumentReading";
 

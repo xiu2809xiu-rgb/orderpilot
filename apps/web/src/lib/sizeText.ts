@@ -1,4 +1,4 @@
-/** "13 B", "84 KB" or "2.4 MB" from a size in bytes, in the words of the intake locale. */
+/** "13 B", "84 KB" or "2.4 MB" from a size in bytes, in the words of the caller's namespace. */
 export function sizeText(
   t: (key: string, options?: Record<string, unknown>) => string,
   bytes: number,
