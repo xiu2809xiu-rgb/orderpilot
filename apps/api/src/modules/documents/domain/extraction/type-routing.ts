@@ -26,9 +26,12 @@ export interface RoutingFacts {
  * Reasons that stop a draft Customer PO going on without a person: nothing
  * printed was found, a cited piece is one a person may not see or one that
  * speaks to the reader, the cited words are not a title or name another type,
- * the reader or the line was unsure, the document hides or speaks elsewhere,
- * or the words were read by a model and not found in the text. Each one also
- * caps the confidence, so the confidence test below is the second guard.
+ * the reader or the line was unsure, or the document hides or speaks
+ * elsewhere. Each one also caps the confidence, so the confidence test below is
+ * the second guard. A page read by a model (a photo or a scan, ADR 0085) caps
+ * the confidence too, but that is doubt about how the text was read, not about
+ * the type, so alone it does not stop the PO reader: the fields it reads are
+ * all drafts a person confirms.
  */
 const STOPS_A_PO_DRAFT: readonly DocumentTypeReason[] = [
   "not_found_on_page",
@@ -42,7 +45,6 @@ const STOPS_A_PO_DRAFT: readonly DocumentTypeReason[] = [
   "close_match",
   "document_hidden_text",
   "document_instruction_text",
-  "text_read_by_model",
 ];
 
 /** Reasons that make the type one a person must choose, not confirm. */
@@ -61,7 +63,8 @@ const MUST_BE_CHOSEN: readonly DocumentTypeReason[] = [
 export function readsPoFields(facts: RoutingFacts): boolean {
   if (facts.decidedType !== null) return facts.decidedType === "CUSTOMER_PO";
   if (facts.type !== "CUSTOMER_PO" || facts.unknownReasons) return false;
-  if (isUncertain(facts.confidence)) return false;
+  const modelRead = facts.reasons.includes("text_read_by_model");
+  if (isUncertain(facts.confidence) && !modelRead) return false;
   return !facts.reasons.some((reason) => STOPS_A_PO_DRAFT.includes(reason));
 }
 

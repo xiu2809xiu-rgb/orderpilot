@@ -40,7 +40,7 @@ describe("which types go on to the PO reader (S7)", () => {
     }
   });
 
-  it("stops it for each doubtful reason: a title that is not one, an unsure reader or line, a close match, text hidden or speaking elsewhere, model-read text", () => {
+  it("stops it for each doubtful reason: a title that is not one, an unsure reader or line, a close match, text hidden or speaking elsewhere", () => {
     for (const reason of [
       "cited_words_not_a_title",
       "reader_unsure",
@@ -49,10 +49,25 @@ describe("which types go on to the PO reader (S7)", () => {
       "close_match",
       "document_hidden_text",
       "document_instruction_text",
-      "text_read_by_model",
     ] as const) {
       expect(readsPoFields(withReasons(reason)), reason).toBe(false);
     }
+  });
+
+  it("lets a page read by a model go on when that is the only doubt, and stops it with any other", () => {
+    expect(
+      readsPoFields(
+        facts({ confidence: 0.85, reasons: ["text_read_by_model"] }),
+      ),
+    ).toBe(true);
+    expect(
+      readsPoFields(
+        facts({
+          confidence: 0.6,
+          reasons: ["text_read_by_model", "cited_words_not_a_title"],
+        }),
+      ),
+    ).toBe(false);
   });
 
   it("stops it when the type is uncertain, whatever its reasons", () => {
