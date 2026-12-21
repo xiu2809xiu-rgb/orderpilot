@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { ColumnSettings } from "./ColumnSettings";
-import { ExportMenu, type ExportOptions } from "./ExportMenu";
+import type { ExportOptions } from "./ExportMenu";
 import { ToggleChip } from "./Field";
 import { FilterPanel } from "./FilterPanel";
+import { MoreExport } from "./MoreExport";
 import { SavedViews } from "./SavedViews";
 import { SearchBox } from "./SearchBox";
 import type {
@@ -36,7 +37,7 @@ interface DataTableToolbarProps<Row> {
 
 /**
  * Quick search and filters, each with its label in view, and at the far end
- * the saved views, the column settings and export.
+ * the saved views, the column settings and the More menu with export.
  */
 export function DataTableToolbar<Row>({
   columns,
@@ -111,7 +112,7 @@ export function DataTableToolbar<Row>({
           onReset={prefs.resetColumns}
         />
         {exportOptions ? (
-          <ExportMenu columns={shown} rows={rows} {...exportOptions} />
+          <MoreExport columns={shown} rows={rows} options={exportOptions} />
         ) : null}
       </div>
     </div>

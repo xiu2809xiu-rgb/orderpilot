@@ -49,3 +49,7 @@ apps/api/src/generated
 docs
 *.log
 .pnpm-store
+
+# The accuracy harness (ADR 0093): promptfoo and its results stay out of every image.
+tools/
+eval-out/

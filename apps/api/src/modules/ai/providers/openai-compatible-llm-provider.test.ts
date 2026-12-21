@@ -467,6 +467,54 @@ describe("the OpenAI-compatible provider, on the wire", () => {
         ],
       });
     });
+
+    it("does not send a replay part to the model", async () => {
+      server.reply({ kind: "completion", content: "Fine." });
+      const provider = new OpenAiCompatibleLlmProvider(settingsOf());
+
+      await provider.step(
+        requestOf({
+          tools,
+          messages: [
+            { role: "user", parts: [{ type: "text", text: "Go." }] },
+            {
+              role: "assistant",
+              parts: [
+                {
+                  type: "replay",
+                  provider: "anthropic",
+                  data: [{ type: "thinking", thinking: "SECRET-REASONING" }],
+                },
+                {
+                  type: "tool-call",
+                  id: "call_1",
+                  name: "find_item",
+                  input: { itemNo: "IT-0001" },
+                },
+              ],
+            },
+            {
+              role: "tool",
+              parts: [
+                {
+                  type: "tool-result",
+                  id: "call_1",
+                  name: "find_item",
+                  output: "ok",
+                  isError: false,
+                },
+              ],
+            },
+          ],
+        }),
+        SIGNAL,
+      );
+
+      const sent = JSON.stringify(server.lastRequest.body);
+      expect(sent).not.toContain("SECRET-REASONING");
+      expect(sent).not.toContain("replay");
+      expect(sent).toContain("find_item");
+    });
   });
 
   describe("streams", () => {

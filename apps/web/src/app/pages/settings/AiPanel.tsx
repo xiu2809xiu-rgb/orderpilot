@@ -11,6 +11,7 @@ import { useAiGetStatus } from "@/lib/api/generated/endpoints/ai/ai";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { Bone } from "../../shell/skeletons/Bone";
 import { AiProbeRow } from "./AiProbeRow";
+import { AiUsageToday } from "./AiUsageToday";
 
 /**
  * The AI: which model answers, what it may see, and for the system admin a
@@ -71,6 +72,7 @@ export function AiPanel() {
             }
           />
         )}
+        {canProbe ? <AiUsageToday /> : null}
         {canProbe ? <AiProbeRow /> : null}
       </SettingList>
       {canProbe ? (

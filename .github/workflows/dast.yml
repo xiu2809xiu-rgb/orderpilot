@@ -1,0 +1,68 @@
+# The OWASP ZAP baseline scan of the live demo (P-24 part 2, ADR 0086): it spiders
+# the site and runs ZAP's passive checks, as a visitor would see it, and attacks
+# nothing. Weekly and by hand, never on a pull request: it scans the running site,
+# not a change. Not a required check.
+#
+# It does nothing until the demo is live: the repository variables DEPLOY_ENABLED
+# and DEPLOY_DOMAIN turn it on (docs/deploy.md, section 7). ZAP runs from its own
+# image, pinned by digest, rather than through an action, which keeps one less
+# third-party script in the job (as docker.yml does for Trivy).
+name: DAST
+
+on:
+  schedule:
+    # Mondays 07:00 Singapore time, after the image scans.
+    - cron: "0 23 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast
+  cancel-in-progress: false
+
+env:
+  # ZAP 2.17.1: the digest of its multi-platform index.
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+
+jobs:
+  zap:
+    name: ZAP baseline
+    if: vars.DEPLOY_ENABLED == 'true' && vars.DEPLOY_DOMAIN != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # From a variable, through the environment, never into the script's text.
+      DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN }}
+    steps:
+      # The image runs as its own user, so the folder it writes its reports to is
+      # opened to it. -j adds the AJAX spider, which drives a browser: the site is
+      # a single-page app whose links a plain spider never sees. -I keeps a
+      # warning from failing the job, so it fails only on an error or on a rule
+      # set to FAIL; the reports keep every warning.
+      - name: Scan the live demo
+        run: |
+          mkdir -p zap
+          chmod 777 zap
+          docker run --rm -v "$PWD/zap:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t "https://${DEPLOY_DOMAIN}" -j \
+            -r report.html -J report.json -w report.md -I
+
+      - name: Put the summary on the run's page
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f zap/report.md ]; then
+            cat zap/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ZAP wrote no report: see the step above." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-baseline
+          path: zap/report.*
+          retention-days: 30
+          if-no-files-found: warn

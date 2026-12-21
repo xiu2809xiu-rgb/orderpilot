@@ -35,13 +35,17 @@ describe("AI settings", () => {
       model: null,
       visionModel: null,
       structuredOutput: "json_schema",
+      effort: "medium",
       timeoutMs: 60_000,
       maxAttempts: 3,
       maxToolSteps: 5,
       maxImagesPerRequest: 3,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
+      dailyCallLimit: 200,
+      dailyCostLimitUsd: "5.00",
       priceInputUsdPerMtok: "0",
       priceOutputUsdPerMtok: "0",
+      visionPrices: null,
       bedrock: null,
     });
   });
@@ -126,6 +130,25 @@ describe("AI settings", () => {
     });
   });
 
+  it("read Claude, which the policy sees as its own kind, with its key and effort", () => {
+    const { ai } = AppConfig.fromEnv({
+      ...valid,
+      AI_PROVIDER: "anthropic",
+      ANTHROPIC_API_KEY: key,
+      AI_MODEL: "claude-opus-5-5",
+      AI_EFFORT: "high",
+      GROQ_API_KEY: "another-SECRET",
+    });
+    expect(ai).toMatchObject({
+      provider: "anthropic",
+      kind: "anthropic",
+      apiKey: key,
+      baseUrl: null,
+      model: "claude-opus-5-5",
+      effort: "high",
+    });
+  });
+
   it("read the limits and the prices", () => {
     const { ai } = AppConfig.fromEnv({
       ...valid,
@@ -151,7 +174,8 @@ describe("AI settings", () => {
   });
 
   it.each([
-    ["AI_PROVIDER", "anthropic"],
+    ["AI_PROVIDER", "claude"],
+    ["AI_EFFORT", "extreme"],
     ["AI_STRUCTURED_OUTPUT", "xml"],
     ["AI_TIMEOUT_MS", "10"],
     ["AI_MAX_ATTEMPTS", "0"],
@@ -160,6 +184,7 @@ describe("AI settings", () => {
     ["AI_MAX_IMAGES_PER_REQUEST", "0"],
     ["AI_PRICE_INPUT_USD_PER_MTOK", "-1"],
     ["AI_PRICE_OUTPUT_USD_PER_MTOK", "cheap"],
+    ["AI_VISION_PRICE_INPUT_USD_PER_MTOK", "-1"],
     ["AI_BASE_URL", "not a url"],
     ["AI_BASE_URL", "ftp://example.test/v1"],
     ["AI_BASE_URL", withLogin("https://example.test/v1", "pass")],
@@ -168,10 +193,34 @@ describe("AI settings", () => {
   });
 });
 
+describe("the prices of a call with page images (ADR 0085)", () => {
+  it("are read as a pair, and are none when neither is set", () => {
+    expect(AppConfig.fromEnv(valid).ai.visionPrices).toBeNull();
+    expect(
+      AppConfig.fromEnv({
+        ...valid,
+        AI_VISION_PRICE_INPUT_USD_PER_MTOK: "3",
+        AI_VISION_PRICE_OUTPUT_USD_PER_MTOK: "15",
+      }).ai.visionPrices,
+    ).toEqual({ inputUsdPerMtok: "3", outputUsdPerMtok: "15" });
+  });
+
+  it("refuse one without the other, naming the one that is missing", () => {
+    expect(
+      messageFor({ ...valid, AI_VISION_PRICE_INPUT_USD_PER_MTOK: "3" }),
+    ).toContain("AI_VISION_PRICE_OUTPUT_USD_PER_MTOK:");
+  });
+});
+
 describe("a chosen AI provider with something missing", () => {
   const rules: [string, Record<string, string>, string[]][] = [
     ["gemini", { AI_PROVIDER: "gemini" }, ["GEMINI_API_KEY", "AI_MODEL"]],
     ["groq", { AI_PROVIDER: "groq" }, ["GROQ_API_KEY", "AI_MODEL"]],
+    [
+      "anthropic",
+      { AI_PROVIDER: "anthropic" },
+      ["ANTHROPIC_API_KEY", "AI_MODEL"],
+    ],
     [
       "openai-compatible",
       { AI_PROVIDER: "openai-compatible" },
@@ -228,6 +277,7 @@ describe("a chosen AI provider with something missing", () => {
       "SECRET-HOST",
       "SECRET-MODEL-ID",
       "SECRET-TIMEOUT",
+      "SECRET-EFFORT",
       "SECRET-PASS",
     ];
     const messages = [
@@ -237,6 +287,13 @@ describe("a chosen AI provider with something missing", () => {
         GROQ_API_KEY: key,
         AI_MODEL: "SECRET-MODEL-ID",
         AI_TIMEOUT_MS: "SECRET-TIMEOUT",
+      }),
+      messageFor({
+        ...valid,
+        AI_PROVIDER: "anthropic",
+        ANTHROPIC_API_KEY: key,
+        AI_MODEL: "SECRET-MODEL-ID",
+        AI_EFFORT: "SECRET-EFFORT",
       }),
       messageFor({
         ...valid,
@@ -271,6 +328,7 @@ describe("AI settings in production", () => {
     APP_ENV: "production",
     CORS_ORIGINS: "https://app.example.com",
     JWT_SECRET: "a-long-random-secret-for-this-test-only-0123456789",
+    DATA_ORIGIN: "synthetic",
     AI_PROVIDER: "openai-compatible",
     AI_MODEL: "model-c",
   });
@@ -324,4 +382,50 @@ describe("AI settings in production", () => {
       }),
     ).not.toThrow();
   });
+});
+
+describe("the daily AI limits", () => {
+  it("default to 200 calls and 5.00 USD", () => {
+    const { ai } = AppConfig.fromEnv(valid);
+    expect(ai.dailyCallLimit).toBe(200);
+    expect(ai.dailyCostLimitUsd).toBe("5.00");
+  });
+
+  it("accept 0, which blocks every real call", () => {
+    const { ai } = AppConfig.fromEnv({
+      ...valid,
+      AI_DAILY_CALL_LIMIT: "0",
+      AI_DAILY_COST_LIMIT_USD: "0",
+    });
+    expect(ai.dailyCallLimit).toBe(0);
+    expect(ai.dailyCostLimitUsd).toBe("0");
+  });
+
+  it("read a blank value as the default, never as 0", () => {
+    const { ai } = AppConfig.fromEnv({
+      ...valid,
+      AI_DAILY_CALL_LIMIT: "",
+      AI_DAILY_COST_LIMIT_USD: "  ",
+    });
+    expect(ai.dailyCallLimit).toBe(200);
+    expect(ai.dailyCostLimitUsd).toBe("5.00");
+  });
+
+  it.each(["-1", "ten", "1.5", "100001"])(
+    "refuse %s as a call limit, and name the variable",
+    (value) => {
+      expect(messageFor({ ...valid, AI_DAILY_CALL_LIMIT: value })).toContain(
+        "AI_DAILY_CALL_LIMIT",
+      );
+    },
+  );
+
+  it.each(["-1", "five", "5.001", "$5", "1e3"])(
+    "refuse %s as a cost limit, and show an example",
+    (value) => {
+      const message = messageFor({ ...valid, AI_DAILY_COST_LIMIT_USD: value });
+      expect(message).toContain("AI_DAILY_COST_LIMIT_USD");
+      expect(message).toContain("5.00");
+    },
+  );
 });

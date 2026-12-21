@@ -12,4 +12,5 @@ export type DocumentsRetry200DataStepsItemKey = typeof DocumentsRetry200DataStep
 export const DocumentsRetry200DataStepsItemKey = {
   stored: 'stored',
   read: 'read',
+  fields: 'fields',
 } as const;

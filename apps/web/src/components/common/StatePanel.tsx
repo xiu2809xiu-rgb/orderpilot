@@ -44,7 +44,7 @@ export function StatePanel({
 }: StatePanelProps) {
   const Heading = HEADINGS[headingLevel ?? (variant === "page" ? 1 : 2)];
   return (
-    <div className="st-panel" data-variant={variant}>
+    <div className="st-panel" data-variant={variant} data-tone={tone}>
       {variant === "inline" ? (
         <DotPattern
           gap={14}

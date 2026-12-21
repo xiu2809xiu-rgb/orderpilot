@@ -1,0 +1,209 @@
+# The live demo on one Lightsail server (P-24, ADR 0086). It lives at
+# /opt/orderpilot/docker-compose.prod.yml beside the server's own .env, which
+# init-env.sh writes. Only Caddy publishes a port: nothing else here has a `ports:`
+# key, because Docker's rules bypass the host firewall for a published port.
+# PostgreSQL is Neon and documents are in an S3 bucket, so this file holds neither.
+#
+#   docker compose --env-file .env -f docker-compose.prod.yml config   check it
+#
+# A name written ${NAME:?...} is required: compose stops and names it when the
+# server's .env lacks it. There are no insecure defaults. Never use -v with `down`.
+name: orderpilot
+
+# APP_ENV is demo, not production: the schema refuses DEMO_MODE and its role
+# sign-in under production (ADR 0086). Demo still demands HTTPS cookies, a real
+# JWT secret and a bank fingerprint key.
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-demo}
+  NODE_ENV: production
+  DEMO_MODE: ${DEMO_MODE:-true}
+  DATA_ORIGIN: ${DATA_ORIGIN:-synthetic}
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is missing from .env}
+  BANK_FINGERPRINT_KEY: ${BANK_FINGERPRINT_KEY:?BANK_FINGERPRINT_KEY is missing from .env}
+  COOKIE_SECURE: "true"
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+  APPROVER_GROUP: ${APPROVER_GROUP:-on}
+  APPROVAL_LIMITS: ${APPROVAL_LIMITS:-off}
+  # Chain: browser, Caddy, nginx in the web container, API.
+  TRUST_PROXY_HOPS: 2
+  CORS_ORIGINS: https://${DEPLOY_DOMAIN:?DEPLOY_DOMAIN is missing from .env}
+  # Neon's pooled URL (the host has -pooler). Migrations use DIRECT_URL instead.
+  DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is missing from .env}
+  REDIS_URL: redis://redis:6379/0
+  S3_REGION: ${S3_REGION:-ap-southeast-1}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID is missing from .env}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY is missing from .env}
+  S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is missing from .env}
+  S3_FORCE_PATH_STYLE: "false"
+  S3_CREATE_BUCKET: "false"
+  # Smaller read-and-vision heaps than the defaults: this server has 2 GB.
+  DOCUMENT_READ_HEAP_MB: ${DOCUMENT_READ_HEAP_MB:-192}
+  DOCUMENT_VISION_HEAP_MB: ${DOCUMENT_VISION_HEAP_MB:-384}
+  DOCUMENT_VISION_CONCURRENCY: ${DOCUMENT_VISION_CONCURRENCY:-1}
+  # No value: compose forwards these only when the server's .env sets them. The
+  # schema rejects an empty string for a URL or a token, so ":-" would break boot.
+  SENTRY_DSN:
+  METRICS_TOKEN:
+  AI_PROVIDER: ${AI_PROVIDER:-mock}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  AI_BASE_URL: ${AI_BASE_URL:-}
+  AI_API_KEY: ${AI_API_KEY:-}
+  AI_MODEL: ${AI_MODEL:-}
+  AI_VISION_MODEL: ${AI_VISION_MODEL:-}
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # The one public service. It gets and renews the certificate for DEPLOY_DOMAIN.
+  caddy:
+    <<: *hardened
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    mem_limit: 64m
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DEPLOY_DOMAIN: ${DEPLOY_DOMAIN:?DEPLOY_DOMAIN is missing from .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_add:
+      - NET_BIND_SERVICE
+    depends_on:
+      - web
+
+  web:
+    <<: *hardened
+    image: ${REGISTRY_PREFIX:?REGISTRY_PREFIX is missing from .env}-web:${IMAGE_TAG:?IMAGE_TAG is missing from .env}
+    mem_limit: 48m
+    depends_on:
+      - api
+
+  api:
+    <<: *hardened
+    image: ${REGISTRY_PREFIX}-api:${IMAGE_TAG}
+    mem_limit: 640m
+    environment:
+      <<: *app-env
+      NODE_OPTIONS: --max-old-space-size=384
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # The same image with another command, as in the development file.
+  worker:
+    <<: *hardened
+    image: ${REGISTRY_PREFIX}-api:${IMAGE_TAG}
+    command: ["node", "dist/worker/worker.js"]
+    mem_limit: 384m
+    environment:
+      <<: *app-env
+      NODE_OPTIONS: --max-old-space-size=256
+    healthcheck:
+      test: ["CMD", "node", "dist/worker/healthcheck.js"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # A queue must never evict a job, hence noeviction.
+  redis:
+    <<: *hardened
+    image: redis:8.10.2-alpine@sha256:9f8d2d789b9a1d1e3f283f979aa9cbf393373806472e1ccd460e2f9c869b833b
+    command:
+      [
+        "redis-server",
+        "--maxmemory",
+        "64mb",
+        "--maxmemory-policy",
+        "noeviction",
+        "--appendonly",
+        "yes",
+      ]
+    mem_limit: 96m
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # One shot, run by deploy.sh before the new api starts. It applies the
+  # migrations only: the seed is a runbook step, run once by hand, so a deploy
+  # never touches the demo's data. DIRECT_URL is Neon's direct host, because
+  # migrate takes advisory locks that Neon's pooler breaks.
+  migrate:
+    image: ${REGISTRY_PREFIX}-migrate:${IMAGE_TAG}
+    profiles: ["tools"]
+    restart: "no"
+    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    mem_limit: 384m
+    environment:
+      <<: *app-env
+      DIRECT_URL: ${DIRECT_URL:?DIRECT_URL is missing from .env}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # One shot, run by the systemd timer (backup.sh). Never alongside migrate.
+  backup:
+    image: postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    profiles: ["tools"]
+    restart: "no"
+    mem_limit: 256m
+    environment:
+      DIRECT_URL: ${DIRECT_URL:?DIRECT_URL is missing from .env}
+    volumes:
+      - /var/backups/orderpilot:/backups
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # One shot after the dump: copies it to the separate backup bucket with a key
+  # that cannot reach the documents bucket. The bucket is not pruned, so this key needs no delete right.
+  backup-upload:
+    image: amazon/aws-cli:2.44.1@sha256:376715c9991e3370ee6580edaf4eaf488a4d9a04274b35bd9db76771f9e0d959
+    profiles: ["tools"]
+    restart: "no"
+    mem_limit: 256m
+    entrypoint: ["aws"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:?BACKUP_S3_ACCESS_KEY_ID is missing from .env}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:?BACKUP_S3_SECRET_ACCESS_KEY is missing from .env}
+      AWS_DEFAULT_REGION: ${S3_REGION:-ap-southeast-1}
+      AWS_PAGER: ""
+      HOME: /tmp
+    volumes:
+      - /var/backups/orderpilot:/backups:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  redis-data:

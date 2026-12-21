@@ -96,6 +96,7 @@ export type AiUsageReportQueryResult = NonNullable<Awaited<ReturnType<typeof aiU
 export type AiUsageReportQueryError = ErrorType<unknown>
 
 
+/** @summary AI usage and cost: totals, cost per feature and the latest calls */
 export function useAiUsageReport<TData = Awaited<ReturnType<typeof aiUsageReport>>, TError = ErrorType<unknown>>(
  params: undefined |  AiUsageReportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiUsageReport>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -106,6 +107,7 @@ export function useAiUsageReport<TData = Awaited<ReturnType<typeof aiUsageReport
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary AI usage and cost: totals, cost per feature and the latest calls */
 export function useAiUsageReport<TData = Awaited<ReturnType<typeof aiUsageReport>>, TError = ErrorType<unknown>>(
  params?: AiUsageReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiUsageReport>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -116,14 +118,12 @@ export function useAiUsageReport<TData = Awaited<ReturnType<typeof aiUsageReport
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary AI usage and cost: totals, cost per feature and the latest calls */
 export function useAiUsageReport<TData = Awaited<ReturnType<typeof aiUsageReport>>, TError = ErrorType<unknown>>(
  params?: AiUsageReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiUsageReport>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary AI usage and cost: totals, cost per feature and the latest calls
- */
-
+/** @summary AI usage and cost: totals, cost per feature and the latest calls */
 export function useAiUsageReport<TData = Awaited<ReturnType<typeof aiUsageReport>>, TError = ErrorType<unknown>>(
  params?: AiUsageReportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof aiUsageReport>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -188,6 +188,7 @@ export type OverviewObservabilityQueryResult = NonNullable<Awaited<ReturnType<ty
 export type OverviewObservabilityQueryError = ErrorType<unknown>
 
 
+/** @summary Service health and recent traces (mock data) */
 export function useOverviewObservability<TData = Awaited<ReturnType<typeof overviewObservability>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewObservability>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -198,6 +199,7 @@ export function useOverviewObservability<TData = Awaited<ReturnType<typeof overv
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Service health and recent traces (mock data) */
 export function useOverviewObservability<TData = Awaited<ReturnType<typeof overviewObservability>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewObservability>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -208,14 +210,12 @@ export function useOverviewObservability<TData = Awaited<ReturnType<typeof overv
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Service health and recent traces (mock data) */
 export function useOverviewObservability<TData = Awaited<ReturnType<typeof overviewObservability>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewObservability>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Service health and recent traces (mock data)
- */
-
+/** @summary Service health and recent traces (mock data) */
 export function useOverviewObservability<TData = Awaited<ReturnType<typeof overviewObservability>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewObservability>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -280,6 +280,7 @@ export type OverviewClickstreamQueryResult = NonNullable<Awaited<ReturnType<type
 export type OverviewClickstreamQueryError = ErrorType<unknown>
 
 
+/** @summary Clickstream summary (mock data) */
 export function useOverviewClickstream<TData = Awaited<ReturnType<typeof overviewClickstream>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewClickstream>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -290,6 +291,7 @@ export function useOverviewClickstream<TData = Awaited<ReturnType<typeof overvie
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Clickstream summary (mock data) */
 export function useOverviewClickstream<TData = Awaited<ReturnType<typeof overviewClickstream>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewClickstream>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -300,14 +302,12 @@ export function useOverviewClickstream<TData = Awaited<ReturnType<typeof overvie
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Clickstream summary (mock data) */
 export function useOverviewClickstream<TData = Awaited<ReturnType<typeof overviewClickstream>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewClickstream>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Clickstream summary (mock data)
- */
-
+/** @summary Clickstream summary (mock data) */
 export function useOverviewClickstream<TData = Awaited<ReturnType<typeof overviewClickstream>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overviewClickstream>>, TError, TData>>, }
  , queryClient?: QueryClient

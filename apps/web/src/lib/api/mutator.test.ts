@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { withQuery } from "./mutator";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiClient } from "./instance";
+import { SPARK_ANSWER_TIMEOUT_MS, apiMutator, withQuery } from "./mutator";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("withQuery", () => {
   it("leaves a URL alone when there is nothing to add", () => {
@@ -19,5 +24,33 @@ describe("withQuery", () => {
     expect(withQuery("/api/v1/orders", { search: "a&b" })).toBe(
       "/api/v1/orders?search=a%26b",
     );
+  });
+});
+
+describe("apiMutator waiting", () => {
+  it("gives Spark's ask a longer wait than the default, and no other route", async () => {
+    const asked: { url: string; timeoutMs?: number }[] = [];
+    vi.spyOn(apiClient, "request").mockImplementation((options) => {
+      asked.push({ url: options.url, timeoutMs: options.timeoutMs });
+      return Promise.resolve(undefined as never);
+    });
+    await apiMutator({
+      url: "/api/v1/spark/conversations/c-1/messages",
+      method: "POST",
+      data: { question: "q" },
+    });
+    await apiMutator({
+      url: "/api/v1/spark/conversations/c-1/messages",
+      method: "GET",
+    });
+    await apiMutator({ url: "/api/v1/spark/conversations", method: "POST" });
+    await apiMutator({ url: "/api/v1/orders", method: "GET" });
+    expect(asked.map((call) => call.timeoutMs)).toEqual([
+      SPARK_ANSWER_TIMEOUT_MS,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(SPARK_ANSWER_TIMEOUT_MS).toBeGreaterThan(15_000);
   });
 });

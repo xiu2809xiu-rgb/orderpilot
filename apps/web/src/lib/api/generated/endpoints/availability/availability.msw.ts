@@ -14,13 +14,16 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   AvailabilityLookup200,
   AvailabilityMine200,
-  AvailabilitySet200
+  AvailabilitySet200,
+  AvailabilitySetBody
 } from '../../model';
 
 
@@ -31,8 +34,8 @@ export const getAvailabilitySetResponseMock = (overrideResponse: Partial<Extract
 export const getAvailabilityLookupResponseMock = (overrideResponse: Partial<Extract<AvailabilityLookup200, object>> = {}): AvailabilityLookup200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({userId: faker.string.uuid(), value: faker.helpers.arrayElement(['AVAILABLE','FOCUSING','DO_NOT_DISTURB'] as const), setAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), ...overrideResponse})
 
 
-export const getAvailabilityMineMockHandler = (overrideResponse?: AvailabilityMine200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AvailabilityMine200> | AvailabilityMine200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/availability/mine', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAvailabilityMineMockHandler = (overrideResponse?: AvailabilityMine200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AvailabilityMine200> | AvailabilityMine200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/availability/mine', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -43,8 +46,8 @@ export const getAvailabilityMineMockHandler = (overrideResponse?: AvailabilityMi
   }, options)
 }
 
-export const getAvailabilitySetMockHandler = (overrideResponse?: AvailabilitySet200 | ((info: Parameters<Parameters<typeof http.put>[1]>[0]) => Promise<AvailabilitySet200> | AvailabilitySet200), options?: RequestHandlerOptions) => {
-  return http.put('*/api/v1/availability/mine', async (info: Parameters<Parameters<typeof http.put>[1]>[0]) => {
+export const getAvailabilitySetMockHandler = (overrideResponse?: AvailabilitySet200 | ((info: Parameters<HttpResponseResolver<PathParams, AvailabilitySetBody>>[0]) => Promise<AvailabilitySet200> | AvailabilitySet200), options?: RequestHandlerOptions) => {
+  return http.put<PathParams, AvailabilitySetBody>('*/api/v1/availability/mine', async (info: Parameters<HttpResponseResolver<PathParams, AvailabilitySetBody>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -55,8 +58,8 @@ export const getAvailabilitySetMockHandler = (overrideResponse?: AvailabilitySet
   }, options)
 }
 
-export const getAvailabilityLookupMockHandler = (overrideResponse?: AvailabilityLookup200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<AvailabilityLookup200> | AvailabilityLookup200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/availability', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getAvailabilityLookupMockHandler = (overrideResponse?: AvailabilityLookup200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AvailabilityLookup200> | AvailabilityLookup200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/availability', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

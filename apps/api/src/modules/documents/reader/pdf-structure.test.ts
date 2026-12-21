@@ -7,6 +7,7 @@ interface Scan {
   findings: string[];
   unpackedTooLarge: boolean;
   unscanned: boolean;
+  imageTooLarge: boolean;
 }
 
 async function scan(bytes: Buffer): Promise<Scan> {
@@ -89,6 +90,7 @@ describe("the structure scan: work that grows with the file", () => {
       findings: [],
       unpackedTooLarge: false,
       unscanned: false,
+      imageTooLarge: false,
     });
   }, 120_000);
 });
@@ -121,7 +123,30 @@ describe("the structure scan: files written plainly are not refused", () => {
         findings: [],
         unpackedTooLarge: false,
         unscanned: false,
+        imageTooLarge: false,
       });
     },
   );
+});
+
+describe("the structure scan: the size of an image (ADR 0085)", () => {
+  const big = latin1(
+    "<< /Type /XObject /Subtype /Image /Width 9000 /Height 9000 /Length 3 >>\nstream\nabc\nendstream\n",
+  );
+
+  it("reads a huge declared size only when the caller sets the cap, as the child that draws does", async () => {
+    const loaded = (await import(
+      pathToFileURL(resolve(import.meta.dirname, "pdf-structure.mjs")).href
+    )) as {
+      scanStructure: (buf: Buffer, limits: Record<string, number>) => Scan;
+    };
+    const base = { maxStreamBytes: 1_048_576, maxUnpackedBytes: 1_048_576 };
+    expect(loaded.scanStructure(big, base).imageTooLarge).toBe(false);
+    const capped = loaded.scanStructure(big, {
+      ...base,
+      maxImagePixels: 24_000_000,
+    });
+    expect(capped.imageTooLarge).toBe(true);
+    expect(capped.findings).toContain("oversized_image");
+  });
 });

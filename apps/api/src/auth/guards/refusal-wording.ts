@@ -15,6 +15,8 @@ const ATTEMPT: Readonly<Record<Permission, string>> = {
   "aiUsage.read": "viewing the AI use",
   "documents.read": "viewing a document",
   "documents.upload": "uploading a document",
+  "documents.review": "confirming what was read from a document",
+  "documents.delete": "deleting an upload",
   "orders.read": "viewing an order",
   "orders.create": "creating an order",
   "orders.edit": "changing a draft order",
@@ -30,6 +32,7 @@ const ATTEMPT: Readonly<Record<Permission, string>> = {
   "workflows.inboxes.any": "viewing another role's inbox",
   "tasks.complete": "acting on a task",
   "masking.customerNote": "seeing the sample customer note",
+  "spark.use": "asking Spark",
 };
 
 /** "Sophia Chen was refused acting on a task". */

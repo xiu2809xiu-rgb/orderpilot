@@ -26,10 +26,12 @@ import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
 import { AiProbeService } from "./ai-probe.service.js";
 import { AiStatusService } from "./ai-status.service.js";
+import { AiUsageTodayService } from "./ai-usage-today.service.js";
 import {
   aiProbeInputSchema,
   aiProbeResponseSchema,
   aiStatusResponseSchema,
+  aiUsageTodayResponseSchema,
   type AiProbeInput,
 } from "./ai.schemas.js";
 
@@ -42,13 +44,15 @@ interface RequestInfo {
 /**
  * The two AI routes. Neither forwards free text to a model: the status reads
  * the settings' public face, and the probe sends one fixed prompt of ours.
- * A feature that needs a model adds its own route in its own story.
+ * A feature that needs a model adds its own route in its own story, as
+ * Spark's does.
  */
 @ApiTags("AI")
 @Controller("ai")
 export class AiController {
   constructor(
     @Inject(AiStatusService) private readonly status: AiStatusService,
+    @Inject(AiUsageTodayService) private readonly usage: AiUsageTodayService,
     @Inject(AiProbeService) private readonly probeService: AiProbeService,
   ) {}
 
@@ -61,6 +65,22 @@ export class AiController {
   @ApiOkResponse({ schema: openApiSchema(aiStatusResponseSchema) })
   getStatus() {
     return { data: this.status.status() };
+  }
+
+  @Get("usage-today")
+  // The System admin only: it carries figures, which the open status must not.
+  @RequirePermission("settings.manage")
+  @ApiOperation({
+    summary:
+      "Today's calls and estimated cost of the real AI provider against the two daily limits",
+  })
+  @ApiOkResponse({ schema: openApiSchema(aiUsageTodayResponseSchema) })
+  @ApiForbiddenResponse({
+    description: "The role lacks settings.manage. Audited.",
+    schema: openApiSchema(errorEnvelopeSchema),
+  })
+  async getUsageToday() {
+    return { data: await this.usage.today() };
   }
 
   @Post("probe")

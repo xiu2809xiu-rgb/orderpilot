@@ -2,11 +2,13 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 
 /**
- * The shell asks for the signed-in person's availability whenever it draws, so
+ * The shell asks for the signed-in person's availability whenever it draws, and
+ * the Spark panel asks for the person's recent conversations and for dictation's rule when it opens, so
  * a test that names no handler for it would send a real request: to whatever
  * answers on the jsdom address, such as a developer's own API, which counts the
- * call and may be slow. These two answers are Available, and any test that
- * cares overrides them with `server.use`.
+ * call and may be slow. The availability answers say Available and the list of
+ * conversations says there are none, and any test that cares overrides them
+ * with `server.use`.
  */
 const availabilityDefaults = [
   http.get("*/api/v1/availability/mine", () =>
@@ -21,6 +23,16 @@ const availabilityDefaults = [
         .filter((id) => id !== "")
         .map((userId) => ({ userId, value: "AVAILABLE", setAt: null })),
     }),
+  ),
+  http.get("*/api/v1/spark/conversations", () =>
+    HttpResponse.json({
+      data: [],
+      meta: { page: 1, pageSize: 5, total: 0 },
+    }),
+  ),
+  // Dictation's rule: no speech service, which is the safe answer for a test that does not care.
+  http.get("*/api/v1/spark/dictation", () =>
+    HttpResponse.json({ data: { browserService: false } }),
   ),
 ];
 

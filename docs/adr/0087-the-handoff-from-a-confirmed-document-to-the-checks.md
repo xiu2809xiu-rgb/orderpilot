@@ -1,0 +1,62 @@
+# ADR 0087: The handoff from a confirmed document to the checks
+
+- **Status:** Proposed on 17 Dec 2026 by the lead (area 1). Iok Teck (area 3) and Azri (area 2) to agree.
+- **Date:** 2026-12-17
+- **Story:** the order and event contract that all four owners review ([module-ownership.md](../team/module-ownership.md)), with [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30) for the outbox. It touches D-3 ([#43](https://github.com/xiu2809xiu-rgb/orderpilot/issues/43)), P-98 ([#236](https://github.com/xiu2809xiu-rgb/orderpilot/issues/236)), P-55 ([#150](https://github.com/xiu2809xiu-rgb/orderpilot/issues/150)), A-1 ([#64](https://github.com/xiu2809xiu-rgb/orderpilot/issues/64)) and A-2 ([#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65)).
+- **Builds on:** [ADR 0049](0049-the-spr-process-the-client-described.md) (item 6, the four exact fields), [ADR 0078](0078-evidence-capped-confidence.md) (confidence) and [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md) (a person decides what the AI read).
+
+## Context
+
+Area 1 reads a document and a person confirms it. Area 3 compares documents with fixed rules. Nothing joins them today: no event is published when a document is confirmed (only an audit action), a document has no link to an order, and area 3's rules run on planted sample orders. The map of the boundary is in [documents-to-checks.md](../architecture/documents-to-checks.md).
+
+Four facts shape the handoff:
+
+- Two shapes of one field exist in `packages/shared`. `documentFoundFieldSchema` is the one the code uses. `fieldValue` and `extractedOrderSchema` in `order.ts` are used only by a shared test.
+- The guides of area 1 and area 3 call the event `fields.confirmed`. The code calls it `document.confirmed` (`EVENT_NAMES` in `events.ts`), and ADR 0084 names the audit action `document.confirmed`. `check.completed` has a schema in `checks.ts` but is not in `EVENT_NAMES`.
+- A PO prints a part number. Orders and area 3 match on the Business Central item No.
+- "AI reads, rules decide, people approve" says no confidence score and no model output may change a pass or a fail.
+
+## Decision
+
+1. **One event name, `document.confirmed`,** published through the outbox (P-15) in the same transaction that moves a document to CONFIRMED. Reopening publishes `document.reopened`. `document.reopened` and `check.completed` are added to `EVENT_NAMES`; `document.confirmed` was already there. The data of the first two is `documentConfirmedDataSchema` and `documentReopenedDataSchema` in `packages/shared/src/document-handoff.ts`; the data of `check.completed` stays `checkCompletedSchema` in `checks.ts`.
+2. **The data shape.** `documentId` (uuid), `documentType`, `documentVersion`, `confirmedAt`, `confirmedById`, `orderNo` (null until the document is linked to an order), `currency`, `lines` (`lineIndex`, `partNumber`, `itemNo` or null, `matchStatus`, `quantity`, `unitPrice`, `amount`) and `fields` (`id`, `key`, `finalValue`, `readValue`, `confidence`, `reviewStatus`, `page`, `box`). Quantities and money are decimal strings. Dropped lines are left out.
+3. **Only `finalValue` is a rule input.** `readValue`, `confidence` and `reviewStatus` travel as evidence, to show and to audit. No confidence score and no model output changes a pass or a fail.
+4. **Reopening makes results stale (proposed for area 3).** On `document.reopened`, area 3 would mark the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
+5. **Who checks what.** A check inside one document (quantity times price, totals, the customer is Spectra) is area 1's, in the documents module, and can only lower confidence. A check across documents is area 3's.
+6. **The four exact fields (proposed for area 3).** Item No., quantity, unit price and currency would be compared as decimals, never with `Number()`, using `compareDecimal` from `packages/shared`. A line with no matched item No. would fail, and never pass.
+7. **Evidence (proposed for area 3).** An evidence reference would carry the document's uuid and area 1's field id, so the page and the box are found through area 1.
+8. **One explanation feature.** One "explain a check difference" feature in area 1's AI gateway serves D-3 (#43) and P-98 (#236). It returns one sentence, labelled as AI. The logs stay the source of truth.
+9. **One confidence threshold.** The line lives only in area 1's `confidence.ts` (`packages/shared/src/confidence.ts`). Area 3 would keep none (proposed).
+10. **`fieldValue` and `extractedOrderSchema` are deprecated,** not removed, with a pointer to the shapes above.
+
+## Consequences
+
+- **P-55 (#150)** must not round a read price: an order holds prices to 2 decimals today, and the documents module reads them to 4. It keeps the link from the order to the document, and resolves each part number to an item No. as a `MasterMatch`.
+- **A-1 (#64) and A-2 (#65)** give the fields of a PI, an invoice and a packing list the PO's key names wherever they mean the same thing, so one rule can read two documents.
+- **Proposed for area 3 and area 2, not decided for them:**
+  - wire area 2's `WorkflowCheckReporter` into `checks.module.ts` (it exists; nothing provides `CHECK_REPORTER` yet);
+  - read stored orders through area 1's `OrderDirectory`, as well as the samples;
+  - compare with `compareDecimal`;
+  - add rules for currency and part number, and make the tolerance optional for the four exact fields (`CheckRuleContext` requires one today);
+  - give `EvidenceRef` a uuid `documentId` and the field id;
+  - mask expected, actual and evidence by role (#291);
+  - call area 1's explanation feature instead of writing a second prompt.
+- D-2 ([#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)) is closed and no class implements `CheckRule`, while P-91 (#229) and P-98 (#236) depend on it. Someone should ask for it to be reopened before either starts.
+- Until the outbox (P-15) exists, `document.confirmed` is only an audit action and this ADR is a contract on paper.
+
+## Alternatives considered
+
+- **Area 3 reads the document tables directly.** Rejected: it couples the checks to area 1's storage, and a reopen would not reach them.
+- **Send only ids and let area 3 fetch.** Rejected: the rules would run on whatever the document holds later, not on what was confirmed.
+- **A tolerance on the four fields.** Rejected by ADR 0049 item 6.
+- **A second confidence threshold in area 3.** Rejected: two lines drift apart, and rules run on what a person decided, not on how sure the reader was.
+- **Each of D-3 and P-98 writes its own explanation prompt.** Rejected: two prompts, two audits, two costs for one sentence.
+
+## Open questions
+
+These were not confirmed in the code or the issues.
+
+- Does "part number must match exactly" (ADR 0049 item 6) mean the printed text, or the matched item No.? This ADR proposes the item No., with the printed text kept as evidence.
+- Which price wins when the PO and the catalogue differ? Issue #253 says it is still open with the client. The mock catalogue check compares them exactly, and ADR 0049 item 6 says the PO's price is the agreed price.
+- Is every Business Central figure of the web Checks tab masked for a masked role? #457 is closed and #460 is merged, but this was not walked.
+- Where does `documentType` come from, while a document has no type column and nothing writes CLASSIFYING? A-1 (#64) plans it.

@@ -1,6 +1,6 @@
 // Origin: shadcn/ui "table", written out here with our tokens. The scroll
 // wrapper is added by DataTable, which makes it keyboard-reachable.
-import * as React from "react";
+import type * as React from "react";
 import { cn } from "@/lib/utils";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {

@@ -120,6 +120,7 @@ export type MatrixReadQueryResult = NonNullable<Awaited<ReturnType<typeof matrix
 export type MatrixReadQueryError = ErrorType<MatrixRead403>
 
 
+/** @summary Read the role-permission matrix */
 export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TError = ErrorType<MatrixRead403>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -130,6 +131,7 @@ export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TE
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read the role-permission matrix */
 export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TError = ErrorType<MatrixRead403>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -140,14 +142,12 @@ export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TE
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read the role-permission matrix */
 export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TError = ErrorType<MatrixRead403>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixRead>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Read the role-permission matrix
- */
-
+/** @summary Read the role-permission matrix */
 export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TError = ErrorType<MatrixRead403>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixRead>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -170,7 +170,7 @@ export function useMatrixRead<TData = Awaited<ReturnType<typeof matrixRead>>, TE
  */
 export const matrixSetPermission = (
     role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody: MatrixSetPermissionBody,
  signal?: AbortSignal
 ) => {
@@ -188,7 +188,7 @@ export const matrixSetPermission = (
 
 
 export const getMatrixSetPermissionQueryKey = (role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody?: MatrixSetPermissionBody,) => {
     return [
     'PUT', `/api/v1/governance/matrix/${role}/permissions/${permission}`, matrixSetPermissionBody
@@ -197,7 +197,7 @@ export const getMatrixSetPermissionQueryKey = (role: 'SYSTEM_ADMIN' | 'PRODUCT_M
 
 
 export const getMatrixSetPermissionQueryOptions = <TData = Awaited<ReturnType<typeof matrixSetPermission>>, TError = ErrorType<MatrixSetPermission403>>(role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody: MatrixSetPermissionBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetPermission>>, TError, TData>>, }
 ) => {
 
@@ -220,9 +220,10 @@ export type MatrixSetPermissionQueryResult = NonNullable<Awaited<ReturnType<type
 export type MatrixSetPermissionQueryError = ErrorType<MatrixSetPermission403>
 
 
+/** @summary Grant or revoke one permission of a role */
 export function useMatrixSetPermission<TData = Awaited<ReturnType<typeof matrixSetPermission>>, TError = ErrorType<MatrixSetPermission403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody: MatrixSetPermissionBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetPermission>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof matrixSetPermission>>,
@@ -232,9 +233,10 @@ export function useMatrixSetPermission<TData = Awaited<ReturnType<typeof matrixS
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Grant or revoke one permission of a role */
 export function useMatrixSetPermission<TData = Awaited<ReturnType<typeof matrixSetPermission>>, TError = ErrorType<MatrixSetPermission403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody: MatrixSetPermissionBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetPermission>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof matrixSetPermission>>,
@@ -244,19 +246,17 @@ export function useMatrixSetPermission<TData = Awaited<ReturnType<typeof matrixS
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Grant or revoke one permission of a role */
 export function useMatrixSetPermission<TData = Awaited<ReturnType<typeof matrixSetPermission>>, TError = ErrorType<MatrixSetPermission403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody: MatrixSetPermissionBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetPermission>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Grant or revoke one permission of a role
- */
-
+/** @summary Grant or revoke one permission of a role */
 export function useMatrixSetPermission<TData = Awaited<ReturnType<typeof matrixSetPermission>>, TError = ErrorType<MatrixSetPermission403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
-    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route',
+    permission: 'users.read' | 'users.manage' | 'roles.read' | 'roles.manage' | 'settings.manage' | 'audit.read' | 'aiUsage.read' | 'documents.read' | 'documents.upload' | 'documents.review' | 'documents.delete' | 'orders.read' | 'orders.create' | 'orders.edit' | 'tracker.read' | 'exceptions.read' | 'insights.read' | 'approvals.decide' | 'payments.confirm' | 'payments.post' | 'workflows.read' | 'spr.read' | 'workflows.inboxes.any' | 'tasks.complete' | 'masking.customerNote' | 'spr.route' | 'spark.use',
     matrixSetPermissionBody: MatrixSetPermissionBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetPermission>>, TError, TData>>, }
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -325,6 +325,7 @@ export type MatrixSetDataScopeQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type MatrixSetDataScopeQueryError = ErrorType<MatrixSetDataScope403>
 
 
+/** @summary Set the data scope of a role (which records it may see) */
 export function useMatrixSetDataScope<TData = Awaited<ReturnType<typeof matrixSetDataScope>>, TError = ErrorType<MatrixSetDataScope403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
     matrixSetDataScopeBody: MatrixSetDataScopeBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetDataScope>>, TError, TData>> & Pick<
@@ -336,6 +337,7 @@ export function useMatrixSetDataScope<TData = Awaited<ReturnType<typeof matrixSe
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Set the data scope of a role (which records it may see) */
 export function useMatrixSetDataScope<TData = Awaited<ReturnType<typeof matrixSetDataScope>>, TError = ErrorType<MatrixSetDataScope403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
     matrixSetDataScopeBody: MatrixSetDataScopeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetDataScope>>, TError, TData>> & Pick<
@@ -347,15 +349,13 @@ export function useMatrixSetDataScope<TData = Awaited<ReturnType<typeof matrixSe
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Set the data scope of a role (which records it may see) */
 export function useMatrixSetDataScope<TData = Awaited<ReturnType<typeof matrixSetDataScope>>, TError = ErrorType<MatrixSetDataScope403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
     matrixSetDataScopeBody: MatrixSetDataScopeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetDataScope>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Set the data scope of a role (which records it may see)
- */
-
+/** @summary Set the data scope of a role (which records it may see) */
 export function useMatrixSetDataScope<TData = Awaited<ReturnType<typeof matrixSetDataScope>>, TError = ErrorType<MatrixSetDataScope403>>(
  role: 'SYSTEM_ADMIN' | 'PRODUCT_MANAGER' | 'APPROVER' | 'SUPPORT' | 'WAREHOUSE' | 'FINANCE' | 'LOGISTICS' | 'MANAGEMENT' | 'AUDITOR',
     matrixSetDataScopeBody: MatrixSetDataScopeBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixSetDataScope>>, TError, TData>>, }
@@ -423,6 +423,7 @@ export type MatrixCopyQueryResult = NonNullable<Awaited<ReturnType<typeof matrix
 export type MatrixCopyQueryError = ErrorType<MatrixCopy403>
 
 
+/** @summary Copy a role's permissions to another role. The target's data scope stays as it was */
 export function useMatrixCopy<TData = Awaited<ReturnType<typeof matrixCopy>>, TError = ErrorType<MatrixCopy403>>(
  matrixCopyBody: MatrixCopyBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixCopy>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -433,6 +434,7 @@ export function useMatrixCopy<TData = Awaited<ReturnType<typeof matrixCopy>>, TE
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Copy a role's permissions to another role. The target's data scope stays as it was */
 export function useMatrixCopy<TData = Awaited<ReturnType<typeof matrixCopy>>, TError = ErrorType<MatrixCopy403>>(
  matrixCopyBody: MatrixCopyBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixCopy>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -443,14 +445,12 @@ export function useMatrixCopy<TData = Awaited<ReturnType<typeof matrixCopy>>, TE
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Copy a role's permissions to another role. The target's data scope stays as it was */
 export function useMatrixCopy<TData = Awaited<ReturnType<typeof matrixCopy>>, TError = ErrorType<MatrixCopy403>>(
  matrixCopyBody: MatrixCopyBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixCopy>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Copy a role's permissions to another role. The target's data scope stays as it was
- */
-
+/** @summary Copy a role's permissions to another role. The target's data scope stays as it was */
 export function useMatrixCopy<TData = Awaited<ReturnType<typeof matrixCopy>>, TError = ErrorType<MatrixCopy403>>(
  matrixCopyBody: MatrixCopyBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof matrixCopy>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -515,6 +515,7 @@ export type PolicyMaskingSampleQueryResult = NonNullable<Awaited<ReturnType<type
 export type PolicyMaskingSampleQueryError = ErrorType<unknown>
 
 
+/** @summary Synthetic customers with the sample masking rule applied for the caller's role */
 export function usePolicyMaskingSample<TData = Awaited<ReturnType<typeof policyMaskingSample>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyMaskingSample>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -525,6 +526,7 @@ export function usePolicyMaskingSample<TData = Awaited<ReturnType<typeof policyM
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Synthetic customers with the sample masking rule applied for the caller's role */
 export function usePolicyMaskingSample<TData = Awaited<ReturnType<typeof policyMaskingSample>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyMaskingSample>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -535,14 +537,12 @@ export function usePolicyMaskingSample<TData = Awaited<ReturnType<typeof policyM
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Synthetic customers with the sample masking rule applied for the caller's role */
 export function usePolicyMaskingSample<TData = Awaited<ReturnType<typeof policyMaskingSample>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyMaskingSample>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Synthetic customers with the sample masking rule applied for the caller's role
- */
-
+/** @summary Synthetic customers with the sample masking rule applied for the caller's role */
 export function usePolicyMaskingSample<TData = Awaited<ReturnType<typeof policyMaskingSample>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyMaskingSample>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -607,6 +607,7 @@ export type PolicyAiDestinationsQueryResult = NonNullable<Awaited<ReturnType<typ
 export type PolicyAiDestinationsQueryError = ErrorType<unknown>
 
 
+/** @summary What data may go to which AI provider */
 export function usePolicyAiDestinations<TData = Awaited<ReturnType<typeof policyAiDestinations>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyAiDestinations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -617,6 +618,7 @@ export function usePolicyAiDestinations<TData = Awaited<ReturnType<typeof policy
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What data may go to which AI provider */
 export function usePolicyAiDestinations<TData = Awaited<ReturnType<typeof policyAiDestinations>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyAiDestinations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -627,14 +629,12 @@ export function usePolicyAiDestinations<TData = Awaited<ReturnType<typeof policy
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What data may go to which AI provider */
 export function usePolicyAiDestinations<TData = Awaited<ReturnType<typeof policyAiDestinations>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyAiDestinations>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary What data may go to which AI provider
- */
-
+/** @summary What data may go to which AI provider */
 export function usePolicyAiDestinations<TData = Awaited<ReturnType<typeof policyAiDestinations>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyAiDestinations>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -701,6 +701,7 @@ export type PolicyCheckAiDestinationQueryResult = NonNullable<Awaited<ReturnType
 export type PolicyCheckAiDestinationQueryError = ErrorType<unknown>
 
 
+/** @summary Ask whether one kind of data may go to one AI provider */
 export function usePolicyCheckAiDestination<TData = Awaited<ReturnType<typeof policyCheckAiDestination>>, TError = ErrorType<unknown>>(
  policyCheckAiDestinationBody: PolicyCheckAiDestinationBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyCheckAiDestination>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -711,6 +712,7 @@ export function usePolicyCheckAiDestination<TData = Awaited<ReturnType<typeof po
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Ask whether one kind of data may go to one AI provider */
 export function usePolicyCheckAiDestination<TData = Awaited<ReturnType<typeof policyCheckAiDestination>>, TError = ErrorType<unknown>>(
  policyCheckAiDestinationBody: PolicyCheckAiDestinationBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyCheckAiDestination>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -721,14 +723,12 @@ export function usePolicyCheckAiDestination<TData = Awaited<ReturnType<typeof po
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Ask whether one kind of data may go to one AI provider */
 export function usePolicyCheckAiDestination<TData = Awaited<ReturnType<typeof policyCheckAiDestination>>, TError = ErrorType<unknown>>(
  policyCheckAiDestinationBody: PolicyCheckAiDestinationBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyCheckAiDestination>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Ask whether one kind of data may go to one AI provider
- */
-
+/** @summary Ask whether one kind of data may go to one AI provider */
 export function usePolicyCheckAiDestination<TData = Awaited<ReturnType<typeof policyCheckAiDestination>>, TError = ErrorType<unknown>>(
  policyCheckAiDestinationBody: PolicyCheckAiDestinationBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof policyCheckAiDestination>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -794,6 +794,7 @@ export type BankHoldListQueryResult = NonNullable<Awaited<ReturnType<typeof bank
 export type BankHoldListQueryError = ErrorType<BankHoldList403>
 
 
+/** @summary List bank-detail holds, a page at a time, masked by role */
 export function useBankHoldList<TData = Awaited<ReturnType<typeof bankHoldList>>, TError = ErrorType<BankHoldList403>>(
  params: undefined |  BankHoldListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -804,6 +805,7 @@ export function useBankHoldList<TData = Awaited<ReturnType<typeof bankHoldList>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List bank-detail holds, a page at a time, masked by role */
 export function useBankHoldList<TData = Awaited<ReturnType<typeof bankHoldList>>, TError = ErrorType<BankHoldList403>>(
  params?: BankHoldListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -814,14 +816,12 @@ export function useBankHoldList<TData = Awaited<ReturnType<typeof bankHoldList>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List bank-detail holds, a page at a time, masked by role */
 export function useBankHoldList<TData = Awaited<ReturnType<typeof bankHoldList>>, TError = ErrorType<BankHoldList403>>(
  params?: BankHoldListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List bank-detail holds, a page at a time, masked by role
- */
-
+/** @summary List bank-detail holds, a page at a time, masked by role */
 export function useBankHoldList<TData = Awaited<ReturnType<typeof bankHoldList>>, TError = ErrorType<BankHoldList403>>(
  params?: BankHoldListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -886,6 +886,7 @@ export type BankHoldGetQueryResult = NonNullable<Awaited<ReturnType<typeof bankH
 export type BankHoldGetQueryError = ErrorType<BankHoldGet403>
 
 
+/** @summary One bank-detail hold: which fields differ, masked by role */
 export function useBankHoldGet<TData = Awaited<ReturnType<typeof bankHoldGet>>, TError = ErrorType<BankHoldGet403>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -896,6 +897,7 @@ export function useBankHoldGet<TData = Awaited<ReturnType<typeof bankHoldGet>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One bank-detail hold: which fields differ, masked by role */
 export function useBankHoldGet<TData = Awaited<ReturnType<typeof bankHoldGet>>, TError = ErrorType<BankHoldGet403>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -906,14 +908,12 @@ export function useBankHoldGet<TData = Awaited<ReturnType<typeof bankHoldGet>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary One bank-detail hold: which fields differ, masked by role */
 export function useBankHoldGet<TData = Awaited<ReturnType<typeof bankHoldGet>>, TError = ErrorType<BankHoldGet403>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldGet>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary One bank-detail hold: which fields differ, masked by role
- */
-
+/** @summary One bank-detail hold: which fields differ, masked by role */
 export function useBankHoldGet<TData = Awaited<ReturnType<typeof bankHoldGet>>, TError = ErrorType<BankHoldGet403>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldGet>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -983,6 +983,7 @@ export type BankHoldRecordVerificationQueryResult = NonNullable<Awaited<ReturnTy
 export type BankHoldRecordVerificationQueryError = ErrorType<BankHoldRecordVerification403>
 
 
+/** @summary Record an out-of-band verification. A rejection keeps the hold. Audited */
 export function useBankHoldRecordVerification<TData = Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError = ErrorType<BankHoldRecordVerification403>>(
  id: string,
     bankHoldRecordVerificationBody: BankHoldRecordVerificationBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError, TData>> & Pick<
@@ -994,6 +995,7 @@ export function useBankHoldRecordVerification<TData = Awaited<ReturnType<typeof 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Record an out-of-band verification. A rejection keeps the hold. Audited */
 export function useBankHoldRecordVerification<TData = Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError = ErrorType<BankHoldRecordVerification403>>(
  id: string,
     bankHoldRecordVerificationBody: BankHoldRecordVerificationBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError, TData>> & Pick<
@@ -1005,15 +1007,13 @@ export function useBankHoldRecordVerification<TData = Awaited<ReturnType<typeof 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Record an out-of-band verification. A rejection keeps the hold. Audited */
 export function useBankHoldRecordVerification<TData = Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError = ErrorType<BankHoldRecordVerification403>>(
  id: string,
     bankHoldRecordVerificationBody: BankHoldRecordVerificationBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Record an out-of-band verification. A rejection keeps the hold. Audited
- */
-
+/** @summary Record an out-of-band verification. A rejection keeps the hold. Audited */
 export function useBankHoldRecordVerification<TData = Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError = ErrorType<BankHoldRecordVerification403>>(
  id: string,
     bankHoldRecordVerificationBody: BankHoldRecordVerificationBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldRecordVerification>>, TError, TData>>, }
@@ -1084,6 +1084,7 @@ export type BankHoldClearQueryResult = NonNullable<Awaited<ReturnType<typeof ban
 export type BankHoldClearQueryError = ErrorType<BankHoldClear403>
 
 
+/** @summary Close a hold as the second approver, accepting the new details or keeping the stored ones. Audited */
 export function useBankHoldClear<TData = Awaited<ReturnType<typeof bankHoldClear>>, TError = ErrorType<BankHoldClear403>>(
  id: string,
     bankHoldClearBody: BankHoldClearBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldClear>>, TError, TData>> & Pick<
@@ -1095,6 +1096,7 @@ export function useBankHoldClear<TData = Awaited<ReturnType<typeof bankHoldClear
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Close a hold as the second approver, accepting the new details or keeping the stored ones. Audited */
 export function useBankHoldClear<TData = Awaited<ReturnType<typeof bankHoldClear>>, TError = ErrorType<BankHoldClear403>>(
  id: string,
     bankHoldClearBody: BankHoldClearBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldClear>>, TError, TData>> & Pick<
@@ -1106,15 +1108,13 @@ export function useBankHoldClear<TData = Awaited<ReturnType<typeof bankHoldClear
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Close a hold as the second approver, accepting the new details or keeping the stored ones. Audited */
 export function useBankHoldClear<TData = Awaited<ReturnType<typeof bankHoldClear>>, TError = ErrorType<BankHoldClear403>>(
  id: string,
     bankHoldClearBody: BankHoldClearBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldClear>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Close a hold as the second approver, accepting the new details or keeping the stored ones. Audited
- */
-
+/** @summary Close a hold as the second approver, accepting the new details or keeping the stored ones. Audited */
 export function useBankHoldClear<TData = Awaited<ReturnType<typeof bankHoldClear>>, TError = ErrorType<BankHoldClear403>>(
  id: string,
     bankHoldClearBody: BankHoldClearBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bankHoldClear>>, TError, TData>>, }
@@ -1181,6 +1181,7 @@ export type GovernanceNoticeListQueryResult = NonNullable<Awaited<ReturnType<typ
 export type GovernanceNoticeListQueryError = ErrorType<unknown>
 
 
+/** @summary What the administrator's role gained, newest first, for the management approvers */
 export function useGovernanceNoticeList<TData = Awaited<ReturnType<typeof governanceNoticeList>>, TError = ErrorType<unknown>>(
  params: undefined |  GovernanceNoticeListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1191,6 +1192,7 @@ export function useGovernanceNoticeList<TData = Awaited<ReturnType<typeof govern
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the administrator's role gained, newest first, for the management approvers */
 export function useGovernanceNoticeList<TData = Awaited<ReturnType<typeof governanceNoticeList>>, TError = ErrorType<unknown>>(
  params?: GovernanceNoticeListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1201,14 +1203,12 @@ export function useGovernanceNoticeList<TData = Awaited<ReturnType<typeof govern
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary What the administrator's role gained, newest first, for the management approvers */
 export function useGovernanceNoticeList<TData = Awaited<ReturnType<typeof governanceNoticeList>>, TError = ErrorType<unknown>>(
  params?: GovernanceNoticeListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary What the administrator's role gained, newest first, for the management approvers
- */
-
+/** @summary What the administrator's role gained, newest first, for the management approvers */
 export function useGovernanceNoticeList<TData = Awaited<ReturnType<typeof governanceNoticeList>>, TError = ErrorType<unknown>>(
  params?: GovernanceNoticeListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeList>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -1273,6 +1273,7 @@ export type GovernanceNoticeReadQueryResult = NonNullable<Awaited<ReturnType<typ
 export type GovernanceNoticeReadQueryError = ErrorType<unknown>
 
 
+/** @summary Mark a notice read, for the person asking */
 export function useGovernanceNoticeRead<TData = Awaited<ReturnType<typeof governanceNoticeRead>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeRead>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1283,6 +1284,7 @@ export function useGovernanceNoticeRead<TData = Awaited<ReturnType<typeof govern
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark a notice read, for the person asking */
 export function useGovernanceNoticeRead<TData = Awaited<ReturnType<typeof governanceNoticeRead>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeRead>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1293,14 +1295,12 @@ export function useGovernanceNoticeRead<TData = Awaited<ReturnType<typeof govern
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark a notice read, for the person asking */
 export function useGovernanceNoticeRead<TData = Awaited<ReturnType<typeof governanceNoticeRead>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeRead>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Mark a notice read, for the person asking
- */
-
+/** @summary Mark a notice read, for the person asking */
 export function useGovernanceNoticeRead<TData = Awaited<ReturnType<typeof governanceNoticeRead>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof governanceNoticeRead>>, TError, TData>>, }
  , queryClient?: QueryClient

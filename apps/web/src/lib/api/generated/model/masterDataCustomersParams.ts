@@ -9,30 +9,28 @@ import type { MasterDataCustomersDirection } from './masterDataCustomersDirectio
 import type { MasterDataCustomersSort } from './masterDataCustomersSort.ts';
 
 export type MasterDataCustomersParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-/**
- * @maxLength 100
- */
-search?: string;
-/**
- * @minLength 1
- * @maxLength 60
- */
-country?: string;
-/**
- * @minLength 1
- * @maxLength 60
- */
-paymentTerms?: string;
-sort?: MasterDataCustomersSort;
-direction?: MasterDataCustomersDirection;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  /** @maxLength 100 */
+  search?: string;
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  country?: string;
+  /**
+   * @minLength 1
+   * @maxLength 60
+   */
+  paymentTerms?: string;
+  sort?: MasterDataCustomersSort;
+  direction?: MasterDataCustomersDirection;
 };

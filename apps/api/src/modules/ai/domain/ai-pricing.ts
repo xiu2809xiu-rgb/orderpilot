@@ -41,13 +41,28 @@ function tokenCount(name: string, tokens: number): bigint {
 export class AiPricing {
   private readonly inputMicros: bigint;
   private readonly outputMicros: bigint;
+  private readonly visionInputMicros: bigint;
+  private readonly visionOutputMicros: bigint;
 
-  constructor(prices: AiPrices) {
+  /**
+   * `vision` is the price of a call that carries page images, for when the
+   * vision model is not the text model. Without it such a call is costed at
+   * `prices`, and the cost of a scan is then wrong by the difference.
+   */
+  constructor(prices: AiPrices, vision: AiPrices | null = null) {
     this.inputMicros = priceMicros("The input price", prices.inputUsdPerMtok);
     this.outputMicros = priceMicros(
       "The output price",
       prices.outputUsdPerMtok,
     );
+    this.visionInputMicros =
+      vision === null
+        ? this.inputMicros
+        : priceMicros("The vision input price", vision.inputUsdPerMtok);
+    this.visionOutputMicros =
+      vision === null
+        ? this.outputMicros
+        : priceMicros("The vision output price", vision.outputUsdPerMtok);
   }
 
   /**
@@ -55,11 +70,18 @@ export class AiPricing {
    * "0.0003". Rounded half up once, on the sum, so splitting a call into
    * steps never changes the total. The mock is free: nothing was bought.
    */
-  estimate(figures: AiTokenFigures, options: { mock: boolean }): string {
+  estimate(
+    figures: AiTokenFigures,
+    options: { mock: boolean; images?: boolean },
+  ): string {
     const input = tokenCount("Input tokens", figures.inputTokens);
     const output = tokenCount("Output tokens", figures.outputTokens);
     if (options.mock) return formatFourPlaces(0n);
-    const scaled = input * this.inputMicros + output * this.outputMicros;
+    const [inputMicros, outputMicros] =
+      options.images === true
+        ? [this.visionInputMicros, this.visionOutputMicros]
+        : [this.inputMicros, this.outputMicros];
+    const scaled = input * inputMicros + output * outputMicros;
     const units = (scaled + TO_FOUR_PLACES / 2n) / TO_FOUR_PLACES;
     return formatFourPlaces(units);
   }

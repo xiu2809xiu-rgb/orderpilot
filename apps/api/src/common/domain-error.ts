@@ -30,8 +30,9 @@ export class NotFoundError extends DomainError {
 }
 
 export class ConflictError extends DomainError {
-  constructor(message: string) {
-    super("CONFLICT", message);
+  /** `details` name why, by a code the web words itself, for a caller that must tell two 409s apart. */
+  constructor(message: string, details: FieldIssue[] | null = null) {
+    super("CONFLICT", message, details);
   }
 }
 

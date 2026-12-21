@@ -19,12 +19,13 @@ Read each document once, and pass its data on to every team and system that uses
 
 How area 1 meets the others ([How the areas connect](../../CLAUDE.md#how-the-areas-connect)). The event names below are proposals: P-7 drafts the order and event contract, and the team agrees it in Week 3, with every owner reviewing it.
 
-| With   | Area 1 gives                                                                                                                                                           | Area 1 takes                                                                  |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Area 2 | The order's data and its documents (`order.created`, `fields.confirmed`); stock levels; the template engine for PIs, invoices and packing lists; AI drafts of messages | Requests for generated documents and drafts                                   |
-| Area 3 | Documents with every field's value, confidence and source (`document.extracted`, `fields.confirmed`); master data and prices; AI explanations of exceptions            | Requests for explanations                                                     |
-| Area 4 | AI usage records; the permissions guard, which calls area 4's policy; the audit writer; vendor PIs' bank details for the bank-detail check                             | The policy's decisions; which data may go to which AI provider; masking rules |
+| With   | Area 1 gives                                                                                                                                                             | Area 1 takes                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Area 2 | The order's data and its documents (`order.created`, `document.confirmed`); stock levels; the template engine for PIs, invoices and packing lists; AI drafts of messages | Requests for generated documents and drafts                                   |
+| Area 3 | Documents with every field's value, confidence and source (`document.extracted`, `document.confirmed`); master data and prices; AI explanations of exceptions            | Requests for explanations                                                     |
+| Area 4 | AI usage records; the permissions guard, which calls area 4's policy; the audit writer; vendor PIs' bank details for the bank-detail check                               | The policy's decisions; which data may go to which AI provider; masking rules |
 
+- **The handoff from a confirmed document to the checks** is proposed in [ADR 0087](../adr/0087-the-handoff-from-a-confirmed-document-to-the-checks.md).
 - **The AI pipeline stays whole in area 1:** classification, extraction, the thresholds that decide when a person must check a field (and the fields a person always checks), and the review screen.
 - **Area 1 owns the order's data, never its status,** which lives only in area 2's state machine.
 - **Match on Business Central numbers,** never on names. A look-alike name is shown as a possible match only.
@@ -56,7 +57,7 @@ sequenceDiagram
   Q-->>S: Two fields marked "Requires approval"
   S->>I: Confirm them
   I->>N: Stock for each item No.
-  I-->>I: fields.confirmed, order.created
+  I-->>I: document.confirmed, order.created
 ```
 
 ## What the base gives you
@@ -66,8 +67,9 @@ All planned. Area 1's core is part of the base itself, so these stories are Rich
 - **The way of working:** the ground rules (P-1, merged), GitHub as code (P-2), these docs (P-3, P-4), the tooling (P-5) and CI with the security scans (P-6).
 - **The app:** shared contracts (P-7), the API shell (P-8), the database, queues, storage and audit writer (P-9), sign-in and sessions (P-10), the web shell (P-11), common components (P-12), Docker images (P-13), the end-to-end smoke test (P-14), events and live updates (P-15) and diagrams as code (P-16).
 - **Area 1's core:** the AI gateway with usage tracking and the destination check (P-17), document intake and storage (P-18), mock Business Central and synthetic master data (P-19), the connector framework and the Business Central adapter (P-20), and synthetic documents with planted mistakes and ground truth (P-21).
-- **Built on the branch for P-17 (pull request not merged yet):** the Vercel AI SDK under `LlmGateway`, with the gateway keeping cost tracking and the data-to-AI policy, and `pnpm ai:key` for the key ([ADR 0059](../adr/0059-the-ai-gateway-and-the-person-in-the-loop.md)). Spark's script and route are P-95, so no feature but the probe calls it yet.
-- **Planned work in area 1's stories:** promptfoo for the accuracy set (E-2) and the prompt-injection tests (E-3) in CI; React-PDF and ExcelJS for the template engine (B-3). Each comes with an ADR, a pinned version and a traceability row.
+- **Built and merged for P-17 (pull request #343, 22 Nov):** the Vercel AI SDK under `LlmGateway`, with the gateway keeping cost tracking and the data-to-AI policy, and `pnpm ai:key` for the key ([ADR 0059](../adr/0059-the-ai-gateway-and-the-person-in-the-loop.md)).
+- **Spark (P-95, `apps/api/src/modules/spark`):** the in-app assistant asks the model through `LlmGateway`. Its tools (`check_stock`, `find_orders`, `get_order`, and for a role that may upload `find_documents` and `get_document`, which read only the person's own synthetic uploads, ADR 0092) are read-only, each is checked against the permission matrix for the person asking, and each runs as that person, so a role that may not read orders gets nothing from them. Spark has no tool that writes, so a request to approve or change something, from a question or from text a tool returned, is refused and audited. Its tests are in `apps/api/test/http/spark-tools.test.ts`, `apps/api/test/http/spark-requests.test.ts` and `apps/api/test/http/spark-documents.test.ts`.
+- **Planned work in area 1's stories:** the promptfoo prompt-injection tests (E-3) in CI, which reuse the accuracy harness of E-2 (`apps/api/eval`, `tools/ai-eval`, [ADR 0093](../adr/0093-extraction-accuracy-harness-with-promptfoo-and-the-app.md); built, with no real-model figure yet); React-PDF and ExcelJS for the template engine (B-3). Each comes with an ADR, a pinned version and a traceability row.
 - **Generated hooks and mocks (planned: P-26):** orval generates typed TanStack Query hooks and MSW mocks from the API's OpenAPI spec, through the web app's `ApiClient`, and every area base uses them. CI fails when the generated code is out of date.
 - **Later:** the design system with the Pro kits (P-22), the 3D order constellation (P-23), cloud deployment (P-24) and the slides (P-25).
 

@@ -19,6 +19,14 @@ const reading = readFileSync(
   ),
   "utf8",
 );
+// DELETED (ADR 0090) is added at the end of the enum, in a migration of its own.
+const deleted = readFileSync(
+  resolve(
+    api,
+    "prisma/migrations/20261217090000_document_deleted_status/migration.sql",
+  ),
+  "utf8",
+);
 const schema = readFileSync(resolve(api, "prisma/schema/ai.prisma"), "utf8");
 
 /** The words between the quotes of the first IN (...) list after `marker`. */
@@ -60,6 +68,11 @@ describe("the statuses of the partial unique index", () => {
         0,
         added[1] ?? "",
       );
+    }
+    for (const added of deleted.matchAll(
+      /ALTER TYPE "DocumentStatus" ADD VALUE '([A-Z_]+)';/g,
+    )) {
+      fromMigrations.push(added[1] ?? "");
     }
     expect(fromMigrations).toEqual([...DOCUMENT_STATUSES]);
   });

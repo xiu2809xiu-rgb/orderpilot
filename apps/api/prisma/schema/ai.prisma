@@ -46,11 +46,87 @@ model AiUsageRecord {
   @@index([occurredAt])
   @@index([feature])
   @@index([documentId])
+  /// Spark joins an answer to its usage record by this id (P-95).
+  @@index([traceId])
+}
+
+/// Who wrote a Spark message.
+enum SparkMessageRole {
+  USER
+  ASSISTANT
+}
+
+/// How an answer ended. A question has no status of its own: a question with
+/// no answer after it is the one pending.
+enum SparkMessageStatus {
+  OK
+  FAILED
+  STOPPED
+}
+
+/// A person's thread with Spark (P-95). It belongs to one person; in a demo
+/// session, where everyone of a role signs in as one user, it also belongs to
+/// that session, so nobody reads another tester's questions. Archived, never
+/// deleted: the stored text can be compared with the hash in the audit trail.
+model SparkConversation {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  /// The person, as a plain id: no relation into another area's table.
+  userId     String         @db.Uuid
+  /// The sign-in session of a demo sign-in. Null for a real one.
+  sessionId  String?
+  /// Null until the first question gives it one.
+  title      String?
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime       @default(now()) @db.Timestamptz(3)
+  archivedAt DateTime?      @db.Timestamptz(3)
+  messages   SparkMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+/// One turn of a conversation. Written once and never updated, so a stored
+/// answer is what was audited.
+model SparkMessage {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  conversationId String             @db.Uuid
+  conversation   SparkConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// 1, 2, 3 ... within the conversation. The unique key below is what lets
+  /// only one of two questions that arrive together be stored.
+  seq            Int
+  role           SparkMessageRole
+  /// OK for a question.
+  status         SparkMessageStatus @default(OK)
+  content        String
+  /// What the tools looked at, built by the server from their results, as JSON.
+  sources        Json               @default("[]")
+  /// The tools that ran or were refused, as JSON.
+  steps          Json               @default("[]")
+  /// The role the person held when the message was written. A role's rights can
+  /// change after an answer was stored.
+  actorRole      String
+  /// The AI_PROVIDER setting and the model that answered. Null on a question
+  /// and on an answer no provider gave.
+  provider       String?
+  model          String?
+  mock           Boolean?
+  /// Null when the call failed before it reported any.
+  inputTokens    Int?
+  outputTokens   Int?
+  finishReason   String?
+  /// A short code for a failed or stopped answer, never a message.
+  errorCode      String?
+  /// The trace id of the gateway call, which is also the usage record's: the
+  /// request id and this message's id, so a caller cannot reuse another's.
+  traceId        String
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@unique([conversationId, seq])
 }
 
 /// Where a document is in its life. Step 2 (P-18) writes UPLOADED, READING,
-/// READ, UNSUPPORTED, REFUSED and FAILED; the rest are named now so that adding
-/// them later is not a migration. Five are "unfinished": the same file sent again by the same scope
+/// UNSUPPORTED, REFUSED and FAILED, and step 5 adds EXTRACTING, NEEDS_REVIEW and
+/// BLOCKED_BY_POLICY. READ is only where a document read before step 5 rests.
+/// The rest are named now so that adding them later is not a migration. Five are "unfinished": the same file sent again by the same scope
 /// returns the document (DOCUMENT_UNFINISHED_STATUSES in @orderpilot/shared,
 /// and the partial unique index in the migration, which must name the same).
 enum DocumentStatus {
@@ -65,6 +141,9 @@ enum DocumentStatus {
   REFUSED
   BLOCKED_BY_POLICY
   UNSUPPORTED
+  /// Deleted by a person or by retention (ADR 0090). Its file, text and fields are gone;
+  /// the row stays for one day so that the upload limits still count it.
+  DELETED
 }
 
 /// A document a person uploaded (P-18, ADR 0075). The bytes live in the object
@@ -74,83 +153,199 @@ enum DocumentStatus {
 /// and scope is held by a partial unique index in the migration, which Prisma
 /// cannot express.
 model Document {
-  id              String         @id @default(uuid(7)) @db.Uuid
+  id               String              @id @default(uuid(7)) @db.Uuid
   /// The cleaned name the person's file had: at most 120 characters, display only.
-  fileName        String
+  fileName         String
   /// Bytes received, exactly as stored.
-  byteSize        Int
+  byteSize         Int
   /// SHA-256 of the exact bytes received, 64 lower case hex characters.
-  sha256          String
+  sha256           String
   /// documents/<yyyy>/<mm>/<uuid>.pdf, made by the server.
-  objectKey       String         @unique
-  status          DocumentStatus @default(UPLOADED)
-  /// The person stated the file is synthetic demo data. Only a statement: nothing
-  /// decides a data origin from it in this step.
-  attested        Boolean
+  objectKey        String              @unique
+  status           DocumentStatus      @default(UPLOADED)
+  /// The person stated the file is synthetic demo data. Only a statement: the
+  /// server decides the origin (documentOriginOf), and calls it synthetic only
+  /// when this is true and DATA_ORIGIN is synthetic.
+  attested         Boolean
   /// Who made the statement. Set exactly when attested is true.
-  attestedById    String?        @db.Uuid
+  attestedById     String?             @db.Uuid
   /// No relation, as with decidedById on a picture: users are switched off, never deleted.
-  uploadedById    String         @db.Uuid
+  uploadedById     String              @db.Uuid
   /// Set only for an upload from a demo session: that sign-in's family
   /// (AuthContext.sessionId), because every visitor of a role shares one account.
-  sessionFamilyId String?        @db.Uuid
+  sessionFamilyId  String?             @db.Uuid
   /// "user:<id>" or "family:<id>": whose duplicate check, upload limits and reads
   /// this row belongs to.
-  dedupeScope     String
-  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+  dedupeScope      String
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
   /// For the edits of later steps: a stale write is refused, not merged.
-  version         Int            @default(1)
+  version          Int                 @default(1)
   /// Why the document was refused, not read or failed: a code of
   /// DOCUMENT_REASON_CODES in @orderpilot/shared. Null otherwise.
-  reasonCode      String?
+  reasonCode       String?
   /// The trace id of the run that ended the document, so that a person who
   /// reports a refused or failed one can quote it and find its audit row. Null
   /// until a run ends, and cleared when a new run starts.
-  traceId         String?
+  traceId          String?
   /// Which run of the read job this is, from 1. Part of the job id, because
   /// BullMQ ignores an add whose id still exists among its kept jobs. A new run
   /// (a retry, or the sweep finding the job lost) bumps it, and a job of an
   /// older run finds the row has moved on and does nothing.
-  runNo           Int            @default(1)
+  runNo            Int                 @default(1)
   /// Runs a person started after a failure, at most DOCUMENT_RETRIES_MAX.
-  retryCount      Int            @default(0)
-  readStartedAt   DateTime?      @db.Timestamptz(3)
-  readFinishedAt  DateTime?      @db.Timestamptz(3)
-  /// What reading found, set with the status READ. Never the text.
-  pageCount       Int?
-  segmentCount    Int?
-  charCount       Int?
-  hiddenCount     Int?
+  retryCount       Int                 @default(0)
+  readStartedAt    DateTime?           @db.Timestamptz(3)
+  readFinishedAt   DateTime?           @db.Timestamptz(3)
+  /// What reading found, set in the transaction that moves READING to EXTRACTING.
+  /// Never the text.
+  pageCount        Int?
+  segmentCount     Int?
+  charCount        Int?
+  hiddenCount      Int?
   /// When the stored object of a refused document was deleted. Null while it
   /// still exists, and the sweep deletes it.
-  objectDeletedAt DateTime?      @db.Timestamptz(3)
-  pages           DocumentPage[]
+  objectDeletedAt  DateTime?           @db.Timestamptz(3)
+  /// When the fields job claimed the current run, and when it ended. Cleared by
+  /// a new run (Try again). The read times above are never touched by it.
+  fieldsStartedAt  DateTime?           @db.Timestamptz(3)
+  fieldsFinishedAt DateTime?           @db.Timestamptz(3)
+  /// The vision job (ADR 0085). Queued is set when the read finds pictures to
+  /// show a model, and tells the sweep this READING row is not a lost read.
+  /// Started is the claim of the current run, and finished is its end. A new
+  /// run clears all three. Pages is how many pictures the run shows the model.
+  visionQueuedAt   DateTime?           @db.Timestamptz(3)
+  visionStartedAt  DateTime?           @db.Timestamptz(3)
+  visionFinishedAt DateTime?           @db.Timestamptz(3)
+  visionPages      Int?
+  /// When a person confirmed the document (P-18, step 6), and who. Set by the
+  /// move to CONFIRMED and cleared by reopening; the migration holds that both
+  /// are set or neither. No relation, as with uploadedById.
+  confirmedAt      DateTime?           @db.Timestamptz(3)
+  confirmedById    String?             @db.Uuid
+  /// When the upload was deleted (ADR 0090), by whom (null for retention) and why:
+  /// PERSON or RETENTION. The migration holds that all three agree with the status.
+  deletedAt        DateTime?           @db.Timestamptz(3)
+  deletedById      String?             @db.Uuid
+  deleteReasonCode String?
+  pages            DocumentPage[]
+  extraction       DocumentExtraction?
 
   @@index([dedupeScope, createdAt])
   @@index([uploadedById, createdAt])
   @@index([status, createdAt])
+  @@index([status, visionQueuedAt])
 }
 
 /// The text of one page of a document that was read (P-18, step 2): the page's
 /// size in points and its segments as JSON, each with an id, a box as fractions
 /// of the page from its top left, the text, the font size and its flags. Written
-/// in one transaction with the status READ, so a half-read document never has
-/// pages. Rows are deleted with their document.
+/// in the one transaction that moves READING to EXTRACTING, so a half-read
+/// document never has pages. Rows are deleted with their document.
+/// Who read the words of a page: the PDF text layer, or a vision model looking at a picture.
+enum DocumentPageReader {
+  TEXT_LAYER
+  MODEL
+}
+
 model DocumentPage {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  documentId  String   @db.Uuid
-  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  id         String   @id @default(uuid(7)) @db.Uuid
+  documentId String   @db.Uuid
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
   /// From 1.
-  pageNo      Int
-  widthPt     Float
-  heightPt    Float
+  pageNo     Int
+  widthPt    Float
+  heightPt   Float
   /// The page's own /Rotate. Text on a rotated page is not read in order.
-  rotation    Int      @default(0)
-  charCount   Int
+  rotation   Int      @default(0)
+  charCount  Int
   /// [{ id, row, text, box, fontSize, flags }], see Segment in the documents module.
-  segments    Json
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  segments   Json
+  /// Old rows and every PDF text layer are TEXT_LAYER. A MODEL page names the
+  /// model and the prompt version that read it, and how many of the lines it
+  /// returned were left out because they could not be placed (ADR 0085).
+  readBy            DocumentPageReader @default(TEXT_LAYER)
+  readModel         String?
+  readPromptVersion String?
+  linesLeftOut      Int                @default(0)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
   @@unique([documentId, pageNo])
+}
+
+/// What reading the fields of a document found (P-18, step 5): one row for a
+/// document, written in the same transaction as the status NEEDS_REVIEW, so a
+/// document never says NEEDS_REVIEW without its fields. Nothing here is
+/// confirmed. Rows are deleted with their document.
+model DocumentExtraction {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  documentId    String          @unique @db.Uuid
+  document      Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// The run of the document that read these fields.
+  runNo         Int
+  /// True when the Mock AI answered.
+  mock          Boolean
+  /// The model that answered, as the gateway's usage reports it.
+  model         String
+  promptVersion String
+  /// The item lines kept.
+  lineCount     Int
+  /// Words of DOCUMENT_EXTRACTION_WARNINGS.
+  warnings      String[]
+  /// Lines a person marked "Not a line" (step 6), from 0. A dropped line is out
+  /// of the required rule and the cross-checks. Changed only under the lock of
+  /// its document, so the list never sees two writers.
+  droppedLines  Int[]           @default([])
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  fields        DocumentField[]
+}
+
+/// What a person decided about a field (P-18, step 6). The reader's own answer
+/// is never overwritten: a decision lives beside it.
+enum DocumentFieldReview {
+  PENDING
+  CONFIRMED
+  CORRECTED
+}
+
+/// One field of a document's extraction, in review order (position, from 0).
+/// Never the model's own answer: value and printed come from the page's text.
+/// The box is read back through a zod schema, because a JSON column is a boundary.
+model DocumentField {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  extractionId String              @db.Uuid
+  extraction   DocumentExtraction  @relation(fields: [extractionId], references: [id], onDelete: Cascade)
+  /// "poNumber", or "lines.unitPrice[0]".
+  fieldId      String
+  key          String
+  lineIndex    Int?
+  position     Int
+  required     Boolean
+  value        String?
+  printed      String?
+  claimed      String?
+  /// A word of DOCUMENT_EVIDENCE_OUTCOMES.
+  evidence     String
+  segmentIds   String[]
+  page         Int?
+  /// [x, y, width, height] as fractions of the page.
+  box          Json?
+  /// 0 to 0.98, never 1.
+  confidence   Decimal             @db.Decimal(3, 2)
+  /// Words of DOCUMENT_FIELD_REASONS.
+  reasons      String[]
+  /// The person's decision (step 6). PENDING means the three below are null and
+  /// a decision means all three are set: the migration holds it as a CHECK.
+  /// `value`, `printed`, `confidence` and `reasons` are never touched by one.
+  reviewStatus DocumentFieldReview @default(PENDING)
+  /// What the person stands behind: the read value, confirmed, or the one they typed.
+  finalValue   String?
+  /// No relation, as with uploadedById.
+  reviewedById String?             @db.Uuid
+  reviewedAt   DateTime?           @db.Timestamptz(3)
+  /// Counted up by every write to the field. A decision names the one it saw,
+  /// and a stale one is refused, never merged.
+  fieldVersion Int                 @default(1)
+
+  @@unique([extractionId, fieldId])
 }

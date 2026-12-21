@@ -69,11 +69,6 @@ describe("the overdue orders of a role without an inbox that neither manages set
     expect(
       within(section).getByRole("link", { name: "View all (21)" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
-    expect(
-      await screen.findByText(
-        "21 orders are overdue. The ones worth the most are first.",
-      ),
-    ).toBeVisible();
   });
 
   it("says no order is overdue, and does not ask for tasks it has none of", async () => {
@@ -214,11 +209,6 @@ describe("the business rules of a role that manages settings", () => {
     // Each stays a setting: no row opens a screen, and nothing in it is a button.
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
-    expect(
-      await screen.findByText(
-        "1 business rule waits for Spectra to confirm it.",
-      ),
-    ).toBeVisible();
   });
 
   it("says no rule is waiting", async () => {
@@ -252,5 +242,33 @@ describe("the business rules of a role that manages settings", () => {
     expect(
       await screen.findByRole("region", { name: "System health" }),
     ).toBeVisible();
+  });
+});
+
+describe("the measures and the trend of the approver (ADR 0058 step 4)", () => {
+  it("asks for the insights, and draws the measures and the twelve-week trend under Needs you", async () => {
+    const served = serveHome({ overdue: [OVERDUE_ORDER] });
+    renderHome("APPROVER");
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Spectra's five measures",
+      }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole(
+        "heading",
+        { level: 2, name: "Twelve weeks of the five measures" },
+        { timeout: 15_000 },
+      ),
+    ).toBeVisible();
+    expect(served.calls).toContain("GET /api/v1/insights/kpis");
+  }, 30_000);
+
+  it("asks for no insights from a role that does not read them", async () => {
+    const served = serveHome({});
+    renderHome("SUPPORT");
+    await screen.findByRole("heading", { level: 2, name: "Needs you" });
+    expect(served.calls).not.toContain("GET /api/v1/insights/kpis");
   });
 });

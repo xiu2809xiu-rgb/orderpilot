@@ -1,18 +1,14 @@
-import type { SparkKind } from "./useSparkChat";
+/** A question Spark can really be asked here. Its words are in the locale file under `empty.<id>`. */
+export type SuggestionId = "stock" | "waiting";
 
-/** A question Spark really has a scripted answer for. */
-export interface Suggestion {
-  kind: Exclude<SparkKind, "other">;
-  /** The sales question is only offered to a role that may read sales. */
-  needsSales: boolean;
-}
-
-const ALL: readonly Suggestion[] = [
-  { kind: "stock", needsSales: false },
-  { kind: "trend", needsSales: true },
-];
-
-/** The questions this role can really be answered, in the order they are offered. */
-export function suggestionsFor(mayReadSales: boolean): readonly Suggestion[] {
-  return ALL.filter((suggestion) => mayReadSales || !suggestion.needsSales);
+/**
+ * The questions offered to a role. Every tool Spark has reads orders, so a
+ * role that may not read them is offered none: its question would only be
+ * refused. A sales question is not offered until Spark has a tool for sales
+ * (it would be answered with what Spark cannot do).
+ */
+export function suggestionsFor(
+  canReadOrders: boolean,
+): readonly SuggestionId[] {
+  return canReadOrders ? ["stock", "waiting"] : [];
 }

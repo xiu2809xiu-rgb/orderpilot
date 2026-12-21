@@ -31,6 +31,16 @@ afterEach(() => {
 });
 
 describe("badges", () => {
+  it("draws two labels in one pill, each in its own element, named with both", () => {
+    const { container } = render(<DemoBadge kind="mock" also="synthetic" />);
+    expect(container.querySelectorAll('[data-slot="badge"]')).toHaveLength(1);
+    expect(screen.getByText("Mock")).toBeVisible();
+    expect(screen.getByText("Synthetic demo data")).toBeVisible();
+    expect(
+      screen.getByRole("group", { name: "Mock, Synthetic demo data" }),
+    ).toBeVisible();
+  });
+
   it("says Mock, Mock AI and Synthetic demo data", () => {
     render(
       <>
@@ -205,6 +215,34 @@ describe("page layout and states", () => {
     expect(within(card).getByRole("button", { name: "Add" })).toBeVisible();
   });
 
+  it("puts the one primary last in the head, as a link with its N hint when it has an href", () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Orders"
+          total={3}
+          actions={<button type="button">Upload a PO</button>}
+          primaryAction={{
+            label: "New order",
+            href: "/orders/new",
+            onRun: () => undefined,
+          }}
+        />
+      </MemoryRouter>,
+    );
+    const buttons = within(
+      screen.getByRole("banner", { hidden: true }),
+    ).queryAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Upload a PO"]);
+    const link = screen.getByRole("link", { name: /New order/ });
+    expect(link).toHaveAttribute("href", "/orders/new");
+    expect(link).toHaveAttribute("aria-keyshortcuts", "N");
+    expect(link).toHaveTextContent(/N$/);
+    expect(link.dataset.variant).toBe("default");
+    const actions = link.parentElement;
+    expect(actions?.lastElementChild).toBe(link);
+  });
+
   it("announces loading once", () => {
     render(<LoadingState />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
@@ -240,6 +278,28 @@ describe("page layout and states", () => {
     expect(alert).toHaveTextContent("trace-9");
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("error panel has a labelled copy button and is marked as a failure", () => {
+    render(
+      <ErrorPanel
+        error={new ApiError("INTERNAL_ERROR", "raw", 500, "trace-9")}
+      />,
+    );
+    const copy = screen.getByRole("button", { name: /^Copy .*ID$/i });
+    // The visible word is part of the accessible name (WCAG 2.5.3, label in name).
+    expect(copy).toHaveTextContent("Copy");
+    expect(screen.getByRole("alert").firstElementChild).toHaveAttribute(
+      "data-tone",
+      "danger",
+    );
+  });
+
+  it("copy button without a label stays an icon", () => {
+    render(<CopyButton value="x" what="trace ID" />);
+    expect(
+      screen.getByRole("button", { name: "Copy trace ID" }).textContent,
+    ).toBe("");
   });
 
   it("partial says the data may be incomplete", () => {

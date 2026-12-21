@@ -37,6 +37,10 @@ export const CEILINGS = {
   currencySymbol: 0.85,
   documentHidden: 0.85,
   documentInstruction: 0.85,
+  /** A value cited from a line a model read from a picture, whatever its legibility (ADR 0085). */
+  modelRead: 0.85,
+  modelReadFaint: 0.7,
+  modelReadUnsure: 0.45,
 } as const;
 
 /** What a check of the whole order says about one field. */
@@ -49,14 +53,15 @@ export type CheckCap =
   | "line_not_checked"
   | "total_not_checked"
   | "document_hidden_text"
-  | "document_instruction_text";
+  | "document_instruction_text"
+  | "text_read_by_model";
 
 export interface ScoreFacts {
   readonly kind: DocumentValueKind;
   readonly certainty: DocumentFieldCertainty;
   readonly evidence: Pick<
     Evidence,
-    "outcome" | "segmentIds" | "hidden" | "idsDropped"
+    "outcome" | "segmentIds" | "hidden" | "idsDropped" | "modelRead"
   >;
   /** A segment the value comes from was found by the instruction scan. */
   readonly instruction: boolean;
@@ -83,6 +88,7 @@ const CAP_CEILINGS: Readonly<Record<CheckCap, number>> = {
   total_not_checked: CEILINGS.notChecked,
   document_hidden_text: CEILINGS.documentHidden,
   document_instruction_text: CEILINGS.documentInstruction,
+  text_read_by_model: CEILINGS.modelRead,
 };
 
 const READ_KINDS: readonly DocumentValueKind[] = [
@@ -146,17 +152,33 @@ export class ConfidenceScorer {
       apply("matched_ignoring_spacing", CEILINGS.normalised);
     }
     if (evidence.idsDropped) apply("ids_dropped", null);
-    if (evidence.outcome === "exact") {
+    // What a model read from a picture is a claim about the paper, and the
+    // evidence check only proves the second model copied the first one. So
+    // nothing below can lift it: a positive is not even named for it.
+    const modelRead = evidence.modelRead;
+    if (modelRead !== null) {
+      apply("text_read_by_model", CEILINGS.modelRead);
+      if (modelRead === "faint") apply("line_faint", CEILINGS.modelReadFaint);
+      if (modelRead === "unsure")
+        apply("line_unsure", CEILINGS.modelReadUnsure);
+    }
+    if (evidence.outcome === "exact" && modelRead === null) {
       const several = evidence.segmentIds.length > 1;
       apply(
         "found_where_pointed",
         several ? CEILINGS.exactSeveral : CEILINGS.exact,
       );
     }
-    if (reading?.ok === true && READ_KINDS.includes(facts.kind)) {
+    if (
+      modelRead === null &&
+      reading?.ok === true &&
+      READ_KINDS.includes(facts.kind)
+    ) {
       apply("format_checked", null);
     }
-    for (const confirm of facts.confirms) apply(confirm, null);
+    if (modelRead === null) {
+      for (const confirm of facts.confirms) apply(confirm, null);
+    }
 
     const confidence = Math.min(...ceilings);
     return {

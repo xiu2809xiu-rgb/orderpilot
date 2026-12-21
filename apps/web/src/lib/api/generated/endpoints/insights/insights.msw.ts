@@ -14,6 +14,7 @@ import {
   http
 } from 'msw';
 import type {
+  HttpResponseResolver,
   RequestHandlerOptions
 } from 'msw';
 
@@ -25,8 +26,8 @@ import type {
 export const getInsightsKpisResponseMock = (overrideResponse: Partial<Extract<InsightsKpis200, object>> = {}): InsightsKpis200 => ({data: {labEstimate: faker.helpers.arrayElement([true] as const), note: faker.string.alpha({length: {min: 1, max: 20}}), measures: Array.from({ length: faker.number.int({min: 5, max: 5}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.arrayElement(['processingTime','manualTouches','dataEntryErrors','approvalTurnaround','overdueOrders'] as const), label: faker.string.alpha({length: {min: 1, max: 20}}), unit: faker.string.alpha({length: {min: 1, max: 20}}), manual: faker.number.float({fractionDigits: 2}), withOrderPilot: faker.number.float({fractionDigits: 2}), lowerIsBetter: faker.datatype.boolean(), definition: faker.string.alpha({length: {min: 1, max: 20}}), target: faker.helpers.arrayElement([faker.number.float({fractionDigits: 2}), undefined]), weekly: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({weekStart: faker.date.past().toISOString().slice(0, 10), value: faker.number.float({fractionDigits: 2})})), undefined])}))}, meta: {mock: faker.helpers.arrayElement([true] as const)}, ...overrideResponse})
 
 
-export const getInsightsKpisMockHandler = (overrideResponse?: InsightsKpis200 | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<InsightsKpis200> | InsightsKpis200), options?: RequestHandlerOptions) => {
-  return http.get('*/api/v1/insights/kpis', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+export const getInsightsKpisMockHandler = (overrideResponse?: InsightsKpis200 | ((info: Parameters<HttpResponseResolver>[0]) => Promise<InsightsKpis200> | InsightsKpis200), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/insights/kpis', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined

@@ -10,6 +10,7 @@ export const EVENT_NAMES = [
   "document.classified",
   "document.extracted",
   "document.confirmed",
+  "document.reopened",
   "order.created",
   "order.updated",
   "order.synced",
@@ -25,6 +26,8 @@ export const EVENT_NAMES = [
   "shipment.updated",
   "exception.raised",
   "exception.resolved",
+  // The data is checkCompletedSchema in checks.ts.
+  "check.completed",
 ] as const;
 export const eventNameSchema = z.enum(EVENT_NAMES);
 export type EventName = z.infer<typeof eventNameSchema>;

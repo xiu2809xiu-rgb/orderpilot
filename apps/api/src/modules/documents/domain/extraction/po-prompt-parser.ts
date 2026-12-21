@@ -8,6 +8,7 @@ export interface PromptSegment {
   /** Percent of the page width, 0 to 100. */
   readonly x: number;
   readonly hidden: boolean;
+  readonly modelRead: boolean;
   /** As shown: the escaped text of the piece. */
   readonly text: string;
 }
@@ -28,7 +29,7 @@ const OPENING_LINE =
   /^<untrusted-data id="([A-Za-z0-9]{8,64})" label="([a-z][a-z0-9._:-]{0,59})">$/gm;
 const PAGE_LINE = /^=== page (\d+) of (\d+) ===$/;
 const ROW_START = /^r(\d+) /;
-const TAG = /\[s([1-9]\d{0,6})@(\d{1,3})( hidden)?\] /g;
+const TAG = /\[s([1-9]\d{0,6})@(\d{1,3})( hidden)?( model-read)?\] /g;
 /** Between two pieces of a row. */
 const SEPARATOR = "   ";
 
@@ -101,7 +102,13 @@ export class PoPromptParser {
       }
       const x = Number(tag[2]);
       if (x > 100) throw new RangeError("X is a percent, 0 to 100.");
-      return { id: `s${tag[1] ?? ""}`, x, hidden: tag[3] !== undefined, text };
+      return {
+        id: `s${tag[1] ?? ""}`,
+        x,
+        hidden: tag[3] !== undefined,
+        modelRead: tag[4] !== undefined,
+        text,
+      };
     });
   }
 }

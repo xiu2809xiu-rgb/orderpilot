@@ -15,7 +15,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { changedFiles, decide } from "./changed-inputs.mjs";
+import { changedFiles, decide, decidePulled } from "./changed-inputs.mjs";
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -43,6 +43,8 @@ test("a change to docs, Markdown or repository scripts needs neither job", () =>
     ".githooks/pre-commit",
     "eslint.config.js",
     "docker-compose.samples.yml",
+    "infra/deploy/docker-compose.prod.yml",
+    ".github/workflows/deploy.yml",
   ]) {
     assert.deepEqual(decide("pull_request", [file]), neither, file);
     assert.deepEqual(decide("push", [file]), neither, file);
@@ -79,11 +81,7 @@ test("a change to the code or the build needs both jobs", () => {
 });
 
 test("anything nobody has listed runs both, so a new folder fails safe", () => {
-  for (const file of [
-    "infra/deploy/docker-compose.prod.yml",
-    "assets-src/3d/scene.py",
-    "new-file",
-  ]) {
+  for (const file of ["assets-src/3d/scene.py", "new-file"]) {
     assert.deepEqual(decide("pull_request", [file]), both, file);
   }
 });
@@ -118,6 +116,48 @@ test("a schedule, a manual run or an empty diff runs everything", () => {
   assert.deepEqual(decide("schedule", ["docs/a.md"]), both);
   assert.deepEqual(decide("workflow_dispatch", ["docs/a.md"]), both);
   assert.deepEqual(decide("pull_request", []), both);
+});
+
+test("the pulled images are scanned when what names them changes, and not for code", () => {
+  for (const file of [
+    "docker-compose.yml",
+    "infra/deploy/docker-compose.prod.yml",
+    ".trivyignore",
+    ".github/workflows/docker.yml",
+    "scripts/ci/pulled-images.mjs",
+  ]) {
+    assert.equal(decidePulled("pull_request", [file]), true, file);
+    assert.equal(decidePulled("push", ["docs/a.md", file]), true, file);
+  }
+  for (const file of [
+    "apps/api/src/main.ts",
+    "apps/web/Dockerfile",
+    "docs/a.md",
+    "infra/deploy/Caddyfile",
+    "docker-compose.samples.yml",
+    "scripts/ci/pulled-images.test.mjs",
+  ]) {
+    assert.equal(decidePulled("pull_request", [file]), false, file);
+    assert.equal(decidePulled("push", [file]), false, file);
+  }
+});
+
+test("a schedule, a manual run or an empty diff scans the pulled images", () => {
+  assert.equal(decidePulled("schedule", ["docs/a.md"]), true);
+  assert.equal(decidePulled("workflow_dispatch", ["docs/a.md"]), true);
+  assert.equal(decidePulled("pull_request", []), true);
+});
+
+test("every compose file the pulled-images list reads is an input of that job", () => {
+  for (const file of read("scripts/ci/pulled-images.mjs").matchAll(
+    /^\s+"([^"]+\.ya?ml)",$/gm,
+  )) {
+    assert.equal(
+      decidePulled("pull_request", [String(file[1])]),
+      true,
+      file[1],
+    );
+  }
 });
 
 test("every path a Dockerfile copies is an input of the images job", () => {

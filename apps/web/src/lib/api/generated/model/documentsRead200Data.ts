@@ -9,6 +9,7 @@ import type { DocumentsRead200DataCounts } from './documentsRead200DataCounts.ts
 import type { DocumentsRead200DataReasonCode } from './documentsRead200DataReasonCode.ts';
 import type { DocumentsRead200DataStatus } from './documentsRead200DataStatus.ts';
 import type { DocumentsRead200DataStepsItem } from './documentsRead200DataStepsItem.ts';
+import type { DocumentsRead200DataVision } from './documentsRead200DataVision.ts';
 
 export type DocumentsRead200Data = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -33,4 +34,6 @@ export type DocumentsRead200Data = {
   /** @nullable */
   counts: DocumentsRead200DataCounts;
   canRetry: boolean;
+  /** @nullable */
+  vision: DocumentsRead200DataVision;
 };

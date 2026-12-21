@@ -44,7 +44,7 @@ export function SortMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+        <Button variant="outline">
           <ArrowUpDown aria-hidden="true" />
           {activeLabel
             ? t("toolbar.sortBy", { column: activeLabel })

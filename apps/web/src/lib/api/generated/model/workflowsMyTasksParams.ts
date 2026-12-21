@@ -10,17 +10,17 @@ import type { WorkflowsMyTasksOverdue } from './workflowsMyTasksOverdue.ts';
 import type { WorkflowsMyTasksPriority } from './workflowsMyTasksPriority.ts';
 
 export type WorkflowsMyTasksParams = {
-/**
- * @minimum 1
- * @maximum 9007199254740991
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 200
- */
-pageSize?: number;
-overdue?: WorkflowsMyTasksOverdue;
-kind?: WorkflowsMyTasksKind;
-priority?: WorkflowsMyTasksPriority;
+  /**
+   * @minimum 1
+   * @maximum 9007199254740991
+   */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 200
+   */
+  pageSize?: number;
+  overdue?: WorkflowsMyTasksOverdue;
+  kind?: WorkflowsMyTasksKind;
+  priority?: WorkflowsMyTasksPriority;
 };

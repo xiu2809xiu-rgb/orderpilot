@@ -6,6 +6,7 @@ import { useSessionStore } from "@/stores/session";
 import {
   actionEntries,
   demoEntries,
+  sparkEntries,
   matching,
   pageEntries,
   recentTabs,
@@ -36,6 +37,8 @@ export const NAMESPACES = [
   "common",
   "components",
   "record-tabs",
+  // The name of the Help and words section of Settings.
+  "settings",
   ...featureNamespaces,
 ];
 
@@ -50,22 +53,19 @@ export function usePaletteModel(raw: string) {
   const tabs = useRecordTabs((state) => state.tabs);
   const query = trimQuery(raw);
   const records = usePaletteRecords(query);
-  // The demo tools of the top bar, offered on the same terms, in their own group.
+  // The top bar's Upload (a demo part) and Spark, offered on the same terms, each in its own group.
   const upload = useUploadEntry();
   const spark = useSparkPanel();
   const { available, setOpen } = spark;
 
   const pages = useMemo(() => pageEntries(session, t), [session, t]);
-  const demo = useMemo(
+  const demo = useMemo(() => demoEntries(t, { upload }), [t, upload]);
+  const tools = useMemo(
     () =>
-      demoEntries(t, {
-        upload,
-        spark: available,
-        openSpark: () => {
-          setOpen(true);
-        },
+      sparkEntries(t, available, () => {
+        setOpen(true);
       }),
-    [t, upload, available, setOpen],
+    [t, available, setOpen],
   );
   const actions = useMemo(
     () => actionEntries(session, t, pages),
@@ -95,6 +95,7 @@ export function usePaletteModel(raw: string) {
           : []),
         ...tail("pages", t("palette.goTo"), pages),
         ...tail("demo", t("palette.demo"), demo),
+        ...tail("tools", t("palette.tools"), tools),
         ...tail("actions", t("palette.actions"), actions),
       ];
     }
@@ -115,9 +116,10 @@ export function usePaletteModel(raw: string) {
       ),
       ...tail("pages", t("palette.goTo"), matching(pages, query)),
       ...tail("demo", t("palette.demo"), matching(demo, query)),
+      ...tail("tools", t("palette.tools"), matching(tools, query)),
       ...tail("actions", t("palette.actions"), matching(actions, query)),
     ];
-  }, [query, tabs, pages, demo, actions, records.hits, t]);
+  }, [query, tabs, pages, demo, tools, actions, records.hits, t]);
 
   const count = sections.reduce((sum, section) => sum + section.rows.length, 0);
   const lookedUp = query.length >= MIN_QUERY_LENGTH;

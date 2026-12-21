@@ -1,0 +1,413 @@
+// `pnpm eval:app`: measures the AI of a running OrderPilot on the synthetic POs.
+// Only the lead runs it, by hand (ADR 0093).
+//
+// It goes through the app and never around it. It signs in as a Support user,
+// uploads each document with the statement that it is synthetic, waits for the
+// fields job, reads the stored fields over the API and scores them with the
+// same scorer as `pnpm eval`. So the gateway, the destination policy, the daily
+// call and cost ceiling (ADR 0089) and the audit all apply, exactly as for any
+// upload. This script holds no key and sends none: the app's own .env decides
+// which model answers.
+//
+// It refuses to run when CI is set, refuses any file outside the demo folder,
+// the hold-out folder and the test fixtures, tells the person how many
+// documents it will upload and what that may cost, and waits for "yes".
+//
+// Each run is kept in eval-out/app-runs with the model the app said read it, so
+// a run with another AI_PROVIDER in the app's .env can be compared with it:
+// `pnpm eval:compare` puts every kept run side by side.
+//
+//   pnpm eval:app [--api http://localhost:3000] [--holdout 4] [--keep]
+
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
+import { createInterface } from "node:readline/promises";
+
+const REPO_ROOT = join(import.meta.dirname, "..");
+export const OUT = join(REPO_ROOT, "eval-out");
+const API_DIR = join(REPO_ROOT, "apps/api");
+const TSX = join(API_DIR, "node_modules/tsx/dist/cli.mjs");
+
+/** The only folders a document may come from. */
+export const ALLOWED_FOLDERS = [
+  join(REPO_ROOT, "apps/web/public/demo-documents"),
+  join(OUT, "holdout"),
+  join(REPO_ROOT, "apps/api/test/fixtures/documents"),
+];
+
+/** The app's own limit on uploads an hour (DOCUMENT_UPLOADS_PER_HOUR, 10 by default). */
+export const MAX_DOCUMENTS = 10;
+const WORKING = ["UPLOADED", "READING", "CLASSIFYING", "EXTRACTING"];
+
+/**
+ * @param {string} path
+ * @returns {string} the real path, when it is a file directly inside an allowed folder
+ */
+export function assertAllowedFile(path) {
+  const real = realpathSync(resolve(path));
+  const inside = ALLOWED_FOLDERS.some((folder) => {
+    let base;
+    try {
+      base = realpathSync(folder);
+    } catch {
+      return false;
+    }
+    const rel = relative(base, real);
+    return (
+      rel !== "" &&
+      rel.toLowerCase().endsWith(".pdf") &&
+      !rel.startsWith("..") &&
+      !rel.includes(sep) &&
+      !/^[a-z]:/i.test(rel)
+    );
+  });
+  if (!inside) {
+    throw new Error(
+      `Refused: ${path} is not a PDF in the demo documents, the hold-out folder or the test fixtures.`,
+    );
+  }
+  return real;
+}
+
+/**
+ * Returns the reasons the run must not start, or an empty list.
+ *
+ * @param {Record<string, string | undefined>} env
+ */
+export function appRefusals(env) {
+  const ci =
+    env.CI !== undefined &&
+    env.CI !== "" &&
+    env.CI !== "0" &&
+    env.CI !== "false";
+  return ci
+    ? ["CI is set. pnpm eval:app is run by a person, never in CI."]
+    : [];
+}
+
+/** A small client of the app's API, with the cookies and the CSRF header it needs. */
+export class AppClient {
+  /** @param {string} base @param {typeof fetch} [fetchFn] */
+  constructor(base, fetchFn = fetch) {
+    this.base = base.replace(/\/$/, "");
+    this.fetch = fetchFn;
+    /** @type {Map<string, string>} */
+    this.cookies = new Map();
+  }
+
+  /** @param {Response} response */
+  #keep(response) {
+    for (const line of response.headers.getSetCookie()) {
+      const pair = line.split(";")[0] ?? "";
+      const at = pair.indexOf("=");
+      if (at > 0)
+        this.cookies.set(pair.slice(0, at).trim(), pair.slice(at + 1).trim());
+    }
+  }
+
+  /** @param {string} method @param {string} path @param {{ headers?: Record<string, string>, body?: Buffer | string }} [init] */
+  async call(method, path, init = {}) {
+    /** @type {Record<string, string>} */
+    const headers = {
+      ...init.headers,
+      cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "),
+    };
+    const csrf = this.cookies.get("op_csrf");
+    if (method !== "GET" && csrf !== undefined) headers["x-csrf-token"] = csrf;
+    const response = await this.fetch(`${this.base}/api/v1${path}`, {
+      method,
+      headers,
+      body: init.body,
+    });
+    this.#keep(response);
+    return response;
+  }
+
+  async signInAsSupport() {
+    const response = await this.call("POST", "/auth/demo-login", {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ role: "SUPPORT" }),
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Sign-in as Support was refused (${String(response.status)}). The app needs DEMO_MODE=true.`,
+      );
+    }
+  }
+
+  /** @param {string} path @param {string} name @returns {Promise<string>} the document id */
+  async upload(path, name) {
+    const real = assertAllowedFile(path);
+    const response = await this.call("POST", "/documents", {
+      headers: {
+        "content-type": "application/pdf",
+        "x-file-name": encodeURIComponent(name),
+        "x-synthetic-attested": "true",
+      },
+      body: readFileSync(real),
+    });
+    if (!response.ok) {
+      throw new Error(
+        `The upload of ${name} was refused (${String(response.status)}).`,
+      );
+    }
+    const body = /** @type {{ data: { id: string } }} */ (
+      await response.json()
+    );
+    return body.data.id;
+  }
+
+  /** @param {string} id @param {{ intervalMs?: number, timeoutMs?: number }} [options] */
+  async waitUntilRead(id, { intervalMs = 1000, timeoutMs = 300_000 } = {}) {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const response = await this.call("GET", `/documents/${id}`);
+      if (!response.ok)
+        throw new Error(
+          `Reading the document failed (${String(response.status)}).`,
+        );
+      const { data } =
+        /** @type {{ data: { status: string, reasonCode?: string | null } }} */ (
+          await response.json()
+        );
+      if (!WORKING.includes(data.status)) return data;
+      if (Date.now() > deadline)
+        throw new Error("The document was still being read after 5 minutes.");
+      await new Promise((r) => setTimeout(r, intervalMs));
+    }
+  }
+
+  /**
+   * The stored fields, and who read them as the app says: the model is the
+   * app's own setting, so a run records it rather than trusting the person.
+   *
+   * @param {string} id
+   */
+  async fields(id) {
+    const response = await this.call("GET", `/documents/${id}/fields`);
+    if (!response.ok)
+      throw new Error(
+        `The fields could not be read (${String(response.status)}).`,
+      );
+    const { data } =
+      /** @type {{ data: { reader?: { mock: boolean, model: string, promptVersion: string }, fields: { id: string, value: string | null, confidence: number }[] } }} */ (
+        await response.json()
+      );
+    return {
+      reader:
+        data.reader === undefined
+          ? null
+          : {
+              mock: data.reader.mock,
+              model: data.reader.model,
+              promptVersion: data.reader.promptVersion,
+            },
+      fields: data.fields.map((f) => ({
+        id: f.id,
+        value: f.value,
+        confidence: f.confidence,
+      })),
+    };
+  }
+
+  /** @param {string} id */
+  async remove(id) {
+    await this.call("DELETE", `/documents/${id}`);
+  }
+}
+
+/**
+ * Uploads each case, waits, and collects what the app stored. A case that did
+ * not end in NEEDS_REVIEW has an error and no fields, and the gate fails it.
+ *
+ * @param {AppClient} client
+ * @param {{ id: string, pdfPath: string }[]} cases
+ * @param {{ keep?: boolean, log?: (line: string) => void, intervalMs?: number }} [options]
+ */
+export async function collect(
+  client,
+  cases,
+  { keep = false, log = () => {}, intervalMs } = {},
+) {
+  /** @type {{ caseId: string, error: string | null, reader: object | null, fields: object[] }[]} */
+  const results = [];
+  /** @type {string[]} */
+  const uploaded = [];
+  for (const c of cases) {
+    log(`uploading ${c.id}`);
+    try {
+      const id = await client.upload(
+        c.pdfPath,
+        `${c.id.replace(/[^a-z0-9]+/gi, "-")}.pdf`,
+      );
+      uploaded.push(id);
+      const document = await client.waitUntilRead(id, { intervalMs });
+      if (document.status !== "NEEDS_REVIEW") {
+        results.push({
+          caseId: c.id,
+          error: `the document ended ${document.status}${document.reasonCode ? ` (${document.reasonCode})` : ""}`,
+          reader: null,
+          fields: [],
+        });
+      } else {
+        const read = await client.fields(id);
+        results.push({
+          caseId: c.id,
+          error: null,
+          reader: read.reader,
+          fields: read.fields,
+        });
+      }
+    } catch (error) {
+      results.push({
+        caseId: c.id,
+        error: error instanceof Error ? error.message : "unknown error",
+        reader: null,
+        fields: [],
+      });
+    }
+  }
+  if (!keep) {
+    for (const id of uploaded) await client.remove(id).catch(() => undefined);
+  }
+  return results;
+}
+
+/** @param {string[]} argv */
+export function parseArgs(argv) {
+  const port = process.env.API_PORT ?? "3000";
+  const out = { api: `http://localhost:${port}`, holdout: 0, keep: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--api") out.api = argv[++i] ?? out.api;
+    else if (argv[i] === "--holdout") out.holdout = Number(argv[++i] ?? "0");
+    else if (argv[i] === "--keep") out.keep = true;
+    else throw new Error(`Unknown option: ${argv[i]}`);
+  }
+  if (!Number.isInteger(out.holdout) || out.holdout < 0)
+    throw new Error("--holdout takes a whole number.");
+  return out;
+}
+
+/**
+ * The cases to upload: the demo POs and the Chromium PO, and `holdout`
+ * documents of the hold-out folder, one layout after another, so that even
+ * four documents cover the four layouts.
+ *
+ * @template {{ id: string, set: string, layout: string, pdfPath: string }} C
+ * @param {C[]} all
+ * @param {number} holdout
+ * @returns {C[]}
+ */
+export function pickCases(all, holdout) {
+  const own = all.filter((c) => c.set !== "holdout");
+  /** @type {Map<string, C[]>} */
+  const byLayout = new Map();
+  for (const c of all.filter((c) => c.set === "holdout")) {
+    byLayout.set(c.layout, [...(byLayout.get(c.layout) ?? []), c]);
+  }
+  /** @type {C[]} */
+  const held = [];
+  for (let i = 0; held.length < holdout; i++) {
+    const round = [...byLayout.values()].flatMap((list) =>
+      i < list.length ? [/** @type {C} */ (list[i])] : [],
+    );
+    if (round.length === 0) break;
+    held.push(...round.slice(0, holdout - held.length));
+  }
+  // Fewer would make the report name a hold-out count that was never uploaded.
+  if (held.length < holdout) {
+    throw new Error(
+      `The hold-out folder has ${String(held.length)} documents, fewer than the ${String(holdout)} asked for. pnpm eval writes the whole hold-out.`,
+    );
+  }
+  return [...own, ...held];
+}
+
+/** The warning shown before anything is sent. @param {number} count @param {string} api */
+export function warning(count, api) {
+  return [
+    `This will upload ${String(count)} synthetic PO documents to ${api}, signed in as a Support user.`,
+    "The app decides which AI reads them (AI_PROVIDER in its own .env). If that is a real model,",
+    "each document is a paid call, counted against AI_DAILY_CALL_LIMIT and AI_DAILY_COST_LIMIT_USD,",
+    "and the app refuses a call past the ceiling. Uploads are limited to 10 an hour and 50 a day.",
+    "Type yes to continue: ",
+  ].join("\n");
+}
+
+async function main() {
+  const reasons = appRefusals(process.env);
+  if (reasons.length > 0) {
+    console.error(`pnpm eval:app refused to run:\n- ${reasons.join("\n- ")}`);
+    return 1;
+  }
+  const options = parseArgs(process.argv.slice(2));
+  mkdirSync(OUT, { recursive: true });
+  const listed = spawnSync(
+    process.execPath,
+    [TSX, "eval/eval-cli.ts", "cases-json"],
+    {
+      cwd: API_DIR,
+      encoding: "utf8",
+    },
+  );
+  if (listed.status !== 0) {
+    console.error(listed.stderr);
+    return 1;
+  }
+  let cases;
+  try {
+    cases = pickCases(JSON.parse(listed.stdout), options.holdout);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+  if (cases.length > MAX_DOCUMENTS) {
+    console.error(
+      `${String(cases.length)} documents is over the app's limit of ${String(MAX_DOCUMENTS)} uploads an hour. Use a smaller --holdout.`,
+    );
+    return 1;
+  }
+  for (const c of cases) assertAllowedFile(c.pdfPath);
+
+  const terminal = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const answer = (
+    await terminal.question(warning(cases.length, options.api))
+  ).trim();
+  terminal.close();
+  if (answer !== "yes") {
+    console.log("Nothing was sent.");
+    return 1;
+  }
+
+  const client = new AppClient(options.api);
+  await client.signInAsSupport();
+  const results = await collect(client, cases, {
+    keep: options.keep,
+    log: console.log,
+  });
+  const file = join(OUT, "app-fields.json");
+  writeFileSync(
+    file,
+    `${JSON.stringify({ asked: cases.map((c) => c.id), holdoutAsked: options.holdout, results }, null, 2)}\n`,
+  );
+  const scored = spawnSync(
+    process.execPath,
+    [TSX, "eval/eval-cli.ts", "score-app", file, OUT],
+    {
+      cwd: API_DIR,
+      stdio: "inherit",
+    },
+  );
+  return scored.status ?? 1;
+}
+
+if (
+  process.argv[1] !== undefined &&
+  resolve(process.argv[1]) === import.meta.filename
+) {
+  process.exitCode = await main();
+}

@@ -26,6 +26,14 @@ describe("the web image's nginx configuration", () => {
     }
   });
 
+  it("lets the page use the microphone, which Spark's dictation needs, and nothing else sensitive", () => {
+    // Written out in full, not read from the headers object: a loop over the
+    // object would pass for any value, "microphone=()" included.
+    expect(headersConf).toContain(
+      'add_header Permissions-Policy "camera=(), microphone=(self), geolocation=()" always;',
+    );
+  });
+
   it("repeats the headers in each static location, because nginx does not inherit them", () => {
     for (const name of ["/assets/", "= /index.html", "/"]) {
       expect(location(serverConf, name)).toContain(

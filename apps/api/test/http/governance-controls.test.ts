@@ -39,6 +39,7 @@ import {
 } from "../../src/auth/decorators.js";
 import { PasswordHasher } from "../../src/auth/domain/password-hasher.js";
 import { PermissionPolicy } from "../../src/auth/permission-policy.js";
+import { RolePermissionRepository } from "../../src/auth/role-permission.repository.js";
 import { requestIdOf } from "../../src/common/request-id.js";
 import { ZodValidationPipe } from "../../src/common/zod-validation.pipe.js";
 import { AppConfig } from "../../src/config/app-config.js";
@@ -942,7 +943,12 @@ describe("no self-approval and segregation of duties (F-4)", () => {
 
     it("never lets the system admin route an SPR or take in a document, even with a row in the table (#383)", async () => {
       const database = t.app.get(Database).client;
-      for (const permission of ["spr.route", "documents.upload"]) {
+      for (const permission of [
+        "spr.route",
+        "documents.upload",
+        "documents.review",
+        "documents.delete",
+      ]) {
         await database.rolePermission.create({
           data: { role: "SYSTEM_ADMIN", permission },
         });
@@ -952,22 +958,35 @@ describe("no self-approval and segregation of duties (F-4)", () => {
         expect((await lastRefusal())?.changes).toMatchObject({
           rule: "system-admin",
         });
-        // No route checks documents.upload yet (uploads come with P-18), so
-        // ask the guard's policy directly, as the guard would.
+        // Ask the guard's policy directly, as the guard would, for the two
+        // document permissions: a row in the table never lets the admin through.
         const admin = as("SYSTEM_ADMIN").session.user;
-        const decision = await t.app.get(PermissionPolicy).decide({
-          user: admin,
-          permission: "documents.upload",
-          method: "POST",
-          path: "/documents",
-          params: {},
-        });
-        expect(decision.allowed).toBe(false);
+        for (const permission of [
+          "documents.upload",
+          "documents.review",
+          "documents.delete",
+        ] as const) {
+          const decision = await t.app.get(PermissionPolicy).decide({
+            user: admin,
+            permission,
+            method: "POST",
+            path: "/documents",
+            params: {},
+          });
+          expect(decision.allowed, permission).toBe(false);
+        }
       } finally {
         await database.rolePermission.deleteMany({
           where: {
             role: "SYSTEM_ADMIN",
-            permission: { in: ["spr.route", "documents.upload"] },
+            permission: {
+              in: [
+                "spr.route",
+                "documents.upload",
+                "documents.review",
+                "documents.delete",
+              ],
+            },
           },
         });
       }
@@ -2089,7 +2108,7 @@ describe("the bank-detail hold (F-5)", () => {
       },
     );
 
-    it("shows the last four in the audit viewer to the auditor only", async () => {
+    it("shows the last four in the audit viewer to the auditor and the administrator (ADR 0058)", async () => {
       const { holdId } = await heldVendor();
       const changesSeenBy = async (who: string) => {
         const res = await call(
@@ -2112,11 +2131,59 @@ describe("the bank-detail hold (F-5)", () => {
         before: "****9901",
         after: "****7702",
       });
+      // The administrator joined the unmasked readers at ADR 0058 step 4.
       expect(await changesSeenBy("admin")).toMatchObject({
-        masked: true,
-        reason: "bankDetails",
-        before: null,
-        after: null,
+        masked: false,
+        change: true,
+        before: "****9901",
+        after: "****7702",
+      });
+    });
+
+    describe("a role that may read the trail but is not an unmasked reader", () => {
+      // No default role is both, so the matrix is given the read for the test,
+      // as audit-viewer.test.ts does. WAREHOUSE stands for any role the
+      // administrator might one day grant audit.read to.
+      beforeAll(async () => {
+        await t.app
+          .get(RolePermissionRepository, { strict: false })
+          .grant("WAREHOUSE", "audit.read");
+      });
+      afterAll(async () => {
+        await t.app
+          .get(RolePermissionRepository, { strict: false })
+          .revoke("WAREHOUSE", "audit.read");
+      });
+
+      it("still gets the changed bank detail masked, with a reason, and not even its last four digits", async () => {
+        const { holdId } = await heldVendor();
+        const res = await call(
+          t,
+          as("warehouse"),
+          "get",
+          `${API}/audit/events?entityType=VendorBankHold&entityId=${holdId}`,
+        );
+        expect(res.status).toBe(200);
+        const body = z
+          .object({ data: z.array(auditEventViewSchema) })
+          .parse(res.body);
+        const change = body.data[0]?.changes.find(
+          (c) => c.field === "bankAccountNo",
+        );
+        expect(change).toMatchObject({
+          masked: true,
+          reason: "bankDetails",
+          before: null,
+          after: null,
+        });
+        // Ids, chain hashes and the sequence are random or counted, so they can
+        // hold these digits by chance (a hash once did). Look in the rest.
+        const readable = res.text
+          .replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi, "")
+          .replace(/[0-9a-f]{32,}/gi, "")
+          .replace(/"sequence":\d+/g, "");
+        expect(readable).not.toContain("9901");
+        expect(readable).not.toContain("7702");
       });
     });
 

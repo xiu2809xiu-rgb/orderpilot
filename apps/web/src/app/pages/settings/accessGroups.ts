@@ -32,7 +32,12 @@ const GROUPS: readonly GroupDef[] = [
   {
     id: "documents",
     style: "verbs",
-    permissions: ["documents.read", "documents.upload"],
+    permissions: [
+      "documents.read",
+      "documents.upload",
+      "documents.review",
+      "documents.delete",
+    ],
   },
   {
     id: "tracking",
@@ -56,6 +61,13 @@ const GROUPS: readonly GroupDef[] = [
       "approvals.decide",
       "workflows.inboxes.any",
     ],
+  },
+  {
+    id: "spark",
+    style: "phrases",
+    // Asking Spark only opens the conversation: what an answer shows is still
+    // decided by the permission each of its tools needs (ADR 0060).
+    permissions: ["spark.use"],
   },
   {
     id: "payments",
