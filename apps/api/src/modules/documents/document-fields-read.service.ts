@@ -16,6 +16,7 @@ import type {
   DocumentRecord,
   DocumentRequest,
 } from "./document-types.js";
+import { classificationViewOf } from "./document-view.js";
 import { DocumentRepository } from "./document.repository.js";
 import { isLive } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
@@ -118,6 +119,11 @@ export class DocumentFieldsReadService {
     const extraction = await this.documents.extractionOf(document.id);
     if (extraction === null) return null;
     const modelRead = modelReadOf(await this.documents.pagesOf(document.id));
-    return this.projection.fields(document, extraction, modelRead);
+    return this.projection.fields(
+      document,
+      extraction,
+      modelRead,
+      classificationViewOf(document.classification),
+    );
   }
 }

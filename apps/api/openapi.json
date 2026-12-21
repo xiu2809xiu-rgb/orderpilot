@@ -20835,7 +20835,7 @@
                             "properties": {
                               "key": {
                                 "type": "string",
-                                "enum": ["stored", "read", "fields"]
+                                "enum": ["stored", "read", "type", "fields"]
                               },
                               "state": {
                                 "type": "string",
@@ -20916,6 +20916,172 @@
                           },
                           "required": ["pagesRead", "pagesTotal"],
                           "additionalProperties": false
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "classification": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "CUSTOMER_PO",
+                                "PROFORMA_INVOICE",
+                                "SALES_INVOICE",
+                                "PACKING_LIST",
+                                "AWB",
+                                "BILL_OF_LADING",
+                                "OTHER"
+                              ]
+                            },
+                            "confidence": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1,
+                              "exclusiveMaximum": true
+                            },
+                            "uncertain": {
+                              "type": "boolean"
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "not_found_on_page",
+                                  "hidden_text",
+                                  "instruction_text",
+                                  "line_unsure",
+                                  "reader_unsure",
+                                  "title_does_not_name_type",
+                                  "cited_words_not_a_title",
+                                  "line_faint",
+                                  "close_match",
+                                  "reader_probable",
+                                  "found_elsewhere",
+                                  "document_hidden_text",
+                                  "document_instruction_text",
+                                  "text_read_by_model",
+                                  "matched_ignoring_spacing",
+                                  "ids_dropped",
+                                  "found_where_pointed"
+                                ]
+                              }
+                            },
+                            "mustBeChosen": {
+                              "type": "boolean"
+                            },
+                            "page": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "box": {
+                              "nullable": true,
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "minItems": 4,
+                              "maxItems": 4
+                            },
+                            "segmentIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "reader": {
+                              "type": "object",
+                              "properties": {
+                                "mock": {
+                                  "type": "boolean"
+                                },
+                                "model": {
+                                  "type": "string"
+                                },
+                                "promptVersion": {
+                                  "type": "string"
+                                },
+                                "readAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                }
+                              },
+                              "required": [
+                                "mock",
+                                "model",
+                                "promptVersion",
+                                "readAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "decision": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CUSTOMER_PO",
+                                    "PROFORMA_INVOICE",
+                                    "SALES_INVOICE",
+                                    "PACKING_LIST",
+                                    "AWB",
+                                    "BILL_OF_LADING",
+                                    "OTHER"
+                                  ]
+                                },
+                                "decidedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "decidedById": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              },
+                              "required": ["type", "decidedAt", "decidedById"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "confidence",
+                            "uncertain",
+                            "reasons",
+                            "mustBeChosen",
+                            "page",
+                            "box",
+                            "segmentIds",
+                            "reader",
+                            "decision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "fieldsRead": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -20932,7 +21098,10 @@
                         "steps",
                         "counts",
                         "canRetry",
-                        "vision"
+                        "vision",
+                        "documentVersion",
+                        "classification",
+                        "fieldsRead"
                       ],
                       "additionalProperties": false
                     }
@@ -21626,6 +21795,164 @@
                             "lines"
                           ],
                           "additionalProperties": false
+                        },
+                        "classification": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "CUSTOMER_PO",
+                                "PROFORMA_INVOICE",
+                                "SALES_INVOICE",
+                                "PACKING_LIST",
+                                "AWB",
+                                "BILL_OF_LADING",
+                                "OTHER"
+                              ]
+                            },
+                            "confidence": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1,
+                              "exclusiveMaximum": true
+                            },
+                            "uncertain": {
+                              "type": "boolean"
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "not_found_on_page",
+                                  "hidden_text",
+                                  "instruction_text",
+                                  "line_unsure",
+                                  "reader_unsure",
+                                  "title_does_not_name_type",
+                                  "cited_words_not_a_title",
+                                  "line_faint",
+                                  "close_match",
+                                  "reader_probable",
+                                  "found_elsewhere",
+                                  "document_hidden_text",
+                                  "document_instruction_text",
+                                  "text_read_by_model",
+                                  "matched_ignoring_spacing",
+                                  "ids_dropped",
+                                  "found_where_pointed"
+                                ]
+                              }
+                            },
+                            "mustBeChosen": {
+                              "type": "boolean"
+                            },
+                            "page": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "box": {
+                              "nullable": true,
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "minItems": 4,
+                              "maxItems": 4
+                            },
+                            "segmentIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "reader": {
+                              "type": "object",
+                              "properties": {
+                                "mock": {
+                                  "type": "boolean"
+                                },
+                                "model": {
+                                  "type": "string"
+                                },
+                                "promptVersion": {
+                                  "type": "string"
+                                },
+                                "readAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                }
+                              },
+                              "required": [
+                                "mock",
+                                "model",
+                                "promptVersion",
+                                "readAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "decision": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CUSTOMER_PO",
+                                    "PROFORMA_INVOICE",
+                                    "SALES_INVOICE",
+                                    "PACKING_LIST",
+                                    "AWB",
+                                    "BILL_OF_LADING",
+                                    "OTHER"
+                                  ]
+                                },
+                                "decidedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "decidedById": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              },
+                              "required": ["type", "decidedAt", "decidedById"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "confidence",
+                            "uncertain",
+                            "reasons",
+                            "mustBeChosen",
+                            "page",
+                            "box",
+                            "segmentIds",
+                            "reader",
+                            "decision"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -21639,7 +21966,8 @@
                         "lines",
                         "warnings",
                         "fields",
-                        "modelRead"
+                        "modelRead",
+                        "classification"
                       ],
                       "additionalProperties": false
                     }
@@ -22547,7 +22875,7 @@
                             "properties": {
                               "key": {
                                 "type": "string",
-                                "enum": ["stored", "read", "fields"]
+                                "enum": ["stored", "read", "type", "fields"]
                               },
                               "state": {
                                 "type": "string",
@@ -22628,6 +22956,172 @@
                           },
                           "required": ["pagesRead", "pagesTotal"],
                           "additionalProperties": false
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "classification": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "CUSTOMER_PO",
+                                "PROFORMA_INVOICE",
+                                "SALES_INVOICE",
+                                "PACKING_LIST",
+                                "AWB",
+                                "BILL_OF_LADING",
+                                "OTHER"
+                              ]
+                            },
+                            "confidence": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1,
+                              "exclusiveMaximum": true
+                            },
+                            "uncertain": {
+                              "type": "boolean"
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "not_found_on_page",
+                                  "hidden_text",
+                                  "instruction_text",
+                                  "line_unsure",
+                                  "reader_unsure",
+                                  "title_does_not_name_type",
+                                  "cited_words_not_a_title",
+                                  "line_faint",
+                                  "close_match",
+                                  "reader_probable",
+                                  "found_elsewhere",
+                                  "document_hidden_text",
+                                  "document_instruction_text",
+                                  "text_read_by_model",
+                                  "matched_ignoring_spacing",
+                                  "ids_dropped",
+                                  "found_where_pointed"
+                                ]
+                              }
+                            },
+                            "mustBeChosen": {
+                              "type": "boolean"
+                            },
+                            "page": {
+                              "nullable": true,
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "box": {
+                              "nullable": true,
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "minItems": 4,
+                              "maxItems": 4
+                            },
+                            "segmentIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "reader": {
+                              "type": "object",
+                              "properties": {
+                                "mock": {
+                                  "type": "boolean"
+                                },
+                                "model": {
+                                  "type": "string"
+                                },
+                                "promptVersion": {
+                                  "type": "string"
+                                },
+                                "readAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                }
+                              },
+                              "required": [
+                                "mock",
+                                "model",
+                                "promptVersion",
+                                "readAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "decision": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "type": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CUSTOMER_PO",
+                                    "PROFORMA_INVOICE",
+                                    "SALES_INVOICE",
+                                    "PACKING_LIST",
+                                    "AWB",
+                                    "BILL_OF_LADING",
+                                    "OTHER"
+                                  ]
+                                },
+                                "decidedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "decidedById": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              },
+                              "required": ["type", "decidedAt", "decidedById"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "confidence",
+                            "uncertain",
+                            "reasons",
+                            "mustBeChosen",
+                            "page",
+                            "box",
+                            "segmentIds",
+                            "reader",
+                            "decision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "fieldsRead": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -22644,7 +23138,10 @@
                         "steps",
                         "counts",
                         "canRetry",
-                        "vision"
+                        "vision",
+                        "documentVersion",
+                        "classification",
+                        "fieldsRead"
                       ],
                       "additionalProperties": false
                     }

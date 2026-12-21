@@ -33,6 +33,7 @@ import {
   documentRoutes,
   documentSegmentSchema,
   documentUploadSchema,
+  documentViewSchema,
   isUnfinishedDocument,
 } from "./documents.js";
 
@@ -92,8 +93,13 @@ describe("the document lists", () => {
     expect(isWorkingDocument("NEEDS_REVIEW")).toBe(false);
   });
 
-  it("list the three steps a page draws", () => {
-    expect([...DOCUMENT_STEP_KEYS]).toEqual(["stored", "read", "fields"]);
+  it("list the four steps a page draws", () => {
+    expect([...DOCUMENT_STEP_KEYS]).toEqual([
+      "stored",
+      "read",
+      "type",
+      "fields",
+    ]);
   });
 
   it("fix the limits the screens and the server share", () => {
@@ -242,6 +248,64 @@ describe("the pages of a read document", () => {
   });
 });
 
+describe("a document's view and its type (A-1)", () => {
+  const view = {
+    id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+    name: "a.pdf",
+    byteSize: 10,
+    fingerprint: "abcd",
+    status: "NEEDS_REVIEW",
+    attested: true,
+    createdAt: "2026-12-14T08:00:00.000Z",
+    reasonCode: null,
+    traceId: null,
+    objectDeleted: false,
+    steps: [{ key: "type", state: "done", startedAt: null, finishedAt: null }],
+    counts: null,
+    canRetry: false,
+    vision: null,
+    documentVersion: 2,
+    classification: null,
+    fieldsRead: false,
+  };
+  const classification = {
+    type: "PACKING_LIST",
+    confidence: 0.95,
+    uncertain: false,
+    reasons: ["found_where_pointed"],
+    mustBeChosen: false,
+    page: 1,
+    box: [0.1, 0.1, 0.2, 0.02],
+    segmentIds: ["s1"],
+    reader: {
+      mock: true,
+      model: "mock-llm-1",
+      promptVersion: "classify-document/1",
+      readAt: "2026-12-14T08:00:00.000Z",
+    },
+    decision: null,
+  };
+
+  it("parses with no type, and with one, and tells whether fields were read", () => {
+    expect(documentViewSchema.parse(view).classification).toBeNull();
+    const typed = documentViewSchema.parse({ ...view, classification });
+    expect(typed.classification?.type).toBe("PACKING_LIST");
+    expect(typed.fieldsRead).toBe(false);
+  });
+
+  it("refuses a view with no version, and a type that is certain", () => {
+    expect(
+      documentViewSchema.safeParse({ ...view, documentVersion: 0 }).success,
+    ).toBe(false);
+    expect(
+      documentViewSchema.safeParse({
+        ...view,
+        classification: { ...classification, confidence: 1 },
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe("the upload route", () => {
   it("is a raw PDF POST that sends the CSRF header", () => {
     expect(documentRoutes.upload).toMatchObject({
@@ -257,9 +321,12 @@ describe("the upload route", () => {
       "attested",
       "byteSize",
       "canRetry",
+      "classification",
       "counts",
       "createdAt",
+      "documentVersion",
       "duplicate",
+      "fieldsRead",
       "fingerprint",
       "id",
       "name",

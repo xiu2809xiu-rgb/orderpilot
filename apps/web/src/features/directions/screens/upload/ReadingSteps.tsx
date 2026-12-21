@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 /** One step as the server reports it. */
 export interface ReadingStep {
-  key: "stored" | "read" | "fields";
+  key: "stored" | "read" | "type" | "fields";
   state: "done" | "active" | "waiting" | "stopped";
 }
 

@@ -190,6 +190,7 @@
     "steps": {
       "stored": "Stored",
       "read": "Read the text",
+      "type": "Read what the document is",
       "fields": "Read the fields"
     },
     "states": {

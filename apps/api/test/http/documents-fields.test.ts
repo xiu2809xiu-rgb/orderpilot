@@ -124,6 +124,7 @@ describe("the fields of a read document", () => {
     expect(done.steps.map((s) => [s.key, s.state])).toEqual([
       ["stored", "done"],
       ["read", "done"],
+      ["type", "done"],
       ["fields", "done"],
     ]);
 

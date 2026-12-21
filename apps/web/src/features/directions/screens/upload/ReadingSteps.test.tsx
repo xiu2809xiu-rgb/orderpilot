@@ -10,6 +10,7 @@ beforeAll(async () => {
 const STEPS: ReadingStep[] = [
   { key: "stored", state: "done" },
   { key: "read", state: "done" },
+  { key: "type", state: "done" },
   { key: "fields", state: "stopped" },
 ];
 
@@ -33,13 +34,18 @@ describe("the steps of a reading", () => {
     expect(stopped()).toHaveTextContent("Stopped");
   });
 
-  it("says each of the three steps and its state", () => {
+  it("says each of the four steps and its state", () => {
     render(<ReadingSteps steps={STEPS} name="po.pdf" />);
     const list = screen.getByRole("list", { name: "Steps for po.pdf" });
     expect(
       within(list)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["StoredDone", "Read the textDone", "Read the fieldsStopped"]);
+    ).toEqual([
+      "StoredDone",
+      "Read the textDone",
+      "Read what the document isDone",
+      "Read the fieldsStopped",
+    ]);
   });
 });

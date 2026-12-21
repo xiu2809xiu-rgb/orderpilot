@@ -167,6 +167,7 @@ describe("uploading each kind of file, and reading it", () => {
     expect(done.steps.map((s) => [s.key, s.state])).toEqual([
       ["stored", "done"],
       ["read", "done"],
+      ["type", "done"],
       ["fields", "done"],
     ]);
     expect(done.counts).toEqual({

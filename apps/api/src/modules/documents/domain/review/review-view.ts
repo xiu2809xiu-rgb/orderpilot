@@ -1,5 +1,6 @@
 import type {
   DocumentCleared,
+  DocumentClassification,
   DocumentExtractionWarning,
   DocumentFieldReason,
   DocumentFields,
@@ -49,6 +50,7 @@ export class ReviewProjection {
     document: ReviewedDocument,
     extraction: ReviewedExtraction,
     modelRead: DocumentModelRead | null = null,
+    classification: DocumentClassification | null = null,
   ): DocumentFields {
     const cleared = this.checks.cleared(
       extraction.fields,
@@ -81,6 +83,7 @@ export class ReviewProjection {
         this.fieldOf(field, cleared.get(field.id) ?? []),
       ),
       modelRead,
+      classification,
     };
   }
 

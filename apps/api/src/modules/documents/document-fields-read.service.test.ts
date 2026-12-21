@@ -81,6 +81,7 @@ function setup(
           deletedAt: null,
           deletedById: null,
           deleteReasonCode: null,
+          classification: null,
           ...options.document,
         } as DocumentRecord);
   const repository = {
@@ -106,6 +107,7 @@ describe("DocumentFieldsReadService.fields", () => {
   it("answers the reader, the lines, the warnings and the fields in the order stored", async () => {
     const t = setup();
     expect(await t.service.fields(actor(), ID, REQUEST)).toEqual({
+      classification: null,
       documentId: ID,
       status: "NEEDS_REVIEW",
       documentVersion: 3,

@@ -121,12 +121,16 @@ describe("reading a stored document, through the queue", () => {
     expect(done.steps.map((s) => [s.key, s.state])).toEqual([
       ["stored", "done"],
       ["read", "done"],
+      ["type", "done"],
       ["fields", "done"],
     ]);
     expect(done.steps[1]?.startedAt).not.toBeNull();
     expect(done.steps[1]?.finishedAt).not.toBeNull();
-    expect(done.steps[2]?.startedAt).not.toBeNull();
+    // The type has the time it was stored, and no start: where the call began inside the run is not kept.
+    expect(done.steps[2]?.startedAt).toBeNull();
     expect(done.steps[2]?.finishedAt).not.toBeNull();
+    expect(done.steps[3]?.startedAt).not.toBeNull();
+    expect(done.steps[3]?.finishedAt).not.toBeNull();
 
     const pages = await prismaOf(t).documentPage.findMany({
       where: { documentId: id },

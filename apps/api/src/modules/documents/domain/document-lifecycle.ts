@@ -162,10 +162,16 @@ export interface LifecycleFacts {
   readonly fieldsFinishedAt: Date | null;
   /** Set once the pages are stored. Whether they are is `counts !== null`, and nothing after the reading clears it. */
   readonly counts: DocumentCounts | null;
+  /** When the type was stored, or null while none is (A-1, ADR 0095). */
+  readonly classifiedAt: Date | null;
+  /** Whether the fields of a customer PO are stored. */
+  readonly extracted: boolean;
 }
 
 /** A failed document may be read again until the person has used their retries. */
-export function canRetry(facts: LifecycleFacts): boolean {
+export function canRetry(
+  facts: Pick<LifecycleFacts, "status" | "retryCount">,
+): boolean {
   return facts.status === "FAILED" && facts.retryCount < DOCUMENT_RETRIES_MAX;
 }
 
@@ -174,10 +180,16 @@ const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
 /**
  * The steps a document went through, as the page shows them. "Stored" is done
  * as soon as the row exists. "Read" waits, runs, is done, or stopped without a
- * result (not read, refused or failed). "Fields" follows the same words, and is
- * not listed for a document that was read before the fields step (READ) or
- * refused. A document that stopped with its pages stored stopped at the fields;
- * one that stopped without them stopped at the read.
+ * result (not read, refused or failed). "Type" and "fields" follow the same
+ * words, in that order: the fields job reads the type first, and a customer
+ * PO's fields next (A-1, ADR 0095).
+ *
+ * "Fields" is not listed for a document that rests with a type and no fields
+ * (any other type, or a PO draft that waits for a person), and neither is
+ * "type" for one that was read before the type step, nor either for a document
+ * that was read before the fields step (READ) or refused. A document that
+ * stopped with its pages stored stopped at the type, or at the fields once its
+ * type is stored; one that stopped without pages stopped at the read.
  */
 export function stepsOf(facts: LifecycleFacts): DocumentStep[] {
   const stored: DocumentStep = {
@@ -192,32 +204,48 @@ export function stepsOf(facts: LifecycleFacts): DocumentStep[] {
     startedAt: iso(facts.readStartedAt),
     finishedAt: iso(facts.readFinishedAt),
   });
+  // Where the type call began inside the run is not stored, and none is made up.
+  const type = (state: DocumentStep["state"]): DocumentStep => ({
+    key: "type",
+    state,
+    startedAt: null,
+    finishedAt: iso(facts.classifiedAt),
+  });
   const fields = (state: DocumentStep["state"]): DocumentStep => ({
     key: "fields",
     state,
     startedAt: iso(facts.fieldsStartedAt),
     finishedAt: iso(facts.fieldsFinishedAt),
   });
+  const typed = facts.classifiedAt !== null;
   switch (facts.status) {
     case "UPLOADED":
-      return [stored, read("waiting"), fields("waiting")];
+      return [stored, read("waiting"), type("waiting"), fields("waiting")];
     case "READING":
-      return [stored, read("active"), fields("waiting")];
+      return [stored, read("active"), type("waiting"), fields("waiting")];
     case "EXTRACTING":
-      return [stored, read("done"), fields("active")];
+      return typed
+        ? [stored, read("done"), type("done"), fields("active")]
+        : [stored, read("done"), type("active"), fields("waiting")];
     case "NEEDS_REVIEW":
     case "CONFIRMED":
-      return [stored, read("done"), fields("done")];
+      if (!typed) return [stored, read("done"), fields("done")];
+      return facts.extracted
+        ? [stored, read("done"), type("done"), fields("done")]
+        : [stored, read("done"), type("done")];
     case "REFUSED":
       return [stored, read("stopped")];
     case "UNSUPPORTED":
     case "FAILED":
     case "BLOCKED_BY_POLICY":
-      return facts.counts === null
-        ? [stored, read("stopped"), fields("waiting")]
-        : [stored, read("done"), fields("stopped")];
+      if (facts.counts === null) {
+        return [stored, read("stopped"), type("waiting"), fields("waiting")];
+      }
+      return typed
+        ? [stored, read("done"), type("done"), fields("stopped")]
+        : [stored, read("done"), type("stopped"), fields("waiting")];
     default:
-      // READ, and CLASSIFYING which nothing writes yet: read before the fields step.
+      // READ, and CLASSIFYING which nothing writes: read before the fields step.
       return [stored, read("done")];
   }
 }
