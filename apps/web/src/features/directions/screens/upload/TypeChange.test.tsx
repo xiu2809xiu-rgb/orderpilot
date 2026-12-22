@@ -1,0 +1,56 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import i18n from "@/i18n";
+import { TypeChange } from "./TypeChange";
+
+beforeAll(async () => {
+  await i18n.loadNamespaces(["directions-intake"]);
+});
+
+type Props = ComponentProps<typeof TypeChange>;
+
+function mount(over: Partial<Props> = {}) {
+  return render(
+    <TypeChange
+      standing={null}
+      startsReading={false}
+      readAs={null}
+      busy={false}
+      onSave={vi.fn()}
+      {...over}
+    />,
+  );
+}
+
+async function pick(label: string) {
+  await userEvent
+    .setup()
+    .selectOptions(screen.getByLabelText("Type of the document"), label);
+}
+
+describe("the notes before a type is saved", () => {
+  it("says a kind that is read will read its fields, when none are stored", async () => {
+    mount({ startsReading: true });
+    await pick("Customer PO");
+    expect(
+      screen.getByText(/^OrderPilot will read its fields as a customer PO\./),
+    ).toBeVisible();
+  });
+
+  it("says nothing for a kind that is not read yet, or for the one the fields were read as", async () => {
+    mount({ readAs: "CUSTOMER_PO" });
+    await pick("Proforma invoice");
+    expect(screen.queryByText(/^Its fields were read as/)).toBeNull();
+    await pick("Customer PO");
+    expect(screen.queryByText(/^Its fields were read as/)).toBeNull();
+  });
+
+  it("says nothing for a kind that is not read, whatever is stored", async () => {
+    mount({ startsReading: true, readAs: null });
+    await pick("Air waybill (AWB)");
+    expect(screen.queryByText(/OrderPilot will read its fields/)).toBeNull();
+    expect(screen.queryByText(/Its fields were read as/)).toBeNull();
+  });
+});

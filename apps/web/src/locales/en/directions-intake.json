@@ -517,7 +517,7 @@
         "address": "Type the address as the page shows it. Shift and Enter start a new line.",
         "date": "Type a date as year, month, day, such as 2026-04-03.",
         "money": "Type an amount in digits with a point, such as 1234.00.",
-        "quantity": "Type a number in digits with a point, such as 12 or 2.5.",
+        "quantity": "Type a whole number, such as 12 or 1200.",
         "currency": "Type a three-letter currency code, such as USD."
       }
     },
@@ -589,7 +589,12 @@
       "noLine": "Keep at least one item line before you confirm the document.",
       "warning": "This document cannot be confirmed: {{warning}}",
       "wait": "Saving your decision.",
-      "typeLeft": "Decide the document's type first."
+      "typeLeft": "Decide the document's type first.",
+      "notReadAs": "The fields of this document were not read as this type."
+    },
+    "readAs": {
+      "noDue": "No amount due now is printed on this proforma invoice.",
+      "packing": "A packing list prints no prices, so none are read."
     },
     "confirmedView": {
       "title": "Confirmed by you",
@@ -647,6 +652,15 @@
       "BILL_OF_LADING": "Bill of lading (BL)",
       "OTHER": "Other"
     },
+    "aNames": {
+      "CUSTOMER_PO": "a customer PO",
+      "PROFORMA_INVOICE": "a proforma invoice",
+      "SALES_INVOICE": "an invoice",
+      "PACKING_LIST": "a packing list",
+      "AWB": "an air waybill (AWB)",
+      "BILL_OF_LADING": "a bill of lading (BL)",
+      "OTHER": "another type"
+    },
     "card": {
       "heading": "Document type",
       "notConfirmed": "Not confirmed yet",
@@ -674,11 +688,15 @@
       "choose": "Choose a type",
       "reload": "Reload"
     },
-    "changeNote": "OrderPilot will read its fields as a customer PO. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
+    "changeNote": "OrderPilot will read its fields as {{type}}. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
+    "changeNoteRead": "Its fields were read as {{readAs}}. As {{type}} it cannot be confirmed: OrderPilot cannot read it again as another type yet.",
     "found": {
-      "other": "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
+      "other": "OrderPilot does not read the fields of this type yet.",
       "unknown": "OrderPilot reads only a customer PO's fields. If you know what this document is, change its type.",
-      "poDraft": "OrderPilot reads its fields once you decide it is a customer PO.",
+      "draft": "OrderPilot reads its fields once you decide it is {{type}}.",
+      "readAsOther": "Its fields were read as {{readAs}}, so it cannot be confirmed as {{type}}. If it is {{readAs}}, change its type back. OrderPilot cannot read it again as another type yet.",
+      "notRead": "Its fields have not been read. Change its type to another type and back, and OrderPilot reads them.",
+      "confirmedNoFields": "It was confirmed before OrderPilot read the fields of {{type}}, so it has none.",
       "confirmButton": "Confirm the document"
     }
   }

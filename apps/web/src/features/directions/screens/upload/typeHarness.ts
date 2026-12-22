@@ -1,3 +1,5 @@
+import { DOCUMENT_TYPES_READ_NOW } from "@orderpilot/shared";
+import type { ReadableDocumentType } from "@orderpilot/shared";
 import { HttpResponse, http } from "msw";
 import { server } from "@/test/server";
 import type { Classification } from "./reviewTypes";
@@ -50,6 +52,8 @@ export interface TypeStand {
   status: "NEEDS_REVIEW" | "CONFIRMED" | "EXTRACTING";
   version: number;
   fieldsRead: boolean;
+  /** The type the stored fields were read as: a customer PO unless a test says otherwise. */
+  readAs: ReadableDocumentType;
   /** The bodies of the type decisions the stand-in was sent, in order. */
   bodies: Record<string, unknown>[];
   calls: { type: number; confirm: number; reopen: number; read: number };
@@ -76,6 +80,8 @@ export function serveType(
     classification?: Classification;
     status?: TypeStand["status"];
     fieldsRead?: boolean;
+    /** The type the fields were read as, when fields are stored. */
+    readAs?: ReadableDocumentType;
     name?: string;
   } = {},
 ): TypeStand {
@@ -84,6 +90,7 @@ export function serveType(
     status: over.status ?? "NEEDS_REVIEW",
     version: 1,
     fieldsRead: over.fieldsRead ?? false,
+    readAs: over.readAs ?? "CUSTOMER_PO",
     bodies: [],
     calls: { type: 0, confirm: 0, reopen: 0, read: 0 },
     fail: null,
@@ -120,7 +127,7 @@ export function serveType(
           documentVersion: stand.version,
           classification: stand.classification,
           fieldsRead: stand.fieldsRead,
-          fieldsReadAs: stand.fieldsRead ? "CUSTOMER_PO" : null,
+          fieldsReadAs: stand.fieldsRead ? stand.readAs : null,
           counts: { pages: 1, segments: 12, characters: 240, hidden: 0 },
         }),
       });
@@ -149,9 +156,12 @@ export function serveType(
       } else if (body.type) {
         decide(body.type);
       }
-      // A Customer PO decision with no fields stored starts reading them, whether it confirms or changes.
+      // A decision for a type that is read now, with no fields stored, starts reading them, whether it confirms or changes.
       const decided = stand.classification.decision?.type;
-      const started = decided === "CUSTOMER_PO" && !stand.fieldsRead;
+      const started =
+        decided !== undefined &&
+        (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(decided) &&
+        !stand.fieldsRead;
       if (started) stand.status = "EXTRACTING";
       stand.version += 1;
       return HttpResponse.json({
@@ -173,6 +183,17 @@ export function serveType(
           status: 409,
           code: "CONFLICT",
           message: "type_left",
+        });
+      }
+      const decidedType = stand.classification.decision.type;
+      const readNow = (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(
+        decidedType,
+      );
+      if (readNow && !(stand.fieldsRead && stand.readAs === decidedType)) {
+        return refuse({
+          status: 409,
+          code: "CONFLICT",
+          message: "not_read_as_type",
         });
       }
       stand.status = "CONFIRMED";

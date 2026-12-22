@@ -54,7 +54,9 @@ describe("where a document at rest goes", () => {
       await screen.findByRole("group", { name: "Fields found" }),
     ).toBeVisible();
     expect(
-      screen.queryByText(/A later version reads the fields of this type too/),
+      screen.queryByText(
+        /OrderPilot does not read the fields of this type yet/,
+      ),
     ).toBeNull();
   });
 
@@ -67,10 +69,54 @@ describe("where a document at rest goes", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        /A later version reads the fields of this type too/,
+        /OrderPilot does not read the fields of this type yet/,
       ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
+    expect(asked.count).toBe(0);
+  });
+
+  it("shows the fields of a PI whose fields were read as a PI, and the type page of one whose were read as a PO (ADR 0096)", async () => {
+    serveView({
+      classification: classification({
+        type: "PROFORMA_INVOICE",
+        decision: { type: "PROFORMA_INVOICE", ...DECIDED },
+      }),
+      fieldsRead: true,
+      fieldsReadAs: "PROFORMA_INVOICE",
+    });
+    const asked = serveFields();
+    const view = upload(undefined, ADDRESS);
+    expect(
+      await screen.findByRole("group", { name: "Fields found" }),
+    ).toBeVisible();
+    expect(asked.count).toBeGreaterThan(0);
+    view.unmount();
+
+    serveView({
+      classification: classification({ type: "PROFORMA_INVOICE" }),
+      fieldsRead: true,
+      fieldsReadAs: "CUSTOMER_PO",
+    });
+    const askedAgain = serveFields();
+    upload(undefined, ADDRESS);
+    expect(await screen.findByText("Proforma invoice")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
+    expect(askedAgain.count).toBe(0);
+  });
+
+  it("shows the type page of an air waybill, which has no reader", async () => {
+    serveView({
+      classification: classification({ type: "AWB" }),
+      fieldsRead: false,
+    });
+    const asked = serveFields();
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        /OrderPilot does not read the fields of this type/,
+      ),
+    ).toBeVisible();
     expect(asked.count).toBe(0);
   });
 
@@ -101,7 +147,7 @@ describe("where a document at rest goes", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        /A later version reads the fields of this type too/,
+        /OrderPilot does not read the fields of this type yet/,
       ),
     ).toBeVisible();
     expect(asked.count).toBe(0);
@@ -163,7 +209,7 @@ describe("where a document at rest goes", () => {
     await user.click(screen.getByRole("button", { name: "Save type" }));
     expect(
       await screen.findByText(
-        /A later version reads the fields of this type too/,
+        /OrderPilot does not read the fields of this type yet/,
       ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();

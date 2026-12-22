@@ -35,9 +35,7 @@ describe("a document with a type and no fields to show", () => {
     upload(undefined, ADDRESS);
     expect(await screen.findByText("Proforma invoice")).toBeVisible();
     expect(
-      screen.getByText(
-        "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
-      ),
+      screen.getByText("OrderPilot does not read the fields of this type yet."),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
     const confirm = await confirmDocument();
@@ -57,7 +55,7 @@ describe("a document with a type and no fields to show", () => {
         "OrderPilot reads only a customer PO's fields. If you know what this document is, change its type.",
       ),
     ).toBeVisible();
-    expect(screen.queryByText(/A later version/)).toBeNull();
+    expect(screen.queryByText(/does not read the fields/)).toBeNull();
   });
 
   it("confirms the type with the version it holds, then the document, and shows it read only with Reopen", async () => {
@@ -130,6 +128,79 @@ describe("a document with a type and no fields to show", () => {
     await waitFor(() => {
       expect(stand.calls.read).toBeGreaterThan(1);
     });
+  });
+
+  it("says a decided customer PO whose fields were read as another type cannot be confirmed, and why the button waits (S5)", async () => {
+    serveType({
+      classification: classification({
+        type: "CUSTOMER_PO",
+        decision: {
+          type: "CUSTOMER_PO",
+          decidedAt: "2026-12-22T05:00:00.000Z",
+          decidedById: "00000000-0000-4000-8000-000000000004",
+        },
+      }),
+      fieldsRead: true,
+      readAs: "PROFORMA_INVOICE",
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "Its fields were read as a proforma invoice, so it cannot be confirmed as a customer PO. If it is a proforma invoice, change its type back. OrderPilot cannot read it again as another type yet.",
+      ),
+    ).toBeVisible();
+    const confirm = await confirmDocument();
+    expect(confirm).toBeDisabled();
+    expect(confirm.getAttribute("aria-describedby")).toBe(
+      screen.getByText(
+        "The fields of this document were not read as this type.",
+      ).id,
+    );
+  });
+
+  it("says a decided customer PO with no fields stored has none, and how to have them read", async () => {
+    serveType({
+      classification: classification({
+        type: "OTHER",
+        decision: {
+          type: "CUSTOMER_PO",
+          decidedAt: "2026-12-22T05:00:00.000Z",
+          decidedById: "00000000-0000-4000-8000-000000000004",
+        },
+      }),
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "Its fields have not been read. Change its type to another type and back, and OrderPilot reads them.",
+      ),
+    ).toBeVisible();
+    expect(await confirmDocument()).toBeDisabled();
+  });
+
+  it("says a confirmed customer PO with no fields was confirmed before they were read, read only", async () => {
+    serveType({
+      status: "CONFIRMED",
+      classification: classification({
+        type: "CUSTOMER_PO",
+        decision: {
+          type: "CUSTOMER_PO",
+          decidedAt: "2026-12-22T05:00:00.000Z",
+          decidedById: "00000000-0000-4000-8000-000000000004",
+        },
+      }),
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "It was confirmed before OrderPilot read the fields of a customer PO, so it has none.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Change type" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Confirm the document" }),
+    ).toBeNull();
   });
 
   it("refuses to confirm a type that must be chosen, in words, with no request sent", async () => {

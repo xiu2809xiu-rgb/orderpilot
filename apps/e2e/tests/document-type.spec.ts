@@ -48,9 +48,7 @@ test("a PI is read as a proforma invoice with no fields, and Support confirms it
     0,
   );
   await expect(
-    page.getByText(
-      "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
-    ),
+    page.getByText("OrderPilot does not read the fields of this type yet."),
   ).toBeVisible();
 
   // Confirm the document waits for the type, and says why.
