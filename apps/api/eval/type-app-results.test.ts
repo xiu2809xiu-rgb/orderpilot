@@ -61,6 +61,9 @@ describe("the type run of pnpm eval:app", () => {
     const out = section(run(() => ({})));
     expect(out.pass).toBe(true);
     expect(out.text).toContain("9 of 9 right (100.0%)");
+    expect(out.text).toContain(
+      "Type gate: PASS (target 95.0% of types, no wrong type at 0.9 confidence or more, no error).",
+    );
     expect(out.text).toContain("stand-in-model");
     expect(out.text).not.toContain("Mock AI's title rules");
   });

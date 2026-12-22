@@ -32,6 +32,19 @@ export const MOCK_TYPE_WORDS: TypeSectionWords = {
   ],
 };
 
+/**
+ * The rules the gate line names. The app run of `pnpm eval:app --types` turns
+ * the every-type rule off, so its line must not claim it.
+ */
+function gateRules(expected: TypeExpectation): string[] {
+  return [
+    `target ${pct(TYPE_TARGET)} of types`,
+    "no wrong type at 0.9 confidence or more",
+    ...(expected.requiredTypes.length > 0 ? ["every type present"] : []),
+    "no error",
+  ];
+}
+
 export function renderTypeSection(
   results: readonly TypeResult[],
   expected: TypeExpectation,
@@ -63,7 +76,7 @@ export function renderTypeSection(
     words.disclaimer,
     "",
     ...words.scope.flatMap((line) => [line, ""]),
-    `Type gate: ${verdict.pass ? "PASS" : "FAIL"} (target ${pct(TYPE_TARGET)} of types, no wrong type at 0.9 confidence or more, every type present, no error).`,
+    `Type gate: ${verdict.pass ? "PASS" : "FAIL"} (${gateRules(expected).join(", ")}).`,
     ...verdict.failures.map((x) => `- ${x}`),
     "",
     "| Type | Documents | Right | Recall | Given this type | Precision |",

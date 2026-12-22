@@ -32,7 +32,9 @@ describe("the type section of the report", () => {
 
   it("has a gate line, a table with 1 document beside a type that has one, and its own lists", () => {
     expect(good.pass).toBe(true);
-    expect(good.text).toContain("Type gate: PASS");
+    expect(good.text).toContain(
+      "Type gate: PASS (target 95.0% of types, no wrong type at 0.9 confidence or more, every type present, no error).",
+    );
     expect(good.text).toContain(
       "| AWB | 1 document | 1 | 100.0% | 1 | 100.0% |",
     );
