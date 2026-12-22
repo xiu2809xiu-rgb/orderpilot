@@ -34,6 +34,7 @@ export function TypeCardState({
                 who: who(decision.decidedById),
                 time: formatDayTime(decision.decidedAt),
                 draft: t(`type.names.${classification.type}`),
+                percent: `${String(Math.round(classification.confidence * 100))}%`,
               })}
         </p>
       ) : classification.uncertain ? null : (

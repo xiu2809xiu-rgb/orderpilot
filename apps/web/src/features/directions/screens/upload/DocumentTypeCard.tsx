@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReadableDocumentType } from "@orderpilot/shared";
-import { ConfidenceBadge } from "@/components/common/ConfidenceBadge";
 import { Button } from "@/components/ui/button";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { ShowOnPageButton } from "./ShowOnPageButton";
 import { effectiveType, type Classification } from "./reviewTypes";
+import { TypeCardBadge } from "./TypeCardBadge";
 import { TypeCardState } from "./TypeCardState";
 import { TypeChange } from "./TypeChange";
 import { TYPE_CARD_ID } from "./reviewState";
@@ -86,10 +86,7 @@ export function DocumentTypeCard({
         {t("type.card.heading")}
       </h3>
       <p className="fs-16 font-medium">{t(`type.names.${shown}`)}</p>
-      <ConfidenceBadge
-        confidence={classification.confidence}
-        approved={decision !== null}
-      />
+      <TypeCardBadge classification={classification} />
       <TypeCardState classification={classification} notAPo={notAPo} />
       {classification.page !== null && onShow ? (
         <ShowOnPageButton

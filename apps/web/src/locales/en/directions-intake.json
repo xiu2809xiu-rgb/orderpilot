@@ -665,7 +665,7 @@
       "heading": "Document type",
       "notConfirmed": "Not confirmed yet",
       "confirmed": "Confirmed by {{who}}, {{time}}",
-      "changed": "Changed to {{type}} by {{who}}, {{time}}. The AI read {{draft}}.",
+      "changed": "Changed to {{type}} by {{who}}, {{time}}. The AI read {{draft}} with {{percent}} confidence.",
       "you": "you",
       "other": "another person",
       "readerMock": "Read by Mock AI",
