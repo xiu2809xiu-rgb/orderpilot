@@ -1,6 +1,6 @@
 import { DOCUMENT_TYPES_READ_NOW } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
-import { readsNow, typeNoteOf } from "./typeNote";
+import { readsNow, readsNowNames, typeNoteOf } from "./typeNote";
 
 const facts = (over: Partial<Parameters<typeof typeNoteOf>[0]> = {}) => ({
   type: "CUSTOMER_PO" as const,
@@ -25,6 +25,20 @@ describe("which types are read now, by the list the server reads", () => {
         (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(type),
       );
     }
+  });
+});
+
+describe("the words that name the types read now", () => {
+  it("names every type in DOCUMENT_TYPES_READ_NOW, in the list's order, and no other", () => {
+    const names = readsNowNames("en", (type) => `<${type}>`);
+    expect(names).toBe(
+      new Intl.ListFormat("en", { type: "conjunction" }).format(
+        DOCUMENT_TYPES_READ_NOW.map((type) => `<${type}>`),
+      ),
+    );
+    expect(names.match(/<[A-Z_]+>/g)).toEqual(
+      DOCUMENT_TYPES_READ_NOW.map((type) => `<${type}>`),
+    );
   });
 });
 

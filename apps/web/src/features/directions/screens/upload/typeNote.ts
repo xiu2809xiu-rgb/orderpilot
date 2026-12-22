@@ -12,6 +12,17 @@ export const readsNow = (
   isReadable(type) &&
   (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(type);
 
+/** The types read now, named with the given words and joined as a list ("a, b and c"). */
+export function readsNowNames(
+  language: string,
+  name: (type: ReadableDocumentType) => string,
+): string {
+  return new Intl.ListFormat(language, {
+    style: "long",
+    type: "conjunction",
+  }).format(DOCUMENT_TYPES_READ_NOW.map(name));
+}
+
 /** The words of a note under the type card, and the types it names. */
 export interface TypeNote {
   key:

@@ -1,10 +1,10 @@
-import { Crosshair } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReadableDocumentType } from "@orderpilot/shared";
 import { ConfidenceBadge } from "@/components/common/ConfidenceBadge";
 import { Button } from "@/components/ui/button";
 import { ReviewRefusal } from "./ReviewRefusal";
+import { ShowOnPageButton } from "./ShowOnPageButton";
 import { effectiveType, type Classification } from "./reviewTypes";
 import { TypeCardState } from "./TypeCardState";
 import { TypeChange } from "./TypeChange";
@@ -92,21 +92,11 @@ export function DocumentTypeCard({
       />
       <TypeCardState classification={classification} notAPo={notAPo} />
       {classification.page !== null && onShow ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            onShow(
-              classification.page ?? 1,
-              classification.segmentIds[0] ?? null,
-            );
-          }}
-          className="pointer-coarse:h-11"
-        >
-          <Crosshair aria-hidden="true" />
-          {t("type.card.showOnPage")}
-        </Button>
+        <ShowOnPageButton
+          page={classification.page}
+          segmentId={classification.segmentIds[0] ?? null}
+          onShow={onShow}
+        />
       ) : null}
       {canDecide ? (
         selecting ? (

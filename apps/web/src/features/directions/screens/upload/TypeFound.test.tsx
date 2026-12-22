@@ -52,7 +52,7 @@ describe("a document with a type and no fields to show", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        "OrderPilot reads the fields of a customer PO and of a packing list. If you know what this document is, change its type.",
+        "OrderPilot reads the fields of a customer PO and a packing list. If you know what this document is, change its type.",
       ),
     ).toBeVisible();
     expect(screen.queryByText(/does not read the fields/)).toBeNull();
@@ -167,6 +167,7 @@ describe("a document with a type and no fields to show", () => {
       ),
     ).toBeVisible();
     expect(await confirmDocument()).toBeDisabled();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("says a decided customer PO whose fields were read as another type cannot be confirmed, and why the button waits (S5)", async () => {
@@ -195,6 +196,7 @@ describe("a document with a type and no fields to show", () => {
         "The fields of this document were not read as this type.",
       ).id,
     );
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("says a decided customer PO with no fields stored has none, and how to have them read", async () => {
@@ -215,6 +217,7 @@ describe("a document with a type and no fields to show", () => {
       ),
     ).toBeVisible();
     expect(await confirmDocument()).toBeDisabled();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("says a confirmed customer PO with no fields was confirmed before they were read, read only", async () => {

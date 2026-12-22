@@ -63,10 +63,13 @@ export class DecidedChecks {
     ].sort((a, b) => a - b);
 
     const customer = at("customerName", null);
-    if (!this.checks.namesSupplier(decided(customer))) {
-      clear(customer, "customer_is_supplier");
-    }
+    const clearCustomer = () => {
+      if (!this.checks.namesSupplier(decided(customer))) {
+        clear(customer, "customer_is_supplier");
+      }
+    };
     if (readAs === "PACKING_LIST") {
+      clearCustomer();
       this.clearQuantitySum(at, decided, kept, clear);
       return result;
     }
@@ -109,6 +112,8 @@ export class DecidedChecks {
         for (const field of amounts) clear(field, "total_does_not_add_up");
       }
     }
+    // Last, as it has always been: the order of a PO's cleared list is kept.
+    clearCustomer();
     return result;
   }
 

@@ -176,6 +176,25 @@ describe("DecidedChecks: a customer that was Spectra", () => {
   });
 });
 
+describe("DecidedChecks: the order of a PO's cleared list", () => {
+  it("lists the totals' and the lines' fields first and the customer last, as before A-2", () => {
+    const named = field("customerName", null, "Spectra Innovations", [
+      "customer_is_supplier",
+    ]);
+    const typed = {
+      ...named,
+      reviewStatus: "CORRECTED" as const,
+      finalValue: "Acme Trading",
+    };
+    const lines = wrongAmount("15.00");
+    const order = [
+      ...checks.cleared([typed, ...lines], [], "CUSTOMER_PO").keys(),
+    ];
+    expect(order.at(-1)).toBe("customerName");
+    expect(order.length).toBeGreaterThan(1);
+  });
+});
+
 describe("DecidedChecks: the type the fields were read as (A-2)", () => {
   it("runs the PO's checks for a PO, and clears nothing for a type whose checks do not exist yet", () => {
     const fields = wrongAmount("15.00");

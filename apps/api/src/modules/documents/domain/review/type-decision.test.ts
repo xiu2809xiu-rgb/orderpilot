@@ -5,6 +5,7 @@ import type {
 import { describe, expect, it } from "vitest";
 import {
   servesFields,
+  servesStoredOrNone,
   TypeDecision,
   type TypeDecisionFacts,
   type TypeOutcome,
@@ -304,6 +305,15 @@ describe("servesFields (S18)", () => {
   it("serves none while the type to act on is another type, whatever the reader said", () => {
     expect(servesFields(row("CUSTOMER_PO", "PACKING_LIST"))).toBe(false);
     expect(servesFields(row("PROFORMA_INVOICE", null))).toBe(false);
+  });
+
+  it("answers a document with no extraction as before A-2: a PO's type goes on to field_not_found", () => {
+    expect(servesStoredOrNone(row("CUSTOMER_PO", null, null))).toBe(true);
+    expect(servesStoredOrNone(row("OTHER", "CUSTOMER_PO", null))).toBe(true);
+    expect(servesStoredOrNone(row("CUSTOMER_PO", "PACKING_LIST", null))).toBe(
+      false,
+    );
+    expect(servesStoredOrNone(row("PACKING_LIST", null, null))).toBe(false);
   });
 
   it("serves none when no fields are stored", () => {

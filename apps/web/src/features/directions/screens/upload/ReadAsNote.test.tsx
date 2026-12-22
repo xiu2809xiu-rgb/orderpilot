@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { axeViolations } from "@/test/axe";
 import { foundField } from "./fieldsHarness";
 import { ReadAsNote } from "./ReadAsNote";
 
@@ -12,11 +13,12 @@ const total = foundField({ id: "total", key: "total", group: "totals" });
 const due = foundField({ id: "amountDue", key: "amountDue", group: "totals" });
 
 describe("the note on what a kind of document prints", () => {
-  it("says a packing list prints no prices", () => {
+  it("says a packing list prints no prices", async () => {
     render(<ReadAsNote type="PACKING_LIST" fields={[foundField()]} />);
     expect(
       screen.getByText("A packing list prints no prices, so none are read."),
     ).toBeVisible();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("says a proforma invoice with a total and no amount due prints none", () => {

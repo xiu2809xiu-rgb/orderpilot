@@ -42,7 +42,10 @@ import { DocumentConfirmation } from "./domain/review/document-confirmation.js";
 import { FieldReview, type FieldAction } from "./domain/review/field-review.js";
 import { ReviewProjection } from "./domain/review/review-view.js";
 import { mustBeChosen } from "./domain/extraction/type-routing.js";
-import { servesFields, TypeDecision } from "./domain/review/type-decision.js";
+import {
+  servesStoredOrNone,
+  TypeDecision,
+} from "./domain/review/type-decision.js";
 
 /** A refusal, carried out of the transaction so that its audit row is not rolled back with it. */
 interface Refusal {
@@ -277,7 +280,7 @@ export class DocumentFieldsReviewService {
     const locked = await this.lockedForReview(id);
     if ("ok" in locked) return locked;
     // Not decided while the type to act on is not the type the fields were read as (A-1, A-2).
-    if (!servesFields(locked)) return refuse("not_in_review");
+    if (!servesStoredOrNone(locked)) return refuse("not_in_review");
     const extraction = await this.documents.extractionOf(id);
     const field = extraction?.fields.find((f) => f.id === fieldId);
     if (extraction === null || field === undefined) {
@@ -372,7 +375,7 @@ export class DocumentFieldsReviewService {
   ): Promise<Outcome<DocumentLineDecision>> {
     const locked = await this.lockedForReview(id);
     if ("ok" in locked) return locked;
-    if (!servesFields(locked)) return refuse("not_in_review");
+    if (!servesStoredOrNone(locked)) return refuse("not_in_review");
     const extraction = await this.documents.extractionOf(id);
     if (!extraction?.fields.some((f) => f.lineIndex === lineIndex)) {
       return refuse("line_not_found");

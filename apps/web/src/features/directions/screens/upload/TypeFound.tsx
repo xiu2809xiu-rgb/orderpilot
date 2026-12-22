@@ -11,7 +11,7 @@ import { PageView } from "./pdf/PageView";
 import { ReadAlert } from "./ReadAlert";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { effectiveType, type Classification } from "./reviewTypes";
-import { readsNow, typeNoteOf } from "./typeNote";
+import { readsNow, readsNowNames, typeNoteOf } from "./typeNote";
 import { SheetSummary } from "./SheetSummary";
 import { isSheetName } from "./uploadRules";
 import { useTypeDecision } from "./useTypeDecision";
@@ -38,7 +38,7 @@ export function TypeFound({
   classification: Classification;
   startPage?: number;
 }) {
-  const { t } = useTranslation("directions-intake");
+  const { t, i18n } = useTranslation("directions-intake");
   const can = useSessionStore(
     (state) => state.session?.permissions.includes("documents.review") ?? false,
   );
@@ -67,6 +67,8 @@ export function TypeFound({
   const note = t(`type.found.${noteFacts.key}`, {
     type: t(`type.aNames.${noteFacts.type}`),
     readAs: noteFacts.readAs ? t(`type.aNames.${noteFacts.readAs}`) : "",
+    // From the one list the server reads, so the words cannot fall behind it.
+    readNow: readsNowNames(i18n.language, (type) => t(`type.aNames.${type}`)),
   });
   // The server refuses a decided kind whose fields were not read as it, so the button says why it waits.
   const notReadAs =

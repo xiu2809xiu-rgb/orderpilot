@@ -20,7 +20,10 @@ const DEMO_PDF = path.resolve(
 /** What to type for a field that has no Confirm, by the words of its name. */
 function typedFor(label: string): string {
   if (label.includes("date")) return "2026-12-01";
-  if (label.includes("quantity")) return "12";
+  // A typed quantity would not match the total, and the sums would stay unchecked.
+  if (label.includes("quantity")) {
+    throw new Error(`The demo packing list needs no typed quantity: ${label}`);
+  }
   return "Checked by a person";
 }
 
@@ -108,8 +111,10 @@ test("a packing list is read after Support confirms its type, and its fields are
   await typeCard.getByRole("button", { name: "Confirm type" }).click();
   const list = page.getByRole("group", { name: "Fields found" });
   await expect(list).toBeVisible({ timeout: 30_000 });
-  await expect(list.getByText("Packing list number")).toBeVisible();
-  await expect(list.getByText("Total quantity")).toBeVisible();
+  await expect(
+    list.getByText("Packing list number", { exact: true }),
+  ).toBeVisible();
+  await expect(list.getByText("Total quantity", { exact: true })).toBeVisible();
   await expect(
     page.getByText("A packing list prints no prices, so none are read."),
   ).toBeVisible();

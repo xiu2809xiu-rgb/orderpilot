@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { axeViolations } from "@/test/axe";
 import { TypeChange } from "./TypeChange";
 
 beforeAll(async () => {
@@ -56,6 +57,7 @@ describe("the notes before a type is saved", () => {
       ),
     ).toBeVisible();
     expect(screen.queryByText(/OrderPilot will read its fields/)).toBeNull();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("says nothing for a kind that is not read yet, or for the one the fields were read as", async () => {

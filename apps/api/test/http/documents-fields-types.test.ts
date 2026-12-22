@@ -322,6 +322,27 @@ describe("the fields of a packing list, read once a person decides its type (ADR
     ]);
   });
 
+  it("leaves a customer PO that was read and then decided a packing list with no second reading, refused at Confirm (ADR 0096, open question 5)", async () => {
+    const { b, id, done } = await fresh("po-table-so-0041.pdf");
+    const before = await fieldsOf(b, id);
+    expect(before.fields.length).toBeGreaterThan(0);
+    const toPl = await putType(b, id, {
+      action: "change",
+      type: "PACKING_LIST",
+      documentVersion: done.documentVersion,
+    });
+    expect(toPl.status).toBe(200);
+    expect(
+      documentTypeDecisionResponseSchema.parse(toPl.body).data.fieldsStarted,
+    ).toBe(false);
+    expect((await call(t, b, "get", documentFieldsPath(id))).status).toBe(409);
+    const now = await viewOf(b, id);
+    const refused = await postConfirm(b, id, now.documentVersion);
+    expect(refused.status).toBe(409);
+    expect(codeOf(refused)).toBe("not_read_as_type");
+    expect(await featuresOf(id)).not.toContain("extract-packing-list");
+  });
+
   it("reads a document's fields once, whatever the order of its decisions (S6)", async () => {
     const b = await demoSignIn(t, "SUPPORT");
     const id = await send(b, packingCsv("Quotation"), {

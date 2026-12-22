@@ -166,3 +166,17 @@ export function servesFields(document: {
   if (stored === null) return true;
   return (stored.decidedType ?? stored.type) === document.readAs;
 }
+
+/**
+ * The check of the field and line routes: a document with no extraction yet
+ * still answers field_not_found or line_not_found while its type is a PO's, as
+ * before A-2. Only a type other than the one to read now is not_in_review.
+ */
+export function servesStoredOrNone(
+  document: Parameters<typeof servesFields>[0],
+): boolean {
+  return servesFields({
+    ...document,
+    readAs: document.readAs ?? "CUSTOMER_PO",
+  });
+}

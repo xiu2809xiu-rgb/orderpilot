@@ -692,7 +692,7 @@
     "changeNoteRead": "Its fields were read as {{readAs}}. As {{type}} it cannot be confirmed: OrderPilot cannot read it again as another type yet.",
     "found": {
       "other": "OrderPilot does not read the fields of this type yet.",
-      "unknown": "OrderPilot reads the fields of a customer PO and of a packing list. If you know what this document is, change its type.",
+      "unknown": "OrderPilot reads the fields of {{readNow}}. If you know what this document is, change its type.",
       "draft": "OrderPilot reads its fields once you decide it is {{type}}.",
       "readAsOther": "Its fields were read as {{readAs}}, so it cannot be confirmed as {{type}}. If it is {{readAs}}, change its type back. OrderPilot cannot read it again as another type yet.",
       "notRead": "Its fields have not been read. Change its type to another type and back, and OrderPilot reads them.",
