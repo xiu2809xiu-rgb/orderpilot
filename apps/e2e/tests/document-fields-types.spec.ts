@@ -120,16 +120,25 @@ test("a packing list is read after Support confirms its type, and its fields are
   await typeCard.getByRole("button", { name: "Confirm type" }).click();
   const list = page.getByRole("group", { name: "Fields found" });
   await expect(list).toBeVisible({ timeout: 30_000 });
+  // Each field's name, page, value and confidence make one button's name.
   await expect(
-    list.getByText("Packing list number", { exact: true }),
+    list.getByRole("button", {
+      name: /^Packing list number \(Page 1\) PL-0041 /,
+    }),
   ).toBeVisible();
-  await expect(list.getByText("Total quantity", { exact: true })).toBeVisible();
+  await expect(
+    list.getByRole("button", { name: /^Total quantity \(Page 1\) 142 / }),
+  ).toBeVisible();
   await expect(
     page.getByText("A packing list prints no prices, so none are read."),
   ).toBeVisible();
   // The planted quantity: what was packed on line 1.
-  await expect(list.getByText("108", { exact: true })).toBeVisible();
-  await expect(list.getByText(/^Unit price/)).toHaveCount(0);
+  await expect(
+    list.getByRole("button", { name: /^Quantity \(Line 1, Page 1\) 108 / }),
+  ).toBeVisible();
+  await expect(list.getByRole("button", { name: /^Unit price/ })).toHaveCount(
+    0,
+  );
 
   // Decide what needs a person, then confirm the document.
   const start = list
@@ -199,11 +208,22 @@ test("a PI is read after Support confirms its type, its amount due and balance a
   await typeCard.getByRole("button", { name: "Confirm type" }).click();
   const list = page.getByRole("group", { name: "Fields found" });
   await expect(list).toBeVisible({ timeout: 30_000 });
-  await expect(list.getByText("PI number", { exact: true })).toBeVisible();
-  await expect(list.getByText("Amount due now", { exact: true })).toBeVisible();
-  await expect(list.getByText("Balance", { exact: true })).toBeVisible();
+  // Each field's name, page, value and confidence make one button's name.
+  await expect(
+    list.getByRole("button", {
+      name: /^PI number \(Page 1\) PI-20261023-0002 /,
+    }),
+  ).toBeVisible();
+  await expect(
+    list.getByRole("button", { name: /^Amount due now \(Page 1\) / }),
+  ).toBeVisible();
+  await expect(
+    list.getByRole("button", { name: /^Balance \(Page 1\) / }),
+  ).toBeVisible();
   // No bank detail is a field, though the page prints a payment box.
-  await expect(list.getByText(/^Bank|^Account|^SWIFT/i)).toHaveCount(0);
+  await expect(
+    list.getByRole("button", { name: /^(Bank|Beneficiary|Account|SWIFT)/i }),
+  ).toHaveCount(0);
 
   // Confirm the document waits for each due amount to be decided.
   const confirmDocument = page.getByRole("button", {
