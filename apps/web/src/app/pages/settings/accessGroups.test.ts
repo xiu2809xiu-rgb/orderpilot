@@ -22,10 +22,14 @@ function lookup(source: unknown, path: string): string | undefined {
   return typeof found === "string" ? found : undefined;
 }
 
-const t: Translate = (key, options) => {
+const t: Translate = (key: string, options?: Record<string, unknown>) => {
   const [first, rest] = key.includes(":") ? key.split(":") : ["settings", key];
   const source = first === "governance" ? governance : settings;
-  return lookup(source, rest ?? key) ?? options?.defaultValue ?? key;
+  const fallback =
+    typeof options?.defaultValue === "string"
+      ? options.defaultValue
+      : undefined;
+  return lookup(source, rest ?? key) ?? fallback ?? key;
 };
 
 const sentences = (permissions: readonly string[]) =>

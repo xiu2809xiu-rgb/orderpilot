@@ -7,12 +7,10 @@ import { cn } from "@/lib/utils";
 import { availableNow, grouped, type StockFacts } from "../sparkFacts";
 import { DraftReply } from "./DraftReply";
 import { StockTable } from "./StockTable";
+import type { Translate } from "@/lib/translate";
 
 /** The words of the stock answer, from the data, in one sentence. */
-export function stockSentence(
-  t: (key: string, options?: Record<string, unknown>) => string,
-  facts: StockFacts,
-): string {
+export function stockSentence(t: Translate, facts: StockFacts): string {
   const figures = {
     onHand: grouped(facts.totals.onHand),
     sales: grouped(facts.totals.onSalesOrders),
