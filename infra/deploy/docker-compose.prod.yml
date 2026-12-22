@@ -150,14 +150,20 @@ services:
       retries: 5
 
   # One shot, run by deploy.sh before the new api starts. It applies the
-  # migrations only: the seed is a runbook step, run once by hand, so a deploy
-  # never touches the demo's data. DIRECT_URL is Neon's direct host, because
+  # migrations, then writes the audit events of the markers they left (#466),
+  # which is safe on every deploy: a stamped marker writes nothing. The seed is a
+  # runbook step, run once by hand, so a deploy never touches the demo's data. DIRECT_URL is Neon's direct host, because
   # migrate takes advisory locks that Neon's pooler breaks.
   migrate:
     image: ${REGISTRY_PREFIX}-migrate:${IMAGE_TAG}
     profiles: ["tools"]
     restart: "no"
-    command: ["node_modules/.bin/prisma", "migrate", "deploy"]
+    command:
+      [
+        "sh",
+        "-c",
+        "node_modules/.bin/prisma migrate deploy && node dist/database/markers/record-migration-markers.js",
+      ]
     mem_limit: 384m
     environment:
       <<: *app-env
