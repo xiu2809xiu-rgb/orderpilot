@@ -197,7 +197,11 @@ Accept: application/pdf
 ### were read as (A-2, ADR 0096). A packing list's keys are packingListNumber,
 ### packingListDate, poNumber, customerName, shipTo, lines.partNumber,
 ### lines.description, lines.quantity and totalQuantity: it prints no price, so none is
-### read. 401 when you are not signed in.
+### read. A PI's keys are piNumber, piDate, validUntil, poNumber, customerName, billTo,
+### currency, the lines, total, amountDue and balanceDue, and an invoice's the same with
+### invoiceNumber, invoiceDate and dueDate (the full lists are in ADR 0096). A person
+### decides amountDue and balanceDue whenever they are read. No bank detail is a field.
+### 401 when you are not signed in.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}/fields
 
 ###
@@ -263,7 +267,7 @@ X-CSRF-Token: {{csrf}}
 ### from hidden or instruction-like text cannot be confirmed: 400 must_be_chosen with
 ### details [{ path: "action", message: "must_be_chosen" }]. A customer PO decision for
 ### a document whose fields were never read starts reading them, once, and so does a
-### decision for a packing list (A-2, ADR 0096; a PI and an invoice follow): the answer says
+### decision for a PI, an invoice or a packing list (A-2, ADR 0096): the answer says
 ### fieldsStarted, and the status is EXTRACTING. A clear customer PO draft is read at
 ### once, and a draft of any other type waits for this decision. 409 not_classified for a document read
 ### before its type was, and 409 not_in_review for one that is not NEEDS_REVIEW. The same
@@ -281,6 +285,21 @@ Content-Type: application/json
 X-CSRF-Token: {{csrf}}
 
 { "action": "change", "type": "CUSTOMER_PO", "documentVersion": 1 }
+
+### Change the type to a PI, which reads its fields with its own call when none are
+### stored. A PI's amount due and balance are decided by a person, then Confirm the document.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "change", "type": "PROFORMA_INVOICE", "documentVersion": 1 }
+
+### The same for an invoice, read with its own call.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "change", "type": "SALES_INVOICE", "documentVersion": 1 }
 
 ### Change the type to a packing list, which reads its fields when none are stored. The
 ### fields are then served only while the type that stands is a packing list: with another
@@ -307,9 +326,9 @@ X-CSRF-Token: {{csrf}}
 ### lists the undecided field ids as the path of each detail (ids only); 409
 ### warning_blocks_confirm for a document that says it is not a PO or holds more than one
 ### currency, 409 type_left while its type is not decided, and 409 not_read_as_type when
-### the decided type is read now (customer PO, packing list) and its fields were not read
-### as that type. A document decided as a type that is not read yet has no fields to decide. Confirming twice by the same
-### person answers 200.
+### the decided type is read now (customer PO, PI, invoice, packing list) and its fields
+### were not read as that type. A document decided as an AWB, a bill of lading or OTHER
+### has no fields to decide. Confirming twice by the same person answers 200.
 POST {{baseUrl}}/api/v1/documents/{{documentId}}/confirm
 Content-Type: application/json
 X-CSRF-Token: {{csrf}}

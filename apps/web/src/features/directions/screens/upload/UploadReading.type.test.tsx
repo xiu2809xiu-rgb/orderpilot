@@ -161,7 +161,7 @@ describe("where a document at rest goes", () => {
     expect(asked.count).toBe(0);
   });
 
-  it("follows the decision, not the AI's type: a PO that a person says is a PI shows no fields though they are stored", async () => {
+  it("follows the decision, not the AI's type: a PO that a person says is a PI shows no fields, and says they were read as a PO", async () => {
     serveView({
       classification: classification({
         type: "CUSTOMER_PO",
@@ -173,7 +173,7 @@ describe("where a document at rest goes", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        /OrderPilot does not read the fields of this type yet/,
+        "Its fields were read as a customer PO, so it cannot be confirmed as a proforma invoice. If it is a customer PO, change its type back. OrderPilot cannot read it again as another type yet.",
       ),
     ).toBeVisible();
     expect(asked.count).toBe(0);
@@ -235,7 +235,7 @@ describe("where a document at rest goes", () => {
     await user.click(screen.getByRole("button", { name: "Save type" }));
     expect(
       await screen.findByText(
-        /OrderPilot does not read the fields of this type yet/,
+        "Its fields were read as a customer PO, so it cannot be confirmed as a proforma invoice. If it is a customer PO, change its type back. OrderPilot cannot read it again as another type yet.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();

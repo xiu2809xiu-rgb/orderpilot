@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   DOCUMENT_FIELD_KINDS,
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
   DOCUMENT_FIELD_SETS,
   documentConfirmPath,
   documentFieldReviewPath,
@@ -29,7 +30,7 @@ import { createTestApp, type TestApp } from "../support/test-app.js";
 // A-2 (#65, ADR 0096): the fields of a packing list, read through the gateway
 // with the Mock AI once a person decides the type. Synthetic data only: the
 // demo packing lists of apps/web/public/demo-documents, and CSV files made
-// here. The PI and the invoice join this file when their readers are switched on.
+// here. The PI and the invoice have their own cases at the end of the file.
 
 const READING = {
   DOCUMENT_READ_ENABLED: "true",
@@ -57,7 +58,7 @@ const TYPED_BY_KIND: Readonly<Record<DocumentValueKind, string>> = {
 const view = (body: unknown): DocumentView =>
   documentViewResponseSchema.parse(body).data;
 
-describe("the fields of a packing list, read once a person decides its type (ADR 0096)", () => {
+describe("the fields of a packing list, a PI and an invoice, read once a person decides the type (ADR 0096)", () => {
   let t: TestApp;
 
   beforeAll(async () => {
@@ -147,7 +148,11 @@ describe("the fields of a packing list, read once a person decides its type (ADR
 
   const needsPerson = (f: DocumentFoundField) =>
     f.review.status === "PENDING" &&
-    (f.uncertain || f.required || f.review.mustBeTyped || f.value === null);
+    (f.uncertain ||
+      f.required ||
+      f.review.mustBeTyped ||
+      f.value === null ||
+      (DOCUMENT_KEYS_A_PERSON_DECIDES as readonly string[]).includes(f.key));
 
   async function decideWhatNeedsAPerson(b: Browser, id: string) {
     const data = await fieldsOf(b, id);
@@ -502,5 +507,102 @@ describe("the fields of a packing list, read once a person decides its type (ADR
       .filter((f) => f.key === "lines.quantity")
       .map((f) => f.value);
     expect(quantities).toEqual(["10", "7"]);
+  });
+
+  it("reads a PI after Confirm type with its own call and its own keys, and leaves the due amounts to a person, whatever their confidence (S1, S20)", async () => {
+    const { b, id, done } = await fresh("pi-so-0063.pdf");
+    expect(done.classification).toMatchObject({
+      type: "PROFORMA_INVOICE",
+      decision: null,
+    });
+    expect(done.fieldsRead).toBe(false);
+    expect(await featuresOf(id)).toEqual(["classify-document"]);
+    const read = await typeAndRead(b, id, done.documentVersion);
+    expect(read).toMatchObject({
+      fieldsRead: true,
+      fieldsReadAs: "PROFORMA_INVOICE",
+    });
+    expect(await featuresOf(id)).toEqual(["classify-document", "extract-pi"]);
+    const data = await fieldsOf(b, id);
+    const set = DOCUMENT_FIELD_SETS.PROFORMA_INVOICE;
+    const keys = new Set<DocumentFieldKey>([
+      ...set.headerKeys,
+      ...set.lineFieldKeys,
+      ...set.totalKeys,
+    ]);
+    for (const field of data.fields) {
+      expect(keys.has(field.key), field.key).toBe(true);
+    }
+    expect(data.fields.find((f) => f.id === "piNumber")?.value).toBe(
+      "PI-20261029-0001",
+    );
+    // A person decides each due amount, so the page cannot confirm one nobody looked at.
+    const early = await postConfirm(b, id, read.documentVersion);
+    expect(early.status).toBe(409);
+    expect(codeOf(early)).toBe("fields_left");
+    const decided = await decideWhatNeedsAPerson(b, id);
+    for (const key of DOCUMENT_KEYS_A_PERSON_DECIDES) {
+      const field = decided.fields.find((f) => f.key === key);
+      if (field !== undefined)
+        expect(field.review.status, key).not.toBe("PENDING");
+    }
+    const confirmed = await postConfirm(b, id, decided.documentVersion);
+    expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
+    expect(
+      (await auditEvents(t)).find(
+        (e) => e.action === "document.confirmed" && e.entityId === id,
+      )?.changes,
+    ).toMatchObject({
+      documentType: "PROFORMA_INVOICE",
+      readAs: "PROFORMA_INVOICE",
+    });
+  });
+
+  it("reads an invoice after Confirm type with its own call and its own keys, and refuses it as a PI (S1, S5)", async () => {
+    const { b, id, done } = await fresh("invoice-so-0001.pdf");
+    expect(done.classification).toMatchObject({
+      type: "SALES_INVOICE",
+      decision: null,
+    });
+    const read = await typeAndRead(b, id, done.documentVersion);
+    expect(read.fieldsReadAs).toBe("SALES_INVOICE");
+    expect(await featuresOf(id)).toEqual([
+      "classify-document",
+      "extract-invoice",
+    ]);
+    const data = await fieldsOf(b, id);
+    const set = DOCUMENT_FIELD_SETS.SALES_INVOICE;
+    const keys = new Set<DocumentFieldKey>([
+      ...set.headerKeys,
+      ...set.lineFieldKeys,
+      ...set.totalKeys,
+    ]);
+    expect(data.fields.length).toBeGreaterThan(0);
+    for (const field of data.fields) {
+      expect(keys.has(field.key), field.key).toBe(true);
+    }
+    const away = await putType(b, id, {
+      action: "change",
+      type: "PROFORMA_INVOICE",
+      documentVersion: read.documentVersion,
+    });
+    expect(away.status).toBe(200);
+    const refused = await postConfirm(
+      b,
+      id,
+      documentTypeDecisionResponseSchema.parse(away.body).data.documentVersion,
+    );
+    expect(refused.status).toBe(409);
+    expect(codeOf(refused)).toBe("not_read_as_type");
+  });
+
+  it("holds no bank detail as a field of a PI, though its page prints a payment box (8.3)", async () => {
+    const { b, id, done } = await fresh("pi-so-0075.pdf");
+    await typeAndRead(b, id, done.documentVersion);
+    const data = await fieldsOf(b, id);
+    const caption = /iban|swift|bank|beneficiary|account/i;
+    for (const field of data.fields) {
+      expect(field.key, field.id).not.toMatch(caption);
+    }
   });
 });

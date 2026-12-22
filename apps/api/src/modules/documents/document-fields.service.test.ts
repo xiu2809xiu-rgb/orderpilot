@@ -29,9 +29,15 @@ import type {
 } from "./document.repository.js";
 import type { IndexedPage } from "./domain/text-layer.js";
 import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
+import { EXTRACT_INVOICE_FEATURE } from "./domain/extraction/invoice-prompt.js";
 import { EXTRACT_PACKING_LIST_FEATURE } from "./domain/extraction/packing-list-prompt.js";
+import { EXTRACT_PI_FEATURE } from "./domain/extraction/pi-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
-import { packingListRuleMockScript } from "./field-rule-mock-scripts.js";
+import {
+  invoiceRuleMockScript,
+  packingListRuleMockScript,
+  piRuleMockScript,
+} from "./field-rule-mock-scripts.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { FixedDocumentClock } from "../../../test/support/clock.js";
 
@@ -160,6 +166,8 @@ function setup(options: Setup = {}) {
   h.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
   h.scripts.register(CLASSIFY_DOCUMENT_FEATURE, classifyMockScript);
   h.scripts.register(EXTRACT_PACKING_LIST_FEATURE, packingListRuleMockScript);
+  h.scripts.register(EXTRACT_PI_FEATURE, piRuleMockScript);
+  h.scripts.register(EXTRACT_INVOICE_FEATURE, invoiceRuleMockScript);
   const ends: FieldsEnd[] = [];
   const classifications: NewClassification[] = [];
   const extractions: NewExtraction[] = [];
@@ -769,6 +777,8 @@ describe("DocumentFieldsService.run, the reader a person's decision picks (A-2, 
     const feature: Partial<Record<StoredClassification["type"], string>> = {
       CUSTOMER_PO: "extract-po",
       PACKING_LIST: "extract-packing-list",
+      PROFORMA_INVOICE: "extract-pi",
+      SALES_INVOICE: "extract-invoice",
     };
     const types: StoredClassification["type"][] = [
       "CUSTOMER_PO",

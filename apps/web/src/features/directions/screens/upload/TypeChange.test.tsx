@@ -60,10 +60,14 @@ describe("the notes before a type is saved", () => {
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
-  it("says nothing for a kind that is not read yet, or for the one the fields were read as", async () => {
+  it("says a proforma invoice cannot be confirmed when the fields were read as a PO, and nothing for the one they were read as", async () => {
     mount({ readAs: "CUSTOMER_PO" });
     await pick("Proforma invoice");
-    expect(screen.queryByText(/^Its fields were read as/)).toBeNull();
+    expect(
+      screen.getByText(
+        "Its fields were read as a customer PO. As a proforma invoice it cannot be confirmed: OrderPilot cannot read it again as another type yet.",
+      ),
+    ).toBeVisible();
     await pick("Customer PO");
     expect(screen.queryByText(/^Its fields were read as/)).toBeNull();
   });

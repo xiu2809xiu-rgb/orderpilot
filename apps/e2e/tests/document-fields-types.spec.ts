@@ -10,16 +10,23 @@ import { checkPage, expect, signInAs, test } from "../src/index.js";
 // its kind. Support sees its type as a draft, confirms it, sees the fields by
 // the packing list's own names and the note that it prints no prices, decides
 // what needs a person, confirms the document, reloads and sees it read only.
-// One upload, within the limit of 10 an hour for one sign-in.
+// The PI of a single line (pi-so-0051) walks the same way, and its amount due now
+// and balance are decided by a person whatever their confidence. Two uploads,
+// within the limit of 10 an hour for one sign-in.
 
-const DEMO_PDF = path.resolve(
+const DEMO_DIR = path.resolve(
   import.meta.dirname,
-  "../../web/public/demo-documents/pl-so-0041-mismatch.pdf",
+  "../../web/public/demo-documents",
 );
+const DEMO_PDF = path.join(DEMO_DIR, "pl-so-0041-mismatch.pdf");
+const DEMO_PI = path.join(DEMO_DIR, "pi-so-0051.pdf");
 
 /** What to type for a field that has no Confirm, by the words of its name. */
 function typedFor(label: string): string {
-  if (label.includes("date")) return "2026-12-01";
+  if (label.includes("date") || label.includes("valid until")) {
+    return "2026-12-01";
+  }
+  if (/amount|balance|total|price/.test(label)) return "10.00";
   // A typed quantity would not match the total, and the sums would stay unchecked.
   if (label.includes("quantity")) {
     throw new Error(`The demo packing list needs no typed quantity: ${label}`);
@@ -135,6 +142,81 @@ test("a packing list is read after Support confirms its type, and its fields are
   ).toBeFocused();
 
   // A reload shows it confirmed and read only, in each colour scheme from a fresh load.
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Confirmed by you" }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible();
+    await checkPage(page);
+  }
+});
+
+test("a PI is read after Support confirms its type, its amount due and balance are decided by a person, and it is confirmed and read only after a reload", async ({
+  page,
+}) => {
+  const original = await readFile(DEMO_PI);
+  await signInAs(page, "SUPPORT");
+  await page.goto("/upload");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "scan 0043.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.concat([
+      original,
+      Buffer.from(`\n% end-to-end fields types pi ${randomUUID()}\n`),
+    ]),
+  });
+  await page
+    .getByRole("radio", { name: "Synthetic demo data: I made this file" })
+    .click();
+  await page.getByRole("button", { name: "Read with Spark" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Document type" }),
+  ).toBeVisible({ timeout: 30_000 });
+  const typeCard = page.getByRole("region", { name: "Document type" });
+  await expect(
+    typeCard.getByText("Proforma invoice", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "OrderPilot reads its fields once you decide it is a proforma invoice.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("group", { name: "Fields found" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("button", { name: "Confirm the document" }),
+  ).toBeDisabled();
+
+  await typeCard.getByRole("button", { name: "Confirm type" }).click();
+  const list = page.getByRole("group", { name: "Fields found" });
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  await expect(list.getByText("PI number", { exact: true })).toBeVisible();
+  await expect(list.getByText("Amount due now", { exact: true })).toBeVisible();
+  await expect(list.getByText("Balance", { exact: true })).toBeVisible();
+  // No bank detail is a field, though the page prints a payment box.
+  await expect(list.getByText(/^Bank|^Account|^SWIFT/i)).toHaveCount(0);
+
+  // Confirm the document waits for each due amount to be decided.
+  const confirmDocument = page.getByRole("button", {
+    name: "Confirm the document",
+  });
+  await expect(confirmDocument).toBeDisabled();
+  const start = list
+    .getByRole("button", { name: /^Confirm (?!the document)/ })
+    .first();
+  const started = (await start.getAttribute("aria-label")) ?? "";
+  await start.click();
+  await decideTheRest(page, started);
+  await confirmDocument.click();
+  await expect(
+    page.getByRole("heading", { name: "Confirmed by you" }),
+  ).toBeFocused();
+
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.reload();

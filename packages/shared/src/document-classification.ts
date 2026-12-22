@@ -53,6 +53,8 @@ export function isReadable(type: string): type is ReadableDocumentType {
  */
 export const DOCUMENT_TYPES_READ_NOW: readonly ReadableDocumentType[] = [
   "CUSTOMER_PO",
+  "PROFORMA_INVOICE",
+  "SALES_INVOICE",
   "PACKING_LIST",
 ];
 

@@ -30,12 +30,14 @@ const confirmDocument = () =>
   screen.findByRole("button", { name: "Confirm the document" });
 
 describe("a document with a type and no fields to show", () => {
-  it("asks for no fields of a PI, says so, and keeps Confirm the document off until the type is decided", async () => {
+  it("says a PI is read once its type is decided, and keeps Confirm the document off until then", async () => {
     serveType();
     upload(undefined, ADDRESS);
     expect(await screen.findByText("Proforma invoice")).toBeVisible();
     expect(
-      screen.getByText("OrderPilot does not read the fields of this type yet."),
+      screen.getByText(
+        "OrderPilot reads its fields once you decide it is a proforma invoice.",
+      ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
     const confirm = await confirmDocument();
@@ -52,7 +54,7 @@ describe("a document with a type and no fields to show", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        "OrderPilot reads the fields of a customer PO and a packing list. If you know what this document is, change its type.",
+        "OrderPilot reads the fields of a customer PO, a proforma invoice, an invoice, and a packing list. If you know what this document is, change its type.",
       ),
     ).toBeVisible();
     expect(screen.queryByText(/does not read the fields/)).toBeNull();
@@ -60,7 +62,9 @@ describe("a document with a type and no fields to show", () => {
 
   it("confirms the type with the version it holds, then the document, and shows it read only with Reopen", async () => {
     const user = userEvent.setup();
-    const stand = serveType();
+    const stand = serveType({
+      classification: classification({ type: "AWB" }),
+    });
     upload(undefined, ADDRESS);
     await user.click(
       await screen.findByRole("button", { name: "Confirm type" }),

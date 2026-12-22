@@ -216,11 +216,8 @@ describe("the field sets of the readable types (A-2)", () => {
     }
   });
 
-  it("reads the customer PO and the packing list now, and the PI and the invoice not yet (the switch of ADR 0096)", () => {
-    expect([...DOCUMENT_TYPES_READ_NOW]).toEqual([
-      "CUSTOMER_PO",
-      "PACKING_LIST",
-    ]);
+  it("reads all four readable types now, and the list equals READABLE_DOCUMENT_TYPES (the switch of ADR 0096)", () => {
+    expect([...DOCUMENT_TYPES_READ_NOW]).toEqual([...READABLE_DOCUMENT_TYPES]);
   });
 
   it("holds 31 keys, the PO's 20 and 11 new, with a kind for each, and the enum agrees with the list", () => {
