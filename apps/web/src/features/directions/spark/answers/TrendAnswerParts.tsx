@@ -5,12 +5,10 @@ import { Button } from "@/components/ui/button";
 import { millions, type TrendFacts } from "../sparkFacts";
 import { TrendChart } from "./TrendChart";
 import { TrendTable } from "./TrendTable";
+import type { Translate } from "@/lib/translate";
 
 /** The words of the trend answer, from the data. */
-export function trendSentence(
-  t: (key: string, options?: Record<string, unknown>) => string,
-  facts: TrendFacts,
-): string {
+export function trendSentence(t: Translate, facts: TrendFacts): string {
   return t("trend.answer", {
     last: millions(facts.last12),
     prior: millions(facts.prior12),

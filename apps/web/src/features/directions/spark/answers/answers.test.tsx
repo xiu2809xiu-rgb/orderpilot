@@ -118,7 +118,8 @@ describe("the sales answer's parts", () => {
     ).toBeVisible();
     expect(
       trendSentence(
-        (key, options) => i18n.t(`directions-spark:${key}`, options),
+        (key: string, options?: Record<string, unknown>) =>
+          i18n.t(`directions-spark:${key}`, options ?? {}),
         facts,
       ),
     ).toMatch(/came to USD 172\.4 million, 4\.1 percent higher/);

@@ -1,5 +1,6 @@
 import type { FilterChip, TableQuery } from "@/components/common";
 import type { TrackerListParams } from "@/lib/api/generated/model";
+import type { Translate } from "@/lib/translate";
 
 const SORTABLE = new Set([
   "orderNo",
@@ -112,7 +113,7 @@ export const TRACKER_URL_OPTIONS = { filterMax: { status: 400 } } as const;
  */
 export function trackerChips(
   filters: TableQuery["filters"],
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: Translate,
 ): FilterChip[] {
   const chips: FilterChip[] = [];
   if (typeof filters.status === "string") {

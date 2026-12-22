@@ -1,6 +1,7 @@
 import { DOCUMENT_BLOCKING_WARNINGS } from "@orderpilot/shared";
 import type { FoundField } from "./foundFields";
 import { lineOf, nameKey } from "./foundFields";
+import type { Translate } from "@/lib/translate";
 
 export interface LineState {
   readonly lineIndex: number;
@@ -23,10 +24,7 @@ export const isDecided = (field: FoundField) =>
   field.review.status !== "PENDING";
 
 /** The words of a field's name and line, shared by the row, the live region and the buttons. */
-export const labelOf = (
-  field: FoundField,
-  t: (key: string, options?: Record<string, unknown>) => string,
-) => {
+export const labelOf = (field: FoundField, t: Translate) => {
   const name = t(nameKey(field.key));
   const line = lineOf(field);
   return line === null ? name : t("found.act.nameLine", { name, line });
