@@ -37,3 +37,22 @@ test("a latest tag, an unpinned image, S3_ENDPOINT and a postgres service are re
   assert.ok(problems.some((p) => p.includes("S3_ENDPOINT")));
   assert.ok(problems.some((p) => p.includes("postgres or minio")));
 });
+
+const STEP = "node dist/database/markers/record-migration-markers.js";
+const MIGRATE =
+  "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js";
+
+test("a migrate command without the markers step is refused", () => {
+  const broken = real.replace(` && ${STEP}`, "");
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [MIGRATE]);
+});
+
+test("a migrate command with the two steps swapped is refused", () => {
+  const broken = real.replace(
+    `node_modules/.bin/prisma migrate deploy && ${STEP}`,
+    `${STEP} && node_modules/.bin/prisma migrate deploy`,
+  );
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [MIGRATE]);
+});

@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import pg from "pg";
@@ -7,6 +9,7 @@ import { Database } from "../../src/database/database.js";
 import { nestOptions } from "../../src/bootstrap/nest-options.js";
 import { runMarkers } from "../../src/database/markers/run-markers.js";
 import { runSeed } from "../../src/database/seed/run-seed.js";
+import { testInfrastructureEnv } from "../support/infrastructure.js";
 import { resetTestData, testConfig } from "../support/reset.js";
 import { MarkersModule } from "../../src/database/markers/markers.module.js";
 
@@ -104,6 +107,58 @@ describe("the migration markers at deploy time, with no seed (#466)", () => {
     expect(written[0]?.prevHash).toBeNull();
     expect(await chainIsValid()).toBe(true);
   });
+
+  /**
+   * The file the migrate image runs, started as its own process: a wrong env
+   * load, config call or missing step in it fails here and nowhere else.
+   * tsx runs the source, which works because the injection tokens are explicit.
+   */
+  function runEntryPoint(): {
+    status: number | null;
+    stdout: string;
+    stderr: string;
+  } {
+    const apiDir = fileURLToPath(new URL("../..", import.meta.url));
+    const result = spawnSync(
+      process.execPath,
+      ["--import", "tsx", "src/database/markers/record-migration-markers.ts"],
+      {
+        cwd: apiDir,
+        env: { ...process.env, ...testInfrastructureEnv() },
+        encoding: "utf8",
+        timeout: 90_000,
+      },
+    );
+    return {
+      status: result.status,
+      stdout: result.stdout,
+      stderr: result.stderr,
+    };
+  }
+
+  it("the entry point the images run records the events, and a second run records none", async () => {
+    await resetTestData({ seed: false });
+    await leaveMarkers("CONFIRM_PAYMENT", "SEND_PI");
+
+    const first = runEntryPoint();
+    expect(first.stderr).toBe("");
+    expect(first.status).toBe(0);
+    expect(first.stdout).toBe(
+      "migration markers: 2 migration changes recorded in the audit trail\n",
+    );
+    const written = await events();
+    expect(written.map((e) => [e.actorKind, e.action, e.entityId])).toEqual([
+      ["system", "workflows.sla.changed", "CONFIRM_PAYMENT"],
+      ["system", "workflows.sla.changed", "SEND_PI"],
+    ]);
+
+    const second = runEntryPoint();
+    expect(second.status).toBe(0);
+    expect(second.stdout).toBe(
+      "migration markers: 0 migration changes recorded in the audit trail\n",
+    );
+    expect(await events()).toHaveLength(2);
+  }, 180_000);
 
   it("writes none the second time", async () => {
     await resetTestData({ seed: false });
