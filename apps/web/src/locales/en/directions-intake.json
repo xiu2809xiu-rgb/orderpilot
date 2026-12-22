@@ -627,7 +627,7 @@
     "names": {
       "CUSTOMER_PO": "Customer PO",
       "PROFORMA_INVOICE": "Proforma invoice",
-      "SALES_INVOICE": "Sales invoice",
+      "SALES_INVOICE": "Invoice",
       "PACKING_LIST": "Packing list",
       "AWB": "Air waybill (AWB)",
       "BILL_OF_LADING": "Bill of lading (BL)",

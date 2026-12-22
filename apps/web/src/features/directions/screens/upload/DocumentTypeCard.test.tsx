@@ -54,6 +54,12 @@ describe("the type card, its words", () => {
     expect(screen.queryByRole("list")).toBeNull();
   });
 
+  it("words a sales invoice as Invoice, because a supplier's invoice is read as the same type", () => {
+    mount({ classification: classification({ type: "SALES_INVOICE" }) });
+    expect(screen.getByText("Invoice", { exact: true })).toBeVisible();
+    expect(screen.queryByText("Sales invoice")).toBeNull();
+  });
+
   it("says an unsure type requires approval and lists why, in words", () => {
     mount({
       classification: classification({
