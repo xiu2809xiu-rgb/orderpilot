@@ -4,6 +4,7 @@ import type {
   AccessRequest,
 } from "../../auth/permission-policy.js";
 import { AiToolPermissionAsker } from "./ai-tool-permission.asker.js";
+import { FunctionPermissionPolicy } from "../../../test/support/policies.js";
 
 const actor = {
   userId: "0190a1b2-0000-7000-8000-000000000001",
@@ -16,10 +17,7 @@ function asker(decide: (request: AccessRequest) => AccessDecision) {
   );
   return {
     policy,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    asker: new AiToolPermissionAsker({
-      decide: policy,
-    }),
+    asker: new AiToolPermissionAsker(new FunctionPermissionPolicy(policy)),
   };
 }
 

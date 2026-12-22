@@ -4,6 +4,7 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModuleBuilder } from "@nestjs/testing";
 import { AppModule } from "../../src/app.module.js";
+import { nestOptions } from "../../src/bootstrap/nest-options.js";
 import { configureApp } from "../../src/bootstrap/configure-app.js";
 import { AppConfig } from "../../src/config/app-config.js";
 import { testInfrastructureEnv } from "./infrastructure.js";
@@ -58,10 +59,9 @@ export async function createTestApp(
       controllers,
     }),
   ).compile();
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-  const app = moduleRef.createNestApplication<NestExpressApplication>({
-    logger: false,
-  });
+  const app = moduleRef.createNestApplication<NestExpressApplication>(
+    nestOptions({ logger: false }),
+  );
   await configureApp(app, config, {
     logStream: {
       write: (line: string) => {
@@ -95,8 +95,7 @@ export interface TestContext {
 export async function createTestContext(): Promise<TestContext> {
   const app = await NestFactory.createApplicationContext(
     AppModule.register(testConfig()),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-    { logger: false },
+    nestOptions({ logger: false }),
   );
   return { app, close: () => app.close() };
 }

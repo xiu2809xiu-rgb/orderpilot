@@ -6,6 +6,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
 import { buildOpenApiDocument } from "./bootstrap/openapi-document.js";
 import { applyRouting } from "./bootstrap/routing.js";
+import { nestOptions } from "./bootstrap/nest-options.js";
 import { AppConfig } from "./config/app-config.js";
 
 /**
@@ -37,8 +38,7 @@ const config = AppConfig.fromEnv({
 });
 const app = await NestFactory.create<NestExpressApplication>(
   AppModule.register(config),
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-  { preview: true, logger: false },
+  nestOptions({ preview: true, logger: false }),
 );
 applyRouting(app);
 const document = buildOpenApiDocument(app, version);

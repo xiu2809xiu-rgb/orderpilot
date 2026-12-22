@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuditService } from "../../audit/audit.service.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import type { DocumentActor, DocumentRecord } from "./document-types.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const NOW = new Date("2026-12-14T08:00:00.000Z");
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
@@ -29,10 +30,7 @@ function setup() {
       return Promise.resolve();
     },
   } as unknown as AuditService;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-  const auditor = new DocumentAuditor(audit, {
-    now: () => NOW,
-  });
+  const auditor = new DocumentAuditor(audit, new FixedDocumentClock(NOW));
   return { auditor, rows };
 }
 
