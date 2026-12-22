@@ -1,6 +1,6 @@
 # ADR 0096: A model reads the fields of a PI, an invoice and a packing list
 
-- **Status:** Proposed on 22 Dec 2026, for Richie. Angelyn (area 4) reviews decisions 4, 8, 10 and 11.
+- **Status:** Proposed on 22 Dec 2026, for Richie. Angelyn (area 4) reviews decisions 4, 8, 9, 10 and 11.
 - **Date:** 2026-12-22
 - **Story:** [#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65), A-2. It builds on [ADR 0078](0078-evidence-capped-confidence.md), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md), [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md), [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), [ADR 0089](0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md) and [ADR 0095](0095-a-model-reads-the-type-of-a-document-before-its-fields.md).
 
