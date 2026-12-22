@@ -1,6 +1,9 @@
-import type {
-  ClassifiedDocumentType,
-  DocumentStatus,
+import {
+  DOCUMENT_TYPES_READ_NOW,
+  isReadable,
+  type ClassifiedDocumentType,
+  type DocumentStatus,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { mustBeChosen, type RoutingFacts } from "../extraction/type-routing.js";
 
@@ -11,8 +14,8 @@ export interface TypeDecisionFacts {
   /** The stored type with the person who decided it, or null for a document read before A-1. */
   readonly classification:
     (RoutingFacts & { readonly decidedById: string | null }) | null;
-  /** Whether an extraction is stored, whatever type is decided after it. */
-  readonly extracted: boolean;
+  /** The type the stored fields were read as, or null while none are stored, whatever type is decided after it. */
+  readonly readAs: ReadableDocumentType | null;
   /** The person deciding now. */
   readonly userId: string;
 }
@@ -36,7 +39,7 @@ export type TypeOutcome =
       readonly type: ClassifiedDocumentType;
       /** The decision it replaces, or the reader's type when none was stored. */
       readonly fromType: ClassifiedDocumentType;
-      /** A customer PO decision for a document whose fields were never read starts the PO reader. */
+      /** A decision for a type read now, on a document whose fields were never read, starts that type's reader. */
       readonly startsFields: boolean;
     }
   | { readonly kind: "refuse"; readonly code: TypeRefusal };
@@ -57,6 +60,11 @@ export type TypeOutcome =
  * It never writes the reader's answer: the caller stores the decision beside it.
  */
 export class TypeDecision {
+  /** `readNow` is the list of types whose reader is switched on; tests pass their own. */
+  constructor(
+    private readonly readNow: readonly ReadableDocumentType[] = DOCUMENT_TYPES_READ_NOW,
+  ) {}
+
   decide(
     facts: TypeDecisionFacts,
     action: TypeAction,
@@ -129,24 +137,46 @@ export class TypeDecision {
       how,
       type,
       fromType,
-      startsFields: type === "CUSTOMER_PO" && !facts.extracted,
+      // One extraction per document: a decision never reads fields twice (ADR 0096).
+      startsFields:
+        isReadable(type) &&
+        this.readNow.includes(type) &&
+        facts.readAs === null,
     };
   }
 }
 
 /**
- * Whether the PO fields of a document are served and decided: the type to act
- * on is the person's decision, or the reader's type while none is decided, and
- * it must be a customer PO. A document read before A-1 has no type row and
- * serves its fields as it always did.
+ * Whether the stored fields of a document are served and decided: some are
+ * stored, and the type to act on (the person's decision, or the reader's type
+ * while none is decided) is the type they were read as. A document read before
+ * A-1 has no type row and serves its fields as it always did (they were read as
+ * a customer PO). Stored fields are kept when the type changes, and come back
+ * when it is changed back (ADR 0095, ADR 0096).
  */
-export function servesPoFields(document: {
+export function servesFields(document: {
+  readonly readAs: ReadableDocumentType | null;
   readonly classification: {
     readonly type: ClassifiedDocumentType;
     readonly decidedType: ClassifiedDocumentType | null;
   } | null;
 }): boolean {
+  if (document.readAs === null) return false;
   const stored = document.classification;
   if (stored === null) return true;
-  return (stored.decidedType ?? stored.type) === "CUSTOMER_PO";
+  return (stored.decidedType ?? stored.type) === document.readAs;
+}
+
+/**
+ * The check of the field and line routes: a document with no extraction yet
+ * still answers field_not_found or line_not_found while its type is a PO's, as
+ * before A-2. Only a type other than the one to read now is not_in_review.
+ */
+export function servesStoredOrNone(
+  document: Parameters<typeof servesFields>[0],
+): boolean {
+  return servesFields({
+    ...document,
+    readAs: document.readAs ?? "CUSTOMER_PO",
+  });
 }

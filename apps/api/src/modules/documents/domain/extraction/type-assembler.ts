@@ -15,7 +15,7 @@ import {
   type Evidence,
 } from "./evidence-verifier.js";
 import { InstructionTextScan } from "./instruction-scan.js";
-import { documentCapsOf } from "./po-cells.js";
+import { documentCapsOf } from "./field-cells.js";
 import type { ReadPage } from "./segment-index.js";
 import type { WorkBudget } from "./text-match.js";
 import { isTitle, namedTypesOf } from "./type-words.js";

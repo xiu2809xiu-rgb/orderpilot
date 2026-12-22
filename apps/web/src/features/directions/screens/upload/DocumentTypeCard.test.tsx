@@ -30,6 +30,7 @@ function mount(over: Partial<Props> = {}) {
         classification={classification()}
         canDecide
         fieldsMissing
+        readAs={null}
         notAPo={false}
         {...over}
       />

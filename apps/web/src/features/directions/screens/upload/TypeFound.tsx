@@ -11,6 +11,7 @@ import { PageView } from "./pdf/PageView";
 import { ReadAlert } from "./ReadAlert";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { effectiveType, type Classification } from "./reviewTypes";
+import { readsNow, readsNowNames, typeNoteOf } from "./typeNote";
 import { SheetSummary } from "./SheetSummary";
 import { isSheetName } from "./uploadRules";
 import { useTypeDecision } from "./useTypeDecision";
@@ -18,15 +19,15 @@ import { useTypeDecision } from "./useTypeDecision";
 const CONFIRM_ID = "type-confirm-document";
 
 /**
- * A document at rest that has a type and no fields to show: another kind of
- * document (a later version reads the fields of the known kinds; a document of
- * no known kind is for the person to name), or a customer PO draft whose
- * evidence fell short, which is read once a person decides it is one.
- * The page is on the left with the box of the title the type was read from,
- * and on the right the type card and the one primary button, Confirm the
- * document, which waits for the type. A Customer PO decision starts the
- * reading and the page follows it. A confirmed document is read only, with
- * Reopen.
+ * A document at rest that has a type and no fields to show: a kind whose
+ * fields are not read yet, a document of no known kind (for the person to
+ * name), a draft of a kind that is read once a person decides it, or a decided
+ * kind whose fields were read as another or not at all (ADR 0096). The page is
+ * on the left with the box of the title the type was read from, and on the
+ * right the type card and the one primary button, Confirm the document, which
+ * waits for the type, and for fields read as that type. A decision for a kind
+ * that is read starts the reading and the page follows it. A confirmed
+ * document is read only, with Reopen.
  */
 export function TypeFound({
   document,
@@ -37,7 +38,7 @@ export function TypeFound({
   classification: Classification;
   startPage?: number;
 }) {
-  const { t } = useTranslation("directions-intake");
+  const { t, i18n } = useTranslation("directions-intake");
   const can = useSessionStore(
     (state) => state.session?.permissions.includes("documents.review") ?? false,
   );
@@ -57,12 +58,21 @@ export function TypeFound({
   const decided = classification.decision !== null;
   const sheet = isSheetName(document.name);
   const shownType = effectiveType(classification);
-  const note =
-    shownType === "CUSTOMER_PO"
-      ? t("type.found.poDraft")
-      : shownType === "OTHER"
-        ? t("type.found.unknown")
-        : t("type.found.other");
+  const noteFacts = typeNoteOf({
+    type: shownType,
+    decided,
+    confirmed,
+    fieldsReadAs: document.fieldsReadAs,
+  });
+  const note = t(`type.found.${noteFacts.key}`, {
+    type: t(`type.aNames.${noteFacts.type}`),
+    readAs: noteFacts.readAs ? t(`type.aNames.${noteFacts.readAs}`) : "",
+    // From the one list the server reads, so the words cannot fall behind it.
+    readNow: readsNowNames(i18n.language, (type) => t(`type.aNames.${type}`)),
+  });
+  // The server refuses a decided kind whose fields were not read as it, so the button says why it waits.
+  const notReadAs =
+    decided && readsNow(shownType) && document.fieldsReadAs !== shownType;
   const refusal = decide.refusal ? (
     <ReviewRefusal
       refusal={decide.refusal}
@@ -115,6 +125,7 @@ export function TypeFound({
             classification={classification}
             canDecide={can && document.status === "NEEDS_REVIEW"}
             fieldsMissing={!document.fieldsRead}
+            readAs={document.fieldsReadAs}
             notAPo={false}
             onShow={(shownPage, segmentId) => {
               setPage(shownPage);
@@ -127,19 +138,25 @@ export function TypeFound({
               <Button
                 id={CONFIRM_ID}
                 type="button"
-                disabled={!decided || decide.busy}
-                aria-describedby={decided ? undefined : "type-confirm-why"}
+                disabled={!decided || notReadAs || decide.busy}
+                aria-describedby={
+                  decided && !notReadAs ? undefined : "type-confirm-why"
+                }
                 onClick={() => void decide.confirmDocument()}
                 className="pointer-coarse:h-11"
               >
                 {t("type.found.confirmButton")}
               </Button>
-              {decided ? null : (
+              {decided && !notReadAs ? null : (
                 <p
                   id="type-confirm-why"
                   className="fs-14 text-muted-foreground"
                 >
-                  {t("found.confirm.typeLeft")}
+                  {t(
+                    decided
+                      ? "found.confirm.notReadAs"
+                      : "found.confirm.typeLeft",
+                  )}
                 </p>
               )}
               {refusal}

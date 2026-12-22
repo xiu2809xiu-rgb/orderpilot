@@ -56,6 +56,8 @@ export type CheckCap =
   | "customer_is_supplier"
   | "line_not_checked"
   | "total_not_checked"
+  | "due_does_not_add_up"
+  | "due_not_checked"
   | "document_hidden_text"
   | "document_instruction_text"
   | "text_read_by_model";
@@ -90,6 +92,8 @@ const CAP_CEILINGS: Readonly<Record<CheckCap, number>> = {
   customer_is_supplier: CEILINGS.customerIsSupplier,
   line_not_checked: CEILINGS.notChecked,
   total_not_checked: CEILINGS.notChecked,
+  due_does_not_add_up: CEILINGS.crossCheck,
+  due_not_checked: CEILINGS.notChecked,
   document_hidden_text: CEILINGS.documentHidden,
   document_instruction_text: CEILINGS.documentInstruction,
   text_read_by_model: CEILINGS.modelRead,

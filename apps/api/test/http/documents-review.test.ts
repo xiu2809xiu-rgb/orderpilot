@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
   documentConfirmPath,
   documentConfirmationResponseSchema,
   documentFieldDecisionResponseSchema,
@@ -178,7 +178,7 @@ function harness(t: () => TestApp) {
           : {
               action: "correct",
               fieldVersion: f.review.fieldVersion,
-              value: TYPED_BY_KIND[PO_DOCUMENT_FIELD_KINDS[f.key]],
+              value: TYPED_BY_KIND[DOCUMENT_FIELD_KINDS[f.key]],
             },
       );
       expect(res.status, `${f.id}: ${JSON.stringify(res.body)}`).toBe(200);
@@ -708,6 +708,8 @@ describe("a person's decisions about the fields of a read document", () => {
     expect(row?.changes).toMatchObject({
       confirmedAsRead: clear.length,
       documentId: id,
+      documentType: "CUSTOMER_PO",
+      readAs: "CUSTOMER_PO",
     });
   });
 

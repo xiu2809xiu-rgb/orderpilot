@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLASSIFIED_DOCUMENT_TYPES,
+  DOCUMENT_TYPES_READ_NOW,
+  READABLE_DOCUMENT_TYPES,
+  isReadable,
+  readableDocumentTypeSchema,
+} from "./document-classification.js";
+import {
   DOCUMENT_EVIDENCE_OUTCOMES,
   DOCUMENT_EXTRACTION_WARNINGS,
   DOCUMENT_FIELD_CERTAINTIES,
   DOCUMENT_FIELD_GROUPS,
+  DOCUMENT_FIELD_KEYS,
+  DOCUMENT_FIELD_KINDS,
   DOCUMENT_FIELD_REASONS,
+  DOCUMENT_FIELD_SETS,
+  DOCUMENT_EXTRACTION_LIMITS,
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
   DOCUMENT_VALUE_KINDS,
+  documentFieldKeySchema,
   PO_DOCUMENT_FIELD_KEYS,
   PO_DOCUMENT_FIELD_KINDS,
   PO_DOCUMENT_HEADER_KEYS,
@@ -37,7 +50,7 @@ const lists: readonly (readonly string[])[] = [
 describe("the fields of a customer PO", () => {
   it("has no duplicate in any list", () => {
     for (const list of lists) expect(new Set(list).size).toBe(list.length);
-    expect(DOCUMENT_FIELD_REASONS).toHaveLength(30);
+    expect(DOCUMENT_FIELD_REASONS).toHaveLength(32);
     expect(PO_DOCUMENT_FIELD_KEYS).toEqual([
       ...PO_DOCUMENT_HEADER_KEYS,
       ...PO_DOCUMENT_LINE_KEYS.map((key) => `lines.${key}`),
@@ -179,5 +192,154 @@ describe("the fields route's answer", () => {
     };
     expect(documentFieldsSchema.parse(answer)).toEqual(answer);
     expect(documentFieldsPath("abc")).toBe("/api/v1/documents/abc/fields");
+  });
+});
+
+describe("the field sets of the readable types (A-2)", () => {
+  it("has four readable types, each a classified type, and the switched-on ones inside them", () => {
+    expect(READABLE_DOCUMENT_TYPES).toEqual([
+      "CUSTOMER_PO",
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "PACKING_LIST",
+    ]);
+    for (const type of READABLE_DOCUMENT_TYPES) {
+      expect(CLASSIFIED_DOCUMENT_TYPES).toContain(type);
+      expect(readableDocumentTypeSchema.safeParse(type).success).toBe(true);
+      expect(isReadable(type)).toBe(true);
+    }
+    for (const type of ["AWB", "BILL_OF_LADING", "OTHER"]) {
+      expect(isReadable(type)).toBe(false);
+    }
+    for (const type of DOCUMENT_TYPES_READ_NOW) {
+      expect(READABLE_DOCUMENT_TYPES).toContain(type);
+    }
+  });
+
+  it("reads all four readable types now, and the list equals READABLE_DOCUMENT_TYPES (the switch of ADR 0096)", () => {
+    expect([...DOCUMENT_TYPES_READ_NOW]).toEqual([...READABLE_DOCUMENT_TYPES]);
+  });
+
+  it("holds 31 keys, the PO's 20 and 11 new, with a kind for each, and the enum agrees with the list", () => {
+    expect(DOCUMENT_FIELD_KEYS).toHaveLength(31);
+    expect(new Set(DOCUMENT_FIELD_KEYS).size).toBe(31);
+    expect([...documentFieldKeySchema.options]).toEqual([
+      ...DOCUMENT_FIELD_KEYS,
+    ]);
+    expect(Object.keys(DOCUMENT_FIELD_KINDS).sort()).toEqual(
+      [...DOCUMENT_FIELD_KEYS].sort(),
+    );
+    for (const key of PO_DOCUMENT_FIELD_KEYS) {
+      expect(DOCUMENT_FIELD_KINDS[key]).toBe(PO_DOCUMENT_FIELD_KINDS[key]);
+    }
+  });
+
+  it("gives each set its own keys, with no duplicate, and its required keys among them", () => {
+    for (const type of READABLE_DOCUMENT_TYPES) {
+      const set = DOCUMENT_FIELD_SETS[type];
+      expect(new Set(set.keys).size).toBe(set.keys.length);
+      for (const key of set.keys) {
+        expect(DOCUMENT_FIELD_KEYS).toContain(key);
+      }
+      for (const key of [...set.requiredKeys, ...set.neededLineKeys]) {
+        expect(set.keys).toContain(key);
+      }
+      for (const warning of set.modelWarnings) {
+        expect(DOCUMENT_EXTRACTION_WARNINGS).toContain(warning);
+      }
+    }
+  });
+
+  it("makes the PO's entry today's lists, with the PO's 40 lines, and the others as designed", () => {
+    const po = DOCUMENT_FIELD_SETS.CUSTOMER_PO;
+    expect(po.keys).toEqual([...PO_DOCUMENT_FIELD_KEYS]);
+    expect(po.requiredKeys).toEqual([...PO_DOCUMENT_REQUIRED_KEYS]);
+    expect(po.modelWarnings).toEqual([...PO_DOCUMENT_MODEL_WARNINGS]);
+    expect(po.maxLines).toBe(DOCUMENT_EXTRACTION_LIMITS.maxLines);
+    expect(DOCUMENT_FIELD_SETS.PROFORMA_INVOICE.maxLines).toBe(30);
+    expect(DOCUMENT_FIELD_SETS.SALES_INVOICE.maxLines).toBe(30);
+    expect(DOCUMENT_FIELD_SETS.PACKING_LIST.maxLines).toBe(40);
+    expect(DOCUMENT_FIELD_SETS.PACKING_LIST.keys).toEqual([
+      "packingListNumber",
+      "packingListDate",
+      "poNumber",
+      "customerName",
+      "shipTo",
+      "lines.partNumber",
+      "lines.description",
+      "lines.quantity",
+      "totalQuantity",
+    ]);
+    expect(DOCUMENT_FIELD_SETS.PACKING_LIST.keys).not.toContain(
+      "lines.unitPrice",
+    );
+    expect(DOCUMENT_FIELD_SETS.PROFORMA_INVOICE.requiredKeys).toHaveLength(8);
+    expect(DOCUMENT_FIELD_SETS.SALES_INVOICE.requiredKeys).toHaveLength(8);
+    expect(DOCUMENT_FIELD_SETS.PACKING_LIST.requiredKeys).toHaveLength(4);
+    expect(DOCUMENT_FIELD_SETS.PACKING_LIST.neededLineKeys).toEqual([
+      "lines.partNumber",
+      "lines.quantity",
+    ]);
+  });
+
+  it("names a PI's due amounts as the money a person decides, and not required", () => {
+    expect([...DOCUMENT_KEYS_A_PERSON_DECIDES]).toEqual([
+      "amountDue",
+      "balanceDue",
+    ]);
+    const pi = DOCUMENT_FIELD_SETS.PROFORMA_INVOICE;
+    for (const key of DOCUMENT_KEYS_A_PERSON_DECIDES) {
+      expect(pi.keys).toContain(key);
+      expect(pi.requiredKeys).not.toContain(key);
+    }
+  });
+
+  it("takes a found field with a key of another set, and refuses a key of none", () => {
+    const base = {
+      id: "amountDue",
+      key: "amountDue",
+      group: "totals",
+      lineIndex: null,
+      required: false,
+      value: "3000.00",
+      printed: "3,000.00",
+      claimed: null,
+      evidence: "exact",
+      segmentIds: ["s31"],
+      page: 1,
+      box: [0.5, 0.8, 0.2, 0.02],
+      confidence: 0.95,
+      uncertain: false,
+      reasons: ["total_adds_up"],
+      review: {
+        status: "PENDING",
+        finalValue: null,
+        reviewedAt: null,
+        fieldVersion: 1,
+        mustBeTyped: false,
+        clearedReasons: [],
+      },
+    };
+    expect(documentFoundFieldSchema.safeParse(base).success).toBe(true);
+    expect(
+      documentFoundFieldSchema.safeParse({ ...base, key: "bankAccountNo" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("makes a field id for a key of any set", () => {
+    expect(documentFieldId("totalQuantity", null)).toBe("totalQuantity");
+    expect(documentFieldId("piNumber", null)).toBe("piNumber");
+    expect(() => documentFieldId("totalQuantity", 0)).toThrow(RangeError);
+  });
+
+  it("puts the two new reasons after their sums, and a line key into a field id", () => {
+    const at = (reason: string) =>
+      DOCUMENT_FIELD_REASONS.indexOf(
+        reason as (typeof DOCUMENT_FIELD_REASONS)[number],
+      );
+    expect(at("due_does_not_add_up")).toBe(at("total_does_not_add_up") + 1);
+    expect(at("due_not_checked")).toBe(at("total_not_checked") + 1);
+    expect(documentFieldId("lines.quantity", 2)).toBe("lines.quantity[2]");
   });
 });

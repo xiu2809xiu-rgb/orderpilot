@@ -21082,6 +21082,16 @@
                         },
                         "fieldsRead": {
                           "type": "boolean"
+                        },
+                        "fieldsReadAs": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_PO",
+                            "PROFORMA_INVOICE",
+                            "SALES_INVOICE",
+                            "PACKING_LIST"
+                          ]
                         }
                       },
                       "required": [
@@ -21101,7 +21111,8 @@
                         "vision",
                         "documentVersion",
                         "classification",
-                        "fieldsRead"
+                        "fieldsRead",
+                        "fieldsReadAs"
                       ],
                       "additionalProperties": false
                     }
@@ -21521,7 +21532,18 @@
                                   "subtotal",
                                   "tax",
                                   "freight",
-                                  "total"
+                                  "total",
+                                  "piNumber",
+                                  "piDate",
+                                  "validUntil",
+                                  "invoiceNumber",
+                                  "invoiceDate",
+                                  "dueDate",
+                                  "packingListNumber",
+                                  "packingListDate",
+                                  "amountDue",
+                                  "balanceDue",
+                                  "totalQuantity"
                                 ]
                               },
                               "group": {
@@ -21621,6 +21643,7 @@
                                     "line_does_not_multiply",
                                     "line_rows_differ",
                                     "total_does_not_add_up",
+                                    "due_does_not_add_up",
                                     "same_text_in_two_lines",
                                     "line_faint",
                                     "close_match",
@@ -21629,6 +21652,7 @@
                                     "currency_from_symbol",
                                     "line_not_checked",
                                     "total_not_checked",
+                                    "due_not_checked",
                                     "document_hidden_text",
                                     "document_instruction_text",
                                     "text_read_by_model",
@@ -21688,6 +21712,7 @@
                                         "line_does_not_multiply",
                                         "line_rows_differ",
                                         "total_does_not_add_up",
+                                        "due_does_not_add_up",
                                         "same_text_in_two_lines",
                                         "line_faint",
                                         "close_match",
@@ -21696,6 +21721,7 @@
                                         "currency_from_symbol",
                                         "line_not_checked",
                                         "total_not_checked",
+                                        "due_not_checked",
                                         "document_hidden_text",
                                         "document_instruction_text",
                                         "text_read_by_model",
@@ -22108,7 +22134,18 @@
                                 "subtotal",
                                 "tax",
                                 "freight",
-                                "total"
+                                "total",
+                                "piNumber",
+                                "piDate",
+                                "validUntil",
+                                "invoiceNumber",
+                                "invoiceDate",
+                                "dueDate",
+                                "packingListNumber",
+                                "packingListDate",
+                                "amountDue",
+                                "balanceDue",
+                                "totalQuantity"
                               ]
                             },
                             "group": {
@@ -22208,6 +22245,7 @@
                                   "line_does_not_multiply",
                                   "line_rows_differ",
                                   "total_does_not_add_up",
+                                  "due_does_not_add_up",
                                   "same_text_in_two_lines",
                                   "line_faint",
                                   "close_match",
@@ -22216,6 +22254,7 @@
                                   "currency_from_symbol",
                                   "line_not_checked",
                                   "total_not_checked",
+                                  "due_not_checked",
                                   "document_hidden_text",
                                   "document_instruction_text",
                                   "text_read_by_model",
@@ -22271,6 +22310,7 @@
                                       "line_does_not_multiply",
                                       "line_rows_differ",
                                       "total_does_not_add_up",
+                                      "due_does_not_add_up",
                                       "same_text_in_two_lines",
                                       "line_faint",
                                       "close_match",
@@ -22279,6 +22319,7 @@
                                       "currency_from_symbol",
                                       "line_not_checked",
                                       "total_not_checked",
+                                      "due_not_checked",
                                       "document_hidden_text",
                                       "document_instruction_text",
                                       "text_read_by_model",
@@ -22355,6 +22396,7 @@
                                     "line_does_not_multiply",
                                     "line_rows_differ",
                                     "total_does_not_add_up",
+                                    "due_does_not_add_up",
                                     "same_text_in_two_lines",
                                     "line_faint",
                                     "close_match",
@@ -22363,6 +22405,7 @@
                                     "currency_from_symbol",
                                     "line_not_checked",
                                     "total_not_checked",
+                                    "due_not_checked",
                                     "document_hidden_text",
                                     "document_instruction_text",
                                     "text_read_by_model",
@@ -22494,6 +22537,7 @@
                                     "line_does_not_multiply",
                                     "line_rows_differ",
                                     "total_does_not_add_up",
+                                    "due_does_not_add_up",
                                     "same_text_in_two_lines",
                                     "line_faint",
                                     "close_match",
@@ -22502,6 +22546,7 @@
                                     "currency_from_symbol",
                                     "line_not_checked",
                                     "total_not_checked",
+                                    "due_not_checked",
                                     "document_hidden_text",
                                     "document_instruction_text",
                                     "text_read_by_model",
@@ -22936,7 +22981,7 @@
             }
           }
         },
-        "summary": "Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
+        "summary": "Confirm your own document: its type must be decided first (409 type_left), every field of a type read now that needs a person must be decided, and the clear ones are confirmed as read. A decided type no reader reads yet has no fields to decide, and a decided type whose fields were not read as it is refused (409 not_read_as_type). Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, not_read_as_type, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
         "tags": ["Documents"]
       }
     },
@@ -23411,6 +23456,16 @@
                         },
                         "fieldsRead": {
                           "type": "boolean"
+                        },
+                        "fieldsReadAs": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_PO",
+                            "PROFORMA_INVOICE",
+                            "SALES_INVOICE",
+                            "PACKING_LIST"
+                          ]
                         }
                       },
                       "required": [
@@ -23430,7 +23485,8 @@
                         "vision",
                         "documentVersion",
                         "classification",
-                        "fieldsRead"
+                        "fieldsRead",
+                        "fieldsReadAs"
                       ],
                       "additionalProperties": false
                     }

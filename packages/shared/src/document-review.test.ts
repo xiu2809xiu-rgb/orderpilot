@@ -194,6 +194,15 @@ describe("the codes and the paths", () => {
     expect(at("not_classified")).toBeGreaterThan(at("stale"));
   });
 
+  it("holds not_read_as_type once, in the 409 group", () => {
+    expect(
+      DOCUMENT_REVIEW_REFUSALS.filter((c) => c === "not_read_as_type"),
+    ).toHaveLength(1);
+    expect(
+      DOCUMENT_REVIEW_REFUSALS.indexOf("not_read_as_type"),
+    ).toBeGreaterThan(DOCUMENT_REVIEW_REFUSALS.indexOf("stale"));
+  });
+
   it("builds the paths, with a field id that holds brackets encoded", () => {
     expect(documentFieldReviewPath("abc", "lines.unitPrice[0]")).toBe(
       "/api/v1/documents/abc/fields/lines.unitPrice%5B0%5D/review",

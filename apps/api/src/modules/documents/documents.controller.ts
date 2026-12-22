@@ -386,7 +386,7 @@ export class DocumentsController {
   @documentIdDoc
   @ApiOperation({
     summary:
-      "Confirm your own document: its type must be decided first (409 type_left), every field of a customer PO that needs a person must be decided, and the clear ones are confirmed as read. A decided type other than a customer PO has no fields to decide. Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
+      "Confirm your own document: its type must be decided first (409 type_left), every field of a type read now that needs a person must be decided, and the clear ones are confirmed as read. A decided type no reader reads yet has no fields to decide, and a decided type whose fields were not read as it is refused (409 not_read_as_type). Idempotent: a document already confirmed by you at the next version answers 200. 409 with type_left, not_read_as_type, fields_left (the field ids as paths), warning_blocks_confirm, stale or not_in_review",
   })
   @ApiBody({ schema: openApiSchema(documentDecisionBodySchema) })
   @ApiOkResponse({ schema: openApiSchema(documentConfirmationResponseSchema) })

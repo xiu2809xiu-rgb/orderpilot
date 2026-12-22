@@ -1,14 +1,12 @@
-import type {
-  PoDocumentHeaderKey,
-  PoDocumentTotalKey,
-} from "@orderpilot/shared";
+import type { DocumentFieldKey } from "@orderpilot/shared";
 
 // The written-out words of the Mock AI's rule reader. Every entry is here
 // because purchase orders from many companies use it, never because one demo
 // file does. The tables are arrays and never walked by key: a new field has to
 // be named in the places that read it.
 
-export type LabelTarget = PoDocumentHeaderKey | PoDocumentTotalKey;
+/** Every field outside the item lines, of any type: a vocabulary names the ones it labels. */
+export type LabelTarget = Exclude<DocumentFieldKey, `lines.${string}`>;
 
 /** A label of a field. `loose` ones are common words, so a value found by one is only "probable". */
 export interface LabelRow {

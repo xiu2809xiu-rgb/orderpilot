@@ -1,54 +1,63 @@
-import {
-  PO_DOCUMENT_HEADER_KEYS,
-  PO_DOCUMENT_LINE_KEYS,
-  PO_DOCUMENT_TOTAL_KEYS,
-  type PoDocumentFieldKey,
-} from "@orderpilot/shared";
+import type { DocumentFieldKey, DocumentFieldSet } from "@orderpilot/shared";
 import type { CheckCap } from "./confidence-scorer.js";
-import type { ModelCell, PoModelAnswer } from "./po-model-schema.js";
+import type { ModelCell } from "./po-model-schema.js";
 import { plainText } from "./prompt-text.js";
 import type { ReadPage } from "./segment-index.js";
+import type { FieldsAnswer } from "./set-answer.js";
 
 const HIDDEN_WITH_TEXT = /[\p{L}\p{N}]/u;
 
 export interface Cell {
-  readonly key: PoDocumentFieldKey;
+  readonly key: DocumentFieldKey;
   readonly lineIndex: number | null;
   readonly cell: ModelCell;
 }
 
-const lineKey = (
-  key: (typeof PO_DOCUMENT_LINE_KEYS)[number],
-): PoDocumentFieldKey => `lines.${key}`;
-
 export const isPrinted = (cell: ModelCell): cell is NonNullable<ModelCell> =>
   cell !== null && plainText(cell.text) !== "";
 
-/** The cells of the answer in reading order, the empty lines dropped and the rest numbered from 0. */
-export function cellsOf(answer: PoModelAnswer): {
+/** A key the answer does not hold reads as not printed: the schema decides what an answer holds, not this lookup. */
+const cellAt = (
+  group: Readonly<Record<string, ModelCell>>,
+  key: string,
+): ModelCell => group[key] ?? null;
+
+const LINE_PREFIX = "lines.";
+/** "lines.quantity" is "quantity" in a model's answer. */
+const answerKeyOf = (key: DocumentFieldKey): string =>
+  key.slice(LINE_PREFIX.length);
+
+/**
+ * The cells of the answer in reading order, by the keys of the set, the empty
+ * lines dropped and the rest numbered from 0.
+ */
+export function cellsOf(
+  set: DocumentFieldSet,
+  answer: FieldsAnswer,
+): {
   cells: Cell[];
   lines: number;
 } {
   const kept = answer.lines.filter((line) =>
-    PO_DOCUMENT_LINE_KEYS.some((key) => isPrinted(line[key])),
+    set.lineFieldKeys.some((key) => isPrinted(cellAt(line, answerKeyOf(key)))),
   );
   const cells: Cell[] = [
-    ...PO_DOCUMENT_HEADER_KEYS.map((key) => ({
+    ...set.headerKeys.map((key) => ({
       key,
       lineIndex: null,
-      cell: answer.header[key],
+      cell: cellAt(answer.header, key),
     })),
     ...kept.flatMap((line, lineIndex) =>
-      PO_DOCUMENT_LINE_KEYS.map((key) => ({
-        key: lineKey(key),
+      set.lineFieldKeys.map((key) => ({
+        key,
         lineIndex,
-        cell: line[key],
+        cell: cellAt(line, answerKeyOf(key)),
       })),
     ),
-    ...PO_DOCUMENT_TOTAL_KEYS.map((key) => ({
+    ...set.totalKeys.map((key) => ({
       key,
       lineIndex: null,
-      cell: answer.totals[key],
+      cell: cellAt(answer.totals, key),
     })),
   ];
   return { cells, lines: kept.length };

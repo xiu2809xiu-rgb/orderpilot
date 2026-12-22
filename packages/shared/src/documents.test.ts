@@ -267,6 +267,7 @@ describe("a document's view and its type (A-1)", () => {
     documentVersion: 2,
     classification: null,
     fieldsRead: false,
+    fieldsReadAs: null,
   };
   const classification = {
     type: "PACKING_LIST",
@@ -291,6 +292,17 @@ describe("a document's view and its type (A-1)", () => {
     const typed = documentViewSchema.parse({ ...view, classification });
     expect(typed.classification?.type).toBe("PACKING_LIST");
     expect(typed.fieldsRead).toBe(false);
+    expect(typed.fieldsReadAs).toBeNull();
+    expect(
+      documentViewSchema.parse({
+        ...view,
+        fieldsRead: true,
+        fieldsReadAs: "PACKING_LIST",
+      }).fieldsReadAs,
+    ).toBe("PACKING_LIST");
+    expect(
+      documentViewSchema.safeParse({ ...view, fieldsReadAs: "AWB" }).success,
+    ).toBe(false);
   });
 
   it("refuses a view with no version, and a type that is certain", () => {
@@ -327,6 +339,7 @@ describe("the upload route", () => {
       "documentVersion",
       "duplicate",
       "fieldsRead",
+      "fieldsReadAs",
       "fingerprint",
       "id",
       "name",

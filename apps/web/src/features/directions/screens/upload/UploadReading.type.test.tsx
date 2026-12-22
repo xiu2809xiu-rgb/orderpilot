@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { server } from "@/test/server";
-import { serveFields } from "./fieldsHarness";
+import { fieldsView, serveFields } from "./fieldsHarness";
 import { classification } from "./typeHarness";
 import { serveReview } from "./reviewHarness";
 import { STORED_ID as DOC } from "./uploadHarness";
@@ -54,11 +54,13 @@ describe("where a document at rest goes", () => {
       await screen.findByRole("group", { name: "Fields found" }),
     ).toBeVisible();
     expect(
-      screen.queryByText(/A later version reads the fields of this type too/),
+      screen.queryByText(
+        /OrderPilot does not read the fields of this type yet/,
+      ),
     ).toBeNull();
   });
 
-  it("shows the type page of any other type, and never asks for fields", async () => {
+  it("shows the type page of a packing list draft, and never asks for fields before a person decides it", async () => {
     serveView({
       classification: classification({ type: "PACKING_LIST" }),
       fieldsRead: false,
@@ -67,10 +69,80 @@ describe("where a document at rest goes", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        /A later version reads the fields of this type too/,
+        "OrderPilot reads its fields once you decide it is a packing list.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
+    expect(asked.count).toBe(0);
+  });
+
+  it("shows the fields of a packing list whose fields were read as a packing list", async () => {
+    serveView({
+      classification: classification({
+        type: "PACKING_LIST",
+        decision: { type: "PACKING_LIST", ...DECIDED },
+      }),
+      fieldsRead: true,
+      fieldsReadAs: "PACKING_LIST",
+    });
+    serveFields({
+      view: fieldsView({
+        classification: classification({
+          type: "PACKING_LIST",
+          decision: { type: "PACKING_LIST", ...DECIDED },
+        }),
+      }),
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByRole("group", { name: "Fields found" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText("A packing list prints no prices, so none are read."),
+    ).toBeVisible();
+  });
+
+  it("shows the fields of a PI whose fields were read as a PI, and the type page of one whose were read as a PO (ADR 0096)", async () => {
+    serveView({
+      classification: classification({
+        type: "PROFORMA_INVOICE",
+        decision: { type: "PROFORMA_INVOICE", ...DECIDED },
+      }),
+      fieldsRead: true,
+      fieldsReadAs: "PROFORMA_INVOICE",
+    });
+    const asked = serveFields();
+    const view = upload(undefined, ADDRESS);
+    expect(
+      await screen.findByRole("group", { name: "Fields found" }),
+    ).toBeVisible();
+    expect(asked.count).toBeGreaterThan(0);
+    view.unmount();
+
+    serveView({
+      classification: classification({ type: "PROFORMA_INVOICE" }),
+      fieldsRead: true,
+      fieldsReadAs: "CUSTOMER_PO",
+    });
+    const askedAgain = serveFields();
+    upload(undefined, ADDRESS);
+    expect(await screen.findByText("Proforma invoice")).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
+    expect(askedAgain.count).toBe(0);
+  });
+
+  it("shows the type page of an air waybill, which has no reader", async () => {
+    serveView({
+      classification: classification({ type: "AWB" }),
+      fieldsRead: false,
+    });
+    const asked = serveFields();
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        /OrderPilot does not read the fields of this type/,
+      ),
+    ).toBeVisible();
     expect(asked.count).toBe(0);
   });
 
@@ -89,7 +161,7 @@ describe("where a document at rest goes", () => {
     expect(asked.count).toBe(0);
   });
 
-  it("follows the decision, not the AI's type: a PO that a person says is a PI shows no fields though they are stored", async () => {
+  it("follows the decision, not the AI's type: a PO that a person says is a PI shows no fields, and says they were read as a PO", async () => {
     serveView({
       classification: classification({
         type: "CUSTOMER_PO",
@@ -101,7 +173,7 @@ describe("where a document at rest goes", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        /A later version reads the fields of this type too/,
+        "Its fields were read as a customer PO, so it cannot be confirmed as a proforma invoice. If it is a customer PO, change its type back. OrderPilot cannot read it again as another type yet.",
       ),
     ).toBeVisible();
     expect(asked.count).toBe(0);
@@ -163,7 +235,7 @@ describe("where a document at rest goes", () => {
     await user.click(screen.getByRole("button", { name: "Save type" }));
     expect(
       await screen.findByText(
-        /A later version reads the fields of this type too/,
+        "Its fields were read as a customer PO, so it cannot be confirmed as a proforma invoice. If it is a customer PO, change its type back. OrderPilot cannot read it again as another type yet.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();

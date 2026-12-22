@@ -120,6 +120,10 @@ export function documentView(
       : WITH_PAGES.includes(status)
         ? { pages: 1, segments: 12, characters: 240, hidden: 0 }
         : null;
+  const fieldsRead =
+    "fieldsRead" in over
+      ? over.fieldsRead === true
+      : status === "NEEDS_REVIEW" || status === "CONFIRMED";
   return {
     id: STORED_ID,
     name: "po.pdf",
@@ -140,6 +144,13 @@ export function documentView(
     classification: null,
     fieldsRead: status === "NEEDS_REVIEW" || status === "CONFIRMED",
     ...over,
+    // The type the stored fields were read as: a customer PO unless a test says otherwise (A-2).
+    fieldsReadAs:
+      "fieldsReadAs" in over
+        ? over.fieldsReadAs
+        : fieldsRead
+          ? "CUSTOMER_PO"
+          : null,
     counts,
   };
 }

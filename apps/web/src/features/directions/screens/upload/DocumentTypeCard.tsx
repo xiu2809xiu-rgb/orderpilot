@@ -1,9 +1,10 @@
-import { Crosshair } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ReadableDocumentType } from "@orderpilot/shared";
 import { ConfidenceBadge } from "@/components/common/ConfidenceBadge";
 import { Button } from "@/components/ui/button";
 import { ReviewRefusal } from "./ReviewRefusal";
+import { ShowOnPageButton } from "./ShowOnPageButton";
 import { effectiveType, type Classification } from "./reviewTypes";
 import { TypeCardState } from "./TypeCardState";
 import { TypeChange } from "./TypeChange";
@@ -31,6 +32,7 @@ export function DocumentTypeCard({
   classification,
   canDecide,
   fieldsMissing,
+  readAs,
   notAPo,
   onShow,
 }: {
@@ -39,8 +41,10 @@ export function DocumentTypeCard({
   classification: Classification;
   /** The person may decide (Support) and the document is waiting for review. */
   canDecide: boolean;
-  /** No fields are stored: a change to Customer PO starts reading them. */
+  /** No fields are stored: a change to a kind that is read starts reading them. */
   fieldsMissing: boolean;
+  /** The type the stored fields were read as, or null while none are stored. */
+  readAs: ReadableDocumentType | null;
   /** The fields reader said the document does not look like a PO. */
   notAPo: boolean;
   onShow?: (page: number, segmentId: string | null) => void;
@@ -88,21 +92,11 @@ export function DocumentTypeCard({
       />
       <TypeCardState classification={classification} notAPo={notAPo} />
       {classification.page !== null && onShow ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            onShow(
-              classification.page ?? 1,
-              classification.segmentIds[0] ?? null,
-            );
-          }}
-          className="pointer-coarse:h-11"
-        >
-          <Crosshair aria-hidden="true" />
-          {t("type.card.showOnPage")}
-        </Button>
+        <ShowOnPageButton
+          page={classification.page}
+          segmentId={classification.segmentIds[0] ?? null}
+          onShow={onShow}
+        />
       ) : null}
       {canDecide ? (
         selecting ? (
@@ -115,6 +109,7 @@ export function DocumentTypeCard({
             <TypeChange
               standing={decision?.type ?? null}
               startsReading={fieldsMissing}
+              readAs={readAs}
               busy={decide.busy}
               onSave={(type) => {
                 void decide.changeType(type, documentVersion).then((ok) => {

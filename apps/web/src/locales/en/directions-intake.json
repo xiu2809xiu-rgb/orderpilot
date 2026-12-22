@@ -434,7 +434,18 @@
       "subtotal": "Subtotal",
       "tax": "Tax",
       "freight": "Freight",
-      "total": "Total"
+      "total": "Total",
+      "piNumber": "PI number",
+      "piDate": "PI date",
+      "validUntil": "Valid until",
+      "invoiceNumber": "Invoice number",
+      "invoiceDate": "Invoice date",
+      "dueDate": "Due date",
+      "packingListNumber": "Packing list number",
+      "packingListDate": "Packing list date",
+      "amountDue": "Amount due now",
+      "balanceDue": "Balance",
+      "totalQuantity": "Total quantity"
     },
     "reasons": {
       "required_missing": "A required field, and it was not found.",
@@ -449,6 +460,7 @@
       "line_does_not_multiply": "Quantity times unit price is not the line amount.",
       "line_rows_differ": "The lines are not alike enough to be read as one table.",
       "total_does_not_add_up": "The lines do not add up to the total.",
+      "due_does_not_add_up": "The amount due now and the balance do not add up to the total.",
       "same_text_in_two_lines": "The same text was read for two lines.",
       "close_match": "The page's text is close to the value, but not the same.",
       "reader_probable": "The reader had to judge which value was meant.",
@@ -456,6 +468,7 @@
       "currency_from_symbol": "The currency was taken from a symbol.",
       "line_not_checked": "The line could not be checked against its quantity and price.",
       "total_not_checked": "The total could not be checked against the lines.",
+      "due_not_checked": "The amount due could not be checked against the total.",
       "document_hidden_text": "The document holds text that may not be visible.",
       "document_instruction_text": "The document holds text that reads like an instruction to a machine.",
       "matched_ignoring_spacing": "It matches the page's text once spacing is ignored.",
@@ -504,7 +517,7 @@
         "address": "Type the address as the page shows it. Shift and Enter start a new line.",
         "date": "Type a date as year, month, day, such as 2026-04-03.",
         "money": "Type an amount in digits with a point, such as 1234.00.",
-        "quantity": "Type a number in digits with a point, such as 12 or 2.5.",
+        "quantity": "Type a whole number, such as 12 or 1200.",
         "currency": "Type a three-letter currency code, such as USD."
       }
     },
@@ -531,7 +544,8 @@
       "removed": "This upload was removed.",
       "must_be_chosen": "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
       "type_left": "Decide the document's type before you confirm the document.",
-      "not_classified": "This document was read before its type was, so there is no type to decide."
+      "not_classified": "This document was read before its type was, so there is no type to decide.",
+      "not_read_as_type": "The fields of this document were not read as this type."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
@@ -575,7 +589,12 @@
       "noLine": "Keep at least one item line before you confirm the document.",
       "warning": "This document cannot be confirmed: {{warning}}",
       "wait": "Saving your decision.",
-      "typeLeft": "Decide the document's type first."
+      "typeLeft": "Decide the document's type first.",
+      "notReadAs": "The fields of this document were not read as this type."
+    },
+    "readAs": {
+      "noDue": "No amount due now is printed on this proforma invoice.",
+      "packing": "A packing list prints no prices, so none are read."
     },
     "confirmedView": {
       "title": "Confirmed by you",
@@ -633,6 +652,15 @@
       "BILL_OF_LADING": "Bill of lading (BL)",
       "OTHER": "Other"
     },
+    "aNames": {
+      "CUSTOMER_PO": "a customer PO",
+      "PROFORMA_INVOICE": "a proforma invoice",
+      "SALES_INVOICE": "an invoice",
+      "PACKING_LIST": "a packing list",
+      "AWB": "an air waybill (AWB)",
+      "BILL_OF_LADING": "a bill of lading (BL)",
+      "OTHER": "another type"
+    },
     "card": {
       "heading": "Document type",
       "notConfirmed": "Not confirmed yet",
@@ -660,11 +688,15 @@
       "choose": "Choose a type",
       "reload": "Reload"
     },
-    "changeNote": "OrderPilot will read its fields as a customer PO. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
+    "changeNote": "OrderPilot will read its fields as {{type}}. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
+    "changeNoteRead": "Its fields were read as {{readAs}}. As {{type}} it cannot be confirmed: OrderPilot cannot read it again as another type yet.",
     "found": {
-      "other": "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
-      "unknown": "OrderPilot reads only a customer PO's fields. If you know what this document is, change its type.",
-      "poDraft": "OrderPilot reads its fields once you decide it is a customer PO.",
+      "other": "OrderPilot does not read the fields of this type yet.",
+      "unknown": "OrderPilot reads the fields of {{readNow}}. If you know what this document is, change its type.",
+      "draft": "OrderPilot reads its fields once you decide it is {{type}}.",
+      "readAsOther": "Its fields were read as {{readAs}}, so it cannot be confirmed as {{type}}. If it is {{readAs}}, change its type back. OrderPilot cannot read it again as another type yet.",
+      "notRead": "Its fields have not been read. Change its type to another type and back, and OrderPilot reads them.",
+      "confirmedNoFields": "It was confirmed before OrderPilot read the fields of {{type}}, so it has none.",
       "confirmButton": "Confirm the document"
     }
   }

@@ -7,6 +7,7 @@ import type {
   DocumentFoundField,
   DocumentModelRead,
   DocumentStatus,
+  ReadableDocumentType,
 } from "@orderpilot/shared";
 import { DecidedChecks } from "./decided-checks.js";
 import { FieldReview, type ReviewField } from "./field-review.js";
@@ -25,6 +26,8 @@ export interface ReviewedDocument {
 
 /** The extraction behind a document, as it was stored. */
 export interface ReviewedExtraction {
+  /** The type whose reader read the fields: the checks over decided values follow it. */
+  readonly readAs: ReadableDocumentType;
   readonly mock: boolean;
   readonly model: string;
   readonly promptVersion: string;
@@ -55,6 +58,7 @@ export class ReviewProjection {
     const cleared = this.checks.cleared(
       extraction.fields,
       extraction.droppedLines,
+      extraction.readAs,
     );
     const dropped = new Set(extraction.droppedLines);
     const lines = new Set<number>();
@@ -92,6 +96,7 @@ export class ReviewProjection {
     const cleared = this.checks.cleared(
       extraction.fields,
       extraction.droppedLines,
+      extraction.readAs,
     );
     return [...cleared].map(([fieldId, reasons]) => ({
       fieldId,

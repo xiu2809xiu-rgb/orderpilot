@@ -1,16 +1,17 @@
 import type {
   DocumentFieldCertainty,
   DocumentValueKind,
-  PoDocumentFieldKey,
+  DocumentFieldKey,
 } from "@orderpilot/shared";
 import type { CheckCap } from "./confidence-scorer.js";
 import type { PoCrossChecks } from "./cross-checks.js";
+import { sameTextInTwoLines } from "./draft-text-checks.js";
 import type { Evidence } from "./evidence-verifier.js";
 import type { Reading } from "./reading.js";
 
 /** A printed field with what was read from the page, before the checks of the whole PO. */
 export interface FieldDraft {
-  readonly key: PoDocumentFieldKey;
+  readonly key: DocumentFieldKey;
   /** The line's number from 0, or null for a header or a total. */
   readonly lineIndex: number | null;
   readonly kind: DocumentValueKind;
@@ -28,18 +29,20 @@ export interface FieldDraft {
 }
 
 /**
- * Applies the checks of a PO against itself to its fields: each can only add a
- * cap or a confirmation, and none changes a value (ADR 0078, decision 9).
+ * Applies the checks of a priced document against itself to its fields: each
+ * can only add a cap or a confirmation, and none changes a value (ADR 0078,
+ * decision 9). A PO, a proforma invoice and an invoice price their lines and
+ * add up their totals alike, so all three use it (A-2, ADR 0096).
  */
-export class PoFieldChecks {
+export class PricedFieldChecks {
   constructor(private readonly checks: PoCrossChecks) {}
 
   /** Adds caps and confirmations to the drafts. True when the lines do not add up to what is printed. */
   apply(drafts: readonly FieldDraft[], lineCount: number): boolean {
-    const at = (key: PoDocumentFieldKey, line: number | null) =>
+    const at = (key: DocumentFieldKey, line: number | null) =>
       drafts.find((d) => d.key === key && d.lineIndex === line);
     for (let line = 0; line < lineCount; line++) this.checkLine(drafts, line);
-    this.sameTextInTwoLines(drafts);
+    sameTextInTwoLines(drafts);
     const customer = at("customerName", null);
     if (this.checks.namesSupplier(customer?.value ?? null)) {
       customer?.caps.push("customer_is_supplier");
@@ -48,7 +51,7 @@ export class PoFieldChecks {
   }
 
   private checkLine(drafts: readonly FieldDraft[], line: number): void {
-    const of = (key: PoDocumentFieldKey) =>
+    const of = (key: DocumentFieldKey) =>
       drafts.find((d) => d.key === key && d.lineIndex === line);
     const [part, description] = [
       of("lines.partNumber"),
@@ -79,30 +82,11 @@ export class PoFieldChecks {
     }
   }
 
-  /** One piece of text behind two lines means one was copied into the other. */
-  private sameTextInTwoLines(drafts: readonly FieldDraft[]): void {
-    const linesOf = new Map<string, Set<number>>();
-    for (const draft of drafts) {
-      if (draft.lineIndex === null) continue;
-      for (const id of draft.evidence.segmentIds) {
-        linesOf.set(id, (linesOf.get(id) ?? new Set()).add(draft.lineIndex));
-      }
-    }
-    const repeated = new Set(
-      [...linesOf.values()].filter((l) => l.size > 1).flatMap((l) => [...l]),
-    );
-    for (const draft of drafts) {
-      if (draft.lineIndex !== null && repeated.has(draft.lineIndex)) {
-        draft.caps.push("same_text_in_two_lines");
-      }
-    }
-  }
-
   private checkTotals(
     drafts: readonly FieldDraft[],
     lineCount: number,
   ): boolean {
-    const of = (key: PoDocumentFieldKey) =>
+    const of = (key: DocumentFieldKey) =>
       drafts.find((d) => d.key === key && d.lineIndex === null);
     const amounts = Array.from({ length: lineCount }, (_, line) =>
       drafts.find((d) => d.key === "lines.amount" && d.lineIndex === line),

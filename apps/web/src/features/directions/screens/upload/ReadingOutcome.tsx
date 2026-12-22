@@ -55,11 +55,11 @@ export function ReadingOutcome({
     (status === "NEEDS_REVIEW" || status === "CONFIRMED") &&
     document.counts
   ) {
-    // A type that is not Customer PO, or a PO draft that was not read on, has no fields to show.
+    // Fields are shown only while the type that stands is the type they were read as: any other state has none to show (ADR 0096).
     const { classification } = document;
     if (
       classification &&
-      (effectiveType(classification) !== "CUSTOMER_PO" || !document.fieldsRead)
+      effectiveType(classification) !== document.fieldsReadAs
     ) {
       return (
         <TypeFound

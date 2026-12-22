@@ -1,12 +1,15 @@
 import {
+  DOCUMENT_TYPES_READ_NOW,
+  isReadable,
   isUncertain,
   type ClassifiedDocumentType,
   type DocumentTypeReason,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 
-// Whether a type goes on to the PO reader, and whether a person must choose it
-// (A-1, ADR 0095). Pure, and shared by the fields job, the decision and the
-// view, so the three cannot disagree.
+// Which reader a type goes on to, and whether a person must choose it (A-1,
+// ADR 0095; A-2, ADR 0096). Pure, and shared by the fields job, the decision
+// and the view, so the three cannot disagree.
 
 /** What the rules read of a stored type. */
 export interface RoutingFacts {
@@ -66,15 +69,34 @@ const MUST_BE_CHOSEN: readonly DocumentTypeReason[] = [
 ];
 
 /**
- * Whether the PO reader runs. A decided type goes on only when it is a
- * customer PO: a person said so, whatever the reader cited. A draft goes on
- * only when it is a customer PO, has none of the stopping reasons and is not
- * uncertain (on a page read by a model: has neither doubt read in place of
- * the confidence). A type that is doubtful rests at review for a person,
+ * Which reader runs next, or null when none does. A decided type is read as
+ * itself when it is a type read now: a person said so, whatever the reader
+ * cited. A draft goes on only when it is a customer PO, has none of the
+ * stopping reasons and is not uncertain (on a page read by a model: has
+ * neither doubt read in place of the confidence). A draft of any other type
+ * is never read before a person decides it, whatever its evidence: they share
+ * one layout and differ by a title word, so a wrong type is changed before any
+ * field exists, and a person's word, not model output, picks the prompt that
+ * runs next (ADR 0096). A type that is doubtful rests at review for a person,
  * before a second model call is made.
+ *
+ * `readNow` is the list of types whose reader is switched on; tests pass
+ * their own to hold each switch.
  */
-export function readsPoFields(facts: RoutingFacts): boolean {
-  if (facts.decidedType !== null) return facts.decidedType === "CUSTOMER_PO";
+export function readerOf(
+  facts: RoutingFacts,
+  readNow: readonly ReadableDocumentType[] = DOCUMENT_TYPES_READ_NOW,
+): ReadableDocumentType | null {
+  if (facts.decidedType !== null) {
+    return isReadable(facts.decidedType) && readNow.includes(facts.decidedType)
+      ? facts.decidedType
+      : null;
+  }
+  if (!readNow.includes("CUSTOMER_PO")) return null;
+  return draftPoGoesOn(facts) ? "CUSTOMER_PO" : null;
+}
+
+function draftPoGoesOn(facts: RoutingFacts): boolean {
   if (facts.type !== "CUSTOMER_PO" || facts.unknownReasons) return false;
   if (facts.reasons.some((reason) => STOPS_A_PO_DRAFT.includes(reason))) {
     return false;

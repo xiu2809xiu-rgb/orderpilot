@@ -7,6 +7,7 @@ import type {
   DocumentStatus,
   DocumentTypeEvidence,
   DocumentTypeReason,
+  ReadableDocumentType,
   Role,
 } from "@orderpilot/shared";
 import type { ScopeActor } from "./domain/document-scope.js";
@@ -119,8 +120,8 @@ export interface DocumentRecord {
   readonly deleteReasonCode: DocumentDeleteReason | null;
   /** The type the reader found, once it was read. Null for a document read before A-1 (ADR 0095). */
   readonly classification: StoredClassification | null;
-  /** Whether an extraction is stored, whatever type is decided after it. */
-  readonly extracted: boolean;
+  /** The type whose reader read the stored fields, whatever type is decided after it. Null while none are stored. */
+  readonly readAs: ReadableDocumentType | null;
 }
 
 /** What a new row is made of. The status starts as UPLOADED. */

@@ -3,6 +3,14 @@ import type {
   Segment,
   SegmentFlag,
 } from "../../src/modules/documents/domain/text-layer.js";
+import { InvoiceExtractionAssembler } from "../../src/modules/documents/domain/extraction/invoice-extraction.js";
+import type { InvoiceModelAnswer } from "../../src/modules/documents/domain/extraction/invoice-wire-schema.js";
+import { PiExtractionAssembler } from "../../src/modules/documents/domain/extraction/pi-extraction.js";
+import type { PiModelAnswer } from "../../src/modules/documents/domain/extraction/pi-wire-schema.js";
+import { PricedRuleReader } from "../../src/modules/documents/domain/extraction/priced-rule-reader.js";
+import { PackingListExtractionAssembler } from "../../src/modules/documents/domain/extraction/packing-list-extraction.js";
+import { PackingListRuleReader } from "../../src/modules/documents/domain/extraction/packing-list-rule-reader.js";
+import type { PackingListModelAnswer } from "../../src/modules/documents/domain/extraction/packing-list-wire-schema.js";
 import { PoExtractionAssembler } from "../../src/modules/documents/domain/extraction/po-extraction.js";
 import type { PoExtractionOutcome } from "../../src/modules/documents/domain/extraction/po-extraction.js";
 import type { PoModelAnswer } from "../../src/modules/documents/domain/extraction/po-model-schema.js";
@@ -111,4 +119,37 @@ export function judge(
     .filter(([id, value]) => given.get(id)?.value !== value)
     .map(([id]) => id);
   return { wrongAtNinety, invented, missed };
+}
+
+/** The packing list's rule reader's answer, judged by the same assembler as a model's. */
+export function packingListReading(pages: readonly IndexedPage[]): {
+  answer: PackingListModelAnswer;
+  outcome: Extract<PoExtractionOutcome, { ok: true }>;
+} {
+  const answer = new PackingListRuleReader().read(promptPagesOf(pages));
+  const outcome = new PackingListExtractionAssembler().assemble(answer, pages);
+  if (!outcome.ok) throw new Error(`Not assembled: ${outcome.reason}`);
+  return { answer, outcome };
+}
+
+/** The proforma invoice rule reader's answer, judged by the same assembler as a model's answer is. */
+export function piReading(pages: readonly IndexedPage[]): {
+  answer: PiModelAnswer;
+  outcome: Extract<PoExtractionOutcome, { ok: true }>;
+} {
+  const answer = new PricedRuleReader().readPi(promptPagesOf(pages));
+  const outcome = new PiExtractionAssembler().assemble(answer, pages);
+  if (!outcome.ok) throw new Error(`Not assembled: ${outcome.reason}`);
+  return { answer, outcome };
+}
+
+/** The invoice rule reader's answer, judged by the same assembler as a model's answer is. */
+export function invoiceReading(pages: readonly IndexedPage[]): {
+  answer: InvoiceModelAnswer;
+  outcome: Extract<PoExtractionOutcome, { ok: true }>;
+} {
+  const answer = new PricedRuleReader().readInvoice(promptPagesOf(pages));
+  const outcome = new InvoiceExtractionAssembler().assemble(answer, pages);
+  if (!outcome.ok) throw new Error(`Not assembled: ${outcome.reason}`);
+  return { answer, outcome };
 }

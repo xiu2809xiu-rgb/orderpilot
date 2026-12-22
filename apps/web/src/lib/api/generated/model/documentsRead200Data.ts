@@ -7,6 +7,7 @@
  */
 import type { DocumentsRead200DataClassification } from './documentsRead200DataClassification.ts';
 import type { DocumentsRead200DataCounts } from './documentsRead200DataCounts.ts';
+import type { DocumentsRead200DataFieldsReadAs } from './documentsRead200DataFieldsReadAs.ts';
 import type { DocumentsRead200DataReasonCode } from './documentsRead200DataReasonCode.ts';
 import type { DocumentsRead200DataStatus } from './documentsRead200DataStatus.ts';
 import type { DocumentsRead200DataStepsItem } from './documentsRead200DataStepsItem.ts';
@@ -45,4 +46,6 @@ export type DocumentsRead200Data = {
   /** @nullable */
   classification: DocumentsRead200DataClassification;
   fieldsRead: boolean;
+  /** @nullable */
+  fieldsReadAs: DocumentsRead200DataFieldsReadAs;
 };

@@ -7,7 +7,7 @@ import {
   DOCUMENT_STEP_KEYS,
   DOCUMENT_STEP_STATES,
   DOCUMENT_UNSUPPORTED_REASONS,
-  PO_DOCUMENT_FIELD_KEYS,
+  DOCUMENT_FIELD_KEYS,
 } from "@orderpilot/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
@@ -25,7 +25,7 @@ function word(key: string): string {
 }
 
 describe("every thing the page names has a word", () => {
-  it.each(PO_DOCUMENT_FIELD_KEYS)("the field key %s", (key) => {
+  it.each(DOCUMENT_FIELD_KEYS)("the field key %s", (key) => {
     expect(word(nameKey(key))).not.toBe("");
   });
 
@@ -66,7 +66,7 @@ describe("every thing the page names has a word", () => {
   });
 
   it("gives each field key its own word, so that two fields are never named alike", () => {
-    const names = PO_DOCUMENT_FIELD_KEYS.map((key) => word(nameKey(key)));
+    const names = DOCUMENT_FIELD_KEYS.map((key) => word(nameKey(key)));
     expect(new Set(names).size).toBe(names.length);
   });
 });

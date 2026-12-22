@@ -54,12 +54,12 @@ export const poWireAnswerSchema = z.object({
 });
 export type PoWireAnswer = z.infer<typeof poWireAnswerSchema>;
 
-const cellFromWire = (cell: WireCell): ModelCell =>
+export const cellFromWire = (cell: WireCell): ModelCell =>
   cell.found
     ? { text: cell.text, at: [...cell.at], certainty: cell.certainty }
     : null;
 
-const wireFromCell = (cell: ModelCell): WireCell =>
+export const wireFromCell = (cell: ModelCell): WireCell =>
   cell === null
     ? { found: false, text: "", at: [], certainty: "unsure" }
     : {
