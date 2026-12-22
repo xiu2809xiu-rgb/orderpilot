@@ -114,6 +114,15 @@ describe("the sweep of the fields run", () => {
     );
   });
 
+  it("allows a run two calls, not one: the cut-off is the two-call limit (a type call, then the PO call)", async () => {
+    const settings = { timeoutMs: 60_000, maxAttempts: 3 };
+    const t = setup(settings);
+    await t.service.sweep();
+    const cutoff = NOW.getTime() - (t.befores[1]?.getTime() ?? 0);
+    expect(fieldsRunLimitMs(settings, 1)).toBeLessThan(cutoff);
+    expect(cutoff).toBe(fieldsRunLimitMs(settings, 2));
+  });
+
   it("lets a longer AI_TIMEOUT_MS push the limit back, so a slow model is not failed under it", async () => {
     const slow = setup({ timeoutMs: 120_000, maxAttempts: 3 });
     await slow.service.sweep();

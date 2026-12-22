@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
+import { documentClassificationSchema } from "./document-classification.js";
 import { documentLegibilitySchema, documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
 
@@ -337,6 +338,8 @@ export const documentFieldsSchema = z.object({
   fields: z.array(documentFoundFieldSchema),
   /** Set when a vision model read pictures of this document, with every line it read. */
   modelRead: documentModelReadSchema.nullable(),
+  /** The type of the document, so the review page decides it against the version it holds. Null for a document read before A-1. */
+  classification: documentClassificationSchema.nullable(),
 });
 export type DocumentFields = z.infer<typeof documentFieldsSchema>;
 export const documentFieldsResponseSchema = dataEnvelope(documentFieldsSchema);

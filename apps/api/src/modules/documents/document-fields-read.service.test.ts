@@ -81,6 +81,7 @@ function setup(
           deletedAt: null,
           deletedById: null,
           deleteReasonCode: null,
+          classification: null,
           ...options.document,
         } as DocumentRecord);
   const repository = {
@@ -106,6 +107,7 @@ describe("DocumentFieldsReadService.fields", () => {
   it("answers the reader, the lines, the warnings and the fields in the order stored", async () => {
     const t = setup();
     expect(await t.service.fields(actor(), ID, REQUEST)).toEqual({
+      classification: null,
       documentId: ID,
       status: "NEEDS_REVIEW",
       documentVersion: 3,
@@ -196,5 +198,51 @@ describe("DocumentFieldsReadService.fields", () => {
     await expect(t.service.fields(actor(), ID, REQUEST)).rejects.toBeInstanceOf(
       ConflictError,
     );
+  });
+});
+
+describe("DocumentFieldsReadService.fieldsOf and the type (A-1, S18)", () => {
+  const typed = (type: string, decidedType: string | null) =>
+    ({
+      type,
+      decidedType,
+      reasons: [],
+      segmentIds: [],
+      box: null,
+      confidence: 0.95,
+      createdAt: new Date("2026-12-14T08:00:00.000Z"),
+      decidedById: decidedType === null ? null : USER,
+      decidedAt:
+        decidedType === null ? null : new Date("2026-12-14T08:01:00.000Z"),
+    }) as unknown as DocumentRecord["classification"];
+
+  it("answers no fields while the type to act on is not a customer PO, and the extraction for a customer PO", async () => {
+    for (const [type, decided, served] of [
+      ["CUSTOMER_PO", null, true],
+      ["OTHER", "CUSTOMER_PO", true],
+      ["CUSTOMER_PO", "OTHER", false],
+      ["PACKING_LIST", null, false],
+      ["CUSTOMER_PO", "CUSTOMER_PO", true],
+    ] as const) {
+      const t = setup({
+        document: { classification: typed(type, decided) },
+      });
+      const document = await t.repository.findById();
+      if (document === null) throw new Error("no document");
+      const found = await t.service.fieldsOf(document);
+      expect(found === null, `${type} decided ${String(decided)}`).toBe(
+        !served,
+      );
+    }
+  });
+
+  it("answers 409 on the fields route for such a document, and leaves the stored fields in place", async () => {
+    const t = setup({
+      document: { classification: typed("CUSTOMER_PO", "AWB") },
+    });
+    await expect(t.service.fields(actor(), ID, REQUEST)).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    expect(t.repository.extractionOf).not.toHaveBeenCalled();
   });
 });

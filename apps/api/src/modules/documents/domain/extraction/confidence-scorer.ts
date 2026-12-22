@@ -41,6 +41,10 @@ export const CEILINGS = {
   modelRead: 0.85,
   modelReadFaint: 0.7,
   modelReadUnsure: 0.45,
+  /** A type whose cited words name another type, or two (A-1, ADR 0095). The field scorer does not use it. */
+  typeNotNamed: 0.6,
+  /** A type whose cited words are not a title: "Invoice to" is not one. */
+  notATitle: 0.6,
 } as const;
 
 /** What a check of the whole order says about one field. */

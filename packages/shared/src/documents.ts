@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
+import { documentClassificationSchema } from "./document-classification.js";
 import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
 
 // A person's own document, uploaded to the API and stored (P-18, step 1,
 // ADR 0075), then read for its text and the position of every piece (step 2,
-// ADR 0076). Nothing classifies or extracts it yet.
+// ADR 0076). Its fields job then reads what kind of document it is, and the
+// fields of a customer PO (A-1, ADR 0095); a person decides on both.
 
 export const DOCUMENT_LIMITS = {
   /** The largest body the upload route reads, counted as the bytes arrive. */
@@ -75,8 +77,10 @@ export const DOCUMENT_HEADERS = {
  * NEEDS_REVIEW and BLOCKED_BY_POLICY. READ stays: documents read before the
  * fields step rest there, and nothing moves a document to it any more (it is
  * outside the unique index, so a document resting on it could be sent again).
- * CLASSIFYING and CONFIRMED are named already so that adding them later costs
- * no migration.
+ * CLASSIFYING is named already so that adding it later costs no migration:
+ * nothing moves a document to it, because the fields job reads the type inside
+ * its own run (A-1, ADR 0095). A person confirms a document from NEEDS_REVIEW
+ * to CONFIRMED (ADR 0084).
  */
 export const DOCUMENT_STATUSES = [
   "UPLOADED",
@@ -235,7 +239,7 @@ export type DocumentReason = z.infer<typeof documentReasonSchema>;
 export const DOCUMENT_RETRIES_MAX = 3;
 
 /** The steps a document goes through, as the server reports them. */
-export const DOCUMENT_STEP_KEYS = ["stored", "read", "fields"] as const;
+export const DOCUMENT_STEP_KEYS = ["stored", "read", "type", "fields"] as const;
 export const DOCUMENT_STEP_STATES = [
   "done",
   "active",
@@ -292,6 +296,12 @@ export const documentViewSchema = z.object({
   canRetry: z.boolean(),
   /** Set while, or after, a vision model reads pictures. Never the text. */
   vision: documentVisionSchema.nullable(),
+  /** Counted up by every change to the document. A decision about its type names the one it saw. */
+  documentVersion: z.int().min(1),
+  /** What the reader found the document to be, and what a person decided. Null for a document read before A-1, and until the type is read. */
+  classification: documentClassificationSchema.nullable(),
+  /** True once the fields of a customer PO are stored, whatever type is decided after. */
+  fieldsRead: z.boolean(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);

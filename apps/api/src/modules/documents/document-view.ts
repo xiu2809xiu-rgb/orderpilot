@@ -1,12 +1,59 @@
 import {
   DOCUMENT_LIMITS,
   documentStateOf,
+  isUncertain,
+  type DocumentClassification,
   type DocumentListRow,
   type DocumentView,
 } from "@orderpilot/shared";
-import type { DocumentListRecord, DocumentRecord } from "./document-types.js";
+import type {
+  DocumentListRecord,
+  DocumentRecord,
+  StoredClassification,
+} from "./document-types.js";
 import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { canRetry, stepsOf } from "./domain/document-lifecycle.js";
+import { mustBeChosen } from "./domain/extraction/type-routing.js";
+
+/**
+ * What a document's type looks like to a page: the reader's answer with where
+ * its words are printed, and the person's decision beside it. Never the words.
+ * One builder, so the view and the fields answer cannot differ. Null for a
+ * document with no type row.
+ */
+export function classificationViewOf(
+  stored: StoredClassification | null,
+): DocumentClassification | null {
+  if (stored === null) return null;
+  const decided =
+    stored.decidedType !== null &&
+    stored.decidedById !== null &&
+    stored.decidedAt !== null;
+  return {
+    type: stored.type,
+    confidence: stored.confidence,
+    // Worked out from the stored confidence, so a lenient read of the row cannot disagree with it.
+    uncertain: isUncertain(stored.confidence),
+    reasons: [...stored.reasons],
+    mustBeChosen: mustBeChosen(stored),
+    page: stored.page,
+    box: stored.box === null ? null : [...stored.box],
+    segmentIds: [...stored.segmentIds],
+    reader: {
+      mock: stored.mock,
+      model: stored.model,
+      promptVersion: stored.promptVersion,
+      readAt: stored.createdAt.toISOString(),
+    },
+    decision: decided
+      ? {
+          type: stored.decidedType,
+          decidedAt: stored.decidedAt.toISOString(),
+          decidedById: stored.decidedById,
+        }
+      : null,
+  };
+}
 
 /**
  * A document as its owner sees it: a name, a size, a short fingerprint, a
@@ -25,7 +72,10 @@ export function toView(document: DocumentRecord): DocumentView {
     reasonCode: document.reasonCode,
     traceId: document.traceId,
     objectDeleted: document.objectDeletedAt !== null,
-    steps: stepsOf(document),
+    steps: stepsOf({
+      ...document,
+      classifiedAt: document.classification?.createdAt ?? null,
+    }),
     counts: document.counts,
     canRetry: canRetry(document),
     // Set from the moment the read finds pictures, so the page can say what it waits for.
@@ -36,6 +86,9 @@ export function toView(document: DocumentRecord): DocumentView {
             pagesRead: Math.min(document.visionPagesRead, document.visionPages),
             pagesTotal: document.visionPages,
           },
+    documentVersion: document.version,
+    classification: classificationViewOf(document.classification),
+    fieldsRead: document.extracted,
   };
 }
 

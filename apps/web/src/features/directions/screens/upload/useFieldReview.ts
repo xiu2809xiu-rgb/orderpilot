@@ -25,6 +25,8 @@ import {
   nextTarget,
   progressOf,
   reopenId,
+  TYPE_CARD_ID,
+  typeLeftOf,
   restoreId,
 } from "./reviewState";
 import { isConflict, refusalOf, type Refusal } from "./refusalCode";
@@ -117,7 +119,9 @@ export function useFieldReview(
       const failed = refusalOf(scope, key, error);
       setRefusal(failed);
       if (isConflict(error)) await refetch();
-      if (origin) onFocus(origin);
+      // A type still undecided is on the card, not on the button that was pressed.
+      if (failed.code === "type_left") onFocus(TYPE_CARD_ID);
+      else if (origin) onFocus(origin);
       return { ok: false, refusal: failed };
     } finally {
       inFlight.current = false;
@@ -126,7 +130,8 @@ export function useFieldReview(
 
   const said = (what: string, data = current()) => {
     const left = data
-      ? progressOf(data.fields, data.lineStates).left.length
+      ? progressOf(data.fields, data.lineStates).left.length +
+        (typeLeftOf(data.classification) ? 1 : 0)
       : 0;
     setAnnouncement(
       `${what} ${left === 0 ? t("found.live.noneLeft") : t("found.live.left", { count: left })}`,
@@ -184,7 +189,14 @@ export function useFieldReview(
         void refetch();
         const after = current();
         if (reopen && after) {
-          onFocus(nextTarget(after.fields, after.lineStates, null));
+          onFocus(
+            nextTarget(
+              after.fields,
+              after.lineStates,
+              null,
+              typeLeftOf(after.classification),
+            ),
+          );
         } else {
           onFocus(CONFIRMED_HEADING_ID);
         }
@@ -212,7 +224,14 @@ export function useFieldReview(
         { action: "confirm", fieldVersion: version(field) },
         confirmId(field),
         (data) => {
-          onFocus(nextTarget(data.fields, data.lineStates, field));
+          onFocus(
+            nextTarget(
+              data.fields,
+              data.lineStates,
+              field,
+              typeLeftOf(data.classification),
+            ),
+          );
         },
         "confirmed",
       ),

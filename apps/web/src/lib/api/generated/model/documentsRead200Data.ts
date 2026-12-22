@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { DocumentsRead200DataClassification } from './documentsRead200DataClassification.ts';
 import type { DocumentsRead200DataCounts } from './documentsRead200DataCounts.ts';
 import type { DocumentsRead200DataReasonCode } from './documentsRead200DataReasonCode.ts';
 import type { DocumentsRead200DataStatus } from './documentsRead200DataStatus.ts';
@@ -36,4 +37,12 @@ export type DocumentsRead200Data = {
   canRetry: boolean;
   /** @nullable */
   vision: DocumentsRead200DataVision;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+  documentVersion: number;
+  /** @nullable */
+  classification: DocumentsRead200DataClassification;
+  fieldsRead: boolean;
 };

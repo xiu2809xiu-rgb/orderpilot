@@ -69,6 +69,44 @@ describe("the audit rows of reading a document's fields", () => {
     expect(JSON.stringify(rows)).not.toContain("a-private-name");
   });
 
+  it("writes document.classified as the document reader, with codes and counts only (A-1)", async () => {
+    const { auditor, rows } = setup();
+    await auditor.classified(document, "trace-c", {
+      type: "PACKING_LIST",
+      certainty: "clear",
+      confidence: 0.95,
+      uncertain: false,
+      reasons: ["found_where_pointed", "text_read_by_model"],
+      evidence: "exact",
+      fieldsNext: false,
+      mock: true,
+      model: "mock-llm-1",
+      promptVersion: "classify-document/1",
+    });
+    expect(rows[0]).toMatchObject({
+      actor: { kind: "system", name: "document-reader" },
+      action: "document.classified",
+      entityId: ID,
+      traceId: "trace-c",
+      changes: {
+        documentId: ID,
+        runNo: 2,
+        uploadedById: "u1",
+        type: "PACKING_LIST",
+        certainty: "clear",
+        confidence: 0.95,
+        uncertain: false,
+        reasons: "found_where_pointed,text_read_by_model",
+        evidence: "exact",
+        fieldsNext: false,
+        mock: true,
+        model: "mock-llm-1",
+        promptVersion: "classify-document/1",
+      },
+    });
+    expect(JSON.stringify(rows)).not.toContain("a-private-name");
+  });
+
   it("writes document.ai-blocked with the code and no name", async () => {
     const { auditor, rows } = setup();
     await auditor.aiBlocked(document, "ai_not_allowed", "trace-2");

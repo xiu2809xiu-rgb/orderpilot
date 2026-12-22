@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   PO_DOCUMENT_FIELD_KINDS,
   type AuditActor,
+  type ClassifiedDocumentType,
   type DocumentReviewRefusal,
 } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
@@ -43,11 +44,19 @@ const SAMPLED: ReadonlySet<ReviewRefusalCode> = new Set<ReviewRefusalCode>([
   "same_as_hidden_text",
   "stale",
   "fields_left",
+  // A person's own mistakes about a type (A-1): the page that sent them is out of date or never offered the choice.
+  "must_be_chosen",
+  "type_left",
 ]);
 
 /** Which route was refused, as a fixed word. */
 export type ReviewRoute =
-  "fields.read" | "field.review" | "line.review" | "confirm" | "reopen";
+  | "fields.read"
+  | "field.review"
+  | "line.review"
+  | "confirm"
+  | "reopen"
+  | "type.review";
 
 export type FieldChange = "confirmed" | "corrected" | "reopened";
 
@@ -146,6 +155,79 @@ export class DocumentReviewAuditor {
     });
   }
 
+  /**
+   * A person confirmed the reader's type. Joins the caller's transaction.
+   * Codes and counts only: never the words the type was read from.
+   */
+  async typeConfirmed(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly type: ClassifiedDocumentType;
+      readonly confidence: number;
+      readonly fieldsStarted: boolean;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.type-confirmed",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} confirmed the type of a document`,
+      changes: {
+        documentId: facts.documentId,
+        type: facts.type,
+        confidence: facts.confidence,
+        fieldsStarted: facts.fieldsStarted,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
+  /**
+   * A person chose a type, the reader's own included. Joins the caller's
+   * transaction. `fromType` is the decision it replaces, or the reader's type
+   * when none was stored.
+   */
+  async typeChanged(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly readType: ClassifiedDocumentType;
+      readonly fromType: ClassifiedDocumentType;
+      readonly toType: ClassifiedDocumentType;
+      readonly mustBeChosen: boolean;
+      readonly fieldsStarted: boolean;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.type-changed",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} chose the type of a document`,
+      changes: {
+        documentId: facts.documentId,
+        readType: facts.readType,
+        fromType: facts.fromType,
+        toType: facts.toType,
+        mustBeChosen: facts.mustBeChosen,
+        fieldsStarted: facts.fieldsStarted,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
   /** The document was confirmed, with the count of fields confirmed as read. Joins the caller's transaction. */
   async documentConfirmed(
     actor: DocumentActor,
@@ -153,6 +235,8 @@ export class DocumentReviewAuditor {
       readonly documentId: string;
       readonly confirmedAsRead: number;
       readonly documentVersion: number;
+      /** The decided type, or CUSTOMER_PO for a document read before A-1 (ADR 0087 reads it). */
+      readonly documentType: ClassifiedDocumentType;
     },
     request: DocumentRequest,
   ): Promise<void> {
@@ -165,6 +249,7 @@ export class DocumentReviewAuditor {
       changes: {
         documentId: facts.documentId,
         confirmedAsRead: facts.confirmedAsRead,
+        documentType: facts.documentType,
         documentVersion: facts.documentVersion,
         demoSession: actor.demo,
       },

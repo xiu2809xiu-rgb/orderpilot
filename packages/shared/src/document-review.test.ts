@@ -9,6 +9,8 @@ import {
   documentLineDecisionBodySchema,
   documentLineReviewPath,
   documentReopenPath,
+  documentTypeDecisionBodySchema,
+  documentTypePath,
   documentValueCodeOf,
   documentValueSchemaFor,
   documentValueSchemas,
@@ -177,6 +179,21 @@ describe("the codes and the paths", () => {
     }
   });
 
+  it("holds the three codes of a type decision once each, must_be_chosen with the 400 group", () => {
+    for (const code of ["must_be_chosen", "type_left", "not_classified"]) {
+      expect(DOCUMENT_REVIEW_REFUSALS.filter((c) => c === code)).toHaveLength(
+        1,
+      );
+    }
+    const at = (code: string) =>
+      DOCUMENT_REVIEW_REFUSALS.indexOf(
+        code as (typeof DOCUMENT_REVIEW_REFUSALS)[number],
+      );
+    expect(at("must_be_chosen")).toBeLessThan(at("stale"));
+    expect(at("type_left")).toBeGreaterThan(at("stale"));
+    expect(at("not_classified")).toBeGreaterThan(at("stale"));
+  });
+
   it("builds the paths, with a field id that holds brackets encoded", () => {
     expect(documentFieldReviewPath("abc", "lines.unitPrice[0]")).toBe(
       "/api/v1/documents/abc/fields/lines.unitPrice%5B0%5D/review",
@@ -186,5 +203,35 @@ describe("the codes and the paths", () => {
     );
     expect(documentConfirmPath("abc")).toBe("/api/v1/documents/abc/confirm");
     expect(documentReopenPath("abc")).toBe("/api/v1/documents/abc/reopen");
+    expect(documentTypePath("abc")).toBe("/api/v1/documents/abc/type");
+  });
+});
+
+describe("the body of a decision about a type (A-1)", () => {
+  it("takes a confirm and a change to one of the seven, each with the version seen", () => {
+    expect(
+      documentTypeDecisionBodySchema.safeParse({
+        action: "confirm",
+        documentVersion: 2,
+      }).success,
+    ).toBe(true);
+    expect(
+      documentTypeDecisionBodySchema.safeParse({
+        action: "change",
+        type: "AWB",
+        documentVersion: 2,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("refuses a type outside the seven, an unknown action, a change with no type and a version of 0", () => {
+    const refused = (body: unknown) =>
+      documentTypeDecisionBodySchema.safeParse(body).success;
+    expect(
+      refused({ action: "change", type: "SPR_FORM", documentVersion: 2 }),
+    ).toBe(false);
+    expect(refused({ action: "reopen", documentVersion: 2 })).toBe(false);
+    expect(refused({ action: "change", documentVersion: 2 })).toBe(false);
+    expect(refused({ action: "confirm", documentVersion: 0 })).toBe(false);
   });
 });

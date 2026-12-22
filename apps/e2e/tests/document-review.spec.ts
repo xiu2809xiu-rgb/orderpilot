@@ -10,7 +10,8 @@ import { checkPage, expect, signInAs, test } from "../src/index.js";
 // The demo PO is sent with a comment after its end marker so that each run
 // sends a file the server has not seen. Each run sends one file: with the
 // upload and page specs the four of them are within the limit of 10 uploads an
-// hour for one sign-in.
+// hour for one sign-in. The type of the document is confirmed first (A-1,
+// #64): until it is, Confirm the document waits.
 
 const DEMO_PDF = path.resolve(
   import.meta.dirname,
@@ -94,6 +95,27 @@ test("a Support user confirms and corrects the fields of their own PO, confirms 
   await page.getByRole("button", { name: "Read with Spark" }).click();
   const list = page.getByRole("group", { name: "Fields found" });
   await expect(list).toBeVisible({ timeout: 30_000 });
+
+  // The type is a draft until a person decides it: the card is above the
+  // fields, the document cannot be confirmed before it, and pressing Confirm
+  // type leaves the card saying who decided.
+  await expect(
+    page.getByRole("heading", { name: "Document type" }),
+  ).toBeVisible();
+  const typeCard = page.getByRole("region", { name: "Document type" });
+  await expect(
+    typeCard.getByText("Customer PO", { exact: true }),
+  ).toBeVisible();
+  await expect(typeCard.getByText("Requires approval")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirm the document" }),
+  ).toBeDisabled();
+  await typeCard.getByRole("button", { name: "Confirm type" }).click();
+  await expect(page.getByText(/^Confirmed by you, /).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change type" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Confirm type" })).toHaveCount(
+    0,
+  );
 
   // Confirm one field: its row says so and keeps the reader's confidence.
   const confirm = list.getByRole("button", {

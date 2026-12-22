@@ -35,6 +35,8 @@ Only the lead runs this. It goes through the app and never around it, so the gat
 
 If the app refuses or fails a delete, the score report is printed as usual, and after it the run lists each upload it could not delete, with the case id and the status (or the error), on the error output. A 403 adds the usual cause: the app's database lacks Support's `documents.delete` default permission, which `pnpm local:setup` adds. Delete those uploads on the Upload page afterwards. The exit code stays the gate's, because the measurement is valid even when the clean-up was not, so read the end of the output and not only the exit code.
 
+Since the type step (ADR 0095) each upload is classified first. A PO that the app's AI does not send on to its fields ends at NEEDS_REVIEW with no fields, so its fields call is refused and the run counts that document as an error. With the Mock AI each of the six demo POs goes on.
+
 Cost: with a priced model (`pnpm ai:key` sets prices for Claude), a PO read is a few cents, and six documents are well under the 5.00 USD daily ceiling. The app refuses a call past the ceiling, and the run then reports those documents as errors.
 
 On 18 Dec 2026 it ran against a Docker build whose app used the Mock AI, with no key: its last run read 10 documents, 209 of 213 fields were right, the gate passed, and the uploads were deleted afterwards. Its report says how many documents it covers, whether the hold-out is included, and which model read them.

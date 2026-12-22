@@ -13,9 +13,11 @@ import {
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
 import type { DocumentRecord } from "./document-types.js";
+import { DocumentTypeReader, type TypeRead } from "./document-type-reader.js";
 import { DocumentRepository, type FieldsEnd } from "./document.repository.js";
 import { documentOriginOf } from "./domain/document-origin.js";
 import { PoExtractionAssembler } from "./domain/extraction/po-extraction.js";
+import { readsPoFields } from "./domain/extraction/type-routing.js";
 import { poAnswerFromWire } from "./domain/extraction/po-wire-schema.js";
 import {
   EXTRACT_PO_FEATURE,
@@ -26,7 +28,7 @@ import {
 
 /** What one run of the fields job came to. */
 export type FieldsOutcome =
-  "skipped" | "found" | "unsupported" | "blocked" | "failed" | "lost";
+  "skipped" | "found" | "typed" | "unsupported" | "blocked" | "failed" | "lost";
 
 /** The code a failed AI call is ended with: what the person is told, and whether trying again can help. */
 function failureCodeOf(error: unknown): DocumentReason | null {
@@ -40,12 +42,15 @@ function failureCodeOf(error: unknown): DocumentReason | null {
 }
 
 /**
- * One run of the fields job (ADR 0079): claims the document, shows its stored
- * text to the AI gateway, has the rules of ADR 0078 judge the answer, and ends
- * the run in one of four ways. The claim is one conditional update, so a job
- * delivered twice calls the model once. The call is outside any transaction,
- * and the result is one transaction with its audit row, so a row never says
- * NEEDS_REVIEW without its fields.
+ * One run of the fields job (ADR 0079, ADR 0095): claims the document, asks
+ * the AI gateway what kind of document its stored text is, and goes on to the
+ * PO reader only for a customer PO whose evidence holds or that a person has
+ * decided is one. Under the one claim it makes at most two model calls, each
+ * outside any transaction, the type first and stored before the second. The
+ * rules of ADR 0078 judge each answer. The claim is one conditional update, so
+ * a job delivered twice calls the model once, and each result is one
+ * transaction with its audit row, so a row never says NEEDS_REVIEW without its
+ * fields or its type.
  *
  * A run that finds the row on another run, or no longer EXTRACTING, does
  * nothing: that is how a stale job, a duplicate and a retry stay harmless.
@@ -64,6 +69,7 @@ export class DocumentFieldsService {
     @Inject(Database) private readonly database: Database,
     @Inject(LlmGateway) private readonly gateway: LlmGateway,
     @Inject(AppConfig) private readonly config: AppConfig,
+    @Inject(DocumentTypeReader) private readonly typeReader: DocumentTypeReader,
   ) {}
 
   async run(
@@ -151,6 +157,14 @@ export class DocumentFieldsService {
       return this.stop(document, traceId, "UNSUPPORTED", code);
     }
 
+    const proceed = await this.typeStep(
+      document,
+      rendered.text,
+      pages,
+      traceId,
+    );
+    if (proceed !== "go") return proceed;
+
     const answer = await this.gateway.generateObject(
       {
         feature: EXTRACT_PO_FEATURE,
@@ -201,6 +215,123 @@ export class DocumentFieldsService {
       return true;
     });
     return stored ? "found" : "skipped";
+  }
+
+  /**
+   * The first call of the run. Answers "go" when the PO reader runs next, and
+   * otherwise how the run ended. A type stored by an earlier run of this
+   * document is not asked for again: a retry after a failed PO call pays only
+   * for the fields, and a person's customer PO decision has its type stored.
+   */
+  private async typeStep(
+    document: DocumentRecord,
+    renderedText: string,
+    pages: Awaited<ReturnType<DocumentRepository["pagesOf"]>>,
+    traceId: string,
+  ): Promise<"go" | FieldsOutcome> {
+    const stored = document.classification;
+    if (stored !== null) {
+      // A draft is judged again by today's rules, so a row stored under older
+      // rules, or one whose PO call failed, is never trusted on its own. A
+      // type that does not go on rests at review, with no new call.
+      if (!readsPoFields(stored)) {
+        const done = await this.documents.endFields(
+          document.id,
+          document.runNo,
+          {
+            status: "NEEDS_REVIEW",
+            reasonCode: null,
+            traceId,
+            now: this.clock.now(),
+          },
+        );
+        return done ? "typed" : "skipped";
+      }
+      return "go";
+    }
+    const read = await this.typeReader.read(
+      document,
+      renderedText,
+      pages,
+      traceId,
+    );
+    const goes = readsPoFields({
+      type: read.scored.type,
+      confidence: read.scored.confidence,
+      reasons: read.scored.reasons,
+      unknownReasons: false,
+      decidedType: null,
+    });
+    const written = await this.database.transaction(async () => {
+      if (goes) {
+        // The row's lock, so that the claim and the run are checked as they are now.
+        const now = await this.documents.lock(document.id);
+        if (!this.stillOnThisRun(now, document)) return false;
+      } else {
+        const done = await this.documents.endFields(
+          document.id,
+          document.runNo,
+          {
+            status: "NEEDS_REVIEW",
+            reasonCode: null,
+            traceId,
+            now: this.clock.now(),
+          },
+        );
+        if (!done) return false;
+      }
+      await this.writeType(document, traceId, read, goes);
+      return true;
+    });
+    if (!written) return "skipped";
+    return goes ? "go" : "typed";
+  }
+
+  private stillOnThisRun(
+    now: DocumentRecord | null,
+    claimed: DocumentRecord,
+  ): boolean {
+    return (
+      now !== null &&
+      now.runNo === claimed.runNo &&
+      now.status === "EXTRACTING" &&
+      now.fieldsStartedAt !== null
+    );
+  }
+
+  private async writeType(
+    document: DocumentRecord,
+    traceId: string,
+    read: TypeRead,
+    fieldsNext: boolean,
+  ): Promise<void> {
+    const { scored } = read;
+    await this.documents.insertClassification(document.id, {
+      runNo: document.runNo,
+      mock: read.mock,
+      model: read.model,
+      promptVersion: read.promptVersion,
+      type: scored.type,
+      certainty: scored.certainty,
+      confidence: scored.confidence,
+      reasons: scored.reasons,
+      evidence: scored.evidence,
+      segmentIds: scored.segmentIds,
+      page: scored.page,
+      box: scored.box,
+    });
+    await this.auditor.classified(document, traceId, {
+      type: scored.type,
+      certainty: scored.certainty,
+      confidence: scored.confidence,
+      uncertain: scored.uncertain,
+      reasons: scored.reasons,
+      evidence: scored.evidence,
+      fieldsNext,
+      mock: read.mock,
+      model: read.model,
+      promptVersion: read.promptVersion,
+    });
   }
 
   /**

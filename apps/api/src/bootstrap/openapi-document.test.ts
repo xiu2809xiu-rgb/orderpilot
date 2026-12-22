@@ -57,6 +57,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/documents/{id}/pages",
       "/api/v1/documents/{id}/reopen",
       "/api/v1/documents/{id}/retry",
+      "/api/v1/documents/{id}/type",
       "/api/v1/exceptions",
       "/api/v1/governance/ai-destinations",
       "/api/v1/governance/ai-destinations/check",

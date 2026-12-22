@@ -6,6 +6,8 @@ import {
   type DocumentFieldDecisionBody,
   type DocumentLineDecision,
   type DocumentLineDecisionBody,
+  type DocumentTypeDecision as TypeAnswer,
+  type DocumentTypeDecisionBody,
   type FieldIssue,
 } from "@orderpilot/shared";
 import {
@@ -17,6 +19,7 @@ import {
 import { Database } from "../../database/database.js";
 import { DocumentClock } from "./document-clock.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentQueue } from "./document-queue.js";
 import {
   DocumentReviewAuditor,
   type FieldChange,
@@ -28,6 +31,7 @@ import type {
   DocumentRecord,
   DocumentRequest,
 } from "./document-types.js";
+import { classificationViewOf } from "./document-view.js";
 import {
   DocumentAlreadyStoredError,
   DocumentRepository,
@@ -37,6 +41,8 @@ import { isLive } from "./domain/document-erasure.js";
 import { DocumentConfirmation } from "./domain/review/document-confirmation.js";
 import { FieldReview, type FieldAction } from "./domain/review/field-review.js";
 import { ReviewProjection } from "./domain/review/review-view.js";
+import { mustBeChosen } from "./domain/extraction/type-routing.js";
+import { servesPoFields, TypeDecision } from "./domain/review/type-decision.js";
 
 /** A refusal, carried out of the transaction so that its audit row is not rolled back with it. */
 interface Refusal {
@@ -68,11 +74,16 @@ const CONFLICT_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
   warning_blocks_confirm:
     "This document cannot be confirmed while it carries this warning.",
   already_stored: "The same file is already being read as another document.",
+  type_left: "The type of this document still needs a decision.",
+  not_classified:
+    "This document was read before its type was, so it has none to decide.",
 };
 
 const VALIDATION_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
   must_be_typed:
     "This field was read from text that cannot be confirmed. Type the value you can see on the page.",
+  must_be_chosen:
+    "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
   nothing_to_confirm: "There is no value to confirm. Type one.",
   same_as_hidden_text:
     "That is the text the reader took from a hidden or instruction-like piece. Type what you can see on the page.",
@@ -128,6 +139,7 @@ export class DocumentFieldsReviewService {
   private readonly review = new FieldReview();
   private readonly confirmation = new DocumentConfirmation();
   private readonly projection = new ReviewProjection();
+  private readonly typeDecision = new TypeDecision();
 
   constructor(
     @Inject(DocumentRepository) private readonly documents: DocumentRepository,
@@ -137,6 +149,7 @@ export class DocumentFieldsReviewService {
     private readonly auditor: DocumentReviewAuditor,
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
+    @Inject(DocumentQueue) private readonly queue: DocumentQueue,
   ) {}
 
   async decideField(
@@ -163,6 +176,33 @@ export class DocumentFieldsReviewService {
     return this.run(actor, id, "line.review", request, "documentVersion", () =>
       this.lineInLock(actor, id, lineIndex, body, request),
     );
+  }
+
+  /**
+   * Confirm, choose or change the type of a document (A-1, ADR 0095). A
+   * customer PO decision for a document whose fields were never read starts the
+   * PO reader: the job is added after the commit, and if that add is lost the
+   * sweep adds it again.
+   */
+  async decideType(
+    actor: DocumentActor,
+    id: string,
+    body: DocumentTypeDecisionBody,
+    request: DocumentRequest,
+  ): Promise<TypeAnswer> {
+    await this.gate.open(actor, id, request, "type.review");
+    const result = await this.run(
+      actor,
+      id,
+      "type.review",
+      request,
+      "documentVersion",
+      () => this.typeInLock(actor, id, body, request),
+    );
+    if (result.startedRun !== null) {
+      await this.queue.enqueueFields(id, result.startedRun, request.traceId);
+    }
+    return result.answer;
   }
 
   async confirm(
@@ -235,6 +275,8 @@ export class DocumentFieldsReviewService {
   ): Promise<Outcome<DocumentFieldDecision>> {
     const locked = await this.lockedForReview(id);
     if ("ok" in locked) return locked;
+    // Not decided while a person says the document is not a PO (A-1).
+    if (!servesPoFields(locked)) return refuse("not_in_review");
     const extraction = await this.documents.extractionOf(id);
     const field = extraction?.fields.find((f) => f.id === fieldId);
     if (extraction === null || field === undefined) {
@@ -329,6 +371,7 @@ export class DocumentFieldsReviewService {
   ): Promise<Outcome<DocumentLineDecision>> {
     const locked = await this.lockedForReview(id);
     if ("ok" in locked) return locked;
+    if (!servesPoFields(locked)) return refuse("not_in_review");
     const extraction = await this.documents.extractionOf(id);
     if (!extraction?.fields.some((f) => f.lineIndex === lineIndex)) {
       return refuse("line_not_found");
@@ -389,30 +432,35 @@ export class DocumentFieldsReviewService {
     if (locked.status !== "NEEDS_REVIEW") return refuse("not_in_review");
     if (locked.version !== documentVersion) return refuse("stale");
 
-    const extraction = await this.documents.extractionOf(id);
-    if (extraction === null) return refuse("not_in_review");
-    const check = this.confirmation.check(
-      extraction.fields,
-      extraction.droppedLines,
-      extraction.warnings,
-    );
-    if (!check.ok && check.code === "warning_blocks_confirm") {
-      return refuse(check.code);
-    }
-    if (!check.ok) {
-      return refuse(check.code, {
-        details: check.ids.map((fieldId) => ({
-          path: fieldId,
-          message: "fields_left",
-        })),
+    // The type is decided before the document (A-1): a decided type other than a customer PO has no fields to decide.
+    const typeCheck = this.confirmation.typeCheck(locked.classification);
+    if (!typeCheck.ok) return refuse(typeCheck.code);
+    const at = this.clock.now();
+    let asRead = 0;
+    if (typeCheck.checksFields) {
+      const extraction = await this.documents.extractionOf(id);
+      if (extraction === null) return refuse("not_in_review");
+      const check = this.confirmation.check(
+        extraction.fields,
+        extraction.droppedLines,
+        extraction.warnings,
+      );
+      if (!check.ok && check.code === "warning_blocks_confirm") {
+        return refuse(check.code);
+      }
+      if (!check.ok) {
+        return refuse(check.code, {
+          details: check.ids.map((fieldId) => ({
+            path: fieldId,
+            message: "fields_left",
+          })),
+        });
+      }
+      asRead = await this.documents.confirmAsRead(id, check.asRead, {
+        userId: actor.userId,
+        at,
       });
     }
-
-    const at = this.clock.now();
-    const asRead = await this.documents.confirmAsRead(id, check.asRead, {
-      userId: actor.userId,
-      at,
-    });
     const moved = await this.documents.moveReview(
       id,
       { from: "NEEDS_REVIEW", to: "CONFIRMED" },
@@ -429,10 +477,109 @@ export class DocumentFieldsReviewService {
         documentId: id,
         confirmedAsRead: asRead,
         documentVersion: after.version,
+        // A document read before A-1 was only ever read as a customer PO.
+        documentType: locked.classification?.decidedType ?? "CUSTOMER_PO",
       },
       request,
     );
     return done(this.documentAnswer(after, asRead));
+  }
+
+  private async typeInLock(
+    actor: DocumentActor,
+    id: string,
+    body: DocumentTypeDecisionBody,
+    request: DocumentRequest,
+  ): Promise<Outcome<{ answer: TypeAnswer; startedRun: number | null }>> {
+    const locked = await this.documents.lock(id);
+    if (locked === null || !isLive(locked)) return refuse("not_found");
+    const stored = locked.classification;
+    const outcome = this.typeDecision.decide(
+      {
+        status: locked.status,
+        version: locked.version,
+        classification: stored,
+        extracted: locked.extracted,
+        userId: actor.userId,
+      },
+      body.action === "confirm"
+        ? { action: "confirm" }
+        : { action: "change", type: body.type },
+      body.documentVersion,
+    );
+    if (outcome.kind === "refuse") return refuse(outcome.code);
+    if (outcome.kind !== "write") {
+      // The same decision again: answered as it stands, written once, nothing started.
+      return done({ answer: this.typeAnswer(locked, false), startedRun: null });
+    }
+    if (stored === null) throw vanished();
+
+    const written = await this.documents.decideType(id, {
+      type: outcome.type,
+      userId: actor.userId,
+      at: this.clock.now(),
+    });
+    if (!written) throw vanished();
+    let after: DocumentRecord | null;
+    if (outcome.startsFields) {
+      after = await this.documents.startFieldsForType(id, locked.version);
+      // The row is locked and the version was just read under that lock.
+      if (after === null) {
+        throw new RangeError("The locked document changed under the lock.");
+      }
+    } else {
+      await this.documents.bumpVersion(id);
+      after = await this.documents.findById(id);
+    }
+    if (after === null) throw vanished();
+
+    const started = outcome.startsFields;
+    if (outcome.how === "confirmed") {
+      await this.auditor.typeConfirmed(
+        actor,
+        {
+          documentId: id,
+          type: outcome.type,
+          confidence: stored.confidence,
+          fieldsStarted: started,
+          documentVersion: after.version,
+        },
+        request,
+      );
+    } else {
+      await this.auditor.typeChanged(
+        actor,
+        {
+          documentId: id,
+          readType: stored.type,
+          fromType: outcome.fromType,
+          toType: outcome.type,
+          mustBeChosen: mustBeChosen(stored),
+          fieldsStarted: started,
+          documentVersion: after.version,
+        },
+        request,
+      );
+    }
+    return done({
+      answer: this.typeAnswer(after, started),
+      startedRun: started ? after.runNo : null,
+    });
+  }
+
+  private typeAnswer(
+    document: DocumentRecord,
+    fieldsStarted: boolean,
+  ): TypeAnswer {
+    const classification = classificationViewOf(document.classification);
+    if (classification === null) throw vanished();
+    return {
+      documentId: document.id,
+      status: document.status,
+      documentVersion: document.version,
+      classification,
+      fieldsStarted,
+    };
   }
 
   private async reopenInLock(
