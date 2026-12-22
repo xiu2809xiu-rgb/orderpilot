@@ -20,7 +20,7 @@ allowBuilds:
 
 # Forced versions, each with a reason and a review date, as in the main workspace.
 overrides:
-  # promptfoo 0.127.0 pulls @opencode-ai/sdk, which asks for cross-spawn 7.0.x.
+  # promptfoo 0.128.0 pulls @opencode-ai/sdk, which asks for cross-spawn 7.0.x.
   # It has one critical and two high advisories (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f
   # and the batch-file one), all about spawning programs on Windows. Our runs are on Linux
   # and macOS or Windows with fixed file paths, but the scan is right to refuse it.
