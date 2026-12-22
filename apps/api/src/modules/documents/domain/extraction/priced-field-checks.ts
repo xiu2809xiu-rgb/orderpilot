@@ -29,10 +29,12 @@ export interface FieldDraft {
 }
 
 /**
- * Applies the checks of a PO against itself to its fields: each can only add a
- * cap or a confirmation, and none changes a value (ADR 0078, decision 9).
+ * Applies the checks of a priced document against itself to its fields: each
+ * can only add a cap or a confirmation, and none changes a value (ADR 0078,
+ * decision 9). A PO, a proforma invoice and an invoice price their lines and
+ * add up their totals alike, so all three use it (A-2, ADR 0096).
  */
-export class PoFieldChecks {
+export class PricedFieldChecks {
   constructor(private readonly checks: PoCrossChecks) {}
 
   /** Adds caps and confirmations to the drafts. True when the lines do not add up to what is printed. */

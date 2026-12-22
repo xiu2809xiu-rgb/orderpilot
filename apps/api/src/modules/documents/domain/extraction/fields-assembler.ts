@@ -23,7 +23,7 @@ import {
 } from "./field-order.js";
 import { InstructionTextScan } from "./instruction-scan.js";
 import type { ModelCell } from "./po-model-schema.js";
-import type { FieldDraft } from "./po-field-checks.js";
+import type { FieldDraft } from "./priced-field-checks.js";
 import { plainText } from "./prompt-text.js";
 import type { ReadPage } from "./segment-index.js";
 import type { FieldsAnswer } from "./set-answer.js";

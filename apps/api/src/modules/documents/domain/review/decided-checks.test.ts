@@ -196,18 +196,19 @@ describe("DecidedChecks: the order of a PO's cleared list", () => {
 });
 
 describe("DecidedChecks: the type the fields were read as (A-2)", () => {
-  it("runs the PO's checks for a PO, and clears nothing for a type whose checks do not exist yet", () => {
+  it("runs the priced checks for a PO, a PI and an invoice, and a packing list's own for a packing list (S17)", () => {
     const fields = wrongAmount("15.00");
-    expect(
-      checks.cleared(fields, [], "CUSTOMER_PO").has("lines.quantity[0]"),
-    ).toBe(true);
     for (const type of [
+      "CUSTOMER_PO",
       "PROFORMA_INVOICE",
       "SALES_INVOICE",
-      "PACKING_LIST",
     ] as const) {
-      expect([...checks.cleared(fields, [], type)], type).toEqual([]);
+      expect(
+        checks.cleared(fields, [], type).has("lines.quantity[0]"),
+        type,
+      ).toBe(true);
     }
+    expect([...checks.cleared(fields, [], "PACKING_LIST")]).toEqual([]);
   });
 });
 
@@ -279,9 +280,66 @@ describe("DecidedChecks: a packing list's quantities against its total (S17)", (
     ).toEqual(["customer_is_supplier"]);
   });
 
-  it("clears nothing for a type that has no check yet", () => {
+  it("is not what a PI or an invoice runs: a corrected quantity sum clears nothing for them", () => {
+    for (const type of ["PROFORMA_INVOICE", "SALES_INVOICE"] as const) {
+      expect([...checks.cleared(packedWrong("11"), [], type)], type).toEqual(
+        [],
+      );
+    }
+  });
+});
+
+/** A PI whose amount due now (40.00) and balance (45.00) were printed against a total of 75.00: 85.00 does not match. */
+const dueWrong = (
+  decided: { due?: string; balance?: string; total?: string } = {},
+): ReviewField[] => [
+  field("total", null, "75.00", [], decided.total),
+  field("amountDue", null, "40.00", ["due_does_not_add_up"], decided.due),
+  field("balanceDue", null, "45.00", ["due_does_not_add_up"], decided.balance),
+];
+
+describe("DecidedChecks: a proforma invoice's due split (S17)", () => {
+  it("clears nothing while the values are the ones that were read", () => {
+    expect([...checks.cleared(dueWrong(), [], "PROFORMA_INVOICE")]).toEqual([]);
+  });
+
+  it("clears both reasons once a corrected amount makes the split add up to the total", () => {
+    const cleared = checks.cleared(
+      dueWrong({ due: "30.00" }),
+      [],
+      "PROFORMA_INVOICE",
+    );
+    expect(cleared.get("amountDue")).toEqual(["due_does_not_add_up"]);
+    expect(cleared.get("balanceDue")).toEqual(["due_does_not_add_up"]);
+  });
+
+  it("keeps the reason when the corrected amount still does not add up", () => {
     expect([
-      ...checks.cleared(packedWrong("11"), [], "PROFORMA_INVOICE"),
+      ...checks.cleared(dueWrong({ due: "31.00" }), [], "PROFORMA_INVOICE"),
+    ]).toEqual([]);
+  });
+
+  it("clears 'not checked' once the missing amount is typed, whatever the check then says", () => {
+    const fields = [
+      field("total", null, "75.00"),
+      field("amountDue", null, "30.00", ["due_not_checked"]),
+      field("balanceDue", null, null, [], "20.00"),
+    ];
+    const cleared = checks.cleared(fields, [], "PROFORMA_INVOICE");
+    expect(cleared.get("amountDue")).toEqual(["due_not_checked"]);
+  });
+
+  it("never clears a reason while the total or an amount is missing", () => {
+    const fields = [
+      field("amountDue", null, "30.00", ["due_not_checked"]),
+      field("balanceDue", null, "45.00", ["due_not_checked"]),
+    ];
+    expect([...checks.cleared(fields, [], "PROFORMA_INVOICE")]).toEqual([]);
+  });
+
+  it("is not run for an invoice, which has no due split", () => {
+    expect([
+      ...checks.cleared(dueWrong({ due: "30.00" }), [], "SALES_INVOICE"),
     ]).toEqual([]);
   });
 });

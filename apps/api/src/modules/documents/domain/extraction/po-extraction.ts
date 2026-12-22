@@ -6,7 +6,7 @@ import {
   type FieldsOutcome,
 } from "./fields-assembler.js";
 import type { PoModelAnswer } from "./po-model-schema.js";
-import { PoFieldChecks } from "./po-field-checks.js";
+import { PricedFieldChecks } from "./priced-field-checks.js";
 import type { ReadPage } from "./segment-index.js";
 
 export type {
@@ -24,7 +24,7 @@ export class PoExtractionAssembler {
   constructor(parts: AssemblerParts = {}) {
     this.assembler = new FieldsAssembler(
       DOCUMENT_FIELD_SETS.CUSTOMER_PO,
-      new PoFieldChecks(parts.checks ?? new PoCrossChecks()),
+      new PricedFieldChecks(parts.checks ?? new PoCrossChecks()),
       parts,
     );
   }

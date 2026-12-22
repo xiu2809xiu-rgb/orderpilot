@@ -1,4 +1,4 @@
-import type { FieldDraft } from "./po-field-checks.js";
+import type { FieldDraft } from "./priced-field-checks.js";
 
 // A check of the drafts that depends on where text sits, not on what a type
 // prints: every readable type with lines uses it (ADR 0078, decision 9).

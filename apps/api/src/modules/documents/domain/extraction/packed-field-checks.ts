@@ -2,7 +2,7 @@ import type { DocumentFieldKey } from "@orderpilot/shared";
 import type { PoCrossChecks } from "./cross-checks.js";
 import { sameTextInTwoLines } from "./draft-text-checks.js";
 import type { SetChecks } from "./fields-assembler.js";
-import type { FieldDraft } from "./po-field-checks.js";
+import type { FieldDraft } from "./priced-field-checks.js";
 
 /**
  * The checks of a packing list against itself (A-2, ADR 0096): the quantities

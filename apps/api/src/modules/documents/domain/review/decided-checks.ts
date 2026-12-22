@@ -20,9 +20,10 @@ import type { ReviewField } from "./field-review.js";
  * A dropped line is out of the totals and out of its own check. A check that
  * cannot run says nothing is cleared: it never counts as a pass.
  *
- * The checks follow the type the fields were read as (A-2, ADR 0096). The PO's
- * and the packing list's exist; a type with none clears nothing, which is the
- * safe side.
+ * The checks follow the type the fields were read as (A-2, ADR 0096). A PO, a
+ * proforma invoice and an invoice price their lines alike, and a proforma
+ * invoice adds its due split. A packing list has its quantity sum. A type with
+ * no checks clears nothing, which is the safe side.
  */
 export class DecidedChecks {
   constructor(private readonly checks = new PoCrossChecks()) {}
@@ -33,7 +34,6 @@ export class DecidedChecks {
     droppedLines: readonly number[],
     readAs: ReadableDocumentType,
   ): ReadonlyMap<string, readonly DocumentFieldReason[]> {
-    if (readAs !== "CUSTOMER_PO" && readAs !== "PACKING_LIST") return new Map();
     const result = new Map<string, DocumentFieldReason[]>();
     const clear = (
       field: ReviewField | undefined,
@@ -112,9 +112,49 @@ export class DecidedChecks {
         for (const field of amounts) clear(field, "total_does_not_add_up");
       }
     }
+    if (readAs === "PROFORMA_INVOICE") this.clearDueSplit(at, decided, clear);
     // Last, as it has always been: the order of a PO's cleared list is kept.
     clearCustomer();
     return result;
+  }
+
+  /**
+   * A proforma invoice's due split: the decided amount due now and balance
+   * against the decided total. A line is never involved, so a dropped line
+   * changes nothing here.
+   */
+  private clearDueSplit(
+    at: (
+      key: ReviewField["key"],
+      line: number | null,
+    ) => ReviewField | undefined,
+    decided: (field: ReviewField | undefined) => string | null,
+    clear: (
+      field: ReviewField | undefined,
+      reason: DocumentFieldReason,
+    ) => void,
+  ): void {
+    const due = at("amountDue", null);
+    const balance = at("balanceDue", null);
+    const [dueValue, balanceValue, totalValue] = [
+      decided(due),
+      decided(balance),
+      decided(at("total", null)),
+    ];
+    if (dueValue === null || balanceValue === null || totalValue === null) {
+      return;
+    }
+    const sums = this.checks.addsUp([dueValue, balanceValue], {
+      subtotal: null,
+      tax: null,
+      freight: null,
+      total: totalValue,
+    });
+    if (sums.total === null) return;
+    for (const field of [due, balance]) {
+      if (sums.total) clear(field, "due_does_not_add_up");
+      clear(field, "due_not_checked");
+    }
   }
 
   /**
