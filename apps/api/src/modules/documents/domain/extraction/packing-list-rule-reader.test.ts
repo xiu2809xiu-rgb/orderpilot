@@ -44,7 +44,7 @@ const SETTINGS: ReaderSettings = {
   heapMb: 256,
 };
 
-/** Printed on a demo packing list and in its truth, and not read by design (ADR 0096, 1.3). */
+/** Printed on a demo packing list and in its truth, and not read by design (ADR 0096 decision 1). */
 const NOT_READ_BY_DESIGN = [
   "lines.cartons",
   "lines.grossWeight",

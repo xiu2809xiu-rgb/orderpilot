@@ -6,7 +6,7 @@ import { resetTestData } from "../support/reset.js";
 import { createTestContext, type TestContext } from "../support/test-app.js";
 
 // A stored key is read by the set of the type the fields were read as (A-2,
-// ADR 0096, 6.2): one outside its set throws, as a PO key outside the PO's list
+// ADR 0096): one outside its set throws, as a PO key outside the PO's list
 // always did, and no CHECK could say it because a CHECK sees one row.
 
 const USER = "00000000-0000-4000-8000-0000000000a1";

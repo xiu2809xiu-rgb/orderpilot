@@ -139,19 +139,19 @@ describe("every schema a model is asked to fill, as Claude receives it", () => {
     expect(limitsOf(poWireAnswerSchema).properties).toBe(28);
   });
 
-  it("pins the packing list's answer: 17 properties written and no union (design 3.4)", () => {
+  it("pins the packing list's answer: 17 properties written and no union (ADR 0096 decision 3)", () => {
     const found = limitsOf(packingListWireAnswerSchema);
     expect(found.properties).toBe(17);
     expect(found.unions).toBe(0);
   });
 
-  it("pins the PI's answer: 29 properties written and no union (design 3.4)", () => {
+  it("pins the PI's answer: 29 properties written and no union (ADR 0096 decision 3)", () => {
     const found = limitsOf(piWireAnswerSchema);
     expect(found.properties).toBe(29);
     expect(found.unions).toBe(0);
   });
 
-  it("pins the invoice's answer: 27 properties written and no union (design 3.4)", () => {
+  it("pins the invoice's answer: 27 properties written and no union (ADR 0096 decision 3)", () => {
     const found = limitsOf(invoiceWireAnswerSchema);
     expect(found.properties).toBe(27);
     expect(found.unions).toBe(0);

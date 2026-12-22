@@ -74,7 +74,7 @@ export function pricedCaptions(
   return [...CAPTIONS, ...leftOut, ...extra].filter((c) => !labelled.has(c));
 }
 
-/** The payment box a PI prints, and the bank details in it: a caption's value is never a field (ADR 0096, 8.3). */
+/** The payment box a PI prints, and the bank details in it: a caption's value is never a field (ADR 0096 decision 10). */
 export const PAYMENT_BOX_CAPTIONS: readonly string[] = [
   "payment details",
   "beneficiary",

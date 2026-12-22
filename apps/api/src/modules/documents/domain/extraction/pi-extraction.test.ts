@@ -30,7 +30,7 @@ const SETTINGS: ReaderSettings = {
 
 const DEMOS = ["pi-so-0051", "pi-so-0063", "pi-so-0075"] as const;
 
-/** Printed on the demo documents and in the ground truth, and never a field (ADR 0096, 8.3). */
+/** Printed on the demo documents and in the ground truth, and never a field (ADR 0096 decision 10). */
 const NOT_READ_BY_DESIGN: readonly string[] = [
   "bankBeneficiary",
   "bankName",

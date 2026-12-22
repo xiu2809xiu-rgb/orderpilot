@@ -34,7 +34,7 @@ const SETTINGS: ReaderSettings = {
 
 const DEMOS = ["pl-so-0026", "pl-so-0041-mismatch"] as const;
 
-/** Printed on the demo packing lists and in the ground truth, and not read by design (ADR 0096, 1.3). */
+/** Printed on the demo packing lists and in the ground truth, and not read by design (ADR 0096 decision 1). */
 const NOT_READ_BY_DESIGN = [
   "lines.cartons",
   "lines.grossWeight",

@@ -30,7 +30,7 @@ const SETTINGS: ReaderSettings = {
 
 const DEMOS = ["invoice-so-0001"] as const;
 
-/** Printed on the demo documents and in the ground truth, and never a field (ADR 0096, 8.3). */
+/** Printed on the demo documents and in the ground truth, and never a field (ADR 0096 decision 10). */
 const NOT_READ_BY_DESIGN: readonly string[] = [];
 
 const KEPT_REASONS = [

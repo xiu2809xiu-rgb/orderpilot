@@ -41,7 +41,7 @@ const answer: InvoiceModelAnswer = {
   warnings: ["other"],
 };
 
-/** A cell as long as the estimate of design 3.6 writes it. */
+/** A cell as long as the size estimate behind ADR 0096 decision 3 writes it. */
 const longCell = (text: string, pieces: number) => ({
   found: true,
   text,
@@ -49,7 +49,7 @@ const longCell = (text: string, pieces: number) => ({
   certainty: "clear" as const,
 });
 
-/** The values of design 3.6: a one-row description of 37 characters, and on every fourth line a two-row one of 66 characters citing two pieces. */
+/** The values of that estimate: a one-row description of 37 characters, and on every fourth line a two-row one of 66 characters citing two pieces. */
 const longLine = (index: number) => ({
   partNumber: longCell("HDWZZ0120EZSTA", 1),
   description:

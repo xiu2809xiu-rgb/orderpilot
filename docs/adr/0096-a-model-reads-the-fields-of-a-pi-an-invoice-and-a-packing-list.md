@@ -14,8 +14,8 @@
 
 1. **Four readable types, one field set each,** with the PO's key names where the meaning is the same. No new value kind. A packing list's cartons and gross weights are not read: no check needs them and a weight needs a kind of its own (open question 11).
 2. **A clear PO draft goes on at once,** as ADR 0095 has it. A PI, an invoice and a packing list are read only after a person decides their type, so a wrong type costs no reading and leaves no dead end. An AWB, a bill of lading and OTHER stay unread.
-3. **One call for each type,** pinned, issuer-neutral, inside Claude's limits (answer schemas under `$defs`), with the lines all four share. A PI and an invoice read at most 30 lines, so the answer fits the output cap with a quarter to spare. The PO keeps 40 and its own exposure.
-4. **Evidence and confidence by ADR 0078.** The checks of a document against itself go by type, with two new reasons, `due_does_not_add_up` and `due_not_checked`, both capped at 0.6 and 0.85 as the design's table has them. A PI's amount due now and balance are a person's decision whenever they are read, whatever their confidence (`DOCUMENT_KEYS_A_PERSON_DECIDES`).
+3. **One call for each type,** pinned, issuer-neutral, inside Claude's limits (answer schemas under `$defs`), with the lines all four share. A PI and an invoice read at most 30 lines, so that a full answer, written compactly, stays under 15,000 characters: about a quarter under the output cap by an estimate that no paid call has measured yet (#635). The PO keeps 40 and its own exposure.
+4. **Evidence and confidence by ADR 0078.** The checks of a document against itself go by type, with two new reasons: `due_does_not_add_up` caps a PI's amount due now and balance at 0.6 when they do not add up to the total, and `due_not_checked` caps them at 0.85 when they cannot be checked. A PI's amount due now and balance are a person's decision whenever they are read, whatever their confidence (`DOCUMENT_KEYS_A_PERSON_DECIDES`).
 5. **The Mock AI reads each type by rule,** with a vocabulary made from the PO's tables and a few words of its own. The PO's readings did not move, and `pnpm eval` held its figures (973 of 984, the same report as main) at the final head of the story.
 6. **One extraction for each document,** with `readAs`. Fields are served and decided only while the type to act on is the type they were read as.
 7. **Decisions read a document's fields at most once,** whatever the order of the decisions. This is ADR 0095's decision 6 for every readable type.
@@ -28,15 +28,15 @@
 
 1. **A clear PI, invoice or packing list read at once?** No. They wait for a person's type decision. A yes needs a type change that replaces a reading nobody has decided, each replacement counted as one of the three retries, and the new fields stored one version above the old ones of the same id.
 2. **Are the keys a person decides right?** As designed: 13 decisions for the demo PI of two lines.
-3. **Should the bank details a PI prints be read as fields?** No: a follow-up with Angelyn (decision 10).
-4. **Should a PI and an invoice read 40 lines?** 30, until a full answer is measured on the configured model. That needs one paid call of each type on Richie's key, so it waits for his yes.
+3. **Should the bank details a PI prints be read as fields?** No: a follow-up with Angelyn (decision 10, #633).
+4. **Should a PI and an invoice read 40 lines?** 30, until a full answer is measured on the configured model. That needs one paid call of each type on Richie's key, so it waits for his yes (#635).
 5. **Reading a document again as another readable type after its fields were read?** No. Confirm answers `not_read_as_type` and the page says why. See "The dead end of open question 5" below.
 6. **For Angelyn:** `not_read_as_type` written every time, `readAs` in two audit rows, the money a person decides, the payment box in page text, and the masking rule for the handoff's consumers.
 7. **Should the warehouse see a packing list's fields,** which hold no price? No change: the price gate stays whole, and area 4 decides with P-37.
 8. **Sales-side papers only?** Yes. The prompts are issuer-neutral and the checks are sales-side. On a vendor's PI or invoice Spectra is the customer, so `customerName` is capped at 0.5 with "It names the supplier, not a customer." A person can still confirm it. Vendor papers wait for the purchase flow's intake.
 9. **Two calls for each readable document** halve what the ceiling of 200 calls a day allows. Keep 200: it is a budget guard, and the Mock AI is never limited.
 10. **One story or two?** One, built packing list first, so the branch is coherent after the packing list's commit.
-11. **A packing list's cartons and gross weights:** a follow-up issue, with the weight's value kind.
+11. **A packing list's cartons and gross weights:** a follow-up issue, with the weight's value kind (#634).
 
 ## The deploy order the migration needs
 
@@ -85,7 +85,7 @@ Open questions 1, 3, 4, 5 and 6.
 - Two calls for each readable document, and a wait after Confirm type on a PI, an invoice or a packing list.
 - More decisions on the sales pilot's papers: 13 on the demo PI.
 - A document whose type is changed to another readable type after its reading cannot be confirmed as the new type.
-- Rows A-1 decided with no fields, and with no extraction at all, need a change of type and back. A row that already has a PO extraction does not: see the dead end of open question 5.
+- Rows that A-1 decided with no fields and no extraction need a change of type and back to be read. For a row that already has a PO extraction, a change of type and back does not help: see the dead end of open question 5.
 - The payment box goes to the model in page text, for synthetic data only.
-- The PO keeps its 40-line output exposure until the follow-up, and `pnpm eval` still scores POs only.
+- The PO keeps its 40-line output exposure until the follow-up (#635), and `pnpm eval` still scores POs only (#632).
 - A vendor's paper names Spectra as its customer and is flagged.

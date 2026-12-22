@@ -23,7 +23,7 @@ const answer: PackingListModelAnswer = {
   warnings: ["other"],
 };
 
-/** A cell as long as the estimate of design 3.6 writes it: a part number's piece id and a two-piece description. */
+/** A cell as long as the size estimate behind ADR 0096 decision 3 writes it: a part number's piece id and a two-piece description. */
 const longCell = (text: string, pieces: number) => ({
   found: true,
   text,

@@ -41,7 +41,7 @@ const SETTINGS: ReaderSettings = {
   heapMb: 256,
 };
 
-/** Printed in the demo files and in their truth, and never a field (ADR 0096, 8.3). */
+/** Printed in the demo files and in their truth, and never a field (ADR 0096 decision 10). */
 const NOT_READ_BY_DESIGN: readonly string[] = [];
 const REQUIRED = [
   "invoiceNumber",
@@ -101,7 +101,7 @@ function expectReadRight(
   expect(outcome.warnings, name).toEqual([]);
 }
 
-describe("the an invoice rule reader on the demo files", () => {
+describe("the invoice rule reader on the demo invoice", () => {
   it.each(["invoice-so-0001"])(
     "reads %s: every printed field of the set right, and no bank detail read",
     async (name) => {
@@ -122,7 +122,7 @@ describe("the an invoice rule reader on the demo files", () => {
   );
 });
 
-describe("the an invoice rule reader on five made here from orders no demo file uses", () => {
+describe("the invoice rule reader on five invoices made here from orders no demo file uses", () => {
   const dataset = createSyntheticDataset({
     referenceDate: DEMO_REFERENCE_DATE,
   });

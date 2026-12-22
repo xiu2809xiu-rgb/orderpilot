@@ -43,7 +43,7 @@ const SETTINGS: ReaderSettings = {
   heapMb: 256,
 };
 
-/** Printed in the demo files and in their truth, and never a field (ADR 0096, 8.3). */
+/** Printed in the demo files and in their truth, and never a field (ADR 0096 decision 10). */
 const NOT_READ_BY_DESIGN: readonly string[] = [
   "bankBeneficiary",
   "bankName",
@@ -110,7 +110,7 @@ function expectReadRight(
   expect(outcome.warnings, name).toEqual([]);
 }
 
-describe("the a proforma invoice rule reader on the demo files", () => {
+describe("the PI rule reader on the demo PIs", () => {
   it.each(["pi-so-0051", "pi-so-0063", "pi-so-0075"])(
     "reads %s: every printed field of the set right, and no bank detail read",
     async (name) => {
@@ -131,7 +131,7 @@ describe("the a proforma invoice rule reader on the demo files", () => {
   );
 });
 
-describe("the a proforma invoice rule reader on five made here from orders no demo file uses", () => {
+describe("the PI rule reader on five PIs made here from orders no demo file uses", () => {
   const dataset = createSyntheticDataset({
     referenceDate: DEMO_REFERENCE_DATE,
   });
@@ -390,7 +390,7 @@ describe("the PI vocabulary", () => {
   });
 });
 
-describe("a known gap: the payment box is in the page text a model is sent (ADR 0096, 8.3)", () => {
+describe("a known gap: the payment box is in the page text a model is sent (ADR 0096 decision 10)", () => {
   // Not a safety row: the control is the origin rule, which refuses real data
   // before any call. This pins today's behaviour, so that whoever adds a filter
   // for the box changes this test on purpose.

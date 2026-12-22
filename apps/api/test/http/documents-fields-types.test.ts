@@ -597,7 +597,7 @@ describe("the fields of a packing list, a PI and an invoice, read once a person 
     expect(codeOf(refused)).toBe("not_read_as_type");
   });
 
-  it("holds no bank detail as a field of a PI, though its page prints a payment box (8.3)", async () => {
+  it("holds no bank detail as a field of a PI, though its page prints a payment box (ADR 0096 decision 10)", async () => {
     const { b, id, done } = await fresh("pi-so-0075.pdf");
     await typeAndRead(b, id, done.documentVersion);
     const data = await fieldsOf(b, id);
