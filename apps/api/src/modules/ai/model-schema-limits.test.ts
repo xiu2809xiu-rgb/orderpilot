@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { classifyWireAnswerSchema } from "../documents/domain/extraction/classify-wire-schema.js";
 import { pageAnswerSchema } from "../documents/domain/extraction/read-page-prompt.js";
 import { poModelAnswerSchema } from "../documents/domain/extraction/po-model-schema.js";
+import { packingListWireAnswerSchema } from "../documents/domain/extraction/packing-list-wire-schema.js";
 import { poWireAnswerSchema } from "../documents/domain/extraction/po-wire-schema.js";
 import { pictureCheckAnswerSchema } from "../profile-pictures/domain/picture-check.js";
 import { probeAnswerSchema } from "./ai.schemas.js";
@@ -35,6 +36,7 @@ const REFUSED_KEYWORDS = [
 const SCHEMAS: readonly (readonly [string, z.ZodType])[] = [
   ["extract-po (the wire answer)", poWireAnswerSchema],
   ["classify-document (the type answer)", classifyWireAnswerSchema],
+  ["extract-packing-list (the wire answer)", packingListWireAnswerSchema],
   ["document-vision (the page answer)", pageAnswerSchema],
   ["the picture check", pictureCheckAnswerSchema],
   ["the gateway probe", probeAnswerSchema],
@@ -131,5 +133,11 @@ describe("every schema a model is asked to fill, as Claude receives it", () => {
     expect(writtenOut.properties).toBe(104);
     expect(writtenOut.properties).toBeGreaterThan(MAX_WRITTEN_PROPERTIES);
     expect(limitsOf(poWireAnswerSchema).properties).toBe(28);
+  });
+
+  it("pins the packing list's answer: 17 properties written and no union (design 3.4)", () => {
+    const found = limitsOf(packingListWireAnswerSchema);
+    expect(found.properties).toBe(17);
+    expect(found.unions).toBe(0);
   });
 });
