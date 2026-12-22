@@ -52,3 +52,7 @@ Whether a person's Customer PO decision should lift the PO reader's `not_a_po` b
 - A PO draft whose evidence falls short waits for one more click before its fields are read.
 - A Customer PO decision whose reading then fails for good (too many lines, blocked by policy, or no retries left) can only be undone by Delete and a new upload, because the type route needs NEEDS_REVIEW. The page says so before it is saved.
 - A decision on the type is one more click on the sales pilot for every document.
+
+## Amended by ADR 0096
+
+[ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md) amends decisions 6, 7, 8 and 9. A customer PO's draft still goes on at once (decision 6), but a PI, an invoice and a packing list are read after a person decides their type. Decisions read a document's fields at most once, whatever its type (decision 7). A decided type that is read now cannot be confirmed with no fields, and is refused with `not_read_as_type` unless its fields were read as that type (decision 8). No fields are served while the type to act on is not the type they were read as (decision 9).
