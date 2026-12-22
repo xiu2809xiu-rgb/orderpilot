@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { CaseResult } from "./accuracy-report.js";
 import type { DocumentScore } from "./accuracy-scorer.js";
-import { loadCases } from "./eval-catalogue.js";
+import { loadCases, type EvalCase } from "./eval-catalogue.js";
+import { TYPE_ID_PREFIX } from "./type-catalogue.js";
 
 // Reads promptfoo's results file and keeps only what the gate needs: the case
 // id, the provider's output and whether the provider failed. It does not lean
@@ -35,11 +36,28 @@ const resultsSchema = z.object({
   }),
 });
 
-/** Turns promptfoo's results into one result per case. It reads only the case id, the output and the error. */
-export function resultsOf(json: string): CaseResult[] {
-  const parsed = resultsSchema.parse(JSON.parse(json));
-  const byId = new Map(loadCases().map((c) => [c.id, c]));
-  return parsed.results.results.map((r): CaseResult => {
+/** The promptfoo rows of one kind of case, before anything is read from their output. */
+export function rowsOf(json: string, types: boolean) {
+  return resultsSchema
+    .parse(JSON.parse(json))
+    .results.results.filter(
+      (r) => (r.vars?.caseId ?? "").startsWith(TYPE_ID_PREFIX) === types,
+    );
+}
+
+/**
+ * Turns promptfoo's results into one result per field case. It reads only the
+ * case id, the output and the error. The type cases of the document-type figure
+ * share the run and are dropped here, before the output schema sees them: a
+ * type body would fail it as an unreadable output, and the field gate would
+ * count 70 unknown cases (typeResultsOf reads them).
+ */
+export function resultsOf(
+  json: string,
+  cases: readonly EvalCase[] = loadCases(),
+): CaseResult[] {
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  return rowsOf(json, false).map((r): CaseResult => {
     const caseId = r.vars?.caseId ?? "(unknown)";
     const known = byId.get(caseId);
     const base = {
