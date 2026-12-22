@@ -1,7 +1,7 @@
 import type {
   DocumentFieldCertainty,
   DocumentValueKind,
-  PoDocumentFieldKey,
+  DocumentFieldKey,
 } from "@orderpilot/shared";
 import type { CheckCap } from "./confidence-scorer.js";
 import type { PoCrossChecks } from "./cross-checks.js";
@@ -10,7 +10,7 @@ import type { Reading } from "./reading.js";
 
 /** A printed field with what was read from the page, before the checks of the whole PO. */
 export interface FieldDraft {
-  readonly key: PoDocumentFieldKey;
+  readonly key: DocumentFieldKey;
   /** The line's number from 0, or null for a header or a total. */
   readonly lineIndex: number | null;
   readonly kind: DocumentValueKind;
@@ -36,7 +36,7 @@ export class PoFieldChecks {
 
   /** Adds caps and confirmations to the drafts. True when the lines do not add up to what is printed. */
   apply(drafts: readonly FieldDraft[], lineCount: number): boolean {
-    const at = (key: PoDocumentFieldKey, line: number | null) =>
+    const at = (key: DocumentFieldKey, line: number | null) =>
       drafts.find((d) => d.key === key && d.lineIndex === line);
     for (let line = 0; line < lineCount; line++) this.checkLine(drafts, line);
     this.sameTextInTwoLines(drafts);
@@ -48,7 +48,7 @@ export class PoFieldChecks {
   }
 
   private checkLine(drafts: readonly FieldDraft[], line: number): void {
-    const of = (key: PoDocumentFieldKey) =>
+    const of = (key: DocumentFieldKey) =>
       drafts.find((d) => d.key === key && d.lineIndex === line);
     const [part, description] = [
       of("lines.partNumber"),
@@ -102,7 +102,7 @@ export class PoFieldChecks {
     drafts: readonly FieldDraft[],
     lineCount: number,
   ): boolean {
-    const of = (key: PoDocumentFieldKey) =>
+    const of = (key: DocumentFieldKey) =>
       drafts.find((d) => d.key === key && d.lineIndex === null);
     const amounts = Array.from({ length: lineCount }, (_, line) =>
       drafts.find((d) => d.key === "lines.amount" && d.lineIndex === line),

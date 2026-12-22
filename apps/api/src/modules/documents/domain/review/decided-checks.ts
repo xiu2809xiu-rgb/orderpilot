@@ -1,4 +1,7 @@
-import type { DocumentFieldReason } from "@orderpilot/shared";
+import type {
+  DocumentFieldReason,
+  ReadableDocumentType,
+} from "@orderpilot/shared";
 import { PoCrossChecks } from "../extraction/cross-checks.js";
 import type { ReviewField } from "./field-review.js";
 
@@ -16,6 +19,9 @@ import type { ReviewField } from "./field-review.js";
  *
  * A dropped line is out of the totals and out of its own check. A check that
  * cannot run says nothing is cleared: it never counts as a pass.
+ *
+ * The checks follow the type the fields were read as (A-2, ADR 0096). Only the
+ * PO's exist yet: a type with none clears nothing, which is the safe side.
  */
 export class DecidedChecks {
   constructor(private readonly checks = new PoCrossChecks()) {}
@@ -24,7 +30,9 @@ export class DecidedChecks {
   cleared(
     fields: readonly ReviewField[],
     droppedLines: readonly number[],
+    readAs: ReadableDocumentType,
   ): ReadonlyMap<string, readonly DocumentFieldReason[]> {
+    if (readAs !== "CUSTOMER_PO") return new Map();
     const result = new Map<string, DocumentFieldReason[]>();
     const clear = (
       field: ReviewField | undefined,

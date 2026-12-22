@@ -365,6 +365,8 @@ export interface DocumentFieldSet {
   readonly headerKeys: readonly DocumentFieldKey[];
   /** The line keys as the model's answer names them, with no "lines." prefix. */
   readonly lineKeys: readonly string[];
+  /** The same keys as fields are named, in the same order: "lines.quantity". */
+  readonly lineFieldKeys: readonly DocumentFieldKey[];
   readonly totalKeys: readonly DocumentFieldKey[];
   /** Every key of the set, in the order header, lines, totals. */
   readonly keys: readonly DocumentFieldKey[];
@@ -393,6 +395,7 @@ const setOf = (
 ): DocumentFieldSet => ({
   type,
   ...parts,
+  lineFieldKeys: prefixed(parts.lineKeys),
   keys: [...parts.headerKeys, ...prefixed(parts.lineKeys), ...parts.totalKeys],
 });
 
