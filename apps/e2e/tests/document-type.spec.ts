@@ -61,8 +61,12 @@ test("a PI is read as a proforma invoice with no fields, and Support confirms it
   await expect(
     page.getByText("Decide the document's type first."),
   ).toBeVisible();
+  // Each scheme from a fresh load, as a person opens the page in it: on a
+  // loaded page the switch is checked while the colours are still moving.
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.reload();
+    await expect(confirmDocument).toBeDisabled({ timeout: 30_000 });
     await checkPage(page);
   }
 
@@ -88,6 +92,10 @@ test("a PI is read as a proforma invoice with no fields, and Support confirms it
   await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible({
+      timeout: 30_000,
+    });
     await checkPage(page);
   }
 });
