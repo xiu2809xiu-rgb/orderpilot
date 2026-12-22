@@ -1,7 +1,4 @@
-import type {
-  DocumentFieldReason,
-  PoDocumentFieldKey,
-} from "@orderpilot/shared";
+import type { DocumentFieldReason, DocumentFieldKey } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { DocumentConfirmation } from "./document-confirmation.js";
 import type { ReviewField } from "./field-review.js";
@@ -9,7 +6,7 @@ import type { ReviewField } from "./field-review.js";
 const confirmation = new DocumentConfirmation();
 
 function field(
-  key: PoDocumentFieldKey,
+  key: DocumentFieldKey,
   line: number | null,
   over: Partial<ReviewField> = {},
 ): ReviewField {
@@ -83,6 +80,36 @@ describe("DocumentConfirmation", () => {
       ok: true,
       asRead: ["buyerContact", "lines.description[0]"],
     });
+  });
+
+  it("leaves a clear, optional, read amount due and balance for a person (S20, the server's half)", () => {
+    const answer = confirmation.check(
+      [
+        field("piNumber", null, { required: true, ...decided }),
+        field("amountDue", null),
+        field("balanceDue", null),
+        field("validUntil", null),
+        field("lines.partNumber", 0, { required: true, ...decided }),
+      ],
+      [],
+      [],
+    );
+    expect(answer).toEqual({
+      ok: false,
+      code: "fields_left",
+      ids: ["amountDue", "balanceDue"],
+    });
+    const decidedAnswer = confirmation.check(
+      [
+        field("amountDue", null, decided),
+        field("balanceDue", null, decided),
+        field("validUntil", null),
+        field("lines.partNumber", 0, { required: true, ...decided }),
+      ],
+      [],
+      [],
+    );
+    expect(decidedAnswer).toEqual({ ok: true, asRead: ["validUntil"] });
   });
 
   it("leaves a dropped line out: its undecided required fields do not block, and are not confirmed", () => {
@@ -187,7 +214,7 @@ describe("DocumentConfirmation and the type (A-1, ADR 0095)", () => {
   it("still blocks a decided customer PO whose reader said it is not a PO, and one with two currencies (S10)", () => {
     const fields = [
       field("poNumber", null, { ...decided }),
-      field("quantity" as PoDocumentFieldKey, 0, { ...decided }),
+      field("quantity" as DocumentFieldKey, 0, { ...decided }),
     ];
     for (const warning of ["not_a_po", "more_than_one_currency"] as const) {
       expect(confirmation.typeCheck({ decidedType: "CUSTOMER_PO" }).ok).toBe(

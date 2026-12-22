@@ -1,9 +1,20 @@
 import {
   DOCUMENT_BLOCKING_WARNINGS,
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
+  type DocumentFieldKey,
   type ClassifiedDocumentType,
   type DocumentExtractionWarning,
 } from "@orderpilot/shared";
 import { FieldReview, type ReviewField } from "./field-review.js";
+
+/**
+ * Money a document asks for is never confirmed as read: a clear reading of an
+ * amount due can add up and still be the wrong figure (ADR 0096). The web's
+ * copy of this rule reads the same list.
+ */
+const ALWAYS_DECIDED: ReadonlySet<DocumentFieldKey> = new Set(
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
+);
 
 /** The path of the one detail that says no line is kept: a fixed word, never data. */
 export const NO_LINE_KEPT = "lines";
@@ -88,6 +99,7 @@ export class DocumentConfirmation {
     const needsPerson = (field: ReviewField): boolean =>
       field.uncertain ||
       field.required ||
+      ALWAYS_DECIDED.has(field.key) ||
       this.review.mustBeTyped(field) ||
       field.value === null ||
       field.value === "";

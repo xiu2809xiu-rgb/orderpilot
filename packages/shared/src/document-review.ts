@@ -7,9 +7,9 @@ import {
 import {
   DOCUMENT_FIELD_REASONS,
   documentFoundFieldSchema,
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
+  type DocumentFieldKey,
   type DocumentValueKind,
-  type PoDocumentFieldKey,
 } from "./document-fields.js";
 import { documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
@@ -105,8 +105,8 @@ export const documentValueSchemas = {
 } as const satisfies Readonly<Record<DocumentValueKind, z.ZodString>>;
 
 /** The schema for a field's key, from the kinds the extraction rules already name. */
-export function documentValueSchemaFor(key: PoDocumentFieldKey): z.ZodString {
-  return documentValueSchemas[PO_DOCUMENT_FIELD_KINDS[key]];
+export function documentValueSchemaFor(key: DocumentFieldKey): z.ZodString {
+  return documentValueSchemas[DOCUMENT_FIELD_KINDS[key]];
 }
 
 /** The code a failed typed value carries: the message of the first issue. */

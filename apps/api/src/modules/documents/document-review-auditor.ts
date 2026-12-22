@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
   type AuditActor,
   type ClassifiedDocumentType,
   type DocumentReviewRefusal,
@@ -112,7 +112,7 @@ export class DocumentReviewAuditor {
         documentId: facts.documentId,
         fieldId: facts.field.id,
         key: facts.field.key,
-        kind: PO_DOCUMENT_FIELD_KINDS[facts.field.key],
+        kind: DOCUMENT_FIELD_KINDS[facts.field.key],
         changedFromRead: facts.changedFromRead,
         // The reader's reason codes, joined: a code is a fixed word, never text from the page.
         reasons: facts.field.reasons.join(","),

@@ -1,4 +1,7 @@
-import { DOCUMENT_BLOCKING_WARNINGS } from "@orderpilot/shared";
+import {
+  DOCUMENT_BLOCKING_WARNINGS,
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
+} from "@orderpilot/shared";
 import type { FoundField } from "./foundFields";
 import { lineOf, nameKey } from "./foundFields";
 import type { Translate } from "@/lib/translate";
@@ -36,6 +39,11 @@ export const midSentence = (label: string) =>
     ? `${label.slice(0, 1).toLowerCase()}${label.slice(1)}`
     : label;
 
+/** Money a document asks for is never confirmed as read: the server's copy of this rule reads the same list. */
+const ALWAYS_DECIDED: ReadonlySet<string> = new Set(
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
+);
+
 /**
  * True when the server will not confirm the document until a person decides
  * this field: it is unsure, required, read from hidden text, or has no value.
@@ -45,6 +53,7 @@ export const midSentence = (label: string) =>
 export const needsPerson = (field: FoundField) =>
   field.uncertain ||
   field.required ||
+  ALWAYS_DECIDED.has(field.key) ||
   field.review.mustBeTyped ||
   field.value === null ||
   field.value === "";

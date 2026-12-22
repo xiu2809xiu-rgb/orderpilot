@@ -288,6 +288,45 @@ describe("the field sets of the readable types (A-2)", () => {
     }
   });
 
+  it("takes a found field with a key of another set, and refuses a key of none", () => {
+    const base = {
+      id: "amountDue",
+      key: "amountDue",
+      group: "totals",
+      lineIndex: null,
+      required: false,
+      value: "3000.00",
+      printed: "3,000.00",
+      claimed: null,
+      evidence: "exact",
+      segmentIds: ["s31"],
+      page: 1,
+      box: [0.5, 0.8, 0.2, 0.02],
+      confidence: 0.95,
+      uncertain: false,
+      reasons: ["total_adds_up"],
+      review: {
+        status: "PENDING",
+        finalValue: null,
+        reviewedAt: null,
+        fieldVersion: 1,
+        mustBeTyped: false,
+        clearedReasons: [],
+      },
+    };
+    expect(documentFoundFieldSchema.safeParse(base).success).toBe(true);
+    expect(
+      documentFoundFieldSchema.safeParse({ ...base, key: "bankAccountNo" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("makes a field id for a key of any set", () => {
+    expect(documentFieldId("totalQuantity", null)).toBe("totalQuantity");
+    expect(documentFieldId("piNumber", null)).toBe("piNumber");
+    expect(() => documentFieldId("totalQuantity", 0)).toThrow(RangeError);
+  });
+
   it("puts the two new reasons after their sums, and a line key into a field id", () => {
     const at = (reason: string) =>
       DOCUMENT_FIELD_REASONS.indexOf(

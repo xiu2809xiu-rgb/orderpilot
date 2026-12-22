@@ -79,7 +79,7 @@ export type DocumentFieldGroup = (typeof DOCUMENT_FIELD_GROUPS)[number];
  * "lines.unitPrice[0]" for a line key and the line's index from 0.
  */
 export function documentFieldId(
-  key: PoDocumentFieldKey,
+  key: DocumentFieldKey,
   lineIndex: number | null,
 ): string {
   if (key.startsWith("lines.")) {
@@ -545,7 +545,7 @@ export type DocumentFieldReview = z.infer<typeof documentFieldReviewSchema>;
 export const documentFoundFieldSchema = z.object({
   /** "poNumber", or "lines.unitPrice[0]". */
   id: z.string(),
-  key: poDocumentFieldKeySchema,
+  key: documentFieldKeySchema,
   group: z.enum(DOCUMENT_FIELD_GROUPS),
   lineIndex: z.int().min(0).nullable(),
   required: z.boolean(),

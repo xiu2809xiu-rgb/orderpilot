@@ -434,7 +434,18 @@
       "subtotal": "Subtotal",
       "tax": "Tax",
       "freight": "Freight",
-      "total": "Total"
+      "total": "Total",
+      "piNumber": "PI number",
+      "piDate": "PI date",
+      "validUntil": "Valid until",
+      "invoiceNumber": "Invoice number",
+      "invoiceDate": "Invoice date",
+      "dueDate": "Due date",
+      "packingListNumber": "Packing list number",
+      "packingListDate": "Packing list date",
+      "amountDue": "Amount due now",
+      "balanceDue": "Balance",
+      "totalQuantity": "Total quantity"
     },
     "reasons": {
       "required_missing": "A required field, and it was not found.",

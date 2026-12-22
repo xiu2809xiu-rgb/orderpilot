@@ -187,3 +187,23 @@ describe("CorrectionValue: reading what was typed like a printed value", () => {
     }
   });
 });
+
+describe("CorrectionValue: a key of another set (A-2)", () => {
+  it("judges each new key by its own kind", () => {
+    expect(values.check("amountDue", "3,000.00")).toEqual({
+      ok: true,
+      value: "3000.00",
+    });
+    expect(values.check("amountDue", "three thousand").ok).toBe(false);
+    expect(values.check("totalQuantity", "142")).toEqual({
+      ok: true,
+      value: "142",
+    });
+    expect(values.check("totalQuantity", "12.5").ok).toBe(false);
+    expect(values.check("piDate", "2026-12-22")).toEqual({
+      ok: true,
+      value: "2026-12-22",
+    });
+    expect(values.check("piNumber", "PI-DEMO-0001").ok).toBe(true);
+  });
+});

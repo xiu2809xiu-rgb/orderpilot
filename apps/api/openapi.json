@@ -21521,7 +21521,18 @@
                                   "subtotal",
                                   "tax",
                                   "freight",
-                                  "total"
+                                  "total",
+                                  "piNumber",
+                                  "piDate",
+                                  "validUntil",
+                                  "invoiceNumber",
+                                  "invoiceDate",
+                                  "dueDate",
+                                  "packingListNumber",
+                                  "packingListDate",
+                                  "amountDue",
+                                  "balanceDue",
+                                  "totalQuantity"
                                 ]
                               },
                               "group": {
@@ -22112,7 +22123,18 @@
                                 "subtotal",
                                 "tax",
                                 "freight",
-                                "total"
+                                "total",
+                                "piNumber",
+                                "piDate",
+                                "validUntil",
+                                "invoiceNumber",
+                                "invoiceDate",
+                                "dueDate",
+                                "packingListNumber",
+                                "packingListDate",
+                                "amountDue",
+                                "balanceDue",
+                                "totalQuantity"
                               ]
                             },
                             "group": {
