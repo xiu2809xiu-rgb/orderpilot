@@ -199,9 +199,9 @@ jobs:
 
       # The app images build once, in the background, while pnpm and Chromium
       # install. Only these three: MinIO is the image just loaded from the cache,
-      # and `up --build` would compile it again. The migrate service applies the migrations and the seed, and
-      # the API starts only after it exits with 0, so a healthy stack is a
-      # seeded one.
+      # and `up --build` would compile it again. The migrate service applies the
+      # migrations, their audit events and the seed, and the API starts only
+      # after it exits with 0, so a healthy stack is a seeded one.
       # A private runner starts with about 13 GB free, and building the images
       # ran out of it (ADR 0040). The chain first deletes toolchains this job
       # never uses, which frees about 21 GB while the installs run in front.
