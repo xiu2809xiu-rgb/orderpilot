@@ -4,11 +4,11 @@ Synthetic demo data only. [ADR 0093](../adr/0093-extraction-accuracy-harness-wit
 
 There are three commands, and they answer different questions.
 
-| Command             | Who runs it            | What it reads POs with          | What its score means                                                                                     |
-| ------------------- | ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `pnpm eval`         | Anyone, and CI         | The Mock AI rules               | The harness works and nothing regressed, in fields and types. Tuned on these templates: not accuracy.    |
-| `pnpm eval:app`     | The lead, by hand only | The app's own AI                | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer. |
-| `pnpm eval:compare` | The lead               | Nothing: it reads the kept runs | The runs of `pnpm eval:app` side by side, one row per run and model.                                     |
+| Command             | Who runs it            | What it reads POs with          | What its score means                                                                                              |
+| ------------------- | ---------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `pnpm eval`         | Anyone, and CI         | The Mock AI rules               | The harness works and nothing regressed. The mock was tuned on these templates, so it is not an accuracy measure. |
+| `pnpm eval:app`     | The lead, by hand only | The app's own AI                | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer.          |
+| `pnpm eval:compare` | The lead               | Nothing: it reads the kept runs | The runs of `pnpm eval:app` side by side, one row per run and model.                                              |
 
 ## `pnpm eval`: the check that CI runs
 
@@ -19,7 +19,7 @@ pnpm install
 pnpm --dir tools/ai-eval install --frozen-lockfile
 ```
 
-Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs and 15 hold-out PIs, packing lists and invoices into `eval-out/holdout`, runs 116 cases through promptfoo (the 46 field cases, then the 70 type cases whose ids start `types/`), applies both gates and writes `eval-out/report.md` and `eval-out/results.json`. It took 91 s on the lead's PC on 23 Dec 2026 (80 s before the type cases). The exit code is 0 only when both gates pass: the field gate and the type gate.
+Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs and 15 hold-out PIs, packing lists and invoices into `eval-out/holdout`, runs 116 cases through promptfoo (the 46 field cases, then the 70 type cases whose ids start `types/`), applies both gates and writes `eval-out/report.md` and `eval-out/results.json`. On the lead's PC on 23 Dec 2026, with the build warm, it took 64 and 65 s in two runs, where main's run without the type cases took 38 and 40 s, back to back. The exit code is 0 only when both gates pass: the field gate and the type gate.
 
 It needs no key, no network and no running stack. It refuses to run when `CI` is set and an AI key is in the environment, when `AI_PROVIDER` is not `mock`, and when `--providers` is passed.
 
