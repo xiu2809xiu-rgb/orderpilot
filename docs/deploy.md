@@ -128,7 +128,7 @@ On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl
 
 Merge to `main`. When CI passes, Deploy runs by itself. By hand: **Actions, Deploy, Run workflow, release**.
 
-A release pulls the images, applies the migrations to Neon, starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red.
+A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red.
 
 **Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later.
 

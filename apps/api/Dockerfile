@@ -5,8 +5,8 @@
 #   runtime  the API, and the worker with another command. Production
 #            dependencies only, no package manager and no compiler, as the
 #            unprivileged "node" user (uid 1000).
-#   migrate  the migrations and the seed, for the compose stack. It keeps the
-#            Prisma CLI, so it is never what serves traffic.
+#   migrate  the migrations, their audit events and the seed, for the compose
+#            stack. It keeps the Prisma CLI, so it is never what serves traffic.
 #
 # The base image is pinned by digest. Dependabot proposes new digests.
 
@@ -84,7 +84,9 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=5 \
   CMD wget -q -O /dev/null "http://127.0.0.1:${API_PORT}/health/ready" || exit 1
 CMD ["node", "dist/main.js"]
 
-# One shot: migrate, then the seed, which is safe to run again.
+# One shot: migrate, record the migrations' audit events, then the seed. The
+# markers step comes before the seed and does not depend on it, so a deployment
+# that drops the seed still records them. Each step is safe to run again.
 FROM build AS migrate
 LABEL org.opencontainers.image.source="https://github.com/xiu2809xiu-rgb/orderpilot"
 ENV NODE_ENV=production
@@ -95,4 +97,4 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/bin/corepack /usr/local/bin/pnpm /usr/local/bin/pnpx /pnpm \
  && chown -R node:node /repo/apps/api/prisma
 USER node
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/database/seed/seed.js"]
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && node dist/database/markers/record-migration-markers.js && node dist/database/seed/seed.js"]
