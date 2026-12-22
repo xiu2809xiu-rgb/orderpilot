@@ -34,7 +34,7 @@
 - **The new documents in `generateHoldoutFiles`.** Its output is pinned (4 PDFs for one per layout, 40 POs with a hash), and a PI named `holdout-po-` would add fields to the 984.
 - **A second promptfoo run.** Twice the start-up, and two files to read; the prefix keeps one run and one results file.
 - **Caching the reader for the classifier and the extractor of the same file.** The run is inside the budget without it.
-- **Editing ADR 0093.** It holds numbered decisions that the field gate cites. A pointer is added to its "What it does not do" list instead.
+- **A decision 12 in ADR 0093.** It holds numbered decisions that the field gate cites. A pointer is added to its "What it does not do" list instead.
 
 ## Consequences
 
