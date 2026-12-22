@@ -47,6 +47,18 @@ const STOPS_A_PO_DRAFT: readonly DocumentTypeReason[] = [
   "document_instruction_text",
 ];
 
+/**
+ * Reasons that leave a type uncertain by themselves without stopping it
+ * outright: the reader was only probably right, or the cited words were found
+ * away from the pieces it cited. Elsewhere their caps fail the confidence test.
+ * On a page read by a model the model-read cap fails that test whatever the
+ * type, so there these reasons are read in its place.
+ */
+const DOUBTS_BESIDE_A_MODEL_READ: readonly DocumentTypeReason[] = [
+  "reader_probable",
+  "found_elsewhere",
+];
+
 /** Reasons that make the type one a person must choose, not confirm. */
 const MUST_BE_CHOSEN: readonly DocumentTypeReason[] = [
   "hidden_text",
@@ -56,16 +68,23 @@ const MUST_BE_CHOSEN: readonly DocumentTypeReason[] = [
 /**
  * Whether the PO reader runs. A decided type goes on only when it is a
  * customer PO: a person said so, whatever the reader cited. A draft goes on
- * only when it is a customer PO, is not uncertain and has none of the reasons
- * above: a type that is doubtful rests at review for a person, before a second
- * model call is made.
+ * only when it is a customer PO, has none of the stopping reasons and is not
+ * uncertain (on a page read by a model: has neither doubt read in place of
+ * the confidence). A type that is doubtful rests at review for a person,
+ * before a second model call is made.
  */
 export function readsPoFields(facts: RoutingFacts): boolean {
   if (facts.decidedType !== null) return facts.decidedType === "CUSTOMER_PO";
   if (facts.type !== "CUSTOMER_PO" || facts.unknownReasons) return false;
-  const modelRead = facts.reasons.includes("text_read_by_model");
-  if (isUncertain(facts.confidence) && !modelRead) return false;
-  return !facts.reasons.some((reason) => STOPS_A_PO_DRAFT.includes(reason));
+  if (facts.reasons.some((reason) => STOPS_A_PO_DRAFT.includes(reason))) {
+    return false;
+  }
+  if (facts.reasons.includes("text_read_by_model")) {
+    return !facts.reasons.some((reason) =>
+      DOUBTS_BESIDE_A_MODEL_READ.includes(reason),
+    );
+  }
+  return !isUncertain(facts.confidence);
 }
 
 /**

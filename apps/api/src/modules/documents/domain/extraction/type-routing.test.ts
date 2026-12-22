@@ -70,6 +70,29 @@ describe("which types go on to the PO reader (S7)", () => {
     ).toBe(false);
   });
 
+  it("stops a page read by a model when the reader was only probably right or the words were found elsewhere, as the confidence would anywhere else", () => {
+    for (const reason of ["reader_probable", "found_elsewhere"] as const) {
+      expect(
+        readsPoFields(
+          facts({ confidence: 0.8, reasons: ["text_read_by_model", reason] }),
+        ),
+        reason,
+      ).toBe(false);
+      expect(
+        readsPoFields(facts({ confidence: 0.8, reasons: [reason] })),
+        reason,
+      ).toBe(false);
+    }
+    expect(
+      readsPoFields(
+        facts({
+          confidence: 0.85,
+          reasons: ["text_read_by_model", "matched_ignoring_spacing"],
+        }),
+      ),
+    ).toBe(true);
+  });
+
   it("stops it when the type is uncertain, whatever its reasons", () => {
     expect(readsPoFields(facts({ confidence: 0.6 }))).toBe(false);
     expect(readsPoFields(facts({ confidence: 0.45, reasons: [] }))).toBe(false);
