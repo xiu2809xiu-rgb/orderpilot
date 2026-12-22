@@ -191,3 +191,78 @@ describe("DecidedChecks: the type the fields were read as (A-2)", () => {
     }
   });
 });
+
+/** Two lines, 10 + 2 packed, and a total quantity of 13 printed: the sum does not match. */
+const packedWrong = (
+  decidedQuantity?: string,
+  decidedTotal?: string,
+): ReviewField[] => [
+  field("lines.quantity", 0, "10", ["total_does_not_add_up"], decidedQuantity),
+  field("lines.quantity", 1, "2", ["total_does_not_add_up"]),
+  field("totalQuantity", null, "13", ["total_does_not_add_up"], decidedTotal),
+];
+
+describe("DecidedChecks: a packing list's quantities against its total (S17)", () => {
+  it("clears nothing while the values are the ones that were read", () => {
+    expect([...checks.cleared(packedWrong(), [], "PACKING_LIST")]).toEqual([]);
+  });
+
+  it("clears the reason on the total and every quantity once a corrected quantity makes the sum add up", () => {
+    const cleared = checks.cleared(packedWrong("11"), [], "PACKING_LIST");
+    expect(cleared.get("totalQuantity")).toEqual(["total_does_not_add_up"]);
+    expect(cleared.get("lines.quantity[0]")).toEqual(["total_does_not_add_up"]);
+    expect(cleared.get("lines.quantity[1]")).toEqual(["total_does_not_add_up"]);
+  });
+
+  it("keeps the reason when the corrected quantity still does not add up", () => {
+    expect([...checks.cleared(packedWrong("12"), [], "PACKING_LIST")]).toEqual(
+      [],
+    );
+  });
+
+  it("clears it as well when the total is the value that was corrected, and when the wrong line is dropped", () => {
+    expect(
+      checks
+        .cleared(packedWrong(undefined, "12"), [], "PACKING_LIST")
+        .has("totalQuantity"),
+    ).toBe(true);
+    const dropped = checks.cleared(
+      packedWrong(undefined, "2"),
+      [0],
+      "PACKING_LIST",
+    );
+    expect(dropped.get("lines.quantity[1]")).toEqual(["total_does_not_add_up"]);
+  });
+
+  it("runs the packing list's check, not the PO's: no price field is looked for", () => {
+    const withPrice = [
+      ...packedWrong("11"),
+      field("lines.unitPrice", 0, "5.00", ["line_does_not_multiply"]),
+    ];
+    expect(
+      checks.cleared(withPrice, [], "PACKING_LIST").has("lines.unitPrice[0]"),
+    ).toBe(false);
+  });
+
+  it("clears the consignee's reason when the decided name is not Spectra", () => {
+    const named = [
+      ...packedWrong(),
+      field(
+        "customerName",
+        null,
+        "Spectra Innovations",
+        ["customer_is_supplier"],
+        "Zarnoth Trading Ltd",
+      ),
+    ];
+    expect(
+      checks.cleared(named, [], "PACKING_LIST").get("customerName"),
+    ).toEqual(["customer_is_supplier"]);
+  });
+
+  it("clears nothing for a type that has no check yet", () => {
+    expect([
+      ...checks.cleared(packedWrong("11"), [], "PROFORMA_INVOICE"),
+    ]).toEqual([]);
+  });
+});

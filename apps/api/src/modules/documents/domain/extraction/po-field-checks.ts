@@ -5,6 +5,7 @@ import type {
 } from "@orderpilot/shared";
 import type { CheckCap } from "./confidence-scorer.js";
 import type { PoCrossChecks } from "./cross-checks.js";
+import { sameTextInTwoLines } from "./draft-text-checks.js";
 import type { Evidence } from "./evidence-verifier.js";
 import type { Reading } from "./reading.js";
 
@@ -39,7 +40,7 @@ export class PoFieldChecks {
     const at = (key: DocumentFieldKey, line: number | null) =>
       drafts.find((d) => d.key === key && d.lineIndex === line);
     for (let line = 0; line < lineCount; line++) this.checkLine(drafts, line);
-    this.sameTextInTwoLines(drafts);
+    sameTextInTwoLines(drafts);
     const customer = at("customerName", null);
     if (this.checks.namesSupplier(customer?.value ?? null)) {
       customer?.caps.push("customer_is_supplier");
@@ -76,25 +77,6 @@ export class PoFieldChecks {
     if (this.checks.rowsAgree(own, others) === false) {
       for (const draft of [part, ...numbers])
         draft?.caps.push("line_rows_differ");
-    }
-  }
-
-  /** One piece of text behind two lines means one was copied into the other. */
-  private sameTextInTwoLines(drafts: readonly FieldDraft[]): void {
-    const linesOf = new Map<string, Set<number>>();
-    for (const draft of drafts) {
-      if (draft.lineIndex === null) continue;
-      for (const id of draft.evidence.segmentIds) {
-        linesOf.set(id, (linesOf.get(id) ?? new Set()).add(draft.lineIndex));
-      }
-    }
-    const repeated = new Set(
-      [...linesOf.values()].filter((l) => l.size > 1).flatMap((l) => [...l]),
-    );
-    for (const draft of drafts) {
-      if (draft.lineIndex !== null && repeated.has(draft.lineIndex)) {
-        draft.caps.push("same_text_in_two_lines");
-      }
     }
   }
 

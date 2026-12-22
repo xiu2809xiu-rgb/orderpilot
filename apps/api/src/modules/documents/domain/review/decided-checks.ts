@@ -20,8 +20,9 @@ import type { ReviewField } from "./field-review.js";
  * A dropped line is out of the totals and out of its own check. A check that
  * cannot run says nothing is cleared: it never counts as a pass.
  *
- * The checks follow the type the fields were read as (A-2, ADR 0096). Only the
- * PO's exist yet: a type with none clears nothing, which is the safe side.
+ * The checks follow the type the fields were read as (A-2, ADR 0096). The PO's
+ * and the packing list's exist; a type with none clears nothing, which is the
+ * safe side.
  */
 export class DecidedChecks {
   constructor(private readonly checks = new PoCrossChecks()) {}
@@ -32,7 +33,7 @@ export class DecidedChecks {
     droppedLines: readonly number[],
     readAs: ReadableDocumentType,
   ): ReadonlyMap<string, readonly DocumentFieldReason[]> {
-    if (readAs !== "CUSTOMER_PO") return new Map();
+    if (readAs !== "CUSTOMER_PO" && readAs !== "PACKING_LIST") return new Map();
     const result = new Map<string, DocumentFieldReason[]>();
     const clear = (
       field: ReviewField | undefined,
@@ -60,6 +61,15 @@ export class DecidedChecks {
         ),
       ),
     ].sort((a, b) => a - b);
+
+    const customer = at("customerName", null);
+    if (!this.checks.namesSupplier(decided(customer))) {
+      clear(customer, "customer_is_supplier");
+    }
+    if (readAs === "PACKING_LIST") {
+      this.clearQuantitySum(at, decided, kept, clear);
+      return result;
+    }
 
     for (const line of kept) {
       const numbers = [
@@ -99,11 +109,40 @@ export class DecidedChecks {
         for (const field of amounts) clear(field, "total_does_not_add_up");
       }
     }
-
-    const customer = at("customerName", null);
-    if (!this.checks.namesSupplier(decided(customer))) {
-      clear(customer, "customer_is_supplier");
-    }
     return result;
+  }
+
+  /**
+   * A packing list's one sum: the decided quantities of the kept lines against
+   * the decided total quantity. It prices nothing, so a line is never cleared
+   * as multiplying.
+   */
+  private clearQuantitySum(
+    at: (
+      key: ReviewField["key"],
+      line: number | null,
+    ) => ReviewField | undefined,
+    decided: (field: ReviewField | undefined) => string | null,
+    kept: readonly number[],
+    clear: (
+      field: ReviewField | undefined,
+      reason: DocumentFieldReason,
+    ) => void,
+  ): void {
+    const quantities = kept.map((line) => at("lines.quantity", line));
+    const total = at("totalQuantity", null);
+    const sums = this.checks.addsUp(quantities.map(decided), {
+      subtotal: null,
+      tax: null,
+      freight: null,
+      total: decided(total),
+    });
+    if (sums.linesComparedWith === null || sums.total === null) return;
+    if (sums.total) clear(total, "total_does_not_add_up");
+    clear(total, "total_not_checked");
+    // The quantities were wrong against what is printed only if that very check failed.
+    if (sums.total) {
+      for (const field of quantities) clear(field, "total_does_not_add_up");
+    }
   }
 }

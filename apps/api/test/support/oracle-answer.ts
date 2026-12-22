@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { z } from "zod";
+import type { PackingListModelAnswer } from "../../src/modules/documents/domain/extraction/packing-list-wire-schema.js";
 import type {
   PoModelAnswer,
   ModelCell,
@@ -80,18 +81,9 @@ export function oracleAnswer(
   truth: DemoTruth,
   pages: readonly IndexedPage[],
 ): PoModelAnswer {
-  const cell = (key: string, lineIndex: number | null): ModelCell => {
-    const field = truth.fields.find(
-      (f) => f.key === key && f.lineIndex === lineIndex,
-    );
-    return field === undefined
-      ? null
-      : { text: field.text, at: idsOf(field, pages), certainty: "clear" };
-  };
-  const lineCount = truth.fields.reduce(
-    (most, f) => Math.max(most, (f.lineIndex ?? -1) + 1),
-    0,
-  );
+  const cell = (key: string, lineIndex: number | null): ModelCell =>
+    truthCell(truth, pages, key, lineIndex);
+  const lineCount = linesOf(truth);
   return {
     header: {
       customerName: cell("customerName", null),
@@ -119,6 +111,49 @@ export function oracleAnswer(
       freight: cell("freight", null),
       total: cell("total", null),
     },
+    warnings: [],
+  };
+}
+
+/** One field of the truth as a sure reader would cite it, or null when the truth has none. */
+export function truthCell(
+  truth: DemoTruth,
+  pages: readonly IndexedPage[],
+  key: string,
+  lineIndex: number | null,
+): ModelCell {
+  const field = truth.fields.find(
+    (f) => f.key === key && f.lineIndex === lineIndex,
+  );
+  return field === undefined
+    ? null
+    : { text: field.text, at: idsOf(field, pages), certainty: "clear" };
+}
+
+const linesOf = (truth: DemoTruth): number =>
+  truth.fields.reduce((most, f) => Math.max(most, (f.lineIndex ?? -1) + 1), 0);
+
+/** The same perfect reader for a packing list: its own keys only, cartons and weights are not read. */
+export function packingListOracleAnswer(
+  truth: DemoTruth,
+  pages: readonly IndexedPage[],
+): PackingListModelAnswer {
+  const cell = (key: string, lineIndex: number | null): ModelCell =>
+    truthCell(truth, pages, key, lineIndex);
+  return {
+    header: {
+      packingListNumber: cell("packingListNumber", null),
+      packingListDate: cell("packingListDate", null),
+      poNumber: cell("poNumber", null),
+      customerName: cell("customerName", null),
+      shipTo: cell("shipTo", null),
+    },
+    lines: Array.from({ length: linesOf(truth) }, (_, n) => ({
+      partNumber: cell("lines.partNumber", n),
+      description: cell("lines.description", n),
+      quantity: cell("lines.quantity", n),
+    })),
+    totals: { totalQuantity: cell("totalQuantity", null) },
     warnings: [],
   };
 }
