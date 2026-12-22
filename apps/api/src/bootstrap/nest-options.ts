@@ -12,7 +12,7 @@ export type NestOptionFields = Pick<
 
 /**
  * Nest 12.6 types the options of `NestFactory` as a class, and the lint rule
- * `no-unsafe-class-instance-assignment` refuses a plain literal where a class
+ * typescript-eslint refuses a plain literal where a class
  * is expected. The class is not exported from the package root, only from this
  * file path. Its fields have no initialiser, so a new instance holds each one
  * as `undefined`, and Nest reads every option as `options.x` or

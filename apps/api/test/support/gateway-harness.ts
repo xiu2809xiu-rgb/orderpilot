@@ -19,6 +19,7 @@ import {
 } from "../../src/modules/ai/llm-gateway.js";
 import { MockLlmProvider } from "../../src/modules/ai/providers/mock-llm-provider.js";
 import { MockScriptRegistry } from "../../src/modules/ai/providers/mock-scripts.js";
+import { FunctionAiDestinationPolicy } from "./policies.js";
 
 // The gateway with fakes for everything it calls, shared by its own tests and
 // by the tests of features that go through it for real. Moved out of
@@ -149,15 +150,12 @@ export function harness(options: Options = {}) {
 
   const gateway = new LlmGateway(
     provider,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    {
-      decide: (request) => {
-        decisions.push(request);
-        return options.policyThrows
-          ? Promise.reject(new Error("policy store down"))
-          : Promise.resolve(decision);
-      },
-    },
+    new FunctionAiDestinationPolicy((request) => {
+      decisions.push(request);
+      return options.policyThrows
+        ? Promise.reject(new Error("policy store down"))
+        : Promise.resolve(decision);
+    }),
     {
       record: (entry) => {
         rows.push(entry);
