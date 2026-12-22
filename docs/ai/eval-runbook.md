@@ -80,7 +80,7 @@ Only the lead runs this, with the same steps and the same warnings as `pnpm eval
 - `--types` cannot be combined with `--holdout`. `--keep` leaves the uploads on the app, and the run lists them after the score.
 - The cost line is read from the list of types the app reads for fields (`DOCUMENT_TYPES_READ_NOW`): up to two calls for each document of such a type and one for each other, so at most 15 for these 9 today. The app takes 10 uploads an hour and 50 a day, and a deleted upload still counts, so wait an hour after any other run of `pnpm eval:app`.
 - A document that does not end in NEEDS_REVIEW, or has no stored type, is an error and fails the gate. A type is never guessed.
-- It has been run only against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). No real app and no real model has run it yet.
+- It runs against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). On 23 Dec 2026 it ran once against a Docker build whose app used the Mock AI, with no key: 9 of 9 right, the gate passed, and the 9 uploads were deleted. No real model has run it yet.
 
 ## When promptfoo's pin moves
 
