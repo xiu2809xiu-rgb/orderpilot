@@ -290,8 +290,12 @@ export class PoRuleTable {
   private isTotalRow(pieces: readonly RulePiece[]): boolean {
     return pieces.some((piece) => {
       const label = this.labels.of(piece);
-      const target = label?.target ?? null;
-      if (label === null || target === null) return false;
+      if (label === null) return false;
+      if (label.caption) {
+        return this.vocabulary.tableEndCaptions.includes(label.phrase);
+      }
+      const target = label.target;
+      if (target === null) return false;
       if (!this.vocabulary.tableEndTargets.includes(target)) return false;
       if (label.rest === "") return true;
       const money = readMoney(label.rest);

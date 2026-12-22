@@ -42,6 +42,8 @@ export interface RuleVocabulary {
   readonly tableOwnKinds: readonly ColumnKind[];
   /** A row with a label of one of these ends the item table. */
   readonly tableEndTargets: readonly LabelTarget[];
+  /** Captions (as the matcher reads them) that also end it: a packing list's carton and weight totals. */
+  readonly tableEndCaptions: readonly string[];
   /** The cells a line is read into: the others stay empty. */
   readonly lineCells: readonly LineCell[];
 }
@@ -55,5 +57,6 @@ export const PO_VOCABULARY: RuleVocabulary = {
   headingWords: HEADING_WORDS,
   tableOwnKinds: TABLE_OWN_KINDS,
   tableEndTargets: ["subtotal", "tax", "freight", "total"],
+  tableEndCaptions: [],
   lineCells: ["part", "description", "quantity", "unitPrice", "amount"],
 };

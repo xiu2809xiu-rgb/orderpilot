@@ -32,9 +32,11 @@ import {
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
 import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
+import { EXTRACT_PACKING_LIST_FEATURE } from "./domain/extraction/packing-list-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { classifyMockScript } from "./classify-mock-script.js";
 import { DocumentsController } from "./documents.controller.js";
+import { packingListRuleMockScript } from "./field-rule-mock-scripts.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { PageImageProcess } from "./reader/page-image-process.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
@@ -128,5 +130,9 @@ export class DocumentsModule implements OnModuleInit {
   onModuleInit(): void {
     this.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
     this.scripts.register(CLASSIFY_DOCUMENT_FEATURE, classifyMockScript);
+    this.scripts.register(
+      EXTRACT_PACKING_LIST_FEATURE,
+      packingListRuleMockScript,
+    );
   }
 }
