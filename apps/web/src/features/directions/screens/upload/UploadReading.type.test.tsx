@@ -53,7 +53,9 @@ describe("where a document at rest goes", () => {
     expect(
       await screen.findByRole("group", { name: "Fields found" }),
     ).toBeVisible();
-    expect(screen.queryByText(/read in a later version/)).toBeNull();
+    expect(
+      screen.queryByText(/A later version reads the fields of this type too/),
+    ).toBeNull();
   });
 
   it("shows the type page of any other type, and never asks for fields", async () => {
@@ -63,7 +65,11 @@ describe("where a document at rest goes", () => {
     });
     const asked = serveFields();
     upload(undefined, ADDRESS);
-    expect(await screen.findByText(/read in a later version/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        /A later version reads the fields of this type too/,
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
     expect(asked.count).toBe(0);
   });
@@ -93,7 +99,11 @@ describe("where a document at rest goes", () => {
     });
     const asked = serveFields();
     upload(undefined, ADDRESS);
-    expect(await screen.findByText(/read in a later version/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        /A later version reads the fields of this type too/,
+      ),
+    ).toBeVisible();
     expect(asked.count).toBe(0);
   });
 
@@ -151,7 +161,11 @@ describe("where a document at rest goes", () => {
       "Proforma invoice",
     );
     await user.click(screen.getByRole("button", { name: "Save type" }));
-    expect(await screen.findByText(/read in a later version/)).toBeVisible();
+    expect(
+      await screen.findByText(
+        /A later version reads the fields of this type too/,
+      ),
+    ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();

@@ -662,7 +662,8 @@
     },
     "changeNote": "OrderPilot will read its fields as a customer PO. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
     "found": {
-      "other": "OrderPilot reads the fields of a customer PO only. The fields of a {{type}} are read in a later version.",
+      "other": "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
+      "unknown": "OrderPilot reads only a customer PO's fields. If you know what this document is, change its type.",
       "poDraft": "OrderPilot reads its fields once you decide it is a customer PO.",
       "confirmButton": "Confirm the document"
     }

@@ -36,7 +36,7 @@ describe("a document with a type and no fields to show", () => {
     expect(await screen.findByText("Proforma invoice")).toBeVisible();
     expect(
       screen.getByText(
-        "OrderPilot reads the fields of a customer PO only. The fields of a Proforma invoice are read in a later version.",
+        "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
       ),
     ).toBeVisible();
     expect(screen.queryByRole("group", { name: "Fields found" })).toBeNull();
@@ -47,6 +47,17 @@ describe("a document with a type and no fields to show", () => {
     );
     expect(confirm.getAttribute("data-variant")).toBe("default");
     expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("asks a person to change the type of a document of no known type, and promises no fields for it", async () => {
+    serveType({ classification: classification({ type: "OTHER" }) });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "OrderPilot reads only a customer PO's fields. If you know what this document is, change its type.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/A later version/)).toBeNull();
   });
 
   it("confirms the type with the version it holds, then the document, and shows it read only with Reopen", async () => {

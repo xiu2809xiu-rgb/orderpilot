@@ -74,6 +74,12 @@ export interface Progress {
   readonly lineKept: boolean;
   /** The type of the document is still a draft: it counts as one more thing a person must decide. */
   readonly typeLeft: boolean;
+  /**
+   * The document has a type to decide at all. A decided one then counts as
+   * decided, so pressing Confirm type moves "0 of 11" to "1 of 11", not to
+   * "0 of 10".
+   */
+  readonly typed: boolean;
 }
 
 /** True when the document has a type that nobody has decided. */
@@ -85,6 +91,7 @@ export function progressOf(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
   typeLeft = false,
+  typed = typeLeft,
 ): Progress {
   const dropped = droppedLines(lineStates);
   const kept = fields.filter((field) => !isDropped(field, dropped));
@@ -97,6 +104,7 @@ export function progressOf(
     asRead: kept.filter((f) => !isDecided(f) && !needsPerson(f)).length,
     lineKept: kept.some((field) => field.lineIndex !== null),
     typeLeft,
+    typed,
   };
 }
 

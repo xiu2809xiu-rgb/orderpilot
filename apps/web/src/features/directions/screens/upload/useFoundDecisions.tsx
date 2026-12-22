@@ -81,6 +81,7 @@ export function useFoundDecisions(
             result.fields,
             result.lineStates,
             typeLeftOf(result.classification),
+            Boolean(result.classification),
           ),
           busy: review.busy,
           rowReview,

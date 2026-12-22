@@ -49,7 +49,7 @@ test("a PI is read as a proforma invoice with no fields, and Support confirms it
   );
   await expect(
     page.getByText(
-      "OrderPilot reads the fields of a customer PO only. The fields of a Proforma invoice are read in a later version.",
+      "OrderPilot reads only a customer PO's fields for now. A later version reads the fields of this type too.",
     ),
   ).toBeVisible();
 

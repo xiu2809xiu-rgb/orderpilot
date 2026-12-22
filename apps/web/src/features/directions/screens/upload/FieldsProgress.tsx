@@ -25,8 +25,9 @@ export function FieldsProgress({ progress }: { progress: Progress }) {
     <p className="fs-14 text-foreground">
       <span className="numeral font-medium">
         {t("found.progress.decided", {
-          decided: progress.decided,
-          total: progress.total + (progress.typeLeft ? 1 : 0),
+          decided:
+            progress.decided + (progress.typed && !progress.typeLeft ? 1 : 0),
+          total: progress.total + (progress.typed ? 1 : 0),
         })}
       </span>{" "}
       <span className="text-muted-foreground">

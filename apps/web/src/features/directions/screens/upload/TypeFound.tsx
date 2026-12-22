@@ -19,8 +19,9 @@ const CONFIRM_ID = "type-confirm-document";
 
 /**
  * A document at rest that has a type and no fields to show: another kind of
- * document (its fields are read in a later version), or a customer PO draft
- * whose evidence fell short, which is read once a person decides it is one.
+ * document (a later version reads the fields of the known kinds; a document of
+ * no known kind is for the person to name), or a customer PO draft whose
+ * evidence fell short, which is read once a person decides it is one.
  * The page is on the left with the box of the title the type was read from,
  * and on the right the type card and the one primary button, Confirm the
  * document, which waits for the type. A Customer PO decision starts the
@@ -55,12 +56,13 @@ export function TypeFound({
   const confirmed = document.status === "CONFIRMED";
   const decided = classification.decision !== null;
   const sheet = isSheetName(document.name);
-  const poDraft = effectiveType(classification) === "CUSTOMER_PO";
-  const note = poDraft
-    ? t("type.found.poDraft")
-    : t("type.found.other", {
-        type: t(`type.names.${effectiveType(classification)}`),
-      });
+  const shownType = effectiveType(classification);
+  const note =
+    shownType === "CUSTOMER_PO"
+      ? t("type.found.poDraft")
+      : shownType === "OTHER"
+        ? t("type.found.unknown")
+        : t("type.found.other");
   const refusal = decide.refusal ? (
     <ReviewRefusal
       refusal={decide.refusal}

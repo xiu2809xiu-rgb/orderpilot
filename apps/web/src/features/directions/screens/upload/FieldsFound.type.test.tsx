@@ -104,6 +104,7 @@ describe("the type of a PO on its review page", () => {
     );
     mountReview();
     await decideAll(user);
+    expect(screen.getByText("5 of 6 decided.")).toBeVisible();
     const held = stand.version;
     await user.click(screen.getByRole("button", { name: "Confirm type" }));
     await waitFor(() => {
@@ -111,6 +112,8 @@ describe("the type of a PO on its review page", () => {
         screen.getByRole("button", { name: "Confirm the document" }),
       ).toBeEnabled();
     });
+    // The decided type counts as decided: the total does not shrink.
+    expect(screen.getByText("6 of 6 decided.")).toBeVisible();
     expect(bodies).toEqual([{ action: "confirm", documentVersion: held }]);
     expect(screen.getAllByText(/^Confirmed by you, /).length).toBeGreaterThan(
       0,
