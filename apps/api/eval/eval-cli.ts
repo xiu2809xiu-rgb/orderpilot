@@ -12,28 +12,49 @@ import {
   runFileName,
   type AppRun,
 } from "./app-run.js";
-import { expectationOf, HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
+import { HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
 import { parseApp, readersOf, resultsFromApp } from "./app-results.js";
-import { resultsOf } from "./results-reader.js";
+import { runGate } from "./eval-gate.js";
+import { MockClassifier } from "./mock-classifier.js";
+import { loadTypeCases, TYPE_ID_PREFIX } from "./type-catalogue.js";
 
 // The commands the harness's scripts call, run with tsx from apps/api:
 //
-//   cases <file>             writes the list of cases promptfoo runs
+//   cases <file>             writes the list of cases promptfoo runs: the 46 field cases,
+//                            then the 70 type cases whose ids start types/
 //   score <caseId>           reads one document with the Mock AI, prints its score as JSON
+//                            (a field case) or its type and confidence (a types/ case)
 //   serve                    the same for each case id on a line of stdin, until it closes
 //   cases-json                prints each case id with its PDF path, for pnpm eval:app
 //   score-app <file> <folder> scores the fields pnpm eval:app took from a running app,
 //                            and keeps the run in <folder>/app-runs
 //   compare [folder]         puts the kept runs side by side (pnpm eval:compare)
-//   gate <results> <folder>  reads promptfoo's results, applies the gate, writes the report
+//   gate <results> <folder>  reads promptfoo's results, applies the field gate and the type
+//                            gate, writes the report; it passes only if both do
 //
 // Nothing here reads a key or opens a connection.
 
 const OUT = resolve(import.meta.dirname, "../../../eval-out");
 
+const classifier = new MockClassifier();
+
+async function scoreType(caseId: string): Promise<object> {
+  const found = loadTypeCases().find((c) => c.id === caseId);
+  if (found === undefined) throw new Error(`No such case: ${caseId}`);
+  const read = await classifier.classify(found.pdfPath);
+  return {
+    caseId,
+    kind: "type",
+    set: found.set,
+    expected: found.expected,
+    given: { type: read.type, confidence: read.confidence },
+  };
+}
+
 async function scoreCase(caseId: string): Promise<object> {
+  if (caseId.startsWith(TYPE_ID_PREFIX)) return scoreType(caseId);
   const found = loadCases().find((c) => c.id === caseId);
   if (found === undefined) throw new Error(`No such case: ${caseId}`);
   const given = await new MockExtractor().extract(found.pdfPath);
@@ -66,7 +87,7 @@ async function serve(): Promise<void> {
 }
 
 function writeCases(file: string): void {
-  const cases = loadCases();
+  const cases = [...loadCases(), ...loadTypeCases()];
   mkdirSync(resolve(file, ".."), { recursive: true });
   writeFileSync(
     file,
@@ -80,12 +101,7 @@ function writeCases(file: string): void {
 }
 
 function gate(resultsFile: string, folder: string): void {
-  const results = resultsOf(readFileSync(resultsFile, "utf8"));
-  const report = renderReport({
-    mode: "Mock AI on the demo, hold-out and Chromium POs",
-    results,
-    expected: expectationOf(loadCases()),
-  });
+  const report = runGate(readFileSync(resultsFile, "utf8"));
   mkdirSync(folder, { recursive: true });
   writeFileSync(resolve(folder, "report.md"), report.text);
   process.stdout.write(`${report.text}\n`);
