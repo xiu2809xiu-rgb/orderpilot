@@ -148,6 +148,8 @@ export const DOCUMENT_REVIEW_REFUSALS = [
   "type_left",
   /** The document was read before its type was (A-1): there is nothing to decide. */
   "not_classified",
+  /** A decided readable type whose fields were not read as it cannot be confirmed (A-2). */
+  "not_read_as_type",
 ] as const;
 export type DocumentReviewRefusal = (typeof DOCUMENT_REVIEW_REFUSALS)[number];
 

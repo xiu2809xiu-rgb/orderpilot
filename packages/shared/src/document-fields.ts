@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
-import { documentClassificationSchema } from "./document-classification.js";
+import {
+  documentClassificationSchema,
+  type ClassifiedDocumentType,
+} from "./document-classification.js";
 import { documentLegibilitySchema, documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
 
@@ -176,6 +179,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "line_does_not_multiply",
   "line_rows_differ",
   "total_does_not_add_up",
+  "due_does_not_add_up",
   "same_text_in_two_lines",
   "line_faint",
   "close_match",
@@ -184,6 +188,7 @@ export const DOCUMENT_FIELD_REASONS = [
   "currency_from_symbol",
   "line_not_checked",
   "total_not_checked",
+  "due_not_checked",
   "document_hidden_text",
   "document_instruction_text",
   "text_read_by_model",
@@ -221,6 +226,280 @@ export const DOCUMENT_EXTRACTION_LIMITS = {
   maxCharacters: 60_000,
   maxLines: 40,
 } as const;
+
+// ---- The fields of a PI, an invoice and a packing list (A-2, ADR 0096) ----------------
+
+/**
+ * The types that have a field set. AWB, BILL_OF_LADING and OTHER stay unread.
+ * Written out so `z.enum` sees literals.
+ */
+export const READABLE_DOCUMENT_TYPES = [
+  "CUSTOMER_PO",
+  "PROFORMA_INVOICE",
+  "SALES_INVOICE",
+  "PACKING_LIST",
+] as const satisfies readonly ClassifiedDocumentType[];
+export const readableDocumentTypeSchema = z.enum(READABLE_DOCUMENT_TYPES);
+export type ReadableDocumentType = z.infer<typeof readableDocumentTypeSchema>;
+
+export function isReadable(type: string): type is ReadableDocumentType {
+  return (READABLE_DOCUMENT_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * The readable types whose reader is switched on. Each switch is one line
+ * here, and the routing, the type decision, the confirm rule and the web's
+ * notes all read it, so a reader is never half on.
+ */
+export const DOCUMENT_TYPES_READ_NOW: readonly ReadableDocumentType[] = [
+  "CUSTOMER_PO",
+];
+
+export const PI_DOCUMENT_HEADER_KEYS = [
+  "piNumber",
+  "piDate",
+  "validUntil",
+  "poNumber",
+  "customerName",
+  "billTo",
+  "shipTo",
+  "incoterms",
+  "paymentTerms",
+  "currency",
+] as const;
+export const PI_DOCUMENT_LINE_KEYS = PO_DOCUMENT_LINE_KEYS;
+export const PI_DOCUMENT_TOTAL_KEYS = [
+  "subtotal",
+  "tax",
+  "freight",
+  "total",
+  "amountDue",
+  "balanceDue",
+] as const;
+
+export const INVOICE_DOCUMENT_HEADER_KEYS = [
+  "invoiceNumber",
+  "invoiceDate",
+  "dueDate",
+  "poNumber",
+  "customerName",
+  "billTo",
+  "shipTo",
+  "incoterms",
+  "paymentTerms",
+  "currency",
+] as const;
+export const INVOICE_DOCUMENT_LINE_KEYS = PO_DOCUMENT_LINE_KEYS;
+export const INVOICE_DOCUMENT_TOTAL_KEYS = PO_DOCUMENT_TOTAL_KEYS;
+
+export const PACKING_LIST_DOCUMENT_HEADER_KEYS = [
+  "packingListNumber",
+  "packingListDate",
+  "poNumber",
+  "customerName",
+  "shipTo",
+] as const;
+export const PACKING_LIST_DOCUMENT_LINE_KEYS = [
+  "partNumber",
+  "description",
+  "quantity",
+] as const;
+export const PACKING_LIST_DOCUMENT_TOTAL_KEYS = ["totalQuantity"] as const;
+
+/** The 20 keys of the PO and the 11 that only another type has, written out so `z.enum` sees literals. */
+export const DOCUMENT_FIELD_KEYS = [
+  ...PO_DOCUMENT_FIELD_KEYS,
+  "piNumber",
+  "piDate",
+  "validUntil",
+  "invoiceNumber",
+  "invoiceDate",
+  "dueDate",
+  "packingListNumber",
+  "packingListDate",
+  "amountDue",
+  "balanceDue",
+  "totalQuantity",
+] as const;
+export const documentFieldKeySchema = z.enum([
+  "customerName",
+  "customerNumber",
+  "poNumber",
+  "poDate",
+  "requiredDate",
+  "currency",
+  "incoterms",
+  "paymentTerms",
+  "billTo",
+  "shipTo",
+  "buyerContact",
+  "lines.partNumber",
+  "lines.description",
+  "lines.quantity",
+  "lines.unitPrice",
+  "lines.amount",
+  "subtotal",
+  "tax",
+  "freight",
+  "total",
+  "piNumber",
+  "piDate",
+  "validUntil",
+  "invoiceNumber",
+  "invoiceDate",
+  "dueDate",
+  "packingListNumber",
+  "packingListDate",
+  "amountDue",
+  "balanceDue",
+  "totalQuantity",
+]);
+export type DocumentFieldKey = z.infer<typeof documentFieldKeySchema>;
+
+/** One name for one meaning: the shared keys keep the PO's kinds. */
+export const DOCUMENT_FIELD_KINDS = {
+  ...PO_DOCUMENT_FIELD_KINDS,
+  piNumber: "text",
+  piDate: "date",
+  validUntil: "date",
+  invoiceNumber: "text",
+  invoiceDate: "date",
+  dueDate: "date",
+  packingListNumber: "text",
+  packingListDate: "date",
+  amountDue: "money",
+  balanceDue: "money",
+  totalQuantity: "quantity",
+} as const satisfies Readonly<Record<DocumentFieldKey, DocumentValueKind>>;
+
+/** The warnings a model may give, from the fixed words. A set holds the ones that can apply to its type. */
+export const PI_DOCUMENT_MODEL_WARNINGS = [
+  "more_than_one_currency",
+  "lines_continue_on_another_page",
+  "too_many_lines",
+  "other",
+] as const satisfies readonly DocumentExtractionWarning[];
+export const PACKING_LIST_DOCUMENT_MODEL_WARNINGS = [
+  "lines_continue_on_another_page",
+  "too_many_lines",
+  "other",
+] as const satisfies readonly DocumentExtractionWarning[];
+
+/** What a reader of one type needs to know about its set. */
+export interface DocumentFieldSet {
+  readonly type: ReadableDocumentType;
+  readonly headerKeys: readonly DocumentFieldKey[];
+  /** The line keys as the model's answer names them, with no "lines." prefix. */
+  readonly lineKeys: readonly string[];
+  readonly totalKeys: readonly DocumentFieldKey[];
+  /** Every key of the set, in the order header, lines, totals. */
+  readonly keys: readonly DocumentFieldKey[];
+  /** A document of the type cannot be used without these. It also needs a line. */
+  readonly requiredKeys: readonly DocumentFieldKey[];
+  /** With no line left, what the first line would have needed. */
+  readonly neededLineKeys: readonly DocumentFieldKey[];
+  readonly modelWarnings: readonly DocumentExtractionWarning[];
+  readonly maxLines: number;
+}
+
+const prefixed = (keys: readonly string[]): readonly DocumentFieldKey[] =>
+  keys.map((key) => documentFieldKeySchema.parse(`lines.${key}`));
+
+const setOf = (
+  type: ReadableDocumentType,
+  parts: {
+    readonly headerKeys: readonly DocumentFieldKey[];
+    readonly lineKeys: readonly string[];
+    readonly totalKeys: readonly DocumentFieldKey[];
+    readonly requiredKeys: readonly DocumentFieldKey[];
+    readonly neededLineKeys: readonly DocumentFieldKey[];
+    readonly modelWarnings: readonly DocumentExtractionWarning[];
+    readonly maxLines: number;
+  },
+): DocumentFieldSet => ({
+  type,
+  ...parts,
+  keys: [...parts.headerKeys, ...prefixed(parts.lineKeys), ...parts.totalKeys],
+});
+
+const PRICED_LINE_NEEDS = [
+  "lines.partNumber",
+  "lines.quantity",
+  "lines.unitPrice",
+] as const;
+
+/** One entry for each readable type. The PO's entry is today's lists, unchanged. */
+export const DOCUMENT_FIELD_SETS = {
+  CUSTOMER_PO: setOf("CUSTOMER_PO", {
+    headerKeys: PO_DOCUMENT_HEADER_KEYS,
+    lineKeys: PO_DOCUMENT_LINE_KEYS,
+    totalKeys: PO_DOCUMENT_TOTAL_KEYS,
+    requiredKeys: PO_DOCUMENT_REQUIRED_KEYS,
+    neededLineKeys: PRICED_LINE_NEEDS,
+    modelWarnings: PO_DOCUMENT_MODEL_WARNINGS,
+    maxLines: DOCUMENT_EXTRACTION_LIMITS.maxLines,
+  }),
+  PROFORMA_INVOICE: setOf("PROFORMA_INVOICE", {
+    headerKeys: PI_DOCUMENT_HEADER_KEYS,
+    lineKeys: PI_DOCUMENT_LINE_KEYS,
+    totalKeys: PI_DOCUMENT_TOTAL_KEYS,
+    requiredKeys: [
+      "piNumber",
+      "poNumber",
+      "customerName",
+      "currency",
+      "lines.partNumber",
+      "lines.quantity",
+      "lines.unitPrice",
+      "total",
+    ],
+    neededLineKeys: PRICED_LINE_NEEDS,
+    modelWarnings: PI_DOCUMENT_MODEL_WARNINGS,
+    maxLines: 30,
+  }),
+  SALES_INVOICE: setOf("SALES_INVOICE", {
+    headerKeys: INVOICE_DOCUMENT_HEADER_KEYS,
+    lineKeys: INVOICE_DOCUMENT_LINE_KEYS,
+    totalKeys: INVOICE_DOCUMENT_TOTAL_KEYS,
+    requiredKeys: [
+      "invoiceNumber",
+      "poNumber",
+      "customerName",
+      "currency",
+      "lines.partNumber",
+      "lines.quantity",
+      "lines.unitPrice",
+      "total",
+    ],
+    neededLineKeys: PRICED_LINE_NEEDS,
+    modelWarnings: PI_DOCUMENT_MODEL_WARNINGS,
+    maxLines: 30,
+  }),
+  PACKING_LIST: setOf("PACKING_LIST", {
+    headerKeys: PACKING_LIST_DOCUMENT_HEADER_KEYS,
+    lineKeys: PACKING_LIST_DOCUMENT_LINE_KEYS,
+    totalKeys: PACKING_LIST_DOCUMENT_TOTAL_KEYS,
+    requiredKeys: [
+      "packingListNumber",
+      "poNumber",
+      "lines.partNumber",
+      "lines.quantity",
+    ],
+    neededLineKeys: ["lines.partNumber", "lines.quantity"],
+    modelWarnings: PACKING_LIST_DOCUMENT_MODEL_WARNINGS,
+    maxLines: 40,
+  }),
+} as const satisfies Readonly<Record<ReadableDocumentType, DocumentFieldSet>>;
+
+/**
+ * Keys a person always decides when they are read, even on a clear reading:
+ * money a document asks for is never confirmed as read (ADR 0096). The server's
+ * and the web's copy of the rule both read this list.
+ */
+export const DOCUMENT_KEYS_A_PERSON_DECIDES = [
+  "amountDue",
+  "balanceDue",
+] as const satisfies readonly DocumentFieldKey[];
 
 // ---- What the fields route answers (P-18, step 5) -------------------------------
 
