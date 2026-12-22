@@ -211,6 +211,43 @@ describe("the invoice rule reader on a page laid out by hand", () => {
   });
 });
 
+/** The hand-made invoice with a bank box under the address, as many real invoices print one. */
+const WITH_BANK_BOX = rows(
+  ...HAND_MADE.slice(0, 6),
+  [[6, "Payment details"]],
+  [
+    [6, "Bank name"],
+    [30, "Demo Bank (not a real bank)"],
+  ],
+  [
+    [6, "Account number"],
+    [30, "0000 0000 0000"],
+  ],
+  [
+    [6, "SWIFT code"],
+    [30, "DEMOZZ00"],
+  ],
+  ...HAND_MADE.slice(6),
+);
+
+describe("the invoice's bank box (S16)", () => {
+  it("gives no field that holds a bank name, an account number or a SWIFT code", () => {
+    const { outcome } = invoiceReading(rulePages(WITH_BANK_BOX));
+    expect(outcome.fields.length).toBeGreaterThan(0);
+    // The box stands under the address: only its captions can reach billTo.
+    expect(outcome.fields.find((f) => f.id === "billTo")?.value).toBe(
+      "Lot 9, Jalan Foxglove 14",
+    );
+    for (const field of outcome.fields) {
+      for (const text of [field.value, field.printed, field.claimed]) {
+        expect(text ?? "", field.id).not.toContain("0000 0000 0000");
+        expect(text ?? "", field.id).not.toContain("DEMOZZ00");
+        expect(text ?? "", field.id).not.toContain("Demo Bank");
+      }
+    }
+  });
+});
+
 describe("the invoice vocabulary", () => {
   const targetOf = (label: string) =>
     INVOICE_VOCABULARY.labelRows.find((row) => row.labels.includes(label))

@@ -11,8 +11,9 @@ import { checkPage, expect, signInAs, test } from "../src/index.js";
 // the packing list's own names and the note that it prints no prices, decides
 // what needs a person, confirms the document, reloads and sees it read only.
 // The PI of a single line (pi-so-0051) walks the same way, and its amount due now
-// and balance are decided by a person whatever their confidence. Two uploads,
-// within the limit of 10 an hour for one sign-in.
+// and balance are decided by a person whatever their confidence. The packing list
+// is one upload of the stored Support session's 10 an hour, and the PI walk signs
+// in afresh, so it counts against a limit of its own.
 
 const DEMO_DIR = path.resolve(
   import.meta.dirname,
@@ -26,11 +27,12 @@ function typedFor(label: string): string {
   if (label.includes("date") || label.includes("valid until")) {
     return "2026-12-01";
   }
-  if (/amount|balance|total|price/.test(label)) return "10.00";
+  // First, so that "edit total quantity" throws here and is never typed as an amount.
   // A typed quantity would not match the total, and the sums would stay unchecked.
   if (label.includes("quantity")) {
     throw new Error(`The demo packing list needs no typed quantity: ${label}`);
   }
+  if (/amount|balance|total|price/.test(label)) return "10.00";
   return "Checked by a person";
 }
 
@@ -158,7 +160,9 @@ test("a PI is read after Support confirms its type, its amount due and balance a
   page,
 }) => {
   const original = await readFile(DEMO_PI);
-  await signInAs(page, "SUPPORT");
+  // A fresh sign-in has its own limit of uploads, so the PI walk, and a retry of it,
+  // never take from the 10 an hour that the stored Support session's specs share.
+  await signInAs(page, "SUPPORT", { fresh: true });
   await page.goto("/upload");
   await page.locator('input[type="file"]').setInputFiles({
     name: "scan 0043.pdf",

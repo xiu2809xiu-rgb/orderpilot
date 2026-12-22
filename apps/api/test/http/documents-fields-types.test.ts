@@ -24,6 +24,7 @@ import { auditEvents, call, demoSignIn } from "../support/auth.js";
 import type { Browser } from "../support/auth.js";
 import { getDocument, postDocument, prismaOf } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
+import { DEMO_DIRECTORY } from "../support/oracle-answer.js";
 import { makeCsv } from "../support/synthetic-files.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -600,9 +601,33 @@ describe("the fields of a packing list, a PI and an invoice, read once a person 
     const { b, id, done } = await fresh("pi-so-0075.pdf");
     await typeAndRead(b, id, done.documentVersion);
     const data = await fieldsOf(b, id);
-    const caption = /iban|swift|bank|beneficiary|account/i;
+    // The field keys are a closed list with no bank word, so only the printed
+    // strings of the box can show a leak: they are read from the demo's truth.
+    const truth = JSON.parse(
+      readFileSync(resolve(DEMO_DIRECTORY, "pi-so-0075.json"), "utf8"),
+    ) as { fields: { key: string; value: string }[] };
+    const printedBank = truth.fields
+      .filter((f) =>
+        ["bankBeneficiary", "bankName", "bankAccountNo", "swiftCode"].includes(
+          f.key,
+        ),
+      )
+      .map((f) => f.value);
+    expect(printedBank).toHaveLength(4);
+    expect(data.fields.length).toBeGreaterThan(0);
     for (const field of data.fields) {
-      expect(field.key, field.id).not.toMatch(caption);
+      for (const text of [field.value, field.printed, field.claimed]) {
+        for (const bank of printedBank) {
+          expect(text ?? "", `${field.id} holds ${bank}`).not.toContain(bank);
+        }
+      }
     }
+    // The box stays in the page text that is stored (and sent to the model, a
+    // test of pi-rule-reader.test.ts): only the field list leaves it out.
+    const pages = await prismaOf(t).documentPage.findMany({
+      where: { documentId: id },
+    });
+    const stored = JSON.stringify(pages.map((p) => p.segments));
+    expect(stored).toContain("DEMOZZ00");
   });
 });
