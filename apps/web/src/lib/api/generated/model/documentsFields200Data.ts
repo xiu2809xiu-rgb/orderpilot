@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { DocumentsFields200DataClassification } from './documentsFields200DataClassification.ts';
 import type { DocumentsFields200DataFieldsItem } from './documentsFields200DataFieldsItem.ts';
 import type { DocumentsFields200DataLineStatesItem } from './documentsFields200DataLineStatesItem.ts';
 import type { DocumentsFields200DataModelRead } from './documentsFields200DataModelRead.ts';
@@ -42,4 +43,6 @@ export type DocumentsFields200Data = {
   fields: DocumentsFields200DataFieldsItem[];
   /** @nullable */
   modelRead: DocumentsFields200DataModelRead;
+  /** @nullable */
+  classification: DocumentsFields200DataClassification;
 };

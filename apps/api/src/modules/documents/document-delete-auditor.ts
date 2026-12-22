@@ -39,6 +39,8 @@ export class DocumentDeleteAuditor {
       readonly reason: DocumentDeleteReason;
       readonly pages: number;
       readonly fields: number;
+      /** 0 or 1: whether a type row was stored. */
+      readonly classified: number;
       readonly demoSession: boolean;
     },
     request: { readonly ip: string | null; readonly traceId: string },
@@ -59,6 +61,7 @@ export class DocumentDeleteAuditor {
         reasonCode: facts.reason,
         pagesErased: facts.pages,
         fieldsErased: facts.fields,
+        classifiedErased: facts.classified,
         demoSession: facts.demoSession,
       },
       ip: request.ip,

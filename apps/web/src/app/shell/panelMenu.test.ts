@@ -53,7 +53,13 @@ describe("the panel menu in detail", () => {
     ).toEqual([
       [
         "work",
-        ["home", "workflows.myTasks", ORDERS_ENTRY_ID, "exceptions.exceptions"],
+        [
+          "home",
+          "workflows.myTasks",
+          ORDERS_ENTRY_ID,
+          "documents.documents",
+          "exceptions.exceptions",
+        ],
       ],
       [
         "stock",

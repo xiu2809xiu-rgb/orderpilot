@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import { nestOptions } from "./bootstrap/nest-options.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./bootstrap/configure-app.js";
@@ -29,8 +30,7 @@ async function bootstrap(): Promise<void> {
 
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.register(config),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-    { bufferLogs: true },
+    nestOptions({ bufferLogs: true }),
   );
   await configureApp(app, config);
   app.enableShutdownHooks();

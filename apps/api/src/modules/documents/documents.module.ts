@@ -19,6 +19,7 @@ import { DocumentReviewAuditor } from "./document-review-auditor.js";
 import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentSparkAuditor } from "./document-spark-auditor.js";
 import { DocumentSparkReadService } from "./document-spark-read.service.js";
+import { DocumentTypeReader } from "./document-type-reader.js";
 import { DocumentStore } from "./document-store.js";
 import { DocumentSweepService } from "./document-sweep.service.js";
 import { DocumentTextJob } from "./document-text.job.js";
@@ -30,7 +31,9 @@ import {
 } from "./document-vision.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
+import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
+import { classifyMockScript } from "./classify-mock-script.js";
 import { DocumentsController } from "./documents.controller.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { PageImageProcess } from "./reader/page-image-process.js";
@@ -41,10 +44,12 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
  * Area 1, document AI and integration: a person's own document, uploaded and
  * stored (P-18, step 1, ADR 0075) and then read for its text and the position
  * of every piece (step 2, ADR 0076), and then its fields are read through the AI
- * gateway by a second job (step 5, ADR 0079). Storage, the database, Redis and
- * the queue are global modules; the guards are the app's. Nothing here
- * classifies a document. The module registers the Mock AI's rules for reading
- * the fields of a PO, which the gateway runs when the fields job asks.
+ * gateway by a second job (step 5, ADR 0079). That job first asks what kind of
+ * document it is (A-1, ADR 0095) and reads the fields of a customer PO only.
+ * Storage, the database, Redis and the queue are global modules; the guards
+ * are the app's. The module registers the Mock AI's rules for reading the type
+ * of a document and the fields of a PO, which the gateway runs when the
+ * fields job asks.
  */
 @Module({
   imports: [AuditModule, QueueModule, AiModule],
@@ -69,6 +74,7 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentTextService,
     DocumentSweepService,
     DocumentTextJob,
+    DocumentTypeReader,
     DocumentFieldsService,
     DocumentFieldsJob,
     DocumentVisionService,
@@ -118,8 +124,9 @@ export class DocumentsModule implements OnModuleInit {
     @Inject(MockScriptRegistry) private readonly scripts: MockScriptRegistry,
   ) {}
 
-  /** The Mock AI's answer for reading a PO, registered here as AiModule documents. */
+  /** The Mock AI's answers for reading a PO and for telling a type, registered here as AiModule documents. */
   onModuleInit(): void {
     this.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
+    this.scripts.register(CLASSIFY_DOCUMENT_FEATURE, classifyMockScript);
   }
 }

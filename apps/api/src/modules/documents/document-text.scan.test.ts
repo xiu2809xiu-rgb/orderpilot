@@ -33,6 +33,7 @@ import type { DocumentRepository, RunEnd } from "./document.repository.js";
 import { TextLayerIndexer } from "./domain/text-layer-indexer.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
 import type { SheetReaderProcess } from "./reader/sheet-reader-process.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 // Which pages of a PDF a vision model is shown (ADR 0085): the rule is read off
 // real PDFs, made here, through the real reader child and the real indexer.
@@ -181,6 +182,8 @@ function setup(options: {
     deletedAt: null,
     deletedById: null,
     deleteReasonCode: null,
+    classification: null,
+    extracted: false,
   };
   const ends: RunEnd[] = [];
   const stored: number[][] = [];
@@ -221,8 +224,7 @@ function setup(options: {
     repository as unknown as DocumentRepository,
     { read: () => Promise.resolve(options.bytes) } as unknown as DocumentStore,
     auditor as unknown as DocumentAuditor,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    { now: () => NOW },
+    new FixedDocumentClock(NOW),
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,

@@ -135,6 +135,10 @@ export function documentView(
     canRetry: false,
     // The server always says; a picture being read by a model has one.
     vision: null,
+    // A document read before the type step (A-1, ADR 0095) has no type, and its fields are stored once it rests for review.
+    documentVersion: 1,
+    classification: null,
+    fieldsRead: status === "NEEDS_REVIEW" || status === "CONFIRMED",
     ...over,
     counts,
   };

@@ -1,5 +1,6 @@
 import {
   DOCUMENT_BLOCKING_WARNINGS,
+  type ClassifiedDocumentType,
   type DocumentExtractionWarning,
 } from "@orderpilot/shared";
 import { FieldReview, type ReviewField } from "./field-review.js";
@@ -21,6 +22,15 @@ export type ConfirmationCheck =
       readonly ids: readonly string[];
     };
 
+/** What the type of a document says about confirming it (A-1, ADR 0095). */
+export type TypeCheck =
+  | {
+      readonly ok: true;
+      /** False for a decided type other than a customer PO: no field rule applies. */
+      readonly checksFields: boolean;
+    }
+  | { readonly ok: false; readonly code: "type_left" };
+
 /**
  * Whether a document may be confirmed, and which fields it then confirms as
  * read. The person must have decided every field that needs a person: the ones
@@ -30,10 +40,33 @@ export type ConfirmationCheck =
  * that a person is not asked to click through eighteen clear fields.
  *
  * A dropped line is out of all of this. A document that says it is not a PO,
- * or holds two currencies, is never confirmed whatever was decided.
+ * or holds two currencies, is never confirmed whatever was decided: a person's
+ * Customer PO decision does not lift that (ADR 0084 stands, ADR 0095).
+ *
+ * A document with a type needs the type decided first. A decided type other
+ * than a customer PO has no fields to decide, so it is confirmed as it is.
  */
 export class DocumentConfirmation {
   constructor(private readonly review = new FieldReview()) {}
+
+  /**
+   * What the type allows. No type row (read before A-1) keeps today's rules,
+   * and an undecided type is left for the person.
+   */
+  typeCheck(
+    classification: {
+      readonly decidedType: ClassifiedDocumentType | null;
+    } | null,
+  ): TypeCheck {
+    if (classification === null) return { ok: true, checksFields: true };
+    if (classification.decidedType === null) {
+      return { ok: false, code: "type_left" };
+    }
+    return {
+      ok: true,
+      checksFields: classification.decidedType === "CUSTOMER_PO",
+    };
+  }
 
   check(
     fields: readonly ReviewField[],

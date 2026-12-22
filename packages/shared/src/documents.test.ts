@@ -18,6 +18,13 @@ import {
   documentPageLayoutSchema,
   documentSegmentFlagSchema,
   DOCUMENT_KINDS,
+  DOCUMENT_KIND_IDS,
+  DOCUMENT_STATES,
+  LISTED_DOCUMENT_STATUSES,
+  documentListQuerySchema,
+  documentListRowSchema,
+  documentStateOf,
+  statusesInState,
   documentKindOf,
   documentReasonSchema,
   isWorkingDocument,
@@ -26,6 +33,7 @@ import {
   documentRoutes,
   documentSegmentSchema,
   documentUploadSchema,
+  documentViewSchema,
   isUnfinishedDocument,
 } from "./documents.js";
 
@@ -85,8 +93,13 @@ describe("the document lists", () => {
     expect(isWorkingDocument("NEEDS_REVIEW")).toBe(false);
   });
 
-  it("list the three steps a page draws", () => {
-    expect([...DOCUMENT_STEP_KEYS]).toEqual(["stored", "read", "fields"]);
+  it("list the four steps a page draws", () => {
+    expect([...DOCUMENT_STEP_KEYS]).toEqual([
+      "stored",
+      "read",
+      "type",
+      "fields",
+    ]);
   });
 
   it("fix the limits the screens and the server share", () => {
@@ -235,6 +248,64 @@ describe("the pages of a read document", () => {
   });
 });
 
+describe("a document's view and its type (A-1)", () => {
+  const view = {
+    id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+    name: "a.pdf",
+    byteSize: 10,
+    fingerprint: "abcd",
+    status: "NEEDS_REVIEW",
+    attested: true,
+    createdAt: "2026-12-14T08:00:00.000Z",
+    reasonCode: null,
+    traceId: null,
+    objectDeleted: false,
+    steps: [{ key: "type", state: "done", startedAt: null, finishedAt: null }],
+    counts: null,
+    canRetry: false,
+    vision: null,
+    documentVersion: 2,
+    classification: null,
+    fieldsRead: false,
+  };
+  const classification = {
+    type: "PACKING_LIST",
+    confidence: 0.95,
+    uncertain: false,
+    reasons: ["found_where_pointed"],
+    mustBeChosen: false,
+    page: 1,
+    box: [0.1, 0.1, 0.2, 0.02],
+    segmentIds: ["s1"],
+    reader: {
+      mock: true,
+      model: "mock-llm-1",
+      promptVersion: "classify-document/1",
+      readAt: "2026-12-14T08:00:00.000Z",
+    },
+    decision: null,
+  };
+
+  it("parses with no type, and with one, and tells whether fields were read", () => {
+    expect(documentViewSchema.parse(view).classification).toBeNull();
+    const typed = documentViewSchema.parse({ ...view, classification });
+    expect(typed.classification?.type).toBe("PACKING_LIST");
+    expect(typed.fieldsRead).toBe(false);
+  });
+
+  it("refuses a view with no version, and a type that is certain", () => {
+    expect(
+      documentViewSchema.safeParse({ ...view, documentVersion: 0 }).success,
+    ).toBe(false);
+    expect(
+      documentViewSchema.safeParse({
+        ...view,
+        classification: { ...classification, confidence: 1 },
+      }).success,
+    ).toBe(false);
+  });
+});
+
 describe("the upload route", () => {
   it("is a raw PDF POST that sends the CSRF header", () => {
     expect(documentRoutes.upload).toMatchObject({
@@ -250,9 +321,12 @@ describe("the upload route", () => {
       "attested",
       "byteSize",
       "canRetry",
+      "classification",
       "counts",
       "createdAt",
+      "documentVersion",
       "duplicate",
+      "fieldsRead",
       "fingerprint",
       "id",
       "name",
@@ -315,5 +389,70 @@ describe("the reasons and flags of a document read from a picture (ADR 0085)", (
       segments: [],
     });
     expect(page.readBy).toBe("TEXT_LAYER");
+  });
+});
+
+describe("the six states of the Documents page", () => {
+  it("places every status but DELETED in exactly one of the six states, and DELETED in none", () => {
+    for (const status of DOCUMENT_STATUSES) {
+      const state = documentStateOf(status);
+      if (status === "DELETED") expect(state).toBeNull();
+      else expect(DOCUMENT_STATES, status).toContain(state);
+    }
+  });
+
+  it("lists every status but DELETED, and the six states' statuses add up to that list with none twice", () => {
+    expect(LISTED_DOCUMENT_STATUSES).toHaveLength(DOCUMENT_STATUSES.length - 1);
+    expect(LISTED_DOCUMENT_STATUSES).not.toContain("DELETED");
+    const all = DOCUMENT_STATES.flatMap((state) => [...statusesInState(state)]);
+    expect(hasDuplicates(all)).toBe(false);
+    expect([...all].sort()).toEqual([...LISTED_DOCUMENT_STATUSES].sort());
+  });
+
+  it("puts READ, REFUSED and BLOCKED_BY_POLICY in unsupported and FAILED alone in failed", () => {
+    for (const status of [
+      "READ",
+      "REFUSED",
+      "BLOCKED_BY_POLICY",
+      "UNSUPPORTED",
+    ] as const) {
+      expect(documentStateOf(status), status).toBe("unsupported");
+    }
+    expect(statusesInState("failed")).toEqual(["FAILED"]);
+  });
+
+  it("takes page 1 and 25 by default, and refuses page 0, a page size of 201, NEEDS_REVIEW and DELETED as a state", () => {
+    expect(documentListQuerySchema.parse({})).toEqual({
+      page: 1,
+      pageSize: 25,
+    });
+    expect(documentListQuerySchema.safeParse({ page: "0" }).success).toBe(
+      false,
+    );
+    expect(documentListQuerySchema.safeParse({ pageSize: "201" }).success).toBe(
+      false,
+    );
+    for (const state of ["NEEDS_REVIEW", "DELETED"]) {
+      expect(documentListQuerySchema.safeParse({ state }).success, state).toBe(
+        false,
+      );
+    }
+  });
+
+  it("names every kind of DOCUMENT_KINDS in the kind schema", () => {
+    expect([...DOCUMENT_KIND_IDS].sort()).toEqual(
+      Object.keys(DOCUMENT_KINDS).sort(),
+    );
+  });
+
+  it("gives a list row exactly id, name, kind, byteSize, state and createdAt", () => {
+    expect(Object.keys(documentListRowSchema.shape).sort()).toEqual([
+      "byteSize",
+      "createdAt",
+      "id",
+      "kind",
+      "name",
+      "state",
+    ]);
   });
 });

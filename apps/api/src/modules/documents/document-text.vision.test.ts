@@ -10,6 +10,7 @@ import { DocumentTextService } from "./document-text.service.js";
 import type { DocumentRepository, RunEnd } from "./document.repository.js";
 import type { PdfReaderProcess } from "./reader/pdf-reader-process.js";
 import type { SheetReaderProcess } from "./reader/sheet-reader-process.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 const NOW = new Date("2026-12-16T08:00:00.000Z");
@@ -49,6 +50,8 @@ const record = (over: Partial<DocumentRecord> = {}): DocumentRecord => ({
   deletedAt: null,
   deletedById: null,
   deleteReasonCode: null,
+  classification: null,
+  extracted: false,
   ...over,
 });
 
@@ -89,8 +92,7 @@ function setup(options: { document?: DocumentRecord; vision?: boolean } = {}) {
     repository as unknown as DocumentRepository,
     store as unknown as DocumentStore,
     auditor as unknown as DocumentAuditor,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    { now: () => NOW },
+    new FixedDocumentClock(NOW),
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,

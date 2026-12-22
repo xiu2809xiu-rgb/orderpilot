@@ -149,7 +149,8 @@ enum DocumentStatus {
 /// A document a person uploaded (P-18, ADR 0075). The bytes live in the object
 /// store under objectKey; the file name is a label for people and is never part
 /// of a key. Its text is read by a job in a separate process (step 2, ADR 0076);
-/// nothing classifies or decides on it yet. One unfinished document per file
+/// its fields job reads its type and a customer PO's fields (A-1, ADR 0095),
+/// and a person decides on it. One unfinished document per file
 /// and scope is held by a partial unique index in the migration, which Prisma
 /// cannot express.
 model Document {
@@ -230,6 +231,8 @@ model Document {
   deleteReasonCode String?
   pages            DocumentPage[]
   extraction       DocumentExtraction?
+  /// What reading the type of the document found (A-1, ADR 0095), once it was read.
+  classification   DocumentClassification?
 
   @@index([dedupeScope, createdAt])
   @@index([uploadedById, createdAt])
@@ -298,6 +301,44 @@ model DocumentExtraction {
   droppedLines  Int[]           @default([])
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
   fields        DocumentField[]
+}
+
+/// What reading the type of a document found (A-1, ADR 0095): one row for a
+/// document, written by the run that read it. Never text of the document: the
+/// cited words are found on the page and only their place is kept. A person's
+/// decision lives beside the reader's answer and never overwrites it. The row
+/// goes with its document, and an erased upload loses it (ADR 0090).
+model DocumentClassification {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  documentId    String    @unique @db.Uuid
+  document      Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// The run of the document that read the type.
+  runNo         Int
+  /// True when the Mock AI answered.
+  mock          Boolean
+  /// The model that answered, as the gateway's usage reports it.
+  model         String
+  promptVersion String
+  /// A word of CLASSIFIED_DOCUMENT_TYPES: what the reader said the document is.
+  type          String
+  /// The reader's word: clear, probable or unsure.
+  certainty     String
+  /// 0 to 0.98, never 1.
+  confidence    Decimal   @db.Decimal(3, 2)
+  /// Words of DOCUMENT_TYPE_REASONS, read back leniently.
+  reasons       String[]
+  /// What the server found at the cited pieces: exact, normalised, relocated, close or absent.
+  evidence      String
+  segmentIds    String[]
+  page          Int?
+  /// [x, y, width, height] as fractions of the page, read back through a zod schema.
+  box           Json?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  /// The person's decision: all three null while the type is a draft, all three set once decided.
+  decidedType   String?
+  /// No relation, as with uploadedById.
+  decidedById   String?   @db.Uuid
+  decidedAt     DateTime? @db.Timestamptz(3)
 }
 
 /// What a person decided about a field (P-18, step 6). The reader's own answer

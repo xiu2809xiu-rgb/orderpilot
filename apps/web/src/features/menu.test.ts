@@ -25,8 +25,8 @@ beforeAll(async () => {
 const MASTER_DATA = ["Customers", "Vendors", "Items"];
 const INBOX = ["Home", "My tasks"];
 
-// What the default matrix gives each role. Purchasing, Warehouse, Finance and
-// Documents are empty on purpose: no screen exists in them yet, and an empty
+// What the default matrix gives each role. Purchasing, Warehouse and Finance
+// are empty on purpose: no screen exists in them yet, and an empty
 // module is not shown. Warehouse and Approver have short menus for that reason,
 // not by mistake. Orders is the one Sales screen, and every role that may read
 // orders gets it.
@@ -53,6 +53,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SUPPORT: {
     home: INBOX,
     sales: ["Orders"],
+    documents: ["Documents"],
     masterData: MASTER_DATA,
     reports: ["Exceptions"],
   },

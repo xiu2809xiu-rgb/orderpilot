@@ -111,6 +111,7 @@ describe("the shell around every page", () => {
       "Home",
       "My tasks",
       "Orders",
+      "Documents",
       "Exceptions",
       "Customers",
       "Vendors",

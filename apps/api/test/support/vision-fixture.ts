@@ -8,6 +8,8 @@ import type { RuleRowSpec } from "./rule-pages.js";
 
 /** The printed rows of the PO: each piece's left edge in percent, and its text. */
 export const PO_SCAN_ROWS: readonly RuleRowSpec[] = [
+  // The title the type reader goes by (A-1, ADR 0095). Its type is model-read, so it stays under 0.9.
+  [[8, "PURCHASE ORDER"]],
   [[8, "Quillon Bay Traders Ltd"]],
   [
     [8, "PO No.: QB-1001"],

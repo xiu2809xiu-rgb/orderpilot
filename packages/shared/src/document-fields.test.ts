@@ -175,6 +175,7 @@ describe("the fields route's answer", () => {
       warnings: ["lines_do_not_add_up"],
       fields: [field],
       modelRead: null,
+      classification: null,
     };
     expect(documentFieldsSchema.parse(answer)).toEqual(answer);
     expect(documentFieldsPath("abc")).toBe("/api/v1/documents/abc/fields");

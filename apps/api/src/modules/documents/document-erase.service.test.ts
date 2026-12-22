@@ -10,6 +10,7 @@ import type {
   DocumentRequest,
 } from "./document-types.js";
 import type { DocumentRepository } from "./document.repository.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const NOW = new Date("2026-12-17T04:00:00.000Z");
 const ID = "0198f2c8-0000-7000-8000-000000000001";
@@ -51,7 +52,9 @@ function setup(
   const documents = {
     lock: vi.fn(() => Promise.resolve(document)),
     findById: vi.fn(() => Promise.resolve(document)),
-    contentCountsOf: vi.fn(() => Promise.resolve({ pages: 2, fields: 9 })),
+    contentCountsOf: vi.fn(() =>
+      Promise.resolve({ pages: 2, fields: 9, classified: 1 }),
+    ),
     eraseContent: vi.fn(() => {
       calls.push("erase-content");
       if (options.eraseThrows) return Promise.reject(new Error("db"));
@@ -91,8 +94,7 @@ function setup(
     documents as unknown as DocumentRepository,
     store as unknown as DocumentStore,
     auditor as unknown as DocumentDeleteAuditor,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    { now: () => NOW },
+    new FixedDocumentClock(NOW),
     database as unknown as Database,
   );
   return { service, documents, store, auditor, calls };
@@ -111,6 +113,16 @@ describe("DocumentEraseService.deleteOwn", () => {
       "mark-object-deleted",
       "audit-object-deleted",
     ]);
+  });
+
+  it("audits how many type rows went with the content", async () => {
+    const t = setup({});
+    await t.service.deleteOwn(actor, ID, REQUEST);
+    expect(t.auditor.deleted).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ pages: 2, fields: 9, classified: 1 }),
+      expect.anything(),
+    );
   });
 
   it("keeps the file when the transaction fails, so a row that is still there never loses its file", async () => {

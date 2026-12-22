@@ -1,11 +1,74 @@
 import type {
+  ClassifiedDocumentType,
   DocumentCounts,
   DocumentDeleteReason,
   DocumentReason,
+  DocumentFieldCertainty,
   DocumentStatus,
+  DocumentTypeEvidence,
+  DocumentTypeReason,
   Role,
 } from "@orderpilot/shared";
 import type { ScopeActor } from "./domain/document-scope.js";
+
+/** What a list row is made of: six columns, no content. */
+export interface DocumentListRecord {
+  readonly id: string;
+  readonly fileName: string;
+  readonly byteSize: number;
+  readonly objectKey: string;
+  readonly status: DocumentStatus;
+  readonly createdAt: Date;
+}
+
+/**
+ * What reading the type of a document found, as it is read back (A-1, ADR
+ * 0095). Never text of the document: only where the cited words are printed.
+ * The reader's answer and the person's decision sit side by side.
+ */
+export interface StoredClassification {
+  readonly runNo: number;
+  readonly mock: boolean;
+  readonly model: string;
+  readonly promptVersion: string;
+  /** What the reader said. A decision never overwrites it. */
+  readonly type: ClassifiedDocumentType;
+  readonly certainty: DocumentFieldCertainty;
+  readonly confidence: number;
+  /** The known reasons only: see `unknownReasons`. */
+  readonly reasons: readonly DocumentTypeReason[];
+  /**
+   * True when a stored reason is not one this build knows. It counts as the
+   * worst case (the type must be chosen, and a PO draft does not go on), so a
+   * renamed code can never let a hidden-text type through.
+   */
+  readonly unknownReasons: boolean;
+  readonly evidence: DocumentTypeEvidence;
+  readonly segmentIds: readonly string[];
+  readonly page: number | null;
+  readonly box: readonly [number, number, number, number] | null;
+  readonly createdAt: Date;
+  /** The person's decision: all three are null while the type is a draft. */
+  readonly decidedType: ClassifiedDocumentType | null;
+  readonly decidedById: string | null;
+  readonly decidedAt: Date | null;
+}
+
+/** What a new classification is made of: the reader's answer, never a decision. */
+export type NewClassification = Pick<
+  StoredClassification,
+  | "runNo"
+  | "mock"
+  | "model"
+  | "promptVersion"
+  | "type"
+  | "certainty"
+  | "confidence"
+  | "evidence"
+  | "segmentIds"
+  | "page"
+  | "box"
+> & { readonly reasons: readonly DocumentTypeReason[] };
 
 /** A stored document as the services see it. Never the bytes: those live in the object store. */
 export interface DocumentRecord {
@@ -54,6 +117,10 @@ export interface DocumentRecord {
   readonly deletedAt: Date | null;
   readonly deletedById: string | null;
   readonly deleteReasonCode: DocumentDeleteReason | null;
+  /** The type the reader found, once it was read. Null for a document read before A-1 (ADR 0095). */
+  readonly classification: StoredClassification | null;
+  /** Whether an extraction is stored, whatever type is decided after it. */
+  readonly extracted: boolean;
 }
 
 /** What a new row is made of. The status starts as UPLOADED. */

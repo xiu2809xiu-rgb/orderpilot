@@ -1,6 +1,7 @@
 import { transformJSONSchema } from "@anthropic-ai/sdk/lib/transform-json-schema";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
+import { classifyWireAnswerSchema } from "../documents/domain/extraction/classify-wire-schema.js";
 import { pageAnswerSchema } from "../documents/domain/extraction/read-page-prompt.js";
 import { poModelAnswerSchema } from "../documents/domain/extraction/po-model-schema.js";
 import { poWireAnswerSchema } from "../documents/domain/extraction/po-wire-schema.js";
@@ -33,6 +34,7 @@ const REFUSED_KEYWORDS = [
 
 const SCHEMAS: readonly (readonly [string, z.ZodType])[] = [
   ["extract-po (the wire answer)", poWireAnswerSchema],
+  ["classify-document (the type answer)", classifyWireAnswerSchema],
   ["document-vision (the page answer)", pageAnswerSchema],
   ["the picture check", pictureCheckAnswerSchema],
   ["the gateway probe", probeAnswerSchema],

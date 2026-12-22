@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
-import { dataEnvelope } from "./envelope.js";
+import { documentClassificationSchema } from "./document-classification.js";
+import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
 
 // A person's own document, uploaded to the API and stored (P-18, step 1,
 // ADR 0075), then read for its text and the position of every piece (step 2,
-// ADR 0076). Nothing classifies or extracts it yet.
+// ADR 0076). Its fields job then reads what kind of document it is, and the
+// fields of a customer PO (A-1, ADR 0095); a person decides on both.
 
 export const DOCUMENT_LIMITS = {
   /** The largest body the upload route reads, counted as the bytes arrive. */
@@ -75,8 +77,10 @@ export const DOCUMENT_HEADERS = {
  * NEEDS_REVIEW and BLOCKED_BY_POLICY. READ stays: documents read before the
  * fields step rest there, and nothing moves a document to it any more (it is
  * outside the unique index, so a document resting on it could be sent again).
- * CLASSIFYING and CONFIRMED are named already so that adding them later costs
- * no migration.
+ * CLASSIFYING is named already so that adding it later costs no migration:
+ * nothing moves a document to it, because the fields job reads the type inside
+ * its own run (A-1, ADR 0095). A person confirms a document from NEEDS_REVIEW
+ * to CONFIRMED (ADR 0084).
  */
 export const DOCUMENT_STATUSES = [
   "UPLOADED",
@@ -235,7 +239,7 @@ export type DocumentReason = z.infer<typeof documentReasonSchema>;
 export const DOCUMENT_RETRIES_MAX = 3;
 
 /** The steps a document goes through, as the server reports them. */
-export const DOCUMENT_STEP_KEYS = ["stored", "read", "fields"] as const;
+export const DOCUMENT_STEP_KEYS = ["stored", "read", "type", "fields"] as const;
 export const DOCUMENT_STEP_STATES = [
   "done",
   "active",
@@ -292,9 +296,99 @@ export const documentViewSchema = z.object({
   canRetry: z.boolean(),
   /** Set while, or after, a vision model reads pictures. Never the text. */
   vision: documentVisionSchema.nullable(),
+  /** Counted up by every change to the document. A decision about its type names the one it saw. */
+  documentVersion: z.int().min(1),
+  /** What the reader found the document to be, and what a person decided. Null for a document read before A-1, and until the type is read. */
+  classification: documentClassificationSchema.nullable(),
+  /** True once the fields of a customer PO are stored, whatever type is decided after. */
+  fieldsRead: z.boolean(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);
+
+/**
+ * The six states a person sees a document in (#524, ADR 0094). Every status
+ * but DELETED is in exactly one; a tombstone is in none, so no list and no
+ * filter can show one.
+ */
+export const DOCUMENT_STATES = [
+  "uploaded",
+  "reading",
+  "needs_review",
+  "confirmed",
+  "unsupported",
+  "failed",
+] as const;
+export const documentStateSchema = z.enum(DOCUMENT_STATES);
+export type DocumentState = z.infer<typeof documentStateSchema>;
+
+/**
+ * Each status in its state. Every status is placed: a new one fails the type
+ * until someone decides how a person sees it. REFUSED, BLOCKED_BY_POLICY and
+ * READ are "unsupported": this version reads the file no further, and only
+ * another file helps. READ is where documents read before the fields step
+ * rest; it never moves, so "reading" would promise a change that never comes.
+ * FAILED alone is "failed": something went wrong, and Try again may help.
+ */
+const STATE_OF: Readonly<Record<DocumentStatus, DocumentState | null>> = {
+  UPLOADED: "uploaded",
+  READING: "reading",
+  READ: "unsupported",
+  CLASSIFYING: "reading",
+  EXTRACTING: "reading",
+  NEEDS_REVIEW: "needs_review",
+  CONFIRMED: "confirmed",
+  FAILED: "failed",
+  REFUSED: "unsupported",
+  BLOCKED_BY_POLICY: "unsupported",
+  UNSUPPORTED: "unsupported",
+  DELETED: null,
+};
+
+/** The state a person sees a status in, or null for DELETED, which is in none. */
+export function documentStateOf(status: DocumentStatus): DocumentState | null {
+  return STATE_OF[status];
+}
+
+/** The statuses a state holds, for the list's filter. Never DELETED. */
+export function statusesInState(
+  state: DocumentState,
+): readonly DocumentStatus[] {
+  return DOCUMENT_STATUSES.filter((status) => STATE_OF[status] === state);
+}
+
+/** Every status a list may show: all but DELETED. */
+export const LISTED_DOCUMENT_STATUSES: readonly DocumentStatus[] =
+  DOCUMENT_STATUSES.filter((status) => STATE_OF[status] !== null);
+
+/** The kinds as a schema. A test holds it equal to the keys of DOCUMENT_KINDS. */
+export const DOCUMENT_KIND_IDS = [
+  "pdf",
+  "png",
+  "jpeg",
+  "xlsx",
+  "csv",
+] as const satisfies readonly DocumentKind[];
+export const documentKindSchema = z.enum(DOCUMENT_KIND_IDS);
+
+export const documentListQuerySchema = pageQuerySchema.extend({
+  /** One of the six states; none lists every state. Text in the address bar, never a boolean. */
+  state: documentStateSchema.optional(),
+});
+export type DocumentListQuery = z.infer<typeof documentListQuerySchema>;
+
+/** One row of the Documents page: enough to find a document, and nothing of its content. */
+export const documentListRowSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  /** From the stored key the server made at upload. Null only for a kind the upload no longer takes. */
+  kind: documentKindSchema.nullable(),
+  byteSize: z.int().min(0),
+  state: documentStateSchema,
+  createdAt: z.iso.datetime(),
+});
+export type DocumentListRow = z.infer<typeof documentListRowSchema>;
+export const documentListSchema = pageEnvelope(documentListRowSchema);
 
 /** The answer to an upload: the document, and whether it was already there. */
 export const documentUploadSchema = documentViewSchema.extend({

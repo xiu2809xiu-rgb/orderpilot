@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   documentsRemove,
+  getDocumentsListQueryKey,
   getDocumentsReadQueryKey,
 } from "@/lib/api/generated/endpoints/documents/documents";
 import { ApiError } from "@/lib/api/errors";
@@ -40,18 +41,25 @@ export function DeleteUpload({
   );
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
+  // The Documents page lists this upload too. A page that opens with cached
+  // rows draws them before it asks again, so the list's pages go with the
+  // document's own read: the key is a prefix of every list page and of no
+  // per-document key.
+  const forget = () => {
+    client.removeQueries({ queryKey: getDocumentsReadQueryKey(documentId) });
+    client.removeQueries({ queryKey: getDocumentsListQueryKey() });
+  };
   const remove = useMutation({
     mutationFn: () => documentsRemove(documentId),
     onSuccess: () => {
       setOpen(false);
-      client.removeQueries({
-        queryKey: getDocumentsReadQueryKey(documentId),
-      });
+      forget();
       onDeleted();
     },
     onError: (error) => {
       if (!isGone(error)) return;
       setOpen(false);
+      forget();
       onDeleted();
     },
   });

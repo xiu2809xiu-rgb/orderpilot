@@ -54,10 +54,7 @@ describe("the Mock AI on the committed POs", () => {
         .filter((f) => f.verdict !== "correct")
         .map((f) => `${c.caseId} ${f.id} ${f.verdict}`),
     );
-    expect(misses.sort()).toEqual([
-      "demo/po-letter-so-0119 billTo missed",
-      "demo/po-letter-so-0119 buyerContact missed",
-    ]);
+    expect(misses.sort()).toEqual(["demo/po-letter-so-0119 billTo missed"]);
     const all = figuresOf(cases);
     expect(all.wrongAtNinety).toBe(0);
     expect(all.inventedAtNinety).toBe(0);
@@ -108,9 +105,7 @@ describe("the Mock AI on the committed POs", () => {
       },
     });
     expect(text).toMatch(/not a measure of accuracy on real documents/);
-    expect(text).toContain(
-      "demo/po-letter-so-0119: billTo (missed), buyerContact (missed)",
-    );
+    expect(text).toContain("demo/po-letter-so-0119: billTo (missed)");
     expect(text).not.toMatch(/[\u2013\u2014]/);
   }, 120_000);
 });

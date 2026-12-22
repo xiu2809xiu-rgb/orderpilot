@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 
 const t = (key: string, options?: Record<string, unknown>) =>
-  i18n.t(`directions-spark:${key}`, options);
+  i18n.t(`directions-spark:${key}`, options ?? {});
 
 describe("where a source opens", () => {
   it("is the app's own page for an order and an item, with the id made safe", () => {

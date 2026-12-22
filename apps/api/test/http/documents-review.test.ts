@@ -11,6 +11,7 @@ import {
   documentLineDecisionResponseSchema,
   documentLineReviewPath,
   documentReopenPath,
+  documentTypePath,
   documentViewResponseSchema,
   errorEnvelopeSchema,
   type DocumentFoundField,
@@ -116,6 +117,9 @@ function harness(t: () => TestApp) {
       body: { documentVersion },
     });
 
+  const putType = (b: Browser | null, id: string, body: object) =>
+    call(t(), b, "put", documentTypePath(id), { csrf: true, body });
+
   const rowsOf = async (action: string) =>
     (await auditEvents(t())).filter((e) => e.action === action);
 
@@ -179,7 +183,27 @@ function harness(t: () => TestApp) {
       );
       expect(res.status, `${f.id}: ${JSON.stringify(res.body)}`).toBe(200);
     }
+    await decideTypeIfLeft(b, id);
     return fieldsOf(b, id);
+  }
+
+  /** Decides the type of a document whose type is still a draft (A-1): confirms it, or chooses it when it cannot be confirmed. */
+  async function decideTypeIfLeft(b: Browser, id: string) {
+    const data = await fieldsOf(b, id);
+    const type = data.classification;
+    if (type?.decision !== null) return;
+    const res = await putType(
+      b,
+      id,
+      type.mustBeChosen
+        ? {
+            action: "change",
+            type: type.type,
+            documentVersion: data.documentVersion,
+          }
+        : { action: "confirm", documentVersion: data.documentVersion },
+    );
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
   }
 
   const codeOf = (res: { body: unknown }): string | undefined =>
@@ -196,11 +220,13 @@ function harness(t: () => TestApp) {
     putLine,
     postConfirm,
     postReopen,
+    putType,
     rowsOf,
     fresh,
     fieldsOf,
     needsPerson,
     decideWhatNeedsAPerson,
+    decideTypeIfLeft,
     codeOf,
     fieldRow,
   };
@@ -220,6 +246,7 @@ describe("a person's decisions about the fields of a read document", () => {
     fieldsOf,
     needsPerson,
     decideWhatNeedsAPerson,
+    decideTypeIfLeft,
     codeOf,
     fieldRow,
   } = h;
@@ -628,6 +655,7 @@ describe("a person's decisions about the fields of a read document", () => {
 
   it("refuses to confirm while fields are left, naming ids only, then confirms and moves the clear rest as read with the count", async () => {
     const { browser, id } = await fresh();
+    await decideTypeIfLeft(browser, id);
     const start = await fieldsOf(browser, id);
     const left = start.fields.filter(needsPerson).map((f) => f.id);
     expect(left.length).toBeGreaterThan(0);

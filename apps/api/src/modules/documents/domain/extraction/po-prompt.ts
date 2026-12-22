@@ -51,6 +51,21 @@ const meaning = (key: PoDocumentFieldKey, indent: string): string => {
   return `${indent}- ${name}: ${FIELD_MEANINGS[key]}.`;
 };
 
+/**
+ * The five lines that say how a document is shown: the page header, the rows
+ * and pieces, a hidden piece, a model-read piece, and the brackets and line
+ * breaks. Shared by the PO reader and the type reader (A-1, ADR 0095), so that
+ * the two prompts can never describe the same text two ways. A change to a
+ * word here changes both prompts' versions.
+ */
+export const DOCUMENT_SHOWN_LINES: readonly string[] = [
+  '- "=== page P of N ===" starts a page.',
+  '- Every other line is one printed row. "rR" is the row\'s number on its page. Each "[sID@X]" starts a piece of text: sID is its id, and X is its left edge in percent of the page width, so pieces in one table column have about the same X.',
+  '- "[sID@X hidden]" marks a piece that a person may not be able to see on the page.',
+  '- "[sID@X model-read]" marks a piece that a vision model read from a picture of the page. It may hold a misread character: copy it exactly as shown and never correct it.',
+  "- Brackets in the document's own text are shown as round brackets, and its line breaks and invisible characters as spaces.",
+];
+
 export const EXTRACT_PO_INSTRUCTIONS: string = [
   "You read one customer purchase order (PO) and return its fields as JSON, in the shape you are given.",
   "",
@@ -58,11 +73,7 @@ export const EXTRACT_PO_INSTRUCTIONS: string = [
   "- The customer is the company that issued the PO and is buying. A company named Spectra is the supplier: it is never the customer, and its name and address are never a field.",
   "",
   "How the document is shown:",
-  '- "=== page P of N ===" starts a page.',
-  '- Every other line is one printed row. "rR" is the row\'s number on its page. Each "[sID@X]" starts a piece of text: sID is its id, and X is its left edge in percent of the page width, so pieces in one table column have about the same X.',
-  '- "[sID@X hidden]" marks a piece that a person may not be able to see on the page.',
-  '- "[sID@X model-read]" marks a piece that a vision model read from a picture of the page. It may hold a misread character: copy it exactly as shown and never correct it.',
-  "- Brackets in the document's own text are shown as round brackets, and its line breaks and invisible characters as spaces.",
+  ...DOCUMENT_SHOWN_LINES,
   "",
   "For every field return:",
   '- "found": true when the field is printed on the PO, false when it is not.',

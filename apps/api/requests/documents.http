@@ -118,6 +118,22 @@ SYN-1002,Synthetic adapter,-12.50
 ### 404, as for an unknown id.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}
 
+### Your own documents, newest first, a page at a time (documents.read). The rule
+### of GET /documents/:id for every row at once: only your own scope (your
+### account's, or in a demo only this sign-in's), never someone else's, and never
+### a deleted upload (its tombstone stays a day for the upload limits, ADR 0090).
+### A row is id, name, kind (pdf, png, jpeg, xlsx or csv, from the stored key),
+### byteSize, state and createdAt: no fingerprint, key, text or field, so no price
+### rule applies here (the fields and file routes keep theirs). state is one of
+### six (ADR 0094): uploaded, reading, needs_review, confirmed, unsupported or
+### failed. page from 1, pageSize 1 to 200 (default 25). page=0, pageSize=201 or
+### an unknown state is 400. A role that uploads nothing gets an empty page; a
+### role without documents.read, such as the system admin, gets 403.
+GET {{baseUrl}}/api/v1/documents?page=1&pageSize=25
+
+### Only the documents waiting for a person to check their fields.
+GET {{baseUrl}}/api/v1/documents?state=needs_review
+
 ### The pages of a document that was read (documents.read): each page's size in
 ### points and its rotation, and for each piece of text its id (s1, s2, ...), its
 ### row, its box as fractions of the page [x, y, width, height] from the top left,
@@ -232,13 +248,50 @@ X-CSRF-Token: {{csrf}}
 
 { "action": "drop", "documentVersion": 1 }
 
+### The type of your own document (A-1, ADR 0095). The AI reads what kind of document it
+### is first, as a draft: documentView.classification has the type, its confidence,
+### uncertain, reasons, mustBeChosen, where the words are printed (page, box: never
+### the words), the reader and the decision (null until a person decides). A document
+### is confirmed only once its type is decided (409 type_left on Confirm the document).
+### Confirm takes the AI's type once. Change chooses one of CUSTOMER_PO, PROFORMA_INVOICE,
+### SALES_INVOICE, PACKING_LIST, AWB, BILL_OF_LADING or OTHER, the AI's own included, and
+### is the only way after a decision: a confirm after a change is 409 stale. A type read
+### from hidden or instruction-like text cannot be confirmed: 400 must_be_chosen with
+### details [{ path: "action", message: "must_be_chosen" }]. A customer PO decision for
+### a document whose fields were never read starts reading them, once: the answer says
+### fieldsStarted, and the status is EXTRACTING. 409 not_classified for a document read
+### before its type was, and 409 not_in_review for one that is not NEEDS_REVIEW. The same
+### decision again by the same person, at the version after the one they saw, answers 200
+### and writes nothing.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "confirm", "documentVersion": 1 }
+
+### Change the type to a customer PO, which reads its fields when none are stored.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "change", "type": "CUSTOMER_PO", "documentVersion": 1 }
+
+### A version that is not the one the document is at: 409 stale, nothing written.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "confirm", "documentVersion": 99 }
+
 ### Confirm the document: NEEDS_REVIEW to CONFIRMED, when every uncertain field, every
 ### required field, every hidden-text or instruction-like field, every field with no value
 ### and every kept line's required fields is decided. The clear rest is confirmed as read in
 ### the same transaction, and the answer says how many (confirmedAsRead). 409 fields_left
 ### lists the undecided field ids as the path of each detail (ids only); 409
 ### warning_blocks_confirm for a document that says it is not a PO or holds more than one
-### currency. Confirming twice by the same person answers 200.
+### currency, and 409 type_left while its type is not decided. A document decided as
+### another type than a customer PO has no fields to decide. Confirming twice by the same
+### person answers 200.
 POST {{baseUrl}}/api/v1/documents/{{documentId}}/confirm
 Content-Type: application/json
 X-CSRF-Token: {{csrf}}

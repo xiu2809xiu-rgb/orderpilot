@@ -100,7 +100,10 @@ const rowsOf = async (t: TestApp, action: string) =>
   (await auditEvents(t)).filter((e) => e.action === action);
 
 const usageOf = (t: TestApp, documentId: string) =>
-  prismaOf(t).aiUsageRecord.findMany({ where: { documentId } });
+  prismaOf(t).aiUsageRecord.findMany({
+    where: { documentId },
+    orderBy: { occurredAt: "asc" },
+  });
 
 describe("the fields of a read document", () => {
   let t: TestApp;
@@ -121,6 +124,7 @@ describe("the fields of a read document", () => {
     expect(done.steps.map((s) => [s.key, s.state])).toEqual([
       ["stored", "done"],
       ["read", "done"],
+      ["type", "done"],
       ["fields", "done"],
     ]);
 
@@ -159,9 +163,13 @@ describe("the fields of a read document", () => {
     const id = await upload(t, support, demoPdf("po-letter-so-0119.pdf"));
     await waitFor(t, support, id, ["NEEDS_REVIEW"]);
 
+    // One row for each of the run's two calls: the type first, then the fields (ADR 0095).
     const usage = await usageOf(t, id);
-    expect(usage).toHaveLength(1);
-    expect(usage[0]).toMatchObject({
+    expect(usage.map((u) => u.feature)).toEqual([
+      "classify-document",
+      EXTRACT_PO_FEATURE,
+    ]);
+    expect(usage[1]).toMatchObject({
       feature: EXTRACT_PO_FEATURE,
       provider: "mock",
       status: "ok",
@@ -270,10 +278,11 @@ describe("a document whose fields job is stopped, so that its run can be driven 
       service.run(id, row.runNo, "trace-one"),
       service.run(id, row.runNo, "trace-two"),
     ]);
-    expect(generate).toHaveBeenCalledTimes(1);
+    // One claim, two calls: the type, then the fields.
+    expect(generate).toHaveBeenCalledTimes(2);
     generate.mockRestore();
     expect([...outcomes].sort()).toEqual(["found", "skipped"]);
-    expect(await usageOf(t, id)).toHaveLength(1);
+    expect(await usageOf(t, id)).toHaveLength(2);
     expect(
       (await rowsOf(t, "document.fields-read")).filter(
         (e) => e.entityId === id,

@@ -11,6 +11,7 @@ import {
   VISION_GRACE_MS,
   visionRunLimitMs,
 } from "./domain/document-lifecycle.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 const NOW = new Date("2026-12-16T08:00:00.000Z");
@@ -71,8 +72,7 @@ function setup(
     queue as unknown as DocumentQueue,
     auditor as unknown as DocumentAuditor,
     {} as unknown as DocumentTextService,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    { now: () => NOW },
+    new FixedDocumentClock(NOW),
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,
