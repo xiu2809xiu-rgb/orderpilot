@@ -193,7 +193,11 @@ Accept: application/pdf
 ### (which lines are marked not a line). Warehouse and Logistics get
 ### 403 FORBIDDEN before anything is looked up, for any id, audited as
 ### document.fields-refused. 404 for someone else's document, as for an unknown id.
-### 409 while no fields are stored. 401 when you are not signed in.
+### 409 while no fields are stored, and while the type that stands is not the type they
+### were read as (A-2, ADR 0096). A packing list's keys are packingListNumber,
+### packingListDate, poNumber, customerName, shipTo, lines.partNumber,
+### lines.description, lines.quantity and totalQuantity: it prints no price, so none is
+### read. 401 when you are not signed in.
 GET {{baseUrl}}/api/v1/documents/{{documentId}}/fields
 
 ###
@@ -258,8 +262,10 @@ X-CSRF-Token: {{csrf}}
 ### is the only way after a decision: a confirm after a change is 409 stale. A type read
 ### from hidden or instruction-like text cannot be confirmed: 400 must_be_chosen with
 ### details [{ path: "action", message: "must_be_chosen" }]. A customer PO decision for
-### a document whose fields were never read starts reading them, once: the answer says
-### fieldsStarted, and the status is EXTRACTING. 409 not_classified for a document read
+### a document whose fields were never read starts reading them, once, and so does a
+### decision for a packing list (A-2, ADR 0096; a PI and an invoice follow): the answer says
+### fieldsStarted, and the status is EXTRACTING. A clear customer PO draft is read at
+### once, and a draft of any other type waits for this decision. 409 not_classified for a document read
 ### before its type was, and 409 not_in_review for one that is not NEEDS_REVIEW. The same
 ### decision again by the same person, at the version after the one they saw, answers 200
 ### and writes nothing.
@@ -276,6 +282,17 @@ X-CSRF-Token: {{csrf}}
 
 { "action": "change", "type": "CUSTOMER_PO", "documentVersion": 1 }
 
+### Change the type to a packing list, which reads its fields when none are stored. The
+### fields are then served only while the type that stands is a packing list: with another
+### type decided, GET fields is 409 and a field decision is 409 not_in_review, and Confirm
+### the document is 409 not_read_as_type (written to the audit trail each time). Changing
+### back serves them again. One extraction per document: a document's fields are read once.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "action": "change", "type": "PACKING_LIST", "documentVersion": 1 }
+
 ### A version that is not the one the document is at: 409 stale, nothing written.
 PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
 Content-Type: application/json
@@ -289,8 +306,9 @@ X-CSRF-Token: {{csrf}}
 ### the same transaction, and the answer says how many (confirmedAsRead). 409 fields_left
 ### lists the undecided field ids as the path of each detail (ids only); 409
 ### warning_blocks_confirm for a document that says it is not a PO or holds more than one
-### currency, and 409 type_left while its type is not decided. A document decided as
-### another type than a customer PO has no fields to decide. Confirming twice by the same
+### currency, 409 type_left while its type is not decided, and 409 not_read_as_type when
+### the decided type is read now (customer PO, packing list) and its fields were not read
+### as that type. A document decided as a type that is not read yet has no fields to decide. Confirming twice by the same
 ### person answers 200.
 POST {{baseUrl}}/api/v1/documents/{{documentId}}/confirm
 Content-Type: application/json

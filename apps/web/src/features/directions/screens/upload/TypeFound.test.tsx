@@ -52,7 +52,7 @@ describe("a document with a type and no fields to show", () => {
     upload(undefined, ADDRESS);
     expect(
       await screen.findByText(
-        "OrderPilot reads only a customer PO's fields. If you know what this document is, change its type.",
+        "OrderPilot reads the fields of a customer PO and of a packing list. If you know what this document is, change its type.",
       ),
     ).toBeVisible();
     expect(screen.queryByText(/does not read the fields/)).toBeNull();
@@ -90,16 +90,16 @@ describe("a document with a type and no fields to show", () => {
     );
     await user.selectOptions(
       screen.getByLabelText("Type of the document"),
-      "Packing list",
+      "Air waybill (AWB)",
     );
     await user.click(screen.getByRole("button", { name: "Save type" }));
     expect(
       await screen.findByText(
-        /^Changed to Packing list by you, .*The AI read Proforma invoice\.$/,
+        /^Changed to Air waybill \(AWB\) by you, .*The AI read Proforma invoice\.$/,
       ),
     ).toBeVisible();
     expect(stand.bodies).toEqual([
-      { action: "change", type: "PACKING_LIST", documentVersion: 1 },
+      { action: "change", type: "AWB", documentVersion: 1 },
     ]);
     expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();
   });
@@ -128,6 +128,45 @@ describe("a document with a type and no fields to show", () => {
     await waitFor(() => {
       expect(stand.calls.read).toBeGreaterThan(1);
     });
+  });
+
+  it("shows the note of a packing list draft, and follows the reading once Confirm type is pressed", async () => {
+    const user = userEvent.setup();
+    const stand = serveType({
+      classification: classification({ type: "PACKING_LIST" }),
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "OrderPilot reads its fields once you decide it is a packing list.",
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Confirm type" }));
+    await waitFor(() => {
+      expect(stand.status).toBe("EXTRACTING");
+    });
+  });
+
+  it("says a decided packing list whose fields were read as a customer PO cannot be confirmed as one", async () => {
+    serveType({
+      classification: classification({
+        type: "PACKING_LIST",
+        decision: {
+          type: "PACKING_LIST",
+          decidedAt: "2026-12-22T05:00:00.000Z",
+          decidedById: "00000000-0000-4000-8000-000000000004",
+        },
+      }),
+      fieldsRead: true,
+      readAs: "CUSTOMER_PO",
+    });
+    upload(undefined, ADDRESS);
+    expect(
+      await screen.findByText(
+        "Its fields were read as a customer PO, so it cannot be confirmed as a packing list. If it is a customer PO, change its type back. OrderPilot cannot read it again as another type yet.",
+      ),
+    ).toBeVisible();
+    expect(await confirmDocument()).toBeDisabled();
   });
 
   it("says a decided customer PO whose fields were read as another type cannot be confirmed, and why the button waits (S5)", async () => {

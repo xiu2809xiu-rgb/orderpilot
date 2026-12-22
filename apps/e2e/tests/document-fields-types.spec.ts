@@ -1,0 +1,143 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { Page } from "@playwright/test";
+import { checkPage, expect, signInAs, test } from "../src/index.js";
+
+// A-2 (#65, ADR 0096): the fields of a packing list are read once Support
+// decides its type. The demo packing list with the planted mismatch (line 1
+// packs 108 where its PO says 120) is sent under a name that says nothing of
+// its kind. Support sees its type as a draft, confirms it, sees the fields by
+// the packing list's own names and the note that it prints no prices, decides
+// what needs a person, confirms the document, reloads and sees it read only.
+// One upload, within the limit of 10 an hour for one sign-in.
+
+const DEMO_PDF = path.resolve(
+  import.meta.dirname,
+  "../../web/public/demo-documents/pl-so-0041-mismatch.pdf",
+);
+
+/** What to type for a field that has no Confirm, by the words of its name. */
+function typedFor(label: string): string {
+  if (label.includes("date")) return "2026-12-01";
+  if (label.includes("quantity")) return "12";
+  return "Checked by a person";
+}
+
+/**
+ * Decides every field that still needs a person, following focus the way a
+ * keyboard user does: after each answer focus lands on the next field's
+ * Confirm, or its Edit when the value has to be typed, and after the last one
+ * Confirm the document can be used. `pressed` is the name of the button
+ * pressed just before the walk.
+ */
+async function decideTheRest(page: Page, pressed: string) {
+  const confirmDocument = page.getByRole("button", {
+    name: "Confirm the document",
+  });
+  const focusedName = async () =>
+    (await page.locator(":focus").getAttribute("aria-label")) ?? "";
+  let last = pressed;
+  for (let step = 0; step < 80; step++) {
+    let next = "";
+    await expect
+      .poll(
+        async () => {
+          next = "";
+          if (await confirmDocument.isEnabled()) return "done";
+          const name = await focusedName();
+          if (/^(Confirm|Edit) /.test(name) && name !== last) next = name;
+          return next === "" ? "waiting" : "next";
+        },
+        { message: "focus on the next field's Confirm or Edit" },
+      )
+      .not.toBe("waiting");
+    if (next === "") break;
+    last = next;
+    await page.getByRole("button", { name: next, exact: true }).click();
+    if (next.startsWith("Edit ")) {
+      await page
+        .getByRole("textbox", { name: /^Value of / })
+        .fill(typedFor(next.toLowerCase()));
+      await page.keyboard.press("Enter");
+    }
+  }
+  await expect(confirmDocument).toBeEnabled();
+}
+
+test("a packing list is read after Support confirms its type, and its fields are decided, confirmed and read only after a reload", async ({
+  page,
+}) => {
+  const original = await readFile(DEMO_PDF);
+  await signInAs(page, "SUPPORT");
+  await page.goto("/upload");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "delivery note 0042.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.concat([
+      original,
+      Buffer.from(`\n% end-to-end fields types ${randomUUID()}\n`),
+    ]),
+  });
+  await page
+    .getByRole("radio", { name: "Synthetic demo data: I made this file" })
+    .click();
+  await page.getByRole("button", { name: "Read with Spark" }).click();
+
+  // The type is a draft, and its fields wait for a person's word.
+  await expect(
+    page.getByRole("heading", { name: "Document type" }),
+  ).toBeVisible({ timeout: 30_000 });
+  const typeCard = page.getByRole("region", { name: "Document type" });
+  await expect(
+    typeCard.getByText("Packing list", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "OrderPilot reads its fields once you decide it is a packing list.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("group", { name: "Fields found" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("button", { name: "Confirm the document" }),
+  ).toBeDisabled();
+
+  // Confirm type starts the reading, and the page follows it.
+  await typeCard.getByRole("button", { name: "Confirm type" }).click();
+  const list = page.getByRole("group", { name: "Fields found" });
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  await expect(list.getByText("Packing list number")).toBeVisible();
+  await expect(list.getByText("Total quantity")).toBeVisible();
+  await expect(
+    page.getByText("A packing list prints no prices, so none are read."),
+  ).toBeVisible();
+  // The planted quantity: what was packed on line 1.
+  await expect(list.getByText("108", { exact: true })).toBeVisible();
+  await expect(list.getByText(/^Unit price/)).toHaveCount(0);
+
+  // Decide what needs a person, then confirm the document.
+  const start = list
+    .getByRole("button", { name: /^Confirm (?!the document)/ })
+    .first();
+  const started = (await start.getAttribute("aria-label")) ?? "";
+  await start.click();
+  await decideTheRest(page, started);
+  await page.getByRole("button", { name: "Confirm the document" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Confirmed by you" }),
+  ).toBeFocused();
+
+  // A reload shows it confirmed and read only, in each colour scheme from a fresh load.
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Confirmed by you" }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Reopen" })).toBeVisible();
+    await checkPage(page);
+  }
+});

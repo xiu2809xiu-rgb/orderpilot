@@ -799,6 +799,35 @@ describe("DocumentFieldsService.run, the reader a person's decision picks (A-2, 
     }
   });
 
+  it("reads a decided packing list with its own call, and stores it as read as one (S1)", async () => {
+    const t = setup({
+      document: decidedAs("PACKING_LIST"),
+      pages: rulePages(PACKING_ROWS),
+    });
+    expect(await t.service.run(ID, 1, "trace-pl")).toBe("found");
+    expect(features(t)).toEqual(["extract-packing-list"]);
+    expect(t.h.rows[0]?.context).toMatchObject({
+      promptVersion: "extract-packing-list/1",
+      classification: "confidential",
+      origin: "synthetic",
+      actor: null,
+      documentId: ID,
+    });
+    expect(t.classifications).toEqual([]);
+    const [extraction] = t.extractions;
+    expect(extraction).toMatchObject({
+      readAs: "PACKING_LIST",
+      promptVersion: "extract-packing-list/1",
+      lineCount: 1,
+    });
+    expect(extraction?.fields.map((f) => f.id)).toContain("totalQuantity");
+    expect(extraction?.fields.map((f) => f.id)).not.toContain("poDate");
+    expect(t.audits[0]?.args[2]).toMatchObject({
+      readAs: "PACKING_LIST",
+      lines: 1,
+    });
+  });
+
   it("reads no draft of a packing list, even a clear one stored by an earlier run (S2)", async () => {
     const t = setup({
       document: record({
@@ -808,6 +837,42 @@ describe("DocumentFieldsService.run, the reader a person's decision picks (A-2, 
     });
     expect(await t.service.run(ID, 1, "t")).toBe("typed");
     expect(t.h.rows).toHaveLength(0);
+    expect(t.extractions).toEqual([]);
+  });
+
+  it("keeps the type when the packing list's field call fails after a person decided it", async () => {
+    const provider = new ScriptedProvider([
+      AiProviderError.fromHttpStatus(503),
+    ]);
+    const t = setup({
+      document: decidedAs("PACKING_LIST"),
+      pages: rulePages(PACKING_ROWS),
+      harness: { provider, limits: { maxAttempts: 1 } },
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("failed");
+    expect(t.ends.at(-1)).toMatchObject({
+      status: "FAILED",
+      reasonCode: "ai_unavailable",
+    });
+    expect(t.extractions).toEqual([]);
+  });
+
+  it("ends BLOCKED_BY_POLICY at the field call of a stored type, with the origin real and no type call (S12)", async () => {
+    const t = setup({
+      document: { ...decidedAs("PACKING_LIST"), attested: false },
+      pages: rulePages(PACKING_ROWS),
+      harness: { decision: { allowed: false, rule: "r", reason: "no" } },
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("blocked");
+    expect(t.h.destinationRefusals).toHaveLength(1);
+    expect(t.h.destinationRefusals[0]?.context).toMatchObject({
+      feature: "extract-packing-list",
+      origin: "real",
+    });
+    // The refused call leaves a record that says so, and nothing is sent.
+    expect(t.h.rows.map((row) => [row.context.feature, row.status])).toEqual([
+      ["extract-packing-list", "refused"],
+    ]);
     expect(t.extractions).toEqual([]);
   });
 });
@@ -838,6 +903,20 @@ describe("DocumentFieldsService.run, the daily ceiling between the two calls (S1
       ["extract-po", "refused", 0],
     ]);
     expect(t.extractions).toEqual([]);
+  });
+
+  it("ends a decided packing list's run the same when its one call is refused", async () => {
+    const t = setup({
+      document: decidedAs("PACKING_LIST"),
+      pages: rulePages(PACKING_ROWS),
+      harness: { provider: new ScriptedProvider([]), daily: full },
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("failed");
+    expect(t.ends.at(-1)).toMatchObject({ reasonCode: "ai_daily_limit" });
+    expect(t.h.limitRefusals).toHaveLength(1);
+    expect(t.h.rows.map((row) => [row.context.feature, row.status])).toEqual([
+      ["extract-packing-list", "refused"],
+    ]);
   });
 
   it("ends the same when the day's use cannot be read at the field call", async () => {

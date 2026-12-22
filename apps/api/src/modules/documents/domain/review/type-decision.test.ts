@@ -63,7 +63,8 @@ describe("TypeDecision: confirm", () => {
       how: "confirmed",
       type: "PACKING_LIST",
       fromType: "PACKING_LIST",
-      startsFields: false,
+      // A packing list is read once a person decides it (ADR 0096).
+      startsFields: true,
     });
   });
 
@@ -139,7 +140,8 @@ describe("TypeDecision: change", () => {
       how: "changed",
       type: "PACKING_LIST",
       fromType: "PACKING_LIST",
-      startsFields: false,
+      // A packing list is read once a person decides it (ADR 0096).
+      startsFields: true,
     });
   });
 

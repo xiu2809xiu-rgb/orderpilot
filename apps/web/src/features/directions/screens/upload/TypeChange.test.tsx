@@ -39,6 +39,25 @@ describe("the notes before a type is saved", () => {
     ).toBeVisible();
   });
 
+  it("says a packing list will be read too, when no fields are stored", async () => {
+    mount({ startsReading: true });
+    await pick("Packing list");
+    expect(
+      screen.getByText(/^OrderPilot will read its fields as a packing list\./),
+    ).toBeVisible();
+  });
+
+  it("says a kind other than the one the fields were read as cannot be confirmed, and that it cannot be read again yet", async () => {
+    mount({ readAs: "CUSTOMER_PO" });
+    await pick("Packing list");
+    expect(
+      screen.getByText(
+        "Its fields were read as a customer PO. As a packing list it cannot be confirmed: OrderPilot cannot read it again as another type yet.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/OrderPilot will read its fields/)).toBeNull();
+  });
+
   it("says nothing for a kind that is not read yet, or for the one the fields were read as", async () => {
     mount({ readAs: "CUSTOMER_PO" });
     await pick("Proforma invoice");
