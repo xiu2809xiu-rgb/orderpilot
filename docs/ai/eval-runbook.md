@@ -71,7 +71,16 @@ The report's field part is the same text as before the type figure existed (46 d
 - It says "n of 70 right" first. The 70 are 11 demo documents, 55 hold-out documents and 4 fixtures. The figure is not independent: the Mock AI's title rules were written on these templates, and the 15 hold-out documents that are not POs share one layout. A pass means the harness and the rules work and nothing regressed. It does not say that a model tells real documents apart.
 - The type gate fails on a missing, repeated or unknown case, any error, a type with no case, a short hold-out, accuracy under 95%, any wrong type given at 0.9 confidence or more, and a result whose true type is not the catalogue's. The table says "1 document" beside the three types that have one case each.
 - Promptfoo's own pass flag is not the verdict. In its table a type case passes when the type is right, and the type gate also fails a wrong type at 0.9 confidence or more, so a red row there and a PASS here can both be true. Read the gate lines of the report.
-- A real model's type figure is not taken by `pnpm eval`. `pnpm eval:app --types` is planned in the same story and is not built yet.
+- A real model's type figure is not taken by `pnpm eval`. `pnpm eval:app --types` takes it, through a running app, and the next section says how.
+
+## `pnpm eval:app --types`: the type a running app stored
+
+Only the lead runs this, with the same steps and the same warnings as `pnpm eval:app`. It uploads the 9 synthetic documents that are not POs and not hold-out: the 6 demo documents (3 PIs, 2 packing lists, the invoice) and the 3 fixtures (an AWB, a bill of lading and a quotation). It reads the stored type and confidence from the document's view (`classification`), not from its fields, and scores them with the type gate on those 9 documents only. The hold-out and every-type rules of `pnpm eval` do not apply to them. It writes `eval-out/app-types-report.md` and keeps no run, so `pnpm eval:compare` does not list it.
+
+- `--types` cannot be combined with `--holdout`. `--keep` leaves the uploads on the app, and the run lists them after the score.
+- The cost line is read from the list of types the app reads for fields (`DOCUMENT_TYPES_READ_NOW`): up to two calls for each document of such a type and one for each other, so at most 15 for these 9 today. The app takes 10 uploads an hour and 50 a day, and a deleted upload still counts, so wait an hour after any other run of `pnpm eval:app`.
+- A document that does not end in NEEDS_REVIEW, or has no stored type, is an error and fails the gate. A type is never guessed.
+- It has been run only against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). No real app and no real model has run it yet.
 
 ## When promptfoo's pin moves
 

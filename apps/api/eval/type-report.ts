@@ -13,9 +13,29 @@ const pct = (rate: number | null): string =>
 const documents = (n: number): string =>
   `${String(n)} ${n === 1 ? "document" : "documents"}`;
 
+/** Words that differ when the section is not the Mock AI's run inside pnpm eval. */
+export interface TypeSectionWords {
+  readonly heading: string;
+  readonly disclaimer: string;
+  /** Paragraphs between the disclaimer and the gate line. */
+  readonly scope: readonly string[];
+}
+
+export const MOCK_TYPE_WORDS: TypeSectionWords = {
+  heading:
+    "## Document types: the Mock AI's title rules on synthetic documents (a regression check, not a measure of a model)",
+  disclaimer:
+    "This figure is not independent. The Mock AI's title rules were written on these templates, and the 15 hold-out documents that are not POs share one layout, so they differ by data only. The figure shows that the harness and the rules work and that nothing has regressed. It says nothing about a real model or about real documents. A real model's figure is a person's alone, through `pnpm eval:app --types`.",
+  scope: [
+    "Promptfoo's own pass flag is not the verdict. The gate lines of this report are, and the field part above this section does not count these cases.",
+    "The field part above says that the documents that are not POs are not scored for fields. Their type is scored here.",
+  ],
+};
+
 export function renderTypeSection(
   results: readonly TypeResult[],
   expected: TypeExpectation,
+  words: TypeSectionWords = MOCK_TYPE_WORDS,
 ): { readonly text: string; readonly pass: boolean } {
   const verdict = new TypeGate().check(results, expected);
   const read = results.flatMap((r): ScoredTypeCase[] => {
@@ -36,16 +56,13 @@ export function renderTypeSection(
   const asked = expected.caseIds.length;
 
   const text = [
-    "## Document types: the Mock AI's title rules on synthetic documents (a regression check, not a measure of a model)",
+    words.heading,
     "",
     `${String(f.right)} of ${String(asked)} right (${pct(asked === 0 ? null : f.right / asked)}).`,
     "",
-    "This figure is not independent. The Mock AI's title rules were written on these templates, and the 15 hold-out documents that are not POs share one layout, so they differ by data only. The figure shows that the harness and the rules work and that nothing has regressed. It says nothing about a real model or about real documents. A real model's figure is a person's alone, through `pnpm eval:app --types`.",
+    words.disclaimer,
     "",
-    "Promptfoo's own pass flag is not the verdict. The gate lines of this report are, and the field part above this section does not count these cases.",
-    "",
-    "The field part above says that the documents that are not POs are not scored for fields. Their type is scored here.",
-    "",
+    ...words.scope.flatMap((line) => [line, ""]),
     `Type gate: ${verdict.pass ? "PASS" : "FAIL"} (target ${pct(TYPE_TARGET)} of types, no wrong type at 0.9 confidence or more, every type present, no error).`,
     ...verdict.failures.map((x) => `- ${x}`),
     "",
