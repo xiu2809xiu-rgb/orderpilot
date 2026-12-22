@@ -80,6 +80,21 @@ describe("the type run of pnpm eval:app", () => {
     expect(out.text).toContain("8 of 9 right");
   });
 
+  it("fails a document with no stored type even when the file names no error, and does not guess one", () => {
+    // The script always writes an error beside a missing type, so only a
+    // hand-edited file reaches this; the scorer still makes it an error.
+    const file = JSON.parse(run(() => ({}))) as {
+      results: { caseId: string; error: null; classification: unknown }[];
+    };
+    for (const r of file.results)
+      if (r.caseId.endsWith("type-other")) r.classification = null;
+    const out = section(JSON.stringify(file));
+    expect(out.pass).toBe(false);
+    expect(out.text).toContain("ended in an error");
+    expect(out.text).toContain("the app stored no type");
+    expect(out.text).toContain("8 of 9 right");
+  });
+
   it("refuses a results file that asks for a document the catalogue does not know", () => {
     expect(() => typeAppExpectation([...asked, "types/x"], cases)).toThrow(
       "types/x",
