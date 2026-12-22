@@ -5,8 +5,8 @@
 #   runtime  the API, and the worker with another command. Production
 #            dependencies only, no package manager and no compiler, as the
 #            unprivileged "node" user (uid 1000).
-#   migrate  the migrations, their audit events and the seed, for the compose stack. It keeps the
-#            Prisma CLI, so it is never what serves traffic.
+#   migrate  the migrations, their audit events and the seed, for the compose
+#            stack. It keeps the Prisma CLI, so it is never what serves traffic.
 #
 # The base image is pinned by digest. Dependabot proposes new digests.
 

@@ -152,8 +152,9 @@ services:
   # One shot, run by deploy.sh before the new api starts. It applies the
   # migrations, then writes the audit events of the markers they left (#466),
   # which is safe on every deploy: a stamped marker writes nothing. The seed is a
-  # runbook step, run once by hand, so a deploy never touches the demo's data. DIRECT_URL is Neon's direct host, because
-  # migrate takes advisory locks that Neon's pooler breaks.
+  # runbook step, run once by hand, so a deploy never touches the demo's data.
+  # DIRECT_URL is Neon's direct host, because migrate takes advisory locks that
+  # Neon's pooler breaks.
   migrate:
     image: ${REGISTRY_PREFIX}-migrate:${IMAGE_TAG}
     profiles: ["tools"]

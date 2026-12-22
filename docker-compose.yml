@@ -1,9 +1,10 @@
 # The whole stack: PostgreSQL (with pgvector), Redis, MinIO and Mailpit, then the
-# migrations, their audit events and the seed, then the API, the worker and the web app. Every port,
-# name and password comes from the root .env (copy .env.example to .env), with
-# the same safe defaults, so `docker compose up --build` works on a fresh clone,
-# with no .env at all. Grafana's otel-lgtm and the mock services are extra, under
-# the profiles "observability" and "mocks": they start only when asked for.
+# migrations, their audit events and the seed, then the API, the worker and the
+# web app. Every port, name and password comes from the root .env (copy
+# .env.example to .env), with the same safe defaults, so `docker compose up
+# --build` works on a fresh clone, with no .env at all. Grafana's otel-lgtm and
+# the mock services are extra, under the profiles "observability" and "mocks":
+# they start only when asked for.
 #
 #   docker compose up --build       everything; the app opens on STACK_WEB_PORT
 #   pnpm stack:up                   only the four stores, for `pnpm dev`
