@@ -11,13 +11,13 @@ export type NestOptionFields = Pick<
 >;
 
 /**
- * Nest 12.6 types the options of `NestFactory` as a class, and a typescript-eslint rule
- * refuses a plain literal where a class
- * is expected. The class is not exported from the package root, only from this
- * file path. Its fields have no initialiser, so a new instance holds each one
- * as `undefined`, and Nest reads every option as `options.x` or
- * `options.x ?? default`, never with `in`, `Object.keys` or `hasOwnProperty`:
- * an undefined field behaves exactly like one that was not given.
+ * Nest 12.6 types the options of `NestFactory` as a class, and a
+ * typescript-eslint rule refuses a plain literal where a class is expected.
+ * The class is not exported from the package root, only from this file path,
+ * which the package's exports allow. Its fields have no initialiser, so a new
+ * instance holds each one as `undefined`, and Nest reads every option as
+ * `options.x` or `options.x ?? default`, never with `in`, `Object.keys` or
+ * `hasOwnProperty`: an undefined field behaves exactly like one not given.
  */
 export function nestOptions(fields: NestOptionFields): NestApplicationOptions {
   return Object.assign(new NestApplicationContextOptions(), fields);
