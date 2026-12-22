@@ -84,4 +84,4 @@ Only the lead runs this, with the same steps as `pnpm eval:app` and a warning of
 
 ## When promptfoo's pin moves
 
-Check `npm view promptfoo time` for a version older than 7 days, change the pin in `tools/ai-eval/package.json`, run `pnpm --dir tools/ai-eval install`, then `pnpm --dir tools/ai-eval audit --audit-level high`, then `pnpm eval`. Review the two overrides in `tools/ai-eval/pnpm-workspace.yaml` and drop one when promptfoo no longer needs it.
+Check `npm view promptfoo time` for a version older than 7 days, change the pin in `tools/ai-eval/package.json`, run `pnpm --dir tools/ai-eval install`, then `pnpm --dir tools/ai-eval audit --audit-level high`, then `pnpm eval`. Review the overrides in `tools/ai-eval/pnpm-workspace.yaml` and drop each one when promptfoo no longer needs it.
