@@ -120,6 +120,7 @@ export function serveType(
           documentVersion: stand.version,
           classification: stand.classification,
           fieldsRead: stand.fieldsRead,
+          fieldsReadAs: stand.fieldsRead ? "CUSTOMER_PO" : null,
           counts: { pages: 1, segments: 12, characters: 240, hidden: 0 },
         }),
       });

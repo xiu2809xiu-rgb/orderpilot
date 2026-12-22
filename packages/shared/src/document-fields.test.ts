@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CLASSIFIED_DOCUMENT_TYPES } from "./document-classification.js";
+import {
+  CLASSIFIED_DOCUMENT_TYPES,
+  DOCUMENT_TYPES_READ_NOW,
+  READABLE_DOCUMENT_TYPES,
+  isReadable,
+  readableDocumentTypeSchema,
+} from "./document-classification.js";
 import {
   DOCUMENT_EVIDENCE_OUTCOMES,
   DOCUMENT_EXTRACTION_WARNINGS,
@@ -11,12 +17,8 @@ import {
   DOCUMENT_FIELD_SETS,
   DOCUMENT_EXTRACTION_LIMITS,
   DOCUMENT_KEYS_A_PERSON_DECIDES,
-  DOCUMENT_TYPES_READ_NOW,
   DOCUMENT_VALUE_KINDS,
-  READABLE_DOCUMENT_TYPES,
   documentFieldKeySchema,
-  isReadable,
-  readableDocumentTypeSchema,
   PO_DOCUMENT_FIELD_KEYS,
   PO_DOCUMENT_FIELD_KINDS,
   PO_DOCUMENT_HEADER_KEYS,

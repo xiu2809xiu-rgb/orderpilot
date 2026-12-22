@@ -196,6 +196,8 @@ export class DocumentFieldsService {
       // The row moved on while the model answered (the sweep, or a retry): write nothing.
       if (!done) return false;
       await this.documents.insertExtraction(document.id, {
+        // Only the PO's reader exists yet: the type a person decides picks the reader from commit 9 on.
+        readAs: "CUSTOMER_PO",
         runNo: document.runNo,
         mock: answer.mock,
         model: answer.usage.model,

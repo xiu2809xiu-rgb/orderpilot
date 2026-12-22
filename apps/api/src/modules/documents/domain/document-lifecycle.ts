@@ -164,7 +164,7 @@ export interface LifecycleFacts {
   readonly counts: DocumentCounts | null;
   /** When the type was stored, or null while none is (A-1, ADR 0095). */
   readonly classifiedAt: Date | null;
-  /** Whether the fields of a customer PO are stored. */
+  /** Whether the fields of a document are stored. */
   readonly extracted: boolean;
 }
 

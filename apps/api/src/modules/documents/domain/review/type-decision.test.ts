@@ -1,7 +1,10 @@
-import type { ClassifiedDocumentType } from "@orderpilot/shared";
+import type {
+  ClassifiedDocumentType,
+  ReadableDocumentType,
+} from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import {
-  servesPoFields,
+  servesFields,
   TypeDecision,
   type TypeDecisionFacts,
   type TypeOutcome,
@@ -215,22 +218,44 @@ describe("TypeDecision: when a decision starts the PO reader (S15)", () => {
   });
 });
 
-describe("servesPoFields (S18)", () => {
+describe("servesFields (S18)", () => {
   const row = (
     type: ClassifiedDocumentType,
     decidedType: ClassifiedDocumentType | null,
+    readAs: ReadableDocumentType | null = "CUSTOMER_PO",
   ) => ({
+    readAs,
     classification: { type, decidedType },
   });
 
   it("serves the fields of a document read before A-1, and of a customer PO, decided or not", () => {
-    expect(servesPoFields({ classification: null })).toBe(true);
-    expect(servesPoFields(row("CUSTOMER_PO", null))).toBe(true);
-    expect(servesPoFields(row("OTHER", "CUSTOMER_PO"))).toBe(true);
+    expect(servesFields({ readAs: "CUSTOMER_PO", classification: null })).toBe(
+      true,
+    );
+    expect(servesFields(row("CUSTOMER_PO", null))).toBe(true);
+    expect(servesFields(row("OTHER", "CUSTOMER_PO"))).toBe(true);
   });
 
   it("serves none while the type to act on is another type, whatever the reader said", () => {
-    expect(servesPoFields(row("CUSTOMER_PO", "PACKING_LIST"))).toBe(false);
-    expect(servesPoFields(row("PROFORMA_INVOICE", null))).toBe(false);
+    expect(servesFields(row("CUSTOMER_PO", "PACKING_LIST"))).toBe(false);
+    expect(servesFields(row("PROFORMA_INVOICE", null))).toBe(false);
+  });
+
+  it("serves none when no fields are stored", () => {
+    expect(servesFields({ readAs: null, classification: null })).toBe(false);
+    expect(servesFields(row("CUSTOMER_PO", null, null))).toBe(false);
+  });
+
+  it("serves the fields of the type they were read as, and only while that type is the one to act on (S4, the unit half)", () => {
+    expect(servesFields(row("PACKING_LIST", null, "PACKING_LIST"))).toBe(true);
+    expect(
+      servesFields(row("OTHER", "PROFORMA_INVOICE", "PROFORMA_INVOICE")),
+    ).toBe(true);
+    expect(
+      servesFields(
+        row("PROFORMA_INVOICE", "SALES_INVOICE", "PROFORMA_INVOICE"),
+      ),
+    ).toBe(false);
+    expect(servesFields(row("PACKING_LIST", null, "CUSTOMER_PO"))).toBe(false);
   });
 });

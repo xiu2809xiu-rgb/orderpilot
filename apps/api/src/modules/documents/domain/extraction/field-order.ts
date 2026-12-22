@@ -1,9 +1,12 @@
 import {
   DOCUMENT_FIELD_GROUPS,
+  PACKING_LIST_DOCUMENT_TOTAL_KEYS,
+  PI_DOCUMENT_TOTAL_KEYS,
   PO_DOCUMENT_HEADER_KEYS,
   PO_DOCUMENT_LINE_KEYS,
   PO_DOCUMENT_TOTAL_KEYS,
   type DocumentFieldGroup,
+  type DocumentFieldKey,
   type DocumentValueKind,
   type PoDocumentFieldKey,
 } from "@orderpilot/shared";
@@ -25,9 +28,16 @@ export const ONE_PIECE_KINDS: ReadonlySet<DocumentValueKind> = new Set([
   "currency",
 ]);
 
-export function groupOf(key: PoDocumentFieldKey): DocumentFieldGroup {
+/** A key is in one group in every set, so a key's group is a function of the key alone. */
+const TOTAL_KEYS: readonly string[] = [
+  ...PO_DOCUMENT_TOTAL_KEYS,
+  ...PI_DOCUMENT_TOTAL_KEYS,
+  ...PACKING_LIST_DOCUMENT_TOTAL_KEYS,
+];
+
+export function groupOf(key: DocumentFieldKey): DocumentFieldGroup {
   if (key.startsWith("lines.")) return DOCUMENT_FIELD_GROUPS[1];
-  return (PO_DOCUMENT_TOTAL_KEYS as readonly string[]).includes(key)
+  return TOTAL_KEYS.includes(key)
     ? DOCUMENT_FIELD_GROUPS[2]
     : DOCUMENT_FIELD_GROUPS[0];
 }

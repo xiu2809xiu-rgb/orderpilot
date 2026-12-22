@@ -21082,6 +21082,16 @@
                         },
                         "fieldsRead": {
                           "type": "boolean"
+                        },
+                        "fieldsReadAs": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_PO",
+                            "PROFORMA_INVOICE",
+                            "SALES_INVOICE",
+                            "PACKING_LIST"
+                          ]
                         }
                       },
                       "required": [
@@ -21101,7 +21111,8 @@
                         "vision",
                         "documentVersion",
                         "classification",
-                        "fieldsRead"
+                        "fieldsRead",
+                        "fieldsReadAs"
                       ],
                       "additionalProperties": false
                     }
@@ -23445,6 +23456,16 @@
                         },
                         "fieldsRead": {
                           "type": "boolean"
+                        },
+                        "fieldsReadAs": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_PO",
+                            "PROFORMA_INVOICE",
+                            "SALES_INVOICE",
+                            "PACKING_LIST"
+                          ]
                         }
                       },
                       "required": [
@@ -23464,7 +23485,8 @@
                         "vision",
                         "documentVersion",
                         "classification",
-                        "fieldsRead"
+                        "fieldsRead",
+                        "fieldsReadAs"
                       ],
                       "additionalProperties": false
                     }

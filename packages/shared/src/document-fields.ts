@@ -2,7 +2,7 @@ import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
 import {
   documentClassificationSchema,
-  type ClassifiedDocumentType,
+  type ReadableDocumentType,
 } from "./document-classification.js";
 import { documentLegibilitySchema, documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
@@ -228,32 +228,6 @@ export const DOCUMENT_EXTRACTION_LIMITS = {
 } as const;
 
 // ---- The fields of a PI, an invoice and a packing list (A-2, ADR 0096) ----------------
-
-/**
- * The types that have a field set. AWB, BILL_OF_LADING and OTHER stay unread.
- * Written out so `z.enum` sees literals.
- */
-export const READABLE_DOCUMENT_TYPES = [
-  "CUSTOMER_PO",
-  "PROFORMA_INVOICE",
-  "SALES_INVOICE",
-  "PACKING_LIST",
-] as const satisfies readonly ClassifiedDocumentType[];
-export const readableDocumentTypeSchema = z.enum(READABLE_DOCUMENT_TYPES);
-export type ReadableDocumentType = z.infer<typeof readableDocumentTypeSchema>;
-
-export function isReadable(type: string): type is ReadableDocumentType {
-  return (READABLE_DOCUMENT_TYPES as readonly string[]).includes(type);
-}
-
-/**
- * The readable types whose reader is switched on. Each switch is one line
- * here, and the routing, the type decision, the confirm rule and the web's
- * notes all read it, so a reader is never half on.
- */
-export const DOCUMENT_TYPES_READ_NOW: readonly ReadableDocumentType[] = [
-  "CUSTOMER_PO",
-];
 
 export const PI_DOCUMENT_HEADER_KEYS = [
   "piNumber",

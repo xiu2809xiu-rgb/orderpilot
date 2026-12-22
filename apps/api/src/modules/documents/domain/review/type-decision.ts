@@ -1,6 +1,7 @@
 import type {
   ClassifiedDocumentType,
   DocumentStatus,
+  ReadableDocumentType,
 } from "@orderpilot/shared";
 import { mustBeChosen, type RoutingFacts } from "../extraction/type-routing.js";
 
@@ -135,18 +136,22 @@ export class TypeDecision {
 }
 
 /**
- * Whether the PO fields of a document are served and decided: the type to act
- * on is the person's decision, or the reader's type while none is decided, and
- * it must be a customer PO. A document read before A-1 has no type row and
- * serves its fields as it always did.
+ * Whether the stored fields of a document are served and decided: some are
+ * stored, and the type to act on (the person's decision, or the reader's type
+ * while none is decided) is the type they were read as. A document read before
+ * A-1 has no type row and serves its fields as it always did (they were read as
+ * a customer PO). Stored fields are kept when the type changes, and come back
+ * when it is changed back (ADR 0095, ADR 0096).
  */
-export function servesPoFields(document: {
+export function servesFields(document: {
+  readonly readAs: ReadableDocumentType | null;
   readonly classification: {
     readonly type: ClassifiedDocumentType;
     readonly decidedType: ClassifiedDocumentType | null;
   } | null;
 }): boolean {
+  if (document.readAs === null) return false;
   const stored = document.classification;
   if (stored === null) return true;
-  return (stored.decidedType ?? stored.type) === "CUSTOMER_PO";
+  return (stored.decidedType ?? stored.type) === document.readAs;
 }
