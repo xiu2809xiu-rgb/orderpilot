@@ -24,6 +24,11 @@ interface SubmitOrderDialogProps {
   onReload: () => void;
   /** Where focus goes when the dialog closes: the button that opened it. */
   returnFocusTo: () => HTMLElement | null;
+  /**
+   * Runs once the dialog has gone, its focus trap with it, before focus returns:
+   * the place to move focus somewhere else on the page.
+   */
+  onClosed: () => void;
 }
 
 // A 409 or 404 does not say what became of the order, so its title says only
@@ -55,6 +60,7 @@ export function SubmitOrderDialog({
   onKeepEditing,
   onReload,
   returnFocusTo,
+  onClosed,
 }: SubmitOrderDialogProps) {
   const { t } = useTranslation("orders");
   const keep = useRef<HTMLButtonElement>(null);
@@ -89,6 +95,7 @@ export function SubmitOrderDialog({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
+          onClosed();
           returnFocusTo()?.focus();
         }}
         onEscapeKeyDown={hold}

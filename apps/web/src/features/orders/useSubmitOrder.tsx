@@ -78,6 +78,10 @@ export function useSubmitOrder(options: {
   const opener = useRef<HTMLElement | null>(null);
   // False once a field has taken focus, which nothing may take back.
   const restoreFocus = useRef(true);
+  // A refusal on the fields waits here until the dialog has gone: while it is
+  // open its focus trap pulls the field's focus back inside, and its removal
+  // then leaves focus on the page body (#646).
+  const fieldsRefusal = useRef<{ error: unknown } | null>(null);
   const orderNo = record?.orderNo ?? null;
   const isDraft = record?.captureState === "draft";
 
@@ -126,8 +130,8 @@ export function useSubmitOrder(options: {
       const failure = submitFailureOf(error);
       if (failure === "fields") {
         restoreFocus.current = false;
+        fieldsRefusal.current = { error };
         setPhase({ kind: "closed" });
-        applyServerError(error, form, serverPaths);
       } else {
         // Checked again now: the answer belongs to the person who pressed.
         setPhase(
@@ -192,6 +196,12 @@ export function useSubmitOrder(options: {
           setPhase({ kind: "reloading", failure: phase.failure });
           form.reset();
           onReload();
+        }}
+        onClosed={() => {
+          const refusal = fieldsRefusal.current;
+          fieldsRefusal.current = null;
+          if (refusal !== null)
+            applyServerError(refusal.error, form, serverPaths);
         }}
         returnFocusTo={() => {
           if (!restoreFocus.current) return null;
