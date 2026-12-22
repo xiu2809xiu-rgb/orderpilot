@@ -75,6 +75,7 @@ const CONFLICT_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
     "This document cannot be confirmed while it carries this warning.",
   already_stored: "The same file is already being read as another document.",
   type_left: "The type of this document still needs a decision.",
+  not_read_as_type: "The fields of this document were not read as this type.",
   not_classified:
     "This document was read before its type was, so it has none to decide.",
 };
@@ -432,8 +433,11 @@ export class DocumentFieldsReviewService {
     if (locked.status !== "NEEDS_REVIEW") return refuse("not_in_review");
     if (locked.version !== documentVersion) return refuse("stale");
 
-    // The type is decided before the document (A-1): a decided type other than a customer PO has no fields to decide.
-    const typeCheck = this.confirmation.typeCheck(locked.classification);
+    // The type is decided before the document (A-1), and a type read now is confirmed only with the fields read as it (ADR 0096).
+    const typeCheck = this.confirmation.typeCheck(
+      locked.classification,
+      locked.readAs,
+    );
     if (!typeCheck.ok) return refuse(typeCheck.code);
     const at = this.clock.now();
     let asRead = 0;
@@ -479,6 +483,7 @@ export class DocumentFieldsReviewService {
         documentVersion: after.version,
         // A document read before A-1 was only ever read as a customer PO.
         documentType: locked.classification?.decidedType ?? "CUSTOMER_PO",
+        readAs: typeCheck.checksFields ? locked.readAs : null,
       },
       request,
     );
@@ -499,7 +504,7 @@ export class DocumentFieldsReviewService {
         status: locked.status,
         version: locked.version,
         classification: stored,
-        extracted: locked.readAs !== null,
+        readAs: locked.readAs,
         userId: actor.userId,
       },
       body.action === "confirm"

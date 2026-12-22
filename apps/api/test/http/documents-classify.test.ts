@@ -352,7 +352,11 @@ describe("a person decides the type (ADR 0095)", () => {
     expect(
       audit.find((e) => e.action === "document.confirmed" && e.entityId === id)
         ?.changes,
-    ).toMatchObject({ documentType: "PROFORMA_INVOICE", confirmedAsRead: 0 });
+    ).toMatchObject({
+      documentType: "PROFORMA_INVOICE",
+      readAs: "none",
+      confirmedAsRead: 0,
+    });
     expect(
       audit.find(
         (e) => e.action === "document.type-confirmed" && e.entityId === id,
@@ -647,6 +651,34 @@ describe("a person decides the type (ADR 0095)", () => {
     const refused = await postConfirm(b, id, read.documentVersion);
     expect(refused.status).toBe(409);
     expect(codeOf(refused)).toBe("warning_blocks_confirm");
+  });
+
+  it("refuses to confirm a decided customer PO whose fields are not stored: 409 not_read_as_type, audited each time (S5)", async () => {
+    const { b, id, done } = await freshPi();
+    const toPo = await putType(b, id, {
+      action: "change",
+      type: "CUSTOMER_PO",
+      documentVersion: done.documentVersion,
+    });
+    expect(toPo.status).toBe(200);
+    const read = await waitFor(t, b, id, ["NEEDS_REVIEW"]);
+    expect(read.fieldsRead).toBe(true);
+    await prismaOf(t).documentExtraction.delete({ where: { documentId: id } });
+    for (let press = 0; press < 2; press += 1) {
+      const refused = await postConfirm(b, id, read.documentVersion);
+      expect(refused.status).toBe(409);
+      expect(codeOf(refused)).toBe("not_read_as_type");
+    }
+    // Written every time, never sampled: one row for each press.
+    expect(
+      (await refusals(id)).filter(
+        (row) => row?.reasonCode === "not_read_as_type",
+      ),
+    ).toEqual([
+      expect.objectContaining({ route: "confirm" }),
+      expect.objectContaining({ route: "confirm" }),
+    ]);
+    expect((await viewOf(b, id)).status).toBe("NEEDS_REVIEW");
   });
 
   it("holds codes only in the rows of its decisions: no title and no file name (S14)", async () => {

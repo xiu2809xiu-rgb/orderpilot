@@ -708,6 +708,8 @@ describe("a person's decisions about the fields of a read document", () => {
     expect(row?.changes).toMatchObject({
       confirmedAsRead: clear.length,
       documentId: id,
+      documentType: "CUSTOMER_PO",
+      readAs: "CUSTOMER_PO",
     });
   });
 

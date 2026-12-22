@@ -1,3 +1,4 @@
+import { DOCUMENT_TYPES_READ_NOW } from "@orderpilot/shared";
 import { describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/app-config.js";
 import type { Database } from "../../database/database.js";
@@ -13,6 +14,7 @@ import {
 import { AiProviderError } from "../ai/domain/ai-errors.js";
 import { classifyMockScript } from "./classify-mock-script.js";
 import type { DocumentAuditor } from "./document-auditor.js";
+import { DocumentFieldsReader } from "./document-fields-reader.js";
 import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentTypeReader } from "./document-type-reader.js";
 import type {
@@ -27,7 +29,9 @@ import type {
 } from "./document.repository.js";
 import type { IndexedPage } from "./domain/text-layer.js";
 import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
+import { EXTRACT_PACKING_LIST_FEATURE } from "./domain/extraction/packing-list-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
+import { packingListRuleMockScript } from "./field-rule-mock-scripts.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { FixedDocumentClock } from "../../../test/support/clock.js";
 
@@ -155,6 +159,7 @@ function setup(options: Setup = {}) {
   const h = harness({ limits: { maxOutputTokens: 8_192 }, ...options.harness });
   h.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
   h.scripts.register(CLASSIFY_DOCUMENT_FEATURE, classifyMockScript);
+  h.scripts.register(EXTRACT_PACKING_LIST_FEATURE, packingListRuleMockScript);
   const ends: FieldsEnd[] = [];
   const classifications: NewClassification[] = [];
   const extractions: NewExtraction[] = [];
@@ -219,9 +224,8 @@ function setup(options: Setup = {}) {
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,
-    h.gateway,
-    config,
     new DocumentTypeReader(h.gateway, config),
+    new DocumentFieldsReader(h.gateway, config),
   );
   return {
     service,
@@ -251,13 +255,18 @@ describe("DocumentFieldsService.run", () => {
     const [extraction] = t.extractions;
     expect(extraction?.mock).toBe(true);
     expect(extraction?.promptVersion).toBe("extract-po/3");
+    expect(extraction?.readAs).toBe("CUSTOMER_PO");
     expect(extraction?.lineCount).toBe(1);
     expect(extraction?.fields.find((f) => f.id === "poNumber")?.value).toBe(
       "QB-1001",
     );
     expect(t.audits.map((a) => a.name)).toEqual(["classified", "fields-read"]);
     const facts = t.audits[1]?.args[2] as Record<string, unknown>;
-    expect(facts).toMatchObject({ lines: 1, mock: true });
+    expect(facts).toMatchObject({
+      readAs: "CUSTOMER_PO",
+      lines: 1,
+      mock: true,
+    });
     expect(typeof facts.fields).toBe("number");
     expect(typeof facts.toCheck).toBe("number");
     // The gateway wrote one usage row for each call, with the document's id and no actor.
@@ -713,5 +722,143 @@ describe("DocumentFieldsService.run, the type first (A-1, ADR 0095)", () => {
     ]);
     expect(written).not.toContain("PACKING LIST");
     expect(written).not.toContain("a-private-name");
+  });
+});
+
+const PACKING_ROWS: RuleRowSpec[] = [
+  [[8, "PACKING LIST"]],
+  [[8, "Packing List No.: PL-1001"]],
+  [[8, "PO No.: QB-1001"]],
+  [
+    [6, "Part number"],
+    [30, "Description"],
+    [62, "Qty"],
+    [72, "Cartons"],
+  ],
+  [
+    [6, "QB-A"],
+    [30, "A thing"],
+    [62, "2"],
+    [72, "1"],
+  ],
+  [
+    [50, "Total quantity"],
+    [86, "2"],
+  ],
+];
+
+/** A type a person decided, stored by an earlier run, so that no type call is made. */
+const decidedAs = (
+  decidedType: StoredClassification["decidedType"],
+  type: StoredClassification["type"] = "OTHER",
+): DocumentRecord =>
+  record({
+    classification: storedType({
+      type,
+      decidedType,
+      decidedById: "u1",
+      decidedAt: NOW,
+    }),
+  });
+
+const features = (t: ReturnType<typeof setup>): string[] =>
+  t.h.rows.map((row) => row.context.feature);
+
+describe("DocumentFieldsService.run, the reader a person's decision picks (A-2, ADR 0096)", () => {
+  it("sends each decided type that is read now to its own feature, and every other type to none (S1)", async () => {
+    const feature: Partial<Record<StoredClassification["type"], string>> = {
+      CUSTOMER_PO: "extract-po",
+      PACKING_LIST: "extract-packing-list",
+    };
+    const types: StoredClassification["type"][] = [
+      "CUSTOMER_PO",
+      "PACKING_LIST",
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "AWB",
+      "BILL_OF_LADING",
+      "OTHER",
+    ];
+    for (const type of types) {
+      const t = setup({
+        document: decidedAs(type),
+        pages: rulePages(type === "PACKING_LIST" ? PACKING_ROWS : ROWS),
+      });
+      const wanted = (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(
+        type,
+      )
+        ? feature[type]
+        : undefined;
+      const outcome = await t.service.run(ID, 1, "t");
+      expect(features(t), type).toEqual(wanted === undefined ? [] : [wanted]);
+      expect(outcome, type).toBe(wanted === undefined ? "typed" : "found");
+      expect(
+        t.extractions.map((e) => e.readAs),
+        type,
+      ).toEqual(wanted === undefined ? [] : [type]);
+    }
+  });
+
+  it("reads no draft of a packing list, even a clear one stored by an earlier run (S2)", async () => {
+    const t = setup({
+      document: record({
+        classification: storedType({ type: "PACKING_LIST", confidence: 0.98 }),
+      }),
+      pages: rulePages(PACKING_ROWS),
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("typed");
+    expect(t.h.rows).toHaveLength(0);
+    expect(t.extractions).toEqual([]);
+  });
+});
+
+describe("DocumentFieldsService.run, the daily ceiling between the two calls (S19)", () => {
+  const ok = { calls: 0, costUsd: "0.0000" };
+  const full = { calls: 100, costUsd: "0.0000" };
+
+  it("ends FAILED ai_daily_limit at the field call of a PO, keeps the type, and uses nothing", async () => {
+    const t = setup({
+      harness: {
+        provider: new ScriptedProvider([answer(PO_TYPE_ANSWER)]),
+        daily: [ok, full],
+      },
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("failed");
+    expect(t.ends.at(-1)).toMatchObject({
+      status: "FAILED",
+      reasonCode: "ai_daily_limit",
+    });
+    expect(t.classifications).toHaveLength(1);
+    expect(t.h.limitRefusals).toHaveLength(1);
+    // The refused call leaves a record that says so, with nothing used.
+    expect(
+      t.h.rows.map((row) => [row.context.feature, row.status, row.inputTokens]),
+    ).toEqual([
+      ["classify-document", "ok", expect.any(Number)],
+      ["extract-po", "refused", 0],
+    ]);
+    expect(t.extractions).toEqual([]);
+  });
+
+  it("ends the same when the day's use cannot be read at the field call", async () => {
+    const t = setup({
+      harness: {
+        provider: new ScriptedProvider([answer(PO_TYPE_ANSWER)]),
+        daily: [ok, "unreadable"],
+      },
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("failed");
+    expect(t.ends.at(-1)).toMatchObject({ reasonCode: "ai_daily_limit" });
+    expect(t.classifications).toHaveLength(1);
+    expect(t.h.limitRefusals).toHaveLength(1);
+  });
+
+  it("pays only the field call when it is tried again with the type stored and the day clear", async () => {
+    const t = setup({
+      document: record({ classification: storedType() }),
+    });
+    expect(await t.service.run(ID, 1, "t")).toBe("found");
+    expect(features(t)).toEqual(["extract-po"]);
+    expect(t.classifications).toEqual([]);
   });
 });

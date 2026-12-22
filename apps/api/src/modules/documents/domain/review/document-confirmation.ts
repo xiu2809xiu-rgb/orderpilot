@@ -1,9 +1,12 @@
 import {
   DOCUMENT_BLOCKING_WARNINGS,
   DOCUMENT_KEYS_A_PERSON_DECIDES,
+  DOCUMENT_TYPES_READ_NOW,
+  isReadable,
   type DocumentFieldKey,
   type ClassifiedDocumentType,
   type DocumentExtractionWarning,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { FieldReview, type ReviewField } from "./field-review.js";
 
@@ -33,14 +36,14 @@ export type ConfirmationCheck =
       readonly ids: readonly string[];
     };
 
-/** What the type of a document says about confirming it (A-1, ADR 0095). */
+/** What the type of a document says about confirming it (A-1, ADR 0095; A-2, ADR 0096). */
 export type TypeCheck =
   | {
       readonly ok: true;
-      /** False for a decided type other than a customer PO: no field rule applies. */
+      /** False for a decided type no reader reads yet: no field rule applies. */
       readonly checksFields: boolean;
     }
-  | { readonly ok: false; readonly code: "type_left" };
+  | { readonly ok: false; readonly code: "type_left" | "not_read_as_type" };
 
 /**
  * Whether a document may be confirmed, and which fields it then confirms as
@@ -54,29 +57,38 @@ export type TypeCheck =
  * or holds two currencies, is never confirmed whatever was decided: a person's
  * Customer PO decision does not lift that (ADR 0084 stands, ADR 0095).
  *
- * A document with a type needs the type decided first. A decided type other
- * than a customer PO has no fields to decide, so it is confirmed as it is.
+ * A document with a type needs the type decided first. A decided type no
+ * reader reads yet has no fields to decide, so it is confirmed as it is. A
+ * decided type that is read now is confirmed only with the fields read as it:
+ * confirming it with none would tell area 3 the document exists while handing
+ * over nothing to compare (ADR 0096, which amends ADR 0095 decision 8).
  */
 export class DocumentConfirmation {
-  constructor(private readonly review = new FieldReview()) {}
+  /** `readNow` is the list of types whose reader is switched on; tests pass their own. */
+  constructor(
+    private readonly review = new FieldReview(),
+    private readonly readNow: readonly ReadableDocumentType[] = DOCUMENT_TYPES_READ_NOW,
+  ) {}
 
   /**
    * What the type allows. No type row (read before A-1) keeps today's rules,
-   * and an undecided type is left for the person.
+   * and an undecided type is left for the person. `readAs` is the type the
+   * stored fields were read as, or null when none are stored.
    */
   typeCheck(
     classification: {
       readonly decidedType: ClassifiedDocumentType | null;
     } | null,
+    readAs: ReadableDocumentType | null,
   ): TypeCheck {
     if (classification === null) return { ok: true, checksFields: true };
-    if (classification.decidedType === null) {
-      return { ok: false, code: "type_left" };
+    const decided = classification.decidedType;
+    if (decided === null) return { ok: false, code: "type_left" };
+    if (!isReadable(decided) || !this.readNow.includes(decided)) {
+      return { ok: true, checksFields: false };
     }
-    return {
-      ok: true,
-      checksFields: classification.decidedType === "CUSTOMER_PO",
-    };
+    if (readAs !== decided) return { ok: false, code: "not_read_as_type" };
+    return { ok: true, checksFields: true };
   }
 
   check(

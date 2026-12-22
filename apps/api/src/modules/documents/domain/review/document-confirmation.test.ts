@@ -176,39 +176,93 @@ describe("DocumentConfirmation", () => {
   });
 });
 
-describe("DocumentConfirmation and the type (A-1, ADR 0095)", () => {
+describe("DocumentConfirmation and the type (A-1, ADR 0095; A-2, ADR 0096)", () => {
+  /** The types read now are the PO and the packing list, as the unit half of S5 holds. */
+  const now = new DocumentConfirmation(undefined, [
+    "CUSTOMER_PO",
+    "PACKING_LIST",
+  ]);
+
   it("keeps today's rules for a document with no type row", () => {
-    expect(confirmation.typeCheck(null)).toEqual({
+    expect(now.typeCheck(null, null)).toEqual({
+      ok: true,
+      checksFields: true,
+    });
+    expect(now.typeCheck(null, "CUSTOMER_PO")).toEqual({
       ok: true,
       checksFields: true,
     });
   });
 
   it("leaves an undecided type to the person: type_left (S9)", () => {
-    expect(confirmation.typeCheck({ decidedType: null })).toEqual({
+    expect(now.typeCheck({ decidedType: null }, null)).toEqual({
+      ok: false,
+      code: "type_left",
+    });
+    expect(now.typeCheck({ decidedType: null }, "CUSTOMER_PO")).toEqual({
       ok: false,
       code: "type_left",
     });
   });
 
-  it("applies the field rules to a decided customer PO, and none to another decided type", () => {
-    expect(confirmation.typeCheck({ decidedType: "CUSTOMER_PO" })).toEqual({
-      ok: true,
-      checksFields: true,
-    });
+  it("applies the field rules to a decided type read now whose fields were read as it", () => {
+    expect(
+      now.typeCheck({ decidedType: "CUSTOMER_PO" }, "CUSTOMER_PO"),
+    ).toEqual({ ok: true, checksFields: true });
+    expect(
+      now.typeCheck({ decidedType: "PACKING_LIST" }, "PACKING_LIST"),
+    ).toEqual({ ok: true, checksFields: true });
+  });
+
+  it("applies no field rule to a decided type no reader reads yet, with or without fields", () => {
     for (const type of [
       "PROFORMA_INVOICE",
       "SALES_INVOICE",
-      "PACKING_LIST",
       "AWB",
       "BILL_OF_LADING",
       "OTHER",
     ] as const) {
-      expect(confirmation.typeCheck({ decidedType: type })).toEqual({
-        ok: true,
-        checksFields: false,
+      for (const readAs of [null, "CUSTOMER_PO"] as const) {
+        expect(now.typeCheck({ decidedType: type }, readAs)).toEqual({
+          ok: true,
+          checksFields: false,
+        });
+      }
+    }
+  });
+
+  it("refuses a decided type read now whose fields were not read as it, or are not stored: not_read_as_type (S5)", () => {
+    for (const [decidedType, readAs] of [
+      ["CUSTOMER_PO", null],
+      ["CUSTOMER_PO", "PACKING_LIST"],
+      ["PACKING_LIST", null],
+      ["PACKING_LIST", "CUSTOMER_PO"],
+    ] as const) {
+      expect(
+        now.typeCheck({ decidedType }, readAs),
+        `${decidedType} ${String(readAs)}`,
+      ).toEqual({
+        ok: false,
+        code: "not_read_as_type",
       });
     }
+  });
+
+  it("holds every readable type to its own fields once all are read now", () => {
+    const all = new DocumentConfirmation(undefined, [
+      "CUSTOMER_PO",
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "PACKING_LIST",
+    ]);
+    expect(all.typeCheck({ decidedType: "PROFORMA_INVOICE" }, null)).toEqual({
+      ok: false,
+      code: "not_read_as_type",
+    });
+    expect(all.typeCheck({ decidedType: "OTHER" }, null)).toEqual({
+      ok: true,
+      checksFields: false,
+    });
   });
 
   it("still blocks a decided customer PO whose reader said it is not a PO, and one with two currencies (S10)", () => {
@@ -217,9 +271,10 @@ describe("DocumentConfirmation and the type (A-1, ADR 0095)", () => {
       field("quantity" as DocumentFieldKey, 0, { ...decided }),
     ];
     for (const warning of ["not_a_po", "more_than_one_currency"] as const) {
-      expect(confirmation.typeCheck({ decidedType: "CUSTOMER_PO" }).ok).toBe(
-        true,
-      );
+      expect(
+        confirmation.typeCheck({ decidedType: "CUSTOMER_PO" }, "CUSTOMER_PO")
+          .ok,
+      ).toBe(true);
       expect(confirmation.check(fields, [], [warning])).toEqual({
         ok: false,
         code: "warning_blocks_confirm",

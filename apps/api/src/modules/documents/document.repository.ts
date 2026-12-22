@@ -1028,8 +1028,8 @@ export class DocumentRepository {
   }
 
   /**
-   * A person decided that a document is a customer PO, and its fields were
-   * never read: NEEDS_REVIEW back to EXTRACTING, with a new run and the field
+   * A person decided that a document is a type that is read now, and its
+   * fields were never read: NEEDS_REVIEW back to EXTRACTING, with a new run and the field
    * times cleared, only if the row is still at the version they saw. The run
    * and the version go up by one. Null when the row moved.
    */

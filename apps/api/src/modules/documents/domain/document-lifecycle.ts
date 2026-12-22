@@ -30,7 +30,7 @@ const FIELDS_LIMIT_FLOOR_MS = 10 * 60_000;
 const FIELDS_LIMIT_SLACK_MS = 2 * 60_000;
 const BETWEEN_ATTEMPTS_MS = 30_000;
 
-/** The most model calls one claimed fields run makes: the type, then the fields of a customer PO. */
+/** The most model calls one claimed fields run makes: the type, then the fields of the type to read as. */
 export const FIELDS_CALLS_PER_RUN = 2;
 
 /**
@@ -78,8 +78,8 @@ export function fieldsRunLimitMs(
  * move can be refused by it when the same file was sent again meanwhile.
  *
  * NEEDS_REVIEW goes to EXTRACTING too: a person's decision that a document
- * is a customer PO starts the PO reader for one whose fields were never read
- * (A-1, ADR 0095). EXTRACTING and NEEDS_REVIEW are both inside the partial
+ * is a type that is read now starts that type's reader for one whose fields
+ * were never read (A-1, ADR 0095; A-2, ADR 0096). EXTRACTING and NEEDS_REVIEW are both inside the partial
  * unique index, so that move cannot clash with it.
  *
  * FAILED goes back to UPLOADED when its pages are not stored (read it again)

@@ -1,7 +1,9 @@
-import type {
-  ClassifiedDocumentType,
-  DocumentStatus,
-  ReadableDocumentType,
+import {
+  DOCUMENT_TYPES_READ_NOW,
+  isReadable,
+  type ClassifiedDocumentType,
+  type DocumentStatus,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { mustBeChosen, type RoutingFacts } from "../extraction/type-routing.js";
 
@@ -12,8 +14,8 @@ export interface TypeDecisionFacts {
   /** The stored type with the person who decided it, or null for a document read before A-1. */
   readonly classification:
     (RoutingFacts & { readonly decidedById: string | null }) | null;
-  /** Whether an extraction is stored, whatever type is decided after it. */
-  readonly extracted: boolean;
+  /** The type the stored fields were read as, or null while none are stored, whatever type is decided after it. */
+  readonly readAs: ReadableDocumentType | null;
   /** The person deciding now. */
   readonly userId: string;
 }
@@ -37,7 +39,7 @@ export type TypeOutcome =
       readonly type: ClassifiedDocumentType;
       /** The decision it replaces, or the reader's type when none was stored. */
       readonly fromType: ClassifiedDocumentType;
-      /** A customer PO decision for a document whose fields were never read starts the PO reader. */
+      /** A decision for a type read now, on a document whose fields were never read, starts that type's reader. */
       readonly startsFields: boolean;
     }
   | { readonly kind: "refuse"; readonly code: TypeRefusal };
@@ -58,6 +60,11 @@ export type TypeOutcome =
  * It never writes the reader's answer: the caller stores the decision beside it.
  */
 export class TypeDecision {
+  /** `readNow` is the list of types whose reader is switched on; tests pass their own. */
+  constructor(
+    private readonly readNow: readonly ReadableDocumentType[] = DOCUMENT_TYPES_READ_NOW,
+  ) {}
+
   decide(
     facts: TypeDecisionFacts,
     action: TypeAction,
@@ -130,7 +137,11 @@ export class TypeDecision {
       how,
       type,
       fromType,
-      startsFields: type === "CUSTOMER_PO" && !facts.extracted,
+      // One extraction per document: a decision never reads fields twice (ADR 0096).
+      startsFields:
+        isReadable(type) &&
+        this.readNow.includes(type) &&
+        facts.readAs === null,
     };
   }
 }

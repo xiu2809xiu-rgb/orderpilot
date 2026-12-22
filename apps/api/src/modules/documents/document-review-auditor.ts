@@ -4,6 +4,7 @@ import {
   type AuditActor,
   type ClassifiedDocumentType,
   type DocumentReviewRefusal,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 // One sampler for every document route: the picture module's class, not a copy.
@@ -47,6 +48,7 @@ const SAMPLED: ReadonlySet<ReviewRefusalCode> = new Set<ReviewRefusalCode>([
   // A person's own mistakes about a type (A-1): the page that sent them is out of date or never offered the choice.
   "must_be_chosen",
   "type_left",
+  // not_read_as_type is left out on purpose: it is also reached by a direct call or a stale page, so every press leaves a row (ADR 0096).
 ]);
 
 /** Which route was refused, as a fixed word. */
@@ -237,6 +239,8 @@ export class DocumentReviewAuditor {
       readonly documentVersion: number;
       /** The decided type, or CUSTOMER_PO for a document read before A-1 (ADR 0087 reads it). */
       readonly documentType: ClassifiedDocumentType;
+      /** The type the fields were read as, or null when none were confirmed (a type no reader reads yet). */
+      readonly readAs: ReadableDocumentType | null;
     },
     request: DocumentRequest,
   ): Promise<void> {
@@ -250,6 +254,7 @@ export class DocumentReviewAuditor {
         documentId: facts.documentId,
         confirmedAsRead: facts.confirmedAsRead,
         documentType: facts.documentType,
+        readAs: facts.readAs ?? "none",
         documentVersion: facts.documentVersion,
         demoSession: actor.demo,
       },

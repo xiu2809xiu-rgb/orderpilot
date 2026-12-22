@@ -1,8 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import type { DocumentReason } from "@orderpilot/shared";
-import { AppConfig } from "../../config/app-config.js";
+import type { DocumentReason, ReadableDocumentType } from "@orderpilot/shared";
 import { Database } from "../../database/database.js";
-import { LlmGateway } from "../ai/llm-gateway.js";
 import {
   AiDestinationRefusedError,
   AiDailyLimitError,
@@ -13,18 +11,11 @@ import {
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock } from "./document-clock.js";
 import type { DocumentRecord } from "./document-types.js";
+import { DocumentFieldsReader } from "./document-fields-reader.js";
 import { DocumentTypeReader, type TypeRead } from "./document-type-reader.js";
 import { DocumentRepository, type FieldsEnd } from "./document.repository.js";
-import { documentOriginOf } from "./domain/document-origin.js";
-import { PoExtractionAssembler } from "./domain/extraction/po-extraction.js";
-import { readsPoFields } from "./domain/extraction/type-routing.js";
-import { poAnswerFromWire } from "./domain/extraction/po-wire-schema.js";
-import {
-  EXTRACT_PO_FEATURE,
-  EXTRACT_PO_PROMPT_VERSION,
-  PoPromptRenderer,
-  poExtractionCall,
-} from "./domain/extraction/po-prompt.js";
+import { PoPromptRenderer } from "./domain/extraction/po-prompt.js";
+import { readerOf } from "./domain/extraction/type-routing.js";
 
 /** What one run of the fields job came to. */
 export type FieldsOutcome =
@@ -42,11 +33,13 @@ function failureCodeOf(error: unknown): DocumentReason | null {
 }
 
 /**
- * One run of the fields job (ADR 0079, ADR 0095): claims the document, asks
- * the AI gateway what kind of document its stored text is, and goes on to the
- * PO reader only for a customer PO whose evidence holds or that a person has
- * decided is one. Under the one claim it makes at most two model calls, each
- * outside any transaction, the type first and stored before the second. The
+ * One run of the fields job (ADR 0079, ADR 0095, ADR 0096): claims the
+ * document, asks the AI gateway what kind of document its stored text is, and
+ * goes on to a reader only for a customer PO whose evidence holds or for a
+ * type a person has decided and that is read now (a PI, an invoice or a
+ * packing list wait for that decision). Under the one claim it makes at most
+ * two model calls, each outside any transaction, the type first and stored
+ * before the second. The
  * rules of ADR 0078 judge each answer. The claim is one conditional update, so
  * a job delivered twice calls the model once, and each result is one
  * transaction with its audit row, so a row never says NEEDS_REVIEW without its
@@ -60,16 +53,15 @@ function failureCodeOf(error: unknown): DocumentReason | null {
 export class DocumentFieldsService {
   private readonly logger = new Logger(DocumentFieldsService.name);
   private readonly renderer = new PoPromptRenderer();
-  private readonly assembler = new PoExtractionAssembler();
 
   constructor(
     @Inject(DocumentRepository) private readonly documents: DocumentRepository,
     @Inject(DocumentAuditor) private readonly auditor: DocumentAuditor,
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
-    @Inject(LlmGateway) private readonly gateway: LlmGateway,
-    @Inject(AppConfig) private readonly config: AppConfig,
     @Inject(DocumentTypeReader) private readonly typeReader: DocumentTypeReader,
+    @Inject(DocumentFieldsReader)
+    private readonly fieldsReader: DocumentFieldsReader,
   ) {}
 
   async run(
@@ -149,7 +141,6 @@ export class DocumentFieldsService {
     document: DocumentRecord,
     traceId: string,
   ): Promise<FieldsOutcome> {
-    const origin = documentOriginOf(this.config.dataOrigin, document.attested);
     const pages = await this.documents.pagesOf(document.id);
     const rendered = this.renderer.render(pages);
     if (!rendered.ok) {
@@ -157,32 +148,17 @@ export class DocumentFieldsService {
       return this.stop(document, traceId, "UNSUPPORTED", code);
     }
 
-    const proceed = await this.typeStep(
+    const next = await this.typeStep(document, rendered.text, pages, traceId);
+    if (typeof next !== "object") return next;
+
+    const read = await this.fieldsReader.read(
       document,
+      next.readAs,
       rendered.text,
       pages,
       traceId,
     );
-    if (proceed !== "go") return proceed;
-
-    const answer = await this.gateway.generateObject(
-      {
-        feature: EXTRACT_PO_FEATURE,
-        promptVersion: EXTRACT_PO_PROMPT_VERSION,
-        classification: "confidential",
-        origin,
-        actor: null,
-        traceId,
-        documentId: document.id,
-      },
-      poExtractionCall(rendered.text),
-    );
-
-    const assembled = this.assembler.assemble(
-      poAnswerFromWire(answer.object),
-      pages,
-    );
-    if (!assembled.ok) {
+    if (!read.ok) {
       return this.stop(document, traceId, "UNSUPPORTED", "too_many_lines");
     }
     const now = this.clock.now();
@@ -196,23 +172,23 @@ export class DocumentFieldsService {
       // The row moved on while the model answered (the sweep, or a retry): write nothing.
       if (!done) return false;
       await this.documents.insertExtraction(document.id, {
-        // Only the PO's reader exists yet: the type a person decides picks the reader from commit 9 on.
-        readAs: "CUSTOMER_PO",
+        readAs: read.readAs,
         runNo: document.runNo,
-        mock: answer.mock,
-        model: answer.usage.model,
-        promptVersion: EXTRACT_PO_PROMPT_VERSION,
-        lineCount: assembled.lines,
-        warnings: assembled.warnings,
-        fields: assembled.fields,
+        mock: read.mock,
+        model: read.model,
+        promptVersion: read.promptVersion,
+        lineCount: read.lines,
+        warnings: read.warnings,
+        fields: read.fields,
       });
       await this.auditor.fieldsRead(document, traceId, {
-        fields: assembled.fields.length,
-        toCheck: assembled.fields.filter((field) => field.uncertain).length,
-        lines: assembled.lines,
-        mock: answer.mock,
-        model: answer.usage.model,
-        promptVersion: EXTRACT_PO_PROMPT_VERSION,
+        readAs: read.readAs,
+        fields: read.fields.length,
+        toCheck: read.fields.filter((field) => field.uncertain).length,
+        lines: read.lines,
+        mock: read.mock,
+        model: read.model,
+        promptVersion: read.promptVersion,
       });
       return true;
     });
@@ -220,23 +196,24 @@ export class DocumentFieldsService {
   }
 
   /**
-   * The first call of the run. Answers "go" when the PO reader runs next, and
-   * otherwise how the run ended. A type stored by an earlier run of this
-   * document is not asked for again: a retry after a failed PO call pays only
-   * for the fields, and a person's customer PO decision has its type stored.
+   * The first call of the run. Answers the type to read as when a reader runs
+   * next, and otherwise how the run ended. A type stored by an earlier run of
+   * this document is not asked for again: a retry after a failed field call
+   * pays only for the fields, and a person's decision has its type stored.
    */
   private async typeStep(
     document: DocumentRecord,
     renderedText: string,
     pages: Awaited<ReturnType<DocumentRepository["pagesOf"]>>,
     traceId: string,
-  ): Promise<"go" | FieldsOutcome> {
+  ): Promise<{ readonly readAs: ReadableDocumentType } | FieldsOutcome> {
     const stored = document.classification;
     if (stored !== null) {
       // A draft is judged again by today's rules, so a row stored under older
-      // rules, or one whose PO call failed, is never trusted on its own. A
+      // rules, or one whose field call failed, is never trusted on its own. A
       // type that does not go on rests at review, with no new call.
-      if (!readsPoFields(stored)) {
+      const readAs = readerOf(stored);
+      if (readAs === null) {
         const done = await this.documents.endFields(
           document.id,
           document.runNo,
@@ -249,7 +226,7 @@ export class DocumentFieldsService {
         );
         return done ? "typed" : "skipped";
       }
-      return "go";
+      return { readAs };
     }
     const read = await this.typeReader.read(
       document,
@@ -257,13 +234,14 @@ export class DocumentFieldsService {
       pages,
       traceId,
     );
-    const goes = readsPoFields({
+    const readAs = readerOf({
       type: read.scored.type,
       confidence: read.scored.confidence,
       reasons: read.scored.reasons,
       unknownReasons: false,
       decidedType: null,
     });
+    const goes = readAs !== null;
     const written = await this.database.transaction(async () => {
       if (goes) {
         // The row's lock, so that the claim and the run are checked as they are now.
@@ -286,7 +264,7 @@ export class DocumentFieldsService {
       return true;
     });
     if (!written) return "skipped";
-    return goes ? "go" : "typed";
+    return readAs === null ? "typed" : { readAs };
   }
 
   private stillOnThisRun(

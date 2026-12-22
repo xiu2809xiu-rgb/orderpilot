@@ -16,13 +16,20 @@ import {
 import { typeAnswerFromWire } from "./domain/extraction/classify-wire-schema.js";
 import { PoPromptRenderer } from "./domain/extraction/po-prompt.js";
 import { TypeAssembler } from "./domain/extraction/type-assembler.js";
-import { readsPoFields } from "./domain/extraction/type-routing.js";
+import {
+  readerOf,
+  type RoutingFacts,
+} from "./domain/extraction/type-routing.js";
 import type { IndexedPage } from "./domain/text-layer.js";
 import { TextLayerIndexer } from "./domain/text-layer-indexer.js";
 import {
   PdfReaderProcess,
   type ReaderSettings,
 } from "./reader/pdf-reader-process.js";
+
+/** Whether the PO reader runs next: the draft rules, as the fields job asks them. */
+const readsPo = (facts: RoutingFacts): boolean =>
+  readerOf(facts) === "CUSTOMER_PO";
 
 const context: AiCallContext = {
   feature: CLASSIFY_DOCUMENT_FEATURE,
@@ -206,7 +213,7 @@ describe("the Mock AI's type on real files, through the reader process", () => {
       expect(scored.reasons, stem).not.toContain("cited_words_not_a_title");
       expect(scored.uncertain, stem).toBe(false);
       expect(
-        readsPoFields({
+        readsPo({
           type: scored.type,
           confidence: scored.confidence,
           reasons: scored.reasons,
@@ -227,7 +234,7 @@ describe("the Mock AI's type on real files, through the reader process", () => {
     expect(answer.type).toBe("CUSTOMER_PO");
     expect(scored.uncertain).toBe(false);
     expect(
-      readsPoFields({
+      readsPo({
         type: scored.type,
         confidence: scored.confidence,
         reasons: scored.reasons,
@@ -254,7 +261,7 @@ describe("the Mock AI's type on real files, through the reader process", () => {
         "cited_words_not_a_title",
       );
       expect(
-        readsPoFields({
+        readsPo({
           type: scored.type,
           confidence: scored.confidence,
           reasons: scored.reasons,
