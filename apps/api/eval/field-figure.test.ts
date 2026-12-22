@@ -3,7 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { generateHoldoutFiles } from "../../../packages/synthetic-documents/src/holdout.js";
+import {
+  generateHoldoutFiles,
+  generateHoldoutTypeFiles,
+} from "../../../packages/synthetic-documents/src/holdout.js";
 import {
   figuresOf,
   type CaseResult,
@@ -31,7 +34,13 @@ describe("the figure of the fields", () => {
   let results: CaseResult[] = [];
 
   beforeAll(async () => {
-    for (const file of await generateHoldoutFiles()) {
+    // The hold-out PIs, packing lists and invoices of the type figure sit in
+    // the same folder, as in pnpm eval. The field figure must not see them.
+    const files = [
+      ...(await generateHoldoutFiles()),
+      ...(await generateHoldoutTypeFiles()),
+    ];
+    for (const file of files) {
       writeFileSync(join(folder, file.name), file.bytes);
     }
     const extractor = new MockExtractor();
