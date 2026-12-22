@@ -1,14 +1,11 @@
 import {
-  BARE_DATE_LABELS,
-  BARE_NUMBER_LABELS,
-  CAPTIONS,
   CURRENCY_CODES,
   FILLER_STARTS,
-  LABEL_ROWS,
   MAX_REST_WORDS,
   SIGNATURE_WORDS,
   type LabelTarget,
 } from "./po-rule-words.js";
+import { PO_VOCABULARY, type RuleVocabulary } from "./rule-vocabulary.js";
 import type { PromptPage } from "./po-prompt-parser.js";
 import { plainText } from "./prompt-text.js";
 
@@ -176,38 +173,41 @@ const normalise = (phrase: string): string[] =>
   wordsOf(phrase).map((word) => word.w);
 
 /** Longest first, so "po date" is never read as "po" with "date" left over. */
-const ENTRIES: readonly Entry[] = [
-  ...LABEL_ROWS.flatMap((row) =>
-    row.labels.map((label): Entry => ({
-      words: normalise(label),
-      target: row.target,
-      caption: false,
-      loose: row.loose.includes(label),
+function entriesOf(vocabulary: RuleVocabulary): readonly Entry[] {
+  const { bareNumber, bareDate } = vocabulary;
+  return [
+    ...vocabulary.labelRows.flatMap((row) =>
+      row.labels.map((label): Entry => ({
+        words: normalise(label),
+        target: row.target,
+        caption: false,
+        loose: row.loose.includes(label),
+        bare: false,
+      })),
+    ),
+    ...vocabulary.captions.map((caption): Entry => ({
+      words: normalise(caption),
+      target: null,
+      caption: true,
+      loose: false,
       bare: false,
     })),
-  ),
-  ...CAPTIONS.map((caption): Entry => ({
-    words: normalise(caption),
-    target: null,
-    caption: true,
-    loose: false,
-    bare: false,
-  })),
-  ...BARE_NUMBER_LABELS.map((label): Entry => ({
-    words: normalise(label),
-    target: "poNumber",
-    caption: false,
-    loose: true,
-    bare: true,
-  })),
-  ...BARE_DATE_LABELS.map((label): Entry => ({
-    words: normalise(label),
-    target: "poDate",
-    caption: false,
-    loose: true,
-    bare: true,
-  })),
-].sort((a, b) => b.words.length - a.words.length);
+    ...bareNumber.labels.map((label): Entry => ({
+      words: normalise(label),
+      target: bareNumber.target,
+      caption: false,
+      loose: true,
+      bare: true,
+    })),
+    ...bareDate.labels.map((label): Entry => ({
+      words: normalise(label),
+      target: bareDate.target,
+      caption: false,
+      loose: true,
+      bare: true,
+    })),
+  ].sort((a, b) => b.words.length - a.words.length);
+}
 
 const CLAUSE_NUMBER = /^\d{1,2}[.)]\s+(?=\p{L})/u;
 const LEADING_SEPARATORS = /^[\s:;,.\p{Pd}]+/u;
@@ -221,8 +221,14 @@ const startsWith = (
 /** Finds the label, or the caption, that a piece starts with. */
 export class LabelMatcher {
   private readonly cache = new Map<string, PieceLabel | null>();
+  private readonly entries: readonly Entry[];
 
-  constructor(private readonly board: RuleBoard) {}
+  constructor(
+    private readonly board: RuleBoard,
+    private readonly vocabulary: RuleVocabulary = PO_VOCABULARY,
+  ) {
+    this.entries = entriesOf(vocabulary);
+  }
 
   of(piece: RulePiece): PieceLabel | null {
     if (!this.cache.has(piece.id)) this.cache.set(piece.id, this.find(piece));
@@ -236,7 +242,7 @@ export class LabelMatcher {
     // The label with a code after it comes first: "TOTAL (USD)" is a total's label, not "total" with "(USD)" as its value.
     const coded = this.withCode(piece, words, clause !== null);
     if (coded !== null) return coded;
-    const direct = ENTRIES.find((e) => startsWith(words, e.words));
+    const direct = this.entries.find((e) => startsWith(words, e.words));
     if (direct !== undefined) {
       return this.labelled(piece, direct, words, direct.words.length, {
         clause: clause !== null,
@@ -258,7 +264,7 @@ export class LabelMatcher {
     const before = words.slice(0, -1);
     const bare =
       before[before.length - 1]?.w === "in" ? before.slice(0, -1) : before;
-    const entry = ENTRIES.find(
+    const entry = this.entries.find(
       (e) =>
         !e.bare && e.words.length === bare.length && startsWith(bare, e.words),
     );
@@ -307,7 +313,7 @@ export class LabelMatcher {
 
   /** "No. 4800" is a PO number and "No substitutions." is not. A date beside a signature is not the PO's. */
   private bareHolds(piece: RulePiece, entry: Entry, rest: string): boolean {
-    if (entry.target === "poNumber") {
+    if (entry.target === this.vocabulary.bareNumber.target) {
       const tokens = rest.split(/\s+/).filter(Boolean);
       return (
         tokens.length > 0 &&

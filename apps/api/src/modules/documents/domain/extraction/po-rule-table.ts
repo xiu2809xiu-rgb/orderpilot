@@ -1,10 +1,14 @@
 import {
   CURRENCY_CODES,
-  HEADING_WORDS,
-  TABLE_OWN_KINDS,
   UNIT_WORDS,
   type ColumnKind,
+  type HeadingWord,
 } from "./po-rule-words.js";
+import {
+  PO_VOCABULARY,
+  type LineCell,
+  type RuleVocabulary,
+} from "./rule-vocabulary.js";
 import {
   wordsOf,
   type LabelMatcher,
@@ -49,12 +53,6 @@ export interface TableResult {
 
 /** The most lines kept while reading: one past the limit is enough to know there are too many. */
 const LINE_CAP = 41;
-const TOTAL_TARGETS: readonly string[] = [
-  "subtotal",
-  "tax",
-  "freight",
-  "total",
-];
 /** A number, with a unit word after it when there is one: "50", "1,200", "12 PCS". */
 const NUMBER_CELL = /^\d[\d.,\s]*(?:[a-z]{1,6}\.?)?$/i;
 
@@ -77,8 +75,11 @@ interface Assigned {
   readonly full: boolean;
 }
 
-const phraseAt = (words: readonly string[], at: number) =>
-  HEADING_WORDS.find((h) => h.words.every((w, k) => words[at + k] === w));
+const phraseAt = (
+  headings: readonly HeadingWord[],
+  words: readonly string[],
+  at: number,
+) => headings.find((h) => h.words.every((w, k) => words[at + k] === w));
 
 /**
  * Columns of a heading piece. A piece may hold two headings ("No. PART
@@ -87,6 +88,7 @@ const phraseAt = (words: readonly string[], at: number) =>
  * own, which is read and dropped.
  */
 function columnsOf(
+  headings: readonly HeadingWord[],
   piece: RulePiece,
   nextX: number,
   codes: { code: string; id: string }[],
@@ -105,7 +107,7 @@ function columnsOf(
     unknown = 0;
   };
   for (let at = 0; at < words.length;) {
-    const phrase = phraseAt(words, at);
+    const phrase = phraseAt(headings, words, at);
     if (phrase === undefined) {
       unknown += 1;
       at += 1;
@@ -167,6 +169,7 @@ export class PoRuleTable {
   constructor(
     private readonly board: RuleBoard,
     private readonly labels: LabelMatcher,
+    private readonly vocabulary: RuleVocabulary = PO_VOCABULARY,
   ) {}
 
   find(): TableResult {
@@ -232,9 +235,16 @@ export class PoRuleTable {
   private headingOf(pieces: readonly RulePiece[]): Heading | null {
     const codes: { code: string; id: string }[] = [];
     const columns = pieces.flatMap((piece, at) =>
-      columnsOf(piece, pieces[at + 1]?.x ?? piece.x + 20, codes),
+      columnsOf(
+        this.vocabulary.headingWords,
+        piece,
+        pieces[at + 1]?.x ?? piece.x + 20,
+        codes,
+      ),
     );
-    const own = columns.filter((c) => TABLE_OWN_KINDS.includes(c.kind));
+    const own = columns.filter((c) =>
+      this.vocabulary.tableOwnKinds.includes(c.kind),
+    );
     return own.length >= 3 ? { columns, codes } : null;
   }
 
@@ -282,7 +292,7 @@ export class PoRuleTable {
       const label = this.labels.of(piece);
       const target = label?.target ?? null;
       if (label === null || target === null) return false;
-      if (!TOTAL_TARGETS.includes(target)) return false;
+      if (!this.vocabulary.tableEndTargets.includes(target)) return false;
       if (label.rest === "") return true;
       const money = readMoney(label.rest);
       return money.ok || money.problem === "number_ambiguous";
@@ -327,12 +337,15 @@ export class PoRuleTable {
           column.seen += 1;
         });
       }
+      // A cell the type does not read stays empty, so a column beside Qty is never taken for it.
+      const read = (kind: LineCell): TableCell | null =>
+        this.vocabulary.lineCells.includes(kind) ? cellOf(kind) : null;
       lines.push({
-        part: cellOf("part"),
-        description: cellOf("description"),
-        quantity: cellOf("quantity"),
-        unitPrice: cellOf("unitPrice"),
-        amount: cellOf("amount"),
+        part: read("part"),
+        description: read("description"),
+        quantity: read("quantity"),
+        unitPrice: read("unitPrice"),
+        amount: read("amount"),
       });
       return "line";
     }
