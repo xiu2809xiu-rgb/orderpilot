@@ -6,6 +6,7 @@ import { formatDay } from "@/lib/format";
 import type { OrderNotice } from "./OrderNotices";
 import type { RevisionOffer } from "./usePoRevision";
 import type { ExistingOrder } from "./useExistingOrder";
+import type { Translate } from "@/lib/translate";
 
 type Duplicate = Extract<OrderNotice, { kind: "duplicate" }>;
 
@@ -20,7 +21,7 @@ const BOX =
  * body that was refused.
  */
 function stateSentence(
-  t: (key: string, values?: Record<string, unknown>) => string,
+  t: Translate,
   notice: Duplicate,
   existing: ExistingOrder | null,
   moved: boolean,

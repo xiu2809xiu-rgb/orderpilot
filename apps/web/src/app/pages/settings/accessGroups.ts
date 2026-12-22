@@ -1,8 +1,6 @@
-/** The words of the page, as the caller's `t` gives them. */
-export type Translate = (
-  key: string,
-  options?: { defaultValue?: string },
-) => string;
+import type { Translate } from "@/lib/translate";
+
+export type { Translate };
 
 export interface AccessGroup {
   id: string;
