@@ -99,7 +99,7 @@ describe("a document with a type and no fields to show", () => {
     await user.click(screen.getByRole("button", { name: "Save type" }));
     expect(
       await screen.findByText(
-        /^Changed to Air waybill \(AWB\) by you, .*The AI read Proforma invoice\.$/,
+        /^Changed to Air waybill \(AWB\) by you, .*The AI read Proforma invoice with 92% confidence\.$/,
       ),
     ).toBeVisible();
     expect(stand.bodies).toEqual([
