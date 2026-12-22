@@ -1,4 +1,4 @@
-import { pageEnvelope, userRefSchema } from "@orderpilot/shared";
+import { pageMetaSchema, userRefSchema } from "@orderpilot/shared";
 import { z } from "zod";
 
 /** A user as an administrator sees them. Never a password or a hash. */
@@ -22,4 +22,22 @@ export const twoStepResetResponseSchema = z.object({
 export const userParamsSchema = z.object({ id: z.uuid() });
 
 export const userResponseSchema = z.object({ data: userSchema });
-export const userListResponseSchema = pageEnvelope(userSchema);
+/**
+ * A row of the users list. `twoStepOn` is null for a reader who may not manage
+ * users: only someone who may reset learns who has no second step (#388).
+ */
+export const userListItemSchema = userSchema.extend({
+  twoStepOn: z.boolean().nullable(),
+});
+export type UserListItem = z.infer<typeof userListItemSchema>;
+
+/** The page, and whether a two-step reset works here at all (#388). */
+export const userListMetaSchema = pageMetaSchema.extend({
+  resetAvailable: z.boolean(),
+});
+export type UserListMeta = z.infer<typeof userListMetaSchema>;
+
+export const userListResponseSchema = z.object({
+  data: z.array(userListItemSchema),
+  meta: userListMetaSchema,
+});

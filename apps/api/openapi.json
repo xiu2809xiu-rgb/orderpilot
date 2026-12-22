@@ -23621,6 +23621,10 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "twoStepOn": {
+                            "nullable": true,
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -23630,7 +23634,8 @@
                           "role",
                           "disabled",
                           "disabledAt",
-                          "createdAt"
+                          "createdAt",
+                          "twoStepOn"
                         ],
                         "additionalProperties": false
                       }
@@ -23652,9 +23657,17 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "resetAvailable": {
+                          "type": "boolean"
                         }
                       },
-                      "required": ["page", "pageSize", "total"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "resetAvailable"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -23665,7 +23678,7 @@
             }
           }
         },
-        "summary": "List users, a page at a time",
+        "summary": "List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on",
         "tags": ["Users"]
       }
     },
