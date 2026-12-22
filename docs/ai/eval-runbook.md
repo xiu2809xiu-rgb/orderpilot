@@ -4,11 +4,11 @@ Synthetic demo data only. [ADR 0093](../adr/0093-extraction-accuracy-harness-wit
 
 There are three commands, and they answer different questions.
 
-| Command             | Who runs it            | What it reads POs with          | What its score means                                                                                              |
-| ------------------- | ---------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `pnpm eval`         | Anyone, and CI         | The Mock AI rules               | The harness works and nothing regressed. The mock was tuned on these templates, so it is not an accuracy measure. |
-| `pnpm eval:app`     | The lead, by hand only | The app's own AI                | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer.          |
-| `pnpm eval:compare` | The lead               | Nothing: it reads the kept runs | The runs of `pnpm eval:app` side by side, one row per run and model.                                              |
+| Command             | Who runs it            | What it reads POs with          | What its score means                                                                                     |
+| ------------------- | ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `pnpm eval`         | Anyone, and CI         | The Mock AI rules               | The harness works and nothing regressed, in fields and types. Tuned on these templates: not accuracy.    |
+| `pnpm eval:app`     | The lead, by hand only | The app's own AI                | The accuracy of whichever model the running app is set to, on the same documents and by the same scorer. |
+| `pnpm eval:compare` | The lead               | Nothing: it reads the kept runs | The runs of `pnpm eval:app` side by side, one row per run and model.                                     |
 
 ## `pnpm eval`: the check that CI runs
 
@@ -19,7 +19,7 @@ pnpm install
 pnpm --dir tools/ai-eval install --frozen-lockfile
 ```
 
-Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs into `eval-out/holdout`, runs every document through promptfoo, applies the gate and writes `eval-out/report.md` and `eval-out/results.json`. It takes under a minute on a laptop. The exit code is 0 only when the gate passes.
+Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs and 15 hold-out PIs, packing lists and invoices into `eval-out/holdout`, runs 116 cases through promptfoo (the 46 field cases, then the 70 type cases whose ids start `types/`), applies both gates and writes `eval-out/report.md` and `eval-out/results.json`. It took 91 s on the lead's PC on 23 Dec 2026 (80 s before the type cases). The exit code is 0 only when both gates pass: the field gate and the type gate.
 
 It needs no key, no network and no running stack. It refuses to run when `CI` is set and an AI key is in the environment, when `AI_PROVIDER` is not `mock`, and when `--providers` is passed.
 
@@ -63,6 +63,15 @@ A run is labelled with the model in the app's own answer, so a run made after a 
 - A wrong value given at 0.9 confidence or more, or a value invented at 0.9 or more, fails the gate whatever the headline says. So does any wrong part number, quantity, unit price or currency.
 - "Fields not right" lists each field by document. "Invented values" lists values the model gave for fields the truth does not hold.
 - The Chromium-printed PO is its own row, because it is the only document our generator did not make.
+
+## Reading the type section
+
+The report's field part is the same text as before the type figure existed (46 documents, 984 fields). Under it comes the section "Document types: the Mock AI's title rules on synthetic documents (a regression check, not a measure of a model)".
+
+- It says "n of 70 right" first. The 70 are 11 demo documents, 55 hold-out documents and 4 fixtures. The figure is not independent: the Mock AI's title rules were written on these templates, and the 15 hold-out documents that are not POs share one layout. A pass means the harness and the rules work and nothing regressed. It does not say that a model tells real documents apart.
+- The type gate fails on a missing, repeated or unknown case, any error, a type with no case, a short hold-out, accuracy under 95%, any wrong type given at 0.9 confidence or more, and a result whose true type is not the catalogue's. The table says "1 document" beside the three types that have one case each.
+- Promptfoo's own pass flag is not the verdict. In its table a type case passes when the type is right, and the type gate also fails a wrong type at 0.9 confidence or more, so a red row there and a PASS here can both be true. Read the gate lines of the report.
+- A real model's type figure is not taken by `pnpm eval`. `pnpm eval:app --types` is planned in the same story and is not built yet.
 
 ## When promptfoo's pin moves
 

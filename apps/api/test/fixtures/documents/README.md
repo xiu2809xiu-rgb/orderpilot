@@ -27,3 +27,6 @@ a narrower gap come out as one piece, which the rule reader does not split.
 The three `type-` PDFs are made by `pnpm --filter @orderpilot/synthetic-documents run generate:type-fixtures`
 (after a build) and carry the line "Synthetic demo data". Their dates are fixed, so
 a new run gives the same bytes, and a test compares them with these files.
+
+They are three of the 70 documents of the document-type figure that `pnpm eval` scores
+(ADR 0097), with the Chromium PO. The truth file of each names the type.

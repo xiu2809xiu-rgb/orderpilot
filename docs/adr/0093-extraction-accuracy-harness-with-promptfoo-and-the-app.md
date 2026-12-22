@@ -33,7 +33,7 @@ Facts the design rests on:
 
 - **It does not measure accuracy on real documents, and it does not claim the 95% target is met.** The Mock AI was tuned on these templates, so its score is a harness check and a guard against regressions. The target is measured only when the lead runs a real model with `pnpm eval:app`. No real-model figure is recorded in this change; the first, six documents with Claude Opus 5.5, is in the runbook.
 - It does not switch the app from one model to another. A comparison is of runs, one model each, made by the lead (decision 10).
-- It does not read scanned or photographed POs (the vision step), the 6 documents that are not POs, or fields the truth does not hold.
+- It does not read scanned or photographed POs (the vision step), the 6 documents that are not POs, or fields the truth does not hold. The type of every document, these six included, is scored apart from the fields by [ADR 0097](0097-a-document-type-figure-beside-the-field-figure.md), and the field figure does not move.
 - It does not run prompt-injection tests. Those are E-3, which can reuse this setup.
 - It does not make a new required check, and it is not run in the required job.
 
