@@ -20,6 +20,13 @@ allowBuilds:
 
 # Forced versions, each with a reason and a review date, as in the main workspace.
 overrides:
+  # promptfoo 0.128.0 and @modelcontextprotocol/sdk take hono 4.13.24, which has a low
+  # advisory (GHSA-fchq-xxfc-3c5m, published on 2026-12-22: the AWS Lambda adapters build
+  # the request URL from an unchecked Host header; fixed in 4.13.26). No script here runs
+  # a Lambda adapter, but the scan is right to refuse it. 4.13.27 was published on
+  # 2026-12-14, past the 7-day window. Drop this when promptfoo depends on hono 4.13.26
+  # or later. Review: 2026-12-30.
+  "hono@<4.13.26": 4.13.27
   # promptfoo 0.128.0 pulls @opencode-ai/sdk, which asks for cross-spawn 7.0.x.
   # It has one critical and two high advisories (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f
   # and the batch-file one), all about spawning programs on Windows. Our runs are on Linux
