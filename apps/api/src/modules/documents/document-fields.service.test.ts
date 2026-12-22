@@ -29,6 +29,7 @@ import type { IndexedPage } from "./domain/text-layer.js";
 import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 const NOW = new Date("2026-12-14T08:00:00.000Z");
@@ -214,8 +215,7 @@ function setup(options: Setup = {}) {
   const service = new DocumentFieldsService(
     repository as unknown as DocumentRepository,
     auditor as unknown as DocumentAuditor,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    { now: () => NOW },
+    new FixedDocumentClock(NOW),
     {
       transaction: (work: () => Promise<unknown>) => work(),
     } as unknown as Database,

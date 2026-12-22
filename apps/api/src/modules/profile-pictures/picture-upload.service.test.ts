@@ -20,6 +20,7 @@ import type {
   PictureRecord,
 } from "./picture-types.js";
 import type { ProfilePictureRepository } from "./profile-picture.repository.js";
+import { FixedPictureClock } from "../../../test/support/clock.js";
 
 const FIXTURE = readFileSync(
   join(
@@ -178,7 +179,7 @@ function setup(options: Setup = {}) {
   const owner = {
     mine: () => Promise.resolve(MINE),
   } as unknown as PictureOwnerService;
-  const clock = { now: () => NOW };
+  const clock = new FixedPictureClock(NOW);
   const database = {
     transaction: async <T>(work: () => Promise<T>) => {
       log.push("begin");
@@ -194,7 +195,6 @@ function setup(options: Setup = {}) {
     check,
     auditor,
     owner,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
     clock,
     database,
   );

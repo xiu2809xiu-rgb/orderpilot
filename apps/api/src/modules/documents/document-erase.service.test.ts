@@ -10,6 +10,7 @@ import type {
   DocumentRequest,
 } from "./document-types.js";
 import type { DocumentRepository } from "./document.repository.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const NOW = new Date("2026-12-17T04:00:00.000Z");
 const ID = "0198f2c8-0000-7000-8000-000000000001";
@@ -93,8 +94,7 @@ function setup(
     documents as unknown as DocumentRepository,
     store as unknown as DocumentStore,
     auditor as unknown as DocumentDeleteAuditor,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    { now: () => NOW },
+    new FixedDocumentClock(NOW),
     database as unknown as Database,
   );
   return { service, documents, store, auditor, calls };
