@@ -23,6 +23,7 @@ import { ApiError } from "@/lib/api/errors";
 import { useUsersList } from "@/lib/api/generated/endpoints/users/users";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { RefusalPanel } from "./RefusalPanel";
+import { useTwoStepReset } from "./useTwoStepReset";
 import { useUserToggle } from "./useUserToggle";
 import { UserRowActions } from "./UserRowActions";
 
@@ -46,9 +47,11 @@ export function UsersTab() {
     ? [{ id: "active", label: t("users.activeOnly") }]
     : [];
   const { change, toggle } = useUserToggle();
+  const { reset, resetFor } = useTwoStepReset();
   // An access refusal is drawn above the table; any other refusal is the toast's.
-  const refused =
-    change.error instanceof ApiError && change.error.code === "FORBIDDEN";
+  const refused = [change.error, reset.error].find(
+    (error) => error instanceof ApiError && error.code === "FORBIDDEN",
+  );
 
   if (!canRead) {
     return <PermissionDenied description={t("users.forbiddenDescription")} />;
@@ -60,6 +63,7 @@ export function UsersTab() {
     );
   }
   const rows = users.data.data;
+  const { resetAvailable } = users.data.meta;
 
   return (
     <SectionCard title={t("users.title")} description={t("users.description")}>
@@ -78,7 +82,15 @@ export function UsersTab() {
             );
           }}
         />
-        {refused ? <RefusalPanel error={change.error} /> : null}
+        {refused ? <RefusalPanel error={refused} /> : null}
+        {canManage && !resetAvailable ? (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">
+              {t("users.reset.unavailableLabel")}
+            </span>{" "}
+            <span>{t("users.reset.unavailable")}</span>
+          </p>
+        ) : null}
         {rows.length === 0 ? (
           <EmptyState
             icon={Users}
@@ -130,6 +142,9 @@ export function UsersTab() {
                         self={user.id === session?.user.id}
                         busy={change.isPending}
                         onToggle={toggle}
+                        resetAvailable={resetAvailable}
+                        resetting={reset.isPending}
+                        onReset={resetFor}
                       />
                     </TableCell>
                   </TableRow>

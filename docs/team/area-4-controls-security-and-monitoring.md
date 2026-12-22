@@ -513,6 +513,16 @@ Warehouse and Logistics could read an order's amount on a task and in an order's
 - **Finance's confirm route** returns the plain record the caller just entered. Only `payments.confirm` opens it: Finance by default, and never the system admin.
 - **Not done here:** the audit row for a confirmed payment keeps `changes.amount` in plain form, and the trail's masking has no rule for it. It is area 4's own gap, tracked apart from #275 in [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480).
 
+## Reset two-step on the Users tab (#388)
+
+An administrator resets another person's two-step from Governance, Users, after a confirmation. The route and its rules are #380's (ADR 0068, decision 9), and this story changes none of them: who may reset whom is the same.
+
+- **The server says where it works.** The users list's `meta.resetAvailable` comes from `resetAllowedHere`, the rule the reset's refusal asks too, so the button and the refusal cannot disagree. It is false in production until the person can be told (#390). The web reads the flag and checks no environment.
+- **Who learns who has two-step on.** Each row's `twoStepOn` is a boolean only for a reader who holds `users.manage`. Anyone else gets null, because a list of accounts with no second step is a list of targets. An unconfirmed setup counts as off.
+- **The button** shows only when the reader manages users, the row is someone else's, that person has two-step on, and reset is available. Where it is not available, one note above the table says so. Hiding the button is not the control: the server still refuses a reset it does not allow, and audits it.
+- **The confirmation** says what happens: the person signs in with a password alone until they turn two-step on again, and every session of theirs ends. Focus starts on Cancel, a second press sends nothing, and there is no Undo.
+- **A refusal** says the server's words and its trace ID in a toast; an access refusal is also drawn above the table.
+
 ## Options to consider, not built
 
 Tools that may suit this area. None is installed, pinned or built ([ADR 0020](../adr/0020-options-left-to-the-owners.md)). If you adopt one, bring its ADR, an exact pinned version and a row in the traceability matrix with that story.
