@@ -459,6 +459,7 @@ const typeCases = [
 
 /** The 70 cases as the CLI lists them: 6 demo non-POs, 3 fixtures, a PO fixture, 5 demo POs and 55 hold-out. */
 function listing() {
+  /** @param {string} id @param {string} set @param {string} expected @param {boolean} readable */
   const row = (id, set, expected, readable) => ({
     id,
     set,
@@ -663,7 +664,11 @@ describe("pnpm eval:app --types refuses and counts", () => {
       { cwd: join(ROOT, "apps/api"), encoding: "utf8" },
     );
     assert.equal(run.status, 0, run.stderr);
-    const nine = pickTypeCases(JSON.parse(run.stdout));
+    const nine = pickTypeCases(
+      /** @type {{ id: string, set: string, expected: string, pdfPath: string, readable: boolean }[]} */ (
+        JSON.parse(run.stdout)
+      ),
+    );
     assert.equal(nine.length, 9);
     assert.equal(nine.filter((c) => c.readable).length, 6);
     assert.match(costLine(nine), /at most 15 for these 9/);

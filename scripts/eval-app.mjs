@@ -35,6 +35,7 @@ const API_DIR = join(REPO_ROOT, "apps/api");
 const TSX = join(API_DIR, "node_modules/tsx/dist/cli.mjs");
 
 /** @typedef {{ type: string, confidence: number, reader: { mock: boolean, model: string, promptVersion: string } }} StoredType */
+/** @typedef {{ id: string, set: string, layout: string, pdfPath: string, expected?: string, readable?: boolean }} ListedCase */
 
 /** The only folders a document may come from. */
 export const ALLOWED_FOLDERS = [
@@ -525,15 +526,11 @@ export function limitRefusal(count) {
  * The documents a run will upload, or an error saying why it must not start.
  *
  * @param {{ holdout: number, types: boolean }} options
- * @param {{ id: string, set: string, layout: string, pdfPath: string, expected?: string }[]} all
+ * @param {ListedCase[]} all
  */
 export function chooseCases(options, all) {
   const cases = options.types
-    ? pickTypeCases(
-        /** @type {{ id: string, set: string, layout: string, pdfPath: string, expected: string }[]} */ (
-          all
-        ),
-      )
+    ? pickTypeCases(/** @type {(ListedCase & { expected: string })[]} */ (all))
     : pickCases(all, options.holdout);
   const refusal = limitRefusal(cases.length);
   if (refusal !== null)
