@@ -53,6 +53,8 @@ export interface TypeExpectation {
   readonly caseIds: readonly string[];
   /** The true type of each id, from the catalogue: the gate never takes it from a result. */
   readonly typeById: Readonly<Record<string, ClassifiedDocumentType>>;
+  /** The set of each id, from the catalogue too: a result cannot relabel itself into the hold-out. */
+  readonly setById: Readonly<Record<string, TypeSet>>;
   /** Every type the classifier can name must have a case. */
   readonly requiredTypes: readonly ClassifiedDocumentType[];
   /** The hold-out the gate asks for, by type. */
@@ -143,6 +145,7 @@ export function typeExpectationOf(cases: readonly TypeCase[]): TypeExpectation {
   return {
     caseIds: cases.map((c) => c.id),
     typeById: Object.fromEntries(cases.map((c) => [c.id, c.expected])),
+    setById: Object.fromEntries(cases.map((c) => [c.id, c.set])),
     requiredTypes: CLASSIFIED_DOCUMENT_TYPES,
     holdoutPerType: HOLDOUT_PER_TYPE,
   };

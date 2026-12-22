@@ -41,6 +41,7 @@ export const FIRST_PO_ID = "types/holdout/holdout-po-1";
 export const HAND_EXPECTATION: TypeExpectation = {
   caseIds: ROWS.map(([id]) => id),
   typeById: Object.fromEntries(ROWS.map(([id, , type]) => [id, type])),
+  setById: Object.fromEntries(ROWS.map(([id, set]) => [id, set])),
   requiredTypes: [
     "CUSTOMER_PO",
     "PROFORMA_INVOICE",

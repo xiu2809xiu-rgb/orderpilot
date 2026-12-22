@@ -103,7 +103,8 @@ export class TypeGate {
       const want = expected.holdoutPerType[type];
       if (want === undefined) continue;
       const n = results.filter(
-        (r) => r.set === "holdout" && trueTypeOf(r) === type,
+        (r) =>
+          expected.setById[r.caseId] === "holdout" && trueTypeOf(r) === type,
       ).length;
       if (n !== want) {
         failures.push(

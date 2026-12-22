@@ -80,6 +80,12 @@ describe("the type run of pnpm eval:app", () => {
     expect(out.text).toContain("8 of 9 right");
   });
 
+  it("refuses a results file that asks for a document the catalogue does not know", () => {
+    expect(() => typeAppExpectation([...asked, "types/x"], cases)).toThrow(
+      "types/x",
+    );
+  });
+
   it("takes the true type from the catalogue, not from the app", () => {
     const [first] = typeResultsFromApp(
       run(() => ({})),

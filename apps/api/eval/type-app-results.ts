@@ -89,15 +89,23 @@ export function typeAppExpectation(
   asked: readonly string[],
   cases: readonly TypeCase[] = loadTypeCases(),
 ): TypeExpectation {
-  const byId = new Map(cases.map((c) => [c.id, c.expected]));
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  const unknown = asked.filter((id) => !byId.has(id));
+  if (unknown.length > 0) {
+    // A file that asks for a case the catalogue lacks would otherwise be
+    // skipped by the gate and shrink the count it is scored on.
+    throw new Error(
+      `The results file asks for documents the catalogue does not know: ${unknown.join(", ")}.`,
+    );
+  }
+  const known = asked.flatMap((id) => {
+    const c = byId.get(id);
+    return c === undefined ? [] : [c];
+  });
   return {
     caseIds: asked,
-    typeById: Object.fromEntries(
-      asked.flatMap((id) => {
-        const type = byId.get(id);
-        return type === undefined ? [] : [[id, type] as const];
-      }),
-    ),
+    typeById: Object.fromEntries(known.map((c) => [c.id, c.expected])),
+    setById: Object.fromEntries(known.map((c) => [c.id, c.set])),
     requiredTypes: [],
     holdoutPerType: {},
   };

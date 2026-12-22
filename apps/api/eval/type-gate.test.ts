@@ -104,6 +104,28 @@ describe("the type gate, one condition at a time", () => {
     ).toBe(true);
   });
 
+  it("counts the hold-out by the catalogue's set, not by the set a result names", () => {
+    const relabelled = allRight().map((r): TypeResult =>
+      r.caseId === FIRST_PI_ID ? { ...r, set: "demo" } : r,
+    );
+    expect(gate.check(relabelled, HAND_EXPECTATION)).toEqual({
+      pass: true,
+      failures: [],
+    });
+    const hidden = allRight().filter((r) => r.caseId !== FIRST_PI_ID);
+    const moved = [
+      ...hidden,
+      {
+        ...allRight().find((r) => r.caseId === FIRST_PI_ID),
+        caseId: "types/demo/pi-1",
+        set: "holdout",
+      } as TypeResult,
+    ];
+    expect(said(moved, "The hold-out has 4 PROFORMA_INVOICE documents")).toBe(
+      true,
+    );
+  });
+
   it("fails a wrong type at 0.9 confidence, and passes one at 0.89 when the rest is right", () => {
     const at90 = withWrong(FIRST_PI_ID, "CUSTOMER_PO", 0.9);
     expect(said(at90, "wrong types were given at 0.9 confidence or more")).toBe(
@@ -147,6 +169,7 @@ describe("the type gate, one condition at a time", () => {
     const small: TypeExpectation = {
       caseIds: ids,
       typeById: Object.fromEntries(ids.map((id) => [id, "CUSTOMER_PO"])),
+      setById: Object.fromEntries(ids.map((id) => [id, "demo"])),
       requiredTypes: [],
       holdoutPerType: {},
     };

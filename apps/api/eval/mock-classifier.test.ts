@@ -43,7 +43,14 @@ let cases: TypeCase[] = [];
 
 interface Both {
   mine: TypeReading | string;
-  app: { type: string; confidence: number } | string;
+  app:
+    | {
+        type: string;
+        confidence: number;
+        uncertain: boolean;
+        reasons: readonly string[];
+      }
+    | string;
 }
 const both = new Map<string, Both>();
 let elapsedMs = 0;
@@ -97,7 +104,12 @@ beforeAll(async () => {
   elapsedMs = performance.now() - started;
   for (const c of cases) {
     const app = await throughTheApp(c.pdfPath)
-      .then((s) => ({ type: s.type, confidence: s.confidence }))
+      .then((s) => ({
+        type: s.type,
+        confidence: s.confidence,
+        uncertain: s.uncertain,
+        reasons: s.reasons,
+      }))
       .catch((e: unknown) => messageOf(e));
     both.set(c.id, { mine: mine.get(c.id) ?? "no result", app });
   }
@@ -134,7 +146,7 @@ describe("the Mock classifier on the 70 documents", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("gives the same type and the same confidence as the app's own script on each one", () => {
+  it("gives the same type, confidence, uncertainty and reasons as the app's own script on each one", () => {
     const differ = cases
       .filter((c) => {
         const b = both.get(c.id);
@@ -143,7 +155,10 @@ describe("the Mock classifier on the 70 documents", () => {
           return b.mine !== b.app;
         }
         return (
-          b.mine.type !== b.app.type || b.mine.confidence !== b.app.confidence
+          b.mine.type !== b.app.type ||
+          b.mine.confidence !== b.app.confidence ||
+          b.mine.uncertain !== b.app.uncertain ||
+          JSON.stringify(b.mine.reasons) !== JSON.stringify(b.app.reasons)
         );
       })
       .map(
