@@ -124,6 +124,24 @@ describe("the type card, its words", () => {
     expect(screen.queryByText(/^Confidence /)).toBeNull();
   });
 
+  it("shows only Approved by a person for a type chosen over a doubtful reading, and says how sure the AI was", () => {
+    mount({
+      classification: classification({
+        confidence: 0.45,
+        uncertain: true,
+        reasons: ["hidden_text"],
+        mustBeChosen: true,
+        decision: { type: "CUSTOMER_PO", ...DECIDED },
+      }),
+    });
+    expect(screen.getByText("Approved by a person")).toBeVisible();
+    expect(screen.queryByText("Requires approval")).toBeNull();
+    expect(screen.queryByText(/^Confidence /)).toBeNull();
+    expect(
+      screen.getByText(/The AI read Proforma invoice with 45% confidence\.$/),
+    ).toBeVisible();
+  });
+
   it("keeps the AI's score beside a type a person confirmed", () => {
     mount({
       classification: classification({
