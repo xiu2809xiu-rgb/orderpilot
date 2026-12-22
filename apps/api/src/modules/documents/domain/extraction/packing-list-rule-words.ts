@@ -1,3 +1,4 @@
+import { DOCUMENT_FIELD_SETS } from "@orderpilot/shared";
 import {
   BARE_DATE_LABELS,
   BARE_NUMBER_LABELS,
@@ -168,4 +169,6 @@ export const PACKING_LIST_VOCABULARY: RuleVocabulary = {
   tableEndTargets: ["totalQuantity"],
   tableEndCaptions: PACKING_LIST_TOTAL_CAPTIONS,
   lineCells: ["part", "description", "quantity"],
+  percentInLabel: false,
+  maxLines: DOCUMENT_FIELD_SETS.PACKING_LIST.maxLines,
 };

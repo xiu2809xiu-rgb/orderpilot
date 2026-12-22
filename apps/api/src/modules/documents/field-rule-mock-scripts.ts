@@ -4,7 +4,12 @@ import {
   mockText,
   type MockScript,
 } from "../ai/providers/mock-scripts.js";
+import { INVOICE_DOCUMENT_LABEL } from "./domain/extraction/invoice-prompt.js";
+import { invoiceAnswerToWire } from "./domain/extraction/invoice-wire-schema.js";
 import { PACKING_LIST_DOCUMENT_LABEL } from "./domain/extraction/packing-list-prompt.js";
+import { PI_DOCUMENT_LABEL } from "./domain/extraction/pi-prompt.js";
+import { piAnswerToWire } from "./domain/extraction/pi-wire-schema.js";
+import { PricedRuleReader } from "./domain/extraction/priced-rule-reader.js";
 import { PackingListRuleReader } from "./domain/extraction/packing-list-rule-reader.js";
 import { packingListAnswerToWire } from "./domain/extraction/packing-list-wire-schema.js";
 import { PoPromptParser } from "./domain/extraction/po-prompt-parser.js";
@@ -42,4 +47,16 @@ function scriptFor(
 export const packingListRuleMockScript: MockScript = scriptFor(
   PACKING_LIST_DOCUMENT_LABEL,
   (pages) => packingListAnswerToWire(new PackingListRuleReader().read(pages)),
+);
+
+/** The Mock AI's answer for `extract-pi`. */
+export const piRuleMockScript: MockScript = scriptFor(
+  PI_DOCUMENT_LABEL,
+  (pages) => piAnswerToWire(new PricedRuleReader().readPi(pages)),
+);
+
+/** The Mock AI's answer for `extract-invoice`. */
+export const invoiceRuleMockScript: MockScript = scriptFor(
+  INVOICE_DOCUMENT_LABEL,
+  (pages) => invoiceAnswerToWire(new PricedRuleReader().readInvoice(pages)),
 );

@@ -209,6 +209,8 @@ function entriesOf(vocabulary: RuleVocabulary): readonly Entry[] {
   ].sort((a, b) => b.words.length - a.words.length);
 }
 
+/** "(30%)" right after a label: the label's own note. */
+const PERCENT_NOTE = /^\(\s*\d{1,3}(?:\.\d+)?\s*%\s*\)\s*/u;
 const CLAUSE_NUMBER = /^\d{1,2}[.)]\s+(?=\p{L})/u;
 const LEADING_SEPARATORS = /^[\s:;,.\p{Pd}]+/u;
 
@@ -296,6 +298,7 @@ export class LabelMatcher {
         rest = rest.slice(filler.length).trim();
       }
     }
+    if (this.vocabulary.percentInLabel) rest = rest.replace(PERCENT_NOTE, "");
     // A long sentence that happens to start with a label is prose, not a label.
     if (rest.split(/\s+/).filter(Boolean).length > MAX_REST_WORDS) return null;
     if (entry.bare && !this.bareHolds(piece, entry, rest)) return null;

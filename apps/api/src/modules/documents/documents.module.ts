@@ -33,11 +33,17 @@ import {
 import { DocumentUploadService } from "./document-upload.service.js";
 import { DocumentRepository } from "./document.repository.js";
 import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
+import { EXTRACT_INVOICE_FEATURE } from "./domain/extraction/invoice-prompt.js";
 import { EXTRACT_PACKING_LIST_FEATURE } from "./domain/extraction/packing-list-prompt.js";
+import { EXTRACT_PI_FEATURE } from "./domain/extraction/pi-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
 import { classifyMockScript } from "./classify-mock-script.js";
 import { DocumentsController } from "./documents.controller.js";
-import { packingListRuleMockScript } from "./field-rule-mock-scripts.js";
+import {
+  invoiceRuleMockScript,
+  packingListRuleMockScript,
+  piRuleMockScript,
+} from "./field-rule-mock-scripts.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 import { PageImageProcess } from "./reader/page-image-process.js";
 import { PdfReaderProcess } from "./reader/pdf-reader-process.js";
@@ -129,7 +135,7 @@ export class DocumentsModule implements OnModuleInit {
     @Inject(MockScriptRegistry) private readonly scripts: MockScriptRegistry,
   ) {}
 
-  /** The Mock AI's answers for reading a PO and for telling a type, registered here as AiModule documents. */
+  /** The Mock AI's answers for reading the fields of each readable type and for telling a type, registered here as AiModule documents. */
   onModuleInit(): void {
     this.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
     this.scripts.register(CLASSIFY_DOCUMENT_FEATURE, classifyMockScript);
@@ -137,5 +143,7 @@ export class DocumentsModule implements OnModuleInit {
       EXTRACT_PACKING_LIST_FEATURE,
       packingListRuleMockScript,
     );
+    this.scripts.register(EXTRACT_PI_FEATURE, piRuleMockScript);
+    this.scripts.register(EXTRACT_INVOICE_FEATURE, invoiceRuleMockScript);
   }
 }

@@ -19,7 +19,11 @@ import type { DocumentRecord } from "./document-types.js";
 import { EXTRACT_PACKING_LIST_FEATURE } from "./domain/extraction/packing-list-prompt.js";
 import { PoPromptRenderer } from "./domain/extraction/po-prompt.js";
 import { EXTRACT_PO_FEATURE } from "./domain/extraction/po-prompt.js";
-import { packingListRuleMockScript } from "./field-rule-mock-scripts.js";
+import {
+  invoiceRuleMockScript,
+  packingListRuleMockScript,
+  piRuleMockScript,
+} from "./field-rule-mock-scripts.js";
 import { poRuleMockScript } from "./po-rule-mock-script.js";
 
 const document = { id: "doc-1", attested: true } as unknown as DocumentRecord;
@@ -73,6 +77,30 @@ const PO_ROWS: RuleRowSpec[] = [
   ],
 ];
 
+const PRICED_ROWS: RuleRowSpec[] = [
+  [[8, "Quillon Bay Traders Ltd"]],
+  [[8, "PI No.: PI-1001"]],
+  [[8, "PO No.: QB-1001"]],
+  [
+    [6, "Part number"],
+    [30, "Description"],
+    [62, "Qty"],
+    [72, "Unit price"],
+    [86, "Amount"],
+  ],
+  [
+    [6, "QB-A"],
+    [30, "A thing"],
+    [62, "2"],
+    [72, "5.00"],
+    [86, "10.00"],
+  ],
+  [
+    [60, "Total (USD)"],
+    [86, "10.00"],
+  ],
+];
+
 const renderedOf = (pages: ReturnType<typeof rulePages>): string => {
   const out = new PoPromptRenderer().render(pages);
   if (!out.ok) throw new Error("not rendered");
@@ -83,6 +111,8 @@ function setup(over: { origin?: "synthetic" | "real" } = {}) {
   const h = harness({ limits: { maxOutputTokens: 8_192 } });
   h.scripts.register(EXTRACT_PO_FEATURE, poRuleMockScript);
   h.scripts.register(EXTRACT_PACKING_LIST_FEATURE, packingListRuleMockScript);
+  h.scripts.register("extract-pi", piRuleMockScript);
+  h.scripts.register("extract-invoice", invoiceRuleMockScript);
   const config = {
     dataOrigin: over.origin ?? "synthetic",
   } as unknown as AppConfig;
@@ -165,6 +195,64 @@ describe("DocumentFieldsReader", () => {
       "3",
     );
   });
+
+  it.each([
+    ["PROFORMA_INVOICE", "extract-pi", "extract-pi/1", "PI No.: PI-1001"],
+    [
+      "SALES_INVOICE",
+      "extract-invoice",
+      "extract-invoice/1",
+      "Invoice No.: INV-1001",
+    ],
+  ] as const)(
+    "asks for a %s with its own feature and version, the server's origin, no actor and no tools (the unit half of S12), and assembles it with its own set (S1)",
+    async (type, feature, promptVersion, numberLabel) => {
+      const { h, reader } = setup();
+      const pages = rulePages(
+        PRICED_ROWS.map((row, at) => (at === 1 ? [[8, numberLabel]] : row)),
+      );
+      const read = await reader.read(
+        document,
+        type,
+        renderedOf(pages),
+        pages,
+        "trace-1",
+      );
+      expect(h.rows).toHaveLength(1);
+      expect(h.rows[0]?.context).toEqual({
+        feature,
+        promptVersion,
+        classification: "confidential",
+        origin: "synthetic",
+        actor: null,
+        traceId: "trace-1",
+        documentId: "doc-1",
+      });
+      expect(h.asked).toEqual([]);
+      if (!read.ok) throw new Error("not read");
+      expect(read).toMatchObject({ readAs: type, mock: true, promptVersion });
+      const set = DOCUMENT_FIELD_SETS[type];
+      const keys = new Set<string>([
+        ...set.headerKeys,
+        ...set.lineFieldKeys,
+        ...set.totalKeys,
+      ]);
+      for (const field of read.fields) {
+        expect(keys.has(field.key), field.key).toBe(true);
+      }
+      expect(read.fields.find((f) => f.id === "total")?.value).toBe("10.00");
+    },
+  );
+
+  it.each(["PROFORMA_INVOICE", "SALES_INVOICE"] as const)(
+    "sends the server's origin with the call of a %s, real when the server holds real data (S12)",
+    async (type) => {
+      const { h, reader } = setup({ origin: "real" });
+      const pages = rulePages(PRICED_ROWS);
+      await reader.read(document, type, renderedOf(pages), pages, "t");
+      expect(h.rows[0]?.context.origin).toBe("real");
+    },
+  );
 
   it("reads a PO with the PO's call", async () => {
     const { h, reader } = setup();

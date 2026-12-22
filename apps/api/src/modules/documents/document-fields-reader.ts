@@ -12,6 +12,20 @@ import type {
   FieldsOutcome,
 } from "./domain/extraction/fields-assembler.js";
 import {
+  EXTRACT_INVOICE_FEATURE,
+  EXTRACT_INVOICE_PROMPT_VERSION,
+  invoiceExtractionCall,
+} from "./domain/extraction/invoice-prompt.js";
+import { InvoiceExtractionAssembler } from "./domain/extraction/invoice-extraction.js";
+import { invoiceAnswerFromWire } from "./domain/extraction/invoice-wire-schema.js";
+import {
+  EXTRACT_PI_FEATURE,
+  EXTRACT_PI_PROMPT_VERSION,
+  piExtractionCall,
+} from "./domain/extraction/pi-prompt.js";
+import { PiExtractionAssembler } from "./domain/extraction/pi-extraction.js";
+import { piAnswerFromWire } from "./domain/extraction/pi-wire-schema.js";
+import {
   EXTRACT_PACKING_LIST_FEATURE,
   EXTRACT_PACKING_LIST_PROMPT_VERSION,
   packingListExtractionCall,
@@ -67,6 +81,8 @@ type TypeReader = (
 export class DocumentFieldsReader {
   private readonly po = new PoExtractionAssembler();
   private readonly packingList = new PackingListExtractionAssembler();
+  private readonly pi = new PiExtractionAssembler();
+  private readonly invoice = new InvoiceExtractionAssembler();
   private readonly readers: Readonly<
     Partial<Record<ReadableDocumentType, TypeReader>>
   > = {
@@ -74,6 +90,10 @@ export class DocumentFieldsReader {
       this.readPo(document, text, pages, traceId),
     PACKING_LIST: (document, text, pages, traceId) =>
       this.readPackingList(document, text, pages, traceId),
+    PROFORMA_INVOICE: (document, text, pages, traceId) =>
+      this.readPi(document, text, pages, traceId),
+    SALES_INVOICE: (document, text, pages, traceId) =>
+      this.readInvoice(document, text, pages, traceId),
   };
 
   constructor(
@@ -164,6 +184,52 @@ export class DocumentFieldsReader {
         packingListAnswerFromWire(answer.object),
         pages,
       ),
+    );
+  }
+
+  private async readPi(
+    document: DocumentRecord,
+    renderedText: string,
+    pages: readonly ReadPage[],
+    traceId: string,
+  ): Promise<FieldsRead> {
+    const answer = await this.gateway.generateObject(
+      this.meta(
+        document,
+        traceId,
+        EXTRACT_PI_FEATURE,
+        EXTRACT_PI_PROMPT_VERSION,
+      ),
+      piExtractionCall(renderedText),
+    );
+    return this.result(
+      "PROFORMA_INVOICE",
+      EXTRACT_PI_PROMPT_VERSION,
+      answer,
+      this.pi.assemble(piAnswerFromWire(answer.object), pages),
+    );
+  }
+
+  private async readInvoice(
+    document: DocumentRecord,
+    renderedText: string,
+    pages: readonly ReadPage[],
+    traceId: string,
+  ): Promise<FieldsRead> {
+    const answer = await this.gateway.generateObject(
+      this.meta(
+        document,
+        traceId,
+        EXTRACT_INVOICE_FEATURE,
+        EXTRACT_INVOICE_PROMPT_VERSION,
+      ),
+      invoiceExtractionCall(renderedText),
+    );
+    return this.result(
+      "SALES_INVOICE",
+      EXTRACT_INVOICE_PROMPT_VERSION,
+      answer,
+      this.invoice.assemble(invoiceAnswerFromWire(answer.object), pages),
     );
   }
 

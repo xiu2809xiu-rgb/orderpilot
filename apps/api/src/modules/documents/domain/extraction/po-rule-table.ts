@@ -189,10 +189,10 @@ export class PoRuleTable {
       if (pass.ended) break;
     }
     return {
-      lines: lines.length > 40 ? [] : lines,
+      lines: lines.length > this.vocabulary.maxLines ? [] : lines,
       ranges,
       codes,
-      tooMany: lines.length > 40,
+      tooMany: lines.length > this.vocabulary.maxLines,
     };
   }
 

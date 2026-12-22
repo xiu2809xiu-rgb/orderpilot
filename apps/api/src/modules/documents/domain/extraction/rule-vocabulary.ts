@@ -46,6 +46,14 @@ export interface RuleVocabulary {
   readonly tableEndCaptions: readonly string[];
   /** The cells a line is read into: the others stay empty. */
   readonly lineCells: readonly LineCell[];
+  /**
+   * A percentage in brackets after a label ("Due now (30%)", "Tax (7%)") is
+   * part of the label, never its value. The PO's tables never had this rule, so
+   * its readings stay as they were.
+   */
+  readonly percentInLabel: boolean;
+  /** The most lines the type reads: past it the table answers no line and "too_many_lines". */
+  readonly maxLines: number;
 }
 
 /** The PO's tables as they have always been. */
@@ -59,4 +67,6 @@ export const PO_VOCABULARY: RuleVocabulary = {
   tableEndTargets: ["subtotal", "tax", "freight", "total"],
   tableEndCaptions: [],
   lineCells: ["part", "description", "quantity", "unitPrice", "amount"],
+  percentInLabel: false,
+  maxLines: 40,
 };
