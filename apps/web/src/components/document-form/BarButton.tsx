@@ -50,7 +50,7 @@ export function BarButton({
             aria-disabled={blocked ? true : undefined}
             aria-describedby={blocked ? reasonId : undefined}
             aria-keyshortcuts={shortcut}
-            className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed"
             onClick={() => {
               if (blocked) onBlockedPress?.();
               else onRun();

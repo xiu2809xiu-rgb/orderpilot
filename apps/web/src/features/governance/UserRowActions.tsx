@@ -45,7 +45,7 @@ export function UserRowActions({
           variant="outline"
           size="xs"
           aria-disabled={busy}
-          className="pointer-coarse:h-11 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+          className="pointer-coarse:h-11 aria-disabled:pointer-events-none"
           aria-label={t(
             user.disabled ? "users.enableFor" : "users.disableFor",
             {

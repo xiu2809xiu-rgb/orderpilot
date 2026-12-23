@@ -33,7 +33,7 @@ export function PageControls({
           onClick={() => {
             if (!atStart) onPage(page - 1);
           }}
-          className="pointer-coarse:h-11 aria-disabled:opacity-50 max-sm:pointer-coarse:w-11"
+          className="pointer-coarse:h-11 max-sm:pointer-coarse:w-11"
         >
           <ChevronLeft aria-hidden="true" />
           <span className="max-sm:sr-only">{t("pageView.previous")}</span>
@@ -51,7 +51,7 @@ export function PageControls({
           onClick={() => {
             if (!atEnd) onPage(page + 1);
           }}
-          className="pointer-coarse:h-11 aria-disabled:opacity-50 max-sm:pointer-coarse:w-11"
+          className="pointer-coarse:h-11 max-sm:pointer-coarse:w-11"
         >
           <span className="max-sm:sr-only">{t("pageView.next")}</span>
           <ChevronRight aria-hidden="true" />

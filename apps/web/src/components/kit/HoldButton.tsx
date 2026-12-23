@@ -83,7 +83,7 @@ export function HoldButton({
       }}
       onBlur={cancel}
       className={cn(
-        "fs-14 relative isolate inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden bg-primary px-4 font-medium text-primary-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50",
+        "fs-14 relative isolate inline-flex min-h-11 items-center justify-center gap-2 overflow-hidden bg-primary px-4 font-medium text-primary-foreground outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-disabled disabled:text-disabled-foreground",
         className,
       )}
       style={{ borderRadius: "var(--radius-control)", touchAction: "none" }}
