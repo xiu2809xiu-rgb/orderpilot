@@ -37,6 +37,8 @@ const PO = "po-boxed-so-0102.pdf";
 const PO_NUMBER = "PO-IN-4807";
 const CUSTOMER = "C-0036";
 const O = "/api/v1/orders";
+// A sample order of the synthetic set: it was never made from a document.
+const SAMPLE_ORDER = "SO-0082";
 
 describe("an order made from a confirmed customer PO", () => {
   let t: TestApp;
@@ -259,7 +261,9 @@ describe("an order made from a confirmed customer PO", () => {
     expect(refused.status).toBe(409);
     expect(existingOf(refused)).toBe(order.orderNo);
     expect(JSON.stringify(refused.body)).not.toContain(PO_NUMBER);
-    // The file rule is one live order per file; the PO rule would also fire for this customer, and the file rule comes first.
+    // Another person uploading the same bytes gets file_ordered, not the old
+    // duplicate 409: the file rule comes first on purpose (see admit()), and the
+    // PO rule would also fire for this customer and number.
     expect(codeOf(refused)).toBe("file_ordered");
 
     const voided = await call(
@@ -353,14 +357,33 @@ describe("an order made from a confirmed customer PO", () => {
   });
 
   describe("who may ask, and what each routes answers", () => {
-    it("refuses a role without orders.create before it reads any document (403), and a person outside the document's scope (404)", async () => {
-      const { browser, id } = await confirmed();
-      const before = (await auditEvents(t)).length;
+    it("refuses Warehouse and Auditor with 403 and leaves no audit row that names the document and no change to it", async () => {
+      const { id } = await confirmed();
+      const rowBefore = await prismaOf(t).document.findUniqueOrThrow({
+        where: { id },
+      });
+      const eventsBefore = (await auditEvents(t)).length;
       for (const role of ["WAREHOUSE", "AUDITOR"] as const) {
         const other = await demoSignIn(t, role);
         const res = await call(t, other, "get", orderFromDocumentPath(id));
         expect(res.status, role).toBe(403);
       }
+      // The documents gate would write its own refusal row for this document if
+      // it were reached, so a row of any kind naming the id proves a read.
+      const written = (await auditEvents(t)).slice(eventsBefore);
+      expect(written.length).toBeGreaterThan(0);
+      expect(
+        written.filter(
+          (e) => e.entityId === id || JSON.stringify(e.changes).includes(id),
+        ),
+      ).toEqual([]);
+      expect(
+        await prismaOf(t).document.findUniqueOrThrow({ where: { id } }),
+      ).toEqual(rowBefore);
+    });
+
+    it("answers 401 without a session and 404 outside the document's scope, and 200 to its owner", async () => {
+      const { browser, id } = await confirmed();
       const anon = await call(t, null, "get", orderFromDocumentPath(id));
       expect(anon.status).toBe(401);
       const pm = await demoSignIn(t, "PRODUCT_MANAGER");
@@ -370,11 +393,9 @@ describe("an order made from a confirmed customer PO", () => {
       expect(
         (await call(t, support, "get", orderFromDocumentPath(id))).status,
       ).toBe(404);
-      // Still the owner's own.
       expect(
         (await call(t, browser, "get", orderFromDocumentPath(id))).status,
       ).toBe(200);
-      expect((await auditEvents(t)).length).toBeGreaterThan(before);
       expect(
         (await rowsOf("order.create.refused")).filter((e) => e.entityId === id),
       ).toEqual([]);
@@ -472,9 +493,10 @@ describe("an order made from a confirmed customer PO", () => {
         t,
         browser,
         "get",
-        orderSourceDocumentPath("SO-0102"),
+        orderSourceDocumentPath(SAMPLE_ORDER),
       );
-      expect([200, 404]).toContain(sample.status);
+      expect(sample.status, sample.text).toBe(200);
+      expect(orderSourceResponseSchema.parse(sample.body).data).toBeNull();
       const unknown = await call(
         t,
         browser,
@@ -487,6 +509,194 @@ describe("an order made from a confirmed customer PO", () => {
       expect(
         await call(t, null, "get", orderSourceDocumentPath(order.orderNo)),
       ).toMatchObject({ status: 401 });
+    });
+  });
+
+  describe("a void of an order made from a document", () => {
+    const voidBody = (version: number) => ({
+      csrf: true as const,
+      body: { version, reason: "Test void" },
+    });
+    const docRow = (id: string) =>
+      prismaOf(t).document.findUniqueOrThrow({ where: { id } });
+    const releasedRows = async (id: string) =>
+      (await rowsOf("document.order-released")).filter(
+        (e) => e.entityId === id,
+      );
+
+    it("lets a second Support user void it, releases the document, and audits who voided", async () => {
+      const { browser, id } = await confirmed();
+      const order = await saved(browser, bodyFrom(await seedOf(browser, id)));
+      const ordered = await docRow(id);
+      expect(ordered.orderNo).toBe(order.orderNo);
+      const other = await demoSignIn(t, "SUPPORT");
+      const res = await call(
+        t,
+        other,
+        "post",
+        `${O}/${order.orderNo}/void`,
+        voidBody(order.version),
+      );
+      expect(res.status, res.text).toBe(200);
+      const after = await docRow(id);
+      expect(after.orderNo).toBeNull();
+      expect(after.version).toBe(ordered.version + 1);
+      const rows = await releasedRows(id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]?.actor).toMatchObject({
+        kind: "user",
+        userId: other.session.user.id,
+      });
+      // Demo accounts of one role share a user id, so the row cannot tell the
+      // two people apart by id; the other sign-in's own scope is proved here.
+      expect(
+        (await call(t, other, "get", orderFromDocumentPath(id))).status,
+      ).toBe(404);
+      expect(rows[0]?.actor).toMatchObject({ role: "SUPPORT" });
+      expect(rows[0]?.changes).toMatchObject({ orderNo: order.orderNo });
+    });
+
+    it("releases nothing and writes no release row when the guarded void misses after the document was locked", async () => {
+      const { browser, id } = await confirmed();
+      const order = await saved(browser, bodyFrom(await seedOf(browser, id)));
+      const ordered = await docRow(id);
+      // Hold the document's row, send the void (it passes its version check and
+      // waits at the lock), then move the order's version and let go: the void
+      // then misses its guard after it took the document.
+      let locked!: () => void;
+      let letGo!: () => void;
+      const hasLock = new Promise<void>((resolve) => (locked = resolve));
+      const gate = new Promise<void>((resolve) => (letGo = resolve));
+      const holder = prismaOf(t).$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT id FROM "Document" WHERE id = ${id}::uuid FOR UPDATE`;
+          locked();
+          await gate;
+          await tx.$executeRaw`UPDATE "SalesOrder" SET version = version + 1 WHERE "orderNo" = ${order.orderNo}`;
+        },
+        { timeout: 30_000 },
+      );
+      await hasLock;
+      const voiding = call(
+        t,
+        browser,
+        "post",
+        `${O}/${order.orderNo}/void`,
+        voidBody(order.version),
+      ).then((res) => res);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      letGo();
+      await holder;
+      const res = await voiding;
+      expect(res.status, res.text).toBe(409);
+      const after = await docRow(id);
+      expect(after.orderNo).toBe(order.orderNo);
+      expect(after.version).toBe(ordered.version);
+      expect(await releasedRows(id)).toEqual([]);
+      const row = await prismaOf(t).salesOrder.findUniqueOrThrow({
+        where: { orderNo: order.orderNo },
+      });
+      expect(row.captureState).toBe("DRAFT");
+      expect(
+        (await rowsOf("order.voided")).filter(
+          (e) => e.entityId === order.orderNo,
+        ),
+      ).toEqual([]);
+    });
+
+    it("answers 2xx or 409, never 500, when a PATCH and a void of one draft are sent together", async () => {
+      for (let round = 0; round < 4; round += 1) {
+        const { browser, id } = await confirmed();
+        const order = await saved(browser, bodyFrom(await seedOf(browser, id)));
+        const [patch, voided] = await Promise.all([
+          call(t, browser, "patch", `${O}/${order.orderNo}`, {
+            csrf: true,
+            body: { version: order.version, prepaymentPercent: "5" },
+          }),
+          call(
+            t,
+            browser,
+            "post",
+            `${O}/${order.orderNo}/void`,
+            voidBody(order.version),
+          ),
+        ]);
+        for (const res of [patch, voided]) {
+          expect([200, 201, 409], res.text).toContain(res.status);
+        }
+        const row = await prismaOf(t).salesOrder.findUniqueOrThrow({
+          where: { orderNo: order.orderNo },
+        });
+        const doc = await docRow(id);
+        if (voided.status === 200) {
+          expect(row.captureState).toBe("VOID");
+          expect(doc.orderNo).toBeNull();
+          expect(await releasedRows(id)).toHaveLength(1);
+        } else {
+          expect(patch.status).toBe(200);
+          expect(row.captureState).toBe("DRAFT");
+          expect(doc.orderNo).toBe(order.orderNo);
+          expect(await releasedRows(id)).toEqual([]);
+          // One live order per file: free it for the next round.
+          const fresh = await call(t, browser, "get", `${O}/${order.orderNo}`);
+          const current = salesOrderResponseSchema.parse(fresh.body).data;
+          const cleared = await call(
+            t,
+            browser,
+            "post",
+            `${O}/${order.orderNo}/void`,
+            voidBody(current.version),
+          );
+          expect(cleared.status, cleared.text).toBe(200);
+        }
+      }
+    });
+  });
+
+  describe("a save with a document that is not the caller's", () => {
+    it("answers 404 for another person's confirmed document and changes nothing", async () => {
+      const { browser, id } = await confirmed();
+      const body = bodyFrom(await seedOf(browser, id));
+      const before = await prismaOf(t).document.findUniqueOrThrow({
+        where: { id },
+      });
+      const orders = await prismaOf(t).salesOrder.count();
+      const eventsBefore = (await auditEvents(t)).length;
+      const stranger = await demoSignIn(t, "SUPPORT");
+      const res = await save(stranger, body);
+      expect(res.status, res.text).toBe(404);
+      expect(await prismaOf(t).salesOrder.count()).toBe(orders);
+      expect(
+        await prismaOf(t).document.findUniqueOrThrow({ where: { id } }),
+      ).toEqual(before);
+      expect(before.orderNo).toBeNull();
+      const written = (await auditEvents(t))
+        .slice(eventsBefore)
+        .map((e) => e.action);
+      expect(written).not.toContain("order.created");
+      expect(written).not.toContain("document.ordered");
+    });
+
+    it("answers 404 for a document that was deleted, and makes no order", async () => {
+      const { browser, id } = await confirmed();
+      const body = bodyFrom(await seedOf(browser, id));
+      const current = await h.fieldsOf(browser, id);
+      const reopen = await h.postReopen(browser, id, current.documentVersion);
+      expect(reopen.status, reopen.text).toBe(200);
+      const del = await call(t, browser, "delete", documentPath(id), {
+        csrf: true,
+      });
+      expect(del.status, del.text).toBeLessThan(300);
+      const orders = await prismaOf(t).salesOrder.count();
+      const eventsBefore = (await auditEvents(t)).length;
+      const res = await save(browser, body);
+      expect(res.status, res.text).toBe(404);
+      expect(await prismaOf(t).salesOrder.count()).toBe(orders);
+      const written = (await auditEvents(t))
+        .slice(eventsBefore)
+        .map((e) => e.action);
+      expect(written).not.toContain("order.created");
+      expect(written).not.toContain("document.ordered");
     });
   });
 
@@ -508,6 +718,18 @@ describe("an order made from a confirmed customer PO", () => {
     const { browser, id } = await confirmed();
     const seed = await seedOf(browser, id);
     const order = await saved(browser, bodyFrom(seed));
+    const sourceOf = async () => {
+      const row = await prismaOf(t).salesOrder.findUniqueOrThrow({
+        where: { orderNo: order.orderNo },
+      });
+      return {
+        sourceDocumentId: row.sourceDocumentId,
+        sourceFileSha256: row.sourceFileSha256,
+        sourceConfirmedById: row.sourceConfirmedById,
+        sourceConfirmedAt: row.sourceConfirmedAt,
+      };
+    };
+    const sourceBefore = await sourceOf();
     const submit = await call(
       t,
       browser,
@@ -538,7 +760,9 @@ describe("an order made from a confirmed customer PO", () => {
     const row = await prismaOf(t).salesOrder.findUniqueOrThrow({
       where: { orderNo: order.orderNo },
     });
-    expect(row.sourceDocumentId).toBe(id);
     expect(row.poVersionNo).toBe(2);
+    expect(await sourceOf()).toEqual(sourceBefore);
+    expect(sourceBefore.sourceDocumentId).toBe(id);
+    expect((await documentOf(browser, id)).orderNo).toBe(order.orderNo);
   });
 });
