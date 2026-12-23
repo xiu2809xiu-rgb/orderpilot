@@ -63,3 +63,7 @@ Five facts shape it:
 ## Not built
 
 The page (step 6b), its polish on real data (step 7), making an order and adding a missing line, a second person deciding someone else's document, the accuracy check (E-2), Gemini (step 9), delete and retention (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md)), and field-by-field masking (P-37).
+
+## Note of 24 Dec 2026: the step that makes the order
+
+[ADR 0099](0099-an-order-from-a-confirmed-po.md) (P-55, #150) is that step. Decision 12 now holds: an order made from a confirmed document sets `Document.orderNo`, which closes Reopen (409 `order_made`) until the draft is voided, and a void gives the document back. The file hash is checked there too: one live order per PO file, whoever uploaded it, answered before the customer and PO number rule. Nothing else in this ADR changed.
