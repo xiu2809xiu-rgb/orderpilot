@@ -7,7 +7,6 @@ import { EVAL_FOLDERS } from "./eval-catalogue.js";
 import { profileOf } from "./field-profile.js";
 import { MockTypedExtractor } from "./mock-typed-extractor.js";
 import {
-  TYPED_FIELD_TYPES,
   loadTypedFieldCases,
   type TypedFieldCase,
   type TypedFieldType,
@@ -28,9 +27,7 @@ export interface TypedFixture {
 
 /**
  * Writes the hold-out of the three types to a temp folder and reads every
- * case. A type with no Chromium case gets the last of its own hold-out
- * documents under a Chromium id, so a gate that asks for one can be driven
- * before the page is printed: the set comes from the catalogue's id.
+ * case: the 6 demo documents, the 15 hold-out ones and the 3 printed pages.
  */
 export async function buildTypedFixture(): Promise<TypedFixture> {
   const folder = mkdtempSync(join(tmpdir(), "eval-typed-fixture-"));
@@ -43,17 +40,8 @@ export async function buildTypedFixture(): Promise<TypedFixture> {
   for (const c of loaded) {
     given.set(c.id, await extractor.extract(c.pdfPath, c.type));
   }
-  const cases = [...loaded];
-  for (const { type, short } of TYPED_FIELD_TYPES) {
-    if (loaded.some((c) => c.type === type && c.set === "chromium")) continue;
-    const source = loaded.filter((c) => c.type === type).at(-1);
-    if (source === undefined) throw new Error("no hold-out document");
-    const id = `typed-fields/${short}/chromium/synthetic-${short}-chromium`;
-    cases.push({ ...source, id, set: "chromium", layout: "chromium" });
-    given.set(id, given.get(source.id) ?? []);
-  }
   return {
-    cases,
+    cases: loaded,
     given,
     folder,
     dispose: () => {

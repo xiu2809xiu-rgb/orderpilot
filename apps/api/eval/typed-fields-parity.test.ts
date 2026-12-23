@@ -126,7 +126,7 @@ describe("the offline path of the typed-field figures", () => {
 
   it("reads every document as the app's own mock script does", async () => {
     const extractor = new MockTypedExtractor();
-    expect(cases.length).toBeGreaterThanOrEqual(21);
+    expect(cases).toHaveLength(24);
     const unequal: string[] = [];
     for (const c of cases) {
       const offline = await extractor.extract(c.pdfPath, c.type);

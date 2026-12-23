@@ -29,8 +29,7 @@ import { TypedFieldsScorer } from "./typed-fields-scorer.js";
 // The gate of each typed-field figure, one test for each of its conditions over
 // all three types. Every fault is built from what MockTypedExtractor really
 // reads, with one value changed, and every test asserts the whole failure list.
-// The three Chromium pages are not printed yet, so each type's Chromium case is
-// a copy of one of its hold-out documents under a Chromium id: the gate takes
+// The Chromium case of each type is its real printed page, and the gate takes
 // the set from the catalogue's id, never from the file.
 
 interface Fixture {
@@ -50,21 +49,7 @@ beforeAll(async () => {
   for (const c of loaded) {
     fixture.given.set(c.id, await extractor.extract(c.pdfPath, c.type));
   }
-  const standIns = TYPED_FIELD_TYPES.map(({ type, short }): TypedFieldCase => {
-    const source = loaded.filter((c) => c.type === type).at(-1);
-    if (source === undefined) throw new Error("no hold-out document");
-    return {
-      ...source,
-      id: `typed-fields/${short}/chromium/synthetic-${short}-chromium`,
-      set: "chromium",
-      layout: "chromium",
-    };
-  });
-  for (const c of standIns) {
-    const source = loaded.filter((l) => l.type === c.type).at(-1);
-    fixture.given.set(c.id, fixture.given.get(source?.id ?? "") ?? []);
-  }
-  fixture.cases.push(...loaded, ...standIns);
+  fixture.cases.push(...loaded);
 }, 300_000);
 
 afterAll(() => {
@@ -123,10 +108,10 @@ const set = (
   given.map((f) => (f.id === id ? { ...f, value, confidence } : f));
 
 // The rates of the two rate tests, measured with this fixture: every description
-// of the generated documents read wrong, at 0.5, so nothing else fails.
+// of the documents read wrong, at 0.5, so nothing else fails.
 const RATES: Readonly<Record<TypedFieldType, readonly [string, string]>> = {
-  PROFORMA_INVOICE: ["91.0%", "89.3%"],
-  SALES_INVOICE: ["89.7%", "88.5%"],
+  PROFORMA_INVOICE: ["91.0%", "90.0%"],
+  SALES_INVOICE: ["89.7%", "87.9%"],
   PACKING_LIST: ["82.2%", "80.0%"],
 };
 

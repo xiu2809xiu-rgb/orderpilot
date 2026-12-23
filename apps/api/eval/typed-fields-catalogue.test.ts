@@ -40,11 +40,11 @@ const countOf = (pick: (c: TypedFieldCase) => boolean): number =>
   cases.filter(pick).length;
 
 describe("the typed-field cases", () => {
-  it("are 21 until the three Chromium pages come: 6 demo and 15 hold-out", () => {
-    expect(cases).toHaveLength(21);
+  it("are 24: 6 demo, 15 hold-out and the 3 printed pages", () => {
+    expect(cases).toHaveLength(24);
     expect(countOf((c) => c.set === "demo")).toBe(6);
     expect(countOf((c) => c.set === "holdout")).toBe(15);
-    expect(countOf((c) => c.set === "chromium")).toBe(0);
+    expect(countOf((c) => c.set === "chromium")).toBe(3);
   });
 
   it("are, by type and set, the numbers written down", () => {
@@ -103,7 +103,9 @@ describe("the typed-field cases", () => {
         .map((c) => c.pdfPath.split(/[\\/]/).at(-1)),
     ).toEqual(DEMO_NON_POS.map((s) => `${s}.pdf`));
     const types = loadTypeCases(folders);
-    for (const c of cases) {
+    // The three printed pages are not among the 70 documents of the type figure.
+    expect(types.some((t) => t.pdfPath.includes("-pi-chromium"))).toBe(false);
+    for (const c of cases.filter((x) => x.set !== "chromium")) {
       const same = types.find(
         (t) => t.pdfPath === c.pdfPath && t.set === c.set,
       );
@@ -159,7 +161,7 @@ describe("the typed-field cases", () => {
         writeFileSync(join(short, f.name), f.bytes);
       }
       const loaded = loadTypedFieldCases({ ...EVAL_FOLDERS, holdout: short });
-      expect(loaded).toHaveLength(20);
+      expect(loaded).toHaveLength(23);
       const expectation = typedExpectationOf(loaded, "PROFORMA_INVOICE");
       expect(expectation.perSet.holdout).toBe(5);
       expect(
@@ -198,10 +200,10 @@ describe("the typed-field cases", () => {
 
   it("gives each type an expectation of its own ids and sets", () => {
     const pi = typedExpectationOf(cases, "PROFORMA_INVOICE");
-    expect(pi.caseIds).toHaveLength(8);
+    expect(pi.caseIds).toHaveLength(9);
     expect(pi.perSet).toEqual({ demo: 3, holdout: 5, chromium: 1 });
     expect(pi.setById["typed-fields/pi/demo/pi-so-0051"]).toBe("demo");
-    expect(typedExpectationOf(cases, "SALES_INVOICE").caseIds).toHaveLength(6);
-    expect(typedExpectationOf(cases, "PACKING_LIST").caseIds).toHaveLength(7);
+    expect(typedExpectationOf(cases, "SALES_INVOICE").caseIds).toHaveLength(7);
+    expect(typedExpectationOf(cases, "PACKING_LIST").caseIds).toHaveLength(8);
   });
 });
