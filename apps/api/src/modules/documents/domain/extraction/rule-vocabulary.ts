@@ -52,6 +52,12 @@ export interface RuleVocabulary {
    * its readings stay as they were.
    */
   readonly percentInLabel: boolean;
+  /**
+   * A heading "Item" beside a column of its own for the line number names the
+   * description (a PI's and an invoice's). The PO's tables never had this
+   * rule, so its readings stay as they were.
+   */
+  readonly itemIsDescription: boolean;
   /** The most lines the type reads: past it the table answers no line and "too_many_lines". */
   readonly maxLines: number;
 }
@@ -68,5 +74,6 @@ export const PO_VOCABULARY: RuleVocabulary = {
   tableEndCaptions: [],
   lineCells: ["part", "description", "quantity", "unitPrice", "amount"],
   percentInLabel: false,
+  itemIsDescription: false,
   maxLines: 40,
 };

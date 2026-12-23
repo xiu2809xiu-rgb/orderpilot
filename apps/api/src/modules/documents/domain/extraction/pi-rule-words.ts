@@ -56,6 +56,7 @@ const PI_ROWS: readonly LabelRow[] = [
   {
     target: "amountDue",
     labels: [
+      "amount due now",
       "due now",
       "deposit",
       "advance payment",
@@ -94,5 +95,6 @@ export const PI_VOCABULARY: RuleVocabulary = {
   tableEndCaptions: PRICED_BASE.tableEndCaptions,
   lineCells: PRICED_BASE.lineCells,
   percentInLabel: true,
+  itemIsDescription: true,
   maxLines: DOCUMENT_FIELD_SETS.PROFORMA_INVOICE.maxLines,
 };

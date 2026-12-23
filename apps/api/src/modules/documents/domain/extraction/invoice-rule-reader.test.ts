@@ -211,6 +211,167 @@ describe("the invoice rule reader on a page laid out by hand", () => {
   });
 });
 
+/** An invoice in plain wording of a kind no word list was written from: a bare "Terms" and a column headed "Item" beside its own "Ref" column. */
+const PLAIN_WORDING = rows(
+  [
+    [7, "Spectra Demo Pte Ltd"],
+    [53, "INVOICE"],
+  ],
+  [
+    [53, "Invoice no."],
+    [69, "HL-INV-88213"],
+  ],
+  [
+    [53, "Customer PO"],
+    [69, "HL-PO-5120"],
+  ],
+  [
+    [53, "Terms"],
+    [69, "Net 30 days from invoice date"],
+  ],
+  [
+    [53, "Delivery terms"],
+    [69, "FOB Singapore"],
+  ],
+  [
+    [10, "Ref"],
+    [16, "Part number"],
+    [30, "Item"],
+    [61, "Qty"],
+    [68, "Price (USD)"],
+    [82, "Line total"],
+  ],
+  [
+    [10, "1"],
+    [16, "NV-SW-1180"],
+    [30, "Network switch 8-port gigabit,"],
+    [61, "30"],
+    [71, "18.60"],
+    [85, "558.00"],
+  ],
+  [[30, "unmanaged"]],
+  [
+    [10, "2"],
+    [16, "NV-AP-4400"],
+    [30, "Wi-Fi 6 access point, ceiling"],
+    [61, "12"],
+    [71, "72.50"],
+    [85, "870.00"],
+  ],
+  [[30, "mount"]],
+  [
+    [10, "3"],
+    [16, "CB-C6-0500"],
+    [30, "Cat6 patch cable 5 m, grey"],
+    [61, "200"],
+    [72, "1.35"],
+    [85, "270.00"],
+  ],
+  [
+    [57, "Subtotal"],
+    [86, "1,698.00"],
+  ],
+  [
+    [57, "Total (USD)"],
+    [86, "1,698.00"],
+  ],
+);
+
+describe("the invoice rule reader on plain wording (#652)", () => {
+  const { outcome } = invoiceReading(rulePages(PLAIN_WORDING));
+  const valueOf = (id: string) =>
+    outcome.fields.find((f) => f.id === id)?.value;
+
+  it("reads the payment terms after a bare Terms, and Delivery terms stay the Incoterms", () => {
+    expect(valueOf("paymentTerms")).toBe("Net 30 days from invoice date");
+    expect(valueOf("incoterms")).toBe("FOB Singapore");
+  });
+
+  it("keeps Terms of delivery the Incoterms: the longer label wins over a bare Terms", () => {
+    const spec = PLAIN_WORDING.map((row) =>
+      row[0]?.[1] === "Delivery terms"
+        ? ([[53, "Terms of delivery"], row[1]] as unknown as RuleRowSpec)
+        : row,
+    );
+    const read = invoiceReading(rulePages(spec)).outcome;
+    const valueOf2 = (id: string) =>
+      read.fields.find((f) => f.id === id)?.value;
+    expect(valueOf2("incoterms")).toBe("FOB Singapore");
+    expect(valueOf2("paymentTerms")).toBe("Net 30 days from invoice date");
+  });
+
+  it("reads Item as the description beside a column of line numbers, joins a wrapped description, and reads the lines after it", () => {
+    expect(valueOf("lines.description[0]")).toBe(
+      "Network switch 8-port gigabit, unmanaged",
+    );
+    expect(valueOf("lines.partNumber[1]")).toBe("NV-AP-4400");
+    expect(valueOf("lines.description[1]")).toBe(
+      "Wi-Fi 6 access point, ceiling mount",
+    );
+    expect(valueOf("lines.quantity[2]")).toBe("200");
+    expect(valueOf("lines.amount[2]")).toBe("270.00");
+  });
+
+  it("keeps a table whose only number column is Item reading it as the line number", () => {
+    const only = rows(
+      ...PLAIN_WORDING.slice(0, 5),
+      [
+        [10, "Item"],
+        [16, "Part number"],
+        [61, "Qty"],
+        [68, "Price (USD)"],
+        [82, "Line total"],
+      ],
+      [
+        [10, "1"],
+        [16, "NV-SW-1180"],
+        [61, "30"],
+        [71, "18.60"],
+        [85, "558.00"],
+      ],
+      [
+        [57, "Total (USD)"],
+        [86, "558.00"],
+      ],
+    );
+    const read = invoiceReading(rulePages(only)).outcome;
+    expect(read.fields.find((f) => f.id === "lines.partNumber[0]")?.value).toBe(
+      "NV-SW-1180",
+    );
+    expect(
+      read.fields.find((f) => f.id === "lines.description[0]")?.value ?? null,
+    ).toBeNull();
+  });
+
+  it("reads the prose under a lone Terms caption only as a probable, uncertain field for a person to confirm", () => {
+    const footer = rows(
+      ...PLAIN_WORDING.slice(0, 3),
+      ...PLAIN_WORDING.slice(4),
+      [[6, "Terms"]],
+      [[6, "Goods remain the property of the seller."]],
+    );
+    const field = invoiceReading(rulePages(footer)).outcome.fields.find(
+      (f) => f.id === "paymentTerms",
+    );
+    expect(field?.certainty).toBe("probable");
+    expect(field?.uncertain).toBe(true);
+    expect(field?.confidence).toBe(0.8);
+  });
+
+  it("never reads a Terms & Conditions heading as the payment terms", () => {
+    const footer = rows(
+      ...PLAIN_WORDING.slice(0, 3),
+      ...PLAIN_WORDING.slice(4),
+      [[6, "Terms & Conditions"]],
+      [[6, "Goods remain the property of the seller until paid."]],
+    );
+    const read = invoiceReading(rulePages(footer)).outcome;
+    expect(
+      read.fields.find((f) => f.id === "paymentTerms")?.value ?? null,
+    ).toBeNull();
+  });
+});
+
 /** The hand-made invoice with a bank box under the address, as many real invoices print one. */
 const WITH_BANK_BOX = rows(
   ...HAND_MADE.slice(0, 6),
@@ -272,6 +433,9 @@ describe("the invoice vocabulary", () => {
     ["customer po", "poNumber"],
     ["your reference", "poNumber"],
     ["your ref", "poNumber"],
+    ["your order ref", "poNumber"],
+    ["terms", "paymentTerms"],
+    ["delivery terms", "incoterms"],
     ["balance due", "total"],
   ])("labels %s as %s", (label, target) => {
     expect(targetOf(label)).toBe(target);
