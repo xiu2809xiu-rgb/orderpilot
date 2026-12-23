@@ -1,0 +1,145 @@
+{
+  "label": "Synthetic demo data",
+  "source": "Written by hand from the page the HTML prints. It was not made by renderDocument or by any generator of ours.",
+  "file": "synthetic-pi-chromium.pdf",
+  "layout": "chromium",
+  "documentType": "PROFORMA_INVOICE",
+  "fields": [
+    {
+      "id": "piNumber",
+      "value": "PF-2026-1187"
+    },
+    {
+      "id": "piDate",
+      "value": "2026-11-12"
+    },
+    {
+      "id": "validUntil",
+      "value": "2026-11-26"
+    },
+    {
+      "id": "poNumber",
+      "value": "KB-PO-3342"
+    },
+    {
+      "id": "customerName",
+      "value": "Kestrel Bay Trading LLC"
+    },
+    {
+      "id": "billTo",
+      "value": "Office 1204, Al Mina Tower, Dubai, United Arab Emirates"
+    },
+    {
+      "id": "shipTo",
+      "value": "Kestrel Bay Trading LLC, Warehouse 7, Jebel Ali Free Zone, Dubai, United Arab Emirates"
+    },
+    {
+      "id": "incoterms",
+      "value": "CIF Jebel Ali"
+    },
+    {
+      "id": "paymentTerms",
+      "value": "50% deposit with order, balance before shipment"
+    },
+    {
+      "id": "currency",
+      "value": "USD"
+    },
+    {
+      "id": "lines.partNumber[0]",
+      "value": "AU-MS-3301"
+    },
+    {
+      "id": "lines.description[0]",
+      "value": "Aurelio wireless mouse M30"
+    },
+    {
+      "id": "lines.quantity[0]",
+      "value": "60"
+    },
+    {
+      "id": "lines.unitPrice[0]",
+      "value": "11.40"
+    },
+    {
+      "id": "lines.amount[0]",
+      "value": "684.00"
+    },
+    {
+      "id": "lines.partNumber[1]",
+      "value": "AU-KB-2210"
+    },
+    {
+      "id": "lines.description[1]",
+      "value": "Aurelio keyboard K210, English layout"
+    },
+    {
+      "id": "lines.quantity[1]",
+      "value": "45"
+    },
+    {
+      "id": "lines.unitPrice[1]",
+      "value": "17.85"
+    },
+    {
+      "id": "lines.amount[1]",
+      "value": "803.25"
+    },
+    {
+      "id": "lines.partNumber[2]",
+      "value": "NV-DK-9001"
+    },
+    {
+      "id": "lines.description[2]",
+      "value": "USB-C docking station 9-in-1"
+    },
+    {
+      "id": "lines.quantity[2]",
+      "value": "20"
+    },
+    {
+      "id": "lines.unitPrice[2]",
+      "value": "54.10"
+    },
+    {
+      "id": "lines.amount[2]",
+      "value": "1082.00"
+    },
+    {
+      "id": "subtotal",
+      "value": "2569.25"
+    },
+    {
+      "id": "freight",
+      "value": "120.75"
+    },
+    {
+      "id": "total",
+      "value": "2690.00"
+    },
+    {
+      "id": "amountDue",
+      "value": "1345.00"
+    },
+    {
+      "id": "balanceDue",
+      "value": "1345.00"
+    },
+    {
+      "id": "bankBeneficiary",
+      "value": "Spectra Demo Pte Ltd"
+    },
+    {
+      "id": "bankName",
+      "value": "Demo Bank (not a real bank)"
+    },
+    {
+      "id": "bankAccountNo",
+      "value": "0000 0000 0000"
+    },
+    {
+      "id": "swiftCode",
+      "value": "DEMOZZ00"
+    }
+  ]
+}

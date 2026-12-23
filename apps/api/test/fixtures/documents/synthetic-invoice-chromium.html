@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Synthetic demo data: invoice HL-INV-88213</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 16mm 14mm;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9.5pt;
+        color: #111;
+        margin: 0;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .head h1 {
+        font-size: 19pt;
+        margin: 0;
+        letter-spacing: 0.04em;
+      }
+      .company {
+        font-size: 13pt;
+        font-weight: bold;
+      }
+      .company p {
+        font-size: 9.5pt;
+        font-weight: normal;
+        margin: 2px 0 0;
+      }
+      .facts {
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      .facts td {
+        padding: 2px 30px 2px 0;
+      }
+      .facts td:first-child {
+        color: #444;
+        width: 125px;
+      }
+      .blocks {
+        display: flex;
+        gap: 60px;
+        margin: 22px 0 18px;
+      }
+      .blocks h2 {
+        font-size: 8.5pt;
+        text-transform: uppercase;
+        color: #444;
+        margin: 0 0 3px;
+      }
+      .blocks p {
+        margin: 0;
+      }
+      table.items {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      table.items th,
+      table.items td {
+        white-space: nowrap;
+      }
+      table.items td.wrap {
+        white-space: normal;
+      }
+      table.items th {
+        text-align: left;
+        border-bottom: 1px solid #111;
+        padding: 4px 30px;
+        font-size: 9pt;
+      }
+      table.items td {
+        padding: 5px 30px;
+        vertical-align: top;
+        border-bottom: 1px solid #ccc;
+      }
+      .num {
+        text-align: right;
+      }
+      .totals {
+        margin: 12px 0 0 auto;
+        border-collapse: collapse;
+        width: 300px;
+      }
+      .totals td {
+        padding: 3px 8px;
+      }
+      .totals tr.last td {
+        font-weight: bold;
+        border-top: 1px solid #111;
+      }
+      .bank {
+        margin-top: 22px;
+        border: 1px solid #999;
+        padding: 8px 12px;
+        width: 360px;
+      }
+      .bank h2 {
+        font-size: 9pt;
+        margin: 0 0 4px;
+      }
+      .bank table td {
+        padding: 1px 30px 1px 0;
+      }
+      .note {
+        margin-top: 22px;
+      }
+      .foot {
+        margin-top: 36px;
+        font-size: 8pt;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <div class="company">
+        Spectra Demo Pte Ltd
+        <p>8 Harbour Drive</p>
+        <p>Singapore 049001</p>
+      </div>
+      <div>
+        <h1>INVOICE</h1>
+        <table class="facts">
+          <tr>
+            <td>Invoice no.</td>
+            <td>HL-INV-88213</td>
+          </tr>
+          <tr>
+            <td>Invoice date</td>
+            <td>14 Nov 2026</td>
+          </tr>
+          <tr>
+            <td>Due date</td>
+            <td>14 Dec 2026</td>
+          </tr>
+          <tr>
+            <td>Customer PO</td>
+            <td>HL-PO-5120</td>
+          </tr>
+          <tr>
+            <td>Currency</td>
+            <td>USD</td>
+          </tr>
+          <tr>
+            <td>Terms</td>
+            <td>Net 30 days from invoice date</td>
+          </tr>
+          <tr>
+            <td>Delivery terms</td>
+            <td>FOB Singapore</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="blocks">
+      <div>
+        <h2>Invoice to</h2>
+        <p>Hoang Lan Digital Co., Ltd</p>
+        <p>Floor 6, 118 Nguyen Trai Street</p>
+        <p>Ho Chi Minh City 700000</p>
+        <p>Vietnam</p>
+      </div>
+      <div>
+        <h2>Deliver to</h2>
+        <p>Hoang Lan Digital Co., Ltd</p>
+        <p>Goods Receiving, Lot C4, Tan Thuan Zone</p>
+        <p>Ho Chi Minh City 700000</p>
+        <p>Vietnam</p>
+      </div>
+    </div>
+
+    <table class="items">
+      <colgroup>
+        <col style="width: 6%" />
+        <col style="width: 16%" />
+        <col style="width: 36%" />
+        <col style="width: 8%" />
+        <col style="width: 17%" />
+        <col style="width: 17%" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Ref</th>
+          <th>Part number</th>
+          <th>Item</th>
+          <th class="num">Qty</th>
+          <th class="num">Price (USD)</th>
+          <th class="num">Line total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>NV-SW-1180</td>
+          <td class="wrap">Network switch 8-port gigabit, unmanaged</td>
+          <td class="num">30</td>
+          <td class="num">18.60</td>
+          <td class="num">558.00</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>NV-AP-4400</td>
+          <td class="wrap">Wi-Fi 6 access point, ceiling mount</td>
+          <td class="num">12</td>
+          <td class="num">72.50</td>
+          <td class="num">870.00</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>CB-C6-0500</td>
+          <td class="wrap">Cat6 patch cable 5 m, grey</td>
+          <td class="num">200</td>
+          <td class="num">1.35</td>
+          <td class="num">270.00</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>SD-480-SA</td>
+          <td class="wrap">480 GB SATA solid state drive</td>
+          <td class="num">25</td>
+          <td class="num">31.20</td>
+          <td class="num">780.00</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="totals">
+      <tr>
+        <td>Subtotal</td>
+        <td class="num">2,478.00</td>
+      </tr>
+      <tr>
+        <td>Freight</td>
+        <td class="num">85.00</td>
+      </tr>
+      <tr class="last">
+        <td>Total (USD)</td>
+        <td class="num">2,563.00</td>
+      </tr>
+    </table>
+
+    <p class="note">Please quote the invoice number with your payment.</p>
+    <p class="foot">
+      Synthetic demo data. Fictional companies, prices in USD, demo bank
+      details. Not a real document.
+    </p>
+  </body>
+</html>

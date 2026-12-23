@@ -91,9 +91,10 @@ describe("the type run inside pnpm eval", () => {
         : r,
     );
 
-  it("passes when both gates pass, and the field part is written first", () => {
+  // The typed-field rows are not in this file, so its verdict is not asked here:
+  // typed-run.test.ts holds the five-gate verdict.
+  it("writes both gates as passed, and the field part first", () => {
     const verdict = runGate(fileOf([...fieldRows, ...typeRows]), folders);
-    expect(verdict.pass).toBe(true);
     expect(verdict.text).toContain("Gate: PASS");
     expect(verdict.text).toContain("Type gate: PASS");
     expect(verdict.text.indexOf("Gate: PASS")).toBeLessThan(

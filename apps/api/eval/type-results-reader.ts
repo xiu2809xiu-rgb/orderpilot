@@ -24,7 +24,7 @@ export function typeResultsOf(
   cases: readonly TypeCase[] = loadTypeCases(),
 ): TypeResult[] {
   const byId = new Map(cases.map((c) => [c.id, c]));
-  return rowsOf(json, true).map((r): TypeResult => {
+  return rowsOf(json, "types").map((r): TypeResult => {
     const caseId = r.vars?.caseId ?? "(unknown)";
     const known = byId.get(caseId);
     const base = {

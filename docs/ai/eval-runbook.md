@@ -82,6 +82,24 @@ Only the lead runs this, with the same steps as `pnpm eval:app` and a warning of
 - A document that does not end in NEEDS_REVIEW, or has no stored type, is an error and fails the gate. A type is never guessed.
 - It runs against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). On 23 Dec 2026 it ran once against a Docker build whose app used the Mock AI, with no key: 9 of 9 right, the gate passed, and the 9 uploads were deleted. No real model has run it yet.
 
+## Reading the sections of a PI, an invoice and a packing list
+
+Under the type section come three more: "Fields of a PI", "Fields of an invoice" and "Fields of a packing list", each with the same heading ending "a regression check, not a measure of a model" (ADR 0098). The PO part and the type part above them are the same text as before.
+
+- Each says "n of N fields right" first, with its documents: 9 PIs (208 fields), 7 invoices (169) and 8 packing lists (105), which is 24 documents in all. They are 6 demo documents that are not POs, 15 hold-out documents and 3 pages printed by Chromium. Those six demo documents are the ones the PO section leaves out. Its line "Not scored: ... the 6 documents that are not POs" is unchanged and means not scored for the PO's gate.
+- The figure is not independent: the Mock AI's rules were written on the generated templates, which share one layout for each type. The three printed pages are the only documents our generator did not make. It shows that the rules and the harness work and that nothing has regressed, and says nothing about how a model reads real papers.
+- A PI's bank details are never fields. They are listed as "Not read, and never scored as missed", and a value given for one is an invented value that fails the gate at 0.9 confidence or more. A packing list's cartons and weights are not read yet: a value given for one is listed as "read but not scored" and fails nothing.
+- Each gate fails on a missing, repeated or unknown case, any error, a hold-out other than 5, a demo or Chromium count other than the written one, a rate under 95%, any wrong or invented value at 0.9 or more, and any wrong part number, quantity, unit price or currency (a packing list has no price). Promptfoo's own pass flag is not the verdict.
+- On 23 Dec 2026 the first read of the three printed pages, before #652 changed the rules, was the packing list 15 of 15, the PI 27 of 30 and the invoice 15 of 33, against their truth as first written (28 and 16 with Bill to scored without the customer's name, as the committed truth now has it). After #652 each reads 100%.
+
+## `pnpm eval:app --fields-by-type`: the fields a running app stored
+
+Only the lead runs this, with the same steps as `pnpm eval:app` and a warning of its own. It uploads the 6 demo documents that are a PI, an invoice or a packing list, and decides the type of each as a Support user would, because the app reads the fields only once a person decides the type. It then reads the stored fields from the document's view and scores them with the three typed gates. The hold-out and Chromium rules of `pnpm eval` do not apply to these 6. It writes `eval-out/app-fields-by-type-report.md` and keeps no run, so `pnpm eval:compare` does not list it.
+
+- It cannot be combined with `--types` or with `--holdout`: 9 plus 6 uploads is over the app's 10 an hour. `--keep` leaves the uploads on the app, and the run lists them after the score.
+- The cost line counts two calls for each document of a type the app reads, one for the type and one for the fields: at most 12 for these 6. The app takes 10 uploads an hour and 50 a day, and a deleted upload still counts. On 23 Dec two runs one after the other, each signing in afresh, uploaded 12 documents within three minutes on the review site and none was refused, so the limit appears to be counted for each sign-in; if the app does refuse with the hourly limit, wait an hour.
+- It runs against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). On 23 Dec it ran twice against a Docker build of the branch whose app used the Mock AI, with no key: 117 of 117 fields each time (PI 64, invoice 26, packing list 27), and each run's uploads were deleted. No real model has run it: that is the lead's to run, with his yes.
+
 ## When promptfoo's pin moves
 
 Check `npm view promptfoo time` for a version older than 7 days, change the pin in `tools/ai-eval/package.json`, run `pnpm --dir tools/ai-eval install`, then `pnpm --dir tools/ai-eval audit --audit-level high`, then `pnpm eval`. Review the overrides in `tools/ai-eval/pnpm-workspace.yaml` and drop each one when promptfoo no longer needs it.
