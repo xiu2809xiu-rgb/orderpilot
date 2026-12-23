@@ -3,6 +3,9 @@
 // field and every line is right. The figure that gates a run is not this one;
 // apps/api/eval/accuracy-report.ts computes it from the same outputs.
 //
+// A case whose output says kind "typed-fields" is the field figure of a PI, an invoice or a
+// packing list: it passes when every field and line is right, and it is not the verdict either.
+//
 // A case whose output says kind "type" is a document-type case: it passes when
 // the type read is the true type. That is promptfoo's own flag and it is not the
 // verdict either: the type gate of apps/api/eval/type-gate.ts is, and it also
@@ -15,6 +18,16 @@ export default function assertDocument(output) {
       pass: right,
       score: right ? 1 : 0,
       reason: `type ${String(body.expected)} read as ${String(body.given.type)} at ${String(body.given.confidence)}`,
+    };
+  }
+  if (body.kind === "typed-fields") {
+    // promptfoo's flag again, not the verdict: the three typed gates are.
+    const all = body.score.fields;
+    const ok = all.filter((f) => f.verdict === "correct").length;
+    return {
+      pass: body.score.documentCorrect === true,
+      score: all.length === 0 ? 0 : ok / all.length,
+      reason: `${String(ok)} of ${String(all.length)} fields right`,
     };
   }
   const fields = body.score.fields;

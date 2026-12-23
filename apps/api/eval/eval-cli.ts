@@ -16,6 +16,7 @@ import { HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
 import { parseApp, readersOf, resultsFromApp } from "./app-results.js";
+import { caseIdsOf } from "./eval-cases.js";
 import { runGate } from "./eval-gate.js";
 import { MockClassifier } from "./mock-classifier.js";
 import { DOCUMENT_TYPES_READ_NOW } from "@orderpilot/shared";
@@ -28,13 +29,22 @@ import {
   typeResultsFromApp,
 } from "./type-app-results.js";
 import { renderTypeSection } from "./type-report.js";
+import { profileOf } from "./field-profile.js";
+import { MockTypedExtractor } from "./mock-typed-extractor.js";
+import {
+  TYPED_ID_PREFIX,
+  loadTypedFieldCases,
+} from "./typed-fields-catalogue.js";
+import { TypedFieldsScorer } from "./typed-fields-scorer.js";
 
 // The commands the harness's scripts call, run with tsx from apps/api:
 //
 //   cases <file>             writes the list of cases promptfoo runs: the 46 field cases,
-//                            then the 70 type cases whose ids start types/
+//                            then the 70 type cases whose ids start types/, then the typed-field
+//                            cases of a PI, an invoice and a packing list (typed-fields/)
 //   score <caseId>           reads one document with the Mock AI, prints its score as JSON
-//                            (a field case) or its type and confidence (a types/ case)
+//                            (a field case), its type and confidence (a types/ case) or its
+//                            typed score (a typed-fields/ case)
 //   serve                    the same for each case id on a line of stdin, until it closes
 //   cases-json                prints each case id with its PDF path, for pnpm eval:app
 //   type-cases-json          prints the 70 type cases with their true type and whether the app
@@ -44,8 +54,8 @@ import { renderTypeSection } from "./type-report.js";
 //   score-app <file> <folder> scores the fields pnpm eval:app took from a running app,
 //                            and keeps the run in <folder>/app-runs
 //   compare [folder]         puts the kept runs side by side (pnpm eval:compare)
-//   gate <results> <folder>  reads promptfoo's results, applies the field gate and the type
-//                            gate, writes the report; it passes only if both do
+//   gate <results> <folder>  reads promptfoo's results, applies the field gate, the type
+//                            gate and the three typed-field gates, writes the report; it passes only if all do
 //
 // Nothing here reads a key or opens a connection.
 
@@ -66,8 +76,32 @@ async function scoreType(caseId: string): Promise<object> {
   };
 }
 
+async function scoreTypedFields(caseId: string): Promise<object> {
+  const found = loadTypedFieldCases().find((c) => c.id === caseId);
+  if (found === undefined) throw new Error(`No such case: ${caseId}`);
+  const given = await new MockTypedExtractor().extract(
+    found.pdfPath,
+    found.type,
+  );
+  const scored = new TypedFieldsScorer(profileOf(found.type)).score(
+    found.truth,
+    given,
+  );
+  return {
+    caseId,
+    kind: "typed-fields",
+    type: found.type,
+    set: found.set,
+    layout: found.layout,
+    score: scored.score,
+    notRead: scored.notRead,
+    readNotScored: scored.readNotScored,
+  };
+}
+
 async function scoreCase(caseId: string): Promise<object> {
   if (caseId.startsWith(TYPE_ID_PREFIX)) return scoreType(caseId);
+  if (caseId.startsWith(TYPED_ID_PREFIX)) return scoreTypedFields(caseId);
   const found = loadCases().find((c) => c.id === caseId);
   if (found === undefined) throw new Error(`No such case: ${caseId}`);
   const given = await new MockExtractor().extract(found.pdfPath);
@@ -100,17 +134,17 @@ async function serve(): Promise<void> {
 }
 
 function writeCases(file: string): void {
-  const cases = [...loadCases(), ...loadTypeCases()];
+  const ids = caseIdsOf();
   mkdirSync(resolve(file, ".."), { recursive: true });
   writeFileSync(
     file,
     `${JSON.stringify(
-      cases.map((c) => ({ description: c.id, vars: { caseId: c.id } })),
+      ids.map((id) => ({ description: id, vars: { caseId: id } })),
       null,
       2,
     )}\n`,
   );
-  process.stdout.write(`${String(cases.length)} cases in ${file}\n`);
+  process.stdout.write(`${String(ids.length)} cases in ${file}\n`);
 }
 
 function gate(resultsFile: string, folder: string): void {

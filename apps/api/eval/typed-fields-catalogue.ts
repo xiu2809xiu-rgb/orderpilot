@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ReadableDocumentType } from "@orderpilot/shared";
 import type { EvalSet } from "./accuracy-report.js";
@@ -34,6 +34,17 @@ export const TYPED_FIELD_TYPES: readonly {
   { type: "SALES_INVOICE", short: "inv" },
   { type: "PACKING_LIST", short: "pl" },
 ];
+
+/**
+ * The three pages a person wrote and Chromium printed, one for each type, beside
+ * the PO's. Their names start neither `synthetic-po-` nor `type-`, which the
+ * other loaders read by name. The type of each is its truth file's own.
+ */
+export const TYPED_CHROMIUM_STEMS = [
+  "synthetic-pi-chromium",
+  "synthetic-invoice-chromium",
+  "synthetic-pl-chromium",
+] as const;
 
 /** Every id of a typed-field case starts with this, which is how the harness tells it from the others. */
 export const TYPED_ID_PREFIX = "typed-fields/";
@@ -140,6 +151,13 @@ export function loadTypedFieldCases(
       );
     }
     cases.push(found);
+  }
+  for (const stem of TYPED_CHROMIUM_STEMS) {
+    const truthFile = `${stem}.truth.json`;
+    // A page that is not there is no case, and the gate sees the count.
+    if (existsSync(resolve(folders.chromium, truthFile))) {
+      cases.push(caseOf("chromium", folders.chromium, stem, truthFile));
+    }
   }
   return cases;
 }
