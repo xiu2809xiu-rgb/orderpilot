@@ -278,6 +278,9 @@ describe("the six demo documents as a running app stored them", () => {
     expect(typedAppWords([reader], 6)).toContain(
       "6 documents of the demo set, so the figure is small",
     );
+    expect(typedAppWords([reader], 6)).toContain(
+      "a first look and not the 95% target measured",
+    );
   });
 
   it("parses a results file with no decision recorded, and refuses one that is not a run", () => {

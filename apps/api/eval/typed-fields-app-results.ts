@@ -19,7 +19,7 @@ import {
   criticalWords,
   type TypedResult,
 } from "./typed-fields-gate.js";
-import { TYPED_WORDS } from "./typed-fields-report.js";
+import { TYPED_WORDS, typedLists } from "./typed-fields-report.js";
 import { TypedFieldsScorer } from "./typed-fields-scorer.js";
 
 // What `pnpm eval:app --fields-by-type` hands over: for each of the six demo
@@ -170,7 +170,7 @@ export function typedAppWords(
         : first.mock
           ? `The app read these documents with its Mock AI (${first.model}), so this run shows only that the command works.`
           : `The app read these documents with ${first.model}, through its gateway, data policy and daily ceiling.`;
-  return `Synthetic demo data. ${who} A person decided the type of each document first, as Support does, and the fields were read after that. ${String(asked)} documents of the demo set, so the figure is small: it is a figure for these documents, not for real ones.`;
+  return `Synthetic demo data. ${who} A person decided the type of each document first, as Support does, and the fields were read after that. ${String(asked)} documents of the demo set, so the figure is small: it is a figure for these documents, not for real ones. They are written from one generator's templates, with one invoice among them, so a model's result here is a first look and not the 95% target measured.`;
 }
 
 /**
@@ -213,26 +213,7 @@ export function renderTypedAppSection(
     );
     const all = figuresOf(scored);
     const words = TYPED_WORDS[type];
-    const misses = scored.flatMap((c) => {
-      const bad = c.score.fields.filter((f) => f.verdict !== "correct");
-      return bad.length === 0
-        ? []
-        : [
-            `- ${c.caseId}: ${bad.map((f) => `${f.id} (${f.verdict}${f.wrongAtNinety ? ", confident" : ""})`).join(", ")}`,
-          ];
-    });
-    const invented = scored.flatMap((c) =>
-      c.score.invented.length === 0
-        ? []
-        : [
-            `- ${c.caseId}: ${c.score.invented.map((i) => `${i.id}${i.confident ? " (confident)" : ""}`).join(", ")}`,
-          ],
-    );
-    const readNotScored = own.flatMap((r) =>
-      r.readNotScored.length === 0
-        ? []
-        : [`- ${r.caseId}: ${r.readNotScored.join(", ")}`],
-    );
+    const { misses, invented, readNotScored } = typedLists(scored, own);
     lines.push(
       `### ${words.gate}`,
       "",

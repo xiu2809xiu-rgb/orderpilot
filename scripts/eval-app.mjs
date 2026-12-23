@@ -798,7 +798,7 @@ export function typedWarning(cases, api) {
     "each call is paid and counted against AI_DAILY_CALL_LIMIT and AI_DAILY_COST_LIMIT_USD, and the app refuses a call past the ceiling.",
     typedCostLine(cases),
     "Uploads are limited to 10 an hour and 50 a day, and deleted uploads still count.",
-    "Each run signs in again and is counted for its own sign-in, so a run right after another may not be limited; the first run will show.",
+    "Each run signs in again and the limit may be counted for each sign-in, which has not been checked.",
     "Type yes to continue: ",
   ].join("\n");
 }

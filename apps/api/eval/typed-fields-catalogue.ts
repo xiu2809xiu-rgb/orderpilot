@@ -52,7 +52,8 @@ export const TYPED_ID_PREFIX = "typed-fields/";
 /**
  * How many documents each type must have, by set. Written as numbers, not
  * counted from a folder, so a folder that came out short cannot lower its own
- * bar. The Chromium page of each type is added by the story that prints it.
+ * bar. The Chromium count is one page for each type, committed under
+ * apps/api/test/fixtures/documents.
  */
 export const TYPED_PER_TYPE: Readonly<
   Record<

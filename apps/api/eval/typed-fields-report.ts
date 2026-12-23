@@ -77,24 +77,15 @@ function notReadLine(profile: FieldProfile, setAside: number): string {
   return sentences.join(" ");
 }
 
-export function renderTypedFieldsSection(
+/** The three lists of a type's block, one line to a document; the app report writes the same ones. */
+export function typedLists(
+  scored: readonly ScoredCase[],
   results: readonly TypedResult[],
-  expected: TypedExpectation,
-  profile: FieldProfile,
-): { readonly text: string; readonly pass: boolean } {
-  const verdict = new TypedFieldsGate(profile).check(results, expected);
-  const words = TYPED_WORDS[expected.type];
-  const scored = results.flatMap((r): ScoredCase[] => {
-    const set = expected.setById[r.caseId];
-    return r.score === null || set === undefined
-      ? []
-      : [{ caseId: r.caseId, set, layout: "", score: r.score }];
-  });
-  const part = (set: EvalSet): Figures =>
-    figuresOf(scored.filter((c) => c.set === set));
-  const all = figuresOf(scored);
-  const of = (set: EvalSet): number => part(set).documents;
-
+): {
+  readonly misses: string[];
+  readonly invented: string[];
+  readonly readNotScored: string[];
+} {
   const misses = scored.flatMap((c) => {
     const bad = c.score.fields.filter((f) => f.verdict !== "correct");
     return bad.length === 0
@@ -115,6 +106,28 @@ export function renderTypedFieldsSection(
       ? []
       : [`- ${r.caseId}: ${r.readNotScored.join(", ")}`],
   );
+  return { misses, invented, readNotScored };
+}
+
+export function renderTypedFieldsSection(
+  results: readonly TypedResult[],
+  expected: TypedExpectation,
+  profile: FieldProfile,
+): { readonly text: string; readonly pass: boolean } {
+  const verdict = new TypedFieldsGate(profile).check(results, expected);
+  const words = TYPED_WORDS[expected.type];
+  const scored = results.flatMap((r): ScoredCase[] => {
+    const set = expected.setById[r.caseId];
+    return r.score === null || set === undefined
+      ? []
+      : [{ caseId: r.caseId, set, layout: "", score: r.score }];
+  });
+  const part = (set: EvalSet): Figures =>
+    figuresOf(scored.filter((c) => c.set === set));
+  const all = figuresOf(scored);
+  const of = (set: EvalSet): number => part(set).documents;
+
+  const { misses, invented, readNotScored } = typedLists(scored, results);
   const setAside = results.reduce((n, r) => n + r.notRead.length, 0);
   const kinds = Object.entries(all.byKind);
 
