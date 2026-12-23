@@ -26,6 +26,8 @@ import type {
   OrdersList200,
   OrdersListParams,
   OrdersOne200,
+  OrdersSeed200,
+  OrdersSource200,
   OrdersSubmitDraft200,
   OrdersSubmitDraftBody,
   OrdersUpdate200,
@@ -239,6 +241,190 @@ export function useOrdersCreate<TData = Awaited<ReturnType<typeof ordersCreate>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getOrdersCreateQueryOptions(ordersCreateBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written
+ */
+export const ordersSeed = (
+    documentId: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<OrdersSeed200>(
+      {url: `/api/v1/orders/from-document/${documentId}`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getOrdersSeedQueryKey = (documentId: string,) => {
+    return [
+    `/api/v1/orders/from-document/${documentId}`
+    ] as const;
+    }
+
+
+export const getOrdersSeedQueryOptions = <TData = Awaited<ReturnType<typeof ordersSeed>>, TError = ErrorType<unknown>>(documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSeed>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersSeedQueryKey(documentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersSeed>>> = ({ signal }) => ordersSeed(documentId, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: documentId !== null && documentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersSeed>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersSeedQueryResult = NonNullable<Awaited<ReturnType<typeof ordersSeed>>>
+export type OrdersSeedQueryError = ErrorType<unknown>
+
+
+/** @summary The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written */
+export function useOrdersSeed<TData = Awaited<ReturnType<typeof ordersSeed>>, TError = ErrorType<unknown>>(
+ documentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSeed>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersSeed>>,
+          TError,
+          Awaited<ReturnType<typeof ordersSeed>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written */
+export function useOrdersSeed<TData = Awaited<ReturnType<typeof ordersSeed>>, TError = ErrorType<unknown>>(
+ documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSeed>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersSeed>>,
+          TError,
+          Awaited<ReturnType<typeof ordersSeed>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written */
+export function useOrdersSeed<TData = Awaited<ReturnType<typeof ordersSeed>>, TError = ErrorType<unknown>>(
+ documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSeed>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written */
+export function useOrdersSeed<TData = Awaited<ReturnType<typeof ordersSeed>>, TError = ErrorType<unknown>>(
+ documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSeed>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersSeedQueryOptions(documentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name
+ */
+export const ordersSource = (
+    orderNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<OrdersSource200>(
+      {url: `/api/v1/orders/${orderNo}/source-document`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getOrdersSourceQueryKey = (orderNo: string,) => {
+    return [
+    `/api/v1/orders/${orderNo}/source-document`
+    ] as const;
+    }
+
+
+export const getOrdersSourceQueryOptions = <TData = Awaited<ReturnType<typeof ordersSource>>, TError = ErrorType<unknown>>(orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSource>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersSourceQueryKey(orderNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersSource>>> = ({ signal }) => ordersSource(orderNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersSource>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersSourceQueryResult = NonNullable<Awaited<ReturnType<typeof ordersSource>>>
+export type OrdersSourceQueryError = ErrorType<unknown>
+
+
+/** @summary The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name */
+export function useOrdersSource<TData = Awaited<ReturnType<typeof ordersSource>>, TError = ErrorType<unknown>>(
+ orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSource>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersSource>>,
+          TError,
+          Awaited<ReturnType<typeof ordersSource>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name */
+export function useOrdersSource<TData = Awaited<ReturnType<typeof ordersSource>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSource>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersSource>>,
+          TError,
+          Awaited<ReturnType<typeof ordersSource>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name */
+export function useOrdersSource<TData = Awaited<ReturnType<typeof ordersSource>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSource>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name */
+export function useOrdersSource<TData = Awaited<ReturnType<typeof ordersSource>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersSource>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersSourceQueryOptions(orderNo,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -48,4 +48,6 @@ export type DocumentsRead200Data = {
   fieldsRead: boolean;
   /** @nullable */
   fieldsReadAs: DocumentsRead200DataFieldsReadAs;
+  /** @nullable */
+  orderNo: string | null;
 };
