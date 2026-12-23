@@ -9,6 +9,7 @@ import {
   paymentUndoResultSchema,
   piReissueResultSchema,
   salesApprovalResultSchema,
+  stockCheckResultSchema,
   sprDecisionResultSchema,
   sprDecisionUndoResultSchema,
   sprDetailSchema,
@@ -43,6 +44,7 @@ export const sprDecisionResponseSchema = dataEnvelope(sprDecisionResultSchema);
 export const paymentResponseSchema = mockEnvelope(paymentResultSchema);
 export const paymentUndoResponseSchema = mockEnvelope(paymentUndoResultSchema);
 export const piReissueResponseSchema = dataEnvelope(piReissueResultSchema);
+export const stockCheckResponseSchema = dataEnvelope(stockCheckResultSchema);
 export const salesApprovalResponseSchema = dataEnvelope(
   salesApprovalResultSchema,
 );

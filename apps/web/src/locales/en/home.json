@@ -24,6 +24,8 @@
     "partOf": "{{part}} of {{whole}}",
     "done": {
       "REVIEW_FIELDS": "Reviewed {{orderNo}}",
+      "CHECK_STOCK": "Checked the stock for {{orderNo}}",
+      "REQUEST_PO_REVISION": "Marked the revised PO for {{orderNo}} as asked for",
       "RAISE_SPR": "Raised the SPR for {{orderNo}}",
       "PLACE_VENDOR_PO": "Marked the vendor PO for {{orderNo}} as placed",
       "SEND_PI": "Marked the PI for {{orderNo}} as sent",

@@ -8,6 +8,7 @@ import {
   type TaskSla,
   type TaskSlaChange,
 } from "@orderpilot/shared";
+import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { scheduleOf } from "./domain/task-schedule.js";
@@ -32,6 +33,10 @@ const ON_A_RUNNING_ORDER = { instance: { facts: { not: Prisma.DbNull } } };
  * row here as the machine starts creating their tasks.
  */
 const ACTIONABLE_IN: Partial<Record<TaskKind, readonly OrderStatus[]>> = {
+  CHECK_STOCK: ["Confirmed"],
+  // The short-stock hold is the one hold someone can act on: Support asks for
+  // the revised PO. It needs that hold too: see `NEEDS_HOLD`.
+  REQUEST_PO_REVISION: ["OnHold"],
   RAISE_SPR: ["StockChecked"],
   APPROVE_SPR: ["AwaitingSpr"],
   PLACE_VENDOR_PO: ["SprApproved"],
@@ -41,10 +46,28 @@ const ACTIONABLE_IN: Partial<Record<TaskKind, readonly OrderStatus[]>> = {
   PACK_ORDER: ["Paid", "AwaitingPayment"],
 };
 
-/** Whether a task of this kind can be acted on while its order is in this status. */
-function actionableIn(kind: TaskKind, status: string): boolean {
+/**
+ * A kind of task that lives only while its order has this hold. Held for
+ * anything else, nobody can act on it, so no reminder or escalation runs.
+ */
+const NEEDS_HOLD: Partial<Record<TaskKind, string>> = {
+  REQUEST_PO_REVISION: "stock",
+};
+
+const heldFactsSchema = z.object({ holds: z.array(z.string()) });
+
+/** The holds in an order's stored facts; none when they do not say. */
+function holdsOf(facts: unknown): readonly string[] {
+  const parsed = heldFactsSchema.safeParse(facts);
+  return parsed.success ? parsed.data.holds : [];
+}
+
+/** Whether a task of this kind can be acted on while its order is in this status, with these facts. */
+function actionableIn(kind: TaskKind, status: string, facts: unknown): boolean {
   const statuses: readonly string[] | undefined = ACTIONABLE_IN[kind];
-  return !statuses || statuses.includes(status);
+  if (statuses && !statuses.includes(status)) return false;
+  const hold = NEEDS_HOLD[kind];
+  return hold === undefined || holdsOf(facts).includes(hold);
 }
 
 /** One task on an order the state machine runs, read by its id. */
@@ -98,12 +121,13 @@ export class WorkflowTaskRepository {
         assigneeRole: true,
         createdAt: true,
         dueAt: true,
-        instance: { select: { orderRef: true, status: true } },
+        instance: { select: { orderRef: true, status: true, facts: true } },
       },
     });
     return rows.flatMap((row) => {
       const kind = taskKindSchema.safeParse(row.kind);
-      return kind.success && actionableIn(kind.data, row.instance.status)
+      return kind.success &&
+        actionableIn(kind.data, row.instance.status, row.instance.facts)
         ? [
             {
               id: row.id,
@@ -226,7 +250,7 @@ export class WorkflowTaskRepository {
         status: true,
         createdAt: true,
         dueAt: true,
-        instance: { select: { orderRef: true, status: true } },
+        instance: { select: { orderRef: true, status: true, facts: true } },
       },
     });
     return rows.flatMap((row) => {
@@ -243,7 +267,7 @@ export class WorkflowTaskRepository {
           dueAt: row.dueAt,
           open:
             row.status === "OPEN" &&
-            actionableIn(kind.data, row.instance.status),
+            actionableIn(kind.data, row.instance.status, row.instance.facts),
         },
       ];
     });
@@ -276,6 +300,25 @@ export class WorkflowTaskRepository {
       data: open
         ? { status: "OPEN", completedAt: null }
         : { status: "DONE", completedAt: now },
+    });
+  }
+
+  /**
+   * Closes the open tasks of these kinds on an order. A task already done keeps
+   * its own completion time, unlike `setOpen` (#402).
+   */
+  async closeIfOpen(
+    orderRef: string,
+    kinds: readonly TaskKind[],
+    now: Date,
+  ): Promise<void> {
+    await this.database.client.workflowTask.updateMany({
+      where: {
+        kind: { in: [...kinds] },
+        status: "OPEN",
+        instance: { orderRef },
+      },
+      data: { status: "DONE", completedAt: now },
     });
   }
 

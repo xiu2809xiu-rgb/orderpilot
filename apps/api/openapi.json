@@ -1798,6 +1798,8 @@
               "type": "string",
               "enum": [
                 "REVIEW_FIELDS",
+                "CHECK_STOCK",
+                "REQUEST_PO_REVISION",
                 "RAISE_SPR",
                 "APPROVE_SPR",
                 "PLACE_VENDOR_PO",
@@ -1841,6 +1843,8 @@
                             "type": "string",
                             "enum": [
                               "REVIEW_FIELDS",
+                              "CHECK_STOCK",
+                              "REQUEST_PO_REVISION",
                               "RAISE_SPR",
                               "APPROVE_SPR",
                               "PLACE_VENDOR_PO",
@@ -2172,6 +2176,8 @@
                             "type": "string",
                             "enum": [
                               "REVIEW_FIELDS",
+                              "CHECK_STOCK",
+                              "REQUEST_PO_REVISION",
                               "RAISE_SPR",
                               "APPROVE_SPR",
                               "PLACE_VENDOR_PO",
@@ -2657,6 +2663,8 @@
               "type": "string",
               "enum": [
                 "REVIEW_FIELDS",
+                "CHECK_STOCK",
+                "REQUEST_PO_REVISION",
                 "RAISE_SPR",
                 "APPROVE_SPR",
                 "PLACE_VENDOR_PO",
@@ -2709,6 +2717,8 @@
                             "type": "string",
                             "enum": [
                               "REVIEW_FIELDS",
+                              "CHECK_STOCK",
+                              "REQUEST_PO_REVISION",
                               "RAISE_SPR",
                               "APPROVE_SPR",
                               "PLACE_VENDOR_PO",
@@ -3255,6 +3265,8 @@
                             "type": "string",
                             "enum": [
                               "REVIEW_FIELDS",
+                              "CHECK_STOCK",
+                              "REQUEST_PO_REVISION",
                               "RAISE_SPR",
                               "APPROVE_SPR",
                               "PLACE_VENDOR_PO",
@@ -3377,6 +3389,8 @@
                             "type": "string",
                             "enum": [
                               "REVIEW_FIELDS",
+                              "CHECK_STOCK",
+                              "REQUEST_PO_REVISION",
                               "RAISE_SPR",
                               "APPROVE_SPR",
                               "PLACE_VENDOR_PO",
@@ -3519,6 +3533,8 @@
                           "type": "string",
                           "enum": [
                             "REVIEW_FIELDS",
+                            "CHECK_STOCK",
+                            "REQUEST_PO_REVISION",
                             "RAISE_SPR",
                             "APPROVE_SPR",
                             "PLACE_VENDOR_PO",
@@ -4598,6 +4614,165 @@
           }
         },
         "summary": "Reverse the PI that went out and issue it again, with a reason (#251). Only while the order waits for a payment none has been confirmed against. Audited",
+        "tags": ["Workflows"]
+      }
+    },
+    "/api/v1/workflows/orders/{orderNo}/stock-check": {
+      "post": {
+        "operationId": "Workflows_checkStock",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SO-0003"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "stockCoversOrder": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["stockCoversOrder"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean",
+                          "enum": [true]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "orderNo": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]{1,30}$"
+                        },
+                        "stockCoversOrder": {
+                          "nullable": true,
+                          "type": "boolean"
+                        },
+                        "next": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SEND_PI",
+                            "RAISE_SPR",
+                            "REQUEST_PO_REVISION"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "applied",
+                        "message",
+                        "orderNo",
+                        "stockCoversOrder",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited",
+        "tags": ["Workflows"]
+      }
+    },
+    "/api/v1/workflows/orders/{orderNo}/stock-check/undo": {
+      "post": {
+        "operationId": "Workflows_undoStockCheck",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "example": "SO-0003"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "boolean",
+                          "enum": [true]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "orderNo": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9-]{1,30}$"
+                        },
+                        "stockCoversOrder": {
+                          "nullable": true,
+                          "type": "boolean"
+                        },
+                        "next": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "SEND_PI",
+                            "RAISE_SPR",
+                            "REQUEST_PO_REVISION"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "applied",
+                        "message",
+                        "orderNo",
+                        "stockCoversOrder",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited",
         "tags": ["Workflows"]
       }
     },

@@ -11,6 +11,8 @@ export type WorkflowsMyTasks200DataItemKind = typeof WorkflowsMyTasks200DataItem
 
 export const WorkflowsMyTasks200DataItemKind = {
   REVIEW_FIELDS: 'REVIEW_FIELDS',
+  CHECK_STOCK: 'CHECK_STOCK',
+  REQUEST_PO_REVISION: 'REQUEST_PO_REVISION',
   RAISE_SPR: 'RAISE_SPR',
   APPROVE_SPR: 'APPROVE_SPR',
   PLACE_VENDOR_PO: 'PLACE_VENDOR_PO',

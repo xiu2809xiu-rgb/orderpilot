@@ -52,6 +52,8 @@
     "openRequest": "Open request",
     "kinds": {
       "REVIEW_FIELDS": "Review fields",
+      "CHECK_STOCK": "Check stock",
+      "REQUEST_PO_REVISION": "Ask for revised PO",
       "RAISE_SPR": "Raise SPR",
       "APPROVE_SPR": "Approve SPR",
       "PLACE_VENDOR_PO": "Place vendor PO",

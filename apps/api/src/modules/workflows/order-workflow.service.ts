@@ -17,6 +17,7 @@ import {
   type RequestInfo,
 } from "../governance/authorisation.service.js";
 import {
+  actorLabelOf,
   navisionStatusOf,
   ORDER_FLOW_RULES,
   OrderStateMachine,
@@ -67,10 +68,23 @@ export interface OrderStatusView {
   readonly open: boolean;
 }
 
+/** What the machine needs to start an order: see `OrderStateMachine.start`. */
+type StartFacts = Parameters<OrderStateMachine["start"]>[2];
+
 function auditActorOf(actor: OrderActor): AuditActor {
   return actor.kind === "user"
     ? { kind: "user", userId: actor.userId, role: actor.role }
     : { kind: "system", name: actor.name };
+}
+
+/** The person a system actor acted for, for the audit row's changes. */
+function onBehalfOf(actor: OrderActor): Record<string, string> {
+  return actor.kind === "system" && actor.onBehalfOf
+    ? {
+        onBehalfOfUserId: actor.onBehalfOf.userId,
+        onBehalfOfName: actor.onBehalfOf.name,
+      }
+    : {};
 }
 
 /**
@@ -98,7 +112,7 @@ export class OrderWorkflowService {
 
   async start(
     orderRef: string,
-    facts: { readonly prepaymentDue: string | null; readonly total?: string },
+    facts: StartFacts,
     actor: OrderActor,
     info: RequestInfo,
     now: Date = new Date(),
@@ -110,7 +124,7 @@ export class OrderWorkflowService {
 
   private async startDecision(
     orderRef: string,
-    facts: { readonly prepaymentDue: string | null; readonly total?: string },
+    facts: StartFacts,
     actor: OrderActor,
     info: RequestInfo,
     now: Date,
@@ -144,7 +158,7 @@ export class OrderWorkflowService {
           action: "workflow.started",
           entityType: "Order",
           entityId: orderRef,
-          summary: `${actor.name} started the workflow of ${orderRef}`,
+          summary: `${actorLabelOf(actor)} started the workflow of ${orderRef}`,
           changes: { to: result.event.to, data: result.event.data },
           ip: info.ip,
           traceId: info.traceId,
@@ -283,6 +297,16 @@ export class OrderWorkflowService {
     );
   }
 
+  /** Whether the machine lets this actor make the move at all, so a caller can keep the role first. */
+  mayMake(type: OrderCommand["type"], actor: OrderActor): boolean {
+    return this.machine.mayMake(type, actor);
+  }
+
+  /** Whether the order has a workflow row at all, a seeded sample's included. */
+  async hasWorkflow(orderRef: string): Promise<boolean> {
+    return (await this.repository.find(orderRef)) !== null;
+  }
+
   /** The order's facts as the machine holds them; null for one it does not run. */
   async snapshotOf(orderRef: string): Promise<OrderSnapshot | null> {
     return (await this.repository.find(orderRef))?.state ?? null;
@@ -344,6 +368,18 @@ export class OrderWorkflowService {
     alongside?: () => Promise<void>,
   ): Promise<OrderTransitionResult> {
     const stored = await this.repository.find(orderRef);
+    // Role first, so a role that may not act learns nothing about the order,
+    // not even whether the machine runs it.
+    if (!this.machine.mayMake(command.type, actor)) {
+      throw await this.refused(
+        new DomainError("FORBIDDEN", `You may not make ${command.type}.`),
+        orderRef,
+        command.type,
+        stored?.state?.status ?? null,
+        actor,
+        info,
+      );
+    }
     if (!stored) throw new NotFoundError(`Order ${orderRef}'s workflow`);
     const { state } = stored;
     if (!state) {
@@ -384,7 +420,7 @@ export class OrderWorkflowService {
         action: "workflow.transition",
         entityType: "Order",
         entityId: orderRef,
-        summary: `${actor.name}: ${command.type} on ${orderRef}, ${state.status} to ${result.state.status}`,
+        summary: `${actorLabelOf(actor)}: ${command.type} on ${orderRef}, ${state.status} to ${result.state.status}`,
         changes: {
           event: command.type,
           from: state.status,
@@ -456,12 +492,13 @@ export class OrderWorkflowService {
         action: "workflow.transition.refused",
         entityType: "Order",
         entityId: orderRef,
-        summary: `${actor.name} was refused ${event} on ${orderRef}`,
+        summary: `${actorLabelOf(actor)} was refused ${event} on ${orderRef}`,
         changes: {
           event,
           from,
           code: error.code,
           reason: error.message,
+          ...onBehalfOf(actor),
         },
         ip: info.ip,
         traceId: info.traceId,

@@ -17,7 +17,22 @@ export type OrderActor =
       readonly name: string;
       readonly role: Role;
     }
-  | { readonly kind: "system"; readonly name: string };
+  | {
+      readonly kind: "system";
+      readonly name: string;
+      /**
+       * The person whose click the system passes on, such as area 1's submit,
+       * so the trail names them as well as the system (ADR 0072).
+       */
+      readonly onBehalfOf?: { readonly userId: string; readonly name: string };
+    };
+
+/** How the trail names an actor: the system, and whom it acted for. */
+export function actorLabelOf(actor: OrderActor): string {
+  return actor.kind === "system" && actor.onBehalfOf
+    ? `${actor.name} for ${actor.onBehalfOf.name}`
+    : actor.name;
+}
 
 /** What one order's state machine needs to know, and nothing else about the order. */
 export interface OrderSnapshot {
@@ -44,6 +59,17 @@ export interface OrderSnapshot {
   readonly raisedByUserId?: string;
   /** The order's total, what a sales limit is set against, when it was given at the start. */
   readonly orderTotal?: string;
+  /**
+   * The customer's PO version the order runs on, from 1 (ADR 0072). Absent on
+   * orders that never said, which count as version 1.
+   */
+  readonly poVersionNo?: number;
+  /**
+   * An SPR was raised on this stock check: from its raise, through its
+   * decision, until it is withdrawn or a revised PO starts a new check. The
+   * check cannot be undone under it. Absent on orders from before it was kept.
+   */
+  readonly sprRaised?: boolean;
 }
 
 export type OrderCommand =
@@ -52,6 +78,14 @@ export type OrderCommand =
       readonly allFieldsConfirmed: boolean;
     }
   | { readonly type: "STOCK_CHECKED"; readonly stockCoversOrder: boolean }
+  | { readonly type: "STOCK_CHECK_UNDONE" }
+  | {
+      /** A person confirmed a newer version of the customer's PO (#251, point 5). */
+      readonly type: "PO_REVISED";
+      readonly poVersionNo: number;
+      readonly total: string;
+      readonly prepaymentDue: string | null;
+    }
   | { readonly type: "SPR_RAISED" }
   | { readonly type: "SPR_RAISE_WITHDRAWN" }
   | { readonly type: "SPR_APPROVED" }
@@ -188,6 +222,23 @@ const TRANSITIONS: readonly Transition[] = [
     from: ["Confirmed"],
     to: "StockChecked",
     by: "PRODUCT_MANAGER",
+  },
+  // Undo after the product manager answers, while nothing has followed it.
+  // From the short-stock hold too, which the check itself raised.
+  {
+    on: "STOCK_CHECK_UNDONE",
+    from: ["StockChecked", "OnHold"],
+    to: "Confirmed",
+    by: "PRODUCT_MANAGER",
+  },
+  // Area 1 reports a newer PO version, confirmed by a person (ADR 0072). The
+  // order goes back to its stock check. Once the PI has gone, the PI must be
+  // reversed and reissued first, so later statuses are not listed.
+  {
+    on: "PO_REVISED",
+    from: ["Confirmed", "StockChecked", "AwaitingSpr", "SprApproved", "OnHold"],
+    to: "Confirmed",
+    by: SYSTEM,
   },
   {
     on: "SPR_RAISED",
@@ -352,6 +403,11 @@ export function waitingOnOf(
   state: OrderSnapshot,
   rules: OrderFlowRules = DEFAULT_ORDER_FLOW_RULES,
 ): WaitingOn | null {
+  // Held for the customer's revised PO, which Support asks for, even when
+  // another hold waits with it: nobody else can move the order on.
+  if (heldForStock(state)) {
+    return { step: "stock-checked", role: "SUPPORT" };
+  }
   const status = state.status === "OnHold" ? state.resumeTo : state.status;
   if (status === null) return null;
   if (
@@ -422,7 +478,10 @@ export class OrderStateMachine {
     private readonly rules: OrderFlowRules = DEFAULT_ORDER_FLOW_RULES,
   ) {}
 
-  /** Starts an order. Support opens one by hand, or the system from area 1's event. */
+  /**
+   * Starts an order. Support opens one by hand, or the system from area 1's
+   * handoff, which starts it on behalf of the person who submitted it.
+   */
   start(
     actor: OrderActor,
     at: Date,
@@ -430,31 +489,47 @@ export class OrderStateMachine {
       readonly prepaymentDue: string | null;
       /** The order's total, for a sales limit; optional. */
       readonly total?: string;
+      /**
+       * The fields were typed by the person who submitted the order, so there
+       * is nothing uncertain to review and the order starts at Confirmed.
+       */
+      readonly fieldsConfirmed?: boolean;
+      /** Who raised it, when the system starts it for them; a person who starts it raised it. */
+      readonly raisedByUserId?: string;
+      readonly poVersionNo?: number;
     },
   ): OrderTransitionResult {
     if (actor.kind === "user" && actor.role !== "SUPPORT") {
       throw new DomainError("FORBIDDEN", "You may not start an order.");
     }
     const due = facts.prepaymentDue;
-    // A bad amount here would be stored, and would open or jam the gate later.
-    if (
-      due !== null &&
-      (!isDecimalString(due) || compareDecimal(due, "0") <= 0)
-    ) {
-      throw new ConflictError(
-        "The prepayment due must be an amount above zero, or none at all.",
-      );
+    const badDue = refusalOfDue(due);
+    if (badDue) throw new ConflictError(badDue);
+    if (facts.poVersionNo !== undefined && !isPoVersionNo(facts.poVersionNo)) {
+      throw new ConflictError("The PO version must be a whole number from 1.");
     }
+    // Whoever starts the workflow raised the order (#251, point 9).
+    const raisedBy =
+      actor.kind === "user" ? actor.userId : facts.raisedByUserId;
+    const status: OrderStatus = facts.fieldsConfirmed
+      ? "Confirmed"
+      : "Received";
     const state: OrderSnapshot = {
-      status: "Received",
+      status,
       prepaymentDue: due,
       stockCoversOrder: null,
       holds: [],
       resumeTo: null,
       enteredAt: at.toISOString(),
-      // Whoever starts the workflow raised the order (#251, point 9).
-      ...(actor.kind === "user" ? { raisedByUserId: actor.userId } : {}),
+      ...(raisedBy === undefined ? {} : { raisedByUserId: raisedBy }),
       ...(facts.total === undefined ? {} : { orderTotal: facts.total }),
+      ...(facts.poVersionNo === undefined
+        ? {}
+        : { poVersionNo: facts.poVersionNo }),
+    };
+    const data: Record<string, string> = {
+      ...(due === null ? {} : { prepaymentDue: due }),
+      ...(facts.fieldsConfirmed ? { fields: "order-form" } : {}),
     };
     return {
       state,
@@ -462,14 +537,11 @@ export class OrderStateMachine {
       event: {
         type: "ORDER_STARTED",
         from: null,
-        to: "Received",
+        to: status,
         actor,
         at,
         reason: null,
-        data:
-          facts.prepaymentDue === null
-            ? null
-            : { prepaymentDue: facts.prepaymentDue },
+        data: withPerson(Object.keys(data).length === 0 ? null : data, actor),
       },
     };
   }
@@ -515,19 +587,22 @@ export class OrderStateMachine {
         actor,
         at,
         reason: reasonOf(command),
-        data: dataOf(command),
+        data: withPerson(dataOf(command, state), actor),
       },
     };
   }
 
-  private assertActor(type: OrderCommandType, actor: OrderActor): void {
+  /** Whether this actor may make the move at all, wherever the order is. */
+  mayMake(type: OrderCommandType, actor: OrderActor): boolean {
     // Every row of one event names the same actor.
     const by = TRANSITIONS.find((t) => t.on === type)?.by;
-    const allowed =
-      actor.kind === "system"
-        ? by === SYSTEM
-        : by === POLICY || by === actor.role;
-    if (!allowed) {
+    return actor.kind === "system"
+      ? by === SYSTEM
+      : by === POLICY || by === actor.role;
+  }
+
+  private assertActor(type: OrderCommandType, actor: OrderActor): void {
+    if (!this.mayMake(type, actor)) {
       throw new DomainError("FORBIDDEN", `You may not make ${type}.`);
     }
   }
@@ -560,6 +635,27 @@ export class OrderStateMachine {
         return state.salesApproved ? "it is already approved." : null;
       case "SALES_APPROVAL_UNDONE":
         return state.salesApproved ? null : "it has no sales approval to undo.";
+      case "STOCK_CHECK_UNDONE":
+        if (state.status === "OnHold" && !heldOnlyForStock(state)) {
+          return "a check or a payment holds it too.";
+        }
+        if (state.sprRaised) {
+          return "an SPR was raised on this stock check.";
+        }
+        return state.salesApproved
+          ? "undo the sales approval given on it first."
+          : null;
+      case "PO_REVISED":
+        if (state.status === "OnHold" && !heldOnlyForStock(state)) {
+          return "a check or a payment holds it too.";
+        }
+        if (
+          !isPoVersionNo(command.poVersionNo) ||
+          command.poVersionNo <= poVersionOf(state)
+        ) {
+          return "it is not a newer PO version.";
+        }
+        return refusalOfDue(command.prepaymentDue);
       case "PAYMENT_CONFIRMED":
         return refusalOfPayment(state, command.paymentType, command.amount);
       case "PACKING_STARTED":
@@ -569,6 +665,13 @@ export class OrderStateMachine {
           : null;
       case "SPR_REJECTED":
         return command.reason.trim() ? null : "say why it was rejected.";
+      // Back at the stock check only a rejected SPR can be undone: never on a
+      // covered order, or once a withdrawal or a revised PO cleared the SPR.
+      case "SPR_DECISION_UNDONE":
+        return state.status === "StockChecked" &&
+          (state.stockCoversOrder !== false || state.sprRaised === false)
+          ? "no SPR was decided on this stock check."
+          : null;
       case "HOLD_RAISED":
         if (!command.reason.trim()) return "say why it is held.";
         return state.holds.includes(holdKeyOf(command))
@@ -590,6 +693,37 @@ export class OrderStateMachine {
         return null;
     }
   }
+}
+
+/** Held by the short-stock hold and nothing else, which a revised PO or an undo lifts. */
+function heldOnlyForStock(state: OrderSnapshot): boolean {
+  return (
+    state.status === "OnHold" &&
+    state.holds.length === 1 &&
+    state.holds[0] === "stock"
+  );
+}
+
+/** Held for short stock, with or without other holds beside it. */
+function heldForStock(state: OrderSnapshot): boolean {
+  return state.status === "OnHold" && state.holds.includes("stock");
+}
+
+/** Orders that never recorded their PO version run on version 1. */
+function poVersionOf(state: OrderSnapshot): number {
+  return state.poVersionNo ?? 1;
+}
+
+function isPoVersionNo(value: number): boolean {
+  return Number.isInteger(value) && value >= 1;
+}
+
+/** A bad amount would be stored, and would open or jam the gate later. */
+function refusalOfDue(due: string | null): string | null {
+  return due !== null &&
+    (!isDecimalString(due) || compareDecimal(due, "0") <= 0)
+    ? "The prepayment due must be an amount above zero, or none at all."
+    : null;
 }
 
 function refusalOfPayment(
@@ -619,6 +753,38 @@ function nextState(
         status: "StockChecked",
         stockCoversOrder: command.stockCoversOrder,
       };
+    case "STOCK_CHECK_UNDONE":
+      return {
+        ...state,
+        status: "Confirmed",
+        stockCoversOrder: null,
+        holds: [],
+        resumeTo: null,
+      };
+    case "PO_REVISED": {
+      // New figures mean a new stock check and, while the rule asks for one, a
+      // new sales approval: the old answers were given on the old PO.
+      const rest = { ...state };
+      delete rest.salesApprovedByUserId;
+      return {
+        ...rest,
+        status: "Confirmed",
+        stockCoversOrder: null,
+        // Only the short-stock hold gets this far; the revised PO answers it.
+        holds: [],
+        resumeTo: null,
+        prepaymentDue: command.prepaymentDue,
+        orderTotal: command.total,
+        poVersionNo: command.poVersionNo,
+        // A new check starts with no SPR on it.
+        sprRaised: false,
+        ...(state.salesApproved === undefined ? {} : { salesApproved: false }),
+      };
+    }
+    case "SPR_RAISED":
+      return { ...state, status: "AwaitingSpr", sprRaised: true };
+    case "SPR_RAISE_WITHDRAWN":
+      return { ...state, status: "StockChecked", sprRaised: false };
     case "HOLD_RAISED":
       return {
         ...state,
@@ -683,10 +849,29 @@ function reasonOf(command: OrderCommand): string | null {
   }
 }
 
+/** The person a system actor acted for, kept in the event so the trail can name them. */
+function withPerson(
+  data: Readonly<Record<string, string>> | null,
+  actor: OrderActor,
+): Readonly<Record<string, string>> | null {
+  if (actor.kind !== "system" || !actor.onBehalfOf) return data;
+  return {
+    ...data,
+    onBehalfOfUserId: actor.onBehalfOf.userId,
+    onBehalfOfName: actor.onBehalfOf.name,
+  };
+}
+
 function dataOf(
   command: OrderCommand,
+  state: OrderSnapshot,
 ): Readonly<Record<string, string>> | null {
   switch (command.type) {
+    case "PO_REVISED":
+      return {
+        poVersionNo: String(command.poVersionNo),
+        supersedesPoVersionNo: String(poVersionOf(state)),
+      };
     case "PAYMENT_CONFIRMED":
       return { paymentType: command.paymentType, amount: command.amount };
     case "HOLD_RAISED":

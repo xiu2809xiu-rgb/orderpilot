@@ -2,11 +2,11 @@ import { Module } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { UsersModule } from "../../users/users.module.js";
 import { MasterDataModule } from "../master-data/master-data.module.js";
+import { WorkflowOrderHandoff } from "../workflows/workflow-order-handoff.js";
 import { WorkflowsModule } from "../workflows/workflows.module.js";
 import { OrderDirectoryModule } from "./directory/order-directory.module.js";
 import { OrderHandoff } from "./domain/order-handoff.js";
 import { OrderMasking } from "./domain/order-masking.js";
-import { LoggingOrderHandoff } from "./mock/logging-order-handoff.js";
 import { OrderNumberAllocator } from "./order-number.allocator.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
@@ -38,7 +38,7 @@ import { PoVersionsService } from "./po-versions.service.js";
     OrderNumberAllocator,
     OrderMasking,
     // Area 2 binds its class under this token with one line (ADR 0072).
-    { provide: OrderHandoff, useClass: LoggingOrderHandoff },
+    { provide: OrderHandoff, useExisting: WorkflowOrderHandoff },
   ],
   // OrdersService only reads. OrdersWriteService stays inside this module, so a
   // module that imports OrdersModule (Spark does, for its read-only tools)

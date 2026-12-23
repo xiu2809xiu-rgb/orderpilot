@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { DomainError } from "../../../common/domain-error.js";
 import { STARTER_SALES_STEPS } from "./sales-flow.js";
 import {
+  actorLabelOf,
   currentStepOf,
   DEFAULT_ORDER_FLOW_RULES,
   holdKeyOf,
@@ -74,6 +75,26 @@ const CASES: readonly CommandCase[] = [
     legal: { Confirmed: "StockChecked" },
   },
   {
+    command: { type: "STOCK_CHECK_UNDONE" },
+    actor: person("PRODUCT_MANAGER"),
+    legal: { StockChecked: "Confirmed" },
+  },
+  {
+    command: {
+      type: "PO_REVISED",
+      poVersionNo: 2,
+      total: "500.00",
+      prepaymentDue: "250.00",
+    },
+    actor: { kind: "system", name: "order-handoff" },
+    legal: {
+      Confirmed: "Confirmed",
+      StockChecked: "Confirmed",
+      AwaitingSpr: "Confirmed",
+      SprApproved: "Confirmed",
+    },
+  },
+  {
     command: { type: "SPR_RAISED" },
     actor: person("PRODUCT_MANAGER"),
     legal: { StockChecked: "AwaitingSpr" },
@@ -96,6 +117,8 @@ const CASES: readonly CommandCase[] = [
   {
     command: { type: "SPR_DECISION_UNDONE" },
     actor: person("APPROVER"),
+    // Back at the stock check, only a short order's rejected SPR is undone.
+    facts: { stockCoversOrder: false, sprRaised: true },
     legal: { SprApproved: "AwaitingSpr", StockChecked: "AwaitingSpr" },
   },
   {
@@ -266,7 +289,7 @@ describe("every status against every event", () => {
 
   it("covers every status and every event in the machine", () => {
     expect(ORDER_STATUSES).toHaveLength(14);
-    expect(every).toHaveLength(14 * 22);
+    expect(every).toHaveLength(14 * 24);
   });
 });
 
@@ -1428,5 +1451,424 @@ describe("when an order entered its status", () => {
       AT,
     );
     expect(partly.state.enteredAt).toBe(OLD);
+  });
+});
+
+describe("an order submitted through the order form (#251, points 4 and 5)", () => {
+  const HANDOFF: OrderActor = { kind: "system", name: "order-handoff" };
+
+  it("starts with its fields confirmed, so the next step is the product manager's stock check", () => {
+    const started = machine.start(HANDOFF, AT, {
+      prepaymentDue: "300.00",
+      total: "600.00",
+      fieldsConfirmed: true,
+      raisedByUserId: "pm-1",
+      poVersionNo: 1,
+    });
+    expect(started.state).toMatchObject({
+      status: "Confirmed",
+      raisedByUserId: "pm-1",
+      orderTotal: "600.00",
+      poVersionNo: 1,
+    });
+    expect(started.event).toMatchObject({
+      type: "ORDER_STARTED",
+      from: null,
+      to: "Confirmed",
+      data: { prepaymentDue: "300.00", fields: "order-form" },
+    });
+    expect(waitingOnOf(started.state)).toEqual({
+      step: "stock-checked",
+      role: "PRODUCT_MANAGER",
+    });
+  });
+
+  it("takes the person who raised it from the actor when a person starts it, never from the facts", () => {
+    const started = machine.start(person("SUPPORT"), AT, {
+      prepaymentDue: null,
+      raisedByUserId: "someone-else",
+    });
+    expect(started.state.raisedByUserId).toBe("user-1");
+  });
+
+  it("refuses a PO version number below 1 at the start", () => {
+    const error = refusal(() =>
+      machine.start(HANDOFF, AT, { prepaymentDue: null, poVersionNo: 0 }),
+    );
+    expect(error.code).toBe("CONFLICT");
+  });
+
+  it("undoes a stock check back to Confirmed, forgetting its answer", () => {
+    const { state, currentStep } = machine.apply(
+      snapshot("StockChecked", { stockCoversOrder: false }),
+      { type: "STOCK_CHECK_UNDONE" },
+      person("PRODUCT_MANAGER"),
+      AT,
+    );
+    expect(state).toMatchObject({
+      status: "Confirmed",
+      stockCoversOrder: null,
+    });
+    expect(currentStep).toBe("stock-checked");
+  });
+
+  it("refuses to undo a stock check once a sales approval was given on it", () => {
+    const error = refusal(() =>
+      SALES_MACHINE.apply(
+        snapshot("StockChecked", { salesApproved: true }),
+        { type: "STOCK_CHECK_UNDONE" },
+        person("PRODUCT_MANAGER"),
+        AT,
+      ),
+    );
+    expect(error.code).toBe("CONFLICT");
+    expect(error.message).toContain("sales approval");
+  });
+
+  it("sends a revised PO back to the stock check with its new figures, and drops the old answers", () => {
+    const { state, event, currentStep } = SALES_MACHINE.apply(
+      snapshot("SprApproved", {
+        stockCoversOrder: false,
+        orderTotal: "600.00",
+        poVersionNo: 1,
+        salesApproved: true,
+        salesApprovedByUserId: "approver-1",
+      }),
+      {
+        type: "PO_REVISED",
+        poVersionNo: 2,
+        total: "400.00",
+        prepaymentDue: "200.00",
+      },
+      HANDOFF,
+      AT,
+    );
+    expect(state).toMatchObject({
+      status: "Confirmed",
+      stockCoversOrder: null,
+      prepaymentDue: "200.00",
+      orderTotal: "400.00",
+      poVersionNo: 2,
+      salesApproved: false,
+    });
+    expect(state.salesApprovedByUserId).toBeUndefined();
+    expect(event.data).toEqual({
+      poVersionNo: "2",
+      supersedesPoVersionNo: "1",
+    });
+    expect(currentStep).toBe("stock-checked");
+  });
+
+  it("counts an order that never recorded its PO version as version 1", () => {
+    const { event } = machine.apply(
+      snapshot("Confirmed"),
+      {
+        type: "PO_REVISED",
+        poVersionNo: 2,
+        total: "1.00",
+        prepaymentDue: null,
+      },
+      HANDOFF,
+      AT,
+    );
+    expect(event.data).toMatchObject({ supersedesPoVersionNo: "1" });
+  });
+
+  it.each([1, 2])(
+    "refuses PO version %i on an order already at version 2, since only a newer one revises it",
+    (poVersionNo) => {
+      const error = refusal(() =>
+        machine.apply(
+          snapshot("StockChecked", { poVersionNo: 2 }),
+          {
+            type: "PO_REVISED",
+            poVersionNo,
+            total: "1.00",
+            prepaymentDue: null,
+          },
+          HANDOFF,
+          AT,
+        ),
+      );
+      expect(error.code).toBe("CONFLICT");
+    },
+  );
+
+  it.each(["0", "-5.00", "abc"])(
+    "refuses a revised prepayment due of %s, which would jam the gate",
+    (prepaymentDue) => {
+      const error = refusal(() =>
+        machine.apply(
+          snapshot("Confirmed"),
+          { type: "PO_REVISED", poVersionNo: 2, total: "1.00", prepaymentDue },
+          HANDOFF,
+          AT,
+        ),
+      );
+      expect(error.code).toBe("CONFLICT");
+    },
+  );
+});
+
+describe("the short-stock hold (#251, point 4)", () => {
+  const HANDOFF: OrderActor = { kind: "system", name: "order-handoff" };
+  const STOCK_HOLD = {
+    type: "HOLD_RAISED",
+    source: "stock",
+    reason: "The stock does not cover the order",
+  } as const;
+  const held = (holds: readonly string[] = ["stock"]): OrderSnapshot =>
+    snapshot("OnHold", {
+      stockCoversOrder: false,
+      holds,
+      resumeTo: "StockChecked",
+    });
+
+  it("holds a short order for the customer's revised PO, and Support has it", () => {
+    const { state } = machine.apply(
+      snapshot("StockChecked", { stockCoversOrder: false }),
+      STOCK_HOLD,
+      SYSTEM,
+      AT,
+    );
+    expect(state).toMatchObject({
+      status: "OnHold",
+      holds: ["stock"],
+      resumeTo: "StockChecked",
+    });
+    expect(waitingOnOf(state)).toEqual({
+      step: "stock-checked",
+      role: "SUPPORT",
+    });
+  });
+
+  it("clears the hold on a revised PO and goes back to the stock check", () => {
+    const { state, currentStep } = machine.apply(
+      held(),
+      {
+        type: "PO_REVISED",
+        poVersionNo: 2,
+        total: "80.00",
+        prepaymentDue: null,
+      },
+      HANDOFF,
+      AT,
+    );
+    expect(state).toMatchObject({
+      status: "Confirmed",
+      holds: [],
+      resumeTo: null,
+      stockCoversOrder: null,
+      poVersionNo: 2,
+    });
+    expect(currentStep).toBe("stock-checked");
+  });
+
+  it("lifts the hold when the product manager undoes the stock check that raised it", () => {
+    const { state } = machine.apply(
+      held(),
+      { type: "STOCK_CHECK_UNDONE" },
+      person("PRODUCT_MANAGER"),
+      AT,
+    );
+    expect(state).toMatchObject({
+      status: "Confirmed",
+      holds: [],
+      resumeTo: null,
+      stockCoversOrder: null,
+    });
+  });
+
+  it.each([
+    { type: "PO_REVISED", poVersionNo: 2, total: "80.00", prepaymentDue: null },
+    { type: "STOCK_CHECK_UNDONE" },
+  ] as const)(
+    "refuses $type while a check or a payment also holds the order",
+    (command) => {
+      const actor =
+        command.type === "PO_REVISED" ? HANDOFF : person("PRODUCT_MANAGER");
+      const error = refusal(() =>
+        machine.apply(held(["stock", "check:r1"]), command, actor, AT),
+      );
+      expect(error.code).toBe("CONFLICT");
+    },
+  );
+});
+
+describe("the review of the order handoff (#500)", () => {
+  const pm = person("PRODUCT_MANAGER");
+  const approver = person("APPROVER");
+  const short = (): OrderSnapshot =>
+    snapshot("StockChecked", { stockCoversOrder: false });
+
+  /** A short order whose SPR was raised and then rejected, back at its stock check. */
+  function rejected(): OrderSnapshot {
+    const { state: raised } = machine.apply(
+      short(),
+      { type: "SPR_RAISED" },
+      pm,
+      AT,
+    );
+    return machine.apply(
+      raised,
+      { type: "SPR_REJECTED", reason: "The quantity is wrong" },
+      approver,
+      AT,
+    ).state;
+  }
+
+  it("keeps the SPR on the order from its raise through its rejection", () => {
+    const state = rejected();
+    expect(state).toMatchObject({ status: "StockChecked", sprRaised: true });
+  });
+
+  it("refuses to undo the stock check once an SPR was raised on it", () => {
+    const error = refusal(() =>
+      machine.apply(rejected(), { type: "STOCK_CHECK_UNDONE" }, pm, AT),
+    );
+    expect(error.code).toBe("CONFLICT");
+    expect(error.message).toContain("an SPR was raised on this stock check");
+  });
+
+  it("lets the stock check be undone again once the raise is withdrawn", () => {
+    const { state: raised } = machine.apply(
+      short(),
+      { type: "SPR_RAISED" },
+      pm,
+      AT,
+    );
+    const { state: withdrawn } = machine.apply(
+      raised,
+      { type: "SPR_RAISE_WITHDRAWN" },
+      pm,
+      AT,
+    );
+    expect(withdrawn.sprRaised).toBe(false);
+    const { state } = machine.apply(
+      withdrawn,
+      { type: "STOCK_CHECK_UNDONE" },
+      pm,
+      AT,
+    );
+    expect(state.status).toBe("Confirmed");
+  });
+
+  it("undoes a rejection back to the approver", () => {
+    const { state } = machine.apply(
+      rejected(),
+      { type: "SPR_DECISION_UNDONE" },
+      approver,
+      AT,
+    );
+    expect(state.status).toBe("AwaitingSpr");
+  });
+
+  it("never sends a covered order to an SPR by undoing a decision", () => {
+    const covered = snapshot("StockChecked", { stockCoversOrder: true });
+    const error = refusal(() =>
+      machine.apply(covered, { type: "SPR_DECISION_UNDONE" }, approver, AT),
+    );
+    expect(error.code).toBe("CONFLICT");
+  });
+
+  it("starts a revised PO's check with no SPR, so an old decision cannot come back", () => {
+    const { state: revised } = machine.apply(
+      rejected(),
+      {
+        type: "PO_REVISED",
+        poVersionNo: 2,
+        total: "80.00",
+        prepaymentDue: null,
+      },
+      { kind: "system", name: "order handoff" },
+      AT,
+    );
+    expect(revised.sprRaised).toBe(false);
+    const { state: checkedShort } = machine.apply(
+      revised,
+      { type: "STOCK_CHECKED", stockCoversOrder: false },
+      pm,
+      AT,
+    );
+    const error = refusal(() =>
+      machine.apply(
+        checkedShort,
+        { type: "SPR_DECISION_UNDONE" },
+        approver,
+        AT,
+      ),
+    );
+    expect(error.code).toBe("CONFLICT");
+  });
+
+  it.each([
+    ["stock", "check:r1"],
+    ["check:r1", "stock"],
+    ["stock", "payment"],
+  ])(
+    "waits on Support's revised PO whenever a stock hold is among the holds (%s, %s)",
+    (...holds) => {
+      const state = snapshot("OnHold", {
+        stockCoversOrder: false,
+        holds,
+        resumeTo: "StockChecked",
+      });
+      const expected = { step: "stock-checked", role: "SUPPORT" };
+      expect(waitingOnOf(state)).toEqual(expected);
+      expect(
+        waitingOnOf(state, {
+          ...DEFAULT_ORDER_FLOW_RULES,
+          sprRequiredOnShortfall: false,
+        }),
+      ).toEqual(expected);
+    },
+  );
+
+  it("names the person a system actor acted for in the event's data", () => {
+    const handoff: OrderActor = {
+      kind: "system",
+      name: "order handoff",
+      onBehalfOf: { userId: "user-9", name: "Test Support" },
+    };
+    const started = machine.start(handoff, AT, {
+      prepaymentDue: null,
+      fieldsConfirmed: true,
+    });
+    expect(started.event.data).toEqual({
+      fields: "order-form",
+      onBehalfOfUserId: "user-9",
+      onBehalfOfName: "Test Support",
+    });
+    const revised = machine.apply(
+      started.state,
+      {
+        type: "PO_REVISED",
+        poVersionNo: 2,
+        total: "80.00",
+        prepaymentDue: null,
+      },
+      handoff,
+      AT,
+    );
+    expect(revised.event.data).toMatchObject({
+      poVersionNo: "2",
+      onBehalfOfUserId: "user-9",
+      onBehalfOfName: "Test Support",
+    });
+    expect(actorLabelOf(handoff)).toBe("order handoff for Test Support");
+  });
+
+  it("adds no person for a person's own move, or a system acting for nobody", () => {
+    expect(actorLabelOf(pm)).toBe(pm.name);
+    const { event } = machine.apply(short(), { type: "SPR_RAISED" }, pm, AT);
+    expect(event.data).toBeNull();
+  });
+
+  it("tells whether an actor may make a move at all, wherever the order is", () => {
+    expect(machine.mayMake("STOCK_CHECKED", pm)).toBe(true);
+    expect(machine.mayMake("STOCK_CHECKED", person("WAREHOUSE"))).toBe(false);
+    expect(machine.mayMake("SPR_APPROVED", approver)).toBe(true);
+    expect(machine.mayMake("PO_REVISED", SYSTEM)).toBe(true);
+    expect(machine.mayMake("STOCK_CHECKED", SYSTEM)).toBe(false);
   });
 });
