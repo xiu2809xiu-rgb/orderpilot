@@ -545,7 +545,8 @@
       "must_be_chosen": "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
       "type_left": "Decide the document's type before you confirm the document.",
       "not_classified": "This document was read before its type was, so there is no type to decide.",
-      "not_read_as_type": "The fields of this document were not read as this type."
+      "not_read_as_type": "The fields of this document were not read as this type.",
+      "order_made": "An order has been made from this document, so it cannot be reopened. Void the draft order first to open it again."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
