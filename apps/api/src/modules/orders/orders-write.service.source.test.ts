@@ -1,0 +1,530 @@
+import type { CreateSalesOrderBody } from "@orderpilot/shared";
+import { describe, expect, it } from "vitest";
+import type { AuditInput, AuditService } from "../../audit/audit.service.js";
+import type { Database } from "../../database/database.js";
+import type { UserRepository } from "../../users/user.repository.js";
+import type {
+  DocumentOrderSource,
+  OrderSourceFacts,
+} from "../documents/document-order-source.service.js";
+import type { CustomerLookup } from "../master-data/customer-lookup.js";
+import type { ItemLookup } from "../master-data/item-lookup.js";
+import type { MasterDataReader } from "../master-data/domain/master-data-reader.js";
+import { SourceRefusedError } from "./domain/order-source-refusal.js";
+import { OrderConflictError } from "./domain/order-errors.js";
+import type { OrderHandoff } from "./domain/order-handoff.js";
+import { OrderMasking } from "./domain/order-masking.js";
+import { SalesOrder } from "./domain/sales-order.js";
+import { OrderSourceGate } from "./order-source.gate.js";
+import type { OrderNumberAllocator } from "./order-number.allocator.js";
+import type { OrdersService } from "./orders.service.js";
+import { OrdersWriteService } from "./orders-write.service.js";
+import type { SalesOrderRepository } from "./sales-order.repository.js";
+
+const actor = {
+  id: "00000000-0000-4000-8000-000000000001",
+  email: "support@example.test",
+  displayName: "Synthetic Support",
+  role: "SUPPORT",
+} as const;
+const info = { ip: null, traceId: "t-1", demo: false, sessionId: "s-1" };
+const DOC = "00000000-0000-4000-8000-0000000000d1";
+const body: CreateSalesOrderBody = {
+  customerNo: "C-0001",
+  externalDocumentNo: "PO-77",
+  orderDate: "2026-12-01",
+  shipmentDate: null,
+  prepaymentPercent: "0",
+  lines: [{ itemNo: "I-0001", quantity: "1", unitPrice: "2.00" }],
+  sourceDocument: { id: DOC, version: 3, warningsChecked: [] },
+};
+
+function facts(patch: Partial<OrderSourceFacts> = {}): OrderSourceFacts {
+  return {
+    documentId: DOC,
+    version: 3,
+    status: "CONFIRMED",
+    documentType: "CUSTOMER_PO",
+    readAs: "CUSTOMER_PO",
+    sha256: "a".repeat(64),
+    fileName: "po.pdf",
+    confirmedAt: new Date("2026-12-01T03:00:00.000Z"),
+    confirmedById: "00000000-0000-4000-8000-0000000000a1",
+    orderNo: null,
+    warnings: [],
+    header: {
+      customerName: "Synthetic Co",
+      customerNumber: "C-0001",
+      poNumber: "po-77",
+      poDate: "2026-12-01",
+      requiredDate: null,
+      currency: "USD",
+      paymentTerms: null,
+      incoterms: null,
+    },
+    lines: [
+      {
+        lineIndex: 0,
+        partNumber: "PN-1",
+        description: "Item",
+        quantity: "1",
+        unitPrice: "2.00",
+        amount: "2.00",
+      },
+    ],
+    ...patch,
+  };
+}
+
+interface Options {
+  facts?: OrderSourceFacts;
+  claim?: { version: number; orderNo: string | null; status?: string } | null;
+  insertFails?: boolean;
+  byDocument?: string | null;
+  byFile?: string | null;
+  fileOrdered?: string | null;
+  markWrites?: boolean;
+}
+
+function build(options: Options = {}) {
+  const steps: string[] = [];
+  const audits: AuditInput[] = [];
+  let open = false;
+  let failed = false;
+  const database = {
+    transaction: async <T>(work: () => Promise<T>): Promise<T> => {
+      open = true;
+      try {
+        return await work();
+      } finally {
+        open = false;
+      }
+    },
+  };
+  const repository = {
+    findLiveByPo: () => Promise.resolve(null),
+    findLiveBySourceFile: () =>
+      Promise.resolve(
+        failed ? (options.byFile ?? null) : (options.fileOrdered ?? null),
+      ),
+    findLiveBySourceDocument: () =>
+      Promise.resolve(failed ? (options.byDocument ?? null) : null),
+    insert: (order: SalesOrder) => {
+      steps.push(`insert:${order.source?.documentId ?? "none"}`);
+      if (options.insertFails) {
+        failed = true;
+        return Promise.reject(new OrderConflictError("clash"));
+      }
+      return Promise.resolve(order);
+    },
+  };
+  const documents = {
+    forOrder: () => {
+      steps.push("forOrder");
+      return Promise.resolve(options.facts ?? facts());
+    },
+    claimForOrder: () => {
+      steps.push(open ? "claim-inside" : "claim-outside");
+      const claim =
+        options.claim === undefined
+          ? { version: 3, orderNo: null }
+          : options.claim;
+      return Promise.resolve(
+        claim === null
+          ? null
+          : {
+              status: "CONFIRMED",
+              documentType: "CUSTOMER_PO",
+              readAs: "CUSTOMER_PO",
+              ...claim,
+            },
+      );
+    },
+    markOrdered: () => {
+      steps.push("mark");
+      return Promise.resolve(options.markWrites ?? true);
+    },
+    releaseFromOrder: (_d: string, orderNo: string) => {
+      steps.push(`release:${orderNo}`);
+      return Promise.resolve(true);
+    },
+  };
+  const audit = {
+    record: (input: AuditInput) => {
+      steps.push(`audit:${input.action}`);
+      audits.push(input);
+      return Promise.resolve({});
+    },
+  };
+  const reader = {
+    customers: () => Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
+    items: () =>
+      Promise.resolve([
+        {
+          no: "I-0001",
+          description: "Item",
+          partNumber: "PN-1",
+          vendorItemNo: "V-1",
+        },
+      ]),
+  };
+  const gate = new OrderSourceGate(
+    documents as unknown as DocumentOrderSource,
+    repository as unknown as SalesOrderRepository,
+    reader as unknown as MasterDataReader,
+    {
+      namesByIds: () => Promise.resolve(new Map()),
+    } as unknown as UserRepository,
+    audit as unknown as AuditService,
+  );
+  const service = new OrdersWriteService(
+    database as unknown as Database,
+    repository as unknown as SalesOrderRepository,
+    {
+      next: () => {
+        steps.push(open ? "number-inside" : "number-outside");
+        return Promise.resolve("SO-20261201-0001");
+      },
+    } as unknown as OrderNumberAllocator,
+    audit as unknown as AuditService,
+    {
+      namesOf: () => Promise.resolve(new Map([["C-0001", "Synthetic Co"]])),
+    } as unknown as CustomerLookup,
+    {
+      detailsOf: () =>
+        Promise.resolve(
+          new Map([["I-0001", { description: "Item", unitPrice: "2.00" }]]),
+        ),
+    } as unknown as ItemLookup,
+    new OrderMasking(),
+    {
+      one: () => Promise.resolve({ orderNo: "SO-20261201-0001" }),
+    } as unknown as OrdersService,
+    {} as unknown as OrderHandoff,
+    gate,
+  );
+  return { service, steps, audits, repository };
+}
+
+async function refusal(
+  options: Options,
+  patch: Partial<CreateSalesOrderBody> = {},
+): Promise<SourceRefusedError> {
+  const { service } = build(options);
+  const error: unknown = await service
+    .create({ ...body, ...patch }, actor, info)
+    .catch((e: unknown) => e);
+  expect(error).toBeInstanceOf(SourceRefusedError);
+  return error as SourceRefusedError;
+}
+
+describe("OrdersWriteService.create from a document", () => {
+  it("takes the document lock first, then the number, inserts with the source, marks it, and audits the source facts", async () => {
+    const { service, steps, audits } = build();
+    await service.create(body, actor, info);
+    const inside = steps.slice(steps.indexOf("claim-inside"));
+    expect(inside).toEqual([
+      "claim-inside",
+      "number-inside",
+      `insert:${DOC}`,
+      "mark",
+      "audit:order.created",
+    ]);
+    expect(audits).toHaveLength(1);
+    expect(audits[0]?.changes).toMatchObject({
+      sourceDocumentId: DOC,
+      documentVersion: 3,
+      confirmedById: "00000000-0000-4000-8000-0000000000a1",
+      warningsChecked: "",
+      customerMatched: true,
+      linesMatched: 1,
+    });
+    expect(JSON.stringify(audits[0]?.changes)).not.toContain("2.00");
+  });
+
+  it("counts matches from the server's own seed: another customer is not a match", async () => {
+    const { service, audits } = build({
+      facts: facts({
+        header: { ...facts().header, customerNumber: "C-0009" },
+      }),
+    });
+    await service.create(body, actor, info);
+    expect(audits[0]?.changes).toMatchObject({ customerMatched: false });
+  });
+
+  it.each([
+    ["not_confirmed", { facts: facts({ status: "NEEDS_REVIEW" }) }, {}],
+    [
+      "not_a_customer_po",
+      { facts: facts({ documentType: "SALES_INVOICE" }) },
+      {},
+    ],
+    ["order_made", { facts: facts({ orderNo: "SO-20261130-0009" }) }, {}],
+    [
+      "stale",
+      {},
+      { sourceDocument: { id: DOC, version: 2, warningsChecked: [] } },
+    ],
+    ["po_number_differs", {}, { externalDocumentNo: "PO-78" }],
+    [
+      "currency_not_usd",
+      {
+        facts: facts({
+          header: { ...facts().header, currency: "SGD" },
+        }),
+      },
+      {},
+    ],
+    [
+      "warnings_not_checked",
+      { facts: facts({ warnings: ["lines_do_not_add_up"] }) },
+      {},
+    ],
+    ["file_ordered", { fileOrdered: "SO-20261130-0004" }, {}],
+  ] as const)(
+    "refuses %s before anything is written and audits it once",
+    async (reason, options: Options, patch: Partial<CreateSalesOrderBody>) => {
+      const { service, steps, audits } = build(options);
+      const error: unknown = await service
+        .create({ ...body, ...patch }, actor, info)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(SourceRefusedError);
+      expect((error as SourceRefusedError).reason).toBe(reason);
+      expect(steps.some((s) => s.startsWith("insert"))).toBe(false);
+      expect(steps).not.toContain("claim-inside");
+      expect(audits).toHaveLength(1);
+      expect(audits[0]).toMatchObject({
+        action: "order.create.refused",
+        entityId: DOC,
+        changes: { reasonCode: reason, route: "create", sourceDocumentId: DOC },
+      });
+    },
+  );
+
+  it("names the existing order for order_made and file_ordered", async () => {
+    const made = await refusal({
+      facts: facts({ orderNo: "SO-20261130-0009" }),
+    });
+    expect(made.details).toContainEqual({
+      path: "existingOrderNo",
+      message: "SO-20261130-0009",
+    });
+    const file = await refusal({ fileOrdered: "SO-20261130-0004" });
+    expect(file.details).toContainEqual({
+      path: "existingOrderNo",
+      message: "SO-20261130-0004",
+    });
+  });
+
+  it("answers the PO number mismatch on externalDocumentNo with a 400, and no sentence carries the PO number", async () => {
+    const error = await refusal({}, { externalDocumentNo: "PO-78" });
+    expect(error.httpStatus).toBe(400);
+    expect(error.details?.[0]?.path).toBe("externalDocumentNo");
+    for (const reason of [
+      await refusal({}, { externalDocumentNo: "PO-78" }),
+      await refusal({ facts: facts({ orderNo: "SO-1" }) }),
+      await refusal({ fileOrdered: "SO-2" }),
+    ]) {
+      expect(JSON.stringify([reason.message, reason.details])).not.toMatch(
+        /PO-7/,
+      );
+    }
+  });
+
+  it("compares the PO number ignoring case and spacing", async () => {
+    const { service } = build();
+    await expect(
+      service.create({ ...body, externalDocumentNo: "  PO-77 " }, actor, info),
+    ).resolves.toBeDefined();
+  });
+
+  it("refuses inside the transaction when a faster save holds the document, and audits once after", async () => {
+    const { service, steps, audits } = build({
+      claim: { version: 4, orderNo: "SO-20261201-0002" },
+    });
+    const error: unknown = await service
+      .create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect((error as SourceRefusedError).reason).toBe("order_made");
+    expect(steps).not.toContain("number-inside");
+    expect(audits.map((a) => a.action)).toEqual(["order.create.refused"]);
+  });
+
+  it("reports stale when the locked version moved, and a vanished document as not found", async () => {
+    const stale = await build({ claim: { version: 4, orderNo: null } })
+      .service.create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect((stale as SourceRefusedError).reason).toBe("stale");
+    const gone = await build({ claim: null })
+      .service.create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect((gone as { code: string }).code).toBe("NOT_FOUND");
+  });
+
+  it("rolls back when the document refuses the mark", async () => {
+    const { service, audits } = build({ markWrites: false });
+    const error: unknown = await service
+      .create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect((error as SourceRefusedError).reason).toBe("order_made");
+    expect(audits.map((a) => a.action)).toEqual(["order.create.refused"]);
+  });
+
+  it("maps a unique violation to the winner by document, then by file, after the rollback", async () => {
+    const byDoc = await build({
+      insertFails: true,
+      byDocument: "SO-20261201-0005",
+      byFile: "SO-20261201-0006",
+    })
+      .service.create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect((byDoc as SourceRefusedError).reason).toBe("order_made");
+    expect((byDoc as SourceRefusedError).details).toContainEqual({
+      path: "existingOrderNo",
+      message: "SO-20261201-0005",
+    });
+    const byFile = await build({
+      insertFails: true,
+      byFile: "SO-20261201-0006",
+    })
+      .service.create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect((byFile as SourceRefusedError).reason).toBe("file_ordered");
+  });
+
+  it("writes no source and no document call for an order typed in", async () => {
+    const { service, steps, audits } = build();
+    const typed: CreateSalesOrderBody = { ...body };
+    delete typed.sourceDocument;
+    await service.create(typed, actor, info);
+    expect(
+      steps.some(
+        (s) => s.startsWith("claim") || s === "forOrder" || s === "mark",
+      ),
+    ).toBe(false);
+    expect(audits[0]?.changes).not.toHaveProperty("sourceDocumentId");
+  });
+});
+
+describe("a draft made from a document", () => {
+  const source = {
+    documentId: DOC,
+    fileSha256: "a".repeat(64),
+    confirmedById: "00000000-0000-4000-8000-0000000000a1",
+    confirmedAt: new Date("2026-12-01T03:00:00.000Z"),
+  };
+  const draft = new SalesOrder({
+    orderNo: "SO-20261201-0001",
+    navisionNo: null,
+    captureState: "draft",
+    customerNo: "C-0001",
+    externalDocumentNo: "PO-77",
+    orderDate: "2026-12-01",
+    shipmentDate: null,
+    currencyCode: "USD",
+    prepaymentPercent: "0.00",
+    createdBy: actor.id,
+    version: 1,
+    source,
+    lines: [
+      {
+        lineNo: 1,
+        itemNo: "I-0001",
+        description: "Item",
+        quantity: "1",
+        unitPrice: "2.00",
+        qtyToShip: "1",
+      },
+    ],
+  });
+
+  function serviceFor(stored: SalesOrder, markVoid = true) {
+    const { service, steps, repository } = build();
+    Object.assign(repository, {
+      findByNo: () => Promise.resolve(stored),
+      markVoid: () => {
+        steps.push("markVoid");
+        return Promise.resolve(markVoid);
+      },
+      update: () => Promise.resolve(true),
+    });
+    return { service, steps };
+  }
+
+  it("keeps its PO number: a PATCH that changes it is a 400 on externalDocumentNo", async () => {
+    const { service } = serviceFor(draft);
+    const error: unknown = await service
+      .update(
+        "SO-20261201-0001",
+        { version: 1, externalDocumentNo: "PO-99" },
+        actor,
+        info,
+      )
+      .catch((e: unknown) => e);
+    expect((error as { details: { path: string }[] }).details[0]?.path).toBe(
+      "externalDocumentNo",
+    );
+    await expect(
+      service.update(
+        "SO-20261201-0001",
+        { version: 1, externalDocumentNo: "po-77" },
+        actor,
+        info,
+      ),
+    ).resolves.toBeDefined();
+  });
+
+  it("releases its document first in the void's transaction", async () => {
+    const { service, steps } = serviceFor(draft);
+    await service.voidDraft(
+      "SO-20261201-0001",
+      { version: 1, reason: "Wrong PO" },
+      actor,
+      info,
+    );
+    expect(steps.indexOf("release:SO-20261201-0001")).toBeLessThan(
+      steps.indexOf("markVoid"),
+    );
+    expect(steps.indexOf("markVoid")).toBeLessThan(
+      steps.indexOf("audit:order.voided"),
+    );
+  });
+
+  it("answers conflict, and writes no void row, when the guarded void misses", async () => {
+    const { service, steps } = serviceFor(draft, false);
+    const error: unknown = await service
+      .voidDraft(
+        "SO-20261201-0001",
+        { version: 1, reason: "Wrong PO" },
+        actor,
+        info,
+      )
+      .catch((e: unknown) => e);
+    expect((error as { code: string }).code).toBe("CONFLICT");
+    expect(steps).not.toContain("audit:order.voided");
+  });
+
+  it("does not touch a document when an order typed in is voided", async () => {
+    const typed = new SalesOrder({
+      orderNo: "SO-20261201-0002",
+      navisionNo: null,
+      captureState: "draft",
+      customerNo: "C-0001",
+      externalDocumentNo: "PO-1",
+      orderDate: "2026-12-01",
+      shipmentDate: null,
+      currencyCode: "USD",
+      prepaymentPercent: "0.00",
+      createdBy: actor.id,
+      lines: draft.lines.map((l) => l.toFacts()),
+    });
+    const { service, steps } = serviceFor(typed);
+    await service.voidDraft(
+      "SO-20261201-0002",
+      { version: 1, reason: "Wrong PO" },
+      actor,
+      info,
+    );
+    expect(steps.some((s) => s.startsWith("release"))).toBe(false);
+  });
+});

@@ -175,8 +175,8 @@ describe("OrderSeedBuilder", () => {
   });
 
   it("carries the warnings and the matches", () => {
-    const seed = build(facts({ warnings: ["date_ambiguous"] }));
-    expect(seed.document.warnings).toEqual(["date_ambiguous"]);
+    const seed = build(facts({ warnings: ["lines_do_not_add_up"] }));
+    expect(seed.document.warnings).toEqual(["lines_do_not_add_up"]);
     expect(seed.customer.matchedNo).toBe("C-0001");
     expect(seed.lines[0]?.item.matchedNo).toBe("I-0001");
   });
