@@ -32,9 +32,9 @@ const ICON_EDGE = {
  * fill and a faint label for a filled variant, the faint label alone for the
  * others. It used to be the variant's own colour at half opacity, and the
  * bright teal of the dark theme at half opacity still looks ready to press
- * (#638). The marks are important on purpose: each variant's hover, press and
- * dark-theme fills come later in the stylesheet, and the state must win over
- * all of them.
+ * (#638). The marks are important on purpose: a variant's dark-theme and press
+ * fills come later in the stylesheet than these, and its dark hover fill is more
+ * specific, so without the marks they would draw over the state.
  */
 const OFF_FILLED =
   "disabled:bg-disabled! disabled:text-disabled-foreground! aria-disabled:bg-disabled! aria-disabled:text-disabled-foreground!";

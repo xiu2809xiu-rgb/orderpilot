@@ -29,7 +29,7 @@
   /* A control that cannot be used: a neutral fill and a faint label, the same
      on any ground, instead of its own colour at half strength, which on the
      dark ground still looks ready to press (#638). The label stays at 3:1 or
-     more, under the 4.5:1 of every label that can be pressed. */
+     more and under 4.5:1, the floor the token test holds every text colour to. */
   --disabled: #e1e7eb;
   --disabled-foreground: #6c7a86;
   --success: #0b6b45;
