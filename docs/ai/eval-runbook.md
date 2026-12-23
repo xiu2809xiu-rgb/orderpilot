@@ -19,7 +19,7 @@ pnpm install
 pnpm --dir tools/ai-eval install --frozen-lockfile
 ```
 
-Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs into `eval-out/holdout`, runs every document through promptfoo, applies the gate and writes `eval-out/report.md` and `eval-out/results.json`. It takes under a minute on a laptop. The exit code is 0 only when the gate passes.
+Then `pnpm eval`. It builds the synthetic documents, writes 40 hold-out POs and 15 hold-out PIs, packing lists and invoices into `eval-out/holdout`, runs 116 cases through promptfoo (the 46 field cases, then the 70 type cases whose ids start `types/`), applies both gates and writes `eval-out/report.md` and `eval-out/results.json`. On the lead's PC on 23 Dec 2026, with the build warm, it took 64 and 65 s in two runs, where main's run without the type cases took 38 and 40 s, back to back. The exit code is 0 only when both gates pass: the field gate and the type gate.
 
 It needs no key, no network and no running stack. It refuses to run when `CI` is set and an AI key is in the environment, when `AI_PROVIDER` is not `mock`, and when `--providers` is passed.
 
@@ -64,6 +64,24 @@ A run is labelled with the model in the app's own answer, so a run made after a 
 - "Fields not right" lists each field by document. "Invented values" lists values the model gave for fields the truth does not hold.
 - The Chromium-printed PO is its own row, because it is the only document our generator did not make.
 
+## Reading the type section
+
+The report's field part is the same text as before the type figure existed (46 documents, 984 fields). Under it comes the section "Document types: the Mock AI's title rules on synthetic documents (a regression check, not a measure of a model)".
+
+- It says "n of 70 right" first. The 70 are 11 demo documents, 55 hold-out documents and 4 fixtures. The figure is not independent: the Mock AI's title rules were written on these templates, and the 15 hold-out documents that are not POs share one layout. A pass means the harness and the rules work and nothing regressed. It does not say that a model tells real documents apart.
+- The type gate fails on a missing, repeated or unknown case, any error, a type with no case, a hold-out of the wrong size, accuracy under 95%, any wrong type given at 0.9 confidence or more, and a result whose true type is not the catalogue's. The table says "1 document" beside the three types that have one case each.
+- Promptfoo's own pass flag is not the verdict. In its table a type case passes when the type is right, and the type gate also fails a wrong type at 0.9 confidence or more, so a red row there and a PASS here can both be true. Read the gate lines of the report.
+- A real model's type figure is not taken by `pnpm eval`. `pnpm eval:app --types` takes it, through a running app, and the next section says how.
+
+## `pnpm eval:app --types`: the type a running app stored
+
+Only the lead runs this, with the same steps as `pnpm eval:app` and a warning of its own, which gives the cost. It uploads the 9 synthetic documents that are not POs and not hold-out: the 6 demo documents (3 PIs, 2 packing lists, the invoice) and the 3 fixtures (an AWB, a bill of lading and a quotation). It reads the stored type and confidence from the document's view (`classification`), not from its fields, and scores them with the type gate on those 9 documents only. The hold-out and every-type rules of `pnpm eval` do not apply to them. It writes `eval-out/app-types-report.md` and keeps no run, so `pnpm eval:compare` does not list it.
+
+- `--types` cannot be combined with `--holdout`. `--keep` leaves the uploads on the app, and the run lists them after the score.
+- The cost line is read from the list of types the app reads for fields (`DOCUMENT_TYPES_READ_NOW`): up to two calls for each document of such a type and one for each other, so at most 15 for these 9 today. The app takes 10 uploads an hour and 50 a day, and a deleted upload still counts, so wait an hour after any other run of `pnpm eval:app`.
+- A document that does not end in NEEDS_REVIEW, or has no stored type, is an error and fails the gate. A type is never guessed.
+- It runs against a stand-in for the app in its tests (`node --test scripts/eval-app.test.mjs`). On 23 Dec 2026 it ran once against a Docker build whose app used the Mock AI, with no key: 9 of 9 right, the gate passed, and the 9 uploads were deleted. No real model has run it yet.
+
 ## When promptfoo's pin moves
 
-Check `npm view promptfoo time` for a version older than 7 days, change the pin in `tools/ai-eval/package.json`, run `pnpm --dir tools/ai-eval install`, then `pnpm --dir tools/ai-eval audit --audit-level high`, then `pnpm eval`. Review the two overrides in `tools/ai-eval/pnpm-workspace.yaml` and drop one when promptfoo no longer needs it.
+Check `npm view promptfoo time` for a version older than 7 days, change the pin in `tools/ai-eval/package.json`, run `pnpm --dir tools/ai-eval install`, then `pnpm --dir tools/ai-eval audit --audit-level high`, then `pnpm eval`. Review the overrides in `tools/ai-eval/pnpm-workspace.yaml` and drop each one when promptfoo no longer needs it.

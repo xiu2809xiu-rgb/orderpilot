@@ -4,7 +4,9 @@ import {
   documentDeleteReasonSchema,
   documentFoundFieldSchema,
   isUncertain,
-  poDocumentFieldKeySchema,
+  documentFieldKeySchema,
+  DOCUMENT_FIELD_SETS,
+  readableDocumentTypeSchema,
   documentReasonSchema,
   documentSegmentSchema,
   DOCUMENT_RETRIES_MAX,
@@ -15,7 +17,9 @@ import {
   type DocumentExtractionWarning,
   type DocumentReason,
   type DocumentPageReader,
+  type DocumentFieldKey,
   type DocumentReviewStatus,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { z } from "zod";
 import { Database } from "../../database/database.js";
@@ -50,13 +54,37 @@ export class DocumentAlreadyStoredError extends Error {
 const RECORD_INCLUDE = {
   _count: { select: { pages: { where: { readBy: "MODEL" } } } },
   classification: true,
-  extraction: { select: { id: true } },
+  extraction: { select: { id: true, readAs: true } },
 } as const;
 
 interface LoadedRow extends DocumentRow {
   readonly _count: { readonly pages: number };
   readonly classification: ClassificationRow | null;
-  readonly extraction: { readonly id: string } | null;
+  readonly extraction: {
+    readonly id: string;
+    readonly readAs: string;
+  } | null;
+}
+
+/**
+ * The type an extraction was read as, read back leniently: a word that does not
+ * parse reads as none, so it serves nothing and a decided readable type cannot
+ * be confirmed. A lenient read never opens a door. The note is a fixed word.
+ */
+export function readAsOf(
+  loaded: {
+    readonly extraction: { readonly readAs: string } | null;
+    readonly note: (message: string) => void;
+  } | null,
+): ReadableDocumentType | null {
+  const stored = loaded?.extraction ?? null;
+  if (stored === null) return null;
+  const parsed = readableDocumentTypeSchema.safeParse(stored.readAs);
+  if (parsed.success) return parsed.data;
+  loaded?.note(
+    "The stored type of an extraction did not parse, so its fields serve nothing.",
+  );
+  return null;
 }
 
 function toRecord(
@@ -64,7 +92,10 @@ function toRecord(
   visionPagesRead = 0,
   loaded: {
     readonly classification: ClassificationRow | null;
-    readonly extraction: { readonly id: string } | null;
+    readonly extraction: {
+      readonly id: string;
+      readonly readAs: string;
+    } | null;
     readonly note: (message: string) => void;
   } | null = null,
 ): DocumentRecord {
@@ -122,8 +153,13 @@ function toRecord(
       loaded === null
         ? null
         : classificationOf(loaded.classification, loaded.note),
-    extracted: loaded !== null && loaded.extraction !== null,
+    readAs: readAsOf(loaded),
   };
+}
+
+function keyOfSet(keys: ReadonlySet<string>, key: string): DocumentFieldKey {
+  if (!keys.has(key)) throw new RangeError("A stored key is not in its set.");
+  return documentFieldKeySchema.parse(key);
 }
 
 /** The segments column as it is read back: checked, because a JSON column is a boundary. */
@@ -169,6 +205,8 @@ export interface FieldsEnd {
 
 /** What one extraction is made of: who read, and the fields in review order. */
 export interface NewExtraction {
+  /** The type whose reader read these fields. */
+  readonly readAs: ReadableDocumentType;
   readonly runNo: number;
   readonly mock: boolean;
   readonly model: string;
@@ -180,6 +218,7 @@ export interface NewExtraction {
 
 /** An extraction as it is read back. The fields are in review order. */
 export interface StoredExtraction {
+  readonly readAs: ReadableDocumentType;
   readonly runNo: number;
   readonly mock: boolean;
   readonly model: string;
@@ -637,6 +676,7 @@ export class DocumentRepository {
     await this.database.client.documentExtraction.create({
       data: {
         documentId,
+        readAs: extraction.readAs,
         runNo: extraction.runNo,
         mock: extraction.mock,
         model: extraction.model,
@@ -672,7 +712,14 @@ export class DocumentRepository {
       include: { fields: { orderBy: { position: "asc" } } },
     });
     if (row === null) return null;
+    // A key is read by the set of the type the fields were read as: one outside
+    // it throws, as a PO key outside the PO's list always did.
+    const readAs = readableDocumentTypeSchema.parse(row.readAs);
+    const keysOfSet: ReadonlySet<string> = new Set(
+      DOCUMENT_FIELD_SETS[readAs].keys,
+    );
     return {
+      readAs,
       runNo: row.runNo,
       mock: row.mock,
       model: row.model,
@@ -688,7 +735,7 @@ export class DocumentRepository {
         ...documentFoundFieldSchema.omit({ review: true }).parse({
           id: field.fieldId,
           key: field.key,
-          group: groupOf(poDocumentFieldKeySchema.parse(field.key)),
+          group: groupOf(keyOfSet(keysOfSet, field.key)),
           lineIndex: field.lineIndex,
           required: field.required,
           value: field.value,
@@ -981,8 +1028,8 @@ export class DocumentRepository {
   }
 
   /**
-   * A person decided that a document is a customer PO, and its fields were
-   * never read: NEEDS_REVIEW back to EXTRACTING, with a new run and the field
+   * A person decided that a document is a type that is read now, and its
+   * fields were never read: NEEDS_REVIEW back to EXTRACTING, with a new run and the field
    * times cleared, only if the row is still at the version they saw. The run
    * and the version go up by one. Null when the row moved.
    */

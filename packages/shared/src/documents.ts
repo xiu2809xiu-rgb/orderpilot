@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
-import { documentClassificationSchema } from "./document-classification.js";
+import {
+  documentClassificationSchema,
+  readableDocumentTypeSchema,
+} from "./document-classification.js";
 import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
 
 // A person's own document, uploaded to the API and stored (P-18, step 1,
@@ -300,8 +303,10 @@ export const documentViewSchema = z.object({
   documentVersion: z.int().min(1),
   /** What the reader found the document to be, and what a person decided. Null for a document read before A-1, and until the type is read. */
   classification: documentClassificationSchema.nullable(),
-  /** True once the fields of a customer PO are stored, whatever type is decided after. */
+  /** True once the fields of a document are stored, whatever type is decided after. */
   fieldsRead: z.boolean(),
+  /** The type whose reader read the stored fields. Null while none are stored. */
+  fieldsReadAs: readableDocumentTypeSchema.nullable(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);

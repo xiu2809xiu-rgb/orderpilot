@@ -38,6 +38,7 @@ describe("the audit rows of reading a document's fields", () => {
   it("writes document.fields-read as the document reader, with counts and the model, and no value or name", async () => {
     const { auditor, rows } = setup();
     await auditor.fieldsRead(document, "trace-1", {
+      readAs: "PACKING_LIST",
       fields: 21,
       toCheck: 3,
       lines: 2,
@@ -56,6 +57,7 @@ describe("the audit rows of reading a document's fields", () => {
         documentId: ID,
         runNo: 2,
         uploadedById: "u1",
+        readAs: "PACKING_LIST",
         fields: 21,
         toCheck: 3,
         lines: 2,

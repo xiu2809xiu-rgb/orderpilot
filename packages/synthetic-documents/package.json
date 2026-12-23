@@ -23,7 +23,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "generate": "node dist/cli/generate.js"
+    "generate": "node dist/cli/generate.js",
+    "generate:type-fixtures": "node dist/cli/type-fixtures.js"
   },
   "dependencies": {
     "@orderpilot/shared": "workspace:*",

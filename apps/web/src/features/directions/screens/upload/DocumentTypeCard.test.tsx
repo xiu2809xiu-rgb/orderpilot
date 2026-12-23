@@ -30,6 +30,7 @@ function mount(over: Partial<Props> = {}) {
         classification={classification()}
         canDecide
         fieldsMissing
+        readAs={null}
         notAPo={false}
         {...over}
       />
@@ -108,9 +109,47 @@ describe("the type card, its words", () => {
     });
     expect(
       screen.getByText(
-        /^Changed to Packing list by you, .*The AI read Proforma invoice\.$/,
+        /^Changed to Packing list by you, .*The AI read Proforma invoice with 92% confidence\.$/,
       ),
     ).toBeVisible();
+  });
+
+  it("shows a type a person changed as approved by a person, with no AI score beside it (#637)", () => {
+    mount({
+      classification: classification({
+        decision: { type: "PACKING_LIST", ...DECIDED },
+      }),
+    });
+    expect(screen.getByText("Approved by a person")).toBeVisible();
+    expect(screen.queryByText(/^Confidence /)).toBeNull();
+  });
+
+  it("shows only Approved by a person for a type chosen over a doubtful reading, and says how sure the AI was", () => {
+    mount({
+      classification: classification({
+        confidence: 0.45,
+        uncertain: true,
+        reasons: ["hidden_text"],
+        mustBeChosen: true,
+        decision: { type: "CUSTOMER_PO", ...DECIDED },
+      }),
+    });
+    expect(screen.getByText("Approved by a person")).toBeVisible();
+    expect(screen.queryByText("Requires approval")).toBeNull();
+    expect(screen.queryByText(/^Confidence /)).toBeNull();
+    expect(
+      screen.getByText(/The AI read Proforma invoice with 45% confidence\.$/),
+    ).toBeVisible();
+  });
+
+  it("keeps the AI's score beside a type a person confirmed", () => {
+    mount({
+      classification: classification({
+        decision: { type: "PROFORMA_INVOICE", ...DECIDED },
+      }),
+    });
+    expect(screen.getByText("Approved by a person")).toBeVisible();
+    expect(screen.getByText(/^Confidence 92%/)).toBeVisible();
   });
 
   it("shows the fields reader's doubt that it is a PO", () => {

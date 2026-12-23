@@ -18,6 +18,11 @@
 // `pnpm eval:compare` puts every kept run side by side.
 //
 //   pnpm eval:app [--api http://localhost:3000] [--holdout 4] [--keep]
+//   pnpm eval:app --types [--api ...] [--keep]
+//
+// With --types it uploads the documents that are not POs and scores the type
+// the app stored for each, with the gate of the type figure (ADR 0097). It
+// cannot be combined with --holdout.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
@@ -28,6 +33,9 @@ const REPO_ROOT = join(import.meta.dirname, "..");
 export const OUT = join(REPO_ROOT, "eval-out");
 const API_DIR = join(REPO_ROOT, "apps/api");
 const TSX = join(API_DIR, "node_modules/tsx/dist/cli.mjs");
+
+/** @typedef {{ type: string, confidence: number, reader: { mock: boolean, model: string, promptVersion: string } }} StoredType */
+/** @typedef {{ id: string, set: string, layout: string, pdfPath: string, expected?: string, readable?: boolean }} ListedCase */
 
 /** The only folders a document may come from. */
 export const ALLOWED_FOLDERS = [
@@ -177,7 +185,7 @@ export class AppClient {
           `Reading the document failed (${String(response.status)}).`,
         );
       const { data } =
-        /** @type {{ data: { status: string, reasonCode?: string | null } }} */ (
+        /** @type {{ data: { status: string, reasonCode?: string | null, classification?: StoredType | null } }} */ (
           await response.json()
         );
       if (!WORKING.includes(data.status)) return data;
@@ -233,6 +241,33 @@ export class AppClient {
 }
 
 /**
+ * Deletes each upload unless the person asked to keep them, and lists those
+ * the app would not delete.
+ *
+ * @param {AppClient} client
+ * @param {{ caseId: string, id: string }[]} uploaded
+ * @param {boolean} keep
+ */
+async function removeAll(client, uploaded, keep) {
+  /** @type {{ caseId: string, id: string, status: number | null, error: string }[]} */
+  const undeleted = [];
+  if (keep) return undeleted;
+  for (const { caseId, id } of uploaded) {
+    try {
+      await client.remove(id);
+    } catch (error) {
+      undeleted.push({
+        caseId,
+        id,
+        status: error instanceof DeleteRefused ? error.status : null,
+        error: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+  }
+  return undeleted;
+}
+
+/**
  * Uploads each case, waits, and collects what the app stored. A case that did
  * not end in NEEDS_REVIEW has an error and no fields, and the gate fails it.
  * An upload the app would not delete is listed apart: the measurement is still
@@ -285,23 +320,92 @@ export async function collect(
       });
     }
   }
-  /** @type {{ caseId: string, id: string, status: number | null, error: string }[]} */
-  const undeleted = [];
-  if (!keep) {
-    for (const { caseId, id } of uploaded) {
-      try {
-        await client.remove(id);
-      } catch (error) {
-        undeleted.push({
-          caseId,
-          id,
-          status: error instanceof DeleteRefused ? error.status : null,
-          error: error instanceof Error ? error.message : "unknown error",
+  const undeleted = await removeAll(client, uploaded, keep);
+  return { results, undeleted };
+}
+
+/**
+ * Uploads each case that is not a PO and collects the type the app stored for
+ * it, read from the document view and never from the fields. A document with
+ * no stored type, or that did not end in NEEDS_REVIEW, has an error and no type,
+ * so the gate fails it: a type is never guessed.
+ *
+ * @param {AppClient} client
+ * @param {{ id: string, pdfPath: string }[]} cases
+ * @param {{ keep?: boolean, log?: (line: string) => void, intervalMs?: number }} [options]
+ */
+export async function collectTypes(
+  client,
+  cases,
+  { keep = false, log = () => {}, intervalMs } = {},
+) {
+  /** @type {{ caseId: string, error: string | null, classification: StoredType | null }[]} */
+  const results = [];
+  /** @type {{ caseId: string, id: string }[]} */
+  const uploaded = [];
+  for (const c of cases) {
+    log(`uploading ${c.id}`);
+    try {
+      const id = await client.upload(
+        c.pdfPath,
+        `${c.id.replace(/[^a-z0-9]+/gi, "-")}.pdf`,
+      );
+      uploaded.push({ caseId: c.id, id });
+      const document = await client.waitUntilRead(id, { intervalMs });
+      const classification = document.classification ?? null;
+      if (document.status !== "NEEDS_REVIEW") {
+        results.push({
+          caseId: c.id,
+          error: `the document ended ${document.status}${document.reasonCode ? ` (${document.reasonCode})` : ""}`,
+          classification: null,
+        });
+      } else if (classification === null) {
+        results.push({
+          caseId: c.id,
+          error: "the app stored no type for the document",
+          classification: null,
+        });
+      } else {
+        results.push({
+          caseId: c.id,
+          error: null,
+          classification: {
+            type: classification.type,
+            confidence: classification.confidence,
+            reader: {
+              mock: classification.reader.mock,
+              model: classification.reader.model,
+              promptVersion: classification.reader.promptVersion,
+            },
+          },
         });
       }
+    } catch (error) {
+      results.push({
+        caseId: c.id,
+        error: error instanceof Error ? error.message : "unknown error",
+        classification: null,
+      });
     }
   }
-  return { results, undeleted };
+  const undeleted = await removeAll(client, uploaded, keep);
+  return { results, undeleted, kept: keep ? uploaded : [] };
+}
+
+/**
+ * The lines that say the uploads were kept on purpose, or none.
+ *
+ * @param {{ caseId: string, id: string }[]} kept
+ * @returns {string[]}
+ */
+export function keptReport(kept) {
+  if (kept.length === 0) return [];
+  return [
+    "",
+    `--keep: ${String(kept.length)} upload(s) were kept on the app and not deleted:`,
+    ...kept.map((k) => `- ${k.caseId}`),
+    "Delete them on the Upload page. They count in the app's 10 uploads an hour and 50 a day.",
+  ];
 }
 
 /**
@@ -334,15 +438,27 @@ export function undeletedReport(undeleted) {
 /** @param {string[]} argv */
 export function parseArgs(argv) {
   const port = process.env.API_PORT ?? "3000";
-  const out = { api: `http://localhost:${port}`, holdout: 0, keep: false };
+  const out = {
+    api: `http://localhost:${port}`,
+    holdout: 0,
+    keep: false,
+    types: false,
+  };
+  let holdoutGiven = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--api") out.api = argv[++i] ?? out.api;
-    else if (argv[i] === "--holdout") out.holdout = Number(argv[++i] ?? "0");
-    else if (argv[i] === "--keep") out.keep = true;
+    else if (argv[i] === "--holdout") {
+      out.holdout = Number(argv[++i] ?? "0");
+      holdoutGiven = true;
+    } else if (argv[i] === "--keep") out.keep = true;
+    else if (argv[i] === "--types") out.types = true;
     else throw new Error(`Unknown option: ${argv[i]}`);
   }
   if (!Number.isInteger(out.holdout) || out.holdout < 0)
     throw new Error("--holdout takes a whole number.");
+  // The hold-out is POs and the type run uploads none, so the two cannot be asked together.
+  if (out.types && holdoutGiven)
+    throw new Error("--types cannot be combined with --holdout.");
   return out;
 }
 
@@ -381,6 +497,74 @@ export function pickCases(all, holdout) {
   return [...own, ...held];
 }
 
+/**
+ * The documents of the type run: those of the 70 type cases that are not a PO
+ * and not in the hold-out, which are the six demo documents and the three
+ * fixtures. A PO is the fields' business, and the hold-out is `pnpm eval`'s.
+ *
+ * @template {{ set: string, expected: string }} C
+ * @param {C[]} all
+ * @returns {C[]}
+ */
+export function pickTypeCases(all) {
+  return all.filter((c) => c.set !== "holdout" && c.expected !== "CUSTOMER_PO");
+}
+
+/**
+ * The reason a run is too big for the app's hourly limit, or null. One check
+ * for the default run and the type run, so neither can drift from the other.
+ *
+ * @param {number} count
+ */
+export function limitRefusal(count) {
+  return count > MAX_DOCUMENTS
+    ? `${String(count)} documents is over the app's limit of ${String(MAX_DOCUMENTS)} uploads an hour.`
+    : null;
+}
+
+/**
+ * The documents a run will upload, or an error saying why it must not start.
+ *
+ * @param {{ holdout: number, types: boolean }} options
+ * @param {ListedCase[]} all
+ */
+export function chooseCases(options, all) {
+  const cases = options.types
+    ? pickTypeCases(/** @type {(ListedCase & { expected: string })[]} */ (all))
+    : pickCases(all, options.holdout);
+  const refusal = limitRefusal(cases.length);
+  if (refusal !== null)
+    throw new Error(
+      options.types ? refusal : `${refusal} Use a smaller --holdout.`,
+    );
+  return cases;
+}
+
+/**
+ * The most paid calls a type run can make, read from the cases the CLI listed:
+ * a document of a type the app reads for fields gets a type call and a fields
+ * call, and any other gets the type call alone.
+ *
+ * @param {{ readable: boolean }[]} cases
+ */
+export function costLine(cases) {
+  const calls = cases.reduce((n, c) => n + (c.readable ? 2 : 1), 0);
+  return `Up to two calls per readable document and one per other: at most ${String(calls)} for these ${String(cases.length)}.`;
+}
+
+/** The warning of a type run. @param {{ readable: boolean }[]} cases @param {string} api */
+export function typesWarning(cases, api) {
+  return [
+    `This will upload ${String(cases.length)} synthetic documents that are not POs to ${api}, signed in as a Support user.`,
+    "The app decides which AI reads them (AI_PROVIDER in its own .env). If that is a real model,",
+    "each call is paid and counted against AI_DAILY_CALL_LIMIT and AI_DAILY_COST_LIMIT_USD, and the app refuses a call past the ceiling.",
+    costLine(cases),
+    "Uploads are limited to 10 an hour and 50 a day, and deleted uploads still count:",
+    "wait an hour after any other run.",
+    "Type yes to continue: ",
+  ].join("\n");
+}
+
 /** The warning shown before anything is sent. @param {number} count @param {string} api */
 export function warning(count, api) {
   return [
@@ -402,7 +586,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const listed = spawnSync(
     process.execPath,
-    [TSX, "eval/eval-cli.ts", "cases-json"],
+    [TSX, "eval/eval-cli.ts", options.types ? "type-cases-json" : "cases-json"],
     {
       cwd: API_DIR,
       encoding: "utf8",
@@ -414,15 +598,9 @@ async function main() {
   }
   let cases;
   try {
-    cases = pickCases(JSON.parse(listed.stdout), options.holdout);
+    cases = chooseCases(options, JSON.parse(listed.stdout));
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    return 1;
-  }
-  if (cases.length > MAX_DOCUMENTS) {
-    console.error(
-      `${String(cases.length)} documents is over the app's limit of ${String(MAX_DOCUMENTS)} uploads an hour. Use a smaller --holdout.`,
-    );
     return 1;
   }
   for (const c of cases) assertAllowedFile(c.pdfPath);
@@ -432,7 +610,14 @@ async function main() {
     output: process.stdout,
   });
   const answer = (
-    await terminal.question(warning(cases.length, options.api))
+    await terminal.question(
+      options.types
+        ? typesWarning(
+            /** @type {{ readable: boolean }[]} */ (cases),
+            options.api,
+          )
+        : warning(cases.length, options.api),
+    )
   ).trim();
   terminal.close();
   if (answer !== "yes") {
@@ -442,18 +627,42 @@ async function main() {
 
   const client = new AppClient(options.api);
   await client.signInAsSupport();
-  const { results, undeleted } = await collect(client, cases, {
-    keep: options.keep,
-    log: console.log,
-  });
-  const file = join(OUT, "app-fields.json");
+  const { results, undeleted, kept } = options.types
+    ? await collectTypes(client, cases, {
+        keep: options.keep,
+        log: console.log,
+      })
+    : {
+        ...(await collect(client, cases, {
+          keep: options.keep,
+          log: console.log,
+        })),
+        kept: [],
+      };
+  const file = join(OUT, options.types ? "app-types.json" : "app-fields.json");
   writeFileSync(
     file,
-    `${JSON.stringify({ asked: cases.map((c) => c.id), holdoutAsked: options.holdout, results }, null, 2)}\n`,
+    `${JSON.stringify(
+      options.types
+        ? { asked: cases.map((c) => c.id), results }
+        : {
+            asked: cases.map((c) => c.id),
+            holdoutAsked: options.holdout,
+            results,
+          },
+      null,
+      2,
+    )}\n`,
   );
   const scored = spawnSync(
     process.execPath,
-    [TSX, "eval/eval-cli.ts", "score-app", file, OUT],
+    [
+      TSX,
+      "eval/eval-cli.ts",
+      options.types ? "score-app-types" : "score-app",
+      file,
+      OUT,
+    ],
     {
       cwd: API_DIR,
       stdio: "inherit",
@@ -461,7 +670,8 @@ async function main() {
   );
   // Printed after the score, and the exit code stays the gate's: the
   // measurement is valid even when the clean-up was not.
-  for (const line of undeletedReport(undeleted)) console.error(line);
+  for (const line of [...undeletedReport(undeleted), ...keptReport(kept)])
+    console.error(line);
   return scored.status ?? 1;
 }
 

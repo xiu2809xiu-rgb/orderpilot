@@ -1,7 +1,11 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { CLASSIFIED_DOCUMENT_TYPES } from "@orderpilot/shared";
+import {
+  CLASSIFIED_DOCUMENT_TYPES,
+  type ReadableDocumentType,
+} from "@orderpilot/shared";
+import { readsNow } from "./typeNote";
 import { TYPE_SELECT_ID } from "./useTypeDecision";
 
 type ChosenType = (typeof CLASSIFIED_DOCUMENT_TYPES)[number];
@@ -13,19 +17,23 @@ const isType = (value: string): value is ChosenType =>
  * The choice of a type: a labelled native select of the seven, which starts on
  * a blank "Choose a type" so that nothing is chosen by being left alone. Save
  * type is on once a type is chosen that differs from the one that stands, and
- * the page says before it saves what a change to Customer PO will start.
+ * the page says before it saves what a kind that is read will start, or that a
+ * kind other than the one the fields were read as cannot be confirmed.
  */
 export function TypeChange({
   standing,
   startsReading,
+  readAs,
   busy,
   onSave,
   onCancel,
 }: {
   /** The type that stands now, or null while nothing is decided and the AI's type is only a draft. */
   standing: ChosenType | null;
-  /** True when a Customer PO choice would start the reading of fields that were never read. */
+  /** True when choosing a kind that is read would start the reading of fields that were never read. */
   startsReading: boolean;
+  /** The type the stored fields were read as, or null while none are stored. */
+  readAs: ReadableDocumentType | null;
   busy: boolean;
   onSave: (type: ChosenType) => void;
   /** Absent when there is nothing to go back to: a type that must be chosen. */
@@ -35,7 +43,18 @@ export function TypeChange({
   const noteId = useId();
   const [chosen, setChosen] = useState("");
   const picked = isType(chosen) ? chosen : null;
-  const warns = startsReading && picked === "CUSTOMER_PO";
+  const reads = picked !== null && readsNow(picked);
+  const noteWords = !reads
+    ? null
+    : startsReading
+      ? t("type.changeNote", { type: t(`type.aNames.${picked}`) })
+      : readAs !== null && readAs !== picked
+        ? t("type.changeNoteRead", {
+            readAs: t(`type.aNames.${readAs}`),
+            type: t(`type.aNames.${picked}`),
+          })
+        : null;
+  const warns = noteWords !== null;
   return (
     <div className="flex flex-col items-start gap-2">
       <label htmlFor={TYPE_SELECT_ID} className="fs-14 font-medium">
@@ -59,7 +78,7 @@ export function TypeChange({
       </select>
       {warns ? (
         <p id={noteId} className="fs-14 text-muted-foreground">
-          {t("type.changeNote")}
+          {noteWords}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">

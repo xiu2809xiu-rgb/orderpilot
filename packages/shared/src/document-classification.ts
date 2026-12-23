@@ -25,6 +25,39 @@ export type ClassifiedDocumentType = z.infer<
   typeof classifiedDocumentTypeSchema
 >;
 
+// ---- The types that have a field set (A-2, ADR 0096) ----
+// Here, not in document-fields.ts, because documents.ts needs them for the view
+// and document-fields.ts imports documents.ts.
+
+/**
+ * The types that have a field set. AWB, BILL_OF_LADING and OTHER stay unread.
+ * Written out so `z.enum` sees literals.
+ */
+export const READABLE_DOCUMENT_TYPES = [
+  "CUSTOMER_PO",
+  "PROFORMA_INVOICE",
+  "SALES_INVOICE",
+  "PACKING_LIST",
+] as const satisfies readonly ClassifiedDocumentType[];
+export const readableDocumentTypeSchema = z.enum(READABLE_DOCUMENT_TYPES);
+export type ReadableDocumentType = z.infer<typeof readableDocumentTypeSchema>;
+
+export function isReadable(type: string): type is ReadableDocumentType {
+  return (READABLE_DOCUMENT_TYPES as readonly string[]).includes(type);
+}
+
+/**
+ * The readable types whose reader is switched on. Each switch is one line
+ * here, and the routing, the type decision, the confirm rule and the web's
+ * notes all read it, so a reader is never half on.
+ */
+export const DOCUMENT_TYPES_READ_NOW: readonly ReadableDocumentType[] = [
+  "CUSTOMER_PO",
+  "PROFORMA_INVOICE",
+  "SALES_INVOICE",
+  "PACKING_LIST",
+];
+
 /**
  * Why a type has the confidence it has, in the order of the field reasons,
  * with the two codes that only a type has after reader_unsure, among the

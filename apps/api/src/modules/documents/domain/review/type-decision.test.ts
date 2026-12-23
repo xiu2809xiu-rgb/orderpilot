@@ -1,7 +1,11 @@
-import type { ClassifiedDocumentType } from "@orderpilot/shared";
+import type {
+  ClassifiedDocumentType,
+  ReadableDocumentType,
+} from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import {
-  servesPoFields,
+  servesFields,
+  servesStoredOrNone,
   TypeDecision,
   type TypeDecisionFacts,
   type TypeOutcome,
@@ -14,7 +18,7 @@ function facts(
   over: {
     status?: TypeDecisionFacts["status"];
     version?: number;
-    extracted?: boolean;
+    readAs?: ReadableDocumentType | null;
     type?: ClassifiedDocumentType;
     reasons?: readonly ("hidden_text" | "instruction_text")[];
     unknownReasons?: boolean;
@@ -27,7 +31,7 @@ function facts(
   return {
     status: over.status ?? "NEEDS_REVIEW",
     version: over.version ?? 3,
-    extracted: over.extracted ?? false,
+    readAs: over.readAs ?? null,
     userId: over.userId ?? USER,
     classification: over.none
       ? null
@@ -60,7 +64,8 @@ describe("TypeDecision: confirm", () => {
       how: "confirmed",
       type: "PACKING_LIST",
       fromType: "PACKING_LIST",
-      startsFields: false,
+      // A packing list is read once a person decides it (ADR 0096).
+      startsFields: true,
     });
   });
 
@@ -136,7 +141,8 @@ describe("TypeDecision: change", () => {
       how: "changed",
       type: "PACKING_LIST",
       fromType: "PACKING_LIST",
-      startsFields: false,
+      // A packing list is read once a person decides it (ADR 0096).
+      startsFields: true,
     });
   });
 
@@ -199,7 +205,11 @@ describe("TypeDecision: when a decision starts the PO reader (S15)", () => {
 
   it("does not start it when an extraction is stored, nor for any other type", () => {
     expect(
-      decision.decide(facts({ extracted: true }), change("CUSTOMER_PO"), 3),
+      decision.decide(
+        facts({ readAs: "CUSTOMER_PO" }),
+        change("CUSTOMER_PO"),
+        3,
+      ),
     ).toMatchObject({ startsFields: false });
     expect(decision.decide(facts(), change("OTHER"), 3)).toMatchObject({
       startsFields: false,
@@ -207,7 +217,7 @@ describe("TypeDecision: when a decision starts the PO reader (S15)", () => {
   });
 
   it("keeps the extraction when a decision moves away from a customer PO", () => {
-    const read = facts({ type: "CUSTOMER_PO", extracted: true });
+    const read = facts({ type: "CUSTOMER_PO", readAs: "CUSTOMER_PO" });
     expect(decision.decide(read, change("OTHER"), 3)).toMatchObject({
       kind: "write",
       startsFields: false,
@@ -215,22 +225,112 @@ describe("TypeDecision: when a decision starts the PO reader (S15)", () => {
   });
 });
 
-describe("servesPoFields (S18)", () => {
+describe("TypeDecision: when a decision starts a reader, by the types read now (S6, the unit half)", () => {
+  const all = new TypeDecision([
+    "CUSTOMER_PO",
+    "PROFORMA_INVOICE",
+    "SALES_INVOICE",
+    "PACKING_LIST",
+  ]);
+  const some = new TypeDecision(["CUSTOMER_PO", "PACKING_LIST"]);
+
+  it("starts the reader of each type read now, when no fields are stored", () => {
+    for (const type of [
+      "CUSTOMER_PO",
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "PACKING_LIST",
+    ] as const) {
+      expect(
+        all.decide(facts({ type: "OTHER" }), change(type), 3),
+        type,
+      ).toMatchObject({ startsFields: true });
+    }
+  });
+
+  it("never starts one when fields of any type are stored", () => {
+    for (const readAs of [
+      "CUSTOMER_PO",
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "PACKING_LIST",
+    ] as const) {
+      expect(
+        all.decide(facts({ type: "OTHER", readAs }), change("PACKING_LIST"), 3),
+        readAs,
+      ).toMatchObject({ startsFields: false });
+    }
+  });
+
+  it("never starts one for a type outside the list", () => {
+    for (const type of ["PROFORMA_INVOICE", "SALES_INVOICE"] as const) {
+      expect(
+        some.decide(facts({ type: "OTHER" }), change(type), 3),
+        type,
+      ).toMatchObject({ startsFields: false });
+    }
+    for (const type of ["AWB", "BILL_OF_LADING", "OTHER"] as const) {
+      expect(
+        all.decide(facts({ type: "PACKING_LIST" }), change(type), 3),
+        type,
+      ).toMatchObject({ startsFields: false });
+    }
+  });
+
+  it("starts the packing list reader when the reader's own packing list is confirmed", () => {
+    expect(
+      some.decide(facts({ type: "PACKING_LIST" }), confirm, 3),
+    ).toMatchObject({ startsFields: true });
+  });
+});
+
+describe("servesFields (S18)", () => {
   const row = (
     type: ClassifiedDocumentType,
     decidedType: ClassifiedDocumentType | null,
+    readAs: ReadableDocumentType | null = "CUSTOMER_PO",
   ) => ({
+    readAs,
     classification: { type, decidedType },
   });
 
   it("serves the fields of a document read before A-1, and of a customer PO, decided or not", () => {
-    expect(servesPoFields({ classification: null })).toBe(true);
-    expect(servesPoFields(row("CUSTOMER_PO", null))).toBe(true);
-    expect(servesPoFields(row("OTHER", "CUSTOMER_PO"))).toBe(true);
+    expect(servesFields({ readAs: "CUSTOMER_PO", classification: null })).toBe(
+      true,
+    );
+    expect(servesFields(row("CUSTOMER_PO", null))).toBe(true);
+    expect(servesFields(row("OTHER", "CUSTOMER_PO"))).toBe(true);
   });
 
   it("serves none while the type to act on is another type, whatever the reader said", () => {
-    expect(servesPoFields(row("CUSTOMER_PO", "PACKING_LIST"))).toBe(false);
-    expect(servesPoFields(row("PROFORMA_INVOICE", null))).toBe(false);
+    expect(servesFields(row("CUSTOMER_PO", "PACKING_LIST"))).toBe(false);
+    expect(servesFields(row("PROFORMA_INVOICE", null))).toBe(false);
+  });
+
+  it("answers a document with no extraction as before A-2: a PO's type goes on to field_not_found", () => {
+    expect(servesStoredOrNone(row("CUSTOMER_PO", null, null))).toBe(true);
+    expect(servesStoredOrNone(row("OTHER", "CUSTOMER_PO", null))).toBe(true);
+    expect(servesStoredOrNone(row("CUSTOMER_PO", "PACKING_LIST", null))).toBe(
+      false,
+    );
+    expect(servesStoredOrNone(row("PACKING_LIST", null, null))).toBe(false);
+  });
+
+  it("serves none when no fields are stored", () => {
+    expect(servesFields({ readAs: null, classification: null })).toBe(false);
+    expect(servesFields(row("CUSTOMER_PO", null, null))).toBe(false);
+  });
+
+  it("serves the fields of the type they were read as, and only while that type is the one to act on (S4, the unit half)", () => {
+    expect(servesFields(row("PACKING_LIST", null, "PACKING_LIST"))).toBe(true);
+    expect(
+      servesFields(row("OTHER", "PROFORMA_INVOICE", "PROFORMA_INVOICE")),
+    ).toBe(true);
+    expect(
+      servesFields(
+        row("PROFORMA_INVOICE", "SALES_INVOICE", "PROFORMA_INVOICE"),
+      ),
+    ).toBe(false);
+    expect(servesFields(row("PACKING_LIST", null, "CUSTOMER_PO"))).toBe(false);
   });
 });

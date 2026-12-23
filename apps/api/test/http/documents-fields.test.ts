@@ -181,6 +181,7 @@ describe("the fields of a read document", () => {
     );
     expect(read?.changes).toMatchObject({
       documentId: id,
+      readAs: "CUSTOMER_PO",
       mock: true,
       runNo: 1,
     });

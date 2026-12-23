@@ -45,7 +45,7 @@ const failed = (over: Partial<DocumentRecord> = {}): DocumentRecord =>
     fieldsFinishedAt: null,
     version: 1,
     classification: null,
-    extracted: false,
+    readAs: null,
     ...over,
   }) as DocumentRecord;
 

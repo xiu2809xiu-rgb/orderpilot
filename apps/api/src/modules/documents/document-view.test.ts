@@ -157,13 +157,14 @@ describe("toView", () => {
     visionPagesRead: 0,
     version: 4,
     classification: stored(),
-    extracted: false,
+    readAs: null,
   } as unknown as DocumentRecord;
 
   it("carries the version, the type, whether fields were read and the type step", () => {
     const view = toView(document);
     expect(view.documentVersion).toBe(4);
     expect(view.fieldsRead).toBe(false);
+    expect(view.fieldsReadAs).toBeNull();
     expect(view.classification?.type).toBe("PACKING_LIST");
     expect(view.steps.map((step) => `${step.key}:${step.state}`)).toEqual([
       "stored:done",
@@ -177,10 +178,11 @@ describe("toView", () => {
     const view = toView({
       ...document,
       classification: null,
-      extracted: true,
+      readAs: "CUSTOMER_PO",
     });
     expect(view.classification).toBeNull();
     expect(view.fieldsRead).toBe(true);
+    expect(view.fieldsReadAs).toBe("CUSTOMER_PO");
     expect(view.steps.map((step) => step.key)).toEqual([
       "stored",
       "read",

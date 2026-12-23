@@ -12,28 +12,62 @@ import {
   runFileName,
   type AppRun,
 } from "./app-run.js";
-import { expectationOf, HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
+import { HOLDOUT_LAYOUTS, loadCases } from "./eval-catalogue.js";
 import { MockExtractor } from "./mock-extractor.js";
 import { renderReport } from "./report-text.js";
 import { parseApp, readersOf, resultsFromApp } from "./app-results.js";
-import { resultsOf } from "./results-reader.js";
+import { runGate } from "./eval-gate.js";
+import { MockClassifier } from "./mock-classifier.js";
+import { DOCUMENT_TYPES_READ_NOW } from "@orderpilot/shared";
+import { loadTypeCases, TYPE_ID_PREFIX } from "./type-catalogue.js";
+import {
+  parseTypeApp,
+  typeAppExpectation,
+  typeAppWords,
+  typeReadersOf,
+  typeResultsFromApp,
+} from "./type-app-results.js";
+import { renderTypeSection } from "./type-report.js";
 
 // The commands the harness's scripts call, run with tsx from apps/api:
 //
-//   cases <file>             writes the list of cases promptfoo runs
+//   cases <file>             writes the list of cases promptfoo runs: the 46 field cases,
+//                            then the 70 type cases whose ids start types/
 //   score <caseId>           reads one document with the Mock AI, prints its score as JSON
+//                            (a field case) or its type and confidence (a types/ case)
 //   serve                    the same for each case id on a line of stdin, until it closes
 //   cases-json                prints each case id with its PDF path, for pnpm eval:app
+//   type-cases-json          prints the 70 type cases with their true type and whether the app
+//                            reads the fields of that type, for pnpm eval:app --types
+//   score-app-types <file> <folder> scores the types pnpm eval:app --types took from a
+//                            running app and writes <folder>/app-types-report.md
 //   score-app <file> <folder> scores the fields pnpm eval:app took from a running app,
 //                            and keeps the run in <folder>/app-runs
 //   compare [folder]         puts the kept runs side by side (pnpm eval:compare)
-//   gate <results> <folder>  reads promptfoo's results, applies the gate, writes the report
+//   gate <results> <folder>  reads promptfoo's results, applies the field gate and the type
+//                            gate, writes the report; it passes only if both do
 //
 // Nothing here reads a key or opens a connection.
 
 const OUT = resolve(import.meta.dirname, "../../../eval-out");
 
+const classifier = new MockClassifier();
+
+async function scoreType(caseId: string): Promise<object> {
+  const found = loadTypeCases().find((c) => c.id === caseId);
+  if (found === undefined) throw new Error(`No such case: ${caseId}`);
+  const read = await classifier.classify(found.pdfPath);
+  return {
+    caseId,
+    kind: "type",
+    set: found.set,
+    expected: found.expected,
+    given: { type: read.type, confidence: read.confidence },
+  };
+}
+
 async function scoreCase(caseId: string): Promise<object> {
+  if (caseId.startsWith(TYPE_ID_PREFIX)) return scoreType(caseId);
   const found = loadCases().find((c) => c.id === caseId);
   if (found === undefined) throw new Error(`No such case: ${caseId}`);
   const given = await new MockExtractor().extract(found.pdfPath);
@@ -66,7 +100,7 @@ async function serve(): Promise<void> {
 }
 
 function writeCases(file: string): void {
-  const cases = loadCases();
+  const cases = [...loadCases(), ...loadTypeCases()];
   mkdirSync(resolve(file, ".."), { recursive: true });
   writeFileSync(
     file,
@@ -80,16 +114,25 @@ function writeCases(file: string): void {
 }
 
 function gate(resultsFile: string, folder: string): void {
-  const results = resultsOf(readFileSync(resultsFile, "utf8"));
-  const report = renderReport({
-    mode: "Mock AI on the demo, hold-out and Chromium POs",
-    results,
-    expected: expectationOf(loadCases()),
-  });
+  const report = runGate(readFileSync(resultsFile, "utf8"));
   mkdirSync(folder, { recursive: true });
   writeFileSync(resolve(folder, "report.md"), report.text);
   process.stdout.write(`${report.text}\n`);
   process.exitCode = report.pass ? 0 : 1;
+}
+
+function scoreAppTypes(file: string, folder: string): void {
+  const json = readFileSync(file, "utf8");
+  const { asked } = parseTypeApp(json);
+  const section = renderTypeSection(
+    typeResultsFromApp(json),
+    typeAppExpectation(asked),
+    typeAppWords(typeReadersOf(json), asked.length),
+  );
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(resolve(folder, "app-types-report.md"), section.text);
+  process.stdout.write(`${section.text}\n`);
+  process.exitCode = section.pass ? 0 : 1;
 }
 
 function scoreApp(file: string, folder: string): void {
@@ -172,6 +215,28 @@ else if (command === "cases-json")
   process.stdout.write(
     `${JSON.stringify(loadCases().map((c) => ({ id: c.id, set: c.set, layout: c.layout, pdfPath: c.pdfPath })))}\n`,
   );
+else if (command === "type-cases-json")
+  process.stdout.write(
+    `${JSON.stringify(
+      loadTypeCases().map((c) => ({
+        id: c.id,
+        set: c.set,
+        layout: c.layout,
+        pdfPath: c.pdfPath,
+        expected: c.expected,
+        // The cost line reads this, so it moves with the list of types the app reads.
+        readable: (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(
+          c.expected,
+        ),
+      })),
+    )}\n`,
+  );
+else if (
+  command === "score-app-types" &&
+  first !== undefined &&
+  second !== undefined
+)
+  scoreAppTypes(first, second);
 else if (command === "score-app" && first !== undefined && second !== undefined)
   scoreApp(first, second);
 else if (command === "cases" && first !== undefined) writeCases(first);
@@ -186,7 +251,7 @@ else if (command === "gate" && first !== undefined && second !== undefined)
   gate(first, second);
 else {
   process.stderr.write(
-    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | compare [folder] | gate <results> <folder>\n",
+    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | type-cases-json | score-app-types <file> <folder> | compare [folder] | gate <results> <folder>\n",
   );
   process.exitCode = 2;
 }

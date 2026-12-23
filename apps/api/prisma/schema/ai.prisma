@@ -299,6 +299,9 @@ model DocumentExtraction {
   /// of the required rule and the cross-checks. Changed only under the lock of
   /// its document, so the list never sees two writers.
   droppedLines  Int[]           @default([])
+  /// The type whose reader read these fields: a word of READABLE_DOCUMENT_TYPES.
+  /// One extraction for a document, so its fields are read as one type (A-2, ADR 0096).
+  readAs        String
   createdAt     DateTime        @default(now()) @db.Timestamptz(3)
   fields        DocumentField[]
 }

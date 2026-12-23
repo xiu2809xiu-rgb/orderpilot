@@ -4,6 +4,7 @@ import type {
   DocumentCounts,
   DocumentReason,
   DocumentRefusal,
+  ReadableDocumentType,
 } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 // One sampler for every upload route: the picture module's class, not a copy.
@@ -334,6 +335,8 @@ export class DocumentAuditor {
     document: DocumentRecord,
     traceId: string,
     facts: {
+      /** The type whose reader read the fields. */
+      readonly readAs: ReadableDocumentType;
       readonly fields: number;
       readonly toCheck: number;
       readonly lines: number;
@@ -352,6 +355,7 @@ export class DocumentAuditor {
         documentId: document.id,
         runNo: document.runNo,
         uploadedById: document.uploadedById,
+        readAs: facts.readAs,
         fields: facts.fields,
         toCheck: facts.toCheck,
         lines: facts.lines,
@@ -367,7 +371,7 @@ export class DocumentAuditor {
    * What reading the type found, as codes and counts (A-1, ADR 0095). Never the
    * cited words, a title, a file name or an answer. Joins the caller's
    * transaction, so the row says what the run did exactly when the type is stored.
-   * `fieldsNext` says whether the run went on to the PO reader.
+   * `fieldsNext` says whether the run went on to a reader at once: only a clear PO draft does (ADR 0096).
    */
   async classified(
     document: DocumentRecord,

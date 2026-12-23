@@ -74,6 +74,7 @@ export function toView(document: DocumentRecord): DocumentView {
     objectDeleted: document.objectDeletedAt !== null,
     steps: stepsOf({
       ...document,
+      extracted: document.readAs !== null,
       classifiedAt: document.classification?.createdAt ?? null,
     }),
     counts: document.counts,
@@ -88,7 +89,8 @@ export function toView(document: DocumentRecord): DocumentView {
           },
     documentVersion: document.version,
     classification: classificationViewOf(document.classification),
-    fieldsRead: document.extracted,
+    fieldsRead: document.readAs !== null,
+    fieldsReadAs: document.readAs,
   };
 }
 

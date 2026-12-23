@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  poDocumentFieldKeySchema,
+  documentFieldKeySchema,
   documentReviewStatusSchema,
 } from "./document-fields.js";
 import { decimalStringSchema } from "./money.js";
@@ -48,7 +48,7 @@ export type ConfirmedDocumentLine = z.infer<typeof confirmedDocumentLineSchema>;
  */
 export const confirmedDocumentFieldSchema = z.object({
   id: z.string().min(1),
-  key: poDocumentFieldKeySchema,
+  key: documentFieldKeySchema,
   finalValue: z.string(),
   readValue: z.string().nullable(),
   confidence: z.number().min(0).lt(1),

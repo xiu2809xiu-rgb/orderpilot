@@ -183,7 +183,7 @@ function setup(options: {
     deletedById: null,
     deleteReasonCode: null,
     classification: null,
-    extracted: false,
+    readAs: null,
   };
   const ends: RunEnd[] = [];
   const stored: number[][] = [];

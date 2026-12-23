@@ -316,7 +316,7 @@ describe("a person decides the type (ADR 0095)", () => {
     return { b, id, done };
   }
 
-  it("refuses to confirm the document before its type, audited, then confirms the type and the document (S9)", async () => {
+  it("refuses to confirm the document before its type, audited, then confirms the type, which starts the PI's reader, and the document once it is an AWB (S9)", async () => {
     const { b, id, done } = await freshPi();
     expect(done.classification?.decision).toBeNull();
     const early = await postConfirm(b, id, done.documentVersion);
@@ -335,32 +335,38 @@ describe("a person decides the type (ADR 0095)", () => {
     const { data } = documentTypeDecisionResponseSchema.parse(typed.body);
     expect(data).toMatchObject({
       documentId: id,
-      status: "NEEDS_REVIEW",
+      status: "EXTRACTING",
       documentVersion: done.documentVersion + 1,
-      fieldsStarted: false,
+      fieldsStarted: true,
     });
     expect(data.classification.type).toBe("PROFORMA_INVOICE");
     expect(data.classification.decision).toMatchObject({
       type: "PROFORMA_INVOICE",
       decidedById: b.session.user.id,
     });
+    const read = await waitFor(t, b, id, ["NEEDS_REVIEW"]);
+    expect(read.fieldsRead).toBe(true);
 
-    const confirmed = await postConfirm(b, id, data.documentVersion);
+    // A PI's fields were read, so only the type they were read as can confirm: an AWB reads none.
+    const awb = await putType(b, id, {
+      action: "change",
+      type: "AWB",
+      documentVersion: read.documentVersion,
+    });
+    expect(awb.status, JSON.stringify(awb.body)).toBe(200);
+    const awbVersion = documentTypeDecisionResponseSchema.parse(awb.body).data
+      .documentVersion;
+    const confirmed = await postConfirm(b, id, awbVersion);
     expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200);
     expect((await viewOf(b, id)).status).toBe("CONFIRMED");
     const audit = await auditEvents(t);
-    expect(
-      audit.find((e) => e.action === "document.confirmed" && e.entityId === id)
-        ?.changes,
-    ).toMatchObject({ documentType: "PROFORMA_INVOICE", confirmedAsRead: 0 });
     expect(
       audit.find(
         (e) => e.action === "document.type-confirmed" && e.entityId === id,
       )?.changes,
     ).toMatchObject({
       type: "PROFORMA_INVOICE",
-      fieldsStarted: false,
-      documentVersion: data.documentVersion,
+      fieldsStarted: true,
     });
   });
 
@@ -470,7 +476,8 @@ describe("a person decides the type (ADR 0095)", () => {
 
     const second = await freshPi();
     const typed = await putType(second.b, second.id, {
-      action: "confirm",
+      action: "change",
+      type: "AWB",
       documentVersion: second.done.documentVersion,
     });
     const typedVersion = documentTypeDecisionResponseSchema.parse(typed.body)
@@ -647,6 +654,34 @@ describe("a person decides the type (ADR 0095)", () => {
     const refused = await postConfirm(b, id, read.documentVersion);
     expect(refused.status).toBe(409);
     expect(codeOf(refused)).toBe("warning_blocks_confirm");
+  });
+
+  it("refuses to confirm a decided customer PO whose fields are not stored: 409 not_read_as_type, audited each time (S5)", async () => {
+    const { b, id, done } = await freshPi();
+    const toPo = await putType(b, id, {
+      action: "change",
+      type: "CUSTOMER_PO",
+      documentVersion: done.documentVersion,
+    });
+    expect(toPo.status).toBe(200);
+    const read = await waitFor(t, b, id, ["NEEDS_REVIEW"]);
+    expect(read.fieldsRead).toBe(true);
+    await prismaOf(t).documentExtraction.delete({ where: { documentId: id } });
+    for (let press = 0; press < 2; press += 1) {
+      const refused = await postConfirm(b, id, read.documentVersion);
+      expect(refused.status).toBe(409);
+      expect(codeOf(refused)).toBe("not_read_as_type");
+    }
+    // Written every time, never sampled: one row for each press.
+    expect(
+      (await refusals(id)).filter(
+        (row) => row?.reasonCode === "not_read_as_type",
+      ),
+    ).toEqual([
+      expect.objectContaining({ route: "confirm" }),
+      expect.objectContaining({ route: "confirm" }),
+    ]);
+    expect((await viewOf(b, id)).status).toBe("NEEDS_REVIEW");
   });
 
   it("holds codes only in the rows of its decisions: no title and no file name (S14)", async () => {

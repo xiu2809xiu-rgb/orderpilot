@@ -4,6 +4,9 @@ import type { z } from "zod";
 import { classifyWireAnswerSchema } from "../documents/domain/extraction/classify-wire-schema.js";
 import { pageAnswerSchema } from "../documents/domain/extraction/read-page-prompt.js";
 import { poModelAnswerSchema } from "../documents/domain/extraction/po-model-schema.js";
+import { invoiceWireAnswerSchema } from "../documents/domain/extraction/invoice-wire-schema.js";
+import { piWireAnswerSchema } from "../documents/domain/extraction/pi-wire-schema.js";
+import { packingListWireAnswerSchema } from "../documents/domain/extraction/packing-list-wire-schema.js";
 import { poWireAnswerSchema } from "../documents/domain/extraction/po-wire-schema.js";
 import { pictureCheckAnswerSchema } from "../profile-pictures/domain/picture-check.js";
 import { probeAnswerSchema } from "./ai.schemas.js";
@@ -35,6 +38,9 @@ const REFUSED_KEYWORDS = [
 const SCHEMAS: readonly (readonly [string, z.ZodType])[] = [
   ["extract-po (the wire answer)", poWireAnswerSchema],
   ["classify-document (the type answer)", classifyWireAnswerSchema],
+  ["extract-packing-list (the wire answer)", packingListWireAnswerSchema],
+  ["extract-pi (the wire answer)", piWireAnswerSchema],
+  ["extract-invoice (the wire answer)", invoiceWireAnswerSchema],
   ["document-vision (the page answer)", pageAnswerSchema],
   ["the picture check", pictureCheckAnswerSchema],
   ["the gateway probe", probeAnswerSchema],
@@ -131,5 +137,23 @@ describe("every schema a model is asked to fill, as Claude receives it", () => {
     expect(writtenOut.properties).toBe(104);
     expect(writtenOut.properties).toBeGreaterThan(MAX_WRITTEN_PROPERTIES);
     expect(limitsOf(poWireAnswerSchema).properties).toBe(28);
+  });
+
+  it("pins the packing list's answer: 17 properties written and no union (ADR 0096 decision 3)", () => {
+    const found = limitsOf(packingListWireAnswerSchema);
+    expect(found.properties).toBe(17);
+    expect(found.unions).toBe(0);
+  });
+
+  it("pins the PI's answer: 29 properties written and no union (ADR 0096 decision 3)", () => {
+    const found = limitsOf(piWireAnswerSchema);
+    expect(found.properties).toBe(29);
+    expect(found.unions).toBe(0);
+  });
+
+  it("pins the invoice's answer: 27 properties written and no union (ADR 0096 decision 3)", () => {
+    const found = limitsOf(invoiceWireAnswerSchema);
+    expect(found.properties).toBe(27);
+    expect(found.unions).toBe(0);
   });
 });

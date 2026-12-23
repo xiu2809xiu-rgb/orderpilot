@@ -7,6 +7,7 @@
  */
 import type { DocumentsRetry200DataClassification } from './documentsRetry200DataClassification.ts';
 import type { DocumentsRetry200DataCounts } from './documentsRetry200DataCounts.ts';
+import type { DocumentsRetry200DataFieldsReadAs } from './documentsRetry200DataFieldsReadAs.ts';
 import type { DocumentsRetry200DataReasonCode } from './documentsRetry200DataReasonCode.ts';
 import type { DocumentsRetry200DataStatus } from './documentsRetry200DataStatus.ts';
 import type { DocumentsRetry200DataStepsItem } from './documentsRetry200DataStepsItem.ts';
@@ -45,4 +46,6 @@ export type DocumentsRetry200Data = {
   /** @nullable */
   classification: DocumentsRetry200DataClassification;
   fieldsRead: boolean;
+  /** @nullable */
+  fieldsReadAs: DocumentsRetry200DataFieldsReadAs;
 };

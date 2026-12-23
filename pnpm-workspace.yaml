@@ -58,6 +58,15 @@ peerDependencyRules:
 # Rechecked on 2026-12-16: the lockfile still holds each package named below at
 # the version its entry describes, so every entry stays for two more weeks.
 overrides:
+  # @commitlint 21.3.0 and recharts 3.11.3 pull es-toolkit 1.52.0, which has a
+  # high-severity advisory (GHSA-mc5p-3gj7-h877, published on 2026-12-22: `template`
+  # in `es-toolkit/compat` compiles options the caller passes into code; fixed in
+  # 1.53.1). Neither calls `template`: commitlint takes case and merge helpers
+  # at commit time, and recharts takes get, isEqual, maxBy and the like in the
+  # browser, but the scan is right to refuse it. 1.53.2, which @nestjs/swagger
+  # already pins, was published on 2026-11-06. Drop this when both depend on
+  # 1.53.1 or later. Review: 2026-12-30.
+  "es-toolkit@<1.53.1": 1.53.2
   # @nestjs/platform-express 12.1.3 pins multer 2.4.0, which has a high-severity
   # advisory (GHSA-q7qp-rjg7-q26m, fixed in 2.5.0, published 2026-10-22). The API
   # takes no uploads until P-18, but the scan is right to refuse it. Drop this

@@ -28,6 +28,7 @@ const actor = (over: Partial<DocumentActor> = {}): DocumentActor => ({
 });
 
 const extraction: StoredExtraction = {
+  readAs: "CUSTOMER_PO",
   runNo: 1,
   mock: true,
   model: "mock-llm-1",
@@ -82,6 +83,7 @@ function setup(
           deletedById: null,
           deleteReasonCode: null,
           classification: null,
+          readAs: "CUSTOMER_PO",
           ...options.document,
         } as DocumentRecord);
   const repository = {

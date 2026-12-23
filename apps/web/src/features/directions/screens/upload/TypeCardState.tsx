@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { formatDayTime } from "@/lib/format";
+import { formatDayTime, formatPercent } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import type { Classification } from "./reviewTypes";
 
@@ -34,6 +34,7 @@ export function TypeCardState({
                 who: who(decision.decidedById),
                 time: formatDayTime(decision.decidedAt),
                 draft: t(`type.names.${classification.type}`),
+                percent: formatPercent(classification.confidence),
               })}
         </p>
       ) : classification.uncertain ? null : (
