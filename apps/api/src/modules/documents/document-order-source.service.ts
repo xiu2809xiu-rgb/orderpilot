@@ -242,10 +242,21 @@ export class DocumentOrderSource {
   }
 
   /**
-   * Opens a document again after the order made from it was voided: in the
-   * void's transaction, lock first (the same order as a save), clear the order
-   * number only when it still names this order. Not scoped: any person who may
-   * void a draft releases its document. True when it wrote.
+   * First step of a void: takes the document's row lock and nothing else, so
+   * the void's order is the document row, then the order row, then the audit
+   * chain, the same as a save and an update. A document that is gone is not an
+   * error here: the clear step then writes nothing.
+   */
+  async lockForRelease(documentId: string): Promise<void> {
+    await this.documents.lock(documentId);
+  }
+
+  /**
+   * Last step of a void, under the lock `lockForRelease` took and after the
+   * order's guarded update held: opens the document again. Clears the order
+   * number only when it still names this order (the clear is conditional), and
+   * audits the release, which takes the audit chain. Not scoped: any person who
+   * may void a draft releases its document. True when it wrote.
    */
   async releaseFromOrder(
     documentId: string,
@@ -253,8 +264,6 @@ export class DocumentOrderSource {
     actor: DocumentActor,
     request: DocumentRequest,
   ): Promise<boolean> {
-    const locked = await this.documents.lock(documentId);
-    if (locked?.orderNo !== orderNo) return false;
     const version = await this.documents.clearOrder(documentId, orderNo);
     if (version === null) return false;
     await this.auditor.documentOrderReleased(

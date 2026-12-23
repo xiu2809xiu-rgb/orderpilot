@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { AttachmentItem } from "@/components/document-form";
+import { useUploadEntry } from "@/app/shell/demoParts";
 import { useOrdersSource } from "@/lib/api/generated/endpoints/orders/orders";
 import { formatDayTime } from "@/lib/format";
 import { OrderSourceRow } from "./OrderSourceRow";
@@ -27,6 +28,8 @@ export function useOrderSourceView(
   seeded: SeededOrder | null,
 ): OrderSourceView {
   const { t } = useTranslation("orders");
+  // The document page is a demo part: where it is not open, the name is plain text.
+  const canOpen = useUploadEntry();
   const read = useOrdersSource(orderNo ?? "", {
     query: { enabled: orderNo !== null && seeded === null, retry: false },
   });
@@ -34,7 +37,7 @@ export function useOrderSourceView(
     const { document } = seeded.seed;
     return view(
       t("source.madeFrom", { file: document.fileName }),
-      documentPath(document.id),
+      canOpen ? documentPath(document.id) : null,
       t("source.confirmed", { time: formatDayTime(document.confirmedAt) }),
     );
   }
@@ -48,7 +51,7 @@ export function useOrderSourceView(
   if (source.mine && source.documentId !== null && source.fileName !== null) {
     return view(
       t("source.madeFrom", { file: source.fileName }),
-      documentPath(source.documentId),
+      canOpen ? documentPath(source.documentId) : null,
       detail,
     );
   }
@@ -61,7 +64,7 @@ function view(
   detail: string,
 ): OrderSourceView {
   return {
-    attachments: [{ id: "source", name, ...(href ? { href } : {}) }],
+    attachments: [{ id: "source", name, ...(href ? { to: href } : {}) }],
     documentsTab: <OrderSourceRow name={name} href={href} detail={detail} />,
   };
 }

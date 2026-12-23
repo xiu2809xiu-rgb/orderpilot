@@ -9,9 +9,12 @@ import type {
 } from "../documents/document-order-source.service.js";
 import type { CustomerLookup } from "../master-data/customer-lookup.js";
 import type { ItemLookup } from "../master-data/item-lookup.js";
-import type { MasterDataReader } from "../master-data/domain/master-data-reader.js";
+import type { PoMasterLists } from "../master-data/po-master-lists.js";
 import { SourceRefusedError } from "./domain/order-source-refusal.js";
-import { OrderConflictError } from "./domain/order-errors.js";
+import {
+  DuplicateOrderError,
+  OrderConflictError,
+} from "./domain/order-errors.js";
 import type { OrderHandoff } from "./domain/order-handoff.js";
 import { OrderMasking } from "./domain/order-masking.js";
 import { SalesOrder } from "./domain/sales-order.js";
@@ -83,6 +86,7 @@ interface Options {
   byDocument?: string | null;
   byFile?: string | null;
   fileOrdered?: string | null;
+  byPo?: string | null;
   markWrites?: boolean;
 }
 
@@ -102,7 +106,7 @@ function build(options: Options = {}) {
     },
   };
   const repository = {
-    findLiveByPo: () => Promise.resolve(null),
+    findLiveByPo: () => Promise.resolve(failed ? (options.byPo ?? null) : null),
     findLiveBySourceFile: () =>
       Promise.resolve(
         failed ? (options.byFile ?? null) : (options.fileOrdered ?? null),
@@ -144,6 +148,10 @@ function build(options: Options = {}) {
       steps.push("mark");
       return Promise.resolve(options.markWrites ?? true);
     },
+    lockForRelease: () => {
+      steps.push("lock-document");
+      return Promise.resolve();
+    },
     releaseFromOrder: (_d: string, orderNo: string) => {
       steps.push(`release:${orderNo}`);
       return Promise.resolve(true);
@@ -171,7 +179,7 @@ function build(options: Options = {}) {
   const gate = new OrderSourceGate(
     documents as unknown as DocumentOrderSource,
     repository as unknown as SalesOrderRepository,
-    reader as unknown as MasterDataReader,
+    reader as unknown as PoMasterLists,
     {
       namesByIds: () => Promise.resolve(new Map()),
     } as unknown as UserRepository,
@@ -361,7 +369,11 @@ describe("OrdersWriteService.create from a document", () => {
     expect((gone as { code: string }).code).toBe("NOT_FOUND");
   });
 
-  it("rolls back when the document refuses the mark", async () => {
+  // The Database mock only runs the callback and rolls nothing back: the
+  // rollback itself is the real transaction's (the integration tests see it),
+  // and the claim under the lock makes this mark failure unreachable in
+  // practice. This proves the refusal's reason and its one audit row only.
+  it("answers order_made and writes one refusal row when the document refuses the mark", async () => {
     const { service, audits } = build({ markWrites: false });
     const error: unknown = await service
       .create(body, actor, info)
@@ -390,6 +402,20 @@ describe("OrdersWriteService.create from a document", () => {
       .service.create(body, actor, info)
       .catch((e: unknown) => e);
     expect((byFile as SourceRefusedError).reason).toBe("file_ordered");
+  });
+
+  it("maps a unique violation held only by the customer and PO number to the duplicate order", async () => {
+    const error: unknown = await build({
+      insertFails: true,
+      byPo: "SO-20261201-0007",
+    })
+      .service.create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(DuplicateOrderError);
+    expect((error as DuplicateOrderError).details).toContainEqual({
+      path: "existingOrderNo",
+      message: "SO-20261201-0007",
+    });
   });
 
   it("writes no source and no document call for an order typed in", async () => {
@@ -474,7 +500,7 @@ describe("a draft made from a document", () => {
     ).resolves.toBeDefined();
   });
 
-  it("releases its document first in the void's transaction", async () => {
+  it("locks the document, then the order, then writes the release row, then the void row", async () => {
     const { service, steps } = serviceFor(draft);
     await service.voidDraft(
       "SO-20261201-0001",
@@ -482,11 +508,12 @@ describe("a draft made from a document", () => {
       actor,
       info,
     );
-    expect(steps.indexOf("release:SO-20261201-0001")).toBeLessThan(
-      steps.indexOf("markVoid"),
-    );
-    expect(steps.indexOf("markVoid")).toBeLessThan(
-      steps.indexOf("audit:order.voided"),
+    const at = (step: string) => steps.indexOf(step);
+    expect(at("lock-document")).toBeGreaterThanOrEqual(0);
+    expect(at("lock-document")).toBeLessThan(at("markVoid"));
+    expect(at("markVoid")).toBeLessThan(at("release:SO-20261201-0001"));
+    expect(at("release:SO-20261201-0001")).toBeLessThan(
+      at("audit:order.voided"),
     );
   });
 
@@ -502,6 +529,7 @@ describe("a draft made from a document", () => {
       .catch((e: unknown) => e);
     expect((error as { code: string }).code).toBe("CONFLICT");
     expect(steps).not.toContain("audit:order.voided");
+    expect(steps.some((s) => s.startsWith("release"))).toBe(false);
   });
 
   it("does not touch a document when an order typed in is voided", async () => {
@@ -525,6 +553,6 @@ describe("a draft made from a document", () => {
       actor,
       info,
     );
-    expect(steps.some((s) => s.startsWith("release"))).toBe(false);
+    expect(steps.some((s) => /^(release|lock-document)/.test(s))).toBe(false);
   });
 });

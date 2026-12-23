@@ -45,6 +45,14 @@ describe("a confirmed customer PO, and its order", () => {
     expect(screen.queryByRole("link", { name: "Create order" })).toBeNull();
   });
 
+  it("believes the fields read when it says there is no order, over a document read that still names one", async () => {
+    serveConfirmed();
+    mountReview({ status: "CONFIRMED", orderNo: "SO-20261224-0001" });
+    await screen.findByText("No order has been made from it yet.");
+    expect(screen.queryByText(/Order SO-20261224-0001/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeInTheDocument();
+  });
+
   it("names the order once there is one, links to it, and has no Reopen", async () => {
     const stand = serveConfirmed();
     stand.orderNo = "SO-20261224-0001";
@@ -59,7 +67,7 @@ describe("a confirmed customer PO, and its order", () => {
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Create order" })).toBeNull();
     expect(
-      screen.getByText(/cannot be reopened while an order was made from it/),
+      screen.getByText(/cannot be reopened while that order stands/),
     ).toBeInTheDocument();
     expect(
       within(document.body).queryByText("No order has been made from it yet."),

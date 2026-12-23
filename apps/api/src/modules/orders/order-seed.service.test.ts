@@ -6,7 +6,7 @@ import type {
   DocumentOrderSource,
   OrderSourceFacts,
 } from "../documents/document-order-source.service.js";
-import type { MasterDataReader } from "../master-data/domain/master-data-reader.js";
+import type { PoMasterLists } from "../master-data/po-master-lists.js";
 import { OrderSeedService } from "./order-seed.service.js";
 import { OrderSourceGate } from "./order-source.gate.js";
 import type { SalesOrderRepository } from "./sales-order.repository.js";
@@ -57,7 +57,7 @@ function build(answer: () => Promise<OrderSourceFacts>, auditFails = false) {
       customers: () =>
         Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
       items: () => Promise.resolve([]),
-    } as unknown as MasterDataReader,
+    } as unknown as PoMasterLists,
     {
       namesByIds: () =>
         Promise.resolve(

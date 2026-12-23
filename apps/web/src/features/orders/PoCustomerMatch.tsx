@@ -57,20 +57,27 @@ export function PoCustomerMatch({
                   <span className="min-w-0 flex-1 basis-48">
                     <code className="font-mono">{match.no}</code> {match.name}{" "}
                     <span className="text-muted-foreground">
-                      ({t(`fromPo.basis.${match.basis}`)})
+                      {t("fromPo.basisNote", {
+                        basis: t(`fromPo.basis.${match.basis}`),
+                      })}
                     </span>
                   </span>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={locked || isChosen}
-                    aria-label={t("fromPo.customer.useLabel", {
-                      no: match.no,
-                      name: match.name,
-                    })}
+                    disabled={locked}
+                    // Not `disabled`: that would drop the keyboard focus the press has.
+                    aria-disabled={isChosen ? "true" : undefined}
+                    aria-label={t(
+                      isChosen
+                        ? "fromPo.customer.chosenLabel"
+                        : "fromPo.customer.useLabel",
+                      { no: match.no, name: match.name },
+                    )}
                     className="pointer-coarse:h-11"
                     onClick={() => {
+                      if (isChosen) return;
                       pickCustomer(form, {
                         number: match.no,
                         name: match.name,

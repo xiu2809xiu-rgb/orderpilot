@@ -33,6 +33,8 @@ export function mountReview(
     name?: string;
     /** The type the stored fields were read as: a customer PO unless a test says otherwise. */
     fieldsReadAs?: string;
+    /** The order the document read says it has, which the fields read may contradict. */
+    orderNo?: string;
   } = {},
 ) {
   signIn(options.role ?? "SUPPORT");
@@ -45,6 +47,7 @@ export function mountReview(
     name: options.name ?? "po.pdf",
     counts: { pages: 2, segments: 2, characters: 100, hidden: 0 },
     ...(options.fieldsReadAs ? { fieldsReadAs: options.fieldsReadAs } : {}),
+    ...(options.orderNo ? { orderNo: options.orderNo } : {}),
   }) as unknown as DocumentsRead200Data;
   return render(
     <QueryClientProvider client={createQueryClient()}>

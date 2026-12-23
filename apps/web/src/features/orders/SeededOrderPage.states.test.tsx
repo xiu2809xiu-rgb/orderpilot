@@ -1,6 +1,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  ORDER_SEED_LINE_PROBLEMS,
+  ORDER_SEED_PROBLEMS,
+} from "@orderpilot/shared";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import {
@@ -169,6 +181,50 @@ describe("the New order page started from a confirmed PO", () => {
     expect(
       screen.getByRole("textbox", { name: /Unit price, line 1/ }),
     ).toHaveValue("");
+  });
+
+  describe("with no PO date", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("starts on today's date, says both problems, and still offers Save", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-24T04:00:00.000Z"));
+      serveSeed(
+        seedOf({
+          orderDate: null,
+          shipmentDate: null,
+          problems: ["po_date_missing", "dates_out_of_order"],
+        }),
+      );
+      renderOrders(PATH);
+      const panel = await screen.findByRole("region", { name: "From the PO" });
+      expect(
+        within(panel).getByText(
+          "The PO has no date, so the order starts on today's date.",
+        ),
+      ).toBeVisible();
+      expect(
+        within(panel).getByText(
+          "The required date is before the PO date, so the shipment date is left empty.",
+        ),
+      ).toBeVisible();
+      expect(screen.getByLabelText(/Order date/)).toHaveValue("2026-12-24");
+      expect(screen.getByLabelText(/Shipment date/)).toHaveValue("");
+      expect(screen.getByRole("button", { name: /^Save$/ })).toBeVisible();
+    });
+  });
+
+  it("has words for every problem the seed can name", () => {
+    for (const problem of ORDER_SEED_PROBLEMS) {
+      expect(i18n.exists(`orders:fromPo.problems.document.${problem}`)).toBe(
+        true,
+      );
+    }
+    for (const problem of ORDER_SEED_LINE_PROBLEMS) {
+      expect(i18n.exists(`orders:fromPo.problems.line.${problem}`)).toBe(true);
+    }
   });
 
   it("shows a seed that is blocked, with each problem, and no form", async () => {

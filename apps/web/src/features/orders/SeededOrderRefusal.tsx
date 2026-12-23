@@ -1,6 +1,7 @@
 import { CircleAlert, FileCheck, FileX } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { useUploadEntry } from "@/app/shell/demoParts";
 import { EmptyState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import type { OrderSeed } from "./seededOrderValues";
@@ -26,11 +27,13 @@ export function SeededOrderRefusal({
   blocked: OrderSeed | null;
 }) {
   const { t } = useTranslation("orders");
-  const back = (
+  // The document page is a demo part: where it is not open there is no way back to offer.
+  const canOpen = useUploadEntry();
+  const back = canOpen ? (
     <Button asChild variant="outline" className={LINK}>
       <Link to={documentPath(documentId)}>{t("fromPo.openDocument")}</Link>
     </Button>
-  );
+  ) : undefined;
   let body: React.ReactNode;
   if (refusal?.code === "order_made" && refusal.orderNo) {
     body = (
@@ -75,7 +78,7 @@ export function SeededOrderRefusal({
             </ul>
           </div>
         </div>
-        {back}
+        {back ?? null}
       </div>
     );
   }

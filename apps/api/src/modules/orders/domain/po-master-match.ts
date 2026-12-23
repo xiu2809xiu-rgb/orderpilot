@@ -7,9 +7,9 @@ import {
   type SeedPossibleMatch,
 } from "@orderpilot/shared";
 import type {
-  MasterDataCustomer,
-  MasterDataItem,
-} from "../../master-data/domain/master-data-reader.js";
+  PoMatchCustomer,
+  PoMatchItem,
+} from "../../master-data/po-master-lists.js";
 
 /** Most possible matches offered for one printed value. */
 export const MAX_POSSIBLE_MATCHES = 5;
@@ -53,8 +53,8 @@ function emptyMatch(
  */
 export class PoMasterMatcher {
   constructor(
-    private readonly customers: readonly MasterDataCustomer[],
-    private readonly items: readonly MasterDataItem[],
+    private readonly customers: readonly PoMatchCustomer[],
+    private readonly items: readonly PoMatchItem[],
   ) {}
 
   customer(printedNo: string | null, printedName: string | null): SeedMatch {
@@ -104,7 +104,7 @@ export class PoMasterMatcher {
     if (key === "") return base;
     const levels: readonly {
       on: SeedMatchedOn;
-      of: (item: MasterDataItem) => string;
+      of: (item: PoMatchItem) => string;
     }[] = [
       { on: "item_no", of: (i) => i.no },
       { on: "part_number", of: (i) => i.partNumber },

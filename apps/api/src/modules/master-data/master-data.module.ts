@@ -6,6 +6,7 @@ import { MasterDataController } from "./master-data.controller.js";
 import { MasterDataService } from "./master-data.service.js";
 import { CustomerLookup } from "./customer-lookup.js";
 import { ItemLookup } from "./item-lookup.js";
+import { PoMasterLists } from "./po-master-lists.js";
 import { StockLookup } from "./stock-lookup.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
 
@@ -24,6 +25,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     StockLookup,
     CustomerLookup,
     ItemLookup,
+    PoMasterLists,
   ],
   // MasterDataService only reads, and masks by role; Spark's stock tool calls it.
   exports: [
@@ -31,8 +33,10 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     CustomerLookup,
     ItemLookup,
     MasterDataService,
-    // The order seed matches a PO's numbers against whole lists (P-55).
-    MASTER_DATA_READER,
+    // The order seed matches a PO's numbers against whole lists (P-55). Never
+    // export MASTER_DATA_READER itself: it serves costs, balances, credit
+    // limits, tax numbers and addresses with no role check, to every importer.
+    PoMasterLists,
   ],
 })
 export class MasterDataModule {}

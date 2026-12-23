@@ -9,12 +9,17 @@ import { DOCUMENT_ID } from "./seedTestKit";
 
 beforeAll(() => i18n.loadNamespaces(["orders"]));
 
-function show(refusal: SeedRefusal, onReload = () => undefined) {
+function show(
+  refusal: SeedRefusal,
+  onReload = () => undefined,
+  canOpen = true,
+) {
   return render(
     <MemoryRouter>
       <PoRefusalNotice
         refusal={refusal}
         documentId={DOCUMENT_ID}
+        canOpen={canOpen}
         onReload={onReload}
       />
     </MemoryRouter>,
@@ -47,6 +52,20 @@ describe("the notice of a refused save", () => {
     expect(
       screen.getByRole("link", { name: "Open the document" }),
     ).toHaveAttribute("href", `/upload?document=${DOCUMENT_ID}`);
+  });
+
+  it("draws no link to the document where its page is not open", () => {
+    show({ code: "not_confirmed", orderNo: null }, undefined, false);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Confirm the document again/,
+    );
+  });
+
+  it("is an alert, so that a screen reader says it when it appears", () => {
+    show({ code: "stale", orderNo: null });
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("leads to the person's documents when the document is gone", () => {

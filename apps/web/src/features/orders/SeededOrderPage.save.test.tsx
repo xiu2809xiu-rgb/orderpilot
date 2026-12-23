@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { draftKey, writeDraft } from "@/lib/draft-store";
 import i18n from "@/i18n";
+import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
 import {
   answerWrite,
@@ -15,7 +16,13 @@ import {
 } from "./orderTestKit";
 import { openPanel, offerButton, serveRevision } from "./revisionTestKit";
 import { seededDefaults } from "./seededOrderValues";
-import { DOCUMENT_ID, seedOf, serveSeed } from "./seedTestKit";
+import {
+  DOCUMENT_ID,
+  matchedLine,
+  seedOf,
+  serveSeed,
+  serveSeeds,
+} from "./seedTestKit";
 
 beforeAll(async () => {
   await i18n.loadNamespaces([
@@ -62,11 +69,13 @@ describe("a pick button on the panel", () => {
     expect(screen.getByRole("combobox", { name: /^Customer$/ })).toHaveValue(
       "C-0001  Quillon Harbour Traders",
     );
-    expect(
-      screen.getByRole("button", {
-        name: "Use customer C-0001 Quillon Harbour Traders",
-      }),
-    ).toBeDisabled();
+    const chosen = screen.getByRole("button", {
+      name: "Chosen: customer C-0001 Quillon Harbour Traders",
+    });
+    expect(chosen).toHaveTextContent("Chosen");
+    expect(chosen).toHaveAttribute("aria-disabled", "true");
+    // Pressing it must not drop the keyboard focus.
+    expect(chosen).toHaveFocus();
     // The other possible match stays a plain offer.
     expect(
       screen.getByRole("button", {
@@ -150,11 +159,14 @@ describe("the save of a form started from a PO", () => {
           matchedOn: "customer_no",
           possibleMatches: [],
         },
+        lines: [matchedLine()],
       }),
     );
     renderOrders(PATH);
     await screen.findByRole("region", { name: "From the PO" });
-    await user.click(await useItem());
+    expect(
+      await screen.findByRole("combobox", { name: "Item, line 1" }),
+    ).toHaveValue("I-0001  Norvale Wireless Mouse");
     answerWrite(
       "post",
       "*/api/v1/orders",
@@ -164,6 +176,10 @@ describe("the save of a form started from a PO", () => {
     await user.click(save());
     await waitFor(() => {
       expect(server.requests.posts).toHaveLength(1);
+    });
+    expect(server.requests.posts[0]).toMatchObject({
+      customerNo: "C-0001",
+      sourceDocument: { id: DOCUMENT_ID, version: 4, warningsChecked: [] },
     });
   });
 });
@@ -265,6 +281,12 @@ describe("what a refused save says", () => {
       screen.getByRole("link", { name: "Open order SO-20261224-0009" }),
     ).toHaveAttribute("href", "/orders/SO-20261224-0009");
     expect(screen.queryByText("order_made")).toBeNull();
+    expect(
+      within(screen.getByRole("region", { name: "From the PO" })).getByRole(
+        "alert",
+      ),
+    ).toHaveTextContent("Open that order to carry on.");
+    expect(await axeViolations(document.body)).toEqual([]);
   });
 
   it("links to the order made from the same file", async () => {
@@ -278,14 +300,49 @@ describe("what a refused save says", () => {
     expect(screen.queryByText("file_ordered")).toBeNull();
   });
 
-  it("offers to load the PO again when it changed, and asks the seed again", async () => {
-    const user = await refuseWith([{ path: "document", message: "stale" }]);
+  it("offers to load the PO again when it changed, and the next save carries the new version", async () => {
+    const user = userEvent.setup();
+    const server = fakeServer();
+    const seen = serveSeeds(seedOf(), {
+      ...seedOf(),
+      document: { ...seedOf().document, version: 5 },
+    });
+    renderOrders(PATH);
+    await pickBoth(user);
+    answerWrite(
+      "post",
+      "*/api/v1/orders",
+      server.requests.posts,
+      refused(409, "CONFLICT", [{ path: "document", message: "stale" }]),
+    );
+    await user.click(save());
+    expect(seen.asked).toBe(1);
     await user.click(
       await screen.findByRole("button", { name: "Load the PO again" }),
     );
+    await waitFor(() => {
+      expect(seen.asked).toBe(2);
+    });
+    // The form was drawn again from the new seed: nothing is picked now.
     expect(
-      await screen.findByRole("region", { name: "From the PO" }),
-    ).toBeVisible();
+      await screen.findByRole("button", {
+        name: "Use customer C-0001 Quillon Harbour Traders",
+      }),
+    ).toBeEnabled();
+    await pickBoth(user);
+    answerWrite(
+      "post",
+      "*/api/v1/orders",
+      server.requests.posts,
+      saved(draftDetail()),
+    );
+    await user.click(save());
+    await waitFor(() => {
+      expect(server.requests.posts).toHaveLength(2);
+    });
+    expect(server.requests.posts[1]).toMatchObject({
+      sourceDocument: { id: DOCUMENT_ID, version: 5 },
+    });
   });
 
   it("marks the PO field when it differs from the confirmed one", async () => {
@@ -302,6 +359,10 @@ describe("what a refused save says", () => {
         "The PO number must be the one on the confirmed PO.",
       ),
     ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: /PO number/ })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(screen.queryByText("po_number_differs")).toBeNull();
   });
 
@@ -364,6 +425,13 @@ describe("what a refused save says", () => {
     await pickBoth(user);
     await user.click(save());
     expect(await offerButton()).toBeVisible();
+    // No document refusal is routed to the notice of a seeded save.
+    expect(screen.queryByText("Open that order to carry on.")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Load the PO again" }),
+    ).toBeNull();
+    expect(screen.queryByText(/Confirm the document again/)).toBeNull();
+    expect(screen.queryByText(/Go back to your documents/)).toBeNull();
   });
 });
 

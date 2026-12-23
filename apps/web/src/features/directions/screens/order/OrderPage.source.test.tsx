@@ -63,6 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("the Documents tab of an order made from a confirmed PO", () => {
@@ -77,6 +78,19 @@ describe("the Documents tab of an order made from a confirmed PO", () => {
     expect(
       screen.queryByText("No PO file is stored for an order typed in here."),
     ).toBeNull();
+  });
+
+  it("names the file with no link where the document page is not open", async () => {
+    vi.stubEnv("DEV", false);
+    useSessionStore.setState({
+      status: "active",
+      session: { ...sessionFor("SUPPORT"), demo: false },
+    });
+    const panel = await openDocumentsTab(MINE);
+    expect(
+      await within(panel).findByText("Made from po-boxed-so-0102.pdf"),
+    ).toBeVisible();
+    expect(within(panel).queryByRole("link")).toBeNull();
   });
 
   it("says only that it was made from a customer PO for anyone else, with no link and no name", async () => {

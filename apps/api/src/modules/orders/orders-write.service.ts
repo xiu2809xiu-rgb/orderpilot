@@ -286,12 +286,16 @@ export class OrdersWriteService {
     const caller: SourceCaller = { actor, ...info };
     const done = await this.database
       .transaction(async () => {
-        // The document row first, as a save takes it. A refused guard below
-        // rolls this back, so a stale void never releases a document.
-        if (documentId !== null)
-          await this.sources.release(documentId, orderNo, caller);
+        // The order every path takes: the document row, then the order row,
+        // then the audit chain. The release writes an audit row, so it comes
+        // after the guarded update, never before (an update holds the order
+        // row and then waits for the chain). A missed guard rolls the lock
+        // back, so a stale void never releases a document.
+        if (documentId !== null) await this.sources.lockForRelease(documentId);
         if (!(await this.repository.markVoid(orderNo, body.version)))
           throw new GuardMissedError();
+        if (documentId !== null)
+          await this.sources.release(documentId, orderNo, caller);
         await this.audit.record({
           actor: { kind: "user", userId: actor.id, role: actor.role },
           action: "order.voided",
