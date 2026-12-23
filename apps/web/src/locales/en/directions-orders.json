@@ -207,7 +207,7 @@
     "since_one": "Since {{when}}, {{count}} day",
     "since_other": "Since {{when}}, {{count}} days",
     "waitingCompact": "Waiting {{count}}d",
-    "waitingCompactUsual": "{{waiting}} \u00b7 ~{{usual}} avg",
+    "waitingCompactUsual": "{{waiting}} · ~{{usual}} avg",
     "sinceUsual": "{{since}}. Usually {{usual}}.",
     "sinceLate": "{{since}}. Past the usual {{usual}}.",
     "by": "By {{when}}",
@@ -467,7 +467,13 @@
     "checked": "Checks: {{passed}} passed, {{failed}} found a difference.",
     "confirmTitle": "A document of this order waits for a person to confirm its fields",
     "confirmBody": "This build has no screen that confirms a stored document. The tracker does not say which one waits.",
-    "confirmBodyNamed": "This build has no screen that confirms a stored document. The one that waits is marked To confirm in the list below."
+    "confirmBodyNamed": "This build has no screen that confirms a stored document. The one that waits is marked To confirm in the list below.",
+    "source": {
+      "madeFrom": "Made from {{file}}",
+      "madeFromPo": "Made from a customer PO",
+      "confirmed": "Confirmed {{time}}",
+      "confirmedYou": "You confirmed it, {{time}}"
+    }
   },
   "mask": {
     "role": "your role does not include this figure",
