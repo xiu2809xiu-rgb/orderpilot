@@ -58,15 +58,17 @@ export function parseTypedApp(json: string): TypedAppRun {
   return typedAppSchema.parse(JSON.parse(json));
 }
 
-/** Each reader that read the fields of at least one document, once. */
+/**
+ * Each model that read the fields of at least one document, once. Each type has
+ * its own prompt (extract-pi/1, extract-invoice/1, extract-packing-list/1), so
+ * the prompt version is left out of what makes a reader another model: one
+ * model reading the three types is one model.
+ */
 export function typedReadersOf(json: string): AppReader[] {
   const seen = new Map<string, AppReader>();
   for (const r of parseTypedApp(json).results) {
     if (r.reader === null) continue;
-    seen.set(
-      `${String(r.reader.mock)} ${r.reader.model} ${r.reader.promptVersion}`,
-      r.reader,
-    );
+    seen.set(`${String(r.reader.mock)} ${r.reader.model}`, r.reader);
   }
   return [...seen.values()];
 }

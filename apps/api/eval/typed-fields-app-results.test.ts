@@ -283,6 +283,28 @@ describe("the six demo documents as a running app stored them", () => {
     );
   });
 
+  it("counts one model once when each type was read with its own prompt, as the app answers", () => {
+    // The app's fields reply names the prompt of the type, so one Mock AI run on
+    // the review site on 23 Dec gave three prompt versions and one model.
+    const promptOf: Readonly<Record<string, string>> = {
+      PROFORMA_INVOICE: "extract-pi/1",
+      SALES_INVOICE: "extract-invoice/1",
+      PACKING_LIST: "extract-packing-list/1",
+    };
+    const json = run((row) => ({
+      ...row,
+      reader: {
+        ...reader,
+        promptVersion: promptOf[row.storedType ?? ""] ?? "unknown",
+      },
+    }));
+    const readers = typedReadersOf(json);
+    expect(readers).toHaveLength(1);
+    expect(renderTypedAppSection(json, cases).text).toContain(
+      "Mock AI (mock-po-rules), so this run shows only that the command works",
+    );
+  });
+
   it("parses a results file with no decision recorded, and refuses one that is not a run", () => {
     const json = JSON.stringify({
       asked: ["a"],
