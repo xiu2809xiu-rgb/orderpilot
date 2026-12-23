@@ -67,11 +67,12 @@ describe.each(TYPED_FIELD_TYPES)("the section of $type", ({ type }) => {
   it("gives its field and document counts in its first line, and says where the demo ones come from", () => {
     const lines = sectionOf(type).text.split("\n");
     const total = casesOfType(fixture, type).length;
-    expect(lines[2]).toMatch(
-      new RegExp(
-        `^\\d+ of \\d+ fields right \\(100\\.0%\\) in ${String(total)} documents: \\d of the 6 demo documents that are not POs, which the PO section leaves out and this section scores, 5 hold-out and 1 Chromium-printed\\.$`,
-      ),
-    );
+    // A regex written out, never built from a string (Semgrep refuses a built one).
+    const first =
+      /^\d+ of \d+ fields right \(100\.0%\) in (\d+) documents: \d of the 6 demo documents that are not POs, which the PO section leaves out and this section scores, 5 hold-out and 1 Chromium-printed\.$/.exec(
+        lines[2] ?? "",
+      );
+    expect(first?.[1]).toBe(String(total));
   });
 
   it("says the figure is a regression check and not a measure of a model, in words that stay", () => {

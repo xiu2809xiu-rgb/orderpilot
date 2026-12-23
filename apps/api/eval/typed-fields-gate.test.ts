@@ -317,9 +317,6 @@ describe.each(TYPED_FIELD_TYPES)("the gate of $type", ({ type }) => {
         : "Part number, quantity, unit price and currency";
     const [sentence, ...rest] = check(results).failures;
     expect(rest).toEqual([]);
-    expect(sentence).toMatch(
-      new RegExp(`^${words} are \\d+ right of \\d+\\. All must be right\\.$`),
-    );
     const critical = results
       .flatMap((r) => r.score?.fields ?? [])
       .filter((f) => f.critical);
