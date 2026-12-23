@@ -39,7 +39,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "KPIs"],
+    reports: ["KPIs"],
   },
   // ADR 0058 step 4: the approver reads what Management reads, so its menu
   // gains Exceptions, KPIs and Monitoring.
@@ -47,7 +47,7 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions", "KPIs"],
+    reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
   },
   SUPPORT: {
@@ -55,38 +55,38 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
     sales: ["Orders"],
     documents: ["Documents"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   WAREHOUSE: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   FINANCE: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   LOGISTICS: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   MANAGEMENT: {
     home: ["Home"],
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions", "KPIs"],
+    reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
   },
   AUDITOR: {
     home: ["Home"],
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions", "KPIs"],
+    reports: ["Exceptions", "KPIs"],
     system: ["Roles", "Audit log", "Monitoring"],
   },
 };

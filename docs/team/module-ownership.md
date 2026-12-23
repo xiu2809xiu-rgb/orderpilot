@@ -53,12 +53,12 @@ Conventions for every area:
 
 ### Area 3: Checks, tracker and insights (Iok Teck)
 
-| Kind          | Paths                                                                                                                          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| API modules   | `checks`: the check rules, check results and exceptions; `insights`: the KPIs                                                  |
-| Prisma schema | `checks.prisma`                                                                                                                |
-| Web features  | `order-tracker`: the tracker and an order's detail timeline; `exceptions`: the exceptions queue; `insights`: the KPI dashboard |
-| Tests         | `apps/api/test/http/checks.test.ts`                                                                                            |
+| Kind          | Paths                                                                         |
+| ------------- | ----------------------------------------------------------------------------- |
+| API modules   | `checks`: the check rules, check results and exceptions; `insights`: the KPIs |
+| Prisma schema | `checks.prisma`                                                               |
+| Web features  | `exceptions`: the exceptions queue; `insights`: the KPI dashboard             |
+| Tests         | `apps/api/test/http/checks.test.ts`                                           |
 
 ### Area 4: Controls, security and monitoring (Angelyn)
 
