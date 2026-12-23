@@ -35,6 +35,8 @@ import type {
   TwoStepEnableBody,
   TwoStepNewCodes200,
   TwoStepNewCodesBody,
+  TwoStepResetNoticeSeen200,
+  TwoStepResetNoticeSeenBody,
   TwoStepSetup200,
   TwoStepSetupBody,
   TwoStepStatus200,
@@ -982,6 +984,100 @@ export function useTwoStepNewCodes<TData = Awaited<ReturnType<typeof twoStepNewC
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getTwoStepNewCodesQueryOptions(twoStepNewCodesBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can
+ */
+export const twoStepResetNoticeSeen = (
+    twoStepResetNoticeSeenBody: TwoStepResetNoticeSeenBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<TwoStepResetNoticeSeen200>(
+      {url: `/api/v1/auth/two-step/reset-notice/seen`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: twoStepResetNoticeSeenBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getTwoStepResetNoticeSeenQueryKey = (twoStepResetNoticeSeenBody?: TwoStepResetNoticeSeenBody,) => {
+    return [
+    'POST', `/api/v1/auth/two-step/reset-notice/seen`, twoStepResetNoticeSeenBody
+    ] as const;
+    }
+
+
+export const getTwoStepResetNoticeSeenQueryOptions = <TData = Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError = ErrorType<unknown>>(twoStepResetNoticeSeenBody: TwoStepResetNoticeSeenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTwoStepResetNoticeSeenQueryKey(twoStepResetNoticeSeenBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>> = ({ signal }) => twoStepResetNoticeSeen(twoStepResetNoticeSeenBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TwoStepResetNoticeSeenQueryResult = NonNullable<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>>
+export type TwoStepResetNoticeSeenQueryError = ErrorType<unknown>
+
+
+/** @summary Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can */
+export function useTwoStepResetNoticeSeen<TData = Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError = ErrorType<unknown>>(
+ twoStepResetNoticeSeenBody: TwoStepResetNoticeSeenBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof twoStepResetNoticeSeen>>,
+          TError,
+          Awaited<ReturnType<typeof twoStepResetNoticeSeen>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can */
+export function useTwoStepResetNoticeSeen<TData = Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError = ErrorType<unknown>>(
+ twoStepResetNoticeSeenBody: TwoStepResetNoticeSeenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof twoStepResetNoticeSeen>>,
+          TError,
+          Awaited<ReturnType<typeof twoStepResetNoticeSeen>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can */
+export function useTwoStepResetNoticeSeen<TData = Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError = ErrorType<unknown>>(
+ twoStepResetNoticeSeenBody: TwoStepResetNoticeSeenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can */
+export function useTwoStepResetNoticeSeen<TData = Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError = ErrorType<unknown>>(
+ twoStepResetNoticeSeenBody: TwoStepResetNoticeSeenBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof twoStepResetNoticeSeen>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTwoStepResetNoticeSeenQueryOptions(twoStepResetNoticeSeenBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

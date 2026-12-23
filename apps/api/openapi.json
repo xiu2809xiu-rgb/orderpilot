@@ -818,6 +818,38 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "resetNotice": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "byRole": {
+                              "type": "string",
+                              "enum": [
+                                "SYSTEM_ADMIN",
+                                "PRODUCT_MANAGER",
+                                "APPROVER",
+                                "SUPPORT",
+                                "WAREHOUSE",
+                                "FINANCE",
+                                "LOGISTICS",
+                                "MANAGEMENT",
+                                "AUDITOR"
+                              ]
+                            }
+                          },
+                          "required": ["id", "at", "byRole"],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -827,7 +859,8 @@
                         "demoAdminBlocked",
                         "enabledAt",
                         "recoveryCodesLeft",
-                        "lastLockedAt"
+                        "lastLockedAt",
+                        "resetNotice"
                       ],
                       "additionalProperties": false
                     }
@@ -981,6 +1014,38 @@
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "resetNotice": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "byRole": {
+                                  "type": "string",
+                                  "enum": [
+                                    "SYSTEM_ADMIN",
+                                    "PRODUCT_MANAGER",
+                                    "APPROVER",
+                                    "SUPPORT",
+                                    "WAREHOUSE",
+                                    "FINANCE",
+                                    "LOGISTICS",
+                                    "MANAGEMENT",
+                                    "AUDITOR"
+                                  ]
+                                }
+                              },
+                              "required": ["id", "at", "byRole"],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -990,7 +1055,8 @@
                             "demoAdminBlocked",
                             "enabledAt",
                             "recoveryCodesLeft",
-                            "lastLockedAt"
+                            "lastLockedAt",
+                            "resetNotice"
                           ],
                           "additionalProperties": false
                         }
@@ -1082,6 +1148,38 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "resetNotice": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "byRole": {
+                              "type": "string",
+                              "enum": [
+                                "SYSTEM_ADMIN",
+                                "PRODUCT_MANAGER",
+                                "APPROVER",
+                                "SUPPORT",
+                                "WAREHOUSE",
+                                "FINANCE",
+                                "LOGISTICS",
+                                "MANAGEMENT",
+                                "AUDITOR"
+                              ]
+                            }
+                          },
+                          "required": ["id", "at", "byRole"],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -1091,7 +1189,8 @@
                         "demoAdminBlocked",
                         "enabledAt",
                         "recoveryCodesLeft",
-                        "lastLockedAt"
+                        "lastLockedAt",
+                        "resetNotice"
                       ],
                       "additionalProperties": false
                     }
@@ -1181,6 +1280,38 @@
                               "type": "string",
                               "format": "date-time",
                               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "resetNotice": {
+                              "nullable": true,
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                },
+                                "byRole": {
+                                  "type": "string",
+                                  "enum": [
+                                    "SYSTEM_ADMIN",
+                                    "PRODUCT_MANAGER",
+                                    "APPROVER",
+                                    "SUPPORT",
+                                    "WAREHOUSE",
+                                    "FINANCE",
+                                    "LOGISTICS",
+                                    "MANAGEMENT",
+                                    "AUDITOR"
+                                  ]
+                                }
+                              },
+                              "required": ["id", "at", "byRole"],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -1190,7 +1321,8 @@
                             "demoAdminBlocked",
                             "enabledAt",
                             "recoveryCodesLeft",
-                            "lastLockedAt"
+                            "lastLockedAt",
+                            "resetNotice"
                           ],
                           "additionalProperties": false
                         }
@@ -1207,6 +1339,128 @@
           }
         },
         "summary": "Make ten new recovery codes. Needs a current code. The old codes stop working",
+        "tags": ["Auth"]
+      }
+    },
+    "/api/v1/auth/two-step/reset-notice/seen": {
+      "post": {
+        "operationId": "TwoStep_resetNoticeSeen",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": ["id"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": ["off", "on"]
+                        },
+                        "hasPassword": {
+                          "type": "boolean"
+                        },
+                        "demoSignInSkips": {
+                          "type": "boolean"
+                        },
+                        "demoAdminBlocked": {
+                          "type": "boolean"
+                        },
+                        "enabledAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "recoveryCodesLeft": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "lastLockedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "resetNotice": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "byRole": {
+                              "type": "string",
+                              "enum": [
+                                "SYSTEM_ADMIN",
+                                "PRODUCT_MANAGER",
+                                "APPROVER",
+                                "SUPPORT",
+                                "WAREHOUSE",
+                                "FINANCE",
+                                "LOGISTICS",
+                                "MANAGEMENT",
+                                "AUDITOR"
+                              ]
+                            }
+                          },
+                          "required": ["id", "at", "byRole"],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "hasPassword",
+                        "demoSignInSkips",
+                        "demoAdminBlocked",
+                        "enabledAt",
+                        "recoveryCodesLeft",
+                        "lastLockedAt",
+                        "resetNotice"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can",
         "tags": ["Auth"]
       }
     },
