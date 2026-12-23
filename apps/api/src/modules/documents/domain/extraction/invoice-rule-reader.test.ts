@@ -287,6 +287,19 @@ describe("the invoice rule reader on plain wording (#652)", () => {
     expect(valueOf("incoterms")).toBe("FOB Singapore");
   });
 
+  it("keeps Terms of delivery the Incoterms: the longer label wins over a bare Terms", () => {
+    const spec = PLAIN_WORDING.map((row) =>
+      row[0]?.[1] === "Delivery terms"
+        ? ([[53, "Terms of delivery"], row[1]] as unknown as RuleRowSpec)
+        : row,
+    );
+    const read = invoiceReading(rulePages(spec)).outcome;
+    const valueOf2 = (id: string) =>
+      read.fields.find((f) => f.id === id)?.value;
+    expect(valueOf2("incoterms")).toBe("FOB Singapore");
+    expect(valueOf2("paymentTerms")).toBe("Net 30 days from invoice date");
+  });
+
   it("reads Item as the description beside a column of line numbers, joins a wrapped description, and reads the lines after it", () => {
     expect(valueOf("lines.description[0]")).toBe(
       "Network switch 8-port gigabit, unmanaged",

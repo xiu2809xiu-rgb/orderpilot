@@ -374,7 +374,7 @@ describe("the item table of the rule reader", () => {
 
 describe("a column headed Item beside a column of line numbers (#652)", () => {
   const heading: RuleRowSpec = [
-    [10, "Ref"],
+    [10, "No."],
     [16, "Part number"],
     [30, "Item"],
     [61, "Qty"],
