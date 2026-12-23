@@ -604,7 +604,12 @@
       "noOrder": "No order has been made from it yet.",
       "reopen": "Reopen",
       "reopenNote": "Reopening takes it back to review, with your decisions kept.",
-      "fields": "The final values"
+      "fields": "The final values",
+      "orderMade": "Order {{orderNo}} was made from it.",
+      "openOrder": "Open order {{orderNo}}",
+      "noReopen": "It cannot be reopened while an order was made from it. Void that draft and the document comes back.",
+      "createOrder": "Create order",
+      "createOrderNote": "Starts an order from the confirmed fields. You pick the customer and check the lines before it is saved."
     }
   },
   "modelRead": {

@@ -121,6 +121,8 @@ export interface ReviewStand {
   delay: number;
   /** The type of the document, as the fields answer carries it. Null for a document read before the type step. */
   classification: Classification | null;
+  /** The order made from the document, as the fields answer carries it. */
+  orderNo: string | null;
   /** The last typed value the server was sent: for a test that holds it never reached anything else. */
   lastValue: string | null;
 }
@@ -191,6 +193,7 @@ export function serveReview(
     delay: 0,
     lastValue: null,
     classification: over.classification ?? null,
+    orderNo: null,
   };
   const wait = () =>
     stand.delay > 0
@@ -215,6 +218,7 @@ export function serveReview(
     confirmedAt: stand.confirmedAt,
     confirmedById: stand.confirmedById,
     classification: stand.classification,
+    orderNo: stand.orderNo,
   });
 
   server.use(

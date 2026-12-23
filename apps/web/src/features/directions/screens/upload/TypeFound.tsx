@@ -89,6 +89,10 @@ export function TypeFound({
       </p>
       {confirmed ? (
         <ConfirmedHead
+          documentId={document.id}
+          orderNo={document.orderNo}
+          // Fields of another type than a customer PO make no order.
+          isCustomerPo={false}
           by={null}
           at={null}
           busy={decide.busy}
