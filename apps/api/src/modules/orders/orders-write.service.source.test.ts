@@ -252,7 +252,7 @@ describe("OrdersWriteService.create from a document", () => {
     expect(audits[0]?.changes).toMatchObject({ customerMatched: false });
   });
 
-  it.each([
+  it.each<[string, Options, Partial<CreateSalesOrderBody>]>([
     ["not_confirmed", { facts: facts({ status: "NEEDS_REVIEW" }) }, {}],
     [
       "not_a_customer_po",
@@ -281,7 +281,7 @@ describe("OrdersWriteService.create from a document", () => {
       {},
     ],
     ["file_ordered", { fileOrdered: "SO-20261130-0004" }, {}],
-  ] as const)(
+  ])(
     "refuses %s before anything is written and audits it once",
     async (reason, options: Options, patch: Partial<CreateSalesOrderBody>) => {
       const { service, steps, audits } = build(options);
