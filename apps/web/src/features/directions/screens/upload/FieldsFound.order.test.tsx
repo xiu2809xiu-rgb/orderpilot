@@ -67,7 +67,7 @@ describe("a confirmed customer PO, and its order", () => {
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Create order" })).toBeNull();
     expect(
-      screen.getByText(/cannot be reopened while an order was made from it/),
+      screen.getByText(/cannot be reopened while that order stands/),
     ).toBeInTheDocument();
     expect(
       within(document.body).queryByText("No order has been made from it yet."),
