@@ -1,18 +1,36 @@
 import { expectationOf, loadCases, EVAL_FOLDERS } from "./eval-catalogue.js";
+import { profileOf } from "./field-profile.js";
 import { renderReport } from "./report-text.js";
 import { resultsOf } from "./results-reader.js";
 import { loadTypeCases, typeExpectationOf } from "./type-catalogue.js";
 import { renderTypeSection } from "./type-report.js";
 import { typeResultsOf } from "./type-results-reader.js";
+import {
+  TYPED_FIELD_TYPES,
+  loadTypedFieldCases,
+  typedExpectationOf,
+} from "./typed-fields-catalogue.js";
+import {
+  TYPED_WORDS,
+  renderTypedFieldsSection,
+} from "./typed-fields-report.js";
+import { typedResultsOf } from "./typed-fields-results-reader.js";
 
-// The verdict of pnpm eval: the field gate and the type gate, both of them. The
-// report is the field report as it always was, then the type section under it.
+// The verdict of pnpm eval: the field gate, the type gate and the three gates of
+// the typed-field figures, all five. The report is the field report as it
+// always was, then the type section, then one section for each typed figure.
+
+interface Section {
+  readonly text: string;
+  readonly pass: boolean;
+}
 
 /**
  * Reads promptfoo's results once and gives the report and the verdict. A
- * run passes only when both gates do. The field text is built first and never
- * depends on the type part, so a type file that cannot be read cannot hide a
- * field failure, and it fails the run in words.
+ * run passes only when all five gates do. The field text is built first and
+ * never depends on the type part, and the type part never depends on the typed
+ * ones, so a file that cannot be read cannot hide an earlier failure: it fails
+ * the run in words, and each added part has a catch of its own.
  */
 export function runGate(
   json: string,
@@ -23,21 +41,37 @@ export function runGate(
     results: resultsOf(json, loadCases(folders)),
     expected: expectationOf(loadCases(folders)),
   });
-  try {
+  const parts = [fields.text];
+  let pass = fields.pass;
+  const add = (heading: string, what: string, build: () => Section): void => {
+    try {
+      const section = build();
+      parts.push(section.text);
+      pass = pass && section.pass;
+    } catch (error) {
+      const why = error instanceof Error ? error.message : "unknown error";
+      parts.push(
+        `${heading}\n\nThe ${what} results could not be read, so the run fails: ${why}\n`,
+      );
+      pass = false;
+    }
+  };
+  add("## Document types", "type", () => {
     const cases = loadTypeCases(folders);
-    const types = renderTypeSection(
+    return renderTypeSection(
       typeResultsOf(json, cases),
       typeExpectationOf(cases),
     );
-    return {
-      text: `${fields.text}\n${types.text}`,
-      pass: fields.pass && types.pass,
-    };
-  } catch (error) {
-    const why = error instanceof Error ? error.message : "unknown error";
-    return {
-      text: `${fields.text}\n## Document types\n\nThe type results could not be read, so the run fails: ${why}\n`,
-      pass: false,
-    };
+  });
+  for (const { type } of TYPED_FIELD_TYPES) {
+    add(`## Fields of ${TYPED_WORDS[type].name}`, "typed-field", () => {
+      const cases = loadTypedFieldCases(folders);
+      return renderTypedFieldsSection(
+        typedResultsOf(json, type, cases),
+        typedExpectationOf(cases, type),
+        profileOf(type),
+      );
+    });
   }
+  return { text: parts.join("\n"), pass };
 }

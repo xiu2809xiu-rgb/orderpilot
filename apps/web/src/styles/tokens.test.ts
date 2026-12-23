@@ -108,6 +108,42 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     expect(failures).toEqual([]);
   });
 
+  it("draws a control that cannot be used as off: a neutral fill, and a label at 3:1 that is dimmer than any label that can be pressed", () => {
+    // #638: a half-opaque bright teal on the navy ground still looked ready to
+    // press. Chroma (the spread of the channels) says how colourful a colour
+    // is; the disabled pair keeps under a third of the primary's.
+    const chroma = (c: Rgba) =>
+      (Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b)) / 255;
+    const fill = colour("disabled");
+    const label = colour("disabled-foreground");
+    const ratio = contrast(label, fill);
+    expect(ratio).toBeGreaterThanOrEqual(3);
+    for (const [text, ground] of [
+      ["primary-foreground", "primary"],
+      ["destructive-foreground", "destructive"],
+      ["secondary-foreground", "secondary"],
+      ["foreground", "card"],
+    ] as const) {
+      const pressable = contrast(colour(text), surface(t, [ground]));
+      expect(ratio, `${text} on ${ground}`).toBeLessThan(
+        Math.min(pressable, 4.5),
+      );
+    }
+    const vivid = chroma(colour("primary"));
+    expect(chroma(fill)).toBeLessThan(vivid / 3);
+    expect(chroma(label)).toBeLessThan(vivid / 3);
+    // The button keeps a shape on every surface it is put on.
+    for (const s of [
+      "background",
+      "card",
+      "panel",
+      "panel-strong",
+      "popover",
+    ]) {
+      expect(contrast(fill, surface(t, [s])), s).toBeGreaterThanOrEqual(1.05);
+    }
+  });
+
   it("keeps the muted text, and the faint text on the work panel, readable under the pointer light and a hover fill", () => {
     // SpotlightCard lights the card under the pointer with the ring colour at
     // its intensity (0.1 on a tile, 0.08 on a home section), and a count tile

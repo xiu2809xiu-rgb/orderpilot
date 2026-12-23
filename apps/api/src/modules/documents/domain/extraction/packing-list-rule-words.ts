@@ -170,5 +170,6 @@ export const PACKING_LIST_VOCABULARY: RuleVocabulary = {
   tableEndCaptions: PACKING_LIST_TOTAL_CAPTIONS,
   lineCells: ["part", "description", "quantity"],
   percentInLabel: false,
+  itemIsDescription: false,
   maxLines: DOCUMENT_FIELD_SETS.PACKING_LIST.maxLines,
 };

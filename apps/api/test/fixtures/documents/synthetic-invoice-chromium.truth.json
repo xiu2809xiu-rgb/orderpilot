@@ -1,0 +1,141 @@
+{
+  "label": "Synthetic demo data",
+  "source": "Written by hand from the page the HTML prints. It was not made by renderDocument or by any generator of ours.",
+  "file": "synthetic-invoice-chromium.pdf",
+  "layout": "chromium",
+  "documentType": "SALES_INVOICE",
+  "fields": [
+    {
+      "id": "invoiceNumber",
+      "value": "HL-INV-88213"
+    },
+    {
+      "id": "invoiceDate",
+      "value": "2026-11-14"
+    },
+    {
+      "id": "dueDate",
+      "value": "2026-12-14"
+    },
+    {
+      "id": "poNumber",
+      "value": "HL-PO-5120"
+    },
+    {
+      "id": "customerName",
+      "value": "Hoang Lan Digital Co., Ltd"
+    },
+    {
+      "id": "billTo",
+      "value": "Floor 6, 118 Nguyen Trai Street, Ho Chi Minh City 700000, Vietnam"
+    },
+    {
+      "id": "shipTo",
+      "value": "Hoang Lan Digital Co., Ltd, Goods Receiving, Lot C4, Tan Thuan Zone, Ho Chi Minh City 700000, Vietnam"
+    },
+    {
+      "id": "incoterms",
+      "value": "FOB Singapore"
+    },
+    {
+      "id": "paymentTerms",
+      "value": "Net 30 days from invoice date"
+    },
+    {
+      "id": "currency",
+      "value": "USD"
+    },
+    {
+      "id": "lines.partNumber[0]",
+      "value": "NV-SW-1180"
+    },
+    {
+      "id": "lines.description[0]",
+      "value": "Network switch 8-port gigabit, unmanaged"
+    },
+    {
+      "id": "lines.quantity[0]",
+      "value": "30"
+    },
+    {
+      "id": "lines.unitPrice[0]",
+      "value": "18.60"
+    },
+    {
+      "id": "lines.amount[0]",
+      "value": "558.00"
+    },
+    {
+      "id": "lines.partNumber[1]",
+      "value": "NV-AP-4400"
+    },
+    {
+      "id": "lines.description[1]",
+      "value": "Wi-Fi 6 access point, ceiling mount"
+    },
+    {
+      "id": "lines.quantity[1]",
+      "value": "12"
+    },
+    {
+      "id": "lines.unitPrice[1]",
+      "value": "72.50"
+    },
+    {
+      "id": "lines.amount[1]",
+      "value": "870.00"
+    },
+    {
+      "id": "lines.partNumber[2]",
+      "value": "CB-C6-0500"
+    },
+    {
+      "id": "lines.description[2]",
+      "value": "Cat6 patch cable 5 m, grey"
+    },
+    {
+      "id": "lines.quantity[2]",
+      "value": "200"
+    },
+    {
+      "id": "lines.unitPrice[2]",
+      "value": "1.35"
+    },
+    {
+      "id": "lines.amount[2]",
+      "value": "270.00"
+    },
+    {
+      "id": "lines.partNumber[3]",
+      "value": "SD-480-SA"
+    },
+    {
+      "id": "lines.description[3]",
+      "value": "480 GB SATA solid state drive"
+    },
+    {
+      "id": "lines.quantity[3]",
+      "value": "25"
+    },
+    {
+      "id": "lines.unitPrice[3]",
+      "value": "31.20"
+    },
+    {
+      "id": "lines.amount[3]",
+      "value": "780.00"
+    },
+    {
+      "id": "subtotal",
+      "value": "2478.00"
+    },
+    {
+      "id": "freight",
+      "value": "85.00"
+    },
+    {
+      "id": "total",
+      "value": "2563.00"
+    }
+  ]
+}

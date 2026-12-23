@@ -371,3 +371,28 @@ describe("the item table of the rule reader", () => {
     expect(result.lines).toEqual([]);
   });
 });
+
+describe("a column headed Item beside a column of line numbers (#652)", () => {
+  const heading: RuleRowSpec = [
+    [10, "No."],
+    [16, "Part number"],
+    [30, "Item"],
+    [61, "Qty"],
+    [68, "Unit price"],
+    [82, "Amount"],
+  ];
+  const row: RuleRowSpec = [
+    [10, "1"],
+    [16, "DS-1"],
+    [30, "Access control terminal"],
+    [61, "4"],
+    [71, "10.00"],
+    [85, "40.00"],
+  ];
+
+  it("stays the line number in a PO's table: the PO's readings are as they were", () => {
+    expect(texts(tableOf([heading, row]))).toEqual([
+      ["DS-1", null, "4", "10.00", "40.00"],
+    ]);
+  });
+});

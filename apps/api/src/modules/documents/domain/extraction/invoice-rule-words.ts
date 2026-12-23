@@ -68,5 +68,6 @@ export const INVOICE_VOCABULARY: RuleVocabulary = {
   tableEndCaptions: PRICED_BASE.tableEndCaptions,
   lineCells: PRICED_BASE.lineCells,
   percentInLabel: true,
+  itemIsDescription: true,
   maxLines: DOCUMENT_FIELD_SETS.SALES_INVOICE.maxLines,
 };

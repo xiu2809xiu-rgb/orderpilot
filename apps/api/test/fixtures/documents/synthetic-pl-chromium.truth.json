@@ -1,0 +1,101 @@
+{
+  "label": "Synthetic demo data",
+  "source": "Written by hand from the page the HTML prints. It was not made by renderDocument or by any generator of ours.",
+  "file": "synthetic-pl-chromium.pdf",
+  "layout": "chromium",
+  "documentType": "PACKING_LIST",
+  "fields": [
+    {
+      "id": "packingListNumber",
+      "value": "PK-2026-3309"
+    },
+    {
+      "id": "packingListDate",
+      "value": "2026-11-16"
+    },
+    {
+      "id": "poNumber",
+      "value": "SB-PO-7781"
+    },
+    {
+      "id": "customerName",
+      "value": "Sundarban Office Supplies Ltd"
+    },
+    {
+      "id": "shipTo",
+      "value": "Sundarban Office Supplies Ltd, House 14, Road 7, Block C, Dhaka 1212, Bangladesh"
+    },
+    {
+      "id": "lines.partNumber[0]",
+      "value": "SO-PR-2210"
+    },
+    {
+      "id": "lines.description[0]",
+      "value": "Laser printer, mono, A4"
+    },
+    {
+      "id": "lines.quantity[0]",
+      "value": "8"
+    },
+    {
+      "id": "lines.cartons[0]",
+      "value": "8"
+    },
+    {
+      "id": "lines.grossWeight[0]",
+      "value": "112.0"
+    },
+    {
+      "id": "lines.partNumber[1]",
+      "value": "SO-TN-0840"
+    },
+    {
+      "id": "lines.description[1]",
+      "value": "Toner cartridge 840A, black"
+    },
+    {
+      "id": "lines.quantity[1]",
+      "value": "40"
+    },
+    {
+      "id": "lines.cartons[1]",
+      "value": "4"
+    },
+    {
+      "id": "lines.grossWeight[1]",
+      "value": "36.0"
+    },
+    {
+      "id": "lines.partNumber[2]",
+      "value": "SO-PP-8005"
+    },
+    {
+      "id": "lines.description[2]",
+      "value": "Copier paper A4 80 gsm, 5 reams a box"
+    },
+    {
+      "id": "lines.quantity[2]",
+      "value": "100"
+    },
+    {
+      "id": "lines.cartons[2]",
+      "value": "20"
+    },
+    {
+      "id": "lines.grossWeight[2]",
+      "value": "255.0"
+    },
+    {
+      "id": "totalQuantity",
+      "value": "148"
+    },
+    {
+      "id": "totalCartons",
+      "value": "32"
+    },
+    {
+      "id": "totalGrossWeight",
+      "value": "403.0"
+    }
+  ]
+}
