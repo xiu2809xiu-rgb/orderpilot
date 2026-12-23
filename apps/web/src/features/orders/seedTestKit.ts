@@ -92,6 +92,19 @@ export function serveSeed(seed: OrdersSeed200Data = seedOf()) {
   return seen;
 }
 
+/** Serves the seeds in turn, one for each ask, the last one for every ask after. */
+export function serveSeeds(...seeds: OrdersSeed200Data[]) {
+  const seen = { asked: 0 };
+  server.use(
+    http.get("*/api/v1/orders/from-document/:id", () => {
+      const seed = seeds[Math.min(seen.asked, seeds.length - 1)];
+      seen.asked += 1;
+      return HttpResponse.json({ data: seed });
+    }),
+  );
+  return seen;
+}
+
 /** Serves the seed route with an error of the envelope. */
 export function refuseSeed(
   status: number,
