@@ -189,6 +189,7 @@ describe("the fields route's answer", () => {
       fields: [field],
       modelRead: null,
       classification: null,
+      orderNo: null,
     };
     expect(documentFieldsSchema.parse(answer)).toEqual(answer);
     expect(documentFieldsPath("abc")).toBe("/api/v1/documents/abc/fields");

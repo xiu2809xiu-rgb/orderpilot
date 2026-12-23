@@ -596,6 +596,8 @@ export const documentFieldsSchema = z.object({
   modelRead: documentModelReadSchema.nullable(),
   /** The type of the document, so the review page decides it against the version it holds. Null for a document read before A-1. */
   classification: documentClassificationSchema.nullable(),
+  /** The order made from this document, null until there is one. */
+  orderNo: z.string().nullable(),
 });
 export type DocumentFields = z.infer<typeof documentFieldsSchema>;
 export const documentFieldsResponseSchema = dataEnvelope(documentFieldsSchema);
