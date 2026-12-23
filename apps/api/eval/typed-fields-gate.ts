@@ -68,6 +68,11 @@ export class TypedFieldsGate {
   constructor(
     private readonly profile: FieldProfile,
     private readonly target: number = TARGET,
+    /**
+     * The Chromium rate is `pnpm eval`'s: a run of a running app uploads no
+     * Chromium page, so it asks for none and turns the rule off.
+     */
+    private readonly rules: { readonly chromium: boolean } = { chromium: true },
   ) {}
 
   check(
@@ -134,7 +139,10 @@ export class TypedFieldsGate {
         `Field match rate on the demo and hold-out ${type} documents is ${percent(generated.fields.rate)}, under the ${percent(this.target)} target.`,
       );
     }
-    if (chromium.fields.total === 0 || chromium.fields.rate < this.target) {
+    if (
+      this.rules.chromium &&
+      (chromium.fields.total === 0 || chromium.fields.rate < this.target)
+    ) {
       failures.push(
         `Field match rate on the Chromium-printed ${type} is ${percent(chromium.fields.rate)}, under the ${percent(this.target)} target.`,
       );

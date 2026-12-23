@@ -36,6 +36,7 @@ import {
   loadTypedFieldCases,
 } from "./typed-fields-catalogue.js";
 import { TypedFieldsScorer } from "./typed-fields-scorer.js";
+import { renderTypedAppSection } from "./typed-fields-app-results.js";
 
 // The commands the harness's scripts call, run with tsx from apps/api:
 //
@@ -49,6 +50,10 @@ import { TypedFieldsScorer } from "./typed-fields-scorer.js";
 //   cases-json                prints each case id with its PDF path, for pnpm eval:app
 //   type-cases-json          prints the 70 type cases with their true type and whether the app
 //                            reads the fields of that type, for pnpm eval:app --types
+//   typed-cases-json         prints the 24 typed-field cases with their set, their type and
+//                            whether the app reads that type, for pnpm eval:app --fields-by-type
+//   score-app-typed-fields <file> <folder> scores the fields pnpm eval:app --fields-by-type
+//                            took from a running app and writes <folder>/app-fields-by-type-report.md
 //   score-app-types <file> <folder> scores the types pnpm eval:app --types took from a
 //                            running app and writes <folder>/app-types-report.md
 //   score-app <file> <folder> scores the fields pnpm eval:app took from a running app,
@@ -169,6 +174,14 @@ function scoreAppTypes(file: string, folder: string): void {
   process.exitCode = section.pass ? 0 : 1;
 }
 
+function scoreAppTypedFields(file: string, folder: string): void {
+  const section = renderTypedAppSection(readFileSync(file, "utf8"));
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(resolve(folder, "app-fields-by-type-report.md"), section.text);
+  process.stdout.write(`${section.text}\n`);
+  process.exitCode = section.pass ? 0 : 1;
+}
+
 function scoreApp(file: string, folder: string): void {
   const json = readFileSync(file, "utf8");
   const results = resultsFromApp(json);
@@ -265,6 +278,27 @@ else if (command === "type-cases-json")
       })),
     )}\n`,
   );
+else if (command === "typed-cases-json")
+  process.stdout.write(
+    `${JSON.stringify(
+      loadTypedFieldCases().map((c) => ({
+        id: c.id,
+        set: c.set,
+        type: c.type,
+        pdfPath: c.pdfPath,
+        // The cost line reads this, so it moves with the list of types the app reads.
+        readable: (DOCUMENT_TYPES_READ_NOW as readonly string[]).includes(
+          c.type,
+        ),
+      })),
+    )}\n`,
+  );
+else if (
+  command === "score-app-typed-fields" &&
+  first !== undefined &&
+  second !== undefined
+)
+  scoreAppTypedFields(first, second);
 else if (
   command === "score-app-types" &&
   first !== undefined &&
@@ -285,7 +319,7 @@ else if (command === "gate" && first !== undefined && second !== undefined)
   gate(first, second);
 else {
   process.stderr.write(
-    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | type-cases-json | score-app-types <file> <folder> | compare [folder] | gate <results> <folder>\n",
+    "Usage: eval-cli cases <file> | cases-json | score <caseId> | serve | score-app <file> <folder> | type-cases-json | typed-cases-json | score-app-typed-fields <file> <folder> | score-app-types <file> <folder> | compare [folder] | gate <results> <folder>\n",
   );
   process.exitCode = 2;
 }
