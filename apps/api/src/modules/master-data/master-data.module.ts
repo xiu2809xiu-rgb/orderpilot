@@ -26,6 +26,13 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     ItemLookup,
   ],
   // MasterDataService only reads, and masks by role; Spark's stock tool calls it.
-  exports: [StockLookup, CustomerLookup, ItemLookup, MasterDataService],
+  exports: [
+    StockLookup,
+    CustomerLookup,
+    ItemLookup,
+    MasterDataService,
+    // The order seed matches a PO's numbers against whole lists (P-55).
+    MASTER_DATA_READER,
+  ],
 })
 export class MasterDataModule {}
