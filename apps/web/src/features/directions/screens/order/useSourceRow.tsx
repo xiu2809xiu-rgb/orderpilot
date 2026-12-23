@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useUploadEntry } from "@/app/shell/demoParts";
 import { OrderSourceRow } from "@/features/orders/OrderSourceRow";
 import { documentPath } from "@/features/orders/seededOrderValues";
 import { useOrdersSource } from "@/lib/api/generated/endpoints/orders/orders";
@@ -13,6 +14,7 @@ import { formatDayTime } from "@/lib/format";
  */
 export function useSourceRow(orderNo: string): ReactNode {
   const { t } = useTranslation("directions-orders");
+  const canOpen = useUploadEntry();
   const source = useOrdersSource(orderNo, { query: { retry: false } }).data
     ?.data;
   if (!source) return null;
@@ -31,7 +33,7 @@ export function useSourceRow(orderNo: string): ReactNode {
           ? t("documents.source.madeFrom", { file: source.fileName })
           : t("documents.source.madeFromPo")
       }
-      href={linked ? documentPath(source.documentId ?? "") : null}
+      href={linked && canOpen ? documentPath(source.documentId ?? "") : null}
       detail={detail}
     />
   );

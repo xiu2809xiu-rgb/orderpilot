@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { useUploadEntry } from "@/app/shell/demoParts";
 import { formatDayTime } from "@/lib/format";
 import { PoCustomerMatch } from "./PoCustomerMatch";
 import { PoLineMatch } from "./PoLineMatch";
@@ -31,6 +32,8 @@ export function FromPoPanel({
   const { t } = useTranslation("orders");
   const { seed } = seeded;
   const { document } = seed;
+  // The document page is a demo part: where it is not open, the name stays plain text.
+  const canOpen = useUploadEntry();
   const when = formatDayTime(document.confirmedAt);
   return (
     <section
@@ -51,13 +54,18 @@ export function FromPoPanel({
             : t("fromPo.sourceNoName", {
                 file: document.fileName,
                 time: when,
-              })}{" "}
-          <Link
-            to={documentPath(document.id)}
-            className="underline underline-offset-2"
-          >
-            {t("fromPo.openDocument")}
-          </Link>
+              })}
+          {canOpen ? (
+            <>
+              {" "}
+              <Link
+                to={documentPath(document.id)}
+                className="underline underline-offset-2"
+              >
+                {t("fromPo.openDocument")}
+              </Link>
+            </>
+          ) : null}
         </p>
       </div>
       <PoCustomerMatch form={form} customer={seed.customer} locked={locked} />
@@ -87,6 +95,7 @@ export function FromPoPanel({
         <PoRefusalNotice
           refusal={seeded.refusal}
           documentId={document.id}
+          canOpen={canOpen}
           onReload={onReload}
         />
       ) : null}

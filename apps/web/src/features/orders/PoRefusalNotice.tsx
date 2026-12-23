@@ -26,10 +26,13 @@ const BOX =
 export function PoRefusalNotice({
   refusal,
   documentId,
+  canOpen,
   onReload,
 }: {
   refusal: SeedRefusal;
   documentId: string;
+  /** False where the document page is not open to this session. */
+  canOpen: boolean;
   onReload: () => void;
 }) {
   const { t } = useTranslation("orders");
@@ -61,7 +64,7 @@ export function PoRefusalNotice({
         {t("fromPo.refusal.reload")}
       </Button>
     );
-  } else if (code === "not_confirmed") {
+  } else if (code === "not_confirmed" && canOpen) {
     action = (
       <Button
         asChild
@@ -85,7 +88,9 @@ export function PoRefusalNotice({
     );
   }
   return (
-    <div role="status" className={BOX}>
+    // An alert, not a status: the box is inserted with its words already in it,
+    // and a polite region added that way is often never read out.
+    <div role="alert" className={BOX}>
       <CircleAlert
         className="mt-0.5 size-4 shrink-0 text-destructive"
         aria-hidden="true"
