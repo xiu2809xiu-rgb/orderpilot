@@ -255,6 +255,92 @@ describe("the PI rule reader on a page laid out by hand", () => {
   });
 });
 
+/** A PI in plain wording of a kind no word list was written from: an order reference, "Amount due now", and a bare "Terms". */
+const PLAIN_WORDING = rows(
+  [
+    [7, "Spectra Demo Pte Ltd"],
+    [53, "PROFORMA INVOICE"],
+  ],
+  [
+    [53, "Proforma no."],
+    [69, "PF-2026-1187"],
+  ],
+  [
+    [53, "Your order ref."],
+    [69, "KB-PO-3342"],
+  ],
+  [
+    [53, "Terms"],
+    [69, "50% deposit with order, balance before shipment"],
+  ],
+  [
+    [53, "Delivery terms"],
+    [69, "CIF Jebel Ali"],
+  ],
+  [
+    [10, "No."],
+    [16, "Part number"],
+    [30, "Description"],
+    [61, "Qty"],
+    [68, "Unit price (USD)"],
+    [82, "Amount (USD)"],
+  ],
+  [
+    [10, "1"],
+    [16, "AU-MS-3301"],
+    [30, "Aurelio wireless mouse M30"],
+    [61, "60"],
+    [71, "11.40"],
+    [85, "684.00"],
+  ],
+  [
+    [57, "Subtotal"],
+    [86, "684.00"],
+  ],
+  [
+    [57, "Total (USD)"],
+    [86, "2690.00"],
+  ],
+  [
+    [57, "Amount due now"],
+    [86, "1000.00"],
+  ],
+  [
+    [57, "Balance before shipment"],
+    [86, "1690.00"],
+  ],
+);
+
+describe("the PI rule reader on plain wording (#652)", () => {
+  const valueIn = (spec: RuleRowSpec[], id: string) =>
+    piReading(rulePages(spec)).outcome.fields.find((f) => f.id === id)?.value;
+
+  it.each(["Your order ref.", "Order ref."])(
+    "reads the PO number after %s",
+    (label) => {
+      const spec = PLAIN_WORDING.map((row) =>
+        row[0]?.[1] === "Your order ref."
+          ? ([[53, label], row[1]] as unknown as RuleRowSpec)
+          : row,
+      );
+      expect(valueIn(spec, "poNumber")).toBe("KB-PO-3342");
+    },
+  );
+
+  it("reads the amount due now, and the balance on the next row stays the balance", () => {
+    expect(valueIn(PLAIN_WORDING, "amountDue")).toBe("1000.00");
+    expect(valueIn(PLAIN_WORDING, "balanceDue")).toBe("1690.00");
+    expect(valueIn(PLAIN_WORDING, "total")).toBe("2690.00");
+  });
+
+  it("reads the payment terms after a bare Terms, and Delivery terms stay the Incoterms", () => {
+    expect(valueIn(PLAIN_WORDING, "paymentTerms")).toBe(
+      "50% deposit with order, balance before shipment",
+    );
+    expect(valueIn(PLAIN_WORDING, "incoterms")).toBe("CIF Jebel Ali");
+  });
+});
+
 describe("the PI's due amounts on the made PIs", () => {
   const dataset = createSyntheticDataset({
     referenceDate: DEMO_REFERENCE_DATE,
@@ -346,6 +432,10 @@ describe("the PI vocabulary", () => {
     ["customer po", "poNumber"],
     ["your reference", "poNumber"],
     ["your ref", "poNumber"],
+    ["your order ref", "poNumber"],
+    ["amount due now", "amountDue"],
+    ["terms", "paymentTerms"],
+    ["delivery terms", "incoterms"],
     ["po number", "poNumber"],
     ["bill to", "billTo"],
     ["total", "total"],
