@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { toast } from "@/components/common";
 import type { PathMap } from "@/components/form";
 import {
+  getOrdersSeedQueryKey,
   ordersCreate,
   ordersUpdate,
 } from "@/lib/api/generated/endpoints/orders/orders";
@@ -89,6 +90,13 @@ export function useOrderSave(options: {
   const onSaved = useCallback(
     async (answer: Answer, andNew: boolean) => {
       const saved = answer.data;
+      // The seed of a document that now has an order would answer 409: dropping
+      // it lets a later visit ask again and see the refusal, not a stale form.
+      if (seeded) {
+        queryClient.removeQueries({
+          queryKey: getOrdersSeedQueryKey(seeded.seed.document.id),
+        });
+      }
       await queryClient.invalidateQueries();
       if (orderNo === null) {
         toast.done(
@@ -104,7 +112,7 @@ export function useOrderSave(options: {
       if (saved.version !== null) setOrderVersion(form, saved.version);
       toast.done(t("form.toast.updated", { orderNo }));
     },
-    [form, navigate, orderNo, queryClient, t],
+    [form, navigate, orderNo, queryClient, seeded, t],
   );
 
   // A repeated PO number is only true of the pair that was refused.
