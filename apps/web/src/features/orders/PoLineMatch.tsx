@@ -28,6 +28,7 @@ export function PoLineMatch({
   const { row, itemNo: current } = useRowOf(form, lineId);
   const number = line.lineIndex + 1;
   const { item } = line;
+  const notPrinted = t("fromPo.lines.notPrinted");
   return (
     <li className="space-y-1 border-t pt-s1 text-sm first:border-t-0 first:pt-0">
       <p className="font-medium">
@@ -39,8 +40,8 @@ export function PoLineMatch({
       </p>
       <p className="text-muted-foreground tabular-nums">
         {t("fromPo.lines.figures", {
-          quantity: line.printedQuantity ?? "-",
-          price: line.printedUnitPrice ?? "-",
+          quantity: line.printedQuantity ?? notPrinted,
+          price: line.printedUnitPrice ?? notPrinted,
         })}
       </p>
       {item.matchedNo !== null ? (
@@ -53,6 +54,9 @@ export function PoLineMatch({
         </p>
       ) : item.possibleMatches.length === 0 ? (
         <p className="text-muted-foreground">{t("fromPo.lines.none")}</p>
+      ) : row < 0 ? (
+        // A removed line has no row to write into, so it offers nothing.
+        <p className="text-muted-foreground">{t("fromPo.lines.removed")}</p>
       ) : (
         <>
           <p className="text-muted-foreground">{t("fromPo.lines.possible")}</p>
@@ -67,21 +71,27 @@ export function PoLineMatch({
                   <span className="min-w-0 flex-1 basis-48">
                     <code className="font-mono">{match.no}</code> {match.name}{" "}
                     <span className="text-muted-foreground">
-                      ({t(`fromPo.basis.${match.basis}`)})
+                      {t("fromPo.basisNote", {
+                        basis: t(`fromPo.basis.${match.basis}`),
+                      })}
                     </span>
                   </span>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={locked || row < 0 || isChosen}
-                    aria-label={t("fromPo.lines.useLabel", {
-                      no: match.no,
-                      name: match.name,
-                      line: number,
-                    })}
+                    disabled={locked}
+                    // Not `disabled`: that would drop the keyboard focus the press has.
+                    aria-disabled={isChosen ? "true" : undefined}
+                    aria-label={t(
+                      isChosen
+                        ? "fromPo.lines.chosenLabel"
+                        : "fromPo.lines.useLabel",
+                      { no: match.no, name: match.name, line: number },
+                    )}
                     className="pointer-coarse:h-11"
                     onClick={() => {
+                      if (isChosen) return;
                       pickItem(form, row, {
                         number: match.no,
                         name: match.name,

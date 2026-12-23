@@ -609,7 +609,7 @@
       "openOrder": "Open order {{orderNo}}",
       "noReopen": "It cannot be reopened while an order was made from it. Void that draft and the document comes back.",
       "createOrder": "Create order",
-      "createOrderNote": "Starts an order from the confirmed fields. You pick the customer and check the lines before it is saved."
+      "createOrderNote": "Starts an order from the confirmed fields. You check the customer and the lines before it is saved."
     }
   },
   "modelRead": {

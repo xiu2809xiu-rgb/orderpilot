@@ -168,6 +168,7 @@
     "openDocument": "Open the document",
     "use": "Use",
     "chosen": "Chosen",
+    "basisNote": "({{basis}})",
     "basis": {
       "name": "similar name",
       "identifier_slips": "similar number",
@@ -186,7 +187,8 @@
       "matched": "Matched on its number: {{no}} {{name}}.",
       "possible": "The PO prints no Business Central number. These customers have a similar name. Choose the right one, or search for another in the Customer field.",
       "none": "No customer in Business Central looks like this one. This build cannot add a customer, so the Customer field takes an existing one.",
-      "useLabel": "Use customer {{no}} {{name}}"
+      "useLabel": "Use customer {{no}} {{name}}",
+      "chosenLabel": "Chosen: customer {{no}} {{name}}"
     },
     "lines": {
       "title": "Lines on the PO",
@@ -195,7 +197,10 @@
       "matched": "Matched to {{no}} {{name}} by {{on}}.",
       "possible": "No item matched exactly. These might be it. Choose one, or search in the Item column.",
       "none": "No item looks like this one. Search for it in the Item column.",
-      "useLabel": "Use item {{no}} {{name}} for line {{line}}"
+      "useLabel": "Use item {{no}} {{name}} for line {{line}}",
+      "chosenLabel": "Chosen: item {{no}} {{name}} for line {{line}}",
+      "notPrinted": "not printed",
+      "removed": "This line was removed from the order."
     },
     "problems": {
       "line": {
