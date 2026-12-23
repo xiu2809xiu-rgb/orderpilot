@@ -57,8 +57,10 @@ const LINE_CAP = 41;
 const NUMBER_CELL = /^\d[\d.,\s]*(?:[a-z]{1,6}\.?)?$/i;
 
 interface Column {
-  readonly kind: ColumnKind;
-  readonly loose: boolean;
+  kind: ColumnKind;
+  loose: boolean;
+  /** The heading words that made it, in lower case: "item". */
+  readonly phrase: string;
   /** Left edge in percent: the heading's, then the mean of the rows that fit. */
   x: number;
   seen: number;
@@ -100,10 +102,10 @@ function columnsOf(
     words = words.slice(0, -1);
     if (words[words.length - 1] === "in") words = words.slice(0, -1);
   }
-  const found: { kind: ColumnKind; loose: boolean }[] = [];
+  const found: { kind: ColumnKind; loose: boolean; phrase: string }[] = [];
   let unknown = 0;
   const flush = (): void => {
-    if (unknown > 0) found.push({ kind: "other", loose: false });
+    if (unknown > 0) found.push({ kind: "other", loose: false, phrase: "" });
     unknown = 0;
   };
   for (let at = 0; at < words.length;) {
@@ -113,7 +115,11 @@ function columnsOf(
       at += 1;
     } else {
       flush();
-      found.push({ kind: phrase.kind, loose: phrase.loose });
+      found.push({
+        kind: phrase.kind,
+        loose: phrase.loose,
+        phrase: phrase.words.join(" "),
+      });
       at += phrase.words.length;
     }
   }
@@ -126,6 +132,26 @@ function columnsOf(
     x: piece.x + (span * k) / found.length,
     seen: k === 0 ? 1 : 0,
   }));
+}
+
+/**
+ * "Item" is a word of a line-number column, and it is the description's too.
+ * When another column already holds the line number and no column is headed
+ * as a description, "Item" is the description, read as probable. Only the
+ * types whose vocabulary asks for it do this: a PO's columns stay as they were.
+ */
+function itemAsDescription(columns: Column[]): void {
+  const counters = columns.filter((c) => c.kind === "counter");
+  const item = counters.find((c) => c.phrase === "item");
+  if (
+    item === undefined ||
+    counters.length < 2 ||
+    columns.some((c) => c.kind === "description")
+  ) {
+    return;
+  }
+  item.kind = "description";
+  item.loose = true;
 }
 
 interface Placing {
@@ -242,6 +268,7 @@ export class PoRuleTable {
         codes,
       ),
     );
+    if (this.vocabulary.itemIsDescription) itemAsDescription(columns);
     const own = columns.filter((c) =>
       this.vocabulary.tableOwnKinds.includes(c.kind),
     );

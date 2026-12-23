@@ -5,6 +5,7 @@ import {
   HEADING_WORDS,
   LABEL_ROWS,
   TABLE_OWN_KINDS,
+  type HeadingWord,
   type LabelRow,
   type LabelTarget,
 } from "./po-rule-words.js";
@@ -39,6 +40,22 @@ const YOUR_PO_LABELS: readonly string[] = [
   "customer po",
   "your reference",
   "your ref",
+  "your order ref",
+  "your order reference",
+  "your order no",
+  "your order number",
+];
+
+/** What a PI or an invoice often prints for its payment terms. "Delivery terms" is longer, so it stays the Incoterms. */
+const BARE_TERMS = "terms";
+
+/** Headings that begin with "terms" and label something else: a caption, so a bare "Terms" never reaches them. */
+const TERMS_CAPTIONS: readonly string[] = [
+  "terms conditions",
+  "terms of sale",
+  "terms of business",
+  "terms of service",
+  "terms of use",
 ];
 
 /**
@@ -54,11 +71,16 @@ export const pricedKeptRows = (
     const labels =
       row.target === "poNumber"
         ? [...row.labels, ...YOUR_PO_LABELS]
-        : row.labels;
+        : row.target === "paymentTerms"
+          ? [...row.labels, BARE_TERMS]
+          : row.labels;
+    // A bare "Terms" is a common word, so what it labels is read as probable.
+    const loose =
+      row.target === "paymentTerms" ? [...row.loose, BARE_TERMS] : row.loose;
     return {
       ...row,
       labels: labels.filter(keep),
-      loose: row.loose.filter(keep),
+      loose: loose.filter(keep),
     };
   });
 
@@ -71,7 +93,9 @@ export function pricedCaptions(
   const leftOut = LABEL_ROWS.filter(
     (row) => !KEPT_TARGETS.includes(row.target),
   ).flatMap((row) => row.labels);
-  return [...CAPTIONS, ...leftOut, ...extra].filter((c) => !labelled.has(c));
+  return [...CAPTIONS, ...leftOut, ...extra, ...TERMS_CAPTIONS].filter(
+    (c) => !labelled.has(c),
+  );
 }
 
 /** The payment box a PI prints, and the bank details in it: a caption's value is never a field (ADR 0096 decision 10). */
@@ -88,8 +112,17 @@ export const PAYMENT_BOX_CAPTIONS: readonly string[] = [
   "iban",
 ];
 
+/** "Ref" heads a column of line numbers: with it, "Item" beside it is the description (itemIsDescription). */
+const REF_HEADING: HeadingWord = {
+  kind: "counter",
+  words: ["ref"],
+  loose: false,
+};
+
 export const PRICED_BASE = {
-  headingWords: HEADING_WORDS,
+  headingWords: [...HEADING_WORDS, REF_HEADING].sort(
+    (a, b) => b.words.length - a.words.length,
+  ),
   tableOwnKinds: TABLE_OWN_KINDS,
   tableEndCaptions: [] as readonly string[],
   lineCells: [
