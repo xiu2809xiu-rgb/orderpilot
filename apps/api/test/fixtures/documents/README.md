@@ -50,5 +50,7 @@ apps/api/test/fixtures/documents/print-synthetic-documents.mjs --executable <pat
 test reads the PDFs as they are committed and never prints again. The gutters between the
 columns were widened once, before any rule was changed, and that changed nothing in what was
 read. First read of the three pages, before the rules of #652 were fixed: the packing list 15
-of 15 fields, the PI 27 of 30 and the invoice 15 of 33. After #652 every page reads 100%
+of 15 fields, the PI 27 of 30 and the invoice 15 of 33 against their truth as first written,
+or 28 and 16 with Bill to scored without the customer's name, as the truth here now has it.
+After #652 every page reads 100%
 (PI 30 of 30, invoice 33 of 33, packing list 15 of 15).
