@@ -144,6 +144,7 @@ function toRecord(
     updatedAt: row.updatedAt,
     confirmedAt: row.confirmedAt,
     confirmedById: row.confirmedById,
+    orderNo: row.orderNo,
     deletedAt: row.deletedAt,
     deletedById: row.deletedById,
     // The column is free text, held by a CHECK; anything else reads as none.
@@ -885,6 +886,41 @@ export class DocumentRepository {
       }
       throw error;
     }
+  }
+
+  /**
+   * Records the order made from a confirmed document, only while none is
+   * recorded, and counts the version up (every write to the row does). Returns
+   * the new version, or null when the document already has an order or is not
+   * confirmed, and nothing was written. Call it under the lock.
+   */
+  async markOrdered(id: string, orderNo: string): Promise<number | null> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, status: "CONFIRMED", orderNo: null },
+      data: { orderNo, version: { increment: 1 } },
+    });
+    return done.count === 1 ? this.versionOf(id) : null;
+  }
+
+  /**
+   * Clears the order of a document, only when it still names this order, and
+   * counts the version up. Returns the new version, or null when it names
+   * another order or none. Call it under the lock.
+   */
+  async clearOrder(id: string, orderNo: string): Promise<number | null> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, orderNo },
+      data: { orderNo: null, version: { increment: 1 } },
+    });
+    return done.count === 1 ? this.versionOf(id) : null;
+  }
+
+  private async versionOf(id: string): Promise<number> {
+    const row = await this.database.client.document.findUniqueOrThrow({
+      where: { id },
+      select: { version: true },
+    });
+    return row.version;
   }
 
   /** Rows EXTRACTING that nobody claimed since before a moment: their job was lost. */

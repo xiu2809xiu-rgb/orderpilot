@@ -114,6 +114,8 @@ export interface DocumentRecord {
   /** Set with the status CONFIRMED, by the person who confirmed; cleared by reopening. */
   readonly confirmedAt: Date | null;
   readonly confirmedById: string | null;
+  /** The order made from this document (P-55), null until there is one. While set, Reopen and delete are refused. */
+  readonly orderNo: string | null;
   /** Set with the status DELETED (ADR 0090): when, by whom (null for retention) and why. */
   readonly deletedAt: Date | null;
   readonly deletedById: string | null;

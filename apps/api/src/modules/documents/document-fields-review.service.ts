@@ -81,6 +81,8 @@ const CONFLICT_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
   not_read_as_type: "The fields of this document were not read as this type.",
   not_classified:
     "This document was read before its type was, so it has none to decide.",
+  order_made:
+    "An order was made from this document, so it cannot be reopened. Void the order first.",
 };
 
 const VALIDATION_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
@@ -599,6 +601,9 @@ export class DocumentFieldsReviewService {
     const locked = await this.documents.lock(id);
     if (locked === null || !isLive(locked)) return refuse("not_found");
     if (locked.status !== "CONFIRMED") return refuse("not_in_review");
+    // Before the version check: making an order moves the version, and a page
+    // that is a step behind should hear why, not just that it is stale.
+    if (locked.orderNo !== null) return refuse("order_made");
     if (locked.version !== documentVersion) return refuse("stale");
     const moved = await this.documents.moveReview(
       id,
