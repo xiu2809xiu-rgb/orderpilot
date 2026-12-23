@@ -22,8 +22,10 @@ export function useOrderActions(options: {
   editable: boolean;
   /** Submit order, from `useSubmitOrder`: null unless the order is a saved draft. */
   submit: DocumentAction | null;
+  /** False for a form made from a PO: its PO number is fixed, so a blank next order is not offered. */
+  saveAndNew?: boolean;
 }): DocumentAction[] {
-  const { form, orderNo, editable, submit } = options;
+  const { form, orderNo, editable, submit, saveAndNew = true } = options;
   const { t } = useTranslation("orders");
   const queryClient = useQueryClient();
   return useMemo<DocumentAction[]>(() => {
@@ -31,7 +33,15 @@ export function useOrderActions(options: {
     if (orderNo === null) {
       return [
         { id: "save", kind: "save", permission: "orders.create" },
-        { id: "saveNew", kind: "saveNew", permission: "orders.create" },
+        ...(saveAndNew
+          ? [
+              {
+                id: "saveNew",
+                kind: "saveNew",
+                permission: "orders.create",
+              } as const,
+            ]
+          : []),
       ];
     }
     return [
@@ -58,5 +68,5 @@ export function useOrderActions(options: {
         },
       },
     ];
-  }, [editable, orderNo, form, queryClient, submit, t]);
+  }, [editable, orderNo, form, queryClient, saveAndNew, submit, t]);
 }

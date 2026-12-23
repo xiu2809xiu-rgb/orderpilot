@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import type { Role } from "@orderpilot/shared";
 import i18n from "@/i18n";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
@@ -30,6 +31,8 @@ export function mountReview(
     role?: Role;
     status?: "NEEDS_REVIEW" | "CONFIRMED";
     name?: string;
+    /** The type the stored fields were read as: a customer PO unless a test says otherwise. */
+    fieldsReadAs?: string;
   } = {},
 ) {
   signIn(options.role ?? "SUPPORT");
@@ -41,10 +44,18 @@ export function mountReview(
     status: options.status ?? "NEEDS_REVIEW",
     name: options.name ?? "po.pdf",
     counts: { pages: 2, segments: 2, characters: 100, hidden: 0 },
+    ...(options.fieldsReadAs ? { fieldsReadAs: options.fieldsReadAs } : {}),
   }) as unknown as DocumentsRead200Data;
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <FieldsFound document={document} demo={false} onDemo={() => undefined} />
+      {/* The confirmed view links to the order and to Create order. */}
+      <MemoryRouter>
+        <FieldsFound
+          document={document}
+          demo={false}
+          onDemo={() => undefined}
+        />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
