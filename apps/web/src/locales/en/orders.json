@@ -33,7 +33,8 @@
       "shipmentDate": "Shipment date",
       "prepaymentPercent": "Prepayment",
       "currency": "Currency",
-      "percentUnit": "%"
+      "percentUnit": "%",
+      "externalDocumentNoLocked": "It comes from the confirmed PO and cannot be changed here."
     },
     "errors": {
       "customer": "Choose the customer from the list.",
@@ -159,5 +160,105 @@
       "done": "PO version {{n}} saved on {{orderNo}}"
     },
     "denied": "Your role may read orders but not start them."
+  },
+  "fromPo": {
+    "title": "From the PO",
+    "source": "Made from {{file}}, confirmed by {{name}} on {{time}}.",
+    "sourceNoName": "Made from {{file}}, confirmed on {{time}}.",
+    "openDocument": "Open the document",
+    "use": "Use",
+    "chosen": "Chosen",
+    "basis": {
+      "name": "similar name",
+      "identifier_slips": "similar number",
+      "shared_identifier": "shares the printed number",
+      "description": "similar description"
+    },
+    "matchedOn": {
+      "customer_no": "customer No.",
+      "item_no": "item No.",
+      "part_number": "part number",
+      "vendor_item_no": "vendor item No."
+    },
+    "customer": {
+      "title": "Customer on the PO",
+      "printed": "The PO prints \"{{printed}}\".",
+      "matched": "Matched on its number: {{no}} {{name}}.",
+      "possible": "The PO prints no Business Central number. These customers have a similar name. Choose the right one, or search for another in the Customer field.",
+      "none": "No customer in Business Central looks like this one. This build cannot add a customer, so the Customer field takes an existing one.",
+      "useLabel": "Use customer {{no}} {{name}}"
+    },
+    "lines": {
+      "title": "Lines on the PO",
+      "printed": "Line {{line}}: {{part}} {{description}}",
+      "figures": "As printed: quantity {{quantity}}, unit price {{price}}.",
+      "matched": "Matched to {{no}} {{name}} by {{on}}.",
+      "possible": "No item matched exactly. These might be it. Choose one, or search in the Item column.",
+      "none": "No item looks like this one. Search for it in the Item column.",
+      "useLabel": "Use item {{no}} {{name}} for line {{line}}"
+    },
+    "problems": {
+      "line": {
+        "part_number_missing": "The PO prints no part number for this line.",
+        "price_missing": "The PO prints no price for this line. Type the agreed price.",
+        "price_more_decimals": "The PO price has more decimals than an order holds. Type the agreed price. Nothing is rounded.",
+        "price_invalid": "The PO price cannot be used as it is. Type the agreed price.",
+        "quantity_missing": "The PO prints no quantity for this line. Type it.",
+        "quantity_invalid": "The PO quantity is not a whole number above zero. Type the quantity."
+      },
+      "document": {
+        "currency_not_usd": "The PO is not in USD. Orders are held in USD in this build, so no order can be made from it.",
+        "po_number_missing": "The PO has no PO number.",
+        "po_number_too_long": "The PO number is longer than an order holds.",
+        "too_many_lines": "The PO has more lines than an order holds.",
+        "no_lines": "The PO has no item lines.",
+        "dates_out_of_order": "The required date is before the PO date, so the shipment date is left empty.",
+        "po_date_missing": "The PO has no date, so the order starts on today's date."
+      }
+    },
+    "warnings": {
+      "title": "Warnings from the document",
+      "checkbox": "I have checked the lines against the PO",
+      "lines_continue_on_another_page": "Its item lines continue on another page.",
+      "too_many_lines": "It has more item lines than were kept.",
+      "other": "The reader noted something else about this document.",
+      "instruction_like_text": "Some text on it reads like an instruction to a machine. It was not followed.",
+      "lines_do_not_add_up": "The lines do not add up to the total."
+    },
+    "refusal": {
+      "not_confirmed": "This document is not confirmed any more. Confirm it again before you make an order from it.",
+      "not_a_customer_po": "This document is not a customer PO, so no order can be made from it.",
+      "order_made": "An order was already made from this document.",
+      "file_ordered": "A live order was already made from this PO file.",
+      "stale": "The document changed after you opened this form. Load the PO again to see its new values.",
+      "po_number_differs": "The PO number must be the one on the confirmed PO.",
+      "currency_not_usd": "This PO is not in USD, and orders are held in USD in this build.",
+      "warnings_not_checked": "Tick that you checked the lines against the PO, then save again.",
+      "document_gone": "The document is not there any more, or it is not yours. Go back to your documents.",
+      "openOrder": "Open order {{orderNo}}",
+      "reload": "Load the PO again",
+      "toDocuments": "Open my documents"
+    },
+    "states": {
+      "orderMade": "An order was already made from this document",
+      "orderMadeBody": "One document makes one order. Open it to carry on.",
+      "refused": "No order can be made from this document",
+      "blocked": "This PO cannot start an order",
+      "notFound": "This document was not found, or it is not one of yours.",
+      "denied": "You may not make an order from a document."
+    },
+    "next": {
+      "order_made": "Open that order to carry on.",
+      "file_ordered": "Open that order to carry on.",
+      "stale": "Load the PO again to see its new values.",
+      "not_confirmed": "Confirm the document again, then come back to make the order.",
+      "document_gone": "Go back to your documents."
+    }
+  },
+  "source": {
+    "madeFrom": "Made from {{file}}",
+    "madeFromPo": "Made from a customer PO",
+    "confirmed": "Confirmed {{time}}",
+    "confirmedYou": "You confirmed it, {{time}}"
   }
 }
