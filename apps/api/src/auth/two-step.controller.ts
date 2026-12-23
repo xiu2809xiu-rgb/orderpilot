@@ -14,10 +14,12 @@ import {
   twoStepDisableRequestSchema,
   twoStepEnableRequestSchema,
   twoStepNewCodesRequestSchema,
+  twoStepResetNoticeSeenRequestSchema,
   twoStepRoutes,
   twoStepSetupRequestSchema,
   twoStepVerifyRequestSchema,
   type TwoStepDisableRequest,
+  type TwoStepResetNoticeSeenRequest,
   type TwoStepSetupRequest,
   type TwoStepVerifyRequest,
 } from "@orderpilot/shared";
@@ -179,6 +181,28 @@ export class TwoStepController {
     return withRetryAfter(res, async () => ({
       data: await this.settings.newCodes(req, auth, body),
     }));
+  }
+
+  @Post("reset-notice/seen")
+  @HttpCode(200)
+  @Authenticated()
+  @ApiOperation({
+    summary:
+      "Mark the notice of a two-step reset seen, with any older one. Only the person it was done to can",
+  })
+  @ApiBody({ schema: openApiSchema(twoStepResetNoticeSeenRequestSchema) })
+  @ApiOkResponse({
+    schema: openApiSchema(twoStepRoutes.resetNoticeSeen.response),
+  })
+  async resetNoticeSeen(
+    @Body(new ZodValidationPipe(twoStepResetNoticeSeenRequestSchema))
+    body: TwoStepResetNoticeSeenRequest,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.settings.markResetNoticeSeen(req, auth, body.id),
+    };
   }
 
   @Post("verify")

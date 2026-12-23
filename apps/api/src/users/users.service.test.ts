@@ -5,6 +5,7 @@ import type { RolePermissionRepository } from "../auth/role-permission.repositor
 import { ConflictError } from "../common/domain-error.js";
 import { AppConfig } from "../config/app-config.js";
 import type { Database } from "../database/database.js";
+import type { AccountNoticeRepository } from "../modules/governance/account-notice.repository.js";
 import type { RefreshTokenRepository } from "../sessions/refresh-token.repository.js";
 import type { TwoStepRepository } from "../two-step/two-step.repository.js";
 import { baseEnv } from "../../test/support/base-env.js";
@@ -42,6 +43,7 @@ function build(config: AppConfig) {
     lockForUse: vi.fn().mockResolvedValue(null),
     deleteForUser: vi.fn(),
   };
+  const notices = { recordTwoStepReset: vi.fn() };
   const service = new UsersService(
     users as unknown as UserRepository,
     tokens as unknown as RefreshTokenRepository,
@@ -50,8 +52,9 @@ function build(config: AppConfig) {
     twoStep as unknown as TwoStepRepository,
     config,
     {} as unknown as RolePermissionRepository,
+    notices as unknown as AccountNoticeRepository,
   );
-  return { service, users, tokens, audit, database, twoStep };
+  return { service, users, tokens, audit, database, twoStep, notices };
 }
 
 const local = () => AppConfig.fromEnv(baseEnv());
@@ -74,6 +77,7 @@ describe("an administrator's two-step reset in production", () => {
     expect(t.twoStep.lockForUse).not.toHaveBeenCalled();
     expect(t.twoStep.deleteForUser).not.toHaveBeenCalled();
     expect(t.tokens.revokeAllForUser).not.toHaveBeenCalled();
+    expect(t.notices.recordTwoStepReset).not.toHaveBeenCalled();
   });
 
   it("writes exactly one refusal row, for the person asked about, with the reason production", async () => {
