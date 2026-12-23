@@ -220,6 +220,8 @@ test("Support makes an order from a confirmed PO, and another role sees only tha
       await expect(
         other.getByRole("heading", { level: 1, name: orderNo }),
       ).toBeVisible();
+      // A read-only role has no form footer: the Documents tab holds the source.
+      await other.getByRole("tab", { name: /^Documents/ }).click();
       await expect(
         other.getByText("Made from a customer PO").first(),
       ).toBeVisible();
