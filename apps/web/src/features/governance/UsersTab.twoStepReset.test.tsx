@@ -16,7 +16,8 @@ import { UsersTab } from "./UsersTab";
 
 const admin = sessionFor("SYSTEM_ADMIN");
 const CREATED = "2026-11-01T00:00:00.000Z";
-const NOTE = "Unavailable until the person can be told about the reset (#390)";
+const NOTE =
+  "Unavailable in production until every reset reliably tells the person (#615)";
 
 /** One row of the list. Synthetic people on the reserved example.test domain. */
 function person(id: string, name: string, twoStepOn: boolean | null) {
