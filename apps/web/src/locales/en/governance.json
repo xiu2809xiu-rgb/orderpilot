@@ -269,5 +269,24 @@
     "markReadFailed": "The notice was not marked read",
     "reason": "{{reason}} Trace ID: {{traceId}}",
     "failed": "Could not load what the administrator's role gained."
+  },
+  "resetNotice": {
+    "title": "{{who}} turned off your two-step verification on {{date}}.",
+    "who": {
+      "SYSTEM_ADMIN": "A System admin",
+      "PRODUCT_MANAGER": "A Product manager",
+      "APPROVER": "A Management approver",
+      "SUPPORT": "Someone in Support",
+      "WAREHOUSE": "Someone in Warehouse",
+      "FINANCE": "Someone in Finance",
+      "LOGISTICS": "Someone in Logistics",
+      "MANAGEMENT": "Someone in Management",
+      "AUDITOR": "An Auditor"
+    },
+    "body": "Until you turn it on again, your password alone protects your sign-in.",
+    "turnOn": "Turn it on again",
+    "gotIt": "Got it",
+    "seen": "Marked as seen. It will not show again.",
+    "seenFailed": "The notice was not marked seen"
   }
 }
