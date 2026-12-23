@@ -33,7 +33,7 @@ export function ActionButton({
       variant="outline"
       aria-disabled={blocked ? true : undefined}
       aria-describedby={blocked ? reasonId : undefined}
-      className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+      className="aria-disabled:cursor-not-allowed"
       onClick={() => {
         if (!blocked) onRun();
       }}

@@ -26,22 +26,32 @@ const ICON_EDGE = {
   lg: "has-[>svg]:data-[icon-edge=end]:ps-[calc(--spacing(4)+var(--optical-icon-end))] has-[>svg]:data-[icon-edge=end]:pe-[calc(--spacing(4)-var(--optical-icon-end))] has-[>svg]:data-[icon-edge=start]:ps-[calc(--spacing(4)-var(--optical-icon-start))] has-[>svg]:data-[icon-edge=start]:pe-[calc(--spacing(4)+var(--optical-icon-start))]",
 } as const;
 
+/*
+ * A button that cannot be used, by `disabled` or by `aria-disabled` (a press
+ * that explains why it is refused), is drawn in the disabled tokens: a neutral
+ * fill and a faint label for a filled variant, the faint label alone for the
+ * others. It used to be the variant's own colour at half opacity, and the
+ * bright teal of the dark theme at half opacity still looks ready to press
+ * (#638). The marks are important on purpose: each variant's hover, press and
+ * dark-theme fills come later in the stylesheet, and the state must win over
+ * all of them.
+ */
+const OFF_FILLED =
+  "disabled:bg-disabled! disabled:text-disabled-foreground! aria-disabled:bg-disabled! aria-disabled:text-disabled-foreground!";
+const OFF_QUIET =
+  "disabled:bg-transparent! disabled:text-disabled-foreground! aria-disabled:bg-transparent! aria-disabled:text-disabled-foreground!";
+
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-(--motion-fast) outline-none motion-safe:pointer-coarse:active:scale-98 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-(--motion-fast) outline-none motion-safe:pointer-coarse:active:scale-98 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 pointer-coarse:active:bg-primary/80",
-        destructive:
-          "bg-destructive text-white hover:bg-destructive/90 pointer-coarse:active:bg-destructive/80 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
-        outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground pointer-coarse:active:bg-accent dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 pointer-coarse:active:bg-secondary/70",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground pointer-coarse:active:bg-accent dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: `bg-primary text-primary-foreground hover:bg-primary/90 pointer-coarse:active:bg-primary/80 ${OFF_FILLED}`,
+        destructive: `bg-destructive text-white hover:bg-destructive/90 pointer-coarse:active:bg-destructive/80 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 ${OFF_FILLED}`,
+        outline: `border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground pointer-coarse:active:bg-accent dark:border-input dark:bg-input/30 dark:hover:bg-input/50 ${OFF_QUIET}`,
+        secondary: `bg-secondary text-secondary-foreground hover:bg-secondary/80 pointer-coarse:active:bg-secondary/70 ${OFF_FILLED}`,
+        ghost: `hover:bg-accent hover:text-accent-foreground pointer-coarse:active:bg-accent dark:hover:bg-accent/50 ${OFF_QUIET}`,
+        link: `text-primary underline-offset-4 hover:underline ${OFF_QUIET} disabled:no-underline! aria-disabled:no-underline!`,
       },
       size: {
         // A coarse pointer (a finger) gets 44 px at least, whatever the size

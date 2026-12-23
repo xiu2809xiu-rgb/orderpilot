@@ -39,7 +39,7 @@ const titleKey = {
   unknown: "form.submit.unknownTitle",
 } as const;
 
-const PRESSABLE = "aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+const PRESSABLE = "aria-disabled:cursor-not-allowed";
 
 /**
  * The step before a submit, because nothing in this build can take it back.

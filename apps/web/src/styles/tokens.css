@@ -26,6 +26,12 @@
   --destructive: #b3261e;
   --destructive-foreground: #ffffff;
   --destructive-surface: #fbe3e1;
+  /* A control that cannot be used: a neutral fill and a faint label, the same
+     on any ground, instead of its own colour at half strength, which on the
+     dark ground still looks ready to press (#638). The label stays at 3:1 or
+     more, under the 4.5:1 of every label that can be pressed. */
+  --disabled: #e1e7eb;
+  --disabled-foreground: #6c7a86;
   --success: #0b6b45;
   --success-surface: #d9f2e8;
   --warning: #8a5a00;
@@ -200,6 +206,8 @@
   --destructive: #ff8e86;
   --destructive-foreground: #2a0805;
   --destructive-surface: #3d1a1d;
+  --disabled: #1b2b3b;
+  --disabled-foreground: #7d8b98;
   --success: #5ee6a8;
   --success-surface: #0d3329;
   --warning: #ffc85a;

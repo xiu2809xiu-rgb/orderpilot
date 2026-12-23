@@ -12,8 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import type { UsersList200DataItem } from "@/lib/api/generated/model";
 
-const PRESSABLE =
-  "pointer-coarse:h-11 aria-disabled:pointer-events-none aria-disabled:opacity-50";
+const PRESSABLE = "pointer-coarse:h-11 aria-disabled:pointer-events-none";
 
 /**
  * The step before a two-step reset (#388), because nothing can take it back:
