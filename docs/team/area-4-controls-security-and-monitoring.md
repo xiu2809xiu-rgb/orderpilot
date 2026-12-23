@@ -517,11 +517,23 @@ Warehouse and Logistics could read an order's amount on a task and in an order's
 
 An administrator resets another person's two-step from Governance, Users, after a confirmation. The route and its rules are #380's (ADR 0068, decision 9), and this story changes none of them: who may reset whom is the same.
 
-- **The server says where it works.** The users list's `meta.resetAvailable` comes from `resetAllowedHere`, the rule the reset's refusal asks too, so the button and the refusal cannot disagree. It is false in production until the person can be told (#390). The web reads the flag and checks no environment.
+- **The server says where it works.** The users list's `meta.resetAvailable` comes from `resetAllowedHere`, the rule the reset's refusal asks too, so the button and the refusal cannot disagree. It is false in production, and stays so after the notice of #390 until #615 lifts the refusal. The web reads the flag and checks no environment.
 - **Who learns who has two-step on.** Each row's `twoStepOn` is a boolean only for a reader who holds `users.manage`. Anyone else gets null, because a list of accounts with no second step is a list of targets. An unconfirmed setup counts as off.
 - **The button** shows only when the reader manages users, the row is someone else's, that person has two-step on, and reset is available. Where it is not available, one note above the table says so. Hiding the button is not the control: the server still refuses a reset it does not allow, and audits it.
 - **The confirmation** says what happens: the person signs in with a password alone until they turn two-step on again, and every session of theirs ends. Focus starts on Cancel, a second press sends nothing, and there is no Undo.
 - **A refusal** says the server's words and its trace ID in a toast; an access refusal is also drawn above the table.
+
+## The notice of a two-step reset (#390)
+
+When an administrator resets the two-step of a person who had it on, that person is told on their own Account page the next time they sign in (the reset ends their sessions). Who may reset whom is unchanged.
+
+- **What it says:** the day and the role of whoever reset it, in words that read right ("A System admin", "An Auditor"), never the person: no id, email or name is in the answer. It names the role because `users.manage` can be given to any role. While two-step is off, it adds that the password alone protects the sign-in, with Turn it on again where setup is possible.
+- **Written with the reset or not at all.** `AccountNoticeRepository.recordTwoStepReset` writes an `AccountNotice` row in the reset's own transaction, after its audit row, so a reset whose notice fails rolls back whole. A setup nobody confirmed writes none. It is its own function so that the operator script can call it too, which it does not yet (#649).
+- **Only the person marks it seen,** at `POST /auth/two-step/reset-notice/seen` with the id in the body: the two-step routes are called with fixed paths. Anyone else's id, the administrator's who wrote it included, is a 404, so a reset cannot be hidden from the person. Seeing one also marks any older one, never a newer one, and only the first mark is audited (`user.two-step-reset.notice-seen`).
+- **On screen:** a warning above the two-step card's rows that stays until Got it is pressed, because being shown proves nothing. Got it sends once however fast it is pressed. A mark that fails says the server's reason and its trace ID in a toast, as the bell does, and the notice stays. Once seen, a line takes its place and the focus.
+- **Production:** the reset is still refused there, before anything is read or written. The bell line (#614) and the operator script's notice (#649) come first, and lifting the refusal is #615.
+- **Code:** `account-notice.repository.ts`, `account-notice.service.ts` and `account-notice.module.ts` in `modules/governance`, a leaf module so that the users and auth modules can import it without a cycle, and `ResetNotice.tsx` with `resetNoticeApi.ts` in `features/governance`. The contract is `twoStepResetNoticeSchema` in `packages/shared/src/two-step-routes.ts`.
+- **Tests:** `test/http/governance-reset-notice.test.ts` (eight cases, production among them), `governance-reset-notice-rollback.test.ts` (a notice that cannot be written leaves the reset undone), `ResetNotice.test.tsx` (eight cases, with axe) and the contract's cases in `two-step-routes.test.ts`. Each rule was broken on purpose and its test seen failing.
 
 ## Options to consider, not built
 

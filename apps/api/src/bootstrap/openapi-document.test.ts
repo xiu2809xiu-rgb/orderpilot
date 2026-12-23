@@ -44,6 +44,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/auth/two-step/disable",
       "/api/v1/auth/two-step/enable",
       "/api/v1/auth/two-step/recovery-codes",
+      "/api/v1/auth/two-step/reset-notice/seen",
       "/api/v1/auth/two-step/setup",
       "/api/v1/auth/two-step/verify",
       "/api/v1/availability",

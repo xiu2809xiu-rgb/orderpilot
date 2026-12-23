@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { TWO_STEP_VERIFY_PATH } from "./auth-routes.js";
 import { sessionSchema } from "./identity.js";
+import { roleSchema } from "./roles.js";
 
 export const TWO_STEP_CODE_LENGTH = 6;
 export const TWO_STEP_SETUP_MINUTES = 10;
@@ -35,6 +36,18 @@ export const twoStepVerifyRequestSchema = z
   .refine(exactlyOneProof, oneProofIssue);
 export type TwoStepVerifyRequest = z.infer<typeof twoStepVerifyRequestSchema>;
 
+/**
+ * A reset of one's own two-step that one has not marked seen yet (#390). It
+ * says when, and the role of whoever did it, never the person: the audit trail
+ * holds who, and a role is all the person needs to know it was not them.
+ */
+export const twoStepResetNoticeSchema = z.object({
+  id: z.uuid(),
+  at: z.iso.datetime(),
+  byRole: roleSchema,
+});
+export type TwoStepResetNotice = z.infer<typeof twoStepResetNoticeSchema>;
+
 export const twoStepStatusSchema = z.object({
   state: z.enum(["off", "on"]),
   hasPassword: z.boolean(),
@@ -47,6 +60,8 @@ export const twoStepStatusSchema = z.object({
   recoveryCodesLeft: z.number().int().nonnegative().nullable(),
   /** When a lock was last placed, if within 7 days; else null. */
   lastLockedAt: z.iso.datetime().nullable(),
+  /** The newest reset the person has not marked seen, or null (#390). */
+  resetNotice: twoStepResetNoticeSchema.nullable(),
 });
 export type TwoStepStatus = z.infer<typeof twoStepStatusSchema>;
 export const twoStepStatusResponseSchema = z.object({
@@ -87,6 +102,15 @@ export type TwoStepDisableRequest = z.infer<typeof twoStepDisableRequestSchema>;
 export const twoStepNewCodesRequestSchema = z.object({
   code: twoStepCodeSchema,
 });
+
+/**
+ * The notice the person saw. Marking it seen also marks any older one, but
+ * never a newer one, which they have not seen yet.
+ */
+export const twoStepResetNoticeSeenRequestSchema = z.object({ id: z.uuid() });
+export type TwoStepResetNoticeSeenRequest = z.infer<
+  typeof twoStepResetNoticeSeenRequestSchema
+>;
 
 export const twoStepVerifyResponseSchema = z.object({
   data: sessionSchema,
@@ -149,6 +173,15 @@ export const twoStepRoutes = {
     csrf: true,
     request: twoStepNewCodesRequestSchema,
     response: recoveryCodesResponseSchema,
+  }),
+  // The id is in the body, not the path: these routes are called by hand
+  // with apiClient.call, which takes a fixed path.
+  resetNoticeSeen: twoStepRoute({
+    method: "POST",
+    path: "/auth/two-step/reset-notice/seen",
+    csrf: true,
+    request: twoStepResetNoticeSeenRequestSchema,
+    response: twoStepStatusResponseSchema,
   }),
   // Public: the challenge cookie is the credential. Like login it has no
   // CSRF cookie yet, so it takes only JSON from our own origin.

@@ -219,6 +219,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F9  | An audit event is altered outside the app                                    | Verifying the hash chain shows exactly where it breaks                           | Unit, integration | Today (P-9), F-2      |
 | F10 | Segregation of duties: one person in two conflicting steps of one order      | Refused, and audited                                                             | Unit              | Today (F-1)           |
 | F11 | Every request                                                                | One JSON log line, cookies redacted, the caller's `X-Request-Id` as the trace id | Integration       | Today (P-8), G-1      |
+| F12 | A person's two-step is reset while it is on                                  | They are told the day and the role, never who, in the reset's own transaction    | API, component    | Today (#390)          |
+| F13 | Someone else marks that notice seen, or the person marks it twice            | 404 for anyone else; only the first mark is audited, a second changes nothing    | API integration   | Today (#390)          |
 
 ### Platform and UI
 

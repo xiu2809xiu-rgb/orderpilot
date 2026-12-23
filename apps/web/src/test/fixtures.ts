@@ -122,6 +122,7 @@ export function mockApi(initial: Partial<MockApiState> = {}) {
               enabledAt: null,
               recoveryCodesLeft: null,
               lastLockedAt: null,
+              resetNotice: null,
             },
           }),
         );
