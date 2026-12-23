@@ -32,5 +32,5 @@ Someone who can run a command on the server and reach its database can already d
 ## Consequences
 
 - A locked-out sole administrator has a documented way back, which leaves one audit event and ends their sessions.
-- Anyone who can run the script can clear anyone's two-step, and the person is not told until the notice of issue 390 is built. The control is access to the server and the database.
+- Anyone who can run the script can clear anyone's two-step, and the person is not told until the notice of issue 390 is built. The control is access to the server and the database. _Amended (#390):_ the notice is built for the administrator's reset, but the script writes from the repositories and never goes through that reset, so its resets still tell the person nothing. Issue 649 has the script call the same function, `AccountNoticeRepository.recordTwoStepReset`, in its own transaction.
 - A change to the route's reset (for example a notice) has to be made here too, or the two drift apart.
