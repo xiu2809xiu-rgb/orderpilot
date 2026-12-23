@@ -343,6 +343,21 @@ describe("the invoice rule reader on plain wording (#652)", () => {
     ).toBeNull();
   });
 
+  it("reads the prose under a lone Terms caption only as a probable, uncertain field for a person to confirm", () => {
+    const footer = rows(
+      ...PLAIN_WORDING.slice(0, 3),
+      ...PLAIN_WORDING.slice(4),
+      [[6, "Terms"]],
+      [[6, "Goods remain the property of the seller."]],
+    );
+    const field = invoiceReading(rulePages(footer)).outcome.fields.find(
+      (f) => f.id === "paymentTerms",
+    );
+    expect(field?.certainty).toBe("probable");
+    expect(field?.uncertain).toBe(true);
+    expect(field?.confidence).toBe(0.8);
+  });
+
   it("never reads a Terms & Conditions heading as the payment terms", () => {
     const footer = rows(
       ...PLAIN_WORDING.slice(0, 3),

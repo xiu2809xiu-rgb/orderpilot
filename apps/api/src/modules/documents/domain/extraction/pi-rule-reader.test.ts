@@ -341,6 +341,51 @@ describe("the PI rule reader on plain wording (#652)", () => {
   });
 });
 
+describe("the PI rule reader on a table headed Item beside Ref (#652)", () => {
+  const spec = rows(
+    ...PLAIN_WORDING.slice(0, 5),
+    [
+      [10, "Ref"],
+      [16, "Part number"],
+      [30, "Item"],
+      [61, "Qty"],
+      [68, "Unit price (USD)"],
+      [82, "Amount (USD)"],
+    ],
+    [
+      [10, "1"],
+      [16, "AU-MS-3301"],
+      [30, "Aurelio wireless mouse,"],
+      [61, "60"],
+      [71, "11.40"],
+      [85, "684.00"],
+    ],
+    [[30, "M30 black"]],
+    [
+      [10, "2"],
+      [16, "AU-KB-2210"],
+      [30, "Aurelio keyboard K20"],
+      [61, "40"],
+      [71, "25.00"],
+      [85, "1000.00"],
+    ],
+    [
+      [57, "Total (USD)"],
+      [86, "1684.00"],
+    ],
+  );
+  const valueOf = (id: string) =>
+    piReading(rulePages(spec)).outcome.fields.find((f) => f.id === id)?.value;
+
+  it("reads Item as the description, joins its wrapped row, and reads the line after it", () => {
+    expect(valueOf("lines.description[0]")).toBe(
+      "Aurelio wireless mouse, M30 black",
+    );
+    expect(valueOf("lines.partNumber[1]")).toBe("AU-KB-2210");
+    expect(valueOf("lines.amount[1]")).toBe("1000.00");
+  });
+});
+
 describe("the PI's due amounts on the made PIs", () => {
   const dataset = createSyntheticDataset({
     referenceDate: DEMO_REFERENCE_DATE,
