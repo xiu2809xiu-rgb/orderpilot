@@ -20,7 +20,7 @@ const customer = {
   taxRegistrationNumber: "TAX-FAKE-1",
   creditLimitLcy: "50000.00",
   balanceLcy: "1200.00",
-} as MasterDataCustomer;
+} as unknown as MasterDataCustomer;
 
 const item = {
   no: "I-0001",
@@ -36,7 +36,7 @@ const item = {
   qtyOnPurchOrder: "2",
   vendorNo: "V-0001",
   vendorItemNo: "V-1",
-} as MasterDataItem;
+} as unknown as MasterDataItem;
 
 const lists = new PoMasterLists({
   customers: () => Promise.resolve([customer]),

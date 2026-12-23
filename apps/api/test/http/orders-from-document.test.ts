@@ -513,10 +513,10 @@ describe("an order made from a confirmed customer PO", () => {
   });
 
   describe("a void of an order made from a document", () => {
-    const voidBody = (version: number) => ({
-      csrf: true as const,
-      body: { version, reason: "Test void" },
-    });
+    const voidBody = (version: number | null) => {
+      if (version === null) throw new Error("a draft has a version");
+      return { csrf: true as const, body: { version, reason: "Test void" } };
+    };
     const docRow = (id: string) =>
       prismaOf(t).document.findUniqueOrThrow({ where: { id } });
     const releasedRows = async (id: string) =>
