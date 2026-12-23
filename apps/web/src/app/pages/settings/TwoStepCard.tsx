@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "@/components/common";
 import { Section } from "@/components/parts/Section";
 import { SettingFootnote, SettingList } from "@/components/parts/SettingRow";
+import { ResetNotice } from "@/features/governance/ResetNotice";
 import { Bone } from "../../shell/skeletons/Bone";
 import { TwoStepCodesRow } from "./TwoStepCodesRow";
 import { TwoStepMainRow } from "./TwoStepMainRow";
@@ -49,6 +50,12 @@ export function TwoStepCard() {
         </div>
       ) : data ? (
         <>
+          <ResetNotice
+            status={data}
+            onTurnOn={() => {
+              setDialog("setup");
+            }}
+          />
           <SettingList>
             <TwoStepMainRow status={data} open={setDialog} />
             <TwoStepCodesRow status={data} open={setDialog} />
