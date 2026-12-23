@@ -59,10 +59,22 @@ async function waitForRows(page: Page, count: number): Promise<void> {
   ).toHaveCount(count);
 }
 
-const box = async (target: Locator) => {
-  const found = await target.boundingBox();
-  if (!found) throw new Error("No box");
-  return found;
+type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+
+/**
+ * The drawn box of an element. boundingBox() can give null for an element the
+ * page has only just put in place, even once it counts as visible, so on a
+ * loaded machine the account button at the foot of the rail sometimes had "No
+ * box" (#648). It is read again until it gives one.
+ */
+const box = async (target: Locator): Promise<Box> => {
+  const read: { box: Box | null } = { box: null };
+  await expect(async () => {
+    read.box = await target.boundingBox();
+    expect(read.box, "the element has a drawn box").not.toBeNull();
+  }).toPass({ timeout: 10_000 });
+  if (read.box === null) throw new Error("No box");
+  return read.box;
 };
 
 test.describe("The side panel's rows", () => {
