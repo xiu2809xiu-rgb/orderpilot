@@ -329,13 +329,19 @@ describe("DocumentOrderSource.markOrdered", () => {
   });
 });
 
-describe("DocumentOrderSource.releaseFromOrder", () => {
-  it("locks first, clears the order and audits it", async () => {
+describe("DocumentOrderSource.lockForRelease and releaseFromOrder", () => {
+  it("lockForRelease takes the row lock and nothing else", async () => {
+    const t = setup({ document: { orderNo: ORDER } });
+    await t.service.lockForRelease(ID);
+    expect(t.calls).toEqual(["lock"]);
+  });
+
+  it("releaseFromOrder clears the order and audits it, and does not lock again", async () => {
     const t = setup({ document: { orderNo: ORDER }, clearedVersion: 7 });
     expect(await t.service.releaseFromOrder(ID, ORDER, actor(), REQUEST)).toBe(
       true,
     );
-    expect(t.calls).toEqual(["lock", "clear", "audit-released"]);
+    expect(t.calls).toEqual(["clear", "audit-released"]);
     expect(t.auditor.documentOrderReleased).toHaveBeenCalledWith(
       actor(),
       { documentId: ID, orderNo: ORDER, documentVersion: 7 },
@@ -351,25 +357,7 @@ describe("DocumentOrderSource.releaseFromOrder", () => {
     );
   });
 
-  it("clears nothing when the document names another order, or none", async () => {
-    for (const orderNo of ["SO-20261224-0099", null]) {
-      const t = setup({ document: { orderNo } });
-      expect(
-        await t.service.releaseFromOrder(ID, ORDER, actor(), REQUEST),
-      ).toBe(false);
-      expect(t.documents.clearOrder).not.toHaveBeenCalled();
-      expect(t.auditor.documentOrderReleased).not.toHaveBeenCalled();
-    }
-  });
-
-  it("answers false for a document that is gone", async () => {
-    const t = setup({ document: null });
-    expect(await t.service.releaseFromOrder(ID, ORDER, actor(), REQUEST)).toBe(
-      false,
-    );
-  });
-
-  it("answers false and audits nothing when the conditional clear wrote nothing", async () => {
+  it("audits nothing when the conditional clear wrote nothing (another order, none, or gone)", async () => {
     const t = setup({ document: { orderNo: ORDER }, clearedVersion: null });
     expect(await t.service.releaseFromOrder(ID, ORDER, actor(), REQUEST)).toBe(
       false,

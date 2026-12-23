@@ -15,10 +15,7 @@ import type {
   DocumentActor,
   DocumentRequest,
 } from "../documents/document-types.js";
-import {
-  MASTER_DATA_READER,
-  type MasterDataReader,
-} from "../master-data/domain/master-data-reader.js";
+import { PoMasterLists } from "../master-data/po-master-lists.js";
 import { normalisePoNumber } from "./domain/po-number.js";
 import {
   OrderSeedBuilder,
@@ -71,7 +68,7 @@ export class OrderSourceGate {
     private readonly documents: DocumentOrderSource,
     @Inject(SalesOrderRepository)
     private readonly repository: SalesOrderRepository,
-    @Inject(MASTER_DATA_READER) private readonly reader: MasterDataReader,
+    @Inject(PoMasterLists) private readonly reader: PoMasterLists,
     @Inject(UserRepository) private readonly users: UserRepository,
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
@@ -113,6 +110,10 @@ export class OrderSourceGate {
       if (facts.version !== source.version)
         throw new SourceRefusedError("stale");
       this.requireAgreement(facts, source, po);
+      // The file rule runs before the customer and PO number rule on purpose:
+      // the same bytes are the same PO, not a new version of it, so "an order
+      // was already made from this PO file" with its link is the right answer.
+      // The PO revision panel stays for a changed PO in a different file.
       const live = await this.repository.findLiveBySourceFile(facts.sha256);
       if (live !== null) throw new SourceRefusedError("file_ordered", live);
       return facts;
@@ -163,9 +164,17 @@ export class OrderSourceGate {
   }
 
   /**
-   * In the void's transaction, first (the document lock comes before the
-   * order's guarded update, as in a save, so the two never deadlock). A
-   * document that is gone, or names another order, is left as it is.
+   * In the void's transaction, first: the document's row lock, before the
+   * order's guarded update, as in a save, so the two never deadlock.
+   */
+  async lockForRelease(documentId: string): Promise<void> {
+    await this.documents.lockForRelease(documentId);
+  }
+
+  /**
+   * In the void's transaction, after the order's guarded update held: the
+   * release and its audit row, which takes the audit chain last. A document
+   * that is gone, or names another order, is left as it is.
    */
   async release(
     documentId: string,
