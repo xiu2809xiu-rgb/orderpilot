@@ -604,6 +604,40 @@ describe("an order made from a confirmed customer PO", () => {
       ).toEqual([]);
     });
 
+    it("never holds the audit chain while it waits for the order row, so an update that holds the row and wants the chain cannot deadlock with it", async () => {
+      const { browser, id } = await confirmed();
+      const order = await saved(browser, bodyFrom(await seedOf(browser, id)));
+      // What update does: hold the order row, then ask for the audit chain's
+      // advisory lock (the key is the audit repository's own constant).
+      let holding!: () => void;
+      let wantChain!: () => void;
+      const hasRow = new Promise<void>((resolve) => (holding = resolve));
+      const gate = new Promise<void>((resolve) => (wantChain = resolve));
+      const updater = prismaOf(t).$transaction(
+        async (tx) => {
+          await tx.$queryRaw`SELECT "orderNo" FROM "SalesOrder" WHERE "orderNo" = ${order.orderNo} FOR UPDATE`;
+          holding();
+          await gate;
+          await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(${7_340_289_113_070_251n})`;
+        },
+        { timeout: 30_000 },
+      );
+      await hasRow;
+      const voiding = call(
+        t,
+        browser,
+        "post",
+        `${O}/${order.orderNo}/void`,
+        voidBody(order.version),
+      ).then((res) => res);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      wantChain();
+      await expect(updater).resolves.toBeUndefined();
+      const res = await voiding;
+      expect(res.status, res.text).toBe(200);
+      expect((await docRow(id)).orderNo).toBeNull();
+    });
+
     it("answers 2xx or 409, never 500, when a PATCH and a void of one draft are sent together", async () => {
       for (let round = 0; round < 4; round += 1) {
         const { browser, id } = await confirmed();
