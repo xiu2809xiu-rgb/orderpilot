@@ -64,6 +64,17 @@ Two routes accept a file today.
 
 PNG, JPEG, XLSX and CSV documents are still planned for P-18.
 
+## The call to Business Central
+
+With `MASTER_DATA_SOURCE=business-central` (P-20 step 2, [ADR 0102](docs/adr/0102-hub-and-spoke-integration.md)) the API makes outbound calls to a token endpoint and the Business Central API. The default is `synthetic`, which makes none. Today the only target is the P-19 mock; a real tenant was never contacted.
+
+- **The client secret is `BC_CLIENT_SECRET`,** set in the root `.env` only, like the other keys. The code holds it in a `Secret` whose `toJSON`, `toString` and `util.inspect` print `[redacted]`, and only the token request reads it. A log line of the client names a reason and a number of attempts, and the trace span carries a connector name, a status and an attempt count, never an address, a query or an id.
+- **Every call is bounded.** One attempt has a time limit (`BC_TIMEOUT_MS`), a whole read has a deadline (`BC_OPERATION_DEADLINE_MS`), a reply is read to at most 5 MiB and then cancelled, retries are limited and back off, and a 429 drops the concurrency to one. A 400 is never retried.
+- **No redirect is followed,** and a next link is followed only when it stays on the configured API's own origin and path and has not been seen before. A credential therefore cannot be sent to another host by a reply.
+- **Only `https:` for a real tenant.** An `http:` address is accepted only for this machine or when `BC_IS_MOCK=true`, and a URL with a user name or password is refused.
+- **Production refuses it.** `APP_ENV=production` with `business-central` does not start, because orders, SPRs and prices would still be synthetic beside real records.
+- **Not tested against a real tenant.** The controls are proven against the mock and its tenant-like front only.
+
 ## Since the repository went private
 
 Richie made the repository private on 5 Nov 2026 ([ADR 0040](docs/adr/0040-what-going-private-changed.md)).

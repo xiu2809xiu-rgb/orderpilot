@@ -2,16 +2,16 @@
 
 The mocks stand in for the systems OrderPilot sits beside, so the app, the tests and the demo never touch a real one. Every mock is labelled "Mock" wherever it is used, serves synthetic data only ("Synthetic demo data"), and starts only when asked for.
 
-| Mock                             | Folder                           | Status                                        |
-| -------------------------------- | -------------------------------- | --------------------------------------------- |
-| The template every mock copies   | `services/mock-template`         | Today (P-13)                                  |
-| Mock Business Central (API v2.0) | `services/mock-business-central` | Today (P-19). Nothing in the app calls it yet |
+| Mock                             | Folder                           | Status                                                                                       |
+| -------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| The template every mock copies   | `services/mock-template`         | Today (P-13)                                                                                 |
+| Mock Business Central (API v2.0) | `services/mock-business-central` | Today (P-19). The app reads it only when `MASTER_DATA_SOURCE=business-central` (P-20 step 2) |
 
 [ADR 0101](../adr/0101-mock-external-systems.md) records how mocks are made.
 
 ## What is not here yet
 
-- **The app does not call this mock.** P-20 (#35) brings the connector framework and the Business Central adapter that reads through it. Until then the app's master data reads the synthetic set directly, through the same port, labelled as the mock ([ADR 0048](../adr/0048-business-central-replaces-navision-in-our-words.md) names the product).
+- **The app calls this mock only when told to.** P-20 (#35) brought the connector framework and, in step 2, the Business Central adapter that reads through it ([ADR 0102](../adr/0102-hub-and-spoke-integration.md)). With the default `MASTER_DATA_SOURCE=synthetic` the app's master data still reads the synthetic set directly, through the same port, labelled as the mock ([ADR 0048](../adr/0048-business-central-replaces-navision-in-our-words.md) names the product). The write path, the connectors page and a cache are later steps.
 - **Webhooks (subscriptions) come later.** The mock has no `subscriptions` resource and sends no notification.
 - **No price tables.** A price is agreed per customer, per order, so the mock has none. The price check is that the documents agree.
 
@@ -107,8 +107,17 @@ Marked here so nobody reads them as Business Central's.
 - **Extra fields.** On customers and vendors: `paymentTermsCode`. On customers: `creditLimit` and `customerPriceGroup`. On items, custom fields a real connection would add in an extension: `brand`, `partNumber`, `vendorNumber` and `vendorItemNumber`. On sales orders: `businessCentralStatus`, `prepaymentPercent`, `shipmentMethodCode`, `shippingAgentCode` and `packageTrackingNumber`. On purchase orders: `expectedReceiptDate`.
 - **Status.** A sales order's `status` is API v2.0's `Draft`, `In Review` or `Open`. Business Central's own `Open`, `Released`, `Pending Approval` and `Pending Prepayment` stay in `businessCentralStatus`.
 - **Quotes and credit memos** have no source in the dataset, so they are derived from the orders by a fixed rule.
-- **Quantities on order.** `items` has `inventory` and nothing else, as in API v2.0. The quantity on sales orders is summed from the open lines of `salesOrderLines` (`quantity - shippedQuantity`), and the quantity on purchase orders from `purchaseOrderLines` (`quantity - receivedQuantity`). At the default seed and date the purchase sum equals the dataset's own `qtyOnPurchOrder` for all 300 items, but the sales sum differs from `qtyOnSalesOrder` for 36 of them, because the dataset sets that base figure apart from its orders. Which one the app reads is for P-20 to decide.
+- **Quantities on order.** `items` has `inventory` and nothing else, as in API v2.0. The quantity on sales orders is summed from the open lines of `salesOrderLines` (`quantity - shippedQuantity`), and the quantity on purchase orders from `purchaseOrderLines` (`quantity - receivedQuantity`). At the default seed and date the purchase sum equals the dataset's own `qtyOnPurchOrder` for all 300 items, but the sales sum differs from `qtyOnSalesOrder` for 36 of them, because the dataset sets that base figure apart from its orders. P-20 decided ([ADR 0102](../adr/0102-hub-and-spoke-integration.md), decision 11): in Business Central mode the app reads the sum of the lines, as Business Central's own flowfield does, so the adapter's figure differs from the offline one for 36 items, which its parity test checks.
 
 ### Tests
 
 `pnpm --filter @orderpilot/mock-business-central test` starts the server on a free port with the dataset's default seed and date, and checks every resource against the dataset, paging, each `$filter` form and each refusal, the write paths and their validation, `receiveAndInvoice`, the sign-in stub and the "Mock" label. Each safety test was seen failing against a deliberate break of the code it guards.
+
+## How the app reads it
+
+- **Variables.** In the root `.env`: `MASTER_DATA_SOURCE=business-central`, `BC_API_URL=http://mock-business-central:8090/api/v2.0`, `BC_TOKEN_URL=http://mock-business-central:8090/oauth2/v2.0/token`, `BC_COMPANY=SPECTRA-MOCK`, `BC_IS_MOCK=true`, and the mock's stub client id and secret as `.env.example` shows them (`BC_CLIENT_ID`, `BC_CLIENT_SECRET`).
+- **Where it works.** The two addresses work only inside the compose network. The mock publishes no port, so an API started with `pnpm dev` on the host cannot reach it. Start the mock with `docker compose --profile mocks up -d --build mock-business-central`; running the API itself in compose with these variables was not run in this step.
+- **What is still synthetic.** Items, customers, vendors, vendor bank accounts and stock come through the adapter. Sales orders, purchase orders, SPRs and last agreed prices stay on the synthetic set, and the API logs a warning that says so at start.
+- **The kill switch.** Set `MASTER_DATA_SOURCE=synthetic` and restart the API.
+- **Production refuses it.** `APP_ENV=production` with `MASTER_DATA_SOURCE=business-central` does not start, whatever the addresses.
+- **The midnight note.** The mock fixes its date when it starts, and the offline connector reads the date each time. After midnight in Singapore, restart the mock so the two agree.
