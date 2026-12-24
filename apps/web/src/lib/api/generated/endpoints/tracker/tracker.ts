@@ -49,7 +49,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data
+ * @summary The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data
  */
 export const trackerList = (
     params?: TrackerListParams,
@@ -96,7 +96,7 @@ export type TrackerListQueryResult = NonNullable<Awaited<ReturnType<typeof track
 export type TrackerListQueryError = ErrorType<unknown>
 
 
-/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
+/** @summary The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params: undefined |  TrackerListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -107,7 +107,7 @@ export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, 
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
+/** @summary The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params?: TrackerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -118,12 +118,12 @@ export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, 
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
+/** @summary The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params?: TrackerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The order tracker: status, owner and overdue flags, a page at a time. Mock data */
+/** @summary The order tracker: status, owner and overdue flags, a page at a time, each order's value masked for the role asking. Mock data */
 export function useTrackerList<TData = Awaited<ReturnType<typeof trackerList>>, TError = ErrorType<unknown>>(
  params?: TrackerListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackerList>>, TError, TData>>, }
  , queryClient?: QueryClient
