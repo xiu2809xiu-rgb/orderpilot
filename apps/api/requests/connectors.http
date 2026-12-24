@@ -26,6 +26,11 @@ X-CSRF-Token: {{csrf}}
 POST {{baseUrl}}/api/v1/connectors/nope/check
 X-CSRF-Token: {{csrf}}
 
+### A key that is not plain (upper case here; a control character or markup is
+### refused the same way): 400 VALIDATION_FAILED, before the service or the audit.
+POST {{baseUrl}}/api/v1/connectors/Offline/check
+X-CSRF-Token: {{csrf}}
+
 ### Without the CSRF header: 403 CSRF_INVALID.
 POST {{baseUrl}}/api/v1/connectors/offline/check
 
