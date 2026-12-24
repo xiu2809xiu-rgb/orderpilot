@@ -262,6 +262,16 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
 
+### Diagrams as code (platform, P-16)
+
+| #    | Case                                                                 | Expected                                                                                           |
+| ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A170 | A small schema with a one-to-many relation, a key and a default      | `prisma-erd.test.mjs`: the exact `erDiagram` text, with PK, FK and UK marked and enums left out    |
+| A171 | The real schema folder                                               | Every `model` found by a plain scan is drawn once, and each schema file with models has its source |
+| A172 | A source with no SVG, an SVG with no source, or an SVG with no stamp | `check-diagrams.test.mjs`: exit 1, naming the file and the command to run                          |
+| A173 | A source changed after its SVG was drawn                             | Exit 1, naming the stale file (seen failing with the comparison always equal)                      |
+| A174 | The Prisma schema changed after the data model was drawn             | A warning that names `pnpm diagrams`, and exit 0                                                   |
+
 ### Platform and UI
 
 | #   | Case                                                                          | Expected                                                            | Level       | Status                      |
