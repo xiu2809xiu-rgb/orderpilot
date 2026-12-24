@@ -339,4 +339,19 @@ describe("a hand-written stock case", () => {
     // The oracle agrees, from the orders, by its own arithmetic.
     expect(stockOracleOf(r.mock.dataset).onSalesOrder.get(itemNo)).toBe(56);
   });
+
+  it("still leaves the Comment line out when the tenant ignores the filter, by the guard in code", async () => {
+    r.front.ignoreFilterOn("salesOrderLines", "purchaseOrderLines");
+    const mark = r.front.requests.length;
+    const stock = (await r.adapter.read("stockLevels")).find(
+      (s) => s.itemNo === itemNo,
+    );
+    const sent = r.front.requests
+      .slice(mark)
+      .filter((q) => q.path.endsWith("/salesOrderLines"));
+    // The first request still carries the filter: only the tenant ignored it
+    // (a later page's link is the tenant's own, and has no filter in it).
+    expect(sent[0]?.query.$filter).toBe("lineType eq 'Item'");
+    expect(stock?.qtyOnSalesOrder).toBe("56");
+  });
 });

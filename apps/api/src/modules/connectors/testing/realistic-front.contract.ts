@@ -43,6 +43,7 @@ export class RealisticFront {
   private dropTokens = 0;
   private hangs = 0;
   private oversized = false;
+  private readonly unfiltered = new Set<string>();
   private readonly held = new Set<ServerResponse>();
   private readonly rewrites = new Map<string, RowRewrite>();
 
@@ -80,6 +81,15 @@ export class RealisticFront {
    */
   rewriteRows(resource: string, change: RowRewrite): void {
     this.rewrites.set(resource, change);
+  }
+
+  /**
+   * A tenant that ignores `$filter` on these resources (OData allows a service
+   * to): the mock applies the filter itself, so without this hook a test cannot
+   * tell whether the adapter also checks what it gets back.
+   */
+  ignoreFilterOn(...resources: string[]): void {
+    for (const resource of resources) this.unfiltered.add(resource);
   }
 
   /** The next token request has its connection cut. */
@@ -225,6 +235,8 @@ export class RealisticFront {
       query.set("$skip", String(paging.skip));
       if (paging.top !== null) query.set("$top", String(paging.top));
     }
+    if (this.unfiltered.has(rest.split("/")[1]?.split("?")[0] ?? ""))
+      query.delete("$filter");
     const target = `${this.upstream}/api/v2.0/${rest}${query.size > 0 ? `?${query.toString()}` : ""}`;
     const answer = await fetch(target, {
       method: req.method ?? "GET",
