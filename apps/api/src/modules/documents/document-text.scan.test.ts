@@ -179,6 +179,7 @@ function setup(options: {
     updatedAt: NOW,
     confirmedAt: null,
     confirmedById: null,
+    orderNo: null,
     deletedAt: null,
     deletedById: null,
     deleteReasonCode: null,

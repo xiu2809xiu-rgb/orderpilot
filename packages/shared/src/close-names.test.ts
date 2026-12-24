@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeNames, editDistance, nameSlips } from "./closeNames";
+import { closeNames, editDistance, nameSlips } from "./close-names.js";
 
 const CUSTOMERS = [
   { number: "C-0046", name: "Sagarun Trading Co" },

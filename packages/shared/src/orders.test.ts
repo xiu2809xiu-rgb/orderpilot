@@ -4,6 +4,7 @@ import {
   DUPLICATE_ORDER_PATH,
   ORDER_PO_MAX_LENGTH,
   availableStockResponseSchema,
+  createSalesOrderFields,
   createSalesOrderSchema,
   existingOrderOf,
   patchSalesOrderSchema,
@@ -265,5 +266,34 @@ describe("the order write contract", () => {
     ).toBe("SO-20261109-0001");
     expect(existingOrderOf(null)).toBeNull();
     expect(existingOrderOf([{ path: "x", message: "y" }])).toBeNull();
+  });
+});
+
+describe("createSalesOrderSchema with a source document", () => {
+  const source = {
+    id: "0197e0a0-0000-7000-8000-000000000001",
+    version: 3,
+    warningsChecked: ["lines_do_not_add_up"],
+  };
+
+  it("takes an optional sourceDocument and keeps the shipment rule", () => {
+    expect(
+      createSalesOrderSchema.safeParse({
+        ...createBody,
+        sourceDocument: source,
+      }).success,
+    ).toBe(true);
+    expect(
+      createSalesOrderSchema.safeParse({
+        ...createBody,
+        sourceDocument: source,
+        orderDate: "2026-05-02",
+        shipmentDate: "2026-05-01",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("leaves the shared fields without it, so a PO revision body never grows it", () => {
+    expect("sourceDocument" in createSalesOrderFields.shape).toBe(false);
   });
 });

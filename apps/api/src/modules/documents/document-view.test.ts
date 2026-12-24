@@ -158,6 +158,7 @@ describe("toView", () => {
     version: 4,
     classification: stored(),
     readAs: null,
+    orderNo: "SO-20261224-0001",
   } as unknown as DocumentRecord;
 
   it("carries the version, the type, whether fields were read and the type step", () => {
@@ -165,6 +166,7 @@ describe("toView", () => {
     expect(view.documentVersion).toBe(4);
     expect(view.fieldsRead).toBe(false);
     expect(view.fieldsReadAs).toBeNull();
+    expect(view.orderNo).toBe("SO-20261224-0001");
     expect(view.classification?.type).toBe("PACKING_LIST");
     expect(view.steps.map((step) => `${step.key}:${step.state}`)).toEqual([
       "stored:done",

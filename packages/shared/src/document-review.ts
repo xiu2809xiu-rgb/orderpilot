@@ -150,6 +150,8 @@ export const DOCUMENT_REVIEW_REFUSALS = [
   "not_classified",
   /** A decided readable type whose fields were not read as it cannot be confirmed (A-2). */
   "not_read_as_type",
+  /** An order was made from the document: it stays closed until that order is voided (P-55). */
+  "order_made",
 ] as const;
 export type DocumentReviewRefusal = (typeof DOCUMENT_REVIEW_REFUSALS)[number];
 

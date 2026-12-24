@@ -91,6 +91,7 @@ export function toView(document: DocumentRecord): DocumentView {
     classification: classificationViewOf(document.classification),
     fieldsRead: document.readAs !== null,
     fieldsReadAs: document.readAs,
+    orderNo: document.orderNo,
   };
 }
 

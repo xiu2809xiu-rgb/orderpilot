@@ -17,9 +17,12 @@ import { searchCustomers } from "./orderSearches";
 export function OrderHeaderFields({
   form,
   readOnly,
+  poLocked = false,
 }: {
   form: OrderForm;
   readOnly: boolean;
+  /** The PO number comes from a confirmed PO and is not typed: the order must say what the document says. */
+  poLocked?: boolean;
 }) {
   const { t } = useTranslation("orders");
   const common = { control: form.control, readOnly };
@@ -41,8 +44,11 @@ export function OrderHeaderFields({
         {...common}
         name="externalDocumentNo"
         label={t("form.fields.externalDocumentNo")}
-        {...hint("form.fields.externalDocumentNoHint")}
+        {...(poLocked
+          ? { hint: t("form.fields.externalDocumentNoLocked") }
+          : hint("form.fields.externalDocumentNoHint"))}
         {...needed}
+        readOnly={readOnly || poLocked}
         code
       />
       <DateField

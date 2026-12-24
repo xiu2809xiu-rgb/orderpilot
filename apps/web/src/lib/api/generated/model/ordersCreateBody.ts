@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { OrdersCreateBodyLinesItem } from './ordersCreateBodyLinesItem.ts';
+import type { OrdersCreateBodySourceDocument } from './ordersCreateBodySourceDocument.ts';
 
 export type OrdersCreateBody = {
   /** @pattern ^[A-Za-z0-9-]{1,20}$ */
@@ -29,4 +30,5 @@ export type OrdersCreateBody = {
      * @maxItems 200
      */
   lines: OrdersCreateBodyLinesItem[];
+  sourceDocument?: OrdersCreateBodySourceDocument;
 };

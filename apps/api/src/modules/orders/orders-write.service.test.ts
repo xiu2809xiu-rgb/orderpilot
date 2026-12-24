@@ -20,6 +20,7 @@ import {
   DuplicateOrderError,
   OrderConflictError,
 } from "./domain/order-errors.js";
+import type { OrderSourceGate } from "./order-source.gate.js";
 import type { OrderNumberAllocator } from "./order-number.allocator.js";
 import type { OrdersService } from "./orders.service.js";
 import { OrdersWriteService } from "./orders-write.service.js";
@@ -92,6 +93,7 @@ function build(options: { winner: string | null; insertFails: boolean }) {
     new OrderMasking(),
     {} as unknown as OrdersService,
     {} as unknown as OrderHandoff,
+    {} as unknown as OrderSourceGate,
   );
   return { service, steps };
 }
@@ -183,6 +185,7 @@ describe("OrdersWriteService.update", () => {
       new OrderMasking(),
       { one: () => Promise.resolve({}) } as unknown as OrdersService,
       {} as unknown as OrderHandoff,
+      {} as unknown as OrderSourceGate,
     );
     return { service, reads: () => reads };
   }
@@ -355,6 +358,7 @@ describe("OrdersWriteService.submitDraft", () => {
         },
       } as unknown as OrdersService,
       handoff as unknown as OrderHandoff,
+      {} as unknown as OrderSourceGate,
     );
     return { service, steps, audited, facts };
   }

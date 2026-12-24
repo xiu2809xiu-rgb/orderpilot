@@ -79,6 +79,7 @@ function setup(
           version: 3,
           confirmedAt: null,
           confirmedById: null,
+          orderNo: "SO-20261224-0001",
           deletedAt: null,
           deletedById: null,
           deleteReasonCode: null,
@@ -115,6 +116,7 @@ describe("DocumentFieldsReadService.fields", () => {
       documentVersion: 3,
       confirmedAt: null,
       confirmedById: null,
+      orderNo: "SO-20261224-0001",
       lineStates: [{ lineIndex: 0, dropped: false }],
       reader: {
         mock: true,

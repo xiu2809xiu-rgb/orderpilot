@@ -224,6 +224,10 @@ model Document {
   /// are set or neither. No relation, as with uploadedById.
   confirmedAt      DateTime?           @db.Timestamptz(3)
   confirmedById    String?             @db.Uuid
+  /// The order made from this document (P-55): set once, by the transaction that
+  /// makes the order, and cleared only when that order is voided. While it is set
+  /// the document cannot be reopened or deleted. No relation: a plain order number.
+  orderNo          String?
   /// When the upload was deleted (ADR 0090), by whom (null for retention) and why:
   /// PERSON or RETENTION. The migration holds that all three agree with the status.
   deletedAt        DateTime?           @db.Timestamptz(3)

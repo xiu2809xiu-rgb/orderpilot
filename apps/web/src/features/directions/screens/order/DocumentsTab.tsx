@@ -10,6 +10,7 @@ import {
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { DocumentItem } from "./DocumentItem";
 import { type OrderDocumentRow } from "./documentsModel";
+import { useSourceRow } from "./useSourceRow";
 
 /**
  * The documents of the order, and the ones still to come, each with where it
@@ -22,7 +23,9 @@ import { type OrderDocumentRow } from "./documentsModel";
  * alert says so above the list; it names the document only when the workflow's
  * list does. It does not lead to a review, because no screen confirms a stored
  * document's fields yet: the order's steps page has no control for it. A demo
- * session is shown the labelled review on a sample instead.
+ * session is shown the labelled review on a sample instead. An order made
+ * from a confirmed PO lists that PO first, in place of the line that says no
+ * file is stored.
  */
 export function DocumentsTab({
   documents,
@@ -44,6 +47,7 @@ export function DocumentsTab({
   const { t } = useTranslation("directions-orders");
   const named = documents.some((row) => row.flow?.status === "to-confirm");
   const demo = useUploadEntry();
+  const source = useSourceRow(orderNo);
   return (
     <div className="od-docs-wrap">
       {toConfirm ? (
@@ -66,10 +70,13 @@ export function DocumentsTab({
           ) : null}
         </Alert>
       ) : null}
+      {source}
       {typedHere ? (
-        <p className="fs-14 max-w-prose text-muted-foreground">
-          {t("documents.typedHere")}
-        </p>
+        source ? null : (
+          <p className="fs-14 max-w-prose text-muted-foreground">
+            {t("documents.typedHere")}
+          </p>
+        )
       ) : (
         <ul className="od-docs">
           {documents.map((document) => (

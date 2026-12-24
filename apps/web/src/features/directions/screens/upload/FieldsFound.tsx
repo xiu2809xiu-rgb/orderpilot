@@ -86,6 +86,9 @@ export function FieldsFound({
       </p>
       {confirmed ? (
         <ConfirmedHead
+          documentId={document.id}
+          orderNo={result ? result.orderNo : document.orderNo}
+          isCustomerPo={document.fieldsReadAs === "CUSTOMER_PO"}
           by={result?.confirmedById ?? null}
           at={result?.confirmedAt ?? null}
           busy={decide.busy}

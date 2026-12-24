@@ -6,6 +6,7 @@ import {
   confirmPoVersionSchema,
   poVersionDiffQuerySchema,
   poVersionParamSchema,
+  previewPoVersionSchema,
   priceDifferenceSchema,
 } from "./index.js";
 
@@ -63,6 +64,49 @@ describe("confirmPoVersionSchema", () => {
       expect(result.error.issues[0]?.message).toBe(
         SHIPMENT_BEFORE_ORDER_MESSAGE,
       );
+    }
+  });
+});
+
+describe("a PO revision never takes a source document", () => {
+  const source = {
+    id: "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c",
+    version: 3,
+    warningsChecked: [],
+  };
+  const confirm = { confirmed: true, expectedPoVersionNo: 1 };
+
+  it("leaves sourceDocument out of the parsed preview and confirm bodies", () => {
+    const preview = previewPoVersionSchema.parse({
+      ...body,
+      sourceDocument: source,
+    });
+    expect(preview).not.toHaveProperty("sourceDocument");
+    const confirmed = confirmPoVersionSchema.parse({
+      ...body,
+      ...confirm,
+      sourceDocument: source,
+    });
+    expect(confirmed).not.toHaveProperty("sourceDocument");
+  });
+
+  it("parses a body without it as before, the shipment-before-order rule included", () => {
+    expect(previewPoVersionSchema.parse(body)).toEqual(body);
+    expect(confirmPoVersionSchema.parse({ ...body, ...confirm })).toEqual({
+      ...body,
+      ...confirm,
+    });
+    const early = { ...body, shipmentDate: "2026-11-01" };
+    for (const result of [
+      previewPoVersionSchema.safeParse(early),
+      confirmPoVersionSchema.safeParse({ ...early, ...confirm }),
+      previewPoVersionSchema.safeParse({ ...early, sourceDocument: source }),
+    ]) {
+      expect(result.success).toBe(false);
+      if (!result.success)
+        expect(result.error.issues[0]?.message).toBe(
+          SHIPMENT_BEFORE_ORDER_MESSAGE,
+        );
     }
   });
 });

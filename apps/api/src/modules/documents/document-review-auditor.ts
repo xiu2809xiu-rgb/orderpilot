@@ -58,7 +58,9 @@ export type ReviewRoute =
   | "line.review"
   | "confirm"
   | "reopen"
-  | "type.review";
+  | "type.review"
+  // The order path reads a confirmed customer PO through the same gate (P-55).
+  | "order.source";
 
 export type FieldChange = "confirmed" | "corrected" | "reopened";
 
@@ -277,6 +279,63 @@ export class DocumentReviewAuditor {
       summary: `${actor.displayName} reopened a confirmed document`,
       changes: {
         documentId: facts.documentId,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
+  /**
+   * An order was made from a confirmed document. Joins the caller's
+   * transaction, with the order's own audit row. Ids and numbers only.
+   */
+  async documentOrdered(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly orderNo: string;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.ordered",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} made an order from a confirmed document`,
+      changes: {
+        documentId: facts.documentId,
+        orderNo: facts.orderNo,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
+  /** The order made from a document was voided, so the document is open again. Joins the caller's transaction. */
+  async documentOrderReleased(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly orderNo: string;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.order-released",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} voided the order made from a document`,
+      changes: {
+        documentId: facts.documentId,
+        orderNo: facts.orderNo,
         documentVersion: facts.documentVersion,
         demoSession: actor.demo,
       },

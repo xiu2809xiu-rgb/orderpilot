@@ -268,6 +268,7 @@ describe("a document's view and its type (A-1)", () => {
     classification: null,
     fieldsRead: false,
     fieldsReadAs: null,
+    orderNo: null,
   };
   const classification = {
     type: "PACKING_LIST",
@@ -344,6 +345,7 @@ describe("the upload route", () => {
       "id",
       "name",
       "objectDeleted",
+      "orderNo",
       "reasonCode",
       "status",
       "steps",

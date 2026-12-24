@@ -48,4 +48,6 @@ export type DocumentsRetry200Data = {
   fieldsRead: boolean;
   /** @nullable */
   fieldsReadAs: DocumentsRetry200DataFieldsReadAs;
+  /** @nullable */
+  orderNo: string | null;
 };

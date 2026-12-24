@@ -31,7 +31,14 @@ import {
 } from "./domain/order-handoff.js";
 import { submissionFact } from "./domain/order-submission.js";
 import { normalisePoNumber } from "./domain/po-number.js";
-import { SalesOrder, type SalesOrderChanges } from "./domain/sales-order.js";
+import { SourceRefusedError } from "./domain/order-source-refusal.js";
+import {
+  SalesOrder,
+  type OrderSource,
+  type SalesOrderChanges,
+} from "./domain/sales-order.js";
+import { OrderSourceGate, type SourceCaller } from "./order-source.gate.js";
+import type { OrderSourceFacts } from "../documents/document-order-source.service.js";
 import { OrderNumberAllocator } from "./order-number.allocator.js";
 import { OrdersService } from "./orders.service.js";
 import { SalesOrderRepository } from "./sales-order.repository.js";
@@ -42,6 +49,23 @@ export type OrderWriter = AuthUser;
 export interface WriteInfo {
   readonly ip: string | null;
   readonly traceId: string;
+  /** The sign-in's family, for the owner scope of a document an order is made from. */
+  readonly demo?: boolean | undefined;
+  readonly sessionId?: string | undefined;
+}
+
+/** The guarded void found the order changed: thrown to roll back what ran before it. */
+class GuardMissedError extends Error {}
+
+function sourceOf(facts: OrderSourceFacts): OrderSource {
+  if (facts.confirmedById === null || facts.confirmedAt === null)
+    throw new SourceRefusedError("not_confirmed");
+  return {
+    documentId: facts.documentId,
+    fileSha256: facts.sha256,
+    confirmedById: facts.confirmedById,
+    confirmedAt: facts.confirmedAt,
+  };
 }
 
 const STALE = "This order was changed by someone else. Reload it to see it.";
@@ -72,6 +96,7 @@ export class OrdersWriteService {
     @Inject(OrderMasking) private readonly masking: OrderMasking,
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(OrderHandoff) private readonly handoff: OrderHandoff,
+    @Inject(OrderSourceGate) private readonly sources: OrderSourceGate,
   ) {}
 
   async create(
@@ -86,9 +111,29 @@ export class OrdersWriteService {
       canSeePrice: this.masking.canSeeAmount(actor.role),
       stored: [],
     });
+    const source = body.sourceDocument;
+    const caller: SourceCaller = { actor, ...info };
+    const facts =
+      source === undefined
+        ? null
+        : await this.sources.admit(source, body, po, caller);
     await this.refuseDuplicate(body.customerNo, po);
+    // Computed before the transaction: master data is read here, never inside it.
+    const kept =
+      facts === null
+        ? null
+        : await this.sources.keptMatches(
+            facts,
+            body.customerNo,
+            lines.map((line) => line.itemNo),
+          );
     try {
       const orderNo = await this.database.transaction(async () => {
+        // The document row's lock comes first, before the number allocator's:
+        // a save, a void and a Reopen on one document then always take turns
+        // in the same order and cannot deadlock.
+        if (facts !== null && source !== undefined)
+          await this.sources.claim(facts, source, caller);
         const no = await this.numbers.next();
         const order = await this.repository.insert(
           new SalesOrder({
@@ -102,9 +147,11 @@ export class OrdersWriteService {
             currencyCode: "USD",
             prepaymentPercent: body.prepaymentPercent,
             createdBy: actor.id,
+            source: facts === null ? null : sourceOf(facts),
             lines,
           }),
         );
+        if (facts !== null) await this.sources.mark(facts, no, caller);
         await this.audit.record({
           actor: { kind: "user", userId: actor.id, role: actor.role },
           action: "order.created",
@@ -115,6 +162,15 @@ export class OrdersWriteService {
             customerNo: order.customerNo,
             externalDocumentNo: order.externalDocumentNo,
             lines: order.lines.length,
+            ...(facts !== null && source !== undefined && kept !== null
+              ? {
+                  sourceDocumentId: facts.documentId,
+                  documentVersion: facts.version,
+                  confirmedById: facts.confirmedById,
+                  warningsChecked: source.warningsChecked.join(","),
+                  ...kept,
+                }
+              : {}),
           },
           ip: info.ip,
           traceId: info.traceId,
@@ -123,7 +179,16 @@ export class OrdersWriteService {
       });
       return await this.orders.one(orderNo, actor.role);
     } catch (error) {
-      throw await this.nameTheWinner(error, body.customerNo, po);
+      const named = await this.nameTheWinner(
+        error,
+        body.customerNo,
+        po,
+        undefined,
+        facts,
+      );
+      if (source !== undefined)
+        await this.sources.noteRefusal(named, source.id, "create", caller);
+      throw named;
     }
   }
 
@@ -142,6 +207,7 @@ export class OrdersWriteService {
       sent.externalDocumentNo === undefined
         ? undefined
         : normalisePoNumber(sent.externalDocumentNo);
+    if (po !== undefined) stored.requirePoNumberKept(po);
     if (sent.customerNo !== undefined)
       await this.requireCustomer(sent.customerNo);
     const lines =
@@ -216,24 +282,39 @@ export class OrdersWriteService {
     const stored = await this.requireOrder(orderNo);
     stored.requireDraft("voided");
     if (stored.version !== body.version) throw new ConflictError(STALE);
-    const done = await this.database.transaction(async () => {
-      if (!(await this.repository.markVoid(orderNo, body.version)))
-        return false;
-      await this.audit.record({
-        actor: { kind: "user", userId: actor.id, role: actor.role },
-        action: "order.voided",
-        entityType: "Order",
-        entityId: orderNo,
-        summary: `${actor.displayName} voided draft order ${orderNo}`,
-        changes: {
-          reason: body.reason,
-          version: { from: body.version, to: body.version + 1 },
-        },
-        ip: info.ip,
-        traceId: info.traceId,
+    const documentId = stored.source?.documentId ?? null;
+    const caller: SourceCaller = { actor, ...info };
+    const done = await this.database
+      .transaction(async () => {
+        // The order every path takes: the document row, then the order row,
+        // then the audit chain. The release writes an audit row, so it comes
+        // after the guarded update, never before (an update holds the order
+        // row and then waits for the chain). A missed guard rolls the lock
+        // back, so a stale void never releases a document.
+        if (documentId !== null) await this.sources.lockForRelease(documentId);
+        if (!(await this.repository.markVoid(orderNo, body.version)))
+          throw new GuardMissedError();
+        if (documentId !== null)
+          await this.sources.release(documentId, orderNo, caller);
+        await this.audit.record({
+          actor: { kind: "user", userId: actor.id, role: actor.role },
+          action: "order.voided",
+          entityType: "Order",
+          entityId: orderNo,
+          summary: `${actor.displayName} voided draft order ${orderNo}`,
+          changes: {
+            reason: body.reason,
+            version: { from: body.version, to: body.version + 1 },
+          },
+          ip: info.ip,
+          traceId: info.traceId,
+        });
+        return true;
+      })
+      .catch((error: unknown) => {
+        if (error instanceof GuardMissedError) return false;
+        throw error;
       });
-      return true;
-    });
     if (!done) throw await this.whyRefused(orderNo);
     return this.orders.one(orderNo, actor.role);
   }
@@ -401,8 +482,15 @@ export class OrdersWriteService {
     customerNo: string,
     po: string,
     exceptOrderNo?: string,
+    facts: OrderSourceFacts | null = null,
   ): Promise<unknown> {
     if (!(error instanceof OrderConflictError)) return error;
+    // The document and the file first: a unique violation names no index, and
+    // the order that holds either is the answer the person needs.
+    if (facts !== null) {
+      const winner = await this.sources.winnerOf(facts);
+      if (winner !== null) return winner;
+    }
     const live = await this.repository.findLiveByPo(
       customerNo,
       po,
