@@ -12,6 +12,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 | Unit            | Domain classes and rules, at 80% or more coverage of domain logic          | Vitest                      | Next to the code, as `*.test.ts`            | Today (P-8)                            |
 | API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9, P-10)                      |
 | Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Today (P-11)                           |
+| Mock service    | A mock service: resources, paging, `$filter`, writes, refusals             | Vitest                      | `services/mock-business-central/src`        | Today (P-19)                           |
 | Contract        | Each connector against the mock of Microsoft Dynamics 365 Business Central | Vitest                      | Next to the connector                       | Planned: P-20                          |
 | End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): 19 specs; E2E #3 in part |
 | Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story            |
@@ -31,7 +32,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 
 - `APP_ENV` is separate from `NODE_ENV`. Safety rules key off `APP_ENV=production`, so the demo can run `NODE_ENV=production` with demo data (P-8).
 - Tests never call a paid AI provider. They use the mock provider, which is the default (P-17).
-- Tests never reach a real Business Central, mailbox or bank. The mock Business Central is labelled "Mock" wherever it is used (P-19).
+- Tests never reach a real Business Central, mailbox or bank. The mock Business Central is labelled "Mock" wherever it is used (P-19): `docker compose --profile mocks up -d mock-business-central`, and [what it serves](../api/mock-systems.md).
 
 ## 3. Test data
 

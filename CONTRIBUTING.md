@@ -179,7 +179,7 @@ pnpm --filter @orderpilot/web test       # component and unit tests
 - Open <http://localhost:8080> (`STACK_WEB_PORT`) and sign in as any role. nginx serves the production build and hands `/api/` to the API, which has no host port of its own.
 - `pnpm stack:smoke` checks the running stack as a browser would: the security headers, the SPA fallback, caching, the proxy and a demo sign-in.
 - It shares the stores with `pnpm dev`, and none of its ports clash, so both can run at once.
-- The mock services start only when asked: `docker compose --profile mocks up -d --build mock-template`.
+- The mock services start only when asked: `docker compose --profile mocks up -d --build mock-template mock-business-central`.
 - Screenshots for a pull request come from this stack (CLAUDE.md, rule 3).
 
 ### Run the end-to-end tests

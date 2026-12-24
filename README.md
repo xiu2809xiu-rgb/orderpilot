@@ -16,7 +16,7 @@ OrderPilot is our product for Problem Statement #11 in the IT2134 IT Innovation 
 | `apps/api`          | The back end: the NestJS API and its worker, with the Prisma schema and migrations                                                   |
 | `apps/e2e`          | The end-to-end tests: Playwright against the running stack                                                                           |
 | `packages`          | Shared code: the contracts both sides use, the synthetic data and documents, and the TypeScript and ESLint settings                  |
-| `services`          | The mock services that stand in for outside systems: today the template each one starts from (mock Business Central comes with P-19) |
+| `services`          | The mock services that stand in for outside systems: the template each one starts from, and also the mock of Business Central (P-19) |
 | `docker`, `scripts` | Tooling: the Dockerfiles that are not an app's own, the repository checks and the GitHub scripts                                     |
 | `docs`              | The documentation: decisions, architecture, the agile docs, the team guides and the build report                                     |
 

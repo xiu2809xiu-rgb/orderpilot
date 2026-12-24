@@ -272,10 +272,10 @@ services:
       api:
         condition: service_healthy
 
-  # The template the mock services start from (docker/mock). P-19 adds
-  # mock-business-central beside it. Off unless asked for, and only reached over the
-  # compose network:
-  #   docker compose --profile mocks up -d --build mock-template
+  # The template the mock services start from (docker/mock), and the mock
+  # Business Central (P-19) built from it. Off unless asked for, and only reached
+  # over the compose network:
+  #   docker compose --profile mocks up -d --build mock-template mock-business-central
   mock-template:
     <<: *hardened
     profiles: ["mocks"]
@@ -285,6 +285,24 @@ services:
       args:
         SERVICE: mock-template
     image: orderpilot/mock-template:local
+
+  # The mock of Business Central's API v2.0 (docs/api/mock-systems.md), served
+  # from packages/synthetic-data, in memory, labelled "Mock" in every answer. No
+  # port is published: another container reaches it at http://mock-business-central:8090.
+  # Its client id and secret are made up and protect nothing. The image's own
+  # health check (docker/mock/Dockerfile) is the one compose waits for.
+  mock-business-central:
+    <<: *hardened
+    profiles: ["mocks"]
+    build:
+      context: .
+      dockerfile: docker/mock/Dockerfile
+      args:
+        SERVICE: mock-business-central
+    image: orderpilot/mock-business-central:local
+    environment:
+      MOCK_BC_CLIENT_ID: ${MOCK_BC_CLIENT_ID:-orderpilot-mock-client}
+      MOCK_BC_CLIENT_SECRET: ${MOCK_BC_CLIENT_SECRET:-mock-secret-not-a-real-secret}
 
   # Traces, metrics and logs in one container (ADR 0021): the OpenTelemetry
   # collector, Tempo, Prometheus, Loki and Grafana. Off unless asked for:
