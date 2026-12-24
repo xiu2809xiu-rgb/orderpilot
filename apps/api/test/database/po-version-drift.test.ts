@@ -37,6 +37,11 @@ const ORDER_RULES: DriftRules = {
     createdAt: "bookkeeping",
     updatedAt: "bookkeeping",
     version: "edit token",
+    // How the order was first made, like createdBy: not what a PO version said.
+    sourceDocumentId: "bookkeeping",
+    sourceFileSha256: "bookkeeping",
+    sourceConfirmedById: "bookkeeping",
+    sourceConfirmedAt: "bookkeeping",
   },
   own: ["id", "orderId", "supersededAt", "supersededBy", "lineCount"],
 };

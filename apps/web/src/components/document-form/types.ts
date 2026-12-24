@@ -71,6 +71,8 @@ export interface AttachmentItem {
   /** Already formatted, such as "182 KB". */
   size?: string;
   href?: string;
+  /** An address inside the app: a router link, so the page and its unsaved form stay. */
+  to?: string;
 }
 
 /** A figure in the footer, such as the grand total. The value is already drawn. */

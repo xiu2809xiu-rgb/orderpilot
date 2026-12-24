@@ -61,3 +61,7 @@ These were not confirmed in the code or the issues.
 - Which price wins when the PO and the catalogue differ? Issue #253 says it is still open with the client. The mock catalogue check compares them exactly, and ADR 0049 item 6 says the PO's price is the agreed price.
 - Is every Business Central figure of the web Checks tab masked for a masked role? #457 is closed and #460 is merged, but this was not walked.
 - Where does `documentType` come from, while a document has no type column and nothing writes CLASSIFYING? A-1 (#64) plans it.
+
+## Note of 24 Dec 2026: P-55 built
+
+[ADR 0099](0099-an-order-from-a-confirmed-po.md) (P-55, #150) makes an order from a confirmed customer PO. A document now knows its order (`orderNo`, null until one is made) and an order records its source document. It resolves each part number to an item No. and matches the customer only on its Business Central number, and it rounds nothing: a price or a quantity the order cannot hold is left empty for a person to state. The matches are used to make the draft and are not published: `document.confirmed` still does not exist beyond its audit row, and its `itemNo` and `matchStatus` wait for P-15 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). Nothing else in this ADR changed.

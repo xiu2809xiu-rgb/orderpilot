@@ -545,7 +545,8 @@
       "must_be_chosen": "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
       "type_left": "Decide the document's type before you confirm the document.",
       "not_classified": "This document was read before its type was, so there is no type to decide.",
-      "not_read_as_type": "The fields of this document were not read as this type."
+      "not_read_as_type": "The fields of this document were not read as this type.",
+      "order_made": "An order has been made from this document, so it cannot be reopened. If that order is still a draft, void it first to open the document again."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
@@ -603,7 +604,12 @@
       "noOrder": "No order has been made from it yet.",
       "reopen": "Reopen",
       "reopenNote": "Reopening takes it back to review, with your decisions kept.",
-      "fields": "The final values"
+      "fields": "The final values",
+      "orderMade": "Order {{orderNo}} was made from it.",
+      "openOrder": "Open order {{orderNo}}",
+      "noReopen": "It cannot be reopened while that order stands. While the order is a draft, voiding it gives the document back.",
+      "createOrder": "Create order",
+      "createOrderNote": "Starts an order from the confirmed fields. You check the customer and the lines before it is saved."
     }
   },
   "modelRead": {

@@ -38,6 +38,16 @@ model SalesOrder {
   /// Which PO version this row holds. 1 until a person confirms a revised PO; each
   /// confirmation moves it by one (ADR 0074). Not the edit token: that is `version`.
   poVersionNo        Int                   @default(1)
+  /// How the order was first made, when it was made from a confirmed customer PO
+  /// (P-55): the document, the SHA-256 of its file, who confirmed its fields and
+  /// when. All four are set or none (a CHECK in the migration). They are history:
+  /// a void keeps them. Plain ids, no relation. The two partial unique indexes
+  /// (one live order per source document, one per source file) are written by hand
+  /// in the migration, which is why there is no @unique here.
+  sourceDocumentId    String?              @db.Uuid
+  sourceFileSha256    String?
+  sourceConfirmedById String?              @db.Uuid
+  sourceConfirmedAt   DateTime?            @db.Timestamptz(3)
   lines              SalesOrderLine[]
   poVersions         SalesOrderPoVersion[]
 

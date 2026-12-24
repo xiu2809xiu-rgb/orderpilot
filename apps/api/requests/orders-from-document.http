@@ -1,0 +1,67 @@
+### An order made from a confirmed customer PO (P-55). Support uploads the PO, a
+### person confirms its fields (see documents.http), and then this file takes over.
+### Nothing is written until the POST: the seed only reads. The customer is matched
+### on its Business Central number alone: a PO that prints only a name gets possible
+### matches, and the person picks. Synthetic data only. Sign in first (see auth.http);
+### the writes need the CSRF header: paste the op_csrf cookie's value into @csrf.
+@baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+@documentId = paste the id of a CONFIRMED customer PO you uploaded
+@documentVersion = paste the version the seed answered
+@orderNo = paste the order number the save answered
+
+### Sign in as Support, who uploads the PO and may start an order.
+POST {{baseUrl}}/api/v1/auth/demo-login
+Content-Type: application/json
+
+{ "role": "SUPPORT" }
+
+### The seed: the confirmed values, matched to Business Central numbers.
+### 409 not_confirmed, not_a_customer_po or order_made (with existingOrderNo in details).
+### 403 for a role without orders.create or without prices; 404 for a document that
+### is not yours. The id is a uuid, anything else is a 400.
+GET {{baseUrl}}/api/v1/orders/from-document/{{documentId}}
+
+### Save the draft. sourceDocument carries the version the person saw and the
+### warnings they checked. The PO number must be the confirmed one. Refusals:
+### 409 stale, order_made, file_ordered, currency_not_usd; 400 on
+### externalDocumentNo (po_number_differs) or sourceDocument.warningsChecked.
+### The code is the message of the detail whose path is "document".
+POST {{baseUrl}}/api/v1/orders
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{
+  "customerNo": "C-0036",
+  "externalDocumentNo": "PO-IN-4807",
+  "orderDate": "2026-10-30",
+  "shipmentDate": "2026-11-16",
+  "prepaymentPercent": "0",
+  "lines": [
+    { "itemNo": "I-0137", "quantity": "50", "unitPrice": "14.25" },
+    { "itemNo": "I-0065", "quantity": "30", "unitPrice": "238.32" }
+  ],
+  "sourceDocument": {
+    "id": "{{documentId}}",
+    "version": 1,
+    "warningsChecked": []
+  }
+}
+
+### Where an order came from. Null for an order typed in or a sample. Only the
+### uploader gets documentId and fileName; nobody is told who confirmed it.
+GET {{baseUrl}}/api/v1/orders/{{orderNo}}/source-document
+
+### A draft made from a document keeps its PO number: changing it is a 400.
+PATCH {{baseUrl}}/api/v1/orders/{{orderNo}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1, "externalDocumentNo": "PO-OTHER-1" }
+
+### Voiding the draft gives the document back: it can be reopened, or make a new order.
+POST {{baseUrl}}/api/v1/orders/{{orderNo}}/void
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1, "reason": "Wrong customer picked" }

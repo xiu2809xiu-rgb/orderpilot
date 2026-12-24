@@ -203,6 +203,15 @@ describe("the codes and the paths", () => {
     ).toBeGreaterThan(DOCUMENT_REVIEW_REFUSALS.indexOf("stale"));
   });
 
+  it("holds order_made once, in the 409 group, after the type codes", () => {
+    expect(DOCUMENT_REVIEW_REFUSALS.filter((c) => c === "order_made")).toEqual([
+      "order_made",
+    ]);
+    expect(DOCUMENT_REVIEW_REFUSALS.indexOf("order_made")).toBeGreaterThan(
+      DOCUMENT_REVIEW_REFUSALS.indexOf("not_read_as_type"),
+    );
+  });
+
   it("builds the paths, with a field id that holds brackets encoded", () => {
     expect(documentFieldReviewPath("abc", "lines.unitPrice[0]")).toBe(
       "/api/v1/documents/abc/fields/lines.unitPrice%5B0%5D/review",

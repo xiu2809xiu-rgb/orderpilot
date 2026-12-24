@@ -159,6 +159,15 @@ describe("DocumentEraseService.deleteOwn", () => {
     );
   });
 
+  it("refuses a confirmed document that an order was made from, as any confirmed one: Reopen is closed too", async () => {
+    const t = setup({ status: "CONFIRMED", orderNo: "SO-20261224-0001" });
+    await expect(
+      t.service.deleteOwn(actor, ID, REQUEST),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(t.documents.eraseContent).not.toHaveBeenCalled();
+    expect(t.store.deleteKeyQuietly).not.toHaveBeenCalled();
+  });
+
   it("answers a second delete as the first, with the first's time, and writes and removes nothing", async () => {
     const first = new Date("2026-12-16T10:00:00.000Z");
     const t = setup({ status: "DELETED", deletedAt: first });

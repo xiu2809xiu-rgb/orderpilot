@@ -298,6 +298,8 @@ export interface ApiOptions {
   /** One order's page cannot be read: the server answers 500. */
   orderFails?: boolean;
   tasks?: unknown[];
+  /** What the source read of an order answers: null for an order typed in or a sample. */
+  source?: unknown;
   specs?: OrderSpec[];
   /** Orders with a document to confirm. */
   toConfirm?: string[];
@@ -340,6 +342,9 @@ export function stubApi(options: ApiOptions = {}): string[] {
       );
       calls.push(`${init?.method ?? "GET"} ${url.pathname}${url.search}`);
       const path = url.pathname;
+      if (path.endsWith("/source-document")) {
+        return reply({ data: options.source ?? null });
+      }
       const page = (rows: unknown[]) =>
         reply({
           data: rows,

@@ -8115,6 +8115,37 @@
                       "required": ["itemNo", "quantity"],
                       "additionalProperties": false
                     }
+                  },
+                  "sourceDocument": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "warningsChecked": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "lines_continue_on_another_page",
+                            "too_many_lines",
+                            "other",
+                            "instruction_like_text",
+                            "lines_do_not_add_up"
+                          ]
+                        }
+                      }
+                    },
+                    "required": ["id", "version", "warningsChecked"],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -8440,6 +8471,405 @@
           }
         },
         "summary": "Start a draft order. One customer and PO number is one order: a repeat is a 409 that names it",
+        "tags": ["Orders"]
+      }
+    },
+    "/api/v1/orders/from-document/{documentId}": {
+      "get": {
+        "operationId": "Orders_seed",
+        "parameters": [
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "document": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "fileName": {
+                              "type": "string"
+                            },
+                            "confirmedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "confirmedByName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "warnings": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "lines_continue_on_another_page",
+                                  "too_many_lines",
+                                  "other",
+                                  "instruction_like_text",
+                                  "lines_do_not_add_up"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "version",
+                            "fileName",
+                            "confirmedAt",
+                            "confirmedByName",
+                            "warnings"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "externalDocumentNo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "orderDate": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "shipmentDate": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                        },
+                        "currencyCode": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "customer": {
+                          "type": "object",
+                          "properties": {
+                            "printedNo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "printedName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "matchedNo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "matchedName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "matchedOn": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": [
+                                "customer_no",
+                                "item_no",
+                                "part_number",
+                                "vendor_item_no"
+                              ]
+                            },
+                            "possibleMatches": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "no": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "basis": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "identifier_slips",
+                                      "shared_identifier",
+                                      "description"
+                                    ]
+                                  }
+                                },
+                                "required": ["no", "name", "basis"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "printedNo",
+                            "printedName",
+                            "matchedNo",
+                            "matchedName",
+                            "matchedOn",
+                            "possibleMatches"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lineIndex": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "partNumber": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "description": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "unitPrice": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "printedQuantity": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "printedUnitPrice": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "item": {
+                                "type": "object",
+                                "properties": {
+                                  "printedNo": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "printedName": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "matchedNo": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "matchedName": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "matchedOn": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "customer_no",
+                                      "item_no",
+                                      "part_number",
+                                      "vendor_item_no"
+                                    ]
+                                  },
+                                  "possibleMatches": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "no": {
+                                          "type": "string"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "basis": {
+                                          "type": "string",
+                                          "enum": [
+                                            "name",
+                                            "identifier_slips",
+                                            "shared_identifier",
+                                            "description"
+                                          ]
+                                        }
+                                      },
+                                      "required": ["no", "name", "basis"],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "printedNo",
+                                  "printedName",
+                                  "matchedNo",
+                                  "matchedName",
+                                  "matchedOn",
+                                  "possibleMatches"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "problems": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "part_number_missing",
+                                    "price_missing",
+                                    "price_more_decimals",
+                                    "price_invalid",
+                                    "quantity_missing",
+                                    "quantity_invalid"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "lineIndex",
+                              "partNumber",
+                              "description",
+                              "quantity",
+                              "unitPrice",
+                              "printedQuantity",
+                              "printedUnitPrice",
+                              "item",
+                              "problems"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "problems": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "currency_not_usd",
+                              "po_number_missing",
+                              "po_number_too_long",
+                              "too_many_lines",
+                              "no_lines",
+                              "dates_out_of_order",
+                              "po_date_missing"
+                            ]
+                          }
+                        },
+                        "blocked": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "document",
+                        "externalDocumentNo",
+                        "orderDate",
+                        "shipmentDate",
+                        "currencyCode",
+                        "customer",
+                        "lines",
+                        "problems",
+                        "blocked"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written",
+        "tags": ["Orders"]
+      }
+    },
+    "/api/v1/orders/{orderNo}/source-document": {
+      "get": {
+        "operationId": "Orders_source",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "mine": {
+                          "type": "boolean"
+                        },
+                        "documentId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "fileName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "confirmedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "confirmedByYou": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "mine",
+                        "documentId",
+                        "fileName",
+                        "confirmedAt",
+                        "confirmedByYou"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name",
         "tags": ["Orders"]
       }
     },
@@ -21366,6 +21796,10 @@
                             "SALES_INVOICE",
                             "PACKING_LIST"
                           ]
+                        },
+                        "orderNo": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -21386,7 +21820,8 @@
                         "documentVersion",
                         "classification",
                         "fieldsRead",
-                        "fieldsReadAs"
+                        "fieldsReadAs",
+                        "orderNo"
                       ],
                       "additionalProperties": false
                     }
@@ -22253,6 +22688,10 @@
                             "decision"
                           ],
                           "additionalProperties": false
+                        },
+                        "orderNo": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -22267,7 +22706,8 @@
                         "warnings",
                         "fields",
                         "modelRead",
-                        "classification"
+                        "classification",
+                        "orderNo"
                       ],
                       "additionalProperties": false
                     }
@@ -23740,6 +24180,10 @@
                             "SALES_INVOICE",
                             "PACKING_LIST"
                           ]
+                        },
+                        "orderNo": {
+                          "nullable": true,
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -23760,7 +24204,8 @@
                         "documentVersion",
                         "classification",
                         "fieldsRead",
-                        "fieldsReadAs"
+                        "fieldsReadAs",
+                        "orderNo"
                       ],
                       "additionalProperties": false
                     }

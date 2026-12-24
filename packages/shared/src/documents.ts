@@ -307,6 +307,8 @@ export const documentViewSchema = z.object({
   fieldsRead: z.boolean(),
   /** The type whose reader read the stored fields. Null while none are stored. */
   fieldsReadAs: readableDocumentTypeSchema.nullable(),
+  /** The order made from this document, once there is one. It closes Reopen. */
+  orderNo: z.string().nullable(),
 });
 export type DocumentView = z.infer<typeof documentViewSchema>;
 export const documentViewResponseSchema = dataEnvelope(documentViewSchema);

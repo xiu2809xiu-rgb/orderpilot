@@ -22,6 +22,7 @@ export interface ReviewedDocument {
   readonly version: number;
   readonly confirmedAt: Date | null;
   readonly confirmedById: string | null;
+  readonly orderNo: string | null;
 }
 
 /** The extraction behind a document, as it was stored. */
@@ -88,6 +89,7 @@ export class ReviewProjection {
       ),
       modelRead,
       classification,
+      orderNo: document.orderNo,
     };
   }
 

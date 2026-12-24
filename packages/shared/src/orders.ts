@@ -9,6 +9,7 @@ import type { FieldIssue } from "./errors.js";
 import { maskedFieldSchema } from "./governance/masking.js";
 import { AVAILABLE_STOCK_MAX_ITEMS, navisionNoSchema } from "./master-data.js";
 import { decimalStringSchema } from "./money.js";
+import { orderSourceDocumentSchema } from "./order-seed.js";
 
 /**
  * How far the entry of an order has got. It is not the order's status: that
@@ -169,10 +170,14 @@ export const createSalesOrderFields = z.object({
   lines: z.array(orderLineBodySchema).min(1).max(ORDER_MAX_LINES),
 });
 
-export const createSalesOrderSchema = createSalesOrderFields.refine(
-  (body) => !shipmentIsBeforeOrder(body.orderDate, body.shipmentDate),
-  { path: ["shipmentDate"], error: SHIPMENT_BEFORE_ORDER_MESSAGE },
-);
+// `sourceDocument` is not in the fields: the PO revision body is built from
+// them, and a revision never makes an order from a document.
+export const createSalesOrderSchema = createSalesOrderFields
+  .extend({ sourceDocument: orderSourceDocumentSchema.optional() })
+  .refine((body) => !shipmentIsBeforeOrder(body.orderDate, body.shipmentDate), {
+    path: ["shipmentDate"],
+    error: SHIPMENT_BEFORE_ORDER_MESSAGE,
+  });
 export type CreateSalesOrderBody = z.infer<typeof createSalesOrderSchema>;
 
 /**

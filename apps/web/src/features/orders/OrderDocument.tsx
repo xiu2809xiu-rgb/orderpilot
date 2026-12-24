@@ -10,15 +10,14 @@ import { useZodForm } from "@/components/form";
 import {
   LinesFooter,
   LinesGrid,
-  lineDraftOptions,
   type LineTotals,
-  type PriceMask,
 } from "@/components/lines-grid";
 import { todayInSingapore } from "@/lib/format";
+import { OrderFormNotices } from "./OrderFormNotices";
 import { LineContext } from "./LineContext";
 import { OrderHeaderFields } from "./OrderHeaderFields";
-import { OrderNotices, type ReadOnlyReason } from "./OrderNotices";
-import { draftKeyOf, statusOf, tabsOf } from "./orderDocumentParts";
+import type { ReadOnlyReason } from "./OrderNotices";
+import { statusOf } from "./orderDocumentParts";
 import {
   makeOrderFormSchema,
   type OrderFormInput,
@@ -28,9 +27,11 @@ import { blankOrder, fromDetail, withoutBlankTail } from "./orderFormValues";
 import { searchItems } from "./orderSearches";
 import { useLineColumns } from "./useLineColumns";
 import { useOrderActions } from "./useOrderActions";
+import { useOrderParts } from "./useOrderParts";
 import { useOrderSave } from "./useOrderSave";
 import { usePoRevision } from "./usePoRevision";
 import { useSubmitOrder } from "./useSubmitOrder";
+import type { SeededOrder } from "./useSeededOrder";
 
 /** The bar draws nothing while the revision panel is open, so the view has one primary button. */
 const NO_ACTIONS: readonly DocumentAction[] = [];
@@ -45,6 +46,8 @@ interface OrderDocumentProps {
   /** Why this page cannot be edited, or null when it can. */
   readOnly: ReadOnlyReason | null;
   onReload: () => void;
+  /** Set for a new order started from a confirmed PO. */
+  seeded?: SeededOrder | null;
 }
 
 /**
@@ -59,6 +62,7 @@ export function OrderDocument({
   priceMasked,
   readOnly,
   onReload,
+  seeded = null,
 }: OrderDocumentProps) {
   // The second namespace is the panel's: its words load with the page, because
   // a namespace that loads when the panel opens suspends the whole page behind
@@ -71,10 +75,12 @@ export function OrderDocument({
   );
   const form = useZodForm<OrderFormInput, OrderFormOutput>({
     schema,
-    defaultValues: record ? fromDetail(record) : blankOrder(todayInSingapore()),
+    defaultValues:
+      seeded?.defaults ??
+      (record ? fromDetail(record) : blankOrder(todayInSingapore())),
     prepare: withoutBlankTail,
   });
-  const save = useOrderSave({ form, orderNo, priceMasked });
+  const save = useOrderSave({ form, orderNo, priceMasked, seeded });
   const revision = usePoRevision({ form, notice: save.notice });
   // While the panel is open the form shows what a confirmation would send, so
   // nothing in it can be changed.
@@ -91,21 +97,10 @@ export function OrderDocument({
     orderNo,
     editable: readOnly === null,
     submit: submit.action,
+    saveAndNew: seeded === null,
   });
   const columns = useLineColumns();
-  const priceMask = useMemo<PriceMask | null>(
-    () =>
-      priceMasked
-        ? { reason: "price", visibleTo: t("form.lines.visibleTo") }
-        : null,
-    [priceMasked, t],
-  );
-  // A poll writes the stock and the unit into the form, and neither is the
-  // person's to keep: they are left out so a poll never writes a draft.
-  const draftOptions = useMemo(() => {
-    const base = lineDraftOptions("lines", priceMasked);
-    return { ...base, exclude: [...(base.exclude ?? []), "lines.*.unit"] };
-  }, [priceMasked]);
+  const parts = useOrderParts({ orderNo, readOnly, priceMasked, seeded });
   const captureState = record?.captureState ?? null;
 
   // A refused role is not starting an order, so the page does not say so.
@@ -135,18 +130,23 @@ export function OrderDocument({
             }
           : {})}
         notices={
-          <OrderNotices
+          <OrderFormNotices
+            form={form}
+            seeded={seeded}
+            locked={locked}
             notice={save.notice}
             readOnly={readOnly}
             revision={revision}
-            onReload={() => {
-              // Drops the typed draft first, or the reload would bring it back.
-              form.reset();
-              onReload();
-            }}
+            onReload={onReload}
           />
         }
-        header={<OrderHeaderFields form={form} readOnly={locked} />}
+        header={
+          <OrderHeaderFields
+            form={form}
+            readOnly={locked}
+            poLocked={seeded !== null}
+          />
+        }
         lines={
           <>
             <LinesGrid
@@ -154,7 +154,7 @@ export function OrderDocument({
               columns={columns}
               searchItems={searchItems}
               readOnly={locked}
-              priceMask={priceMask}
+              priceMask={parts.priceMask}
               itemPrice="reference"
               itemDescription="own"
               footer={(totals: LineTotals) => (
@@ -179,8 +179,10 @@ export function OrderDocument({
         }
         status={statusOf(t, record, captureState)}
         actions={revision.open ? NO_ACTIONS : actions}
-        draftKey={draftKeyOf(orderNo, readOnly)}
-        draftOptions={draftOptions}
+        draftKey={parts.draftKey}
+        draftOptions={parts.draftOptions}
+        attachments={parts.attachments}
+        allowClean={seeded !== null}
         onSave={save.onSave}
         onSaved={save.onSaved}
         serverPaths={save.serverPaths}
@@ -189,7 +191,7 @@ export function OrderDocument({
           ? { saveBlocked: t(`form.notices.readOnly.${readOnly}`) }
           : {})}
         {...(state ? { state } : {})}
-        tabs={tabsOf(t, orderNo)}
+        tabs={parts.tabs}
       />
       {submit.dialog}
     </>

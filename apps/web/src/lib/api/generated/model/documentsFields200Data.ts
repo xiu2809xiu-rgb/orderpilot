@@ -45,4 +45,6 @@ export type DocumentsFields200Data = {
   modelRead: DocumentsFields200DataModelRead;
   /** @nullable */
   classification: DocumentsFields200DataClassification;
+  /** @nullable */
+  orderNo: string | null;
 };

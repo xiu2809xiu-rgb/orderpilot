@@ -1,5 +1,6 @@
 import { Paperclip } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { safeHref } from "./safeHref";
 import type { AttachmentItem, FooterFigure } from "./types";
 
@@ -32,7 +33,11 @@ export function DocumentFooter({ attachments, totals }: DocumentFooterProps) {
               const href = safeHref(item.href);
               return (
                 <li key={item.id} className="df-attachment">
-                  {href ? (
+                  {item.to ? (
+                    <Link to={item.to} className="underline underline-offset-2">
+                      {item.name}
+                    </Link>
+                  ) : href ? (
                     <a href={href} className="underline underline-offset-2">
                       {item.name}
                     </a>

@@ -1,5 +1,6 @@
 import type { OrderCaptureState, SalesOrderDetail } from "@orderpilot/shared";
 import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import type {
   DocumentStatus,
   DocumentTabsSpec,
@@ -33,13 +34,20 @@ export function statusOf(
   };
 }
 
-/** The tabs under the form: empty ones say so, and a saved order has its log. */
-export function tabsOf(t: TFunction, orderNo: string | null): DocumentTabsSpec {
+/**
+ * The tabs under the form: empty ones say so, and a saved order has its log.
+ * The Documents tab lists the PO the order was made from, when it was made from one.
+ */
+export function tabsOf(
+  t: TFunction,
+  orderNo: string | null,
+  source: ReactNode = null,
+): DocumentTabsSpec {
   const emptyText = t("form.tabsEmpty");
   return {
     timeline: { content: null, emptyText },
     checks: { content: null, emptyText },
-    documents: { content: null, emptyText },
+    documents: { content: source, emptyText },
     ...(orderNo
       ? { log: { entityType: "Order" as const, entityId: orderNo } }
       : {}),

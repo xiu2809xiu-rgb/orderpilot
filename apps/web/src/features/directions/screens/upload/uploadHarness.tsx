@@ -142,6 +142,8 @@ export function documentView(
     // A document read before the type step (A-1, ADR 0095) has no type, and its fields are stored once it rests for review.
     documentVersion: 1,
     classification: null,
+    // The order made from it, once there is one (P-55).
+    orderNo: null,
     fieldsRead: status === "NEEDS_REVIEW" || status === "CONFIRMED",
     ...over,
     // The type the stored fields were read as: a customer PO unless a test says otherwise (A-2).
