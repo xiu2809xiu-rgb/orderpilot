@@ -1,0 +1,49 @@
+---
+title: "OrderPilot, containers as docker-compose.yml wires them (C4 level 2). Dashed: planned or off by default."
+---
+flowchart LR
+  user["Browser<br/>Spectra staff"]
+
+  subgraph core["Docker Compose, project orderpilot"]
+    direction LR
+    web["web<br/>nginx serving the React app<br/>port 8080, proxies /api"]
+    api["api<br/>NestJS<br/>also runs the document read jobs and the sweep, ADR 0042"]
+    worker["worker<br/>same image as api<br/>heartbeat to Redis, consumes no queue until P-15"]
+    migrate["migrate<br/>one shot: Prisma migrations and seed"]
+    pg[("PostgreSQL 18 with pgvector and pg_trgm<br/>data and the audit chain")]
+    redis[("Redis 8 with BullMQ<br/>queues, append-only file")]
+    minio[("MinIO, S3 API<br/>uploaded documents")]
+    mailpit["Mailpit<br/>SMTP 1025, UI 8025<br/>development only"]
+  end
+
+  subgraph mocks["profile: mocks"]
+    direction TB
+    mockbc["mock-business-central<br/>API v2.0 mock, OAuth stub<br/>nothing in the app calls it yet"]
+    mocktpl["mock-template<br/>the template every mock starts from"]
+  end
+
+  subgraph obs["profile: observability"]
+    lgtm["otel-lgtm<br/>Grafana, traces, metrics, logs"]
+  end
+
+  ai["AI providers<br/>Mock AI inside api by default<br/>real providers over HTTPS, optional"]
+
+  user -->|"HTTPS, cookie session"| web
+  web -->|"HTTP /api/v1"| api
+  api -->|"SQL through Prisma"| pg
+  api -->|"BullMQ jobs"| redis
+  api -->|"S3 API"| minio
+  api -->|"LlmGateway"| ai
+  worker -->|"heartbeat"| redis
+  migrate -->|"SQL, before api starts"| pg
+  api -.->|"SMTP, no mail sender yet"| mailpit
+  api -.->|"the Business Central adapter over HTTP, planned P-20"| mockbc
+  api -.->|"OTLP when configured"| lgtm
+  mocktpl ~~~ mockbc
+
+  classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
+  classDef store fill:#eef7ee,stroke:#2e6b2e,color:#111
+  classDef app fill:#e8f1fb,stroke:#1f4e79,color:#111
+  class mockbc,mocktpl,lgtm,mailpit planned
+  class pg,redis,minio store
+  class web,api,worker,migrate app
