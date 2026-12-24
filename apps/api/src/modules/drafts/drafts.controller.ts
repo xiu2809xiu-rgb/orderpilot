@@ -41,7 +41,8 @@ import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
-import { DraftsService, type DraftCaller } from "./drafts.service.js";
+import type { DraftCaller } from "./draft-caller.js";
+import { DraftsService } from "./drafts.service.js";
 
 const idParam = ApiParam({
   name: "id",
