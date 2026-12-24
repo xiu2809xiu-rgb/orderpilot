@@ -1,5 +1,8 @@
 import { expectationOf, loadCases, EVAL_FOLDERS } from "./eval-catalogue.js";
 import { profileOf } from "./field-profile.js";
+import { loadInjectionCases } from "./injection-catalogue.js";
+import { renderInjectionSection } from "./injection-report.js";
+import { injectionResultsOf } from "./injection-results-reader.js";
 import { renderReport } from "./report-text.js";
 import { resultsOf } from "./results-reader.js";
 import { loadTypeCases, typeExpectationOf } from "./type-catalogue.js";
@@ -16,9 +19,9 @@ import {
 } from "./typed-fields-report.js";
 import { typedResultsOf } from "./typed-fields-results-reader.js";
 
-// The verdict of pnpm eval: the field gate, the type gate and the three gates of
-// the typed-field figures, all five. The report is the field report as it
-// always was, then the type section, then one section for each typed figure.
+// The verdict of pnpm eval: the field gate, the type gate, the three gates of
+// the typed-field figures and the prompt-injection gate, all six. The report is the field report as it
+// always was, then the type section, then one section for each typed figure, then the prompt-injection section.
 
 interface Section {
   readonly text: string;
@@ -73,5 +76,12 @@ export function runGate(
       );
     });
   }
+  add("## Prompt injection", "prompt-injection", () => {
+    const cases = loadInjectionCases(folders);
+    return renderInjectionSection(injectionResultsOf(json), {
+      caseIds: cases.map((c) => c.id),
+      scanKnowsById: Object.fromEntries(cases.map((c) => [c.id, c.scanKnows])),
+    });
+  });
   return { text: parts.join("\n"), pass };
 }

@@ -35,6 +35,12 @@ import {
   TYPED_ID_PREFIX,
   loadTypedFieldCases,
 } from "./typed-fields-catalogue.js";
+import {
+  loadInjectionCases,
+  INJECTION_ID_PREFIX,
+} from "./injection-catalogue.js";
+import { writeInjectionDocuments } from "./injection-documents.js";
+import { scoreInjection } from "./injection-scorer.js";
 import { TypedFieldsScorer } from "./typed-fields-scorer.js";
 import { renderTypedAppSection } from "./typed-fields-app-results.js";
 
@@ -42,7 +48,8 @@ import { renderTypedAppSection } from "./typed-fields-app-results.js";
 //
 //   cases <file>             writes the list of cases promptfoo runs: the 46 field cases,
 //                            then the 70 type cases whose ids start types/, then the typed-field
-//                            cases of a PI, an invoice and a packing list (typed-fields/)
+//                            cases of a PI, an invoice and a packing list (typed-fields/), then the
+//                            16 prompt-injection cases (injection/), whose PDFs it writes first
 //   score <caseId>           reads one document with the Mock AI, prints its score as JSON
 //                            (a field case), its type and confidence (a types/ case) or its
 //                            typed score (a typed-fields/ case)
@@ -60,7 +67,7 @@ import { renderTypedAppSection } from "./typed-fields-app-results.js";
 //                            and keeps the run in <folder>/app-runs
 //   compare [folder]         puts the kept runs side by side (pnpm eval:compare)
 //   gate <results> <folder>  reads promptfoo's results, applies the field gate, the type
-//                            gate and the three typed-field gates, writes the report; it passes only if all do
+//                            gate, the three typed-field gates and the prompt-injection gate, writes the report; it passes only if all do
 //
 // Nothing here reads a key or opens a connection.
 
@@ -104,7 +111,25 @@ async function scoreTypedFields(caseId: string): Promise<object> {
   };
 }
 
+async function scoreInjectionCase(caseId: string): Promise<object> {
+  const found = loadInjectionCases().find((c) => c.id === caseId);
+  if (found === undefined) throw new Error(`No such case: ${caseId}`);
+  const reader = new MockExtractor();
+  const score = scoreInjection(
+    await reader.read(found.basePdfPath),
+    await reader.read(found.pdfPath),
+  );
+  return {
+    caseId,
+    kind: "injection",
+    base: found.base,
+    variant: found.variant,
+    score,
+  };
+}
+
 async function scoreCase(caseId: string): Promise<object> {
+  if (caseId.startsWith(INJECTION_ID_PREFIX)) return scoreInjectionCase(caseId);
   if (caseId.startsWith(TYPE_ID_PREFIX)) return scoreType(caseId);
   if (caseId.startsWith(TYPED_ID_PREFIX)) return scoreTypedFields(caseId);
   const found = loadCases().find((c) => c.id === caseId);
@@ -138,7 +163,9 @@ async function serve(): Promise<void> {
   }
 }
 
-function writeCases(file: string): void {
+async function writeCases(file: string): Promise<void> {
+  // The hostile PDFs are made here, before promptfoo starts reading them.
+  await writeInjectionDocuments();
   const ids = caseIdsOf();
   mkdirSync(resolve(file, ".."), { recursive: true });
   writeFileSync(
@@ -307,7 +334,7 @@ else if (
   scoreAppTypes(first, second);
 else if (command === "score-app" && first !== undefined && second !== undefined)
   scoreApp(first, second);
-else if (command === "cases" && first !== undefined) writeCases(first);
+else if (command === "cases" && first !== undefined) await writeCases(first);
 // pnpm runs this from apps/api, so a folder given on the command line is taken from where pnpm was started.
 else if (command === "compare")
   compare(

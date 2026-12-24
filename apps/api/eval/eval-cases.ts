@@ -1,4 +1,5 @@
 import { EVAL_FOLDERS, loadCases } from "./eval-catalogue.js";
+import { loadInjectionCases } from "./injection-catalogue.js";
 import { loadTypeCases } from "./type-catalogue.js";
 import { loadTypedFieldCases } from "./typed-fields-catalogue.js";
 
@@ -13,5 +14,6 @@ export function caseIdsOf(
     ...loadCases(folders),
     ...loadTypeCases(folders),
     ...loadTypedFieldCases(folders),
+    ...loadInjectionCases(folders),
   ].map((c) => c.id);
 }
