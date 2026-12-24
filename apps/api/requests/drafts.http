@@ -1,0 +1,111 @@
+### Area 1: drafts of customer messages (P-87, step 1, ADR 0104). A draft is a record that a
+### person writes, or that the AI drafts through the gateway for a person to read and edit.
+### Nothing here sends anything: there is no send route and no DELETE. Every address must be on
+### a domain reserved for tests (example.com, example.net, example.org, or ending in .example,
+### .test or .invalid), so no customer receives anything.
+### Sign in first (requests/auth.http) as Support, then paste the op_csrf cookie value below.
+### drafts.read opens every route, and drafts.edit is also needed to make, edit or discard.
+### Support holds both by default. Every other role gets 403, audited as a permission refusal.
+### A role that may not see prices gets 403 too, even if it is granted the permissions.
+@baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+@draftId = paste a draft id from a create response here
+@orderNo = SO-0001
+
+### The drafts of one order, newest first. Paged by page and pageSize; status is optional.
+### 404 when the order is unknown or the person cannot open it.
+GET {{baseUrl}}/api/v1/drafts?subjectType=ORDER&subjectNo={{orderNo}}&status=DRAFT&page=1&pageSize=25
+
+### One draft.
+GET {{baseUrl}}/api/v1/drafts/{{draftId}}
+
+### Start a draft written by a person: a starter text for the kind, and a made-up recipient
+### on customers.example.test built from the customer's number. The recipient is optional.
+POST {{baseUrl}}/api/v1/drafts
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "CUSTOMER_ORDER_UPDATE", "subjectType": "ORDER", "subjectNo": "{{orderNo}}", "mode": "blank" }
+
+### Ask the AI for the text. The Mock AI answers offline, labelled in the response (ai.mock).
+### The model is given the order's facts and no price. origin stays AI after an edit.
+### 422 DRAFT_CONTENT_REFUSED when the drafted text holds a link, an amount or a bank detail.
+### A real DATA_ORIGIN or the daily ceiling refuses the call and makes no draft.
+POST {{baseUrl}}/api/v1/drafts
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "CUSTOMER_REVISE_PO", "subjectType": "ORDER", "subjectNo": "{{orderNo}}", "mode": "ai", "recipient": "buyer@customers.example.test" }
+
+### Refused (404): an order that does not exist.
+POST {{baseUrl}}/api/v1/drafts
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "CUSTOMER_ORDER_UPDATE", "subjectType": "ORDER", "subjectNo": "SO-20990101-0001", "mode": "blank" }
+
+### Refused (422 DRAFT_NOT_AVAILABLE): an SPR has no draft kind yet.
+POST {{baseUrl}}/api/v1/drafts
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "CUSTOMER_ORDER_UPDATE", "subjectType": "SPR", "subjectNo": "SPR-20261101-0001", "mode": "blank" }
+
+### Refused (400): an address on a real domain. The refusal is audited without the address.
+POST {{baseUrl}}/api/v1/drafts
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "kind": "CUSTOMER_ORDER_UPDATE", "subjectType": "ORDER", "subjectNo": "{{orderNo}}", "mode": "blank", "recipient": "someone@gmail.com" }
+
+### Refused (409): the order already has five open drafts. Discard one first.
+
+### Edit the recipient, the subject or the text, at the version you read. The version goes up
+### by one. 409 when the version is stale or the draft has ended (discarded, or sent later).
+PATCH {{baseUrl}}/api/v1/drafts/{{draftId}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1, "subject": "Your order is on its way", "body": "Hello,\n\nYour order ships on 2026-12-30.\n\nKind regards,\nSpectra Innovations" }
+
+### Refused (409): the same edit again at the old version.
+PATCH {{baseUrl}}/api/v1/drafts/{{draftId}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1, "subject": "Another subject" }
+
+### Refused (422 DRAFT_CONTENT_REFUSED): bank details travel only on the generated PI.
+PATCH {{baseUrl}}/api/v1/drafts/{{draftId}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 2, "body": "Please pay to GB82 WEST 1234 5698 7654 32." }
+
+### Refused (400): a line break in the subject, and no change at all.
+PATCH {{baseUrl}}/api/v1/drafts/{{draftId}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 2, "subject": "One line\r\nBcc: someone@example.com" }
+
+### Discard a draft. It is kept and never deleted. 409 when it has ended or the version is stale.
+POST {{baseUrl}}/api/v1/drafts/{{draftId}}/discard
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 2, "reason": "The customer already rang" }
+
+### Refused (404): there is no send route, and no DELETE.
+POST {{baseUrl}}/api/v1/drafts/{{draftId}}/send
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 2 }
+
+### 401: with no session cookie this answers UNAUTHENTICATED. Send it before you sign in.
+GET {{baseUrl}}/api/v1/drafts
+
+### 403: signed in as Warehouse (or any role but Support) the same request answers FORBIDDEN,
+### and the refusal is audited as auth.permission.refused with the permission drafts.read.
+GET {{baseUrl}}/api/v1/drafts?subjectNo={{orderNo}}
