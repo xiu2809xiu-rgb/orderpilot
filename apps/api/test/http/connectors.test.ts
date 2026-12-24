@@ -145,6 +145,21 @@ describe("the connectors routes over the synthetic source", () => {
     });
   });
 
+  it("answers 400 to a key that is not plain, before any connector or audit row is touched", async () => {
+    const before = (await auditEvents(t)).length;
+    const odd = ["%00", "a%0Ab", "a%20b%3C", "Offline", "-x", "k".repeat(41)];
+    for (const key of odd) {
+      const res = await call(t, as("SYSTEM_ADMIN"), "post", check(key), {
+        csrf: true,
+      });
+      expect(res.status, key).toBe(400);
+      expect(res.body, key).toMatchObject({
+        error: { code: "VALIDATION_FAILED" },
+      });
+    }
+    expect((await auditEvents(t)).length).toBe(before);
+  });
+
   it("answers 403 once settings.manage is taken from the System admin in the matrix", async () => {
     const database = t.app.get(Database).client;
     await database.rolePermission.delete({

@@ -56,7 +56,10 @@ export class ConnectorsController {
   @ApiOperation({
     summary: "Check one connector now and record what was found",
   })
-  @ApiParam({ name: "key", schema: { type: "string", maxLength: 40 } })
+  @ApiParam({
+    name: "key",
+    schema: { type: "string", pattern: "^[a-z][a-z0-9-]{0,39}$" },
+  })
   @ApiOkResponse({ schema: openApiSchema(connectorResponseSchema) })
   async check(
     @Param(new ZodValidationPipe(connectorKeyParamsSchema))

@@ -47,7 +47,10 @@ export const connectorListResponseSchema = dataEnvelope(
 );
 export const connectorResponseSchema = dataEnvelope(connectorSummarySchema);
 
-/** The connector's key in a path: plain characters, so nothing odd reaches a log or a query. */
+/**
+ * The connector's key in a path: lower-case letters, digits and hyphens, so a
+ * control character or markup never reaches the audit trail, a log or a query.
+ */
 export const connectorKeyParamsSchema = z.object({
-  key: z.string().min(1).max(40),
+  key: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
 });
