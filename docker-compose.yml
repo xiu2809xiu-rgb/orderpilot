@@ -48,6 +48,9 @@ x-app-env: &app-env
   S3_CREATE_BUCKET: ${S3_CREATE_BUCKET:-true}
   SMTP_HOST: mailpit
   SMTP_PORT: 1025
+  # Bare names stay unset when the .env has no line for them (P-87 step 2).
+  SMTP_FROM:
+  SMTP_TIMEOUT_MS:
   # Off unless the .env sets them.
   METRICS_TOKEN:
   SENTRY_DSN:
