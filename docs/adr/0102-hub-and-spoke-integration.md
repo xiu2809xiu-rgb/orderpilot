@@ -1,14 +1,14 @@
 # ADR 0102: Hub-and-spoke integration
 
 - **Status:** Accepted for the framework, the offline connector and the read path of the Business Central adapter (P-20 steps 1 and 2). The write path, the connectors page, the `Connector` model, the cache and the removal of the hybrid are later steps of the same story and are not decided here.
-- **Date:** 2026-12-24
+- **Date:** 2026-12-24 (decisions 1 to 6); amended 2026-12-25 (decisions 7 to 16)
 - **Story:** [#35](https://github.com/xiu2809xiu-rgb/orderpilot/issues/35) (P-20). It builds on [ADR 0008](0008-nestjs-layered-modules.md) (layers), [ADR 0048](0048-business-central-replaces-navision-in-our-words.md) (Business Central, in our words) and [ADR 0101](0101-mock-external-systems.md) (the mock service).
 
 ## Context
 
 - OrderPilot sits beside Business Central. The app reads items, customers, vendors, bank accounts and stock through one port, `MASTER_DATA_READER`, whose only source is the synthetic set.
 - P-19 added a mock service that speaks Business Central's wire format. Something between the app and any system must hold the quirks of that system, so the rest of the app never learns them.
-- The design for the whole story was reviewed and found too large for one pull request. It is built in three parts, and this is the first: no network, no HTTP client, no adapter, no new variable.
+- The design for the whole story was reviewed and found too large for one pull request, so it is built in steps. Step 1 (decisions 1 to 6) brought the framework and the offline connector, with no network, no HTTP client and no new variable. Step 2 (decisions 7 to 16) brings the read path of the Business Central adapter. The write path, the connectors page, the `Connector` model, the cache and the removal of the hybrid come later.
 
 ## Decisions
 
@@ -41,8 +41,10 @@
 | Item detail, `orderLines` and the shortfall panel           | Still from the synthetic orders (app-owned), so the panel's own available stock differs from the row's for a held-out item                                 |
 | `StockLookup.availableStockOf`, used to judge an order form | The same lower figure, so the shortfall of a held-out line grows                                                                                           |
 | Spark `check_stock` (`onSalesOrders`, `available`)          | The same figures as the item row                                                                                                                           |
+| Item page, `StockPicture` (web)                             | The item's available stock, the lower figure, beside each line's shortfall, which is still worked out from the synthetic orders                            |
+| Item page, `ItemOrders` (web)                               | Its labels say the held-out total is not in On sales orders; in this mode it is, so that label is untrue. A gap for the screen step                        |
 
-The contract test of the service (`connector-master-data.contract.test.ts`) asserts every row above for one held-out item, and that it stays `short`. No web screen was changed or run in this step, so how the screens read a figure that is not the sum of their listed lines is not checked.
+The contract test of the service (`connector-master-data.contract.test.ts`) asserts every row above for one held-out item, and that it stays `short`. No web screen was changed or run in this step: the two web rows are read from the code, not seen on a screen.
 
 At the default seed and date the adapter's `qtyOnSalesOrder` differs from the offline connector's for **36 of 300 items**, and equals it for the other 264. The parity test computes that set from the orders with its own arithmetic (it shares no code with the adapter) and asserts the two sets are the same. They are the items whose open lines sit on an order Business Central does not hold yet, or are a short line held for its SPR, which offline leaves out as demand under review: I-0004, I-0016, I-0022, I-0025, I-0034, I-0040, I-0045, I-0046, I-0048, I-0049, I-0064, I-0090, I-0092, I-0100, I-0112, I-0125, I-0130, I-0134, I-0136, I-0142, I-0178, I-0180, I-0190, I-0196, I-0226, I-0232, I-0242, I-0258, I-0262, I-0266, I-0267, I-0271, I-0279, I-0280, I-0292 and I-0298.
 
