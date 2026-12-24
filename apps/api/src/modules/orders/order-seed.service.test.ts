@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { Logger } from "@nestjs/common";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AuditInput, AuditService } from "../../audit/audit.service.js";
 import { DomainError } from "../../common/domain-error.js";
 import { ConnectorError } from "../connectors/domain/system-connector.js";
@@ -82,6 +83,10 @@ function build(
   return { service: new OrderSeedService(gate), audits };
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("OrderSeedService", () => {
   it("answers the seed with the confirmer's name and a possible customer", async () => {
     const { service, audits } = build(() => Promise.resolve(facts()));
@@ -122,6 +127,9 @@ describe("OrderSeedService", () => {
   });
 
   it("fails closed when master data is unavailable, and audits no refusal", async () => {
+    const warned = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
     const down = new ConnectorError("network", true);
     const { service, audits } = build(
       () => Promise.resolve(facts()),
@@ -130,6 +138,25 @@ describe("OrderSeedService", () => {
     );
     await expect(service.forDocument(caller, DOC)).rejects.toBe(down);
     expect(audits).toEqual([]);
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(String(warned.mock.calls[0]?.[0])).toBe(
+      "Master data was unavailable for an order from a document (network).",
+    );
+  });
+
+  it("rethrows a plain error from master data, with no audit row and no outage warning", async () => {
+    const warned = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const bug = new Error("a plain failure");
+    const { service, audits } = build(
+      () => Promise.resolve(facts()),
+      false,
+      () => Promise.reject(bug),
+    );
+    await expect(service.forDocument(caller, DOC)).rejects.toBe(bug);
+    expect(audits).toEqual([]);
+    expect(warned).not.toHaveBeenCalled();
   });
 
   it("keeps the refusal when its audit row cannot be written", async () => {
