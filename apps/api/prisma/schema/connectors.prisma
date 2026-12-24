@@ -1,0 +1,28 @@
+// Area 1: what the connectors page remembers about each connector (P-20).
+
+/// What was last seen of one connector, so the page can say when it last
+/// answered. It mirrors the environment and never leads it: the API's own
+/// settings decide which system is read, and this row only records what a
+/// check found. It is written by the status service alone. No column holds a
+/// URL, a key, a token, a company name, a tenant or the id of a record in
+/// another system. Rows of a source that is not in use stay and are not listed.
+model Connector {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  /// The connector's own id, such as "offline" or "business-central". Never an address.
+  key            String    @unique
+  /// The connector's label, a fixed phrase such as "Business Central". Never a company name.
+  displayName    String
+  /// "synthetic" or "business-central".
+  source         String
+  mock           Boolean
+  /// "up", "degraded" or "down"; null before the first check.
+  lastStatus     String?
+  /// A fixed phrase from the connector, never a message from the other system.
+  lastDetail     String?
+  lastCheckedAt  DateTime? @db.Timestamptz(3)
+  /// The last check that got a usable answer (up or degraded). A refused
+  /// sign-in or a timeout got nothing usable, so it does not move this.
+  lastAnsweredAt DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+}

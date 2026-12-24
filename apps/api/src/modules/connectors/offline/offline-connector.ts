@@ -13,6 +13,8 @@ import {
   type SystemConnector,
 } from "../domain/system-connector.js";
 
+export const OFFLINE_CONNECTOR_ID = "offline";
+
 type Mapper<K extends RecordKind> = (
   dataset: SyntheticDataset,
   query: RecordQuery,
@@ -89,7 +91,7 @@ const mappers: { readonly [K in RecordKind]: Mapper<K> } = {
  * up once per call, because the set turns over daily, and keeps its order.
  */
 export class OfflineConnector implements SystemConnector {
-  readonly id = "offline";
+  readonly id = OFFLINE_CONNECTOR_ID;
   readonly label = "Mock Business Central (Synthetic demo data)";
   readonly mock = true;
   // The set leaves a short line out of Qty. on Sales Order while its SPR waits.
