@@ -35,7 +35,7 @@ The story numbers in the tables say where each idea is planned to land. None of 
 - **Access:**
   - NAV 2009 and later publish pages as SOAP web services, and NAV 2013 and later also as OData. Business Central, its successor, adds a REST API.
   - Business Central's API v2.0 renames many of these fields, and the connector (planned: P-20) maps them to the names used here.
-  - Our mock Business Central (planned: P-19) speaks OData-style JSON with these names in camelCase.
+  - Our mock Business Central (Today: P-19) speaks OData-style JSON with these names in camelCase.
   - [The data formats](../data-formats.md) use Business Central's names, so Spectra's staff recognise them.
 
 ## Patterns from a small-business inventory system
