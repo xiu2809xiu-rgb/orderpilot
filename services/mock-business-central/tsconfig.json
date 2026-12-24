@@ -2,7 +2,16 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "@orderpilot/tsconfig/node.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    // CI lints and type-checks before it builds, so the workspace packages have
+    // no dist yet. Point at their source for type checking, as apps/api does.
+    // tsconfig.build.json turns this off, so an emit never pulls their files in.
+    "paths": {
+      "@orderpilot/shared": ["../../packages/shared/src/index.ts"],
+      "@orderpilot/synthetic-data": [
+        "../../packages/synthetic-data/src/index.ts"
+      ]
+    }
   },
   "include": ["src", "vitest.config.ts"]
 }
