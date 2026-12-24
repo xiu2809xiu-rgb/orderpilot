@@ -130,6 +130,16 @@ describe("the component gallery route", () => {
     expect(screen.getByRole("table", { name: "Orders" })).toBeVisible();
   });
 
+  it("saves the lines form with every item lookup holding a record", async () => {
+    const user = userEvent.setup();
+    renderApp("/gallery", { session: sessionFor("SUPPORT") });
+    const form = await screen.findByRole("form", { name: "Order lines" });
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText(/Saved\. Nothing was sent: this grid/),
+    ).toBeVisible();
+  }, 20_000);
+
   it("runs its one primary action from the N key", async () => {
     const user = userEvent.setup();
     renderApp("/gallery", { session: sessionFor("AUDITOR") });
