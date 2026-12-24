@@ -102,7 +102,6 @@ export function OrderDocument({
   const columns = useLineColumns();
   const parts = useOrderParts({ orderNo, readOnly, priceMasked, seeded });
   const captureState = record?.captureState ?? null;
-
   // A refused role is not starting an order, so the page does not say so.
   const pageTitle = orderNo
     ? t("form.title", { number: orderNo })
@@ -182,6 +181,7 @@ export function OrderDocument({
         draftKey={parts.draftKey}
         draftOptions={parts.draftOptions}
         attachments={parts.attachments}
+        attach={parts.attach}
         allowClean={seeded !== null}
         onSave={save.onSave}
         onSaved={save.onSaved}

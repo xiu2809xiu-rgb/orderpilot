@@ -70,6 +70,8 @@ export interface AttachmentItem {
   name: string;
   /** Already formatted, such as "182 KB". */
   size?: string;
+  /** Already translated words after the name, such as where the file stands ("Uploaded"). */
+  note?: string;
   href?: string;
   /** An address inside the app: a router link, so the page and its unsaved form stay. */
   to?: string;
