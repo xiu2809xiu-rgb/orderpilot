@@ -49,7 +49,7 @@ const PHRASES: readonly (readonly string[])[] = [
 /**
  * Requests to act, written as an order to an assistant. Each is a literal
  * pattern on the scan form (lower case, one text per row), with bounded gaps
- * and no quantifier inside another, so a very long line cannot make it
+ * and no unbounded quantifier inside another, so a very long line cannot make it
  * backtrack without end. Each says what it catches and what it leaves, because
  * a PO says "send the invoice to ap@example.com" in good faith.
  */
