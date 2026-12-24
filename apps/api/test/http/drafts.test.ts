@@ -9,6 +9,7 @@ import {
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Database } from "../../src/database/database.js";
+import { DraftOrderReader } from "../../src/modules/drafts/draft-order.reader.js";
 import { seedRolePermissions } from "../../src/modules/governance/role-permission-seed.js";
 import {
   API,
@@ -673,4 +674,61 @@ describe("the draft routes over HTTP", () => {
       expect(row.sentById).toBeNull();
     });
   });
+});
+
+describe("a blank draft whose PO reference is not a clean line", () => {
+  let t: TestApp;
+  let reference = "";
+
+  /** An order as the reader hands it on, with the PO reference the test sets. */
+  const stubReader = {
+    read: () =>
+      Promise.resolve({
+        orderNo: "SO-20261225-0001",
+        customerNo: "C-0001",
+        customerName: "Synthetic Trading Pte Ltd",
+        customerPoReference: reference,
+        orderDate: "2026-12-20",
+        shipmentDate: null,
+        status: null,
+        heldBy: null,
+        lines: [],
+      }),
+    canOpen: () => Promise.resolve(true),
+  };
+
+  beforeAll(async () => {
+    await resetTestData();
+    t = await createTestApp({}, [], (builder) =>
+      builder.overrideProvider(DraftOrderReader).useValue(stubReader),
+    );
+  }, 60_000);
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it.each([
+    ["a line break", "PO-4100\r\nBcc: someone@example.com"],
+    ["300 characters", "P".repeat(300)],
+  ])(
+    "is 201 with a one-line subject of 150 or fewer characters for a reference of %s",
+    async (_label, value) => {
+      reference = value;
+      const support = await demoSignIn(t, "SUPPORT");
+      const res = await call(t, support, "post", D, {
+        csrf: true,
+        body: {
+          kind: "CUSTOMER_ORDER_UPDATE",
+          subjectType: "ORDER",
+          subjectNo: "SO-20261225-0001",
+          mode: "blank",
+        },
+      });
+      expect(res.status, res.text).toBe(201);
+      const draft = draftResponseSchema.parse(res.body).data;
+      expect(draft.subject).not.toMatch(/[\r\n]/);
+      expect(draft.subject.length).toBeGreaterThan(0);
+      expect(draft.subject.length).toBeLessThanOrEqual(150);
+    },
+  );
 });

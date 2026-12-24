@@ -1,11 +1,13 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import type {
-  Draft,
-  DraftCreate,
-  DraftDiscard,
-  DraftListQuery,
-  DraftUpdate,
-  Role,
+import {
+  draftBodySchema,
+  draftSubjectLineSchema,
+  type Draft,
+  type DraftCreate,
+  type DraftDiscard,
+  type DraftListQuery,
+  type DraftUpdate,
+  type Role,
 } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 import {
@@ -269,7 +271,13 @@ export class DraftsService {
       return written;
     }
     const starter = this.kinds.starterOf(input.kind, order.customerPoReference);
-    return { ...starter, ai: null };
+    // The same shared rules the database repeats: a starter that broke them
+    // would be a 500 at the insert, with no audit row.
+    return {
+      subject: draftSubjectLineSchema.parse(starter.subject),
+      body: draftBodySchema.parse(starter.body),
+      ai: null,
+    };
   }
 
   /**

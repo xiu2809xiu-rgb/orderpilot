@@ -8,6 +8,23 @@ interface DraftKindSpec {
   readonly starterOf: (poRef: string) => string;
 }
 
+/**
+ * The PO reference is the customer's text: it can hold a line break or run
+ * long, and the subject is one line of at most 150 characters (a database
+ * CHECK). It is folded to one line and cut here, so a starter can never
+ * break the constraint. The longest wrapper is 26 characters.
+ */
+export const STARTER_REFERENCE_MAX_LENGTH = 60;
+const WHITESPACE_OR_CONTROL = /[\s\p{Cc}]+/gu;
+
+export function tidyReference(poRef: string): string {
+  return poRef
+    .replace(WHITESPACE_OR_CONTROL, " ")
+    .trim()
+    .slice(0, STARTER_REFERENCE_MAX_LENGTH)
+    .trim();
+}
+
 const SIGN_OFF = "Kind regards,\nSpectra Innovations";
 
 const KINDS: Readonly<Record<DraftKind, DraftKindSpec>> = {
@@ -46,9 +63,10 @@ export class DraftKinds {
     kind: DraftKind,
     poRef: string,
   ): { readonly subject: string; readonly body: string } {
+    const reference = tidyReference(poRef);
     return {
-      subject: KINDS[kind].subjectOf(poRef),
-      body: KINDS[kind].starterOf(poRef),
+      subject: KINDS[kind].subjectOf(reference),
+      body: KINDS[kind].starterOf(reference),
     };
   }
 }
