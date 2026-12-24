@@ -283,6 +283,7 @@
       "MANAGEMENT": "Someone in Management",
       "AUDITOR": "An Auditor"
     },
+    "byOperator": "An operator",
     "body": "Until you turn it on again, your password alone protects your sign-in.",
     "turnOn": "Turn it on again",
     "gotIt": "Got it",

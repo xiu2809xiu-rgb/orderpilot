@@ -6,7 +6,10 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export type TwoStepNewCodes200DataStatusResetNoticeByRole = typeof TwoStepNewCodes200DataStatusResetNoticeByRole[keyof typeof TwoStepNewCodes200DataStatusResetNoticeByRole];
+/**
+ * @nullable
+ */
+export type TwoStepNewCodes200DataStatusResetNoticeByRole = typeof TwoStepNewCodes200DataStatusResetNoticeByRole[keyof typeof TwoStepNewCodes200DataStatusResetNoticeByRole] | null;
 
 
 export const TwoStepNewCodes200DataStatusResetNoticeByRole = {

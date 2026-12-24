@@ -92,7 +92,8 @@ export class OrderSourceGate {
   /**
    * The checks before the transaction, in this order: confirmed, a customer
    * PO, no order yet, the version the person saw, the PO number, the currency,
-   * the warnings checked, then one live order per file. Audits its own refusals.
+   * the warnings checked, then a live order holding this document or this file.
+   * Audits its own refusals.
    */
   async admit(
     source: OrderSourceDocument,
@@ -114,8 +115,11 @@ export class OrderSourceGate {
       // the same bytes are the same PO, not a new version of it, so "an order
       // was already made from this PO file" with its link is the right answer.
       // The PO revision panel stays for a changed PO in a different file.
-      const live = await this.repository.findLiveBySourceFile(facts.sha256);
-      if (live !== null) throw new SourceRefusedError("file_ordered", live);
+      // By the document first, then by the file, as after a rollback (R1):
+      // a save that lost a race to another save from this very document,
+      // committed after the read above, then hears order_made, not file_ordered.
+      const winner = await this.winnerOf(facts);
+      if (winner !== null) throw winner;
       return facts;
     } catch (error) {
       await this.noteRefusal(error, source.id, "create", caller);

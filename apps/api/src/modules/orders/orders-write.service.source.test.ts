@@ -86,6 +86,8 @@ interface Options {
   byDocument?: string | null;
   byFile?: string | null;
   fileOrdered?: string | null;
+  /** A live order that holds the document before this save: a race lost to another save. */
+  documentOrdered?: string | null;
   byPo?: string | null;
   markWrites?: boolean;
 }
@@ -112,7 +114,11 @@ function build(options: Options = {}) {
         failed ? (options.byFile ?? null) : (options.fileOrdered ?? null),
       ),
     findLiveBySourceDocument: () =>
-      Promise.resolve(failed ? (options.byDocument ?? null) : null),
+      Promise.resolve(
+        failed
+          ? (options.byDocument ?? null)
+          : (options.documentOrdered ?? null),
+      ),
     insert: (order: SalesOrder) => {
       steps.push(`insert:${order.source?.documentId ?? "none"}`);
       if (options.insertFails) {
@@ -308,6 +314,26 @@ describe("OrdersWriteService.create from a document", () => {
       });
     },
   );
+
+  it("answers order_made, not file_ordered, when a live order made from this document is found by both", async () => {
+    // The read of the document came before the other save committed, so only
+    // the live order found after it tells this save that it lost (#659).
+    const { service, steps, audits } = build({
+      documentOrdered: "SO-20261130-0007",
+      fileOrdered: "SO-20261130-0007",
+    });
+    const error: unknown = await service
+      .create(body, actor, info)
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(SourceRefusedError);
+    expect((error as SourceRefusedError).reason).toBe("order_made");
+    expect((error as SourceRefusedError).details).toContainEqual({
+      path: "existingOrderNo",
+      message: "SO-20261130-0007",
+    });
+    expect(steps.some((s) => s.startsWith("insert"))).toBe(false);
+    expect(audits).toHaveLength(1);
+  });
 
   it("names the existing order for order_made and file_ordered", async () => {
     const made = await refusal({
