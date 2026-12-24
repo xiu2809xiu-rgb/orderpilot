@@ -27,6 +27,15 @@ interface Flight {
 }
 
 /**
+ * Every caller shares the list and its records, so both are frozen: a caller
+ * that changed a record in place would change it for every later caller. The
+ * records hold only strings, so freezing each one is enough.
+ */
+function frozen<T>(records: readonly T[]): readonly T[] {
+  return Object.freeze(records.map((record) => Object.freeze(record)));
+}
+
+/**
  * A Decorator over any connector: a policy about how long, kept out of the
  * adapter because it is not a part of one system's wire.
  *
@@ -78,7 +87,7 @@ export class CachingConnector implements SystemConnector {
     // The order of itemNos is part of the key: it is the order of the answer.
     const key = JSON.stringify([query.vendorNo ?? null, query.itemNos ?? null]);
     return this.flight<RecordsOf<K>>("read", [kind], key, async () =>
-      Object.freeze(await this.inner.read(kind, query)),
+      frozen(await this.inner.read(kind, query)),
     );
   }
 
@@ -94,8 +103,8 @@ export class CachingConnector implements SystemConnector {
     // Items and stock must come from one look at the source, so they go whole and keep nothing.
     return this.flight<RecordsTogether<K>>("together", kinds, "", async () => {
       const answer = await this.inner.readTogether(kinds);
-      for (const kind of kinds) Object.freeze(answer[kind]);
-      return answer;
+      const pairs = kinds.map((kind) => [kind, frozen(answer[kind])] as const);
+      return Object.fromEntries(pairs) as unknown as RecordsTogether<K>;
     });
   }
 
@@ -130,7 +139,7 @@ export class CachingConnector implements SystemConnector {
     }
     const began = this.generationOf(kind);
     return this.flight("read", [kind], "", async () => {
-      const records = Object.freeze(await this.inner.read(kind));
+      const records = frozen(await this.inner.read(kind));
       if (this.ttlMs > 0 && began === this.generationOf(kind)) {
         this.kept.set(kind, { at: this.clock.now().getTime(), records });
       }

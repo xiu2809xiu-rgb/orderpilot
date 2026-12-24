@@ -250,14 +250,22 @@ describe("CachingConnector", () => {
     expect(inner.calls).toBe(2);
   });
 
-  it("hands out frozen arrays", async () => {
+  it("hands out frozen lists of frozen records, so no caller can change what another one reads", async () => {
     const { cache } = setup();
     const cards = await cache.read("customers");
     const stock = await cache.read("stockLevels");
+    const narrow = await cache.read("stockLevels", { itemNos: ["I-0001"] });
     const both = await cache.readTogether(["items", "stockLevels"]);
-    for (const list of [cards, stock, both.items, both.stockLevels]) {
+    for (const list of [cards, stock, narrow, both.items, both.stockLevels]) {
       expect(Object.isFrozen(list)).toBe(true);
+      expect(list.length).toBeGreaterThan(0);
+      for (const record of list) expect(Object.isFrozen(record)).toBe(true);
     }
+    const kept = cards[0] as unknown as { serial: number };
+    expect(() => {
+      kept.serial = 99;
+    }).toThrow(TypeError);
+    expect((await cache.read("customers"))[0]).toMatchObject({ serial: 1 });
   });
 
   it("with a time to live of 0 keeps nothing but still shares a flight", async () => {
