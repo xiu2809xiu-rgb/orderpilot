@@ -11,7 +11,7 @@ sequenceDiagram
   participant Rd as Reader child process
   participant AI as LlmGateway
   participant DB as PostgreSQL and audit chain
-  participant MD as Master data reader, in the api (the offline connector, synthetic, labelled Mock)
+  participant MD as Master data reader, in the api (the offline connector by default, labelled Mock)
   actor PM as Product Manager
   actor Appr as Management approver
 
@@ -49,4 +49,4 @@ sequenceDiagram
     Appr->>API: Approve or reject
     API->>DB: Permission guard, no self-approval, then audit spr.approve or spr.reject
   end
-  Note over Sup,Appr: Planned P-15: document.confirmed as an event on an outbox. Planned P-20: the Business Central adapter, reading the mock-business-central container over HTTP, and a write after a preview and an approval
+  Note over Sup,Appr: Planned P-15: document.confirmed as an event on an outbox. Planned P-20: a write after a preview and an approval. With MASTER_DATA_SOURCE=business-central the reads go over HTTP to the mock-business-central container

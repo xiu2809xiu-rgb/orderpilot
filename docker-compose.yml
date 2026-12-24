@@ -79,6 +79,23 @@ x-app-env: &app-env
   AI_BEDROCK_ACCESS_KEY_ID:
   AI_BEDROCK_SECRET_ACCESS_KEY:
   AI_BEDROCK_SESSION_TOKEN:
+  # Where master data comes from (P-20): synthetic unless the .env says
+  # business-central. The api and the worker get the same names. Bare names
+  # stay unset when the .env has no line for them.
+  MASTER_DATA_SOURCE: ${MASTER_DATA_SOURCE:-synthetic}
+  BC_API_URL:
+  BC_TOKEN_URL:
+  BC_TENANT_ID:
+  BC_ENVIRONMENT:
+  BC_COMPANY:
+  BC_CLIENT_ID:
+  BC_CLIENT_SECRET:
+  BC_SCOPE:
+  BC_TIMEOUT_MS:
+  BC_MAX_ATTEMPTS:
+  BC_OPERATION_DEADLINE_MS:
+  BC_MAX_ROWS:
+  BC_IS_MOCK:
   # Spark (P-95): what the stored data is, and its question limits. The origin
   # must reach the container, or "real" in the .env would be ignored and Spark
   # would declare real data synthetic. It is passed as it is, with no default

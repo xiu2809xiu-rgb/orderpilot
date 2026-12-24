@@ -1,5 +1,12 @@
 import { AI_PROVIDER_SETTINGS, DATA_ORIGINS } from "@orderpilot/shared";
 import { z } from "zod";
+import {
+  isEnvironmentName,
+  isTenantId,
+  needsEnvironment,
+  needsTenant,
+} from "./master-data-settings.js";
+import { isLoopbackHost, isPlainHttpUrl } from "./url-rules.js";
 
 /** Where the API runs. Separate from NODE_ENV: a demo stack runs in production mode. */
 export const APP_ENVS = ["local", "demo", "production"] as const;
@@ -56,6 +63,15 @@ const optionalSecret = z.preprocess(
   z.string().trim().min(1).max(4096).optional(),
 );
 
+/**
+ * A true or false that an empty value leaves unset. Compose passes a bare name
+ * through as an empty string, which must read as the default, not as an error.
+ */
+const booleanFlagWhenSet = z.preprocess(
+  unsetWhenEmpty,
+  z.enum(["true", "false"]).default("false"),
+);
+
 function boundedInt(min: number, max: number, fallback: number) {
   return z.preprocess(
     unsetWhenEmpty,
@@ -108,27 +124,19 @@ const baseUrlText = z.preprocess(
     .optional(),
 );
 
-function isPlainHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
-      url.username === "" &&
-      url.password === ""
-    );
-  } catch {
-    return false;
-  }
-}
+/** An address that may hold the placeholders {tenant} and {environment}, and no password. */
+const plainUrlText = z.preprocess(
+  unsetWhenEmpty,
+  z
+    .string()
+    .trim()
+    .refine(isPlainHttpUrl, {
+      error: "Must be an http or https URL with no user name or password in it",
+    })
+    .optional(),
+);
 
-/** localhost and the loopback addresses: nothing leaves the machine, so http is fine there. */
-function isLoopbackHost(hostname: string): boolean {
-  return (
-    hostname === "localhost" ||
-    hostname === "[::1]" ||
-    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)
-  );
-}
+export const MASTER_DATA_SOURCES = ["synthetic", "business-central"] as const;
 
 /** The values of AI_PROVIDER: the shared tuple is the one source. */
 export const AI_PROVIDER_NAMES = AI_PROVIDER_SETTINGS;
@@ -402,6 +410,37 @@ export const envSchema = z
     // Spark's cost limits: questions a person may ask in a minute, and in a day.
     SPARK_QUESTIONS_PER_MINUTE: boundedInt(1, 10_000, 6),
     SPARK_QUESTIONS_PER_DAY: boundedInt(1, 100_000, 100),
+
+    // Where items, customers, vendors, vendor bank accounts and stock come
+    // from (P-20). Sales orders, purchase orders, SPRs and agreed prices stay
+    // on the synthetic source in both, and production refuses the second.
+    MASTER_DATA_SOURCE: z.preprocess(
+      unsetWhenEmpty,
+      z.enum(MASTER_DATA_SOURCES).default("synthetic"),
+    ),
+    BC_API_URL: plainUrlText,
+    BC_TOKEN_URL: plainUrlText,
+    BC_TENANT_ID: optionalText,
+    BC_ENVIRONMENT: optionalText,
+    BC_COMPANY: optionalText,
+    BC_CLIENT_ID: optionalText,
+    BC_CLIENT_SECRET: optionalSecret,
+    BC_SCOPE: z.preprocess(
+      unsetWhenEmpty,
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(512)
+        .default("https://api.businesscentral.dynamics.com/.default"),
+    ),
+    BC_TIMEOUT_MS: boundedInt(500, 60_000, 10_000),
+    BC_MAX_ATTEMPTS: boundedInt(1, 6, 3),
+    // The whole read: every page and every retry. The API's own request
+    // timeout should be longer than this.
+    BC_OPERATION_DEADLINE_MS: boundedInt(1_000, 120_000, 20_000),
+    BC_MAX_ROWS: boundedInt(1_000, 200_000, 50_000),
+    BC_IS_MOCK: booleanFlagWhenSet.transform((value) => value === "true"),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "local" && !env.COOKIE_SECURE) {
@@ -433,6 +472,7 @@ export const envSchema = z
       });
     }
     requireAiSettings(env, ctx);
+    requireBusinessCentralSettings(env, ctx);
     if (
       (env.AI_VISION_PRICE_INPUT_USD_PER_MTOK === undefined) !==
       (env.AI_VISION_PRICE_OUTPUT_USD_PER_MTOK === undefined)
@@ -479,6 +519,85 @@ export const envSchema = z
   });
 
 export type Env = z.output<typeof envSchema>;
+
+/**
+ * Business Central needs its address, company and credentials. Each message
+ * names the variable and never a value: a secret may be what is wrong.
+ */
+function requireBusinessCentralSettings(
+  env: Env,
+  ctx: z.core.$RefinementCtx,
+): void {
+  const add = (name: string, message: string): void => {
+    ctx.addIssue({ code: "custom", path: [name], message });
+  };
+  if (env.BC_TENANT_ID !== undefined && !isTenantId(env.BC_TENANT_ID)) {
+    add(
+      "BC_TENANT_ID",
+      "Must be 1 to 64 letters, digits, dots, underscores or hyphens",
+    );
+  }
+  if (
+    env.BC_ENVIRONMENT !== undefined &&
+    !isEnvironmentName(env.BC_ENVIRONMENT)
+  ) {
+    add(
+      "BC_ENVIRONMENT",
+      "Must be 1 to 64 letters, digits, underscores or hyphens",
+    );
+  }
+  if (env.MASTER_DATA_SOURCE !== "business-central") return;
+  if (env.APP_ENV === "production") {
+    add(
+      "MASTER_DATA_SOURCE",
+      "Production cannot use business-central yet: sales orders, purchase orders, SPRs and agreed prices would still be synthetic beside real records",
+    );
+  }
+  const need = (name: keyof Env): void => {
+    if (env[name] === undefined) {
+      add(
+        name,
+        "Set it in the root .env file: MASTER_DATA_SOURCE is business-central",
+      );
+    }
+  };
+  need("BC_API_URL");
+  need("BC_TOKEN_URL");
+  need("BC_COMPANY");
+  need("BC_CLIENT_ID");
+  need("BC_CLIENT_SECRET");
+  const urls = [env.BC_API_URL, env.BC_TOKEN_URL];
+  if (urls.some(needsTenant) && env.BC_TENANT_ID === undefined) {
+    add(
+      "BC_TENANT_ID",
+      "Set it in the root .env file: an address holds {tenant}",
+    );
+  }
+  if (urls.some(needsEnvironment) && env.BC_ENVIRONMENT === undefined) {
+    add(
+      "BC_ENVIRONMENT",
+      "Set it in the root .env file: an address holds {environment}",
+    );
+  }
+  // Credentials over plain http are for this machine and for the compose mock only.
+  for (const [name, value] of [
+    ["BC_API_URL", env.BC_API_URL],
+    ["BC_TOKEN_URL", env.BC_TOKEN_URL],
+  ] as const) {
+    if (value === undefined || !isPlainHttpUrl(value)) continue;
+    const url = new URL(value);
+    if (
+      url.protocol === "http:" &&
+      !env.BC_IS_MOCK &&
+      !isLoopbackHost(url.hostname)
+    ) {
+      add(
+        name,
+        "Must be https, unless it runs on this machine or BC_IS_MOCK is true",
+      );
+    }
+  }
+}
 
 /**
  * A chosen provider needs its own settings. Each message names the variable

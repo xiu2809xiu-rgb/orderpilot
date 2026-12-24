@@ -71,14 +71,19 @@ export type ConnectorFailure =
 /**
  * A connector could not answer. It is always 503 `UPSTREAM_UNAVAILABLE` in the
  * one envelope, with no details: the reason goes to the log, not the person.
- * `retryable` tells the caller whether trying again can help.
+ * `retryable` tells the caller whether trying again can help. `diagnostic` is
+ * for the log only: paths and codes, never a value, an id or a URL.
  */
 export class ConnectorError extends DomainError {
+  readonly diagnostic: string | null;
+
   constructor(
     readonly reason: ConnectorFailure,
     readonly retryable: boolean,
     message = "The connection to the other system did not answer. Try again, and quote the trace id if it keeps happening.",
+    diagnostic?: string,
   ) {
     super("UPSTREAM_UNAVAILABLE", message);
+    this.diagnostic = diagnostic ?? null;
   }
 }

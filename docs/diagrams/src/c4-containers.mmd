@@ -18,7 +18,7 @@ flowchart LR
 
   subgraph mocks["profile: mocks"]
     direction TB
-    mockbc["mock-business-central<br/>API v2.0 mock, OAuth stub<br/>nothing in the app calls it yet"]
+    mockbc["mock-business-central<br/>API v2.0 mock, OAuth stub<br/>read by the api when MASTER_DATA_SOURCE=business-central"]
     mocktpl["mock-template<br/>the template every mock starts from"]
   end
 
@@ -37,7 +37,7 @@ flowchart LR
   worker -->|"heartbeat"| redis
   migrate -->|"SQL, before api starts"| pg
   api -.->|"SMTP, no mail sender yet"| mailpit
-  api -.->|"the Business Central adapter over HTTP, planned P-20"| mockbc
+  api -.->|"the Business Central adapter: HTTP, OAuth, read only; off by default"| mockbc
   api -.->|"OTLP when configured"| lgtm
   mocktpl ~~~ mockbc
 
