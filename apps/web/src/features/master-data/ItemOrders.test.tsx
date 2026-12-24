@@ -35,7 +35,7 @@ const COUNTED = [
   "Waiting on its SPR, counted in On sales orders",
   "Orders above, not waiting on an SPR",
   "Orders above, waiting on an SPR",
-  "In this mock of Business Central every open line counts, so the lines waiting on an SPR are in On sales orders.",
+  "Business Central counts every open line, so the lines waiting on an SPR are in On sales orders.",
 ];
 
 describe("the open orders of an item, and how they make up On sales orders", () => {

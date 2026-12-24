@@ -124,7 +124,7 @@
       "heldOutCounted": "Waiting on its SPR, counted in On sales orders",
       "listedCounted": "Orders above, not waiting on an SPR",
       "heldOutTotalCounted": "Orders above, waiting on an SPR",
-      "countedNote": "In this mock of Business Central every open line counts, so the lines waiting on an SPR are in On sales orders."
+      "countedNote": "Business Central counts every open line, so the lines waiting on an SPR are in On sales orders."
     },
     "purchases": {
       "title_one": "{{count}} open purchase order",
