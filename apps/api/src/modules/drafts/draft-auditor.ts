@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { DraftCreate } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
+import { parseReservedAddress } from "../mail/domain/reserved-address.js";
 import type { DraftCaller } from "./draft-caller.js";
 import type { StoredDraft } from "./draft.repository.js";
 import { draftDigest } from "./domain/draft-digest.js";
-import { parseRecipient } from "./domain/recipient.js";
 
 /** Why a request was refused, as the audit row of the refusal names it. */
 export type RefusalRule =
@@ -25,7 +25,7 @@ export class DraftAuditor {
 
   /** What an audit row may say about a draft: sizes and a digest, never the text. */
   shapeOf(row: StoredDraft): Record<string, unknown> {
-    const domain = parseRecipient(row.recipient);
+    const domain = parseReservedAddress(row.recipient);
     return {
       kind: row.kind,
       subjectType: row.subjectType,

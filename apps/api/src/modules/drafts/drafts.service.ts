@@ -10,6 +10,7 @@ import {
 } from "@orderpilot/shared";
 import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
+import { parseReservedAddress } from "../mail/domain/reserved-address.js";
 import { DraftAccess } from "./draft-access.js";
 import { DraftAuditor } from "./draft-auditor.js";
 import type { DraftCaller } from "./draft-caller.js";
@@ -28,7 +29,7 @@ import {
 } from "./domain/draft-errors.js";
 import { DraftKinds } from "./domain/draft-kinds.js";
 import { DraftLifecycle } from "./domain/draft-lifecycle.js";
-import { parseRecipient, placeholderRecipientOf } from "./domain/recipient.js";
+import { placeholderRecipientOf } from "./domain/recipient.js";
 import { recipientRefusedError } from "./domain/recipient-words.js";
 import type { DraftSourceOrder } from "./domain/draft-order.js";
 
@@ -294,7 +295,7 @@ export class DraftsService {
     recipient: string,
     current?: StoredDraft,
   ): Promise<string> {
-    const parsed = parseRecipient(recipient);
+    const parsed = parseReservedAddress(recipient);
     if (parsed.ok) return parsed.address;
     await this.auditor.refuse(caller, "recipient", current ?? null, {
       refusal: parsed.refusal,

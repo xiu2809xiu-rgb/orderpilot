@@ -80,13 +80,16 @@ describe("what may reach the drafts", () => {
     expect(importsOf(readFileSync(file, "utf8"))).not.toContain("nodemailer");
   });
 
-  it("imports no mail library and no mail module anywhere in the drafts module", () => {
+  it("imports no mail library and no mail module anywhere in the drafts module, except the address parser", () => {
     const hits = sourceFiles(DRAFTS).flatMap((file) =>
       importsOf(readFileSync(file, "utf8"))
         .filter(
           (specifier) =>
             specifier === "nodemailer" ||
-            specifier.includes("/mail/") ||
+            // The reserved-address rule moved to the mail module in P-87
+            // step 2: it is the one thing the drafts module takes from it.
+            (specifier.includes("/mail/") &&
+              !specifier.endsWith("/mail/domain/reserved-address.js")) ||
             specifier.includes("/mail.") ||
             specifier === "node:net" ||
             specifier === "node:tls" ||
