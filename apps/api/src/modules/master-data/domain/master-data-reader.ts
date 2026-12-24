@@ -2,6 +2,7 @@
 // this port, not to any one source: the mock maps the synthetic set to them,
 // and P-20's connector maps Business Central's OData responses the same way.
 import type { ItemCategoryCode } from "@orderpilot/shared";
+import type { StockBasis } from "../../connectors/domain/system-connector.js";
 
 /** An item card, with its stock figures. */
 export interface MasterDataItem {
@@ -18,6 +19,20 @@ export interface MasterDataItem {
   readonly qtyOnPurchOrder: string;
   readonly vendorNo: string;
   readonly vendorItemNo: string;
+}
+
+/** An item card without its stock figures: what a line's words and price come from. */
+export type MasterDataItemCard = Omit<
+  MasterDataItem,
+  "inventory" | "qtyOnSalesOrder" | "qtyOnPurchOrder"
+>;
+
+/** The stock of one item, apart from its card. */
+export interface MasterDataStockLevel {
+  readonly itemNo: string;
+  readonly inventory: string;
+  readonly qtyOnSalesOrder: string;
+  readonly qtyOnPurchOrder: string;
 }
 
 export interface MasterDataCustomer {
@@ -128,7 +143,18 @@ export interface MasterDataLastPrice {
  * alone, so P-20's connector replaces the one class behind it.
  */
 export interface MasterDataReader {
+  /** What Qty. on Sales Order counts in this source: the item page words its labels from it. */
+  readonly stockBasis: StockBasis;
   items(): Promise<readonly MasterDataItem[]>;
+  /** Cards only, so a source that joins stock to them need not read it. */
+  itemCards(): Promise<readonly MasterDataItemCard[]>;
+  /**
+   * The stock of just these items, in the order they first appear. An item
+   * that is not there is absent. A source may read it without the rest.
+   */
+  stockLevelsOf(
+    itemNos: readonly string[],
+  ): Promise<readonly MasterDataStockLevel[]>;
   customers(): Promise<readonly MasterDataCustomer[]>;
   vendors(): Promise<readonly MasterDataVendor[]>;
   vendorBankAccounts(

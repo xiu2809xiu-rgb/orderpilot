@@ -19,13 +19,22 @@ export class StockLookup {
   async availableStockOf(
     itemNos: readonly string[],
   ): Promise<ReadonlyMap<string, string>> {
-    const wanted = new Set(itemNos);
-    const items = await this.reader.items();
+    // Only the figures of these items are asked for: this is the order form's per-edit path.
+    const levels = await this.reader.stockLevelsOf([...new Set(itemNos)]);
     return new Map(
-      items
-        .filter((item) => wanted.has(item.no))
+      levels.map((level) => [
+        level.itemNo,
         // Available stock reads only the item's own figures, so no orders are passed.
-        .map((item) => [item.no, new StockPosition(item, []).availableStock]),
+        new StockPosition(
+          {
+            no: level.itemNo,
+            inventory: level.inventory,
+            qtyOnSalesOrder: level.qtyOnSalesOrder,
+            qtyOnPurchOrder: level.qtyOnPurchOrder,
+          },
+          [],
+        ).availableStock,
+      ]),
     );
   }
 }
