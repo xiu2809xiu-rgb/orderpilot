@@ -182,7 +182,7 @@ function ordersRow(spec: OrderSpec, masked: boolean) {
   };
 }
 
-function trackerRow(spec: OrderSpec) {
+function trackerRow(spec: OrderSpec, masked = false) {
   return {
     orderNo: spec.orderNo,
     externalDocumentNo: `PO-${spec.orderNo}`,
@@ -198,8 +198,9 @@ function trackerRow(spec: OrderSpec) {
     openExceptions: spec.openExceptions ?? 0,
     shipmentDate: spec.shipInDays === null ? null : dateOnly(spec.shipInDays),
     orderDate: dateOnly(-spec.orderedDaysAgo),
-    // The tracker's own amount is not masked: the screens must never show it.
-    amount: spec.value,
+    // Masked as the Orders list masks it (#291). The screens still take the
+    // amount from the Orders list only.
+    amount: amount(spec.value, masked),
     currencyCode: "USD",
   };
 }
@@ -415,7 +416,7 @@ export function stubApi(options: ApiOptions = {}): string[] {
             wanted ? (options.toConfirm ?? []).includes(spec.orderNo) : true,
           )
           .filter((spec) => (search ? spec.orderNo === search : true));
-        return page(rows.map(trackerRow));
+        return page(rows.map((spec) => trackerRow(spec, masked)));
       }
       if (path.endsWith("/tracker/flow")) {
         return reply({ data: FLOW, meta: { mock: true } });
