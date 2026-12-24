@@ -37,7 +37,7 @@ flowchart LR
   worker -->|"heartbeat"| redis
   migrate -->|"SQL, before api starts"| pg
   api -.->|"SMTP, no mail sender yet"| mailpit
-  api -.->|"planned P-20 connector"| mockbc
+  api -.->|"the Business Central adapter over HTTP, planned P-20"| mockbc
   api -.->|"OTLP when configured"| lgtm
   mocktpl ~~~ mockbc
 

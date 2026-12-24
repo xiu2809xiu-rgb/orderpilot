@@ -1,5 +1,5 @@
 ---
-title: "The purchase flow (ADR 0049). Solid: today. Amber: the code differs from the process. Dashed: planned."
+title: "The purchase flow (ADR 0049). Solid: today. Amber: the code differs from the process. Dashed: planned. Green-grey: outside OrderPilot."
 ---
 flowchart TB
   p1["PRODUCT_MANAGER<br/>1. Raises an SPR from stock on hand and<br/>the last three months run rate<br/>Today: suggested from one order shortfall<br/>Changes in P-61"]
@@ -9,10 +9,10 @@ flowchart TB
   s3["SUPPORT, as coordinator<br/>3. Hands the SPR back after approval<br/>Planned: P-100"]
   p3["PRODUCT_MANAGER<br/>3. Places the vendor PO, or records the<br/>vendor portal reference<br/>Today: a task. Planned: P-101"]
   v4["VENDOR by email<br/>4. Sends the PI with its bank details"]
-  f4["4. Vendor PI read and bank details checked by a rule<br/>A changed bank detail holds the payment, and FINANCE<br/>clears the hold with a second approver<br/>Today: PI fields read, bank hold built"]
+  f4["OrderPilot's rule<br/>4. Reads the vendor PI and checks its bank details<br/>A changed bank detail holds the payment, and FINANCE<br/>clears the hold with a second approver<br/>Today: PI fields read, bank hold built"]
   l5["LOGISTICS<br/>5. Arranges a forwarder<br/>Planned: P-102"]
   w6["WAREHOUSE<br/>6. Checks the goods against the invoice,<br/>packing list and AWB or BL<br/>Planned: P-103"]
-  w7["7. Goods received into Business Central<br/>CLAUDE.md names no role for this step<br/>Planned: P-103 and P-20, with a preview"]
+  w7["No role named yet<br/>7. Goods received into Business Central<br/>Planned: P-103 and P-20, with a preview"]
   s8["SUPPORT<br/>8. Tells the customer<br/>Planned: P-87 drafts"]
   f9["FINANCE<br/>9. Pays the vendor on the due date<br/>Planned: P-104, records only, no real payment"]
 
@@ -22,7 +22,7 @@ flowchart TB
   classDef built fill:#e8f1fb,stroke:#1f4e79,color:#111
   classDef differs fill:#fff3cd,stroke:#b58900,color:#111
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
-  classDef outside fill:#fdf6e3,stroke:#8a6d1f,color:#111
+  classDef outside fill:#eef4ee,stroke:#4f6f4f,color:#111
   class a2,f4 built
   class p1,s2,p3 differs
   class s3,a2r,l5,w6,w7,s8,f9 planned
