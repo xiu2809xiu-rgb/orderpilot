@@ -19,6 +19,9 @@ import {
 import { AccuracyScorer } from "./accuracy-scorer.js";
 import { caseIdsOf } from "./eval-cases.js";
 import { EVAL_FOLDERS, loadCases } from "./eval-catalogue.js";
+import { loadInjectionCases } from "./injection-catalogue.js";
+import { writeInjectionDocuments } from "./injection-documents.js";
+import { scoreInjection } from "./injection-scorer.js";
 import { runGate } from "./eval-gate.js";
 import { profileOf } from "./field-profile.js";
 import { MockClassifier } from "./mock-classifier.js";
@@ -67,6 +70,7 @@ describe("the typed-field run inside pnpm eval", () => {
   let fieldRows: Row[] = [];
   let typeRows: Row[] = [];
   let typedRows: Row[] = [];
+  let injectionRows: Row[] = [];
 
   beforeAll(async () => {
     cpSync(EVAL_FOLDERS.chromium, fixtures, { recursive: true });
@@ -136,6 +140,22 @@ describe("the typed-field run inside pnpm eval", () => {
         }),
       );
     }
+    // The hostile POs are written into this run's own hold-out folder, as pnpm eval writes them.
+    await writeInjectionDocuments(folders);
+    for (const c of loadInjectionCases(folders)) {
+      const score = scoreInjection(
+        await extractor.read(c.basePdfPath),
+        await extractor.read(c.pdfPath),
+      );
+      injectionRows.push(
+        ok(c.id, {
+          kind: "injection",
+          base: c.base,
+          variant: c.variant,
+          score,
+        }),
+      );
+    }
   }, 300_000);
 
   afterAll(() => {
@@ -143,9 +163,11 @@ describe("the typed-field run inside pnpm eval", () => {
     fieldRows = [];
     typeRows = [];
     typedRows = [];
+    injectionRows = [];
   });
 
-  const all = (): string => fileOf([...fieldRows, ...typeRows, ...typedRows]);
+  const all = (): string =>
+    fileOf([...fieldRows, ...typeRows, ...typedRows, ...injectionRows]);
   /** The text from the PO part's end to the first typed section. */
   const typePartOf = (text: string): string =>
     text.slice(
@@ -153,17 +175,21 @@ describe("the typed-field run inside pnpm eval", () => {
       text.indexOf("## Fields of a PI"),
     );
 
-  it("passes when all five gates pass, and the typed sections come after the type section", () => {
+  it("passes when all six gates pass, and the typed sections come after the type section", () => {
     const verdict = runGate(all(), folders);
     expect(verdict.text).toContain("PI gate: PASS");
     expect(verdict.text).toContain("Invoice gate: PASS");
     expect(verdict.text).toContain("Packing list gate: PASS");
+    expect(verdict.text).toContain("Injection gate: PASS");
     expect(verdict.pass).toBe(true);
     const at = (s: string): number => verdict.text.indexOf(s);
     expect(at("## Document types")).toBeLessThan(at("## Fields of a PI"));
     expect(at("## Fields of a PI")).toBeLessThan(at("## Fields of an invoice"));
     expect(at("## Fields of an invoice")).toBeLessThan(
       at("## Fields of a packing list"),
+    );
+    expect(at("## Fields of a packing list")).toBeLessThan(
+      at("## Prompt injection"),
     );
   });
 
@@ -199,11 +225,15 @@ describe("the typed-field run inside pnpm eval", () => {
     expect(rowsOf(text, "po")).toHaveLength(46);
     expect(rowsOf(text, "types")).toHaveLength(70);
     expect(rowsOf(text, "typed")).toHaveLength(24);
+    expect(rowsOf(text, "injection")).toHaveLength(16);
   });
 
   it("tells the kind of an id by its prefix with the trailing slash only", () => {
     expect(kindOf("types/demo/x")).toBe("types");
     expect(kindOf("typed-fields/pi/demo/x")).toBe("typed");
+    expect(kindOf("injection/po-boxed-so-0102/note")).toBe("injection");
+    expect(kindOf("injection")).toBe("po");
+    expect(kindOf("injection-x/po")).toBe("po");
     // Neither prefix without its slash: these land on the PO side and fail there.
     expect(kindOf("typed-fields")).toBe("po");
     expect(kindOf("types-x/demo/x")).toBe("po");
@@ -270,18 +300,21 @@ describe("the typed-field run inside pnpm eval", () => {
     }
   });
 
-  it("S19: lists the 46 field cases, the 70 type cases, then the 24 typed cases, 140 in all", () => {
+  it("S19: lists the 46 field cases, the 70 type cases, the 24 typed cases, then the 16 injection cases, 156 in all", () => {
     const ids = caseIdsOf(folders);
-    expect(ids).toHaveLength(140);
+    expect(ids).toHaveLength(156);
     expect(ids.slice(0, 46).every((id) => kindOf(id) === "po")).toBe(true);
     expect(ids.slice(46, 116).every((id) => kindOf(id) === "types")).toBe(true);
-    expect(ids.slice(116).every((id) => kindOf(id) === "typed")).toBe(true);
+    expect(ids.slice(116, 140).every((id) => kindOf(id) === "typed")).toBe(
+      true,
+    );
+    expect(ids.slice(140).every((id) => kindOf(id) === "injection")).toBe(true);
     expect(ids.slice(116, 119)).toEqual([
       "typed-fields/pi/demo/pi-so-0051",
       "typed-fields/pi/demo/pi-so-0063",
       "typed-fields/pi/demo/pi-so-0075",
     ]);
-    expect(new Set(ids).size).toBe(140);
+    expect(new Set(ids).size).toBe(156);
   });
 });
 

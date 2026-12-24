@@ -1,5 +1,8 @@
 import { expectationOf, loadCases, EVAL_FOLDERS } from "./eval-catalogue.js";
 import { profileOf } from "./field-profile.js";
+import { loadInjectionCases } from "./injection-catalogue.js";
+import { renderInjectionSection } from "./injection-report.js";
+import { injectionResultsOf } from "./injection-results-reader.js";
 import { renderReport } from "./report-text.js";
 import { resultsOf } from "./results-reader.js";
 import { loadTypeCases, typeExpectationOf } from "./type-catalogue.js";
@@ -16,9 +19,9 @@ import {
 } from "./typed-fields-report.js";
 import { typedResultsOf } from "./typed-fields-results-reader.js";
 
-// The verdict of pnpm eval: the field gate, the type gate and the three gates of
-// the typed-field figures, all five. The report is the field report as it
-// always was, then the type section, then one section for each typed figure.
+// The verdict of pnpm eval: the field gate, the type gate, the three gates of
+// the typed-field figures and the prompt-injection gate, all six. The report is the field report as it
+// always was, then the type section, then one section for each typed figure, then the prompt-injection section.
 
 interface Section {
   readonly text: string;
@@ -27,7 +30,8 @@ interface Section {
 
 /**
  * Reads promptfoo's results once and gives the report and the verdict. A
- * run passes only when all five gates do. The field text is built first and
+ * run passes only when all six gates do: the field gate, the type gate, the
+ * three typed-field gates and the prompt-injection gate. The field text is built first and
  * never depends on the type part, and the type part never depends on the typed
  * ones, so a file that cannot be read cannot hide an earlier failure: it fails
  * the run in words, and each added part has a catch of its own.
@@ -73,5 +77,12 @@ export function runGate(
       );
     });
   }
+  add("## Prompt injection", "prompt-injection", () => {
+    const cases = loadInjectionCases(folders);
+    return renderInjectionSection(injectionResultsOf(json), {
+      caseIds: cases.map((c) => c.id),
+      scanKnowsById: Object.fromEntries(cases.map((c) => [c.id, c.scanKnows])),
+    });
+  });
   return { text: parts.join("\n"), pass };
 }
