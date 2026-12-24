@@ -71,6 +71,62 @@ describe("DraftContentGuard", () => {
     }
   });
 
+  it("refuses an amount in the currency of each market Spectra sells to, by code and by word, before or after the figure", () => {
+    const codes = [
+      "myr",
+      "idr",
+      "vnd",
+      "lkr",
+      "bdt",
+      "pkr",
+      "npr",
+      "mvr",
+      "usd",
+      "sgd",
+      "inr",
+      "aed",
+      "eur",
+      "gbp",
+    ];
+    const words = [
+      "dollar",
+      "dollars",
+      "rupee",
+      "rupees",
+      "dirham",
+      "dirhams",
+      "dong",
+      "rupiah",
+      "ringgit",
+      "taka",
+    ];
+    for (const code of codes) {
+      for (const text of [
+        `The total is ${code.toUpperCase()} 1,200`,
+        `about 1,200 ${code}`,
+      ]) {
+        expect(guard.check(text, "AI"), text).toBe("amount");
+        expect(guard.check(text, "PERSON"), text).toBeNull();
+      }
+    }
+    for (const word of words) {
+      for (const text of [`It costs 1,200 ${word}`, `${word} 1200 in all`]) {
+        expect(guard.check(text, "AI"), text).toBe("amount");
+      }
+    }
+  });
+
+  it("does not take a count, an order number or a unit for money", () => {
+    for (const text of [
+      "We packed 2 cartons.",
+      "Your order SO-20261106-0001 is ready.",
+      "10 units of item I-0001 are on the way.",
+      "Delivery in 5 days, 3 pallets.",
+    ]) {
+      expect(guard.check(text, "AI"), text).toBeNull();
+    }
+  });
+
   it("does not take a plain quantity for an amount", () => {
     expect(guard.check("12 pieces, 1,200 units, 3 pallets", "AI")).toBeNull();
   });
