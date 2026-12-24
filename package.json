@@ -14,6 +14,8 @@
     "prepare": "node scripts/install-hooks.mjs",
     "local:setup": "node scripts/local-setup.mjs",
     "ai:key": "node scripts/ai-key.mjs",
+    "diagrams": "node scripts/build-diagrams.mjs",
+    "diagrams:check": "node scripts/check-diagrams.mjs",
     "eval": "node scripts/eval.mjs",
     "eval:app": "node scripts/eval-app.mjs",
     "eval:compare": "pnpm --dir apps/api exec tsx eval/eval-cli.ts compare",

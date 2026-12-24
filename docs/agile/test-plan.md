@@ -232,6 +232,15 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A166 | A held-out item in Business Central mode                                                      | The item row shows the larger Qty. on Sales Order and the smaller available stock, stays short, and an order form is judged against the lower figure; Spark's `check_stock` gives the same figure                                                                                              | Contract          | Today (P-20 step 2: `connector-master-data.contract.test.ts`)                                                                                                       |
 | A167 | The item list is read from the adapter over HTTP                                              | 401 with no session, 403 without `orders.read`, the list stamped as mock; an unreachable connector is the one 503 envelope with a trace id and no details                                                                                                                                      | Integration       | Today (P-20 step 2: `master-data-business-central.test.ts`), run once with the hook timeout raised to 240 s because the repository's 30 s timed out on this machine |
 
+### Text in a lookup that names no record (area 1, #463)
+
+| #    | Case                                                                                                                                      | Expected                                                                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A141 | Save is pressed while a lookup holds typed text that names no record, whether the field was left by Enter, by Tab or by the click on Save | Nothing is sent; the field keeps its message and has the focus; the same for an optional lookup of the kit and for an item cell of an otherwise empty line on New order |
+| A142 | The text is cleared, or the line at the end is empty, or every lookup holds a record or nothing                                           | Save goes through as before, with the blank lines at the end left out; a seeded form from a PO still saves after its picks                                              |
+| A143 | Text naming no record is held in a lookup, then a line above its row is removed and Save is pressed                                       | Nothing is sent; the message and the focus are on the field at its new path                                                                                             |
+| A144 | Ctrl+S with the cursor still in the cell; a header customer lookup that names no customer                                                 | Nothing is sent, the field says why in the form's words and has the focus                                                                                               |
+
 ### Order workflows and approvals (area 2)
 
 | #   | Case                                                                                      | Expected                                                                        | Level             | Status                |
@@ -278,6 +287,16 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F14 | The operator script turns off a person's two-step while it is on             | They are told an operator did it, in the script's transaction                    | API, component    | Today (#649)          |
 | F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
+
+### Diagrams as code (platform, P-16)
+
+| #    | Case                                                                 | Expected                                                                                           |
+| ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A170 | A small schema with a one-to-many relation, a key and a default      | `prisma-erd.test.mjs`: the exact `erDiagram` text, with PK, FK and UK marked and enums left out    |
+| A171 | The real schema folder                                               | Every `model` found by a plain scan is drawn once, and each schema file with models has its source |
+| A172 | A source with no SVG, an SVG with no source, or an SVG with no stamp | `check-diagrams.test.mjs`: exit 1, naming the file and the command to run                          |
+| A173 | A source changed after its SVG was drawn                             | Exit 1, naming the stale file (seen failing with the comparison always equal)                      |
+| A174 | The Prisma schema changed after the data model was drawn             | A warning that names `pnpm diagrams`, and exit 0                                                   |
 
 ### Platform and UI
 
