@@ -1,5 +1,6 @@
+import { Logger } from "@nestjs/common";
 import type { CreateSalesOrderBody } from "@orderpilot/shared";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AuditInput, AuditService } from "../../audit/audit.service.js";
 import type { Database } from "../../database/database.js";
 import type { UserRepository } from "../../users/user.repository.js";
@@ -7,6 +8,7 @@ import type {
   DocumentOrderSource,
   OrderSourceFacts,
 } from "../documents/document-order-source.service.js";
+import { ConnectorError } from "../connectors/domain/system-connector.js";
 import type { CustomerLookup } from "../master-data/customer-lookup.js";
 import type { ItemLookup } from "../master-data/item-lookup.js";
 import type { PoMasterLists } from "../master-data/po-master-lists.js";
@@ -91,6 +93,10 @@ interface Options {
   documentOrdered?: string | null;
   byPo?: string | null;
   markWrites?: boolean;
+  /** Makes the master lists fail, as a connector that cannot answer. */
+  listsFail?: Error;
+  /** Makes the read of the document fail, before any rule is judged. */
+  readFails?: Error;
 }
 
 function build(options: Options = {}) {
@@ -132,6 +138,8 @@ function build(options: Options = {}) {
   const documents = {
     forOrder: () => {
       steps.push("forOrder");
+      if (options.readFails !== undefined)
+        return Promise.reject(options.readFails);
       return Promise.resolve(options.facts ?? facts());
     },
     claimForOrder: () => {
@@ -172,16 +180,21 @@ function build(options: Options = {}) {
     },
   };
   const reader = {
-    customers: () => Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
+    customers: () =>
+      options.listsFail === undefined
+        ? Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }])
+        : Promise.reject(options.listsFail),
     items: () =>
-      Promise.resolve([
-        {
-          no: "I-0001",
-          description: "Item",
-          partNumber: "PN-1",
-          vendorItemNo: "V-1",
-        },
-      ]),
+      options.listsFail === undefined
+        ? Promise.resolve([
+            {
+              no: "I-0001",
+              description: "Item",
+              partNumber: "PN-1",
+              vendorItemNo: "V-1",
+            },
+          ])
+        : Promise.reject(options.listsFail),
   };
   const gate = new OrderSourceGate(
     documents as unknown as DocumentOrderSource,
@@ -236,6 +249,10 @@ async function refusal(
   return error as SourceRefusedError;
 }
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("OrdersWriteService.create from a document", () => {
   it("takes the document lock first, then the number, inserts with the source, marks it, and audits the source facts", async () => {
     const { service, steps, audits } = build();
@@ -258,6 +275,30 @@ describe("OrdersWriteService.create from a document", () => {
       linesMatched: 1,
     });
     expect(JSON.stringify(audits[0]?.changes)).not.toContain("2.00");
+  });
+
+  it("fails closed when the master lists are unavailable: the same error, no refusal row, nothing written", async () => {
+    const down = new ConnectorError("network", true);
+    const { service, steps, audits } = build({ listsFail: down });
+    // The lists are read for the matches before the transaction opens and
+    // outside the refusal catch, so no outage warning is logged on this path.
+    await expect(service.create(body, actor, info)).rejects.toBe(down);
+    expect(audits).toEqual([]);
+    expect(steps.some((s) => s.startsWith("insert"))).toBe(false);
+  });
+
+  it("answers a connector outage met in the create route's checks with the same error, no refusal row, and one warning", async () => {
+    const warned = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const down = new ConnectorError("network", true);
+    const { service, audits } = build({ readFails: down });
+    await expect(service.create(body, actor, info)).rejects.toBe(down);
+    expect(audits).toEqual([]);
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(String(warned.mock.calls[0]?.[0])).toBe(
+      "Master data was unavailable for an order from a document (network).",
+    );
   });
 
   it("counts matches from the server's own seed: another customer is not a match", async () => {
