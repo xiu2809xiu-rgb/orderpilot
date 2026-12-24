@@ -27,8 +27,10 @@ jobs:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-24.04
     # MinIO is built from source (docker/minio), which takes a few minutes on a
-    # cold cache.
-    timeout-minutes: 25
+    # cold cache. Over ten runs in Dec 2026 the job took 16 to 25 minutes and its
+    # Test step 12 to 19, with the runner more than the code deciding (#663), so
+    # the limit leaves room for a slow runner: a timeout means something is stuck.
+    timeout-minutes: 40
     outputs:
       e2e: ${{ steps.inputs.outputs.e2e }}
     steps:
