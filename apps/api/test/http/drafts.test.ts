@@ -332,6 +332,23 @@ describe("the draft routes over HTTP", () => {
       expect(await draftCount()).toBe(before);
     });
 
+    it("is 404 for an unknown order with a bad recipient, and writes no refusal row naming the order", async () => {
+      const requestId = nextId("unknown-recipient");
+      const res = await post(
+        "SUPPORT",
+        {
+          kind: "CUSTOMER_ORDER_UPDATE",
+          subjectType: "ORDER",
+          subjectNo: "SO-20990101-0002",
+          mode: "blank",
+          recipient: "someone@gmail.com",
+        },
+        requestId,
+      );
+      expect(res.status).toBe(404);
+      expect(await events("draft.refused", requestId)).toHaveLength(0);
+    });
+
     it("is 422 for an SPR subject until an SPR kind exists, audited, and stores nothing", async () => {
       const before = await draftCount();
       const requestId = nextId("spr");

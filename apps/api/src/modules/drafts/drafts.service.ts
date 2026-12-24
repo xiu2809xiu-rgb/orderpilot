@@ -40,6 +40,9 @@ import {
 } from "./domain/recipient.js";
 import type { DraftSourceOrder } from "./domain/draft-order.js";
 
+/** Stands in the refusal row for a subject number that no read has vouched for. */
+const UNCHECKED_SUBJECT = "unchecked";
+
 /** Who is asking, and from which request. Built by the controller from the session. */
 export interface DraftCaller {
   readonly userId: string;
@@ -80,10 +83,11 @@ const RECIPIENT_WORDS: Readonly<Record<RecipientRefusal, string>> = {
  * the SENT status. Prisma stays in the repository.
  *
  * The order of work for a new draft is fixed by one rule: the AI gateway
- * refuses to run inside a transaction. So the cap on open drafts is checked
- * first (a cheap count, so no model call is wasted), the order is read, the
- * text is made, and only then one transaction takes the subject's lock,
- * counts again, stores the draft and audits it.
+ * refuses to run inside a transaction. So the order is read first (an order
+ * the person cannot open is a 404 before any rule writes a row that names it),
+ * then the rules and the cap on open drafts are checked (a cheap count, so no
+ * model call is wasted), the text is made, and only then one transaction takes
+ * the subject's lock, counts again, stores the draft and audits it.
  */
 @Injectable()
 export class DraftsService {
@@ -166,13 +170,24 @@ export class DraftsService {
 
   async create(caller: DraftCaller, input: DraftCreate): Promise<Draft> {
     await this.assertMayReadPrices(caller);
+    // The order is read first. An order that does not exist, or that the
+    // person cannot open, answers 404 before any rule can write a refusal row
+    // that names it, so nobody can plant audit rows about orders they cannot see.
+    const order =
+      input.subjectType === "ORDER"
+        ? await this.orders.read(input.subjectNo, caller.role)
+        : null;
     await this.assertAvailable(caller, input);
+    if (order === null) {
+      throw new DraftNotAvailableError(
+        "Drafts are not available for this kind of record yet.",
+      );
+    }
     const asked =
       input.recipient === undefined
         ? null
         : await this.recipientOrRefuse(caller, input.recipient);
     await this.assertRoomBeforeWork(caller, input);
-    const order = await this.orders.read(input.subjectNo, caller.role);
     const recipient = asked ?? placeholderRecipientOf(order.customerNo);
     const text = await this.textFor(caller, input, order);
     return this.store(caller, input, order, recipient, text);
@@ -313,7 +328,12 @@ export class DraftsService {
     input: DraftCreate,
   ): Promise<void> {
     if (!this.kinds.hasKindsFor(input.subjectType)) {
-      await this.refuse(caller, "kind-or-subject", input);
+      // No order was read for this subject, so its number is unchecked text
+      // from the caller and the refusal row does not repeat it.
+      await this.refuse(caller, "kind-or-subject", {
+        ...input,
+        subjectNo: UNCHECKED_SUBJECT,
+      });
       throw new DraftNotAvailableError(
         "Drafts are not available for this kind of record yet.",
       );
