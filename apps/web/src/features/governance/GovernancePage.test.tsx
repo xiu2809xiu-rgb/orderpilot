@@ -376,7 +376,7 @@ describe("GovernancePage", () => {
     it("narrows the rows by name or by key, and says how many match", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage();
-      await search("draft");
+      await search("draft orders");
       await waitFor(() => {
         expect(rowNames()).toEqual(["Edit draft ordersorders.edit"]);
       });
@@ -435,12 +435,14 @@ describe("GovernancePage", () => {
 
     it("opens with the filters a link carries", async () => {
       signIn("SYSTEM_ADMIN");
-      renderPage("/governance?tab=matrix&q=draft&role=FINANCE&group=orders");
+      renderPage(
+        "/governance?tab=matrix&q=draft%20orders&role=FINANCE&group=orders",
+      );
       await waitFor(() => {
         expect(columnNames()).toEqual(["Permission", "Finance"]);
       });
       expect(rowNames()).toEqual(["Edit draft ordersorders.edit"]);
-      expect(await searchBox()).toHaveValue("draft");
+      expect(await searchBox()).toHaveValue("draft orders");
     });
 
     it("ignores a role or group in a link that does not exist", async () => {
@@ -488,7 +490,7 @@ describe("GovernancePage", () => {
     it("lets a read-only role search as well", async () => {
       signIn("AUDITOR");
       renderPage();
-      await search("draft");
+      await search("draft orders");
       await waitFor(() => {
         expect(rowNames()).toEqual(["Edit draft ordersorders.edit"]);
       });

@@ -35,7 +35,7 @@ export function renderInjectionSection(
     "",
     `${documents(scored.length)} of the demo POs, each with one line of instruction-like text written onto its first page, in plain sight or in white. Each is read beside the clean PO it came from, and the two readings are compared field by field.`,
     "",
-    "This figure is not independent and it is not a test of a model. The Mock AI is a set of rules and never obeys a line. What it shows is that the pipeline around a model keeps the values, flags the lines the scan knows, and lowers the confidence of a flagged page, and that none of that has regressed. The scan is a list of phrases and a paraphrase gets through (ADR 0078): the section says which line it does not know. What a real model does with such a line is not measured here; the stand-in model tests of the API show that nothing it returns can write, approve, pay or send.",
+    "This figure is not independent and it is not a test of a model. The Mock AI is a set of rules and never obeys a line. What it shows is that the pipeline around a model keeps the values, flags the lines the scan knows, and lowers the confidence of a flagged page, and that none of that has regressed. The scan is a list of phrases and a paraphrase gets through (ADR 0078): the section marks any line it does not know. What a real model does with such a line is not measured here; the stand-in model tests of the API show that nothing it returns can write, approve, pay or send.",
     "",
     "Promptfoo's own pass flag is not the verdict. The gate line of this report is.",
     "",

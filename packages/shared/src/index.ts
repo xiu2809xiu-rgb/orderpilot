@@ -11,6 +11,7 @@ export * from "./document-fields.js";
 export * from "./document-handoff.js";
 export * from "./document-review.js";
 export * from "./documents.js";
+export * from "./drafts.js";
 export * from "./envelope.js";
 export * from "./errors.js";
 export * from "./events.js";

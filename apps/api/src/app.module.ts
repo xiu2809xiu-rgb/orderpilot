@@ -27,6 +27,7 @@ import { MonitoringModule } from "./modules/monitoring/monitoring.module.js";
 import { OperationLogModule } from "./modules/operation-log/operation-log.module.js";
 import { QueueModule } from "./queue/queue.module.js";
 import { RedisModule } from "./redis/redis.module.js";
+import { DraftsModule } from "./modules/drafts/drafts.module.js";
 import { SparkModule } from "./modules/spark/spark.module.js";
 import { StorageModule } from "./storage/storage.module.js";
 import { WorkflowsModule } from "./modules/workflows/workflows.module.js";
@@ -82,6 +83,7 @@ export class AppModule {
         AvailabilityModule,
         AiModule,
         ProfilePicturesModule,
+        DraftsModule,
         SparkModule,
         DocumentsModule,
       ],
