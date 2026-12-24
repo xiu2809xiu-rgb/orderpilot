@@ -77,8 +77,6 @@ export type BankAccountWire = z.infer<typeof bankAccountWireSchema>;
 
 export const companyWireSchema = z.object({ id: text, name: text });
 
-export const salesOrderWireSchema = z.object({ id: text, status: text });
-
 export const salesLineWireSchema = z.object({
   documentId: text,
   lineType: text,

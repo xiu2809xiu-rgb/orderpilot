@@ -87,7 +87,6 @@ describe("paging at seven rows a page, with skiptoken links", () => {
     const expected =
       2 +
       pages(300) +
-      pages(oracle.salesOrderCount) +
       pages(oracle.salesItemLineCount) +
       pages(oracle.purchaseItemLineCount);
     expect(

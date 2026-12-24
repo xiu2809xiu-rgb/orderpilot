@@ -157,9 +157,8 @@ describe("the adapter against the mock, through the realistic front", () => {
       pages(mock.dataset.items.length, 100),
     );
     expect(made.filter((r) => r.path.endsWith("/companies"))).toHaveLength(1);
-    expect(to(made, "salesOrders")).toHaveLength(
-      pages(oracle.salesOrderCount, 100),
-    );
+    // The headers are not read: Business Central's flowfield ignores the status.
+    expect(to(made, "salesOrders")).toHaveLength(0);
     expect(to(made, "salesOrderLines")).toHaveLength(
       pages(oracle.salesItemLineCount, 100),
     );
@@ -170,7 +169,6 @@ describe("the adapter against the mock, through the realistic front", () => {
       1 +
         1 +
         pages(300, 100) +
-        pages(oracle.salesOrderCount, 100) +
         pages(oracle.salesItemLineCount, 100) +
         pages(oracle.purchaseItemLineCount, 100),
     );

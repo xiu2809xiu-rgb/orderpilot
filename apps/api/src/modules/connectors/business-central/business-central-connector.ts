@@ -31,7 +31,6 @@ import {
   itemWireSchema,
   purchaseLineWireSchema,
   salesLineWireSchema,
-  salesOrderWireSchema,
   vendorOf,
   vendorWireSchema,
   type ItemWire,
@@ -200,14 +199,10 @@ export class BusinessCentralConnector implements SystemConnector {
     ).map(bankAccountOf);
   }
 
-  /** The headers, orders and lines run together through the gate: three at once, one after a 429. */
+  /** The sales and purchase lines run together through the gate: two at once, one after a 429. */
   private async stock(budget: OperationBudget, items: readonly ItemWire[]) {
     const itemLines = "lineType eq 'Item'";
-    const [orders, salesLines, purchaseLines] = await settleAll([
-      () =>
-        budget.gate.run(() =>
-          this.list(budget, "salesOrders", salesOrderWireSchema),
-        ),
+    const [salesLines, purchaseLines] = await settleAll([
       () =>
         budget.gate.run(() =>
           this.list(budget, "salesOrderLines", salesLineWireSchema, itemLines),
@@ -224,7 +219,6 @@ export class BusinessCentralConnector implements SystemConnector {
     ] as const);
     return stockLevelsOf({
       items,
-      salesOrders: orders,
       salesLines,
       purchaseLines,
     });

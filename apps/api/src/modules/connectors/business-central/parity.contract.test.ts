@@ -105,17 +105,13 @@ describe("parity with the offline connector, on the seed", () => {
         differing.push(stock.itemNo);
     });
     // Why a figure differs: offline counts every open line of every order,
-    // the system of record counts the Draft and Open orders it holds. So an
-    // item differs when it has an open line on an order that is not in
-    // Business Central yet (no status), is In Review, or is a short line held
-    // for its SPR (offline leaves it out as demand under review).
+    // while Business Central counts the open lines of the orders it holds,
+    // whatever their status. So an item differs when it has an open line on an
+    // order that is not in Business Central yet (no status), or is a short
+    // line held for its SPR (offline leaves it out as demand under review).
     const apart = new Set(
       r.mock.dataset.orders.flatMap((order) => {
-        const status = order.header.navisionStatus;
-        const apartOrder =
-          status === null ||
-          status === "Pending Approval" ||
-          status === "Pending Prepayment";
+        const apartOrder = order.header.navisionStatus === null;
         return order.lines
           .filter((l) => l.type === "Item" && Number(l.qtyToShip) > 0)
           .filter((l) => apartOrder || order.stockShortfall?.itemNo === l.no)
@@ -124,16 +120,18 @@ describe("parity with the offline connector, on the seed", () => {
     );
     for (const itemNo of differing)
       expect(apart.has(itemNo), itemNo).toBe(true);
-    // Measured at the default seed and date, with the status rule: 65 of 300.
-    expect(differing).toHaveLength(65);
-    // The design's first rule, which counted In Review orders too, gave 36.
-    const withReview = stockOracleOf(r.mock.dataset, { countInReview: true });
-    const differingWithReview = r.mock.dataset.items.filter(
-      (item) =>
-        String(withReview.onSalesOrder.get(item.no) ?? 0) !==
-        item.qtyOnSalesOrder,
-    );
-    expect(differingWithReview).toHaveLength(36);
+    // The expected set comes from the oracle's arithmetic over the orders and
+    // the offline figure of the dataset, with no adapter output in it: the
+    // adapter differs for exactly these items and equals offline for the rest.
+    const expectedDiffering = r.mock.dataset.items
+      .filter(
+        (item) =>
+          String(oracle.onSalesOrder.get(item.no) ?? 0) !==
+          item.qtyOnSalesOrder,
+      )
+      .map((item) => item.no);
+    expect(differing).toEqual(expectedDiffering);
+    expect(expectedDiffering.length).toBeGreaterThan(0);
     console.info(
       `stock parity: ${String(differing.length)} of 300 items differ: ${differing.join(" ")}`,
     );
@@ -297,8 +295,9 @@ describe("a hand-written stock case", () => {
   /**
    * Item X gets exactly three lines: 10 ordered of which 4 shipped on a
    * Released order (6 still to ship), a Comment line of 99 on that same order
-   * (not an Item line), and 50 on a Pending Approval order (In Review, not
-   * demand yet). Expected Qty. on Sales Order: 6, written out by hand.
+   * (not an Item line), and 50 on a Pending Approval order (In Review: it
+   * counts too, because Business Central's flowfield has no status filter).
+   * Expected Qty. on Sales Order: 6 + 50 = 56, written out by hand.
    */
   function tweak(dataset: SyntheticDataset): void {
     const item = dataset.items[ITEM_INDEX];
@@ -332,12 +331,12 @@ describe("a hand-written stock case", () => {
     await stop(r);
   });
 
-  it("counts only the open part of the Item line on the released order", async () => {
+  it("counts the open part of each Item line, on the released and the In Review order alike", async () => {
     const stock = (await r.adapter.read("stockLevels")).find(
       (s) => s.itemNo === itemNo,
     );
-    expect(stock?.qtyOnSalesOrder).toBe("6");
+    expect(stock?.qtyOnSalesOrder).toBe("56");
     // The oracle agrees, from the orders, by its own arithmetic.
-    expect(stockOracleOf(r.mock.dataset).onSalesOrder.get(itemNo)).toBe(6);
+    expect(stockOracleOf(r.mock.dataset).onSalesOrder.get(itemNo)).toBe(56);
   });
 });

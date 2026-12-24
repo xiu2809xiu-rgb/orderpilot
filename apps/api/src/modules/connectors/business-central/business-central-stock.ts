@@ -14,16 +14,8 @@ import {
   type SalesLineWire,
 } from "./business-central-mapping.js";
 
-/** What API v2.0 calls a sales order that counts as demand: Business Central's Open and Released. */
-const COUNTED_STATUSES: ReadonlySet<string> = new Set(["Draft", "Open"]);
-
 export interface StockInputs {
   readonly items: readonly ItemWire[];
-  /** Header `id` and `status`: a line counts only while its order is in a counted status. */
-  readonly salesOrders: readonly {
-    readonly id: string;
-    readonly status: string;
-  }[];
   readonly salesLines: readonly SalesLineWire[];
   readonly purchaseLines: readonly PurchaseLineWire[];
 }
@@ -68,19 +60,15 @@ function addTo(
 /**
  * Qty. on Sales Order and Qty. on Purch. Order are flowfields in Business
  * Central, so they are summed here from the document lines (ADR 0102). Only
- * Item lines count, whatever a filter let through. A sales line counts while
- * its order is Draft or Open; one `In Review` is not demand yet. Items keep
- * the card order, and an item with no line has "0".
+ * Item lines count, whatever a filter let through. Business Central's own
+ * flowfield sums the open lines of every sales order whatever its status, so
+ * the header's status is not read: a line of an In Review order counts too.
+ * Items keep the card order, and an item with no line has "0".
  */
 export function stockLevelsOf(input: StockInputs): StockLevelRecord[] {
-  const counted = new Set(
-    input.salesOrders
-      .filter((order) => COUNTED_STATUSES.has(order.status))
-      .map((order) => order.id),
-  );
   const onSales = new Map<string, string>();
   for (const line of input.salesLines) {
-    if (line.lineType !== "Item" || !counted.has(line.documentId)) continue;
+    if (line.lineType !== "Item") continue;
     addTo(onSales, line.lineObjectNumber, openSales(line));
   }
   const onPurchase = new Map<string, string>();
