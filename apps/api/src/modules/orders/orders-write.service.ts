@@ -37,6 +37,7 @@ import {
   type OrderSource,
   type SalesOrderChanges,
 } from "./domain/sales-order.js";
+import { OrderAttachmentService } from "./order-attachment.service.js";
 import { OrderSourceGate, type SourceCaller } from "./order-source.gate.js";
 import type { OrderSourceFacts } from "../documents/document-order-source.service.js";
 import { OrderNumberAllocator } from "./order-number.allocator.js";
@@ -97,6 +98,8 @@ export class OrdersWriteService {
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(OrderHandoff) private readonly handoff: OrderHandoff,
     @Inject(OrderSourceGate) private readonly sources: OrderSourceGate,
+    @Inject(OrderAttachmentService)
+    private readonly attachments: OrderAttachmentService,
   ) {}
 
   async create(
@@ -296,6 +299,9 @@ export class OrdersWriteService {
           throw new GuardMissedError();
         if (documentId !== null)
           await this.sources.release(documentId, orderNo, caller);
+        // Its attached files go free here, after the guarded update and before
+        // the voided row, so the audit chain is still taken last (#656).
+        await this.attachments.releaseAll(orderNo, caller);
         await this.audit.record({
           actor: { kind: "user", userId: actor.id, role: actor.role },
           action: "order.voided",

@@ -30,6 +30,8 @@ export function useOrderSourceView(
   const { t } = useTranslation("orders");
   // The document page is a demo part: where it is not open, the name is plain text.
   const canOpen = useUploadEntry();
+  // An order made from a document rests on CONFIRMED: Reopen is closed while it holds an order.
+  const state = t("attachments.states.confirmed");
   const read = useOrdersSource(orderNo ?? "", {
     query: { enabled: orderNo !== null && seeded === null, retry: false },
   });
@@ -39,6 +41,7 @@ export function useOrderSourceView(
       t("source.madeFrom", { file: document.fileName }),
       canOpen ? documentPath(document.id) : null,
       t("source.confirmed", { time: formatDayTime(document.confirmedAt) }),
+      state,
     );
   }
   const source = read.data?.data;
@@ -53,18 +56,22 @@ export function useOrderSourceView(
       t("source.madeFrom", { file: source.fileName }),
       canOpen ? documentPath(source.documentId) : null,
       detail,
+      state,
     );
   }
-  return view(t("source.madeFromPo"), null, detail);
+  return view(t("source.madeFromPo"), null, detail, state);
 }
 
 function view(
   name: string,
   href: string | null,
   detail: string,
+  state: string,
 ): OrderSourceView {
   return {
-    attachments: [{ id: "source", name, ...(href ? { to: href } : {}) }],
+    attachments: [
+      { id: "source", name, note: state, ...(href ? { to: href } : {}) },
+    ],
     documentsTab: <OrderSourceRow name={name} href={href} detail={detail} />,
   };
 }

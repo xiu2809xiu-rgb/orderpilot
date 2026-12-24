@@ -18,6 +18,7 @@ import {
 import type { OrderHandoff } from "./domain/order-handoff.js";
 import { OrderMasking } from "./domain/order-masking.js";
 import { SalesOrder } from "./domain/sales-order.js";
+import type { OrderAttachmentService } from "./order-attachment.service.js";
 import { OrderSourceGate } from "./order-source.gate.js";
 import type { OrderNumberAllocator } from "./order-number.allocator.js";
 import type { OrdersService } from "./orders.service.js";
@@ -216,6 +217,9 @@ function build(options: Options = {}) {
     } as unknown as OrdersService,
     {} as unknown as OrderHandoff,
     gate,
+    {
+      releaseAll: () => Promise.resolve(),
+    } as unknown as OrderAttachmentService,
   );
   return { service, steps, audits, repository };
 }

@@ -67,6 +67,8 @@ export interface DocumentFormProps<T extends FieldValues, O, R> {
   lines?: ReactNode;
   status: DocumentStatus;
   attachments?: readonly AttachmentItem[];
+  /** Under the attachments in the footer: a control that adds one, such as an Attach button. */
+  attach?: ReactNode;
   totals?: readonly FooterFigure[];
   /** Every action the document has. The template draws those the role may use. */
   actions: readonly DocumentAction[];
@@ -199,6 +201,7 @@ function LoadedDocument<T extends FieldValues, O, R>(
         <Section title={t("footer.attachments")} work>
           <DocumentFooter
             attachments={props.attachments ?? NONE}
+            {...(props.attach ? { attach: props.attach } : {})}
             totals={props.totals ?? NONE}
           />
         </Section>

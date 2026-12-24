@@ -19,7 +19,10 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import {
+  attachDocumentSchema,
   createSalesOrderSchema,
+  orderAttachmentListResponseSchema,
+  orderAttachmentResponseSchema,
   orderSeedResponseSchema,
   orderSourceResponseSchema,
   navisionNoSchema,
@@ -29,6 +32,7 @@ import {
   salesOrderResponseSchema,
   submitSalesOrderSchema,
   voidSalesOrderSchema,
+  type AttachDocumentBody,
   type CreateSalesOrderBody,
   type PatchSalesOrderBody,
   type SalesOrderQuery,
@@ -42,6 +46,7 @@ import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
+import { OrderAttachmentService } from "./order-attachment.service.js";
 import { OrderSeedService } from "./order-seed.service.js";
 import { OrderSourceReadService } from "./order-source-read.service.js";
 import { OrdersService } from "./orders.service.js";
@@ -74,6 +79,8 @@ export class OrdersController {
     @Inject(OrderSeedService) private readonly seeds: OrderSeedService,
     @Inject(OrderSourceReadService)
     private readonly sources: OrderSourceReadService,
+    @Inject(OrderAttachmentService)
+    private readonly attachments: OrderAttachmentService,
   ) {}
 
   @Get()
@@ -136,6 +143,25 @@ export class OrdersController {
     };
   }
 
+  @Get(":orderNo/attachments")
+  @ApiParam({ name: "orderNo", schema: { type: "string" } })
+  @ApiOperation({
+    summary:
+      "The files attached to an order, with their states. Only a file's uploader gets its id and name",
+  })
+  @ApiOkResponse({ schema: openApiSchema(orderAttachmentListResponseSchema) })
+  async attachmentsOf(
+    @Param("orderNo", orderNoParam) orderNo: string,
+    @Auth() auth: AuthContext,
+  ) {
+    return {
+      data: await this.attachments.list(orderNo, auth.user, {
+        demo: auth.demo,
+        sessionId: auth.sessionId,
+      }),
+    };
+  }
+
   @Get(":orderNo")
   @ApiParam({ name: "orderNo", schema: { type: "string" } })
   @ApiOperation({
@@ -165,6 +191,30 @@ export class OrdersController {
   ) {
     return {
       data: await this.writes.create(body, auth.user, infoOf(req, auth)),
+    };
+  }
+
+  @Post(":orderNo/attachments")
+  @RequirePermission("orders.edit", "documents.upload")
+  @ApiParam({ name: "orderNo", schema: { type: "string" } })
+  @ApiOperation({
+    summary:
+      "Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step",
+  })
+  @ApiBody({ schema: openApiSchema(attachDocumentSchema) })
+  @ApiCreatedResponse({ schema: openApiSchema(orderAttachmentResponseSchema) })
+  async attach(
+    @Param("orderNo", orderNoParam) orderNo: string,
+    @Body(new ZodValidationPipe(attachDocumentSchema))
+    body: AttachDocumentBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.attachments.attach(orderNo, body, {
+        actor: auth.user,
+        ...infoOf(req, auth),
+      }),
     };
   }
 

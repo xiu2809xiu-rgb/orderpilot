@@ -89,6 +89,16 @@ export const orderSourceDefaults = [
 ];
 
 /**
+ * The same page asks which files are attached to the order (#656). Most orders
+ * hold none, so a test that names no handler gets an empty list.
+ */
+export const orderAttachmentDefaults = [
+  http.get("*/api/v1/orders/:orderNo/attachments", () =>
+    HttpResponse.json({ data: [] }),
+  ),
+];
+
+/**
  * One MSW server for every test file (set up in setup.ts). Apart from the
  * availability and document-page answers above it starts with no handlers: a test adds the ones
  * it needs, from the generated mocks (`getSystemMock()` and the like in
@@ -99,4 +109,5 @@ export const server = setupServer(
   ...availabilityDefaults,
   ...documentPageDefaults,
   ...orderSourceDefaults,
+  ...orderAttachmentDefaults,
 );
