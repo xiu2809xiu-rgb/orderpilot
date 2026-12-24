@@ -102,6 +102,10 @@
     "spark": {
       "use": "Ask Spark"
     },
+    "drafts": {
+      "read": "Read customer messages",
+      "edit": "Write customer messages"
+    },
     "settings": {
       "manage": "Change settings"
     },
