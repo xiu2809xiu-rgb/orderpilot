@@ -452,10 +452,10 @@ describe("a lookup that the form lets stay empty", () => {
         screen.getByRole("button", { name: "Save it" }).click();
         await vi.advanceTimersByTimeAsync(LOOKUP_WAIT_LIMIT_MS + 100);
       });
-      // Validation accepts an empty field, so the save runs with no record and
-      // only the give-up says the typed text names nothing.
-      expect(onSave).toHaveBeenCalledTimes(1);
-      expect(onSave.mock.calls[0]).toEqual([{ customer: null }]);
+      // Validation accepts an empty field, but the give-up says the typed text
+      // names nothing, and a save does not go past that (#463).
+      expect(onSave).not.toHaveBeenCalled();
+      expect(box).toHaveFocus();
       expect(box).toHaveAttribute("aria-invalid", "true");
       expect(
         screen.getByText("Choose one of the records in the list."),
@@ -470,6 +470,7 @@ describe("a lookup that the form lets stay empty", () => {
       expect(
         screen.getByText("Choose one of the records in the list."),
       ).toBeVisible();
+      expect(onSave).not.toHaveBeenCalled();
     });
   });
 });
