@@ -6,18 +6,18 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 
 ## 1. Test levels
 
-| Level           | What it covers                                                             | Tool                        | Where the tests live                        | Status                                                                                            |
-| --------------- | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Repository      | The guards, the Git hooks and the shared ESLint config                     | `node --test`               | `scripts/**/*.test.mjs`, `packages/*/test/` | Today (P-5)                                                                                       |
-| Unit            | Domain classes and rules, at 80% or more coverage of domain logic          | Vitest                      | Next to the code, as `*.test.ts`            | Today (P-8)                                                                                       |
-| API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9, P-10)                                                                                 |
-| Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Today (P-11)                                                                                      |
-| Mock service    | A mock service: resources, paging, `$filter`, writes, refusals             | Vitest                      | `services/mock-business-central/src`        | Today (P-19)                                                                                      |
-| Contract        | Each connector against the mock of Microsoft Dynamics 365 Business Central | Vitest                      | Next to the connector                       | Today (P-20 step 2): the adapter's read path against the mock; the write path's tests are planned |
-| End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): 19 specs; E2E #3 in part                                                            |
-| Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story                                                                       |
-| Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                                                                                       |
-| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, Trivy P-13); ZAP P-24                                                                 |
+| Level           | What it covers                                                             | Tool                        | Where the tests live                        | Status                                 |
+| --------------- | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- | -------------------------------------- |
+| Repository      | The guards, the Git hooks and the shared ESLint config                     | `node --test`               | `scripts/**/*.test.mjs`, `packages/*/test/` | Today (P-5)                            |
+| Unit            | Domain classes and rules, at 80% or more coverage of domain logic          | Vitest                      | Next to the code, as `*.test.ts`            | Today (P-8)                            |
+| API integration | Every endpoint, with 401, 403 and validation cases, and the audit entry    | Vitest                      | `apps/api/test/`                            | Today (P-9, P-10)                      |
+| Component       | Each component in each of its states                                       | Vitest with Testing Library | Next to the component                       | Today (P-11)                           |
+| Mock service    | A mock service: resources, paging, `$filter`, writes, refusals             | Vitest                      | `services/mock-business-central/src`        | Today (P-19)                           |
+| Contract        | Each connector against the mock of Microsoft Dynamics 365 Business Central | Vitest                      | Next to the connector                       | Today (P-20 step 2): reads only        |
+| End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): 19 specs; E2E #3 in part |
+| Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story            |
+| Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                            |
+| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, Trivy P-13); ZAP P-24      |
 
 `pnpm test` at the root runs every level that exists, and the verify job in CI runs it on every pull request. [Security testing](../security/security-testing.md) covers the security scans.
 
