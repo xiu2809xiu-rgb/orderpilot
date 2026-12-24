@@ -16,6 +16,7 @@ import {
 } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { OrderMasking } from "../orders/domain/order-masking.js";
+import { DraftAiService } from "./draft-ai.service.js";
 import { DraftOrderReader } from "./draft-order.reader.js";
 import { DraftRepository, type StoredDraft } from "./draft.repository.js";
 import { draftOf } from "./draft.mapper.js";
@@ -48,12 +49,7 @@ export interface DraftCaller {
 
 /** Why a request was refused, as the audit row of the refusal names it. */
 type RefusalRule =
-  | "kind-or-subject"
-  | "recipient"
-  | "content"
-  | "cap"
-  | "price-masked"
-  | "ai-not-available";
+  "kind-or-subject" | "recipient" | "content" | "cap" | "price-masked";
 
 /** The text of a draft before it is stored, and who wrote it. */
 export interface DraftText {
@@ -98,6 +94,7 @@ export class DraftsService {
   constructor(
     @Inject(DraftRepository) private readonly drafts: DraftRepository,
     @Inject(DraftOrderReader) private readonly orders: DraftOrderReader,
+    @Inject(DraftAiService) private readonly ai: DraftAiService,
     @Inject(AuditService) private readonly audit: AuditService,
     @Inject(Database) private readonly database: Database,
   ) {}
@@ -215,17 +212,26 @@ export class DraftsService {
     return draftOf(saved);
   }
 
-  /** The text of a new draft. Step 1 of the AI is added in the next commit. */
+  /**
+   * The text of a new draft. The AI's runs outside any transaction, as the
+   * gateway requires, and its answer passes the content guard before a draft
+   * exists: a PO line can carry an instruction (ADR 0100), and a model that
+   * obeyed it must not get a link or an amount into a message.
+   */
   private async textFor(
     caller: DraftCaller,
     input: DraftCreate,
     order: DraftSourceOrder,
   ): Promise<DraftText> {
     if (input.mode === "ai") {
-      await this.refuse(caller, "ai-not-available", input);
-      throw new DraftNotAvailableError(
-        "Drafting with the AI is not switched on yet. Write the message yourself.",
+      const written = await this.ai.write(caller, input.kind, order);
+      await this.assertContent(
+        caller,
+        `${written.subject}\n${written.body}`,
+        "AI",
+        input,
       );
+      return written;
     }
     const starter = this.kinds.starterOf(input.kind, order.customerPoReference);
     return { ...starter, ai: null };
@@ -296,7 +302,7 @@ export class DraftsService {
     caller: DraftCaller,
     text: string,
     source: ContentSource,
-    current: StoredDraft | null,
+    current: StoredDraft | DraftCreate | null,
   ): Promise<void> {
     const reason = this.guard.check(text, source);
     if (reason === null) return;
