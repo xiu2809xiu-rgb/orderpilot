@@ -492,7 +492,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -601,7 +603,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -745,7 +749,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -1587,7 +1593,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -1747,7 +1755,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -13755,7 +13765,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -13809,7 +13821,9 @@
                                     "tasks.complete",
                                     "masking.customerNote",
                                     "spr.route",
-                                    "spark.use"
+                                    "spark.use",
+                                    "drafts.read",
+                                    "drafts.edit"
                                   ]
                                 }
                               },
@@ -13870,7 +13884,9 @@
                                   "tasks.complete",
                                   "masking.customerNote",
                                   "spr.route",
-                                  "spark.use"
+                                  "spark.use",
+                                  "drafts.read",
+                                  "drafts.edit"
                                 ]
                               },
                               "kind": {
@@ -13945,7 +13961,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -14025,7 +14043,9 @@
                 "tasks.complete",
                 "masking.customerNote",
                 "spr.route",
-                "spark.use"
+                "spark.use",
+                "drafts.read",
+                "drafts.edit"
               ]
             }
           },
@@ -14122,7 +14142,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -14172,7 +14194,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -14313,7 +14337,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -14363,7 +14389,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -14508,7 +14536,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -14558,7 +14588,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -15350,7 +15382,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -15774,7 +15808,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -16234,7 +16270,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -16681,7 +16719,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -16809,7 +16849,9 @@
                                 "tasks.complete",
                                 "masking.customerNote",
                                 "spr.route",
-                                "spark.use"
+                                "spark.use",
+                                "drafts.read",
+                                "drafts.edit"
                               ]
                             }
                           },
@@ -16958,7 +17000,9 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit"
                             ]
                           }
                         },
@@ -18629,7 +18673,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -18817,7 +18863,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -19940,7 +19988,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -20118,7 +20168,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -20264,7 +20316,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -20565,7 +20619,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -20634,7 +20690,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -20724,7 +20782,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -20793,7 +20853,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -21224,7 +21286,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -21293,7 +21357,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -21362,7 +21428,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
@@ -21431,7 +21499,9 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE"
                           ]
                         },
                         "message": {
