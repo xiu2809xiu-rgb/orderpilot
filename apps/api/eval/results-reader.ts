@@ -3,6 +3,7 @@ import type { CaseResult } from "./accuracy-report.js";
 import type { DocumentScore } from "./accuracy-scorer.js";
 import { loadCases, type EvalCase } from "./eval-catalogue.js";
 import { TYPE_ID_PREFIX } from "./type-catalogue.js";
+import { INJECTION_ID_PREFIX } from "./injection-documents.js";
 import { TYPED_ID_PREFIX } from "./typed-fields-catalogue.js";
 
 // Reads promptfoo's results file and keeps only what the gate needs: the case
@@ -37,17 +38,18 @@ const resultsSchema = z.object({
   }),
 });
 
-/** The three kinds of case in one promptfoo run. */
-export type RowKind = "po" | "types" | "typed";
+/** The kinds of case in one promptfoo run. */
+export type RowKind = "po" | "types" | "typed" | "injection";
 
 /**
  * Which kind a case id is, by its prefix with the trailing slash. An id that
- * starts with neither is a PO's, so an unknown id still lands in the PO gate
- * and fails it as not asked for: `typed-fields` and `types-x/` are such ids.
+ * starts with none of them is a PO's, so an unknown id still lands in the PO gate
+ * and fails it as not asked for: `typed-fields` and `injection-x/` are such ids.
  */
 export function kindOf(caseId: string): RowKind {
   if (caseId.startsWith(TYPE_ID_PREFIX)) return "types";
   if (caseId.startsWith(TYPED_ID_PREFIX)) return "typed";
+  if (caseId.startsWith(INJECTION_ID_PREFIX)) return "injection";
   return "po";
 }
 

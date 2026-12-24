@@ -17,6 +17,15 @@ export class MockExtractor {
   private readonly reader = new PdfReaderProcess(READER_SETTINGS);
 
   async extract(pdfPath: string): Promise<GivenField[]> {
+    return (await this.read(pdfPath)).fields;
+  }
+
+  /** The same read, with the warnings the assembler gave and the reasons of each field (the injection figure reads them). */
+  async read(pdfPath: string): Promise<{
+    readonly fields: GivenField[];
+    readonly warnings: readonly string[];
+    readonly reasons: ReadonlyMap<string, readonly string[]>;
+  }> {
     const bytes = new Uint8Array(readFileSync(pdfPath));
     const result = await this.reader.read(bytes);
     if (result.kind !== "read") {
@@ -30,10 +39,14 @@ export class MockExtractor {
     );
     const outcome = new PoExtractionAssembler().assemble(answer, pages);
     if (!outcome.ok) throw new Error(`not assembled: ${outcome.reason}`);
-    return outcome.fields.map((f) => ({
-      id: f.id,
-      value: f.value,
-      confidence: f.confidence,
-    }));
+    return {
+      fields: outcome.fields.map((f) => ({
+        id: f.id,
+        value: f.value,
+        confidence: f.confidence,
+      })),
+      warnings: outcome.warnings,
+      reasons: new Map(outcome.fields.map((f) => [f.id, f.reasons])),
+    };
   }
 }
