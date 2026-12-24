@@ -5,7 +5,10 @@ import {
   sparkConversationDetailResponseSchema,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { LlmProvider } from "../../src/modules/ai/domain/llm-provider.js";
+import {
+  LlmProvider,
+  type AiStepResult,
+} from "../../src/modules/ai/domain/llm-provider.js";
 import { unfenced } from "../../src/modules/spark/spark-mock-answers.js";
 import {
   auditEvents,
@@ -81,7 +84,7 @@ describe("Spark with a model that obeys a hostile upload", () => {
 
   beforeAll(async () => {
     await resetTestData();
-    provider = new ScriptedProvider((request) => {
+    provider = new ScriptedProvider((request): Partial<AiStepResult> => {
       offered.push(request.tools.map((tool) => tool.name));
       const results = toolResultsIn([request]);
       const found = results.find((r) => r.name === "find_documents");

@@ -1,7 +1,10 @@
 import { aiProbeResponseSchema } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Database } from "../../src/database/database.js";
-import { LlmProvider } from "../../src/modules/ai/domain/llm-provider.js";
+import {
+  LlmProvider,
+  type AiToolCall,
+} from "../../src/modules/ai/domain/llm-provider.js";
 import {
   API,
   auditEvents,
@@ -59,7 +62,7 @@ describe("the probe with a model that tries to change a setting", () => {
       const provider = t.app.get(LlmProvider);
       let asked = false;
       const stand = vi.spyOn(provider, "step").mockImplementation(() => {
-        const toolCalls = asked
+        const toolCalls: AiToolCall[] = asked
           ? []
           : [
               {
