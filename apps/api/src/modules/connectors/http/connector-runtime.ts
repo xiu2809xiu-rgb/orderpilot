@@ -51,6 +51,12 @@ export class ConcurrencyGate {
   }
 }
 
+/** Tighter limits for an operation that must stay cheap, such as a health probe. */
+export interface OperationLimits {
+  readonly maxAttempts?: number;
+  readonly attemptTimeoutMs?: number;
+}
+
 /** The shared limits of ONE `read()`: its deadline over all pages and retries, and its concurrency. */
 export class OperationBudget {
   private readonly startedAt: number;
@@ -59,6 +65,7 @@ export class OperationBudget {
   constructor(
     private readonly runtime: ConnectorRuntime,
     private readonly totalMs: number,
+    readonly limits: OperationLimits = {},
   ) {
     this.startedAt = runtime.clock.now().getTime();
   }

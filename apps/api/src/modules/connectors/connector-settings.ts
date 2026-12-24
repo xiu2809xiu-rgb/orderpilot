@@ -1,12 +1,17 @@
+import type { BusinessCentralSettings } from "./business-central/business-central-settings.js";
+
 /**
  * What the factory builds a connector from. A typed object it is given:
  * nothing under `connectors/` reads the environment, and `AppConfig` stays the
- * one place that does. `synthetic` is the only source today; the Business
- * Central adapter and its settings are planned in P-20's next step.
+ * one place that does. Two sources exist: the offline synthetic set, and the
+ * Business Central adapter (read path), which carries its own settings.
  */
-export interface ConnectorSettings {
-  readonly source: "synthetic";
-}
+export type ConnectorSettings =
+  | { readonly source: "synthetic" }
+  | {
+      readonly source: "business-central";
+      readonly businessCentral: BusinessCentralSettings;
+    };
 
 export const DEFAULT_CONNECTOR_SETTINGS: ConnectorSettings = {
   source: "synthetic",

@@ -75,17 +75,23 @@ const noop = (): void => undefined;
  * deadline, and one span. It knows nothing of Business Central.
  */
 export class JsonHttpClient {
-  private readonly policy: RetryPolicy;
   private readonly tracer = trace.getTracer("orderpilot.connectors");
 
   constructor(
     private readonly runtime: ConnectorRuntime,
     private readonly options: JsonClientOptions,
     private readonly log: ConnectorLog = nestConnectorLog,
-  ) {
-    this.policy = new RetryPolicy(
-      { maxAttempts: options.maxAttempts, ...DEFAULT_RETRY_OPTIONS },
-      () => runtime.random(),
+  ) {}
+
+  /** An operation may ask for fewer attempts than the client's own, never more. */
+  private policyFor(budget: OperationBudget): RetryPolicy {
+    const asked = budget.limits.maxAttempts ?? this.options.maxAttempts;
+    return new RetryPolicy(
+      {
+        maxAttempts: Math.min(asked, this.options.maxAttempts),
+        ...DEFAULT_RETRY_OPTIONS,
+      },
+      () => this.runtime.random(),
     );
   }
 
@@ -165,7 +171,7 @@ export class JsonHttpClient {
         if (outcome.kind === "status" && outcome.status === 429) {
           call.budget.gate.reduceToOne();
         }
-        const decision = this.policy.decide({
+        const decision = this.policyFor(call.budget).decide({
           attempt: attempts,
           outcome,
           retryable: result.error.retryable,
@@ -200,7 +206,11 @@ export class JsonHttpClient {
   ): Promise<Attempt<T>> {
     const limitMs = Math.max(
       1,
-      Math.min(this.options.timeoutMs, call.budget.remainingMs()),
+      Math.min(
+        this.options.timeoutMs,
+        call.budget.limits.attemptTimeoutMs ?? Infinity,
+        call.budget.remainingMs(),
+      ),
     );
     const startedAt = performance.now();
     const controller = new AbortController();
@@ -226,7 +236,12 @@ export class JsonHttpClient {
       return {
         ok: false,
         outcome: { kind: "status", status: response.status, retryAfter: null },
-        error: new ConnectorError("bad-status", false),
+        error: new ConnectorError(
+          "bad-status",
+          false,
+          undefined,
+          `status: ${String(response.status)}`,
+        ),
       };
     }
     if (!response.ok) {
@@ -241,7 +256,13 @@ export class JsonHttpClient {
         },
         error: call.refusalIsAuth.includes(status)
           ? new ConnectorError("auth", false)
-          : new ConnectorError("bad-status", RETRIED.has(status)),
+          : new ConnectorError(
+              "bad-status",
+              RETRIED.has(status),
+              undefined,
+              // A status is not sensitive, and the caller needs it to tell a 404 from the rest.
+              `status: ${String(status)}`,
+            ),
       };
     }
     try {

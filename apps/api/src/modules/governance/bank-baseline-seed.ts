@@ -1,4 +1,5 @@
 import type { INestApplicationContext } from "@nestjs/common";
+import { ConnectorError } from "../connectors/domain/system-connector.js";
 import {
   MASTER_DATA_READER,
   type MasterDataReader,
@@ -31,19 +32,27 @@ export async function seedVendorBankBaselines(
   const control = app.get(BankDetailHoldService, { strict: false });
   let total = 0;
   let recorded = 0;
-  for (const vendor of await reader.vendors()) {
-    for (const account of await reader.vendorBankAccounts(vendor.no)) {
-      total += 1;
-      const added = await control.recordBaseline(
-        {
-          vendorNo: vendor.no,
-          accountCode: account.code,
-          details: account,
-        },
-        BY_THE_SEED,
-      );
-      if (added) recorded += 1;
+  try {
+    for (const vendor of await reader.vendors()) {
+      for (const account of await reader.vendorBankAccounts(vendor.no)) {
+        total += 1;
+        const added = await control.recordBaseline(
+          {
+            vendorNo: vendor.no,
+            accountCode: account.code,
+            details: account,
+          },
+          BY_THE_SEED,
+        );
+        if (added) recorded += 1;
+      }
     }
+  } catch (error) {
+    // The other system may be down at start: say so and let the app boot. A
+    // later run stores what is missing, and nothing here guesses a baseline.
+    if (error instanceof ConnectorError)
+      return "skipped: connector unavailable";
+    throw error;
   }
   return `${String(recorded)} vendor bank accounts stored, ${String(total - recorded)} already there`;
 }
