@@ -1,11 +1,11 @@
 ---
-title: "The sales flow, who does what. Each box starts with its role. Solid: supported today. Dashed: planned."
+title: "The sales flow, who does what. Each box starts with its role, or with OrderPilot's rule. Solid: supported today. Dashed: planned."
 ---
 flowchart TB
   c1["CUSTOMER by email<br/>1. Sends the PO"]
   s1["SUPPORT<br/>1. Uploads the PO, confirms the uncertain fields,<br/>makes the order<br/>Today: upload, AI read, confirm, ADR 0099"]
-  p2["2. Stock check against the mock Business Central<br/>CLAUDE.md names no role for this step<br/>Today, OrderPilot's rule: the step Stock checked<br/>waits on PRODUCT_MANAGER"]
-  hold["Stock is short: the order is held and the customer asked to revise<br/>No SPR is raised for it, by the process<br/>Today, OrderPilot's rule: the PI is blocked until an SPR is approved<br/>Planned: P-61 and P-90 change this"]
+  p2["OrderPilot's rule<br/>2. Checks stock against the mock Business Central<br/>Today: the workflow step Stock checked<br/>waits on PRODUCT_MANAGER"]
+  hold["OrderPilot's rule<br/>Stock is short: the order is held and the customer asked to revise<br/>No SPR is raised for it, by the process<br/>Today: the PI is blocked until an SPR is approved<br/>Planned: P-61 and P-90 change this"]
   ask["SUPPORT<br/>Asks the customer to revise the PO to the available quantity<br/>Planned: P-90 request, P-87 drafted message"]
   c3["CUSTOMER by email<br/>Revises the PO to the available quantity<br/>It becomes version 2 of the order, ADR 0074"]
   s3["SUPPORT<br/>3. Generates the PI with the bank details<br/>Planned: P-70"]

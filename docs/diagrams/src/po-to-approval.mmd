@@ -21,7 +21,7 @@ sequenceDiagram
   API->>Store: Put the file
   API->>DB: Document row and audit document.uploaded, one transaction
   API->>Q: Queue the read job, which runs inside the api process (ADR 0042)
-  Q->>Rd: Read the PDF text, with caps on pages, text, size and time
+  API->>Rd: The job reads the PDF text in a child process, with caps on pages, text, size and time
   Rd-->>API: Text only, no model call, no network
   API->>AI: Decide the document type from the text
   Note over API,Rd: The policy refuses anything but synthetic data, and the daily ceiling applies, both audited
