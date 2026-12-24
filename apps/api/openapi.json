@@ -494,7 +494,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -605,7 +606,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -751,7 +753,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -1595,7 +1598,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -1757,7 +1761,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -13963,7 +13968,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14019,7 +14025,8 @@
                                     "spr.route",
                                     "spark.use",
                                     "drafts.read",
-                                    "drafts.edit"
+                                    "drafts.edit",
+                                    "drafts.send"
                                   ]
                                 }
                               },
@@ -14082,7 +14089,8 @@
                                   "spr.route",
                                   "spark.use",
                                   "drafts.read",
-                                  "drafts.edit"
+                                  "drafts.edit",
+                                  "drafts.send"
                                 ]
                               },
                               "kind": {
@@ -14159,7 +14167,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -14241,7 +14250,8 @@
                 "spr.route",
                 "spark.use",
                 "drafts.read",
-                "drafts.edit"
+                "drafts.edit",
+                "drafts.send"
               ]
             }
           },
@@ -14340,7 +14350,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14392,7 +14403,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -14535,7 +14547,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14587,7 +14600,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -14734,7 +14748,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14786,7 +14801,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -15580,7 +15596,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -16006,7 +16023,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -16468,7 +16486,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -16917,7 +16936,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -17047,7 +17067,8 @@
                                 "spr.route",
                                 "spark.use",
                                 "drafts.read",
-                                "drafts.edit"
+                                "drafts.edit",
+                                "drafts.send"
                               ]
                             }
                           },
@@ -17198,7 +17219,8 @@
                               "spr.route",
                               "spark.use",
                               "drafts.read",
-                              "drafts.edit"
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -18871,7 +18893,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -19061,7 +19084,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20319,6 +20343,22 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "sentById": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "sentAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "sentMessageId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -20350,6 +20390,9 @@
                           "discardedById",
                           "discardedAt",
                           "discardReason",
+                          "sentById",
+                          "sentAt",
+                          "sentMessageId",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -20418,7 +20461,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20489,7 +20533,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20708,6 +20753,22 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -20739,6 +20800,9 @@
                         "discardedById",
                         "discardedAt",
                         "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -20784,7 +20848,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20855,7 +20920,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20926,7 +20992,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20997,7 +21064,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21192,6 +21260,22 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -21223,6 +21307,9 @@
                         "discardedById",
                         "discardedAt",
                         "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -21268,7 +21355,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21339,7 +21427,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21568,6 +21657,22 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -21599,6 +21704,9 @@
                         "discardedById",
                         "discardedAt",
                         "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -21644,7 +21752,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21715,7 +21824,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21786,7 +21896,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21857,7 +21968,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -22076,6 +22188,22 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "createdAt": {
                           "type": "string",
                           "format": "date-time",
@@ -22107,6 +22235,9 @@
                         "discardedById",
                         "discardedAt",
                         "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -22152,7 +22283,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -22223,7 +22355,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -22294,7 +22427,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -22399,7 +22533,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -22579,7 +22714,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -22727,7 +22863,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23030,7 +23167,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23101,7 +23239,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23193,7 +23332,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23264,7 +23404,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23697,7 +23838,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23768,7 +23910,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23839,7 +23982,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -23910,7 +24054,8 @@
                             "TWO_STEP_SETUP_ENDED",
                             "PASSWORD_INCORRECT",
                             "DRAFT_CONTENT_REFUSED",
-                            "DRAFT_NOT_AVAILABLE"
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {

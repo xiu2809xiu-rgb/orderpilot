@@ -45,6 +45,9 @@ export function draftOf(row: StoredDraft): Draft {
     discardedById: row.discardedById,
     discardedAt: iso(row.discardedAt),
     discardReason: row.discardReason,
+    sentById: row.sentById,
+    sentAt: iso(row.sentAt),
+    sentMessageId: row.sentMessageId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

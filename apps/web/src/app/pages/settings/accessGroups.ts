@@ -70,7 +70,7 @@ const GROUPS: readonly GroupDef[] = [
   {
     id: "messages",
     style: "verbs",
-    permissions: ["drafts.read", "drafts.edit"],
+    permissions: ["drafts.read", "drafts.edit", "drafts.send"],
   },
   {
     id: "payments",

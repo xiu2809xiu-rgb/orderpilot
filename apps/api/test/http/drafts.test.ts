@@ -248,6 +248,7 @@ describe("the draft routes over HTTP", () => {
       expect(rows).toEqual([
         { role: "SUPPORT", permission: "drafts.edit" },
         { role: "SUPPORT", permission: "drafts.read" },
+        { role: "SUPPORT", permission: "drafts.send" },
       ]);
     });
   });
