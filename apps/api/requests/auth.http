@@ -71,7 +71,8 @@ Content-Type: application/json
 ### recovery codes) is only ever in the body of an answer, with Cache-Control: no-store.
 ### Is two-step on? hasPassword false means there is no password sign-in to guard.
 ### resetNotice is the newest reset of your two-step you have not marked seen (#390):
-### when, and the role of whoever did it, never the person. Otherwise null.
+### when, and the role of whoever did it (byRole), or byOperator true and byRole null
+### when the operator script did it (#649); never the person. Otherwise null.
 GET {{baseUrl}}/api/v1/auth/two-step
 
 ### Step 1 of turning it on: a new secret and its setup key (also as an otpauth

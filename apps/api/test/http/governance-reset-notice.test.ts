@@ -96,6 +96,7 @@ describe("the notice to a person whose two-step was reset", () => {
     expect(status.resetNotice).toEqual({
       id: stored?.id,
       at: stored?.createdAt.toISOString(),
+      byOperator: false,
       byRole: "SYSTEM_ADMIN",
     });
     const at = Date.parse(status.resetNotice?.at ?? "");

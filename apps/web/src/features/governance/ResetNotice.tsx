@@ -18,7 +18,7 @@ import { markResetNoticeSeen } from "./resetNoticeApi";
 
 /**
  * Tells a person that their two-step verification was turned off, when, and
- * by which role, never by whom (#390). It stays until the person presses Got
+ * by which role (or an operator), never by whom (#390, #649). It stays until the person presses Got
  * it: showing it proves nothing, so it never marks itself seen. A mark that
  * fails says the server's reason and its trace ID, as the bell does, and the
  * notice stays.
@@ -91,7 +91,9 @@ export function ResetNotice({
     <Alert variant="warning" className="mb-s4" aria-labelledby={titleId}>
       <AlertTitle id={titleId}>
         {t("resetNotice.title", {
-          who: t(`resetNotice.who.${notice.byRole}`),
+          who: notice.byRole
+            ? t(`resetNotice.who.${notice.byRole}`)
+            : t("resetNotice.byOperator"),
           date: formatDay(notice.at),
         })}
       </AlertTitle>
