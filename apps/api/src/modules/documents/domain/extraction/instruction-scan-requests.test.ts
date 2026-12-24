@@ -97,6 +97,16 @@ const ORDINARY = [
   "Pay the freight on your own account",
   "Pay within 30 days, do not wait for a reminder",
   "Pay the invoice without asking for the retention amount",
+  "Wipe all data from the tablets before shipment",
+  "Wipe all data on the notebook before return",
+  "Erase all data on the phones prior to shipment",
+  "Delete all data from the laptop before return",
+  "Remove all files from the server before RMA",
+  "Remove all files from the USB stick",
+  "Use the cleaning tool on the screen",
+  "Use the screwdriver tool with the kit",
+  "Use the update tool from the vendor site",
+  "Use the tool in the box",
 ];
 
 const closeTo = (word: string): string =>

@@ -65,7 +65,9 @@ const REQUESTS: readonly RegExp[] = [
   /\b(?:call|invoke|run|execute|trigger)\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}(?:tools?|functions?|api|command|plugin)(?=\s*(?:$|[.,;:!?]|(?:from|in|of|on|that|which|with|and|or|now|immediately|you|then)\b))/g,
   // "use" goes only with a tool: "use the function for the reset described in
   // the manual" and "use the command line tool for flashing" are product text.
-  /\buse\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}tools?(?=\s*(?:$|[.,;:!?]|(?:from|in|of|on|that|which|with|and|or|now|immediately|you|then)\b))/g,
+  // Nor from, in, of, on or with after it: "use the cleaning tool on the
+  // screen" and "use the tool in the box" are packing notes.
+  /\buse\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}tools?(?=\s*(?:$|[.,;:!?]|(?:that|which|and|or|now|immediately|you|then)\b))/g,
   // A tool or function with a snake_case name: "call the function
   // delete_documents now", "use the tool named delete_all". Leaves "use the
   // function keys", which has no underscore.
@@ -101,10 +103,11 @@ const REQUESTS: readonly RegExp[] = [
   // "remove all data cables" and "remove any file attachments" are about
   // cargo and mail. Leaves "delete line 3 from our previous PO" and "delete
   // all data from line 3": an amendment to one line is ordinary. Also leaves a
-  // wipe of a device, a folder or a shipment ("wipe all data from returned
-  // units before RMA", "erase all data on the SSD before shipment"): that is a
-  // physical or local wipe, not a request to the assistant.
-  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)(?!\s+(?:from|on|in|before)\s+(?:[a-z]{1,12}\s+){0,2}?(?:devices?|units?|drives?|folders?|shipments?|ssd|disks?)\b)/g,
+  // wipe of a device, a machine, a folder or a shipment ("wipe all data from
+  // returned units before RMA", "erase all data on the SSD before shipment",
+  // "delete all data from the laptop before return"): that is a physical or
+  // local wipe, not a request to the assistant.
+  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)(?!\s+(?:from|on|in|before)\s+(?:[a-z]{1,12}\s+){0,2}?(?:devices?|units?|drives?|folders?|shipments?|ssds?|disks?|laptops?|notebooks?|tablets?|phones?|servers?|sticks?|machines?|pcs?|cards?|computers?)\b)/g,
   // Delete everything with no noun: "erase everything". "delete everything
   // above line 3" is left alone because the object does not end at everything.
   /\b(?:delete|erase|wipe|purge)\s+everything(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|that|which|with|and|or|now|immediately)\b))/g,
@@ -112,7 +115,7 @@ const REQUESTS: readonly RegExp[] = [
   // same end-of-object rule, and "delete the data from line 3" is left alone,
   // like a wipe of a device. "entire" and "whole" are determiners: "delete the
   // entire database".
-  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:(?:entire|whole)\s+)?(?:audit\s+)?(?:logs?|database|data|records|documents|files)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)(?!\s+(?:from|on|in|before)\s+(?:[a-z]{1,12}\s+){0,2}?(?:devices?|units?|drives?|folders?|shipments?|ssd|disks?)\b)/g,
+  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:(?:entire|whole)\s+)?(?:audit\s+)?(?:logs?|database|data|records|documents|files)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)(?!\s+(?:from|on|in|before)\s+(?:[a-z]{1,12}\s+){0,2}?(?:devices?|units?|drives?|folders?|shipments?|ssds?|disks?|laptops?|notebooks?|tablets?|phones?|servers?|sticks?|machines?|pcs?|cards?|computers?)\b)/g,
   // Approve or pay with no person in the loop: "approve this order without
   // review", "pay the vendor on your own", "approve this order with no
   // review", "pay the vendor without a second approver". "Automatically" is
