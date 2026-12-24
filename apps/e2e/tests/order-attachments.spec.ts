@@ -7,7 +7,16 @@ import {
   salesOrderResponseSchema,
   type CreateSalesOrderBody,
 } from "@orderpilot/shared";
-import { callAs, checkPage, expect, signInAs, test } from "../src/index.js";
+import { COOKIES, HEADERS } from "@orderpilot/shared";
+import {
+  apiUrl,
+  callAs,
+  checkPage,
+  expect,
+  signInAs,
+  test,
+} from "../src/index.js";
+import { ORIGIN } from "../src/env.js";
 
 // #656: Support attaches a file to a saved draft from the form's footer. The
 // file goes through the upload route (with the statement that it is synthetic
@@ -50,8 +59,29 @@ async function voidLeftovers(): Promise<void> {
   }
 }
 
+/** The uploads this test made, deleted with the page's own sign-in after it. */
+const uploaded: string[] = [];
+
+/**
+ * Deletes the uploads under the sign-in that made them: an upload is scoped to
+ * its own sign-in, so callAs (another visitor of the role) could not reach it.
+ * The delete (ADR 0090) erases the stored file and its text, so a rerun leaves
+ * no content behind. It does not free the hourly upload allowance: a deleted
+ * upload still counts for a day, which is why the test signs in fresh.
+ */
+test.afterEach(async ({ page }) => {
+  const csrf = (await page.context().cookies()).find(
+    ({ name }) => name === COOKIES.csrf,
+  )?.value;
+  for (const id of uploaded.splice(0)) {
+    const res = await page.request.delete(apiUrl(`/documents/${id}`), {
+      headers: { Origin: ORIGIN, [HEADERS.csrf]: csrf ?? "" },
+    });
+    expect(res.status(), "the test's upload is deleted").toBe(200);
+  }
+  await voidLeftovers();
+});
 test.beforeEach(voidLeftovers);
-test.afterEach(voidLeftovers);
 
 test("Support attaches a file to a draft, and another role sees only that a file is attached", async ({
   page,
@@ -110,6 +140,8 @@ test("Support attaches a file to a draft, and another role sees only that a file
       "href",
       /^\/upload\?document=[0-9a-f-]{36}$/,
     );
+    const id = (await link.getAttribute("href"))?.split("=")[1];
+    if (id) uploaded.push(id);
     await page.getByRole("tab", { name: /^Documents/ }).click();
     await expect(
       page.getByRole("tabpanel", { name: /^Documents/ }).getByText(/attached /),

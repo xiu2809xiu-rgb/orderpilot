@@ -3,10 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
-import { serveStore } from "@/features/directions/screens/upload/uploadHarness";
+import {
+  serveStore,
+  STORED_ID,
+} from "@/features/directions/screens/upload/uploadHarness";
 import {
   ATTACHED_DOC,
-  NEW_DOC,
   attachRefusal,
   attachedReply,
   attachment,
@@ -283,7 +285,9 @@ describe("the Attach dialog", () => {
     });
     expect(seen).toHaveLength(1);
     expect(attached.bodies).toHaveLength(2);
-    expect(NEW_DOC).toBeTruthy();
+    // The stored document is linked again: the second call carries the id the store answered.
+    expect(attached.bodies[0]).toEqual({ documentId: STORED_ID });
+    expect(attached.bodies[1]).toEqual({ documentId: STORED_ID });
   });
 
   it("shows the upload's own refusal and keeps the dialog open", async () => {

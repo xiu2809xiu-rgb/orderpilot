@@ -269,6 +269,8 @@
   "attachments": {
     "button": "Attach a file",
     "someoneElses": "An attached file",
+    "listFailed": "The attached files could not be read",
+    "listRetry": "Try again",
     "file": "{{file}}",
     "detail": "{{state}}, attached {{time}}",
     "toast": "File attached to {{orderNo}}",

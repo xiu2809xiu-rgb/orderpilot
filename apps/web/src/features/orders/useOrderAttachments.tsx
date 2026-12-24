@@ -14,9 +14,18 @@ export interface OrderAttachmentView {
   rows: ReactNode;
   /** False while the list is on its way or could not be read. */
   ready: boolean;
+  /** Why the list could not be read, or null: the footer says so, with a retry. */
+  error: unknown;
+  retry: () => void;
 }
 
-const NONE: OrderAttachmentView = { items: [], rows: null, ready: false };
+const NONE: OrderAttachmentView = {
+  items: [],
+  rows: null,
+  ready: false,
+  error: null,
+  retry: () => undefined,
+};
 
 /**
  * The files attached to a saved order, for its footer and its Documents tab
@@ -32,14 +41,22 @@ export function useOrderAttachments(
     query: { enabled: orderNo !== null, retry: false },
   });
   const list = read.data?.data;
-  if (!list) return NONE;
+  if (!list)
+    return {
+      ...NONE,
+      error: read.isError ? read.error : null,
+      retry: () => {
+        void read.refetch();
+      },
+    };
   const facts = attachmentFacts(list, canOpen);
-  if (facts.length === 0) return { items: [], rows: null, ready: true };
+  if (facts.length === 0) return { ...NONE, ready: true };
   const nameOf = (fileName: string | null) =>
     fileName === null
       ? t("attachments.someoneElses")
       : t("attachments.file", { file: fileName });
   return {
+    ...NONE,
     ready: true,
     items: facts.map((fact) => ({
       id: fact.id,

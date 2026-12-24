@@ -4,6 +4,7 @@ import { lineDraftOptions, type PriceMask } from "@/components/lines-grid";
 import type { DocumentTabsSpec } from "@/components/document-form";
 import type { AttachmentItem } from "@/components/document-form";
 import { AttachFooter } from "./AttachFooter";
+import { AttachListError } from "./AttachListError";
 import type { ReadOnlyReason } from "./OrderNotices";
 import { draftKeyOf, tabsOf } from "./orderDocumentParts";
 import type { SeededOrder } from "./useSeededOrder";
@@ -59,8 +60,13 @@ export function useOrderParts(options: {
     draftOptions,
     attachments: [...source.attachments, ...files.items],
     attach:
-      orderNo !== null && seeded === null && readOnly === null ? (
-        <AttachFooter orderNo={orderNo} />
+      orderNo !== null && seeded === null ? (
+        <>
+          {files.error === null ? null : (
+            <AttachListError error={files.error} onRetry={files.retry} />
+          )}
+          {readOnly === null ? <AttachFooter orderNo={orderNo} /> : null}
+        </>
       ) : null,
     tabs: tabsOf(
       t,

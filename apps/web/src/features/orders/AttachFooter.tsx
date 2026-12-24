@@ -15,7 +15,9 @@ const AttachFileDialog = lazy(() =>
 /**
  * The Attach button under the footer's list (#656). It is drawn only for a
  * role that holds both `orders.edit` and `documents.upload`, and only on a
- * saved draft; the server refuses everyone else with a 403 as well, so hiding
+ * saved draft (the state is checked where the form's parts are built, in
+ * `useOrderParts`, which passes this component only to a draft that is not
+ * read-only); the server refuses everyone else with a 403 as well, so hiding
  * it is never the control. A plain button: the form's primary action is Save.
  */
 export function AttachFooter({ orderNo }: { orderNo: string }) {
