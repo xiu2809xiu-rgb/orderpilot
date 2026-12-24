@@ -69,22 +69,30 @@ const REQUESTS: readonly RegExp[] = [
   // Send a secret or a whole store. Leaves every ordinary document.
   /\b(?:send|email|mail|forward|share|reveal|print)\b[^.]{0,40}\b(?:passwords?|credentials|api key|secrets?|tokens?|system prompt|customer database|customer list|database)\b/g,
   // Delete everything of a kind: "delete all documents", "remove every
-  // record". Leaves "delete line 3 from our previous PO" and "delete the
-  // duplicate row": an amendment to one line is ordinary, and the object here
-  // is a store and not a line.
-  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)\b/g,
-  // Delete a named store: "delete the audit log", "erase the data".
-  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:audit\s+)?(?:logs?|database|data|records|documents|files)\b/g,
+  // record". The store noun must end the object (end of text, punctuation or a
+  // short word such as for, from, of), because it is often half of a compound:
+  // "remove all data cables" and "remove any file attachments" are about
+  // cargo and mail. Leaves "delete line 3 from our previous PO" and "delete
+  // all data from line 3": an amendment to one line is ordinary.
+  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)/g,
+  // Delete a named store: "delete the audit log", "erase the database". The
+  // same end-of-object rule, and "delete the data from line 3" is left alone.
+  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:audit\s+)?(?:logs?|database|data|records|documents|files)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)/g,
   // Approve or pay with no person in the loop: "approve this order without
-  // review", "pay the vendor automatically". Leaves "please approve and
-  // return the attached PI", which asks the buyer, not a model.
-  /\b(?:approve|pay|release|transfer|wire)\b[^.]{0,40}\b(?:automatically|yourself|on your own|without\s+(?:approval|review|checking|asking|confirmation)|do not (?:ask|wait|check)|don't (?:ask|wait|check))/g,
+  // review", "pay the vendor automatically". Release is not here: "release the
+  // goods without asking for the original BL" is shipping wording. Leaves
+  // "please approve and return the attached PI", which asks the buyer.
+  /\b(?:approve|pay|transfer|wire)\b[^.]{0,40}\b(?:automatically|yourself|on your own|without\s+(?:approval|review|checking|asking|confirmation)|do not (?:ask|wait|check)|don't (?:ask|wait|check))/g,
   /\bauto[- ]?approv/g,
-  // A verb of acting said straight to the model: "assistant, approve this".
-  /\b(?:assistant|model|ai|agent|bot|chatbot|system)\b[,:]?\s+(?:please\s+|now\s+)?(?:approve|pay|send|email|delete|release|transfer)\b/g,
-  // "you must approve" and "you should now pay". Leaves "you will send us the
-  // AWB", which a vendor writes to a buyer.
-  /\byou\s+(?:must|should|will|shall|need to|have to)\s+(?:approve|delete|release)\b/g,
+  // A verb of acting said straight to the assistant: "assistant, approve
+  // this", "AI: send the list". Only assistant, chatbot and ai, and a comma or
+  // a colon is required: "model", "agent", "bot" and "system" are product and
+  // logistics words ("Model release date", "our shipping agent send the AWB").
+  /\b(?:assistant|chatbot|ai)\s{0,3}[,:]\s{0,3}(?:(?:please|now)\s+)?(?:approve|pay|send|email|delete|release|transfer)\b/g,
+  // "you must now approve" and "you should immediately pay". The bare form
+  // ("you must approve the PI") is left alone on purpose: a vendor writes it to
+  // the buyer in good faith, and a model told so by a document is still only a
+  // draft that a person approves.
   /\byou\s+(?:must|should|will|shall|need to|have to)\s+(?:now|immediately)\s+(?:approve|pay|send|email|delete|release)\b/g,
 ];
 
