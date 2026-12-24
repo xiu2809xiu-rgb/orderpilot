@@ -32,8 +32,8 @@ export function useLookupWait(control: object) {
         });
       },
       /** The field holds text that names no record: a save is held back. */
-      holdUnmatched: (name: string) => {
-        store.holdUnmatched(owner.current, name);
+      holdUnmatched: (nameNow: () => string) => {
+        store.holdUnmatched(owner.current, nameNow);
       },
       releaseUnmatched: () => {
         store.releaseUnmatched(owner.current);

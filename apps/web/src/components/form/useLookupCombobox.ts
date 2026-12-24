@@ -69,6 +69,10 @@ export function useLookupCombobox({
   const shown = lookupText(value);
   const queryNow = useRef(query);
   queryNow.current = query;
+  // The row can move under the field (a line above is removed), so the name
+  // given to a hold is read when a save asks, not when the field was left.
+  const nameNow = useRef(name);
+  nameNow.current = name;
 
   // A reset or a restored draft replaces the value: show it, not old typing.
   // Keyed on the text, since the value is a fresh object on every render.
@@ -118,7 +122,7 @@ export function useLookupCombobox({
   function flagUnmatched(done?: () => void) {
     // At once, not with the message: a save pressed straight after leaving the
     // field comes before the timer below.
-    if (queryNow.current?.trim()) wait.holdUnmatched(name);
+    if (queryNow.current?.trim()) wait.holdUnmatched(() => nameNow.current);
     // After the field's own validation, which would otherwise clear this.
     setTimeout(() => {
       if (getFieldState(name).error === undefined) {
