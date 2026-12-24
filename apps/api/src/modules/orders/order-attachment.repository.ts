@@ -58,9 +58,21 @@ export class OrderAttachmentRepository {
     });
   }
 
+  /**
+   * Links whose upload is still live. A deleted upload (ADR 0090) leaves a
+   * tombstone and its link, which the list shows as Removed, but it must not
+   * use up the cap: nothing else could free it.
+   */
   async countOf(orderNo: string): Promise<number> {
-    return this.database.client.salesOrderAttachment.count({
+    const links = await this.database.client.salesOrderAttachment.findMany({
       where: { orderNo },
+      select: { documentId: true },
+    });
+    return this.database.client.document.count({
+      where: {
+        id: { in: links.map((link) => link.documentId) },
+        status: { not: "DELETED" },
+      },
     });
   }
 

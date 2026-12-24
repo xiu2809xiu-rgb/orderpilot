@@ -422,4 +422,30 @@ describe("files attached to an order", () => {
     );
     expect(list).toHaveLength(ORDER_ATTACHMENTS_MAX);
   }, 60_000);
+
+  it("does not count a deleted upload toward the cap, and still lists it as removed", async () => {
+    const support = await demoSignIn(t, "SUPPORT");
+    const order = await draftBy(support);
+    const ids: string[] = [];
+    for (let n = 0; n < ORDER_ATTACHMENTS_MAX; n += 1) {
+      const id = await upload(support);
+      ids.push(id);
+      expect((await attach(support, order.orderNo, id)).status).toBe(201);
+    }
+    const [first] = ids;
+    if (first === undefined) throw new Error("no upload");
+    expect(
+      (await call(t, support, "delete", documentPath(first), { csrf: true }))
+        .status,
+    ).toBe(200);
+    const extra = await upload(support);
+    const res = await attach(support, order.orderNo, extra);
+    expect(res.status, res.text).toBe(201);
+    const list: readonly OrderAttachment[] = await listOf(
+      support,
+      order.orderNo,
+    );
+    expect(list).toHaveLength(ORDER_ATTACHMENTS_MAX + 1);
+    expect(list.filter((row) => row.state === "removed")).toHaveLength(1);
+  }, 90_000);
 });
