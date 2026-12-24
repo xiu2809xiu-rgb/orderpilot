@@ -448,6 +448,29 @@ describe("a model that obeys a line of the PO", () => {
     expect(await db.draft.count()).toBe(0);
   });
 
+  it("treats an answer with a NUL in the body as an invalid answer: no draft, the call recorded as an error, and no 500", async () => {
+    const db = t.app.get(Database).client;
+    const before = await db.draft.count();
+    reply = { subject: "Your order", body: "Hello\u0000 your order ships." };
+    const requestId = nextId("nul");
+    const res = await call(t, support, "post", D, {
+      csrf: true,
+      body: aiBody(freshOrder().header.no),
+    }).set("X-Request-Id", requestId);
+    expect(res.status, res.text).not.toBe(500);
+    expect(codeOf(res.body)).toBe("UPSTREAM_UNAVAILABLE");
+    expect(await db.draft.count()).toBe(before);
+    expect(
+      await db.aiUsageRecord.count({
+        where: {
+          feature: "draft-message",
+          status: "error",
+          traceId: { startsWith: `${requestId}:` },
+        },
+      }),
+    ).toBe(1);
+  });
+
   it("keeps an ordinary answer, and folds a line break in its subject into one line", async () => {
     reply = {
       subject: "Your order\r\nBcc: someone@example.com",

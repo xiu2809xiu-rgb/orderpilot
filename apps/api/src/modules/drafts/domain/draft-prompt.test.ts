@@ -141,8 +141,18 @@ describe("DraftPrompt", () => {
       { subject: "x".repeat(151), body: "Text" },
       { subject: "Hi", body: "" },
       { subject: "Hi", body: "x".repeat(2001) },
+      { subject: "Hi", body: "Te\u0000xt" },
+      { subject: "H\u0000i", body: "Text" },
     ]) {
       expect(draftAnswerSchema.safeParse(bad).success).toBe(false);
     }
+  });
+
+  it("folds a line break in the subject into one line, as the stored draft needs", () => {
+    const parsed = draftAnswerSchema.parse({
+      subject: "Your order\r\nBcc: a@example.com",
+      body: "Text",
+    });
+    expect(parsed.subject).toBe("Your order Bcc: a@example.com");
   });
 });

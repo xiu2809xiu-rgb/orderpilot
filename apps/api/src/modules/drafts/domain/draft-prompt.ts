@@ -1,7 +1,8 @@
 import type { DraftKind, Role } from "@orderpilot/shared";
 import {
   DRAFT_AI_BODY_MAX_LENGTH,
-  DRAFT_SUBJECT_MAX_LENGTH,
+  draftBodySchema,
+  draftSubjectLineSchema,
 } from "@orderpilot/shared";
 import { z } from "zod";
 import type { DraftSourceOrder } from "./draft-order.js";
@@ -24,10 +25,19 @@ export const DRAFT_INSTRUCTIONS = [
   "Answer with a subject and a body.",
 ].join("\n");
 
-/** What the model must return. Plain limits only: the line rule is checked after, where it is cheap. */
+/**
+ * What the model must return. It holds the rules of the stored draft (one
+ * line, no NUL, the same limits), so an answer that the database would refuse
+ * is an invalid answer here, where the gateway asks again, records the call
+ * and stores nothing. A line break in the subject is folded first, as a person
+ * would fold it, and is not a reason to throw the answer away.
+ */
 export const draftAnswerSchema = z.object({
-  subject: z.string().min(1).max(DRAFT_SUBJECT_MAX_LENGTH),
-  body: z.string().min(1).max(DRAFT_AI_BODY_MAX_LENGTH),
+  subject: z
+    .string()
+    .transform((value) => value.replace(/\s+/g, " ").trim())
+    .pipe(draftSubjectLineSchema),
+  body: draftBodySchema.max(DRAFT_AI_BODY_MAX_LENGTH),
 });
 export type DraftAnswer = z.infer<typeof draftAnswerSchema>;
 
