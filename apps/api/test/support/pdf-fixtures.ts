@@ -1554,10 +1554,13 @@ export async function narrowTextPdf(kind: NarrowKind): Promise<Uint8Array> {
  * A page whose content stream is exactly `content`, with Helvetica as /F1 and
  * a /Fm1 form drawn from `form` when one is given. For the cases a tweak of a
  * line cannot say: a squeeze from the current matrix, a restore, a form.
+ * `cropBox` is [left, bottom, right, top] when the page is cut smaller than it
+ * is drawn, which pdf.js reads as the edge of the text it keeps.
  */
 export async function contentPdf(
   content: string,
   form?: { readonly matrix: string; readonly content: string },
+  cropBox?: readonly [number, number, number, number],
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -1587,6 +1590,14 @@ export async function contentPdf(
       doc.context.flateStream(new TextEncoder().encode(content)),
     ),
   );
+  if (cropBox !== undefined) {
+    page.setCropBox(
+      cropBox[0],
+      cropBox[1],
+      cropBox[2] - cropBox[0],
+      cropBox[3] - cropBox[1],
+    );
+  }
   return doc.save(plainObjects);
 }
 

@@ -56,6 +56,11 @@ export const PERMISSIONS = [
   // still decided by the permission each tool needs. The system admin does not
   // hold it by default, as it reads no orders either.
   "spark.use",
+  // P-87 (ADR 0104): drafts of customer messages. Reading is for the roles that
+  // may see prices, because a person's text can hold one and cannot be masked
+  // field by field. Writing is Support's: it sends customer updates.
+  "drafts.read",
+  "drafts.edit",
 ] as const;
 
 export const permissionSchema = z.enum(PERMISSIONS);
@@ -125,6 +130,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "spr.read",
     "spr.route",
     "spark.use",
+    "drafts.read",
+    "drafts.edit",
   ],
   WAREHOUSE: [
     "orders.read",

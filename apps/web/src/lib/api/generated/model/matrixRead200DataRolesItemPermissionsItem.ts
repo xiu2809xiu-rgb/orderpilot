@@ -37,4 +37,6 @@ export const MatrixRead200DataRolesItemPermissionsItem = {
   maskingcustomerNote: 'masking.customerNote',
   sprroute: 'spr.route',
   sparkuse: 'spark.use',
+  draftsread: 'drafts.read',
+  draftsedit: 'drafts.edit',
 } as const;

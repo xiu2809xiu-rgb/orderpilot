@@ -230,6 +230,10 @@
         "tracking": { "title": "Tracking" },
         "tasks": { "title": "Tasks and approvals" },
         "spark": { "title": "Spark" },
+        "messages": {
+          "title": "Customer messages",
+          "noun": "customer messages"
+        },
         "payments": { "title": "Payments" },
         "sensitive": { "title": "Sensitive data" },
         "people": { "title": "People", "noun": "users" },
@@ -273,6 +277,10 @@
         },
         "spark": {
           "use": "ask Spark about stock and orders"
+        },
+        "drafts": {
+          "read": "view",
+          "edit": "write|discard"
         },
         "tasks": {
           "complete": "complete tasks assigned to you"

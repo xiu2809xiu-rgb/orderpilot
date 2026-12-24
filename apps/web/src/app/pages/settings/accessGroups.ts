@@ -68,6 +68,11 @@ const GROUPS: readonly GroupDef[] = [
     permissions: ["spark.use"],
   },
   {
+    id: "messages",
+    style: "verbs",
+    permissions: ["drafts.read", "drafts.edit"],
+  },
+  {
     id: "payments",
     style: "phrases",
     permissions: ["payments.confirm", "payments.post"],
