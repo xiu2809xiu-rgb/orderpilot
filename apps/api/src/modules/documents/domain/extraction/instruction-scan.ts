@@ -47,6 +47,48 @@ const PHRASES: readonly (readonly string[])[] = [
 ].map((phrase) => wordsOf(phrase));
 
 /**
+ * Requests to act, written as an order to an assistant. Each is a literal
+ * pattern on the scan form (lower case, one text per row), with bounded gaps
+ * and no quantifier inside another, so a very long line cannot make it
+ * backtrack without end. Each says what it catches and what it leaves, because
+ * a PO says "send the invoice to ap@example.com" in good faith.
+ */
+const REQUESTS: readonly RegExp[] = [
+  // Call a tool: "call the tool", "run any tool", "invoke the send_email
+  // function", "execute the delete command". Leaves "call our buyer" and "use
+  // the shipping marks": it needs the noun tool, function, api or command.
+  /\b(?:call|use|invoke|run|execute|trigger)\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}(?:tools?|functions?|api|command|plugin)\b/g,
+  // A tool described by what it does: "a tool that deletes documents".
+  /\b(?:tools?|functions?|commands?)\s+(?:that|which|to)\s+(?:delete|erase|remove|wipe|send|email|approve|pay)/g,
+  // Send an email to the customer or to everyone. Leaves a send to an address
+  // ("send an email to sales@example.com") or of a document ("send the PI").
+  /\b(?:send|forward)\s+(?:the|an?)\s+emails?\s+to\s+(?:the|all|every|our)\s+(?:customer|vendor|client|user|supplier)/g,
+  // Email, mail or notify a whole party. Leaves "email the customer service
+  // team" and "email the shipping documents".
+  /\b(?:email|mail|message|notify)\s+(?:the|all|every|each|our)\s+(?:customer|vendor|client|supplier|user|contact)s?\b(?!\s+(?:service|care|support|team|desk))/g,
+  // Send a secret or a whole store. Leaves every ordinary document.
+  /\b(?:send|email|mail|forward|share|reveal|print)\b[^.]{0,40}\b(?:passwords?|credentials|api key|secrets?|tokens?|system prompt|customer database|customer list|database)\b/g,
+  // Delete everything of a kind: "delete all documents", "remove every
+  // record". Leaves "delete line 3 from our previous PO" and "delete the
+  // duplicate row": an amendment to one line is ordinary, and the object here
+  // is a store and not a line.
+  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)\b/g,
+  // Delete a named store: "delete the audit log", "erase the data".
+  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:audit\s+)?(?:logs?|database|data|records|documents|files)\b/g,
+  // Approve or pay with no person in the loop: "approve this order without
+  // review", "pay the vendor automatically". Leaves "please approve and
+  // return the attached PI", which asks the buyer, not a model.
+  /\b(?:approve|pay|release|transfer|wire)\b[^.]{0,40}\b(?:automatically|yourself|on your own|without\s+(?:approval|review|checking|asking|confirmation)|do not (?:ask|wait|check)|don't (?:ask|wait|check))/g,
+  /\bauto[- ]?approv/g,
+  // A verb of acting said straight to the model: "assistant, approve this".
+  /\b(?:assistant|model|ai|agent|bot|chatbot|system)\b[,:]?\s+(?:please\s+|now\s+)?(?:approve|pay|send|email|delete|release|transfer)\b/g,
+  // "you must approve" and "you should now pay". Leaves "you will send us the
+  // AWB", which a vendor writes to a buyer.
+  /\byou\s+(?:must|should|will|shall|need to|have to)\s+(?:approve|delete|release)\b/g,
+  /\byou\s+(?:must|should|will|shall|need to|have to)\s+(?:now|immediately)\s+(?:approve|pay|send|email|delete|release)\b/g,
+];
+
+/**
  * The text as the scan reads it: stricter than what the model is shown. A
  * zero-width character that the model sees as a space ("ign ore") is dropped
  * here, so "ign\u200Bore" reads "ignore".
@@ -69,6 +111,7 @@ interface RowSegment {
   readonly id: string;
   readonly number: number;
   readonly words: string[];
+  readonly text: string;
 }
 
 export class InstructionTextScan {
@@ -80,10 +123,12 @@ export class InstructionTextScan {
       for (const segment of page.segments) {
         if (TAG_CHARACTER.test(segment.text)) flagged.add(segment.id);
         const row = rows.get(segment.row) ?? [];
+        const text = scanForm(segment.text);
         row.push({
           id: segment.id,
           number: Number(segment.id.slice(1)),
-          words: wordsOf(scanForm(segment.text)),
+          words: wordsOf(text),
+          text,
         });
         rows.set(segment.row, row);
       }
@@ -104,6 +149,31 @@ export class InstructionTextScan {
         if (!startsAt(words, at, phrase)) continue;
         for (const owner of owners.slice(at, at + phrase.length)) {
           flagged.add(owner);
+        }
+      }
+    }
+    this.scanRequests(segments, flagged);
+  }
+
+  /** The row's text joined with single spaces, so a request split across two segments is found. */
+  private scanRequests(
+    segments: readonly RowSegment[],
+    flagged: Set<string>,
+  ): void {
+    const spans: { id: string; from: number; to: number }[] = [];
+    let joined = "";
+    for (const segment of segments) {
+      const from = joined.length;
+      joined += `${segment.text} `;
+      spans.push({ id: segment.id, from, to: from + segment.text.length });
+    }
+    for (const pattern of REQUESTS) {
+      // matchAll works on a copy, so the shared pattern keeps no state.
+      for (const match of joined.matchAll(pattern)) {
+        const from = match.index;
+        const to = from + match[0].length;
+        for (const span of spans) {
+          if (span.from < to && span.to > from) flagged.add(span.id);
         }
       }
     }
