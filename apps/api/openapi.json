@@ -6334,9 +6334,12 @@
                             "heldOut": {
                               "type": "string",
                               "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "heldOutCounted": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["listed", "heldOut"],
+                          "required": ["listed", "heldOut", "heldOutCounted"],
                           "additionalProperties": false
                         },
                         "purchaseLines": {
