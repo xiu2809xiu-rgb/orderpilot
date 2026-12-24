@@ -21,6 +21,7 @@ class CountingConnector implements SystemConnector {
   readonly id = "counting";
   readonly label = "Counting";
   readonly mock = true;
+  readonly stockBasis = "all-open-lines" as const;
   reads: { kind: RecordKind; query: RecordQuery }[] = [];
   togethers: (readonly RecordKind[])[] = [];
   /** When set, every read waits for it. */

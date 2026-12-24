@@ -30,6 +30,14 @@ export type RecordsTogether<K extends RecordKind> = {
   readonly [P in K]: RecordsOf<P>;
 };
 
+/**
+ * What a source's Qty. on Sales Order includes. Business Central's own
+ * flowfield sums every open sales line, so a line that waits on an SPR is in
+ * it; the synthetic set leaves such a line out. The item page words its labels
+ * from this fact, not from a guess.
+ */
+export type StockBasis = "net-of-held-out" | "all-open-lines";
+
 export interface ConnectorHealth {
   readonly status: "up" | "degraded" | "down";
   readonly checkedAt: string;
@@ -49,6 +57,7 @@ export interface SystemConnector {
   readonly label: string;
   /** True while the data is synthetic. */
   readonly mock: boolean;
+  readonly stockBasis: StockBasis;
   supports(kind: RecordKind): boolean;
   read<K extends RecordKind>(
     kind: K,

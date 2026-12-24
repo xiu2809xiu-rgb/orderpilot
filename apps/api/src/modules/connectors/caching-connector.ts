@@ -5,6 +5,7 @@ import type {
   RecordQuery,
   RecordsOf,
   RecordsTogether,
+  StockBasis,
   SystemConnector,
 } from "./domain/system-connector.js";
 
@@ -42,6 +43,7 @@ export class CachingConnector implements SystemConnector {
   readonly id: string;
   readonly label: string;
   readonly mock: boolean;
+  readonly stockBasis: StockBasis;
 
   private readonly ttlMs: number;
   private readonly kept = new Map<RecordKind, Kept>();
@@ -57,6 +59,7 @@ export class CachingConnector implements SystemConnector {
     this.id = inner.id;
     this.label = inner.label;
     this.mock = inner.mock;
+    this.stockBasis = inner.stockBasis;
     this.ttlMs = ttlSeconds * 1000;
   }
 

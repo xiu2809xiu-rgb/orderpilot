@@ -1,6 +1,7 @@
 import type { SyntheticDataset } from "@orderpilot/synthetic-data";
 import type { DatasetSource } from "../../../common/synthetic-source.js";
 import type { RecordMap } from "../domain/records.js";
+import { onlyRequested } from "../domain/stock-selection.js";
 import {
   ConnectorError,
   RECORD_KINDS,
@@ -68,13 +69,17 @@ const mappers: { readonly [K in RecordKind]: Mapper<K> } = {
         swiftCode: account.swiftCode,
         iban: account.iban,
       })),
-  stockLevels: (dataset) =>
-    dataset.items.map((item) => ({
+  stockLevels: (dataset, query) => {
+    const levels = dataset.items.map((item) => ({
       itemNo: item.no,
       inventory: item.inventory,
       qtyOnSalesOrder: item.qtyOnSalesOrder,
       qtyOnPurchOrder: item.qtyOnPurchOrder,
-    })),
+    }));
+    return query.itemNos === undefined
+      ? levels
+      : onlyRequested(levels, query.itemNos);
+  },
 };
 
 /**
@@ -87,6 +92,8 @@ export class OfflineConnector implements SystemConnector {
   readonly id = "offline";
   readonly label = "Mock Business Central (Synthetic demo data)";
   readonly mock = true;
+  // The set leaves a short line out of Qty. on Sales Order while its SPR waits.
+  readonly stockBasis = "net-of-held-out" as const;
 
   constructor(private readonly source: DatasetSource) {}
 

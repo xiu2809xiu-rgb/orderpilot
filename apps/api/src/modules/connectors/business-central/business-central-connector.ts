@@ -8,6 +8,8 @@ import type {
   RecordsTogether,
   SystemConnector,
 } from "../domain/system-connector.js";
+import type { StockLevelRecord } from "../domain/records.js";
+import { distinctInOrder, onlyRequested } from "../domain/stock-selection.js";
 import { ConnectorError, RECORD_KINDS } from "../domain/system-connector.js";
 import {
   OperationBudget,
@@ -37,6 +39,7 @@ import {
 } from "./business-central-mapping.js";
 import type { BusinessCentralSettings } from "./business-central-settings.js";
 import { stockLevelsOf } from "./business-central-stock.js";
+import { isPlainNumber } from "./odata-numbers.js";
 import {
   quoteLiteral,
   readAll,
@@ -65,16 +68,15 @@ const DETAIL = {
   degraded: "A custom field is missing: see the T-2 checklist",
 } as const;
 
-/** A vendor number is letters, digits and hyphens: nothing that can change a filter. */
-function isVendorNumber(value: string): boolean {
-  if (value.length < 1 || value.length > 20) return false;
-  for (const ch of value) {
-    const ok =
-      (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9") || ch === "-";
-    if (!ok) return false;
-  }
-  return true;
-}
+/**
+ * At most this many items are read one by one (three requests each, 15 at the
+ * ceiling). Measured on the seeded set at page size 100, the whole read is 8
+ * data requests, so one by one is cheaper only up to 2 items there; but the
+ * whole read grows with the tenant (every item page and every line page) and
+ * one by one does not, so the ceiling sits at 5, the length of a typical order.
+ * ADR 0102 holds the counts, and a test pins the ceiling.
+ */
+export const NARROW_STOCK_MOST_ITEMS = 5;
 
 /**
  * The Business Central adapter, read path only. It reads API v2.0 and hands
@@ -86,6 +88,8 @@ export class BusinessCentralConnector implements SystemConnector {
   readonly id = BUSINESS_CENTRAL_ID;
   readonly label: string;
   readonly mock: boolean;
+  // Business Central's own flowfield sums every open sales line, held out or not (ADR 0102).
+  readonly stockBasis = "all-open-lines" as const;
 
   private readonly runtime: ConnectorRuntime;
   private readonly clock: Clock;
@@ -172,7 +176,10 @@ export class BusinessCentralConnector implements SystemConnector {
           answer.vendorBankAccounts = await this.bankAccounts(budget, query);
           break;
         case "stockLevels":
-          answer.stockLevels = await this.stock(budget, await itemRows());
+          answer.stockLevels =
+            query.itemNos === undefined
+              ? await this.stock(budget, await itemRows())
+              : await this.stockOfItems(budget, query.itemNos, itemRows);
           break;
       }
     }
@@ -187,7 +194,7 @@ export class BusinessCentralConnector implements SystemConnector {
       ).map(bankAccountOf);
     }
     // A number that cannot be a vendor's matches nothing, and no request is made for it.
-    if (!isVendorNumber(vendorNo)) return [];
+    if (!isPlainNumber(vendorNo)) return [];
     const filter = `vendorNumber eq ${quoteLiteral(vendorNo)}`;
     return (
       await this.list(
@@ -199,9 +206,53 @@ export class BusinessCentralConnector implements SystemConnector {
     ).map(bankAccountOf);
   }
 
+  /**
+   * The stock of a few items without reading the whole company: per item its
+   * card and then its open lines, three requests at most and one when the card
+   * is absent. Above the ceiling the whole read is cheaper, so it is read and
+   * filtered. A number that is not plain is absent and costs no request.
+   */
+  private async stockOfItems(
+    budget: OperationBudget,
+    itemNos: readonly string[],
+    wholeItems: () => Promise<readonly ItemWire[]>,
+  ) {
+    const wanted = distinctInOrder(itemNos).filter(isPlainNumber);
+    if (wanted.length === 0) return [];
+    if (wanted.length > NARROW_STOCK_MOST_ITEMS) {
+      return onlyRequested(
+        await this.stock(budget, await wholeItems()),
+        wanted,
+      );
+    }
+    const levels: StockLevelRecord[] = [];
+    for (const no of wanted) {
+      const cards = await budget.gate.run(() =>
+        this.list(
+          budget,
+          "items",
+          itemWireSchema,
+          `number eq ${quoteLiteral(no)}`,
+        ),
+      );
+      // A tenant may ignore the filter, so the number is checked again here.
+      const card = cards.find((c) => c.number === no);
+      if (card === undefined) continue;
+      levels.push(...(await this.stock(budget, [card], no)));
+    }
+    return levels;
+  }
+
   /** The sales and purchase lines run together through the gate: two at once, one after a 429. */
-  private async stock(budget: OperationBudget, items: readonly ItemWire[]) {
-    const itemLines = "lineType eq 'Item'";
+  private async stock(
+    budget: OperationBudget,
+    items: readonly ItemWire[],
+    onlyItemNo?: string,
+  ) {
+    const itemLines =
+      onlyItemNo === undefined
+        ? "lineType eq 'Item'"
+        : `lineType eq 'Item' and lineObjectNumber eq ${quoteLiteral(onlyItemNo)}`;
     const [salesLines, purchaseLines] = await settleAll([
       () =>
         budget.gate.run(() =>
