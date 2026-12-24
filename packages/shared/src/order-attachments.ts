@@ -22,7 +22,11 @@ export const ORDER_ATTACH_REFUSALS = [
   "already_attached",
   "is_source",
   "order_closed",
+  "too_many",
 ] as const;
+
+/** The most files one order holds, so its list stays one short page. */
+export const ORDER_ATTACHMENTS_MAX = 20;
 export const orderAttachRefusalSchema = z.enum(ORDER_ATTACH_REFUSALS);
 export type OrderAttachRefusal = z.infer<typeof orderAttachRefusalSchema>;
 
