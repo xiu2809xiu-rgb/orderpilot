@@ -67,6 +67,8 @@ export function useLookupCombobox({
   const current = active < options.length ? active : -1;
   const listed = open && options.length > 0;
   const shown = lookupText(value);
+  const queryNow = useRef(query);
+  queryNow.current = query;
 
   // A reset or a restored draft replaces the value: show it, not old typing.
   // Keyed on the text, since the value is a fresh object on every render.
@@ -83,6 +85,11 @@ export function useLookupCombobox({
   useEffect(() => {
     if (!touched) setQuery(null);
   }, [touched]);
+
+  // No typed text, no hold: a pick, Escape, a reset or clearing the field.
+  useEffect(() => {
+    if (query === null) wait.releaseUnmatched();
+  }, [query, wait]);
 
   useEffect(() => {
     if (listed && current >= 0) {
@@ -109,6 +116,9 @@ export function useLookupCombobox({
 
   /** Text that names no record: say so, unless the schema already has. */
   function flagUnmatched(done?: () => void) {
+    // At once, not with the message: a save pressed straight after leaving the
+    // field comes before the timer below.
+    if (queryNow.current?.trim()) wait.holdUnmatched(name);
     // After the field's own validation, which would otherwise clear this.
     setTimeout(() => {
       if (getFieldState(name).error === undefined) {
@@ -215,6 +225,7 @@ export function useLookupCombobox({
   function onType(text: string) {
     if (query === null) before.current = value;
     wait.end();
+    wait.releaseUnmatched();
     armed.current = false;
     setQuery(text);
     setOpen(true);
