@@ -39,12 +39,15 @@ export type TwoStepVerifyRequest = z.infer<typeof twoStepVerifyRequestSchema>;
 /**
  * A reset of one's own two-step that one has not marked seen yet (#390). It
  * says when, and the role of whoever did it, never the person: the audit trail
- * holds who, and a role is all the person needs to know it was not them.
+ * holds who, and a role is all the person needs to know it was not them. The
+ * operator script has no role, so then `byOperator` is true and `byRole` is
+ * null (#649).
  */
 export const twoStepResetNoticeSchema = z.object({
   id: z.uuid(),
   at: z.iso.datetime(),
-  byRole: roleSchema,
+  byOperator: z.boolean(),
+  byRole: roleSchema.nullable(),
 });
 export type TwoStepResetNotice = z.infer<typeof twoStepResetNoticeSchema>;
 

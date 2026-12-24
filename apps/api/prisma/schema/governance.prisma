@@ -64,17 +64,20 @@ model GovernanceNoticeRead {
 /// A notice to one person about their own account (#390). The only kind so
 /// far, "two-step-reset": someone turned off their two-step verification. It
 /// keeps the role that did it, never the person, because the audit trail has
-/// who. Written in the same transaction as the reset and its audit event, so a
-/// reset never commits without it. The person marks it seen, and a seen notice
-/// stays, as the reset stays in the trail.
+/// who. The operator script has no role (#649): it sets byOperator instead,
+/// and the migration's CHECK makes exactly one of the two set. Written in the
+/// same transaction as the reset and its audit event, so a reset never commits
+/// without it. The person marks it seen, and a seen notice stays, as the reset
+/// stays in the trail.
 model AccountNotice {
-  id        String    @id @default(uuid(7)) @db.Uuid
+  id         String    @id @default(uuid(7)) @db.Uuid
   /// The person told. A plain column, as in the other areas' tables.
-  userId    String    @db.Uuid
-  kind      String
-  byRole    Role
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  seenAt    DateTime? @db.Timestamptz(3)
+  userId     String    @db.Uuid
+  kind       String
+  byRole     Role?
+  byOperator Boolean   @default(false)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  seenAt     DateTime? @db.Timestamptz(3)
 
   /// A person's newest notices of a kind, as the Account page reads them.
   @@index([userId, kind, createdAt])
