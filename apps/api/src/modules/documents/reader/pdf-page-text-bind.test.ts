@@ -208,3 +208,32 @@ describe("paintOfItems: an item takes its facts from the glyphs painted where it
     expect(facts?.fills).toEqual([WHITE]);
   });
 });
+
+describe("paintOfItems: glyphs with no place", () => {
+  const loose = { x: null, y: null } as const;
+
+  it("counts a white copy of an item's characters that has no place and that no item took, though a plain loose copy is painted first", async () => {
+    const bind = await load();
+    const [facts] = bind(
+      [item("SECRET", 50, 600)],
+      [
+        ...run("SECRET", 0, 0, BLACK, 1, loose),
+        ...run("SECRET", 0, 0, WHITE, 2, loose),
+      ],
+    );
+    expect(facts?.fills).toEqual([BLACK, WHITE]);
+    expect(facts?.fill).toBeNull();
+  });
+
+  it("does not hand a loose glyph to a second item when the first took it", async () => {
+    const bind = await load();
+    const facts = bind(
+      [item("SECRET", 50, 600), item("SECRET", 50, 500)],
+      [
+        ...run("SECRET", 0, 0, BLACK, 1, loose),
+        ...run("SECRET", 0, 0, WHITE, 2, loose),
+      ],
+    );
+    expect(facts.map((f) => f.fills)).toEqual([[BLACK], [WHITE]]);
+  });
+});

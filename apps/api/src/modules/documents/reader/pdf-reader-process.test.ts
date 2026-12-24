@@ -1110,6 +1110,20 @@ describe("the PDF reader process: a copy of the characters drawn outside the cro
     ]);
   }, 60_000);
 
+  it("flags white text that follows a glyph the walker cannot place in the same text object, though a plain copy of its characters is painted between them", async () => {
+    // One text object, no Tm or Td after the first Tm. The size-0 glyph is the
+    // breaker (the walker cannot place it, and loses the pen). The plain copy
+    // starts at x 450, outside the crop box, so pdf.js drops it. A large TJ
+    // number then brings the pen back in, and the real text is white.
+    const segments = await layerOf(
+      "BT /F1 12 Tf 1 0 0 1 450 600 Tm /F1 0 Tf (Z) Tj /F1 12 Tf " +
+        "(SECRET 9999) Tj ( ) Tj [33333] TJ 1 1 1 rg (SECRET 9999) Tj ET",
+    );
+    expect(reasonsOf(segments.find((s) => s.text === "SECRET 9999"))).toEqual([
+      "white_text",
+    ]);
+  }, 60_000);
+
   it.each<[string, string]>([
     [
       "the plain copy first",

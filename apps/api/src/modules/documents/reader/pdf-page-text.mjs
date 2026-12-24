@@ -335,6 +335,9 @@ export function paintOfItems(items, painted) {
     return {
       chars: new Set(chars),
       indexes,
+      // A glyph with no place that the match used says the item may hold more
+      // of them than the one it found (see the second pass below).
+      usedLoose: indexes.some((k) => painted[k].x === null),
       // Only a span can say that a glyph lies in the item and nowhere else.
       placed: pool.spanned ? pool.placed : [],
     };
@@ -346,6 +349,16 @@ export function paintOfItems(items, painted) {
     for (const k of match.placed) {
       budget.steps += 1;
       if (claimed[k] === 0 && match.chars.has(painted[k].ch)) extra.push(k);
+    }
+    // A glyph with no place is nobody's by position, so a decoy copy of the
+    // characters painted before the real run is found first and the real run
+    // is left over. The item that used any such glyph also takes every
+    // unplaced copy of its characters that no item took: the strict side.
+    if (match.usedLoose) {
+      for (const k of index.loose) {
+        budget.steps += 1;
+        if (claimed[k] === 0 && match.chars.has(painted[k].ch)) extra.push(k);
+      }
     }
     if (budget.steps >= MAX_SEARCH_STEPS) return UNMATCHED;
     return factsOf(painted, [...match.indexes, ...extra]);
