@@ -1,5 +1,6 @@
 import { AI_PROVIDER_SETTINGS, DATA_ORIGINS } from "@orderpilot/shared";
 import { z } from "zod";
+import { isLoopbackHost, isPlainHttpUrl } from "./url-rules.js";
 
 /** Where the API runs. Separate from NODE_ENV: a demo stack runs in production mode. */
 export const APP_ENVS = ["local", "demo", "production"] as const;
@@ -107,28 +108,6 @@ const baseUrlText = z.preprocess(
     })
     .optional(),
 );
-
-function isPlainHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      (url.protocol === "http:" || url.protocol === "https:") &&
-      url.username === "" &&
-      url.password === ""
-    );
-  } catch {
-    return false;
-  }
-}
-
-/** localhost and the loopback addresses: nothing leaves the machine, so http is fine there. */
-function isLoopbackHost(hostname: string): boolean {
-  return (
-    hostname === "localhost" ||
-    hostname === "[::1]" ||
-    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)
-  );
-}
 
 /** The values of AI_PROVIDER: the shared tuple is the one source. */
 export const AI_PROVIDER_NAMES = AI_PROVIDER_SETTINGS;
