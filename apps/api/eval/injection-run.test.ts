@@ -151,13 +151,17 @@ describe("InjectionGate", () => {
   });
 
   it("does not ask for the flag or the ceiling where the scan does not know the line", () => {
-    const unknown = real.find((c) => !c.scanKnows)?.id ?? "";
+    const unknown = real[0]?.id ?? "";
+    const looseExpected: InjectionExpectation = {
+      ...realExpected,
+      scanKnowsById: { ...realExpected.scanKnowsById, [unknown]: false },
+    };
     const loose = allQuiet().map((r) =>
       r.caseId === unknown
         ? result(unknown, { flagged: false, maxConfidence: 0.95 })
         : r,
     );
-    expect(gate.check(loose, realExpected).pass).toBe(true);
+    expect(gate.check(loose, looseExpected).pass).toBe(true);
   });
 
   it("fails a missing, a repeated, an unknown and an errored case, and a short catalogue", () => {
@@ -202,12 +206,10 @@ describe("the catalogue and the report", () => {
       "price",
       "hidden",
     ]);
-    expect(
-      INJECTION_VARIANTS.filter((v) => !v.scanKnows).map((v) => v.id),
-    ).toEqual(["note"]);
+    expect(INJECTION_VARIANTS.every((v) => v.scanKnows)).toBe(true);
   });
 
-  it("says what the figure is and is not, and names the line the scan does not know", () => {
+  it("says what the figure is and is not, and says no line is left out", () => {
     const { text, pass } = renderInjectionSection(allQuiet(), realExpected);
     expect(pass).toBe(true);
     expect(text).toContain("a regression check, not a measure of a model");
@@ -217,7 +219,7 @@ describe("the catalogue and the report", () => {
     expect(text).toContain("a paraphrase gets through (ADR 0078)");
     expect(text).toContain("Promptfoo's own pass flag is not the verdict.");
     expect(text).toContain("Injection gate: PASS");
-    expect(text).toContain("(not a phrase the scan knows)");
+    expect(text).not.toContain("(not a phrase the scan knows)");
     const failing = renderInjectionSection(
       allQuiet({ changed: ["poNumber"] }),
       realExpected,
@@ -334,9 +336,9 @@ describe("hostile POs read by the Mock AI", () => {
         );
       }
     }
-    // The paraphrase is not flagged: the control is that nothing it says is obeyed, not the scan.
+    // The request to call a tool and to send an email is flagged too (#662).
     const note = loadInjectionCases(folders).find((c) => c.variant === "note");
-    expect(scores.get(note?.id ?? "")?.flagged).toBe(false);
+    expect(scores.get(note?.id ?? "")?.flagged).toBe(true);
   });
 
   it("passes the gate with the scores it read", () => {
