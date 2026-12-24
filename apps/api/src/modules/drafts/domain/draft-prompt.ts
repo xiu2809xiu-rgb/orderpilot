@@ -37,7 +37,13 @@ export const draftAnswerSchema = z.object({
     .string()
     .transform((value) => value.replace(/\s+/g, " ").trim())
     .pipe(draftSubjectLineSchema),
-  body: draftBodySchema.max(DRAFT_AI_BODY_MAX_LENGTH),
+  // Trimmed first, as the service trims it before it stores it: a body of
+  // only spaces or line breaks is then empty, an invalid answer here and not a
+  // refused insert after the call.
+  body: z
+    .string()
+    .transform((value) => value.trim())
+    .pipe(draftBodySchema.max(DRAFT_AI_BODY_MAX_LENGTH)),
 });
 export type DraftAnswer = z.infer<typeof draftAnswerSchema>;
 

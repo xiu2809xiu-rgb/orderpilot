@@ -16,15 +16,17 @@ const IBAN_MIN_DIGITS = 9;
 const LONG_DIGIT_RUN = /\d(?:[ -]?\d){8,}/g;
 const BANK_WORD = /bank|account|iban|swift/i;
 
-// A currency sign, code or word next to a figure, either way round. The codes
-// are those of the markets Spectra sells to (ADR 0104), and the words are what
-// a model writes for them. Literal patterns with no nesting, so they cannot
-// backtrack badly. The codes stay unbounded on the left, as a code glued to a
-// figure ("USD1200") is still money; the words need a word edge.
+// A currency sign, code or word next to a figure, either way round, with up to
+// three marks between them that a price is written with (a space, a colon, a
+// dot, "/-"). The codes are those of the markets Spectra sells to (ADR 0104)
+// and the words are what a model writes for them. A code needs no letter on
+// its left, so a word that ends in one ("amateur 5") is not money, while a
+// code glued to its figure ("USD1200") still is; the words need a word edge.
+// Literal patterns with no nesting, so they cannot backtrack badly.
 const AMOUNT_BEFORE =
-  /(?:(?:usd|sgd|inr|aed|eur|gbp|myr|idr|vnd|lkr|bdt|pkr|npr|mvr|us\$|s\$|[$\u20ac\u00a3\u20b9])|\b(?:dollars?|rupees?|dirhams?|dong|rupiah|ringgit|taka)\b)\s?\d/i;
+  /(?:(?<![a-z])(?:usd|sgd|inr|aed|eur|gbp|myr|idr|vnd|lkr|bdt|pkr|npr|mvr|rs)|us\$|s\$|[$\u20ac\u00a3\u20b9\u00a5\u0e3f]|\b(?:dollars?|rupees?|dirhams?|dong|rupiah|ringgit|taka|euros?|pounds?|yen|baht))[\s:./-]{0,3}\d/i;
 const AMOUNT_AFTER =
-  /\d\s?(?:(?:usd|sgd|inr|aed|eur|gbp|myr|idr|vnd|lkr|bdt|pkr|npr|mvr)|(?:dollars?|rupees?|dirhams?|dong|rupiah|ringgit|taka))\b/i;
+  /\d[\s:./-]{0,3}(?:(?:usd|sgd|inr|aed|eur|gbp|myr|idr|vnd|lkr|bdt|pkr|npr|mvr|rs)(?![a-z])|(?:dollars?|rupees?|dirhams?|dong|rupiah|ringgit|taka|euros?|pounds?|yen|baht|us dollars?)\b)/i;
 
 /**
  * A lint on the text of a draft, and not a data-loss control (ADR 0104). It

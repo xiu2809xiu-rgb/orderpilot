@@ -143,6 +143,8 @@ describe("DraftPrompt", () => {
       { subject: "Hi", body: "x".repeat(2001) },
       { subject: "Hi", body: "Te\u0000xt" },
       { subject: "H\u0000i", body: "Text" },
+      { subject: "Hi", body: "   " },
+      { subject: "Hi", body: "\n\n" },
     ]) {
       expect(draftAnswerSchema.safeParse(bad).success).toBe(false);
     }

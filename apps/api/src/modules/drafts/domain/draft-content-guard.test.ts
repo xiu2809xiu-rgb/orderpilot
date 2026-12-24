@@ -130,4 +130,33 @@ describe("DraftContentGuard", () => {
   it("does not take a plain quantity for an amount", () => {
     expect(guard.check("12 pieces, 1,200 units, 3 pallets", "AI")).toBeNull();
   });
+
+  it("refuses an amount written with a mark between the currency and the figure, or with a word a model may use", () => {
+    for (const text of [
+      "It costs Rs. 1250",
+      "It costs Rs 1,250",
+      "It costs Rs.1250",
+      "It costs 1250/- rupees",
+      "It costs 1250 Rs",
+      "Total USD: 1250",
+      "Total USD  1250",
+      "It costs 1250 euros",
+      "It costs 1250 pounds",
+      "It costs 1250 US dollars",
+      "It costs \u00a51250",
+    ]) {
+      expect(guard.check(text, "AI"), text).toBe("amount");
+    }
+  });
+
+  it("does not take a word that ends in a currency code for money", () => {
+    for (const text of [
+      "Amateur 5 stars",
+      "Chauffeur 2 will collect",
+      "Open 24 hours 5 days a week",
+      "Mrs 3 Lee will sign",
+    ]) {
+      expect(guard.check(text, "AI"), text).toBeNull();
+    }
+  });
 });
