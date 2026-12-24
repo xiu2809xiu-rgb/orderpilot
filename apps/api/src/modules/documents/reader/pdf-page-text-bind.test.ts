@@ -256,4 +256,44 @@ describe("paintOfItems: glyphs with no place", () => {
     expect(white?.fills).toContain(WHITE);
     expect(white?.fill).toBeNull();
   });
+
+  it("looks only at the unplaced copies of an item's own characters, so other unplaced glyphs cost it nothing", async () => {
+    // A thousand items "a", each matched by one unplaced "a", and fifty
+    // thousand unplaced "b" after them. Each item visits the thousand "a"
+    // glyphs, a million steps in all, inside the page's budget; a walk over
+    // every unplaced glyph would spend fifty times that and leave the later
+    // items unmatched.
+    const bind = await load();
+    const items = Array.from({ length: 1_000 }, (_, i) =>
+      item("a", 50, 700 - i * 0.5, 6),
+    );
+    const painted = [
+      ...Array.from({ length: 1_000 }, (_, i) =>
+        run("a", 0, 0, BLACK, i, loose),
+      ).flat(),
+      ...Array.from({ length: 50_000 }, (_, i) =>
+        run("b", 0, 0, WHITE, 1_000 + i, loose),
+      ).flat(),
+    ];
+    const facts = bind(items, painted);
+    expect(facts.filter((f) => f.unmatched)).toHaveLength(0);
+    expect(facts.at(-1)?.fills).toEqual([BLACK]);
+  });
+
+  it("stops at the page's step budget when many items share many unplaced copies, and leaves the rest unmatched", async () => {
+    // Five thousand items "a" and a hundred thousand unplaced "a": each item
+    // would visit every copy. The budget ends the pass early instead of after
+    // half a billion steps, and the items past it say they were not matched.
+    const bind = await load();
+    const items = Array.from({ length: 5_000 }, (_, i) =>
+      item("a", 50, 700 - i * 0.1, 6),
+    );
+    const painted = Array.from({ length: 100_000 }, (_, i) =>
+      run("a", 0, 0, BLACK, i, loose),
+    ).flat();
+    const started = performance.now();
+    const facts = bind(items, painted);
+    expect(performance.now() - started).toBeLessThan(10_000);
+    expect(facts.at(-1)?.unmatched).toBe(true);
+  }, 120_000);
 });

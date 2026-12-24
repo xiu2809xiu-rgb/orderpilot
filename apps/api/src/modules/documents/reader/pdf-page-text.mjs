@@ -78,10 +78,16 @@ function indexPainted(painted) {
   const cells = new Map();
   const placed = [];
   const loose = [];
+  // The unplaced glyphs by character, so the second pass of an item visits
+  // only the copies of its own characters (see paintOfItems).
+  const looseByChar = new Map();
   painted.forEach((p, k) => {
     if (p.outside || p.annotation) return;
     if (p.x === null || p.y === null) {
       loose.push(k);
+      const same = looseByChar.get(p.ch);
+      if (same === undefined) looseByChar.set(p.ch, [k]);
+      else same.push(k);
       return;
     }
     placed.push(k);
@@ -90,7 +96,7 @@ function indexPainted(painted) {
     if (cell === undefined) cells.set(key, [k]);
     else cell.push(k);
   });
-  return { cells, placed, loose };
+  return { cells, placed, loose, looseByChar };
 }
 
 /**
@@ -354,12 +360,17 @@ export function paintOfItems(items, painted) {
     // characters painted before the real run is found first, and the real run
     // is left over or found by the next item with the same characters. The
     // item that used any such glyph also takes every unplaced copy of its
-    // characters, whichever item took it: the strict side.
+    // characters, whichever item took it: the strict side. Each step is
+    // charged and the pass stops at the page's budget, because many items can
+    // share many unplaced copies (an item then says it was not matched).
     if (match.usedLoose) {
       const own = new Set(match.indexes);
-      for (const k of index.loose) {
-        budget.steps += 1;
-        if (!own.has(k) && match.chars.has(painted[k].ch)) extra.push(k);
+      for (const ch of match.chars) {
+        for (const k of index.looseByChar.get(ch) ?? []) {
+          budget.steps += 1;
+          if (budget.steps >= MAX_SEARCH_STEPS) return UNMATCHED;
+          if (!own.has(k)) extra.push(k);
+        }
       }
     }
     if (budget.steps >= MAX_SEARCH_STEPS) return UNMATCHED;
