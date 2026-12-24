@@ -215,6 +215,13 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A135 | The Attach dialog, from its first state to a refusal, a fault and a success                | Attach waits for a file and the statement; a wrong kind is refused before anything is sent; a refusal is worded from its code with the trace id; Try again repeats only the link | Component              | Today (#656: `AttachFile.test.tsx`)                                             |
 | A136 | Support attaches a file to a draft and Warehouse reads the order                           | The footer and the Documents tab name the file with a link for Support; Warehouse reads "An attached file" with no name and no button; axe finds nothing                         | End to end             | Written, run by the lead on the review site (#656: `order-attachments.spec.ts`) |
 
+### Text in a lookup that names no record (area 1, #463)
+
+| #    | Case                                                                                                                                      | Expected                                                                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A137 | Save is pressed while a lookup holds typed text that names no record, whether the field was left by Enter, by Tab or by the click on Save | Nothing is sent; the field keeps its message and has the focus; the same for an optional lookup of the kit and for an item cell of an otherwise empty line on New order |
+| A138 | The text is cleared, or the line at the end is empty, or every lookup holds a record or nothing                                           | Save goes through as before, with the blank lines at the end left out; a seeded form from a PO still saves after its picks                                              |
+
 ### Order workflows and approvals (area 2)
 
 | #   | Case                                                                                      | Expected                                                                        | Level             | Status                |
