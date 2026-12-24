@@ -472,4 +472,162 @@ describe("the write paths API v2.0 has", () => {
       expect(after?.inventory).toBe(item?.inventory);
     });
   });
+
+  describe("what the review found", () => {
+    const action = "Microsoft.NAV.receiveAndInvoice";
+
+    async function orderWithLine(vendorAt: number, itemAt: number) {
+      const made = await api.send("POST", "purchaseOrders", {
+        vendorNumber: h.dataset.vendors[vendorAt]?.no,
+      });
+      const path = `purchaseOrders(${String(made.body.id)})`;
+      const line = await api.send("POST", `${path}/purchaseOrderLines`, {
+        lineObjectNumber: h.dataset.items[itemAt]?.no,
+        quantity: 3,
+        directUnitCost: 5,
+      });
+      return { made, path, line };
+    }
+
+    it("filters the lines of a new order, which has none yet, and a field only the store adds", async () => {
+      const made = await api.send("POST", "purchaseOrders", {
+        vendorNumber: h.dataset.vendors[1]?.no,
+      });
+      const path = `purchaseOrders(${String(made.body.id)})/purchaseOrderLines`;
+      for (const filter of [
+        "lineObjectNumber eq 'I-0001'",
+        "expectedReceiptDate eq '2026-01-01'",
+      ]) {
+        const res = await api.get<{ value: unknown[] }>(
+          `${path}?$filter=${encodeURIComponent(filter)}`,
+        );
+        expect(res.status, filter).toBe(200);
+        expect(res.body.value, filter).toEqual([]);
+      }
+      const typo = await api.get(
+        `${path}?$filter=${encodeURIComponent("nope eq 'x'")}`,
+      );
+      expect(typo.status).toBe(400);
+    });
+
+    it("never gives a number or an id twice, after an order was received", async () => {
+      const first = await orderWithLine(2, 7);
+      expect((await api.send("POST", `${first.path}/${action}`)).status).toBe(
+        204,
+      );
+      const second = await orderWithLine(2, 7);
+      expect(second.made.body.number).not.toBe(first.made.body.number);
+      expect(second.made.body.id).not.toBe(first.made.body.id);
+      expect((await api.send("POST", `${second.path}/${action}`)).status).toBe(
+        204,
+      );
+      const receipts = await api.all("purchaseReceipts");
+      const invoices = await api.all("purchaseInvoices");
+      for (const rows of [receipts, invoices]) {
+        expect(new Set(rows.map((r) => r.id)).size).toBe(rows.length);
+        expect(new Set(rows.map((r) => r.number)).size).toBe(rows.length);
+      }
+      const third = await api.send("POST", "purchaseOrders", {
+        vendorNumber: h.dataset.vendors[2]?.no,
+      });
+      expect([first, second].map((o) => o.made.body.number)).not.toContain(
+        third.body.number,
+      );
+    });
+
+    it("takes a line under its own order only, to read and to change", async () => {
+      const a = await orderWithLine(3, 8);
+      const b = await orderWithLine(4, 9);
+      const lineOfB = `${b.path}/purchaseOrderLines(${String(b.line.body.id)})`;
+      const underA = `${a.path}/purchaseOrderLines(${String(b.line.body.id)})`;
+      expect((await api.get(lineOfB)).status).toBe(200);
+      expect((await api.get(underA)).status).toBe(404);
+      const etag = String((await api.get(lineOfB)).body["@odata.etag"]);
+      const changed = await api.send(
+        "PATCH",
+        underA,
+        { quantity: 40 },
+        { "If-Match": etag },
+      );
+      expect(changed.status).toBe(404);
+      const after = await api.get(lineOfB);
+      expect(after.body.quantity).toBe(3);
+      expect((await api.get(b.path)).body.totalAmountIncludingTax).toBe(15);
+    });
+
+    it("answers a 405 with the methods the resource really takes", async () => {
+      const order = await orderWithLine(5, 10);
+      const customer = (await api.all("customers"))[0];
+      const get = await api.send("GET", `${order.path}/${action}`);
+      expect(get.status).toBe(405);
+      expect(get.headers.get("allow")).toBe("POST");
+      const del = await api.send(
+        "DELETE",
+        `customers(${String(customer?.id)})`,
+      );
+      expect(del.status).toBe(405);
+      expect(del.headers.get("allow")).toBe("GET, POST, PATCH");
+      const orders = await api.send("DELETE", order.path);
+      expect(orders.headers.get("allow")).toBe("GET, POST, PATCH");
+      const lines = await api.send(
+        "DELETE",
+        `${order.path}/purchaseOrderLines`,
+      );
+      expect(lines.headers.get("allow")).toBe("GET, POST, PATCH");
+      const items = await api.send("POST", "items", {});
+      expect(items.headers.get("allow")).toBe("GET");
+    });
+
+    it("adds only the posted invoice's total to the balance of a part-received order", async () => {
+      // The seed has no part-received order, so one is made: half of a line came in.
+      const part = await startHarness(undefined, (dataset) => {
+        const open = dataset.purchaseOrders.find((p) => p.status === "open");
+        const line = open?.lines[0];
+        if (line) line.outstandingQuantity = String(Number(line.quantity) / 2);
+      });
+      try {
+        const own = new Client(part);
+        const lines = await own.all("purchaseOrderLines");
+        const received = lines.find((l) => Number(l.receivedQuantity) > 0);
+        expect(received, "an order with something received").toBeDefined();
+        const orderId = String(received?.documentId);
+        const order = (await own.get(`purchaseOrders(${orderId})`)).body;
+        const vendorBefore = (
+          await own.get(`vendors(${String(order.vendorId)})`)
+        ).body;
+        const outstanding = lines
+          .filter((l) => l.documentId === orderId)
+          .reduce(
+            (sum, l) =>
+              sum +
+              (Number(l.quantity) - Number(l.receivedQuantity)) *
+                Number(l.directUnitCost),
+            0,
+          );
+        expect(outstanding).toBeLessThan(Number(order.totalAmountIncludingTax));
+        const posted = await own.send(
+          "POST",
+          `purchaseOrders(${orderId})/${action}`,
+        );
+        expect(posted.status).toBe(204);
+        const invoice = (
+          await own.all(
+            `purchaseInvoices?$filter=purchaseOrderNumber eq '${String(order.number)}'`,
+          )
+        )[0];
+        const vendorAfter = (
+          await own.get(`vendors(${String(order.vendorId)})`)
+        ).body;
+        expect(Number(invoice?.totalAmountIncludingTax)).toBeCloseTo(
+          outstanding,
+          2,
+        );
+        expect(
+          Number(vendorAfter.balance) - Number(vendorBefore.balance),
+        ).toBeCloseTo(Number(invoice?.totalAmountIncludingTax), 2);
+      } finally {
+        await part.close();
+      }
+    });
+  });
 });

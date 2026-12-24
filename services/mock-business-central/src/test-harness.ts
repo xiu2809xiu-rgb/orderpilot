@@ -17,8 +17,13 @@ export interface Harness {
   close: () => Promise<void>;
 }
 
-export async function startHarness(pageSize?: number): Promise<Harness> {
+export async function startHarness(
+  pageSize?: number,
+  /** Changes the dataset before the store is made from it, to set up a case the seed lacks. */
+  tweak?: (dataset: ReturnType<typeof createSyntheticDataset>) => void,
+): Promise<Harness> {
   const dataset = createSyntheticDataset({ referenceDate: AS_OF });
+  tweak?.(dataset);
   const server = createMockServer({
     store: new MockStore(dataset),
     clientId: CLIENT_ID,

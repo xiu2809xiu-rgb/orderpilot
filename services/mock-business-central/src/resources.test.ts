@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { COMPANY_FIELDS, FIELDS } from "./fields.js";
+import { COLLECTIONS } from "./store.js";
 import { Client, startHarness, type Harness } from "./test-harness.js";
 
 type Rows = Record<string, unknown>[];
@@ -228,5 +230,146 @@ describe("the resources of API v2.0", () => {
     expect(
       (await api.get(`customers(${h.companyId})/constructor`)).status,
     ).toBe(404);
+  });
+
+  it("credits one unit on the closed invoices the rule picks, and quotes at the order's prices", async () => {
+    // The rule is written out again here, from the dataset, so that a change to it shows.
+    const invoiced = h.dataset.orders.filter((o) =>
+      o.documents.some((d) => d.type === "SALES_INVOICE" && d.number),
+    );
+    const expected = invoiced.filter(
+      (o, at) => (at + 1) % 5 === 0 && o.sampleScreenState === "sample-closed",
+    );
+    const memos = await api.all("salesCreditMemos");
+    const numberOf = (o: (typeof invoiced)[number]): string =>
+      o.documents.find((d) => d.type === "SALES_INVOICE")?.number ?? "";
+    expect(memos.map((m) => m.invoiceNumber)).toEqual(expected.map(numberOf));
+    expect(expected.length).toBeGreaterThan(0);
+    const memoLines = await api.all("salesCreditMemoLines");
+    expect(memoLines).toHaveLength(memos.length);
+    for (const [at, memo] of memos.entries()) {
+      const line = memoLines.find((l) => l.documentId === memo.id);
+      expect(line?.quantity).toBe(1);
+      expect(line?.unitPrice).toBe(Number(expected[at]?.lines[0]?.unitPrice));
+    }
+
+    const quotes = await api.all("salesQuotes");
+    const quoteLines = await api.all("salesQuoteLines");
+    for (const [at, quote] of quotes.entries()) {
+      const order = h.dataset.orders[at * 3];
+      expect(quote.externalDocumentNumber).toBe(
+        order?.header.externalDocumentNo,
+      );
+      const prices = quoteLines
+        .filter((l) => l.documentId === quote.id)
+        .map((l) => [l.lineObjectNumber, l.unitPrice, l.quantity]);
+      expect(prices).toEqual(
+        order?.lines.map((l) => [
+          l.no,
+          Number(l.unitPrice),
+          Number(l.quantity),
+        ]),
+      );
+    }
+  });
+
+  it("sums the open lines to the dataset's quantity on purchase orders for every item, and says where sales differ", async () => {
+    const purchase = new Map<string, number>();
+    for (const l of await api.all("purchaseOrderLines")) {
+      const no = String(l.lineObjectNumber);
+      purchase.set(
+        no,
+        (purchase.get(no) ?? 0) +
+          Number(l.quantity) -
+          Number(l.receivedQuantity),
+      );
+    }
+    const sales = new Map<string, number>();
+    for (const l of await api.all("salesOrderLines")) {
+      const no = String(l.lineObjectNumber);
+      sales.set(
+        no,
+        (sales.get(no) ?? 0) + Number(l.quantity) - Number(l.shippedQuantity),
+      );
+    }
+    for (const item of h.dataset.items) {
+      expect(purchase.get(item.no) ?? 0, item.no).toBe(
+        Number(item.qtyOnPurchOrder),
+      );
+    }
+    // docs/api/mock-systems.md says 36 of 300 at the default seed and date.
+    const differing = h.dataset.items.filter(
+      (item) => (sales.get(item.no) ?? 0) !== Number(item.qtyOnSalesOrder),
+    );
+    expect(h.dataset.items).toHaveLength(300);
+    expect(differing).toHaveLength(36);
+  });
+
+  it("answers a filter on every field of every resource, the empty ones too", async () => {
+    for (const name of COLLECTIONS) {
+      const rows = await api.all(name);
+      const seen = new Set(
+        rows.flatMap((r) => Object.keys(r)).filter((k) => k !== "@odata.etag"),
+      );
+      // The written list is the records' own fields: none missing, none extra.
+      expect([...seen].sort(), name).toEqual([...FIELDS[name]].sort());
+      for (const field of FIELDS[name]) {
+        const res = await api.get(
+          `${name}?$filter=${encodeURIComponent(`${field} eq 'no such value'`)}`,
+        );
+        expect(res.status, `${name}.${field}`).toBe(200);
+      }
+    }
+    expect(COMPANY_FIELDS).toContain("displayName");
+    const company = await api.get(
+      `${h.base}/api/v2.0/companies?$filter=displayName eq 'x'`,
+    );
+    expect(company.status).toBe(200);
+  });
+
+  it("serves a line only under its own document", async () => {
+    const orders = await api.all("salesOrders");
+    const [a, b] = orders;
+    const lineOfB = (
+      await api.all(`salesOrders(${String(b?.id)})/salesOrderLines`)
+    )[0];
+    const own = await api.get(
+      `salesOrders(${String(b?.id)})/salesOrderLines(${String(lineOfB?.id)})`,
+    );
+    expect(own.status).toBe(200);
+    const other = await api.get(
+      `salesOrders(${String(a?.id)})/salesOrderLines(${String(lineOfB?.id)})`,
+    );
+    expect(other.status).toBe(404);
+    expect(other.body).toMatchObject({
+      error: { code: "Request_ResourceNotFound" },
+    });
+  });
+
+  it("answers an unknown company with a 404 on every resource", async () => {
+    const stranger = "00000000-0000-4000-8000-000000000000";
+    const base = `${h.base}/api/v2.0/companies(${stranger})`;
+    const customer = (await api.all("customers"))[0];
+    const attempts: [string, string, unknown][] = [
+      ["GET", `${base}/customers`, undefined],
+      ["GET", `${base}/customers(${String(customer?.id)})`, undefined],
+      ["POST", `${base}/customers`, { displayName: "Stranger" }],
+      ["GET", `${base}/purchaseOrders`, undefined],
+      [
+        "POST",
+        `${base}/purchaseOrders(${String(customer?.id)})/Microsoft.NAV.receiveAndInvoice`,
+        undefined,
+      ],
+    ];
+    for (const [method, url, body] of attempts) {
+      const res = await api.send(method, url, body);
+      expect(res.status, `${method} ${url}`).toBe(404);
+      expect(res.body).toMatchObject({
+        error: { code: "Request_ResourceNotFound" },
+      });
+    }
+    expect(
+      (await api.all("customers")).map((c) => c.displayName),
+    ).not.toContain("Stranger");
   });
 });

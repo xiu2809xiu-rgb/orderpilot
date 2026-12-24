@@ -47,7 +47,7 @@ export const COLLECTIONS = [
   "purchaseOrders",
   "purchaseInvoices",
   "purchaseReceipts",
-  ...Object.keys(LINE_PARENTS),
+  ...(Object.keys(LINE_PARENTS) as (keyof typeof LINE_PARENTS)[]),
 ] as const;
 
 export type CollectionName = (typeof COLLECTIONS)[number];
@@ -77,6 +77,7 @@ const num = (row: Row, key: string): number => {
 export class MockStore {
   readonly asOf: string;
   private readonly tables = new Map<string, Row[]>();
+  private readonly counters = new Map<string, number>();
   private readonly dataset: SyntheticDataset;
 
   constructor(dataset: SyntheticDataset) {
@@ -175,13 +176,37 @@ export class MockStore {
     return this.table(name).filter((line) => line.documentId === documentId);
   }
 
+  /** A line under its own document: a line of another document is not found. */
+  line(name: keyof typeof LINE_PARENTS, documentId: string, id: string): Row {
+    const line = this.lines(name, documentId).find((row) => row.id === id);
+    if (!line) throw notFound(`The ${name} record ${id} does not exist.`);
+    return line;
+  }
+
   // ---- Writes: customers and vendors ---------------------------------------
 
+  /**
+   * Numbers count up from a counter kept here, never from the rows left on the
+   * list: an order that was received leaves the list, and its number and id
+   * must not come back. The order numbers on posted receipts count too.
+   */
   private nextNumber(table: string, prefix: string): string {
-    const highest = this.table(table).reduce((top, row) => {
-      const digits = Number(str(row, "number").slice(prefix.length + 1));
-      return Number.isNaN(digits) ? top : Math.max(top, digits);
-    }, 0);
+    const digitsOf = (text: string): number => {
+      const digits = Number(text.slice(prefix.length + 1));
+      return Number.isNaN(digits) ? 0 : digits;
+    };
+    const posted =
+      table === "purchaseOrders"
+        ? this.table("purchaseReceipts").map((r) =>
+            digitsOf(str(r, "orderNumber")),
+          )
+        : [];
+    const highest = Math.max(
+      this.counters.get(table) ?? 0,
+      ...this.table(table).map((row) => digitsOf(str(row, "number"))),
+      ...posted,
+    );
+    this.counters.set(table, highest + 1);
     return `${prefix}-${String(highest + 1).padStart(4, "0")}`;
   }
 
@@ -378,6 +403,7 @@ export class MockStore {
 
   /** A line's amounts follow its quantity and cost, and so do the order's totals. */
   patchPurchaseLine(
+    orderId: string | null,
     id: string,
     ifMatch: string | undefined,
     changes: {
@@ -387,7 +413,10 @@ export class MockStore {
       expectedReceiptDate?: string | undefined;
     },
   ): Row {
-    const line = this.find("purchaseOrderLines", id);
+    const line =
+      orderId === null
+        ? this.find("purchaseOrderLines", id)
+        : this.line("purchaseOrderLines", orderId, id);
     this.checkEtag(line, ifMatch);
     if (
       changes.quantity !== undefined &&
@@ -446,8 +475,9 @@ export class MockStore {
           num(line, "quantity") -
           num(line, "receivedQuantity");
     }
+    // The invoice posts only what was not received yet, so the balance takes its total.
     vendor.balance = roundMoney(
-      num(vendor, "balance") + num(order, "totalAmountIncludingTax"),
+      num(vendor, "balance") + num(posted.invoice, "totalAmountIncludingTax"),
     );
     this.table("purchaseReceipts").push(posted.receipt);
     this.table("purchaseReceiptLines").push(...posted.receiptLines);

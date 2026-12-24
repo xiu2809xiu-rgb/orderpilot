@@ -9,6 +9,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** For a 405: the methods the resource does take, sent as the `Allow` header. */
+    readonly allow?: string,
   ) {
     super(message);
   }

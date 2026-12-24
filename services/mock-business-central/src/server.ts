@@ -74,7 +74,7 @@ function fail(res: ServerResponse, error: unknown): void {
     send(res, {
       status: error.status,
       body: { error: { code: error.code, message: error.message } },
-      headers: error.status === 405 ? { Allow: "GET" } : {},
+      headers: error.allow === undefined ? {} : { Allow: error.allow },
     });
     return;
   }

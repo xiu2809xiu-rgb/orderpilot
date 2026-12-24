@@ -12,12 +12,14 @@ export type Route =
   | { kind: "companies"; id: string | null }
   | {
       kind: "collection";
+      /** The company in the path: only the one company exists. */
+      companyId: string;
       name: CollectionName;
       id: string | null;
       /** Set when the path went through a document: `purchaseOrders(<guid>)/purchaseOrderLines`. */
       parentId: string | null;
     }
-  | { kind: "action"; id: string };
+  | { kind: "action"; companyId: string; id: string };
 
 export const RECEIVE_ACTION = "Microsoft.NAV.receiveAndInvoice";
 
@@ -52,16 +54,17 @@ export function resolveRoute(path: string): Route {
   if (first.id === null) throw notFound("A company is named by its id.");
   if (third?.name === RECEIVE_ACTION) {
     if (second.name === "purchaseOrders" && second.id && !fourth) {
-      return { kind: "action", id: second.id };
+      return { kind: "action", companyId: first.id, id: second.id };
     }
     throw notFound("This action is not on that resource.");
   }
   if (!isCollection(second.name)) {
-    throw notFound(`This mock has no resource ${String(second.name)}.`);
+    throw notFound(`This mock has no resource ${second.name}.`);
   }
   if (!third) {
     return {
       kind: "collection",
+      companyId: first.id,
       name: second.name,
       id: second.id,
       parentId: null,
@@ -76,5 +79,11 @@ export function resolveRoute(path: string): Route {
   ) {
     throw notFound(`${second.name} has no ${child}.`);
   }
-  return { kind: "collection", name: child, id: third.id, parentId: second.id };
+  return {
+    kind: "collection",
+    companyId: first.id,
+    name: child,
+    id: third.id,
+    parentId: second.id,
+  };
 }

@@ -1,4 +1,5 @@
 import { ApiError, badRequest, notFound } from "./errors.js";
+import { COMPANY_FIELDS, FIELDS } from "./fields.js";
 import {
   checkFields,
   matches,
@@ -9,7 +10,11 @@ import {
 } from "./odata.js";
 import { MOCK_LABEL } from "./records-master.js";
 import type { Route } from "./routes.js";
-import { isLineCollection, type MockStore } from "./store.js";
+import {
+  isLineCollection,
+  type CollectionName,
+  type MockStore,
+} from "./store.js";
 import {
   customerCreateSchema,
   customerPatchSchema,
@@ -54,13 +59,12 @@ function parseBody<T>(schema: ZodType<T>, body: unknown): T {
 
 function listAnswer(
   rows: readonly Row[],
+  fields: readonly string[],
   req: Request,
   pageSize: number,
 ): Answer {
   const query = parseListQuery(req.params);
-  if (query.filter) {
-    checkFields(query.filter, new Set(Object.keys(rows[0] ?? {})));
-  }
+  if (query.filter) checkFields(query.filter, new Set(fields));
   const kept = query.filter
     ? rows.filter((row) => matches(row, query.filter ?? []))
     : rows;
@@ -87,8 +91,16 @@ function methodNotAllowed(allow: string): ApiError {
     405,
     "BadRequest_MethodNotAllowed",
     `This resource allows ${allow}.`,
+    allow,
   );
 }
+
+const WRITABLE: readonly CollectionName[] = [
+  "customers",
+  "vendors",
+  "purchaseOrders",
+  "purchaseOrderLines",
+];
 
 /** The write paths API v2.0 has, and no others. */
 function write(
@@ -167,6 +179,7 @@ function write(
     if (req.method === "PATCH" && id !== null) {
       return one(
         store.patchPurchaseLine(
+          route.parentId,
           id,
           req.ifMatch,
           parseBody(purchaseLinePatchSchema, req.body),
@@ -174,7 +187,7 @@ function write(
       );
     }
   }
-  throw methodNotAllowed("GET");
+  throw methodNotAllowed(WRITABLE.includes(name) ? "GET, POST, PATCH" : "GET");
 }
 
 export function handle(
@@ -183,6 +196,9 @@ export function handle(
   req: Request,
   pageSize = DEFAULT_PAGE_SIZE,
 ): Answer {
+  if (route.kind !== "companies" && route.companyId !== store.company().id) {
+    throw notFound(`The company ${route.companyId} does not exist.`);
+  }
   if (route.kind === "action") {
     if (req.method !== "POST") throw methodNotAllowed("POST");
     store.receiveAndInvoice(route.id);
@@ -191,17 +207,24 @@ export function handle(
   if (route.kind === "companies") {
     if (req.method !== "GET") throw methodNotAllowed("GET");
     const company = store.company();
-    if (route.id === null) return listAnswer([company], req, pageSize);
+    if (route.id === null)
+      return listAnswer([company], COMPANY_FIELDS, req, pageSize);
     if (route.id !== company.id)
       throw notFound(`The company ${route.id} does not exist.`);
     return one(company);
   }
   if (req.method !== "GET") return write(store, route, req);
   const { name, id, parentId } = route;
-  if (id !== null) return one(store.find(name, id));
+  if (id !== null) {
+    return one(
+      parentId !== null && isLineCollection(name)
+        ? store.line(name, parentId, id)
+        : store.find(name, id),
+    );
+  }
   const rows =
     parentId !== null && isLineCollection(name)
       ? store.lines(name, parentId)
       : store.rows(name);
-  return listAnswer(rows, req, pageSize);
+  return listAnswer(rows, FIELDS[name], req, pageSize);
 }

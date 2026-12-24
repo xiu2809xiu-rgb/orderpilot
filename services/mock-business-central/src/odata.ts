@@ -168,7 +168,10 @@ function literalOf(reader: Reader): Literal {
   const token = reader.next();
   if (token.t === "text" || token.t === "number") return token.v;
   if (token.t === "name") {
-    if (token.v in WORD_LITERALS) return WORD_LITERALS[token.v] ?? null;
+    // hasOwn, not `in`: `constructor` and `__proto__` are not words of the filter.
+    if (Object.hasOwn(WORD_LITERALS, token.v)) {
+      return WORD_LITERALS[token.v] ?? null;
+    }
     // A GUID or a date written bare, as API v2.0 does for ids and dates.
     if (
       /^[0-9a-fA-F-]{36}$/u.test(token.v) ||
