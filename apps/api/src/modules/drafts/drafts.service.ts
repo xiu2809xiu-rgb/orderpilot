@@ -119,7 +119,42 @@ export class DraftsService {
       },
       { page: query.page, pageSize: query.pageSize },
     );
-    return { items: items.map(draftOf), total };
+    if (query.subjectNo !== undefined) {
+      return { items: items.map(draftOf), total };
+    }
+    // An unfiltered list must not show what a read by id or a list for one
+    // order would answer 404 for. Each distinct order of the page is asked
+    // once. The page is cut after it was read, so a page can hold fewer rows
+    // than pageSize and total still counts every draft that matches the
+    // filter: it is a count of drafts, not of drafts this person may open.
+    const openable = await this.openableOrders(caller, items);
+    return {
+      items: items
+        .filter(
+          (row) => row.subjectType !== "ORDER" || openable.has(row.subjectNo),
+        )
+        .map(draftOf),
+      total,
+    };
+  }
+
+  /** The order numbers of a page that the person may open. An SPR draft names no order and is not asked. */
+  private async openableOrders(
+    caller: DraftCaller,
+    rows: readonly StoredDraft[],
+  ): Promise<Set<string>> {
+    const orderNos = new Set(
+      rows.filter((row) => row.subjectType === "ORDER").map((r) => r.subjectNo),
+    );
+    const checked = await Promise.all(
+      [...orderNos].map(
+        async (orderNo) =>
+          [orderNo, await this.orders.canOpen(orderNo, caller.role)] as const,
+      ),
+    );
+    return new Set(
+      checked.filter(([, can]) => can).map(([orderNo]) => orderNo),
+    );
   }
 
   async read(caller: DraftCaller, id: string): Promise<Draft> {
