@@ -1,11 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { lineDraftOptions, type PriceMask } from "@/components/lines-grid";
 import type { DocumentTabsSpec } from "@/components/document-form";
 import type { AttachmentItem } from "@/components/document-form";
+import { AttachFooter } from "./AttachFooter";
 import type { ReadOnlyReason } from "./OrderNotices";
 import { draftKeyOf, tabsOf } from "./orderDocumentParts";
 import type { SeededOrder } from "./useSeededOrder";
+import { useOrderAttachments } from "./useOrderAttachments";
 import { useOrderSourceView } from "./useOrderSourceView";
 
 /**
@@ -25,11 +27,14 @@ export function useOrderParts(options: {
   draftKey: string;
   draftOptions: ReturnType<typeof lineDraftOptions> & { version?: number };
   attachments: readonly AttachmentItem[];
+  /** The Attach button, on a saved draft only: a closed order takes no file from this page. */
+  attach: ReactNode;
   tabs: DocumentTabsSpec;
 } {
   const { orderNo, readOnly, priceMasked, seeded } = options;
   const { t } = useTranslation("orders");
   const source = useOrderSourceView(orderNo, seeded);
+  const files = useOrderAttachments(seeded ? null : orderNo);
   const priceMask = useMemo<PriceMask | null>(
     () =>
       priceMasked
@@ -52,7 +57,20 @@ export function useOrderParts(options: {
     priceMask,
     draftKey: seeded ? seeded.draftKey : draftKeyOf(orderNo, readOnly),
     draftOptions,
-    attachments: source.attachments,
-    tabs: tabsOf(t, orderNo, source.documentsTab),
+    attachments: [...source.attachments, ...files.items],
+    attach:
+      orderNo !== null && seeded === null && readOnly === null ? (
+        <AttachFooter orderNo={orderNo} />
+      ) : null,
+    tabs: tabsOf(
+      t,
+      orderNo,
+      source.documentsTab || files.rows ? (
+        <div className="space-y-s2">
+          {source.documentsTab}
+          {files.rows}
+        </div>
+      ) : null,
+    ),
   };
 }

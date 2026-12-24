@@ -473,6 +473,20 @@
       "madeFromPo": "Made from a customer PO",
       "confirmed": "Confirmed {{time}}",
       "confirmedYou": "You confirmed it, {{time}}"
+    },
+    "attachments": {
+      "someoneElses": "An attached file",
+      "file": "{{file}}",
+      "detail": "{{state}}, attached {{time}}",
+      "states": {
+        "uploaded": "Uploaded",
+        "reading": "Being read",
+        "needs_review": "Needs review",
+        "confirmed": "Confirmed",
+        "unsupported": "Not read",
+        "failed": "Reading failed",
+        "removed": "Removed"
+      }
     }
   },
   "mask": {

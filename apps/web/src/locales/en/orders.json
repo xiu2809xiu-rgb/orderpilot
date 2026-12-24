@@ -265,5 +265,54 @@
     "madeFromPo": "Made from a customer PO",
     "confirmed": "Confirmed {{time}}",
     "confirmedYou": "You confirmed it, {{time}}"
+  },
+  "attachments": {
+    "button": "Attach a file",
+    "someoneElses": "An attached file",
+    "file": "{{file}}",
+    "detail": "{{state}}, attached {{time}}",
+    "toast": "File attached to {{orderNo}}",
+    "states": {
+      "uploaded": "Uploaded",
+      "reading": "Being read",
+      "needs_review": "Needs review",
+      "confirmed": "Confirmed",
+      "unsupported": "Not read",
+      "failed": "Reading failed",
+      "removed": "Removed"
+    },
+    "dialog": {
+      "title": "Attach a file to {{orderNo}}",
+      "description": "The file is uploaded with the same rules as any upload, then linked to this order. It is read like any other upload, and it does not change the order's lines.",
+      "dropTitle": "Drop a file here",
+      "dropping": "Drop the file to add it",
+      "limits": "PDF up to {{pdf}} MB, PNG or JPEG up to {{image}} MB, XLSX up to {{xlsx}} MB, CSV up to {{csv}} MB. One file.",
+      "choose": "Choose a file",
+      "inputLabel": "File to attach",
+      "remove": "Remove {{name}}",
+      "sizeKb": "{{size}} KB",
+      "refused": {
+        "type": "{{name}} is not a PDF, PNG, JPEG, XLSX or CSV file.",
+        "size": "{{name}} is larger than the limit for its kind.",
+        "empty": "{{name}} is empty.",
+        "disguised": "{{name}} is not the kind of file its name says.",
+        "tooMany": "Only one file at a time.",
+        "duplicate": "{{name}} was already chosen."
+      },
+      "attaching": "Attaching the file to the order",
+      "stored": "The file was uploaded and is in your documents.",
+      "failed": "The file could not be attached",
+      "retry": "Try again",
+      "refusals": {
+        "document_not_found": "This file was not found, or it is not one of yours.",
+        "already_attached": "This file is already attached to an order.",
+        "is_source": "An order was made from this file, so it cannot be attached as another file.",
+        "order_closed": "This order is void, so no file can be attached to it.",
+        "too_many": "This order already holds the most files it can."
+      },
+      "cancel": "Cancel",
+      "attach": "Attach",
+      "working": "Attaching"
+    }
   }
 }

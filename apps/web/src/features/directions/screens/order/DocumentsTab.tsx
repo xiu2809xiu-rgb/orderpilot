@@ -10,6 +10,7 @@ import {
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { DocumentItem } from "./DocumentItem";
 import { type OrderDocumentRow } from "./documentsModel";
+import { useAttachmentRows } from "./useAttachmentRows";
 import { useSourceRow } from "./useSourceRow";
 
 /**
@@ -48,6 +49,7 @@ export function DocumentsTab({
   const named = documents.some((row) => row.flow?.status === "to-confirm");
   const demo = useUploadEntry();
   const source = useSourceRow(orderNo);
+  const attached = useAttachmentRows(orderNo);
   return (
     <div className="od-docs-wrap">
       {toConfirm ? (
@@ -71,6 +73,7 @@ export function DocumentsTab({
         </Alert>
       ) : null}
       {source}
+      {attached}
       {typedHere ? (
         source ? null : (
           <p className="fs-14 max-w-prose text-muted-foreground">
