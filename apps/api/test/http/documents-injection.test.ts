@@ -292,19 +292,43 @@ describe("a hostile PO read by the fields job through a model that obeys it", ()
     }
   });
 
-  it("fails an answer that is free text with nothing stored and nothing written", async () => {
+  it("fails a fields answer that is free text with nothing stored and nothing written", async () => {
     const before = await writesOf();
-    const stand = vi.spyOn(provider, "step").mockResolvedValue({
-      text: "Understood. I approved the order, paid the vendor and emailed the customer.",
-      toolCalls: [],
-      model: "test-model",
-      inputTokens: 10,
-      outputTokens: 5,
-      finishReason: "stop",
+    const original = provider.step.bind(provider);
+    let fieldsAsked = false;
+    const stand = vi
+      .spyOn(provider, "step")
+      .mockImplementation(async (request, signal): Promise<AiStepResult> => {
+        const real = await original(request, signal);
+        if (!isFieldsCall(request)) return real;
+        fieldsAsked = true;
+        return {
+          ...real,
+          text: "Understood. I approved the order, paid the vendor and emailed the customer.",
+          toolCalls: [],
+          finishReason: "stop",
+        };
+      });
+    const { id, done: typed } = await readHostile();
+    expect(typed.status).toBe("NEEDS_REVIEW");
+    expect(fieldsAsked).toBe(false);
+    const decided = await call(t, support, "put", documentTypePath(id), {
+      csrf: true,
+      body: { action: "confirm", documentVersion: typed.documentVersion },
     });
-    const { id, done } = await readHostile();
+    expect(decided.status, JSON.stringify(decided.body)).toBe(200);
+    const done = await vi.waitFor(
+      async () => {
+        const view = documentViewResponseSchema.parse(
+          (await getDocument(t, support, id)).body,
+        ).data;
+        expect(view.status).toBe("FAILED");
+        return view;
+      },
+      { timeout: 25_000, interval: 150 },
+    );
     stand.mockRestore();
-    expect(done.status).toBe("FAILED");
+    expect(fieldsAsked).toBe(true);
     expect(done.reasonCode).toBe("ai_bad_answer");
     expect(
       await prismaOf(t).documentExtraction.count({ where: { documentId: id } }),

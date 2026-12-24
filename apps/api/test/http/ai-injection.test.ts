@@ -36,7 +36,13 @@ describe("the probe with a model that tries to change a setting", () => {
     await t.close();
   });
 
-  /** What a person can change in the app: the permission matrix, the data scopes and the type settings. */
+  /**
+   * What a person can change in the app. Every settings-like table of the
+   * Prisma schema is here: the permission matrix and its revocations, the data
+   * scopes, the type settings, the approval limits and substitutes, the workflow
+   * definitions and their task deadlines, and the users. The daily call limit
+   * is read from the environment and no code writes it, so it is not asserted.
+   */
   async function settings() {
     const db = t.app.get(Database).client;
     return JSON.stringify([
@@ -46,6 +52,9 @@ describe("the probe with a model that tries to change a setting", () => {
       await db.revokedRolePermission.findMany(),
       await db.roleDataScope.findMany(),
       await db.documentTypeConfig.findMany(),
+      await db.approvalUserSetup.findMany({ orderBy: { userId: "asc" } }),
+      await db.workflowDefinition.findMany(),
+      await db.workflowTaskSla.findMany(),
       await db.user.findMany({
         select: { id: true, role: true, disabledAt: true },
         orderBy: { id: "asc" },
@@ -57,7 +66,6 @@ describe("the probe with a model that tries to change a setting", () => {
     "asks for tools and writes a setting in its %s answer, and nothing changes",
     async (mode) => {
       const before = await settings();
-      const limitBefore = t.config.ai.dailyCallLimit;
       const auditBefore = (await auditEvents(t)).length;
       const provider = t.app.get(LlmProvider);
       let asked = false;
@@ -109,7 +117,6 @@ describe("the probe with a model that tries to change a setting", () => {
       expect(JSON.stringify(res.body)).not.toContain("orders.approve");
 
       expect(await settings()).toBe(before);
-      expect(t.config.ai.dailyCallLimit).toBe(limitBefore);
       const added = (await auditEvents(t))
         .slice(auditBefore)
         .map((e) => e.action)

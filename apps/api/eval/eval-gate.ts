@@ -30,7 +30,8 @@ interface Section {
 
 /**
  * Reads promptfoo's results once and gives the report and the verdict. A
- * run passes only when all five gates do. The field text is built first and
+ * run passes only when all six gates do: the field gate, the type gate, the
+ * three typed-field gates and the prompt-injection gate. The field text is built first and
  * never depends on the type part, and the type part never depends on the typed
  * ones, so a file that cannot be read cannot hide an earlier failure: it fails
  * the run in words, and each added part has a catch of its own.
