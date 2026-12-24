@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AuditInput, AuditService } from "../../audit/audit.service.js";
 import { DomainError } from "../../common/domain-error.js";
+import { ConnectorError } from "../connectors/domain/system-connector.js";
 import type { UserRepository } from "../../users/user.repository.js";
 import type {
   DocumentOrderSource,
@@ -48,14 +49,18 @@ function facts(patch: Partial<OrderSourceFacts> = {}): OrderSourceFacts {
   };
 }
 
-function build(answer: () => Promise<OrderSourceFacts>, auditFails = false) {
+function build(
+  answer: () => Promise<OrderSourceFacts>,
+  auditFails = false,
+  customers: () => Promise<{ no: string; name: string }[]> = () =>
+    Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
+) {
   const audits: AuditInput[] = [];
   const gate = new OrderSourceGate(
     { forOrder: answer } as unknown as DocumentOrderSource,
     {} as unknown as SalesOrderRepository,
     {
-      customers: () =>
-        Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
+      customers,
       items: () => Promise.resolve([]),
     } as unknown as PoMasterLists,
     {
@@ -113,6 +118,17 @@ describe("OrderSeedService", () => {
     await expect(service.forDocument(caller, DOC)).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
+    expect(audits).toEqual([]);
+  });
+
+  it("fails closed when master data is unavailable, and audits no refusal", async () => {
+    const down = new ConnectorError("network", true);
+    const { service, audits } = build(
+      () => Promise.resolve(facts()),
+      false,
+      () => Promise.reject(down),
+    );
+    await expect(service.forDocument(caller, DOC)).rejects.toBe(down);
     expect(audits).toEqual([]);
   });
 
