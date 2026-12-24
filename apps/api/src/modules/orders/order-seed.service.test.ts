@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { Logger } from "@nestjs/common";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AuditInput, AuditService } from "../../audit/audit.service.js";
 import { DomainError } from "../../common/domain-error.js";
+import { ConnectorError } from "../connectors/domain/system-connector.js";
 import type { UserRepository } from "../../users/user.repository.js";
 import type {
   DocumentOrderSource,
@@ -48,14 +50,18 @@ function facts(patch: Partial<OrderSourceFacts> = {}): OrderSourceFacts {
   };
 }
 
-function build(answer: () => Promise<OrderSourceFacts>, auditFails = false) {
+function build(
+  answer: () => Promise<OrderSourceFacts>,
+  auditFails = false,
+  customers: () => Promise<{ no: string; name: string }[]> = () =>
+    Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
+) {
   const audits: AuditInput[] = [];
   const gate = new OrderSourceGate(
     { forOrder: answer } as unknown as DocumentOrderSource,
     {} as unknown as SalesOrderRepository,
     {
-      customers: () =>
-        Promise.resolve([{ no: "C-0001", name: "Synthetic Co" }]),
+      customers,
       items: () => Promise.resolve([]),
     } as unknown as PoMasterLists,
     {
@@ -76,6 +82,10 @@ function build(answer: () => Promise<OrderSourceFacts>, auditFails = false) {
   );
   return { service: new OrderSeedService(gate), audits };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("OrderSeedService", () => {
   it("answers the seed with the confirmer's name and a possible customer", async () => {
@@ -114,6 +124,39 @@ describe("OrderSeedService", () => {
       code: "FORBIDDEN",
     });
     expect(audits).toEqual([]);
+  });
+
+  it("fails closed when master data is unavailable, and audits no refusal", async () => {
+    const warned = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const down = new ConnectorError("network", true);
+    const { service, audits } = build(
+      () => Promise.resolve(facts()),
+      false,
+      () => Promise.reject(down),
+    );
+    await expect(service.forDocument(caller, DOC)).rejects.toBe(down);
+    expect(audits).toEqual([]);
+    expect(warned).toHaveBeenCalledTimes(1);
+    expect(String(warned.mock.calls[0]?.[0])).toBe(
+      "Master data was unavailable for an order from a document (network).",
+    );
+  });
+
+  it("rethrows a plain error from master data, with no audit row and no outage warning", async () => {
+    const warned = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const bug = new Error("a plain failure");
+    const { service, audits } = build(
+      () => Promise.resolve(facts()),
+      false,
+      () => Promise.reject(bug),
+    );
+    await expect(service.forDocument(caller, DOC)).rejects.toBe(bug);
+    expect(audits).toEqual([]);
+    expect(warned).not.toHaveBeenCalled();
   });
 
   it("keeps the refusal when its audit row cannot be written", async () => {
