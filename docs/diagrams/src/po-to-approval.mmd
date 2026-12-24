@@ -1,0 +1,51 @@
+---
+title: "From a customer PO to an SPR decision. Steps marked planned are not built."
+---
+sequenceDiagram
+  autonumber
+  actor Sup as SUPPORT in the browser
+  participant API as api
+  participant Gate as File gate
+  participant Store as MinIO
+  participant Q as Redis and BullMQ
+  participant Rd as Reader child process
+  participant AI as LlmGateway
+  participant DB as PostgreSQL and audit chain
+  participant BC as Mock Business Central
+  actor Appr as Management approver
+
+  Sup->>API: Upload the PO, with the synthetic data statement (cookie, CSRF token)
+  API->>Gate: Kind, size cap, content type, name extension, sniffed bytes
+  Gate-->>API: Accepted, or refused and audited as document.upload-refused
+  API->>Store: Put the file
+  API->>DB: Document row and audit document.uploaded, one transaction
+  API->>Q: Queue the read job, which runs inside the api process (ADR 0042)
+  Q->>Rd: Read the PDF text, with caps on pages, text, size and time
+  Rd-->>API: Text only, no model call, no network
+  API->>AI: Decide the document type from the text
+  Note over API,Rd: The policy refuses anything but synthetic data, and the daily ceiling applies, both audited
+  AI-->>API: A type, parsed by a zod schema
+  API->>DB: Audit document.read and document.classified
+  API->>AI: Read the PO fields, each with a confidence and a source
+  AI-->>API: Fields, a draft until a person confirms them
+  API->>DB: Audit document.fields-read
+  Sup->>API: Confirm or correct the uncertain fields
+  API->>DB: Audit document.confirmed
+  Sup->>API: Create order from the confirmed PO (ADR 0099)
+  API->>BC: Match the customer No. and each part number, read only
+  API-->>Sup: A seed to review, nothing stored yet
+  Sup->>API: Save the order
+  API->>DB: Order, and audit order.created and document.ordered, one transaction
+  API->>BC: Stock on hand for each line
+  alt Stock covers the order
+    API-->>Sup: Order carries on to the proforma invoice, which is planned P-70
+  else Stock is short
+    Note over Sup,Appr: The order is held and the customer asked to revise the PO. No SPR is raised for it (ADR 0049)
+    Note over Sup,Appr: Today the code still suggests an SPR from this shortfall. P-61 changes it to stock and run rate
+    Sup->>API: Raise the SPR, as the product manager
+    API->>DB: Audit workflow.transition, a task for the approver group
+    Note over Sup,Appr: Planned P-100: a coordinator routes it, and the group is reminded after 24 hours
+    Appr->>API: Approve or reject
+    API->>DB: Permission guard, no self-approval, then audit spr.approve or spr.reject
+  end
+  Note over Sup,Appr: Planned P-15: document.confirmed as an event on an outbox. Planned P-20: a write to Business Central after a preview and an approval

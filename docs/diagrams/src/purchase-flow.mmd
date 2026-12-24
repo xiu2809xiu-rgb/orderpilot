@@ -1,0 +1,29 @@
+---
+title: "The purchase flow (ADR 0049). Solid: today. Amber: the code differs from the process. Dashed: planned."
+---
+flowchart TB
+  p1["PRODUCT_MANAGER<br/>1. Raises an SPR from stock on hand and<br/>the last three months run rate<br/>Today: suggested from one order shortfall<br/>Changes in P-61"]
+  s2["SUPPORT, as coordinator<br/>2. Routes the SPR to the approver group<br/>Today: it goes straight to the group<br/>Planned: P-100"]
+  a2["APPROVER, three management approvers<br/>2. Any one decides, no substitute<br/>Never the requester, limits off<br/>Today: ADR 0056"]
+  a2r["APPROVER group<br/>No decision after 24 hours: the whole group<br/>gets a reminder<br/>Planned: P-100"]
+  s3["SUPPORT, as coordinator<br/>3. Hands the SPR back after approval<br/>Planned: P-100"]
+  p3["PRODUCT_MANAGER<br/>3. Places the vendor PO, or records the<br/>vendor portal reference<br/>Today: a task. Planned: P-101"]
+  v4["VENDOR by email<br/>4. Sends the PI with its bank details"]
+  f4["FINANCE<br/>4. Vendor PI read and bank details checked<br/>A changed bank detail holds the payment<br/>Today: PI fields read, bank hold built"]
+  l5["LOGISTICS<br/>5. Arranges a forwarder<br/>Planned: P-102"]
+  w6["WAREHOUSE<br/>6. Checks the goods against the invoice,<br/>packing list and AWB or BL<br/>Planned: P-103"]
+  w7["WAREHOUSE<br/>7. Receives the goods into Business Central<br/>Planned: P-103 and P-20, with a preview"]
+  s8["SUPPORT<br/>8. Tells the customer<br/>Planned: P-87 drafts"]
+  f9["FINANCE<br/>9. Pays the vendor on the due date<br/>Planned: P-104, records only, no real payment"]
+
+  p1 --> s2 --> a2 --> s3 --> p3 -.-> v4 --> f4 -.-> l5 -.-> w6 -.-> w7 -.-> s8 -.-> f9
+  a2 -.-> a2r
+
+  classDef built fill:#e8f1fb,stroke:#1f4e79,color:#111
+  classDef differs fill:#fff3cd,stroke:#b58900,color:#111
+  classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
+  classDef outside fill:#fdf6e3,stroke:#8a6d1f,color:#111
+  class a2,f4 built
+  class p1,s2,p3 differs
+  class s3,a2r,l5,w6,w7,s8,f9 planned
+  class v4 outside

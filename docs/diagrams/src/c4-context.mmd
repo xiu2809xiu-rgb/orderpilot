@@ -1,0 +1,29 @@
+---
+title: "OrderPilot, system context (C4 level 1). Solid: in the code today. Dashed: planned."
+---
+flowchart LR
+  customers["Customers<br/>South Asia, Middle East, South-East Asia<br/>Email POs and documents<br/>Never log in"]
+  vendors["Vendors<br/>Email PIs and invoices<br/>Never log in"]
+  staff["Spectra staff, one web app behind a login<br/>SYSTEM_ADMIN: configures<br/>PRODUCT_MANAGER: SPRs, vendor POs<br/>APPROVER: decides an SPR<br/>SUPPORT: confirms documents, coordinator<br/>WAREHOUSE: checks and packs<br/>FINANCE: confirms payments<br/>LOGISTICS: forwarders and shipping papers<br/>MANAGEMENT: reads dashboards<br/>AUDITOR: reads the audit trail"]
+  op["OrderPilot<br/>AI reads, rules decide, people approve<br/>Sits beside Business Central<br/>Synthetic demo data only"]
+  mock["Mock Business Central<br/>Synthetic records behind a port<br/>Labelled Mock wherever it shows"]
+  bc["Microsoft Dynamics 365 Business Central<br/>Spectra's ERP<br/>Never replaced"]
+  ai["AI providers behind LlmGateway<br/>Mock AI by default, offline<br/>OpenAI-compatible, Claude, Bedrock optional<br/>Synthetic data only"]
+  mail["Mailpit<br/>Development and demos only<br/>The only place email goes"]
+
+  customers -->|"emails POs"| staff
+  vendors -->|"emails PIs, invoices"| staff
+  staff -->|"uses over HTTPS, each role sees its tasks"| op
+  op -->|"reads items, customers, stock"| mock
+  op -.->|"connector with preview and approval, planned P-20"| bc
+  op -->|"document text and questions, a person confirms what comes back"| ai
+  op -.->|"drafted updates, planned: no mail sender yet"| mail
+  staff -.->|"a person sends the drafted update"| customers
+  staff -.->|"a person sends the drafted update"| vendors
+
+  classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
+  classDef built fill:#e8f1fb,stroke:#1f4e79,color:#111
+  classDef outside fill:#fdf6e3,stroke:#8a6d1f,color:#111
+  class op,mock,ai,staff built
+  class bc,mail planned
+  class customers,vendors outside
