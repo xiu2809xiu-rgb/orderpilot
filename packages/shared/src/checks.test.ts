@@ -5,9 +5,27 @@ import {
   checkCompletedSchema,
   checkResultSchema,
   kpiSetSchema,
+  trackerOrderSchema,
   trackerQuerySchema,
+  unmaskedTrackerOrderSchema,
 } from "./checks.js";
 import { ROLES } from "./roles.js";
+
+/** A tracker row as the server builds it, before anything is masked. */
+const TRACKER_ROW = {
+  orderNo: "SO-0045",
+  externalDocumentNo: "PO-0045",
+  customerNo: "C-0001",
+  customerName: "Synthetic customer",
+  status: { code: "sample-short", label: "Packing list differs from the PO" },
+  ownerRole: "SUPPORT",
+  overdue: { overdue: false, daysOverdue: 0, reason: null },
+  openExceptions: 0,
+  shipmentDate: null,
+  orderDate: "2026-10-01",
+  amount: "31406.97",
+  currencyCode: "USD",
+};
 
 describe("area 3 contracts", () => {
   it("reports a check to area 2 as data, with no instruction in it", () => {
@@ -51,6 +69,26 @@ describe("area 3 contracts", () => {
   it("pages the tracker from page 1 and refuses an unknown sort column", () => {
     expect(trackerQuerySchema.parse({}).page).toBe(1);
     expect(() => trackerQuerySchema.parse({ sort: "status" })).toThrow();
+  });
+
+  it("sends a tracker row's value as a masked field, and keeps the plain figure for the server only (#291)", () => {
+    expect(unmaskedTrackerOrderSchema.parse(TRACKER_ROW).amount).toBe(
+      "31406.97",
+    );
+    expect(trackerOrderSchema.safeParse(TRACKER_ROW).success).toBe(false);
+    const hidden = {
+      field: "item.unitPrice",
+      classification: "confidential",
+      masked: true,
+      value: null,
+      reason: "price",
+    };
+    expect(
+      trackerOrderSchema.parse({ ...TRACKER_ROW, amount: hidden }).amount,
+    ).toEqual(hidden);
+    const noValue: Record<string, unknown> = { ...TRACKER_ROW };
+    delete noValue.amount;
+    expect(trackerOrderSchema.parse(noValue).amount).toBeUndefined();
   });
 
   it("opens the area 3 permissions to some roles and keeps them off the admin", () => {
