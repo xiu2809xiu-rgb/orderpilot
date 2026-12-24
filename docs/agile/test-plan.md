@@ -256,6 +256,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F11 | Every request                                                                | One JSON log line, cookies redacted, the caller's `X-Request-Id` as the trace id | Integration       | Today (P-8), G-1      |
 | F12 | A person's two-step is reset while it is on                                  | They are told the day and the role, never who, in the reset's own transaction    | API, component    | Today (#390)          |
 | F13 | Someone else marks that notice seen, or the person marks it twice            | 404 for anyone else; only the first mark is audited, a second changes nothing    | API integration   | Today (#390)          |
+| F14 | The operator script turns off a person's two-step while it is on             | They are told an operator did it, in the script's transaction                    | API, component    | Today (#649)          |
+| F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
+| F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
 
 ### Platform and UI
 

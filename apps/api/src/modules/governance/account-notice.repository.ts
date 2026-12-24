@@ -17,12 +17,22 @@ export class AccountNoticeRepository {
    * Tells a person that their two-step was turned off, and by which role.
    * Call it inside the reset's own transaction, so that a reset never commits
    * without it, and only when two-step was on: removing a setup nobody
-   * confirmed takes nothing away. It is its own function so that the operator
-   * script (#649) can call it too.
+   * confirmed takes nothing away.
    */
   async recordTwoStepReset(userId: string, byRole: Role): Promise<void> {
     await this.database.client.accountNotice.create({
       data: { userId, kind: TWO_STEP_RESET, byRole },
+    });
+  }
+
+  /**
+   * Tells a person that the operator script turned off their two-step (#649).
+   * The script has no role, so the row says an operator did it instead. Call
+   * it inside the script's transaction, and only when two-step was on.
+   */
+  async recordTwoStepResetByOperator(userId: string): Promise<void> {
+    await this.database.client.accountNotice.create({
+      data: { userId, kind: TWO_STEP_RESET, byOperator: true },
     });
   }
 
@@ -33,10 +43,15 @@ export class AccountNoticeRepository {
     const row = await this.database.client.accountNotice.findFirst({
       where: { userId, kind: TWO_STEP_RESET, seenAt: null },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      select: { id: true, createdAt: true, byRole: true },
+      select: { id: true, createdAt: true, byRole: true, byOperator: true },
     });
     return row
-      ? { id: row.id, at: row.createdAt.toISOString(), byRole: row.byRole }
+      ? {
+          id: row.id,
+          at: row.createdAt.toISOString(),
+          byOperator: row.byOperator,
+          byRole: row.byRole,
+        }
       : null;
   }
 

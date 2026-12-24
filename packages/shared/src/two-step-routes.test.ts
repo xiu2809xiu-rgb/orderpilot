@@ -83,18 +83,29 @@ describe("the reset notice in the two-step contract (#390)", () => {
   const notice = {
     id: "00000000-0000-7000-8000-000000000390",
     at: "2026-12-15T03:00:00.000Z",
+    byOperator: false,
     byRole: "SYSTEM_ADMIN",
   };
 
   it("names when and the role, and has no field for who", () => {
     expect(Object.keys(twoStepResetNoticeSchema.shape).sort()).toEqual([
       "at",
+      "byOperator",
       "byRole",
       "id",
     ]);
     expect(twoStepResetNoticeSchema.safeParse(notice).success).toBe(true);
     expect(
       twoStepResetNoticeSchema.safeParse({ ...notice, byRole: "ADMIN" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("says an operator did it with no role (#649)", () => {
+    const byOperator = { ...notice, byOperator: true, byRole: null };
+    expect(twoStepResetNoticeSchema.safeParse(byOperator).success).toBe(true);
+    expect(
+      twoStepResetNoticeSchema.safeParse({ ...notice, byOperator: undefined })
         .success,
     ).toBe(false);
   });

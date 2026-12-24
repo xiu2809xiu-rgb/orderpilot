@@ -13,6 +13,7 @@ import {
   loadEnvFiles,
 } from "../../config/load-env-files.js";
 import { Database } from "../../database/database.js";
+import { AccountNoticeRepository } from "../../modules/governance/account-notice.repository.js";
 import { RefreshTokenRepository } from "../../sessions/refresh-token.repository.js";
 import { TwoStepRepository } from "../../two-step/two-step.repository.js";
 import { UserRepository } from "../user.repository.js";
@@ -49,6 +50,7 @@ try {
       app.get(RefreshTokenRepository),
       app.get(AuditService),
       app.get(Database),
+      app.get(AccountNoticeRepository),
     );
     const result = await reset.run(args.email);
     for (const line of reportLines(result)) write(line);
