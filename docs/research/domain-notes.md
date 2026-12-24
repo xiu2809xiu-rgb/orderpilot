@@ -12,7 +12,7 @@ They inform names, fields and flows only.
 - No screenshots of any other product in the repository.
 - **Confirm first.** Spectra's Business Central may be older or customised. **Every Business Central detail below is an assumption to confirm at the briefing call** (T-2). Each one is listed in [the assumptions](../assumptions.md), and [the questions for the client](../client/questions-for-client.md#from-our-business-central-notes) ask about it.
 
-The story numbers in the tables say where each idea is planned to land. None of those stories has been built yet.
+The story numbers in the tables say where each idea is planned to land. Of those stories, P-19 (the mock Business Central) is built; the board says where the others stand.
 
 ## What standard Business Central keeps, and how OrderPilot uses it
 
