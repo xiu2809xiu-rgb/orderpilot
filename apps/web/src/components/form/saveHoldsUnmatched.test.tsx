@@ -1,3 +1,4 @@
+import { useFieldArray } from "react-hook-form";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -60,6 +61,53 @@ function OptionalLookupForm({
         search={search}
         debounceMs={0}
       />
+      <FormActions>
+        <SaveButton form={form} onSave={save} />
+      </FormActions>
+    </FormShell>
+  );
+}
+
+const rowsSchema = z.object({
+  rows: z.array(z.object({ partner: lookupValueSchema.nullable() })),
+});
+type RowsInput = z.input<typeof rowsSchema>;
+
+/** Two rows of one field, keyed as the lines grid keys them: removing one moves the other. */
+function RowsForm({
+  onSave,
+}: {
+  onSave: (values: RowsInput) => Promise<unknown>;
+}) {
+  const form = useZodForm<RowsInput>({
+    schema: rowsSchema,
+    defaultValues: { rows: [{ partner: null }, { partner: null }] },
+  });
+  const rows = useFieldArray({ control: form.control, name: "rows" });
+  const save = useFormSave(form, { onSave });
+  return (
+    <FormShell form={form} aria-label="Rows form">
+      {rows.fields.map((row, index) => (
+        <div key={row.id}>
+          <LookupField
+            control={form.control}
+            name={
+              `rows.${index.toString()}.partner` as `rows.${number}.partner`
+            }
+            label={`Partner ${String(index + 1)}`}
+            search={search}
+            debounceMs={0}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              rows.remove(index);
+            }}
+          >
+            {`Remove ${String(index + 1)}`}
+          </button>
+        </div>
+      ))}
       <FormActions>
         <SaveButton form={form} onSave={save} />
       </FormActions>
@@ -150,5 +198,21 @@ describe("an optional lookup holding text that names no record", () => {
         partner: { number: "C-0010", name: "Dunefall General Trading LLC" },
       }),
     );
+  });
+
+  it("holds under the name the field has when Save is pressed, not the one it had when left", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => Promise.resolve());
+    renderInRouter(<RowsForm onSave={onSave} />);
+    const box = await screen.findByRole("combobox", { name: "Partner 2" });
+    await user.type(box, "zzz");
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Remove 1" }));
+    await user.click(save());
+    await waitFor(() => {
+      expect(box).toHaveFocus();
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(box).toHaveAttribute("aria-invalid", "true");
   });
 });
