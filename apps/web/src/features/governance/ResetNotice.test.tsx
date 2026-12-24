@@ -20,6 +20,7 @@ const NOTICE: TwoStepResetNotice = {
   id: "00000000-0000-7000-8000-000000000390",
   // 11 am in Singapore, so the day is the same in every time zone the test runs in.
   at: "2026-12-15T03:00:00.000Z",
+  byOperator: false,
   byRole: "SYSTEM_ADMIN",
 };
 const RESET: TwoStepStatus = { ...OFF, resetNotice: NOTICE };
@@ -64,6 +65,20 @@ describe("the notice of a two-step reset, on the two-step card (#390)", () => {
         "An Auditor turned off your two-step verification on 15 Dec 2026.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says an operator did it when the operator script reset it (#649)", async () => {
+    serveStatus({
+      ...OFF,
+      resetNotice: { ...NOTICE, byOperator: true, byRole: null },
+    });
+    renderForPerson();
+    expect(
+      await screen.findByText(
+        "An operator turned off your two-step verification on 15 Dec 2026.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Got it" })).toBeEnabled();
   });
 
   it("offers no Turn it on again once two-step is on again", async () => {
