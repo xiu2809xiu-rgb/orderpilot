@@ -144,7 +144,9 @@ test("Support attaches a file to a draft, and another role sees only that a file
     if (id) uploaded.push(id);
     await page.getByRole("tab", { name: /^Documents/ }).click();
     await expect(
-      page.getByRole("tabpanel", { name: /^Documents/ }).getByText(/attached /),
+      page
+        .getByRole("tabpanel", { name: /^Documents/ })
+        .getByText(/, attached /),
     ).toBeVisible();
     await checkPage(page);
   });
