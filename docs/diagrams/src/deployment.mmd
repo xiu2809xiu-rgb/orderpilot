@@ -17,33 +17,33 @@ flowchart TB
 
   subgraph aws["AWS, Singapore. Written, not live (P-24, ADR 0086)"]
     direction TB
+    ghcr["GitHub Container Registry<br/>images tagged with the commit"]
     internet["Browser"]
+    gha["GitHub Actions deploy.yml<br/>over SSH, roll-back on failure"]
     subgraph vm["Amazon Lightsail instance, Ubuntu 24.04, 2 GB, firewall 22, 80, 443"]
       direction LR
       caddy["Caddy<br/>HTTPS for DEPLOY_DOMAIN"] --> a_web["web"]
       a_web --> a_api["api"]
       a_worker["worker"]
       a_redis[("Redis<br/>64 MB limit, append-only")]
-      a_migrate["migrate<br/>migrate deploy, never seeds"]
       a_backup["nightly backup<br/>03:30 Singapore"]
+      a_migrate["migrate<br/>migrate deploy, never seeds"]
     end
     neon[("Neon PostgreSQL<br/>aws-ap-southeast-1")]
     docs3[("S3 bucket for documents<br/>versioning on")]
     bak3[("Separate bucket<br/>for the dumps")]
-    ghcr["GitHub Container Registry<br/>images tagged with the commit"]
-    gha["GitHub Actions deploy.yml<br/>over SSH, roll-back on failure"]
   end
 
   internet -->|"HTTPS"| caddy
+  a_backup -->|"pg_dump"| neon
+  a_backup --> bak3
   a_api --> neon
   a_api --> docs3
   a_api --> a_redis
   a_worker --> a_redis
   a_migrate --> neon
-  a_backup -->|"pg_dump over the direct URL"| neon
-  a_backup --> bak3
-  gha -->|"ssh, release tag"| vm
-  vm -->|"pull"| ghcr
+  gha -->|"ssh"| vm
+  ghcr -->|"pull"| vm
 
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   class internet,caddy,a_web,a_api,a_worker,a_redis,a_migrate,a_backup,neon,docs3,bak3,ghcr,gha planned

@@ -19,6 +19,7 @@ flowchart LR
     mask["Masking by role<br/>bank details and prices, with a reason"]
     reader["Reader child process<br/>PDF and sheet text, with caps"]
     policy["AI destination policy<br/>synthetic data only, daily ceiling"]
+    md["Master data reader, inside the api<br/>reads the synthetic data set, labelled Mock<br/>no network call"]
   end
 
   subgraph stores["Stores"]
@@ -28,10 +29,10 @@ flowchart LR
     redis[("Redis<br/>queues")]
   end
 
-  subgraph external["Outside our control"]
+  subgraph external["Outside the api process"]
     direction TB
     ai["AI providers<br/>Mock AI by default"]
-    bc["Mock Business Central<br/>read only, labelled Mock"]
+    bc["mock-business-central container<br/>not called by anything yet<br/>planned P-20: a connector reads it over HTTP"]
     bcreal["Business Central<br/>planned P-20"]
   end
 
@@ -47,12 +48,13 @@ flowchart LR
   api -->|"repositories only, hash-chained audit, append-only trigger"| pg
   api -->|"checked bytes"| minio
   api -->|"job data parsed by zod"| redis
-  api -->|"read through a port"| bc
+  api -->|"in process, read only"| md
+  md -.->|"planned P-20"| bc
   api -.->|"writes need a preview and an approval"| bcreal
 
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   classDef control fill:#fff3cd,stroke:#b58900,color:#111
   classDef store fill:#eef7ee,stroke:#2e6b2e,color:#111
-  class bcreal planned
+  class bc,bcreal planned
   class matrix,mask,reader,policy control
   class pg,minio,redis store

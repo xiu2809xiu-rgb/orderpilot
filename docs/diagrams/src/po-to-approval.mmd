@@ -11,7 +11,8 @@ sequenceDiagram
   participant Rd as Reader child process
   participant AI as LlmGateway
   participant DB as PostgreSQL and audit chain
-  participant BC as Mock Business Central
+  participant MD as Master data reader, in the api (synthetic, labelled Mock)
+  actor PM as Product Manager
   actor Appr as Management approver
 
   Sup->>API: Upload the PO, with the synthetic data statement (cookie, CSRF token)
@@ -32,20 +33,20 @@ sequenceDiagram
   Sup->>API: Confirm or correct the uncertain fields
   API->>DB: Audit document.confirmed
   Sup->>API: Create order from the confirmed PO (ADR 0099)
-  API->>BC: Match the customer No. and each part number, read only
+  API->>MD: Match the customer No. and each part number, a call inside the api process, read only
   API-->>Sup: A seed to review, nothing stored yet
   Sup->>API: Save the order
   API->>DB: Order, and audit order.created and document.ordered, one transaction
-  API->>BC: Stock on hand for each line
+  API->>MD: Stock on hand for each line, the same in-process read
   alt Stock covers the order
     API-->>Sup: Order carries on to the proforma invoice, which is planned P-70
   else Stock is short
     Note over Sup,Appr: The order is held and the customer asked to revise the PO. No SPR is raised for it (ADR 0049)
     Note over Sup,Appr: Today the code still suggests an SPR from this shortfall. P-61 changes it to stock and run rate
-    Sup->>API: Raise the SPR, as the product manager
+    PM->>API: Raise the SPR
     API->>DB: Audit workflow.transition, a task for the approver group
-    Note over Sup,Appr: Planned P-100: a coordinator routes it, and the group is reminded after 24 hours
+    Note over PM,Appr: Planned P-100: a coordinator routes it, and the group is reminded after 24 hours
     Appr->>API: Approve or reject
     API->>DB: Permission guard, no self-approval, then audit spr.approve or spr.reject
   end
-  Note over Sup,Appr: Planned P-15: document.confirmed as an event on an outbox. Planned P-20: a write to Business Central after a preview and an approval
+  Note over Sup,Appr: Planned P-15: document.confirmed as an event on an outbox. Planned P-20: a connector to the mock-business-central container over HTTP, and a write after a preview and an approval

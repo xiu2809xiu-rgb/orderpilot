@@ -4,20 +4,21 @@ title: "The sales flow, who does what. Each box starts with its role. Solid: sup
 flowchart TB
   c1["CUSTOMER by email<br/>1. Sends the PO"]
   s1["SUPPORT<br/>1. Uploads the PO, confirms the uncertain fields,<br/>makes the order<br/>Today: upload, AI read, confirm, ADR 0099"]
-  p2["PRODUCT_MANAGER<br/>2. Stock check against the mock Business Central<br/>Today: shortage calculator, step Stock checked"]
-  hold["PRODUCT_MANAGER<br/>Stock is short: the order is held<br/>No SPR is raised for it<br/>Today: the hold. Planned: P-90 request"]
+  p2["2. Stock check against the mock Business Central<br/>CLAUDE.md names no role for this step<br/>Today, OrderPilot's rule: the step Stock checked<br/>waits on PRODUCT_MANAGER"]
+  hold["Stock is short: the order is held and the customer asked to revise<br/>No SPR is raised for it, by the process<br/>Today, OrderPilot's rule: the PI is blocked until an SPR is approved<br/>Planned: P-61 and P-90 change this"]
+  ask["SUPPORT<br/>Asks the customer to revise the PO to the available quantity<br/>Planned: P-90 request, P-87 drafted message"]
   c3["CUSTOMER by email<br/>Revises the PO to the available quantity<br/>It becomes version 2 of the order, ADR 0074"]
   s3["SUPPORT<br/>3. Generates the PI with the bank details<br/>Planned: P-70"]
   c4["CUSTOMER by email<br/>4. Pays the PI"]
   f4["FINANCE<br/>4. Confirms the payment<br/>Today: payment gate in the state machine<br/>Planned: P-62 entries"]
   w5["WAREHOUSE<br/>5. Packs and releases the goods<br/>Today: step Packed<br/>Planned: P-70 pick and pack"]
   s6["SUPPORT<br/>6. Makes the invoice and packing list<br/>Planned: B-3"]
-  l7["LOGISTICS<br/>7. Hands the goods to the forwarder<br/>Planned: P-63 shipments"]
+  l7["LOGISTICS<br/>7. Arranges the forwarder, and the goods go to it<br/>Planned: P-63 shipments"]
   s8["SUPPORT<br/>8. Sends the customer the shipping details<br/>Planned: P-87 drafts"]
   l9["LOGISTICS<br/>9. Follows up the AWB or BL and the import permit<br/>Planned: P-63"]
 
   c1 --> s1 --> p2
-  p2 -->|"stock is short"| hold -.-> c3 -.-> s1
+  p2 -->|"stock is short"| hold -.-> ask -.-> c3 -.-> s1
   p2 -->|"stock covers"| s3 -.-> c4 -.-> f4
   f4 --> w5 --> s6 -.-> l7 -.-> s8 -.-> l9
 
@@ -25,5 +26,6 @@ flowchart TB
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   classDef outside fill:#fdf6e3,stroke:#8a6d1f,color:#111
   class s1,p2,hold,f4,w5 built
+  class ask planned
   class s3,s6,s8,l7,l9 planned
   class c1,c3,c4 outside
