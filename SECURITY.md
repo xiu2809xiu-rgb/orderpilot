@@ -73,6 +73,7 @@ With `MASTER_DATA_SOURCE=business-central` (P-20 step 2, [ADR 0102](docs/adr/010
 - **No redirect is followed,** and a next link is followed only when it stays on the configured API's own origin and path and has not been seen before. A credential therefore cannot be sent to another host by a reply.
 - **Only `https:` for a real tenant.** An `http:` address is accepted only for this machine or when `BC_IS_MOCK=true`, and a URL with a user name or password is refused.
 - **Production refuses it.** `APP_ENV=production` with `business-central` does not start, because orders, SPRs and prices would still be synthetic beside real records.
+- **The connectors routes (P-20 step 3a).** `GET /api/v1/connectors` and `POST /api/v1/connectors/:key/check` need `settings.manage`, which only the System admin holds by default, and a refusal is audited like any other. An answer holds names, a source, a health word, a fixed phrase and times, and never an address, a key, a token, a company or a tenant: a test searches every answer for each of them. A check a person asked for is audited (`connector.checked`, and `connector.check.refused` for a key that is not the active connector); a refresh made by reading the list is not. The status module holds a narrow probe of the connector and cannot read records. The stock of a connector is never cached, and a bank account is never cached.
 - **Not tested against a real tenant.** The controls are proven against the mock and its tenant-like front only.
 
 ## Since the repository went private
