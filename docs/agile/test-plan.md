@@ -261,6 +261,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F14 | The operator script turns off a person's two-step while it is on             | They are told an operator did it, in the script's transaction                    | API, component    | Today (#649)          |
 | F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
+| F17 | A role without prices reads the tracker list, or sorts it by value           | Each value masked with its reason, no figure in the answer, and the sort ignored | API, component    | Today (#291 part 1)   |
 
 ### Platform and UI
 
