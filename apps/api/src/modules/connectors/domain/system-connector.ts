@@ -1,0 +1,84 @@
+import { DomainError } from "../../../common/domain-error.js";
+import type { RecordMap } from "./records.js";
+
+/**
+ * The named kinds of record a connector reads. There is no mail kind yet: a
+ * kind is added with the story that needs it, never named ahead of it.
+ */
+export const RECORD_KINDS = [
+  "items",
+  "customers",
+  "vendors",
+  "vendorBankAccounts",
+  "stockLevels",
+] as const;
+export type RecordKind = (typeof RECORD_KINDS)[number];
+
+/** Narrows a read. `vendorNo` applies to `vendorBankAccounts` only. */
+export interface RecordQuery {
+  readonly vendorNo?: string;
+}
+
+export type RecordsOf<K extends RecordKind> = readonly RecordMap[K][];
+
+export type RecordsTogether<K extends RecordKind> = {
+  readonly [P in K]: RecordsOf<P>;
+};
+
+export interface ConnectorHealth {
+  readonly status: "up" | "degraded" | "down";
+  readonly checkedAt: string;
+  /** A fixed phrase, never a secret, a token, a URL or an answer's text. */
+  readonly detail: string;
+}
+
+/**
+ * One spoke of the hub: the way the app reads one external system. The app
+ * depends on this port and never on a vendor's API. Read only: a write path
+ * comes with its own preview and approval, in a later step of P-20.
+ */
+export interface SystemConnector {
+  /** `offline` today. */
+  readonly id: string;
+  /** Shown wherever its data is shown. */
+  readonly label: string;
+  /** True while the data is synthetic. */
+  readonly mock: boolean;
+  supports(kind: RecordKind): boolean;
+  read<K extends RecordKind>(
+    kind: K,
+    query?: RecordQuery,
+  ): Promise<RecordsOf<K>>;
+  /**
+   * Several kinds from one look at the source, so a join between them (a card
+   * and its stock) can never mix two dates when the source turns over.
+   */
+  readTogether<K extends RecordKind>(
+    kinds: readonly K[],
+  ): Promise<RecordsTogether<K>>;
+  health(): Promise<ConnectorHealth>;
+}
+
+export type ConnectorFailure =
+  | "timeout"
+  | "network"
+  | "auth"
+  | "bad-status"
+  | "bad-shape"
+  | "unsupported"
+  | "company-not-found";
+
+/**
+ * A connector could not answer. It is always 503 `UPSTREAM_UNAVAILABLE` in the
+ * one envelope, with no details: the reason goes to the log, not the person.
+ * `retryable` tells the caller whether trying again can help.
+ */
+export class ConnectorError extends DomainError {
+  constructor(
+    readonly reason: ConnectorFailure,
+    readonly retryable: boolean,
+    message = "The connection to the other system did not answer. Try again, and quote the trace id if it keeps happening.",
+  ) {
+    super("UPSTREAM_UNAVAILABLE", message);
+  }
+}

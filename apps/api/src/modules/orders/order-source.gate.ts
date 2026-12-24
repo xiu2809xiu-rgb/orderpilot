@@ -9,6 +9,7 @@ import type { AuthUser } from "../../auth/auth-context.js";
 import { AuditService } from "../../audit/audit.service.js";
 import { NotFoundError } from "../../common/domain-error.js";
 import { UserRepository } from "../../users/user.repository.js";
+import { ConnectorError } from "../connectors/domain/system-connector.js";
 import { DocumentOrderSource } from "../documents/document-order-source.service.js";
 import type { OrderSourceFacts } from "../documents/document-order-source.service.js";
 import type {
@@ -230,6 +231,15 @@ export class OrderSourceGate {
     route: RefusalRoute,
     caller: SourceCaller,
   ): Promise<void> {
+    // A connector that cannot answer is an outage, not a refusal: the order
+    // is held by the error itself (the seed fails closed), and no
+    // `order.create.refused` row may say a person was refused.
+    if (error instanceof ConnectorError) {
+      this.logger.warn(
+        `Master data was unavailable for an order from a document (${error.reason}).`,
+      );
+      return;
+    }
     if (!(error instanceof SourceRefusedError)) return;
     await this.recordRefusal(error.reason, documentId, route, caller);
   }
