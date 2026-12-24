@@ -5,6 +5,7 @@ import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
 import {
+  HIDDEN_PRICE,
   HOLDING,
   OVERDUE_ORDER,
   REFUSED_EVENT,
@@ -69,6 +70,22 @@ describe("the overdue orders of a role without an inbox that neither manages set
     expect(
       within(section).getByRole("link", { name: "View all (21)" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
+  });
+
+  it("draws the server's mask with its reason, and no figure, when the role's prices are hidden (#291)", async () => {
+    serveHome({
+      overdue: [{ ...OVERDUE_ORDER, amount: HIDDEN_PRICE }],
+      overdueTotal: 1,
+    });
+    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    const section = await screen.findByRole("region", { name: NAME });
+    await within(section).findByText("Packing list differs from the PO");
+    expect(
+      within(section).getByRole("button", { name: /Hidden/ }),
+    ).toHaveAccessibleDescription(
+      "Hidden: prices are for roles that work with pricing",
+    );
+    expect(within(section).queryByText(/USD/)).toBeNull();
   });
 
   it("says no order is overdue, and does not ask for tasks it has none of", async () => {
