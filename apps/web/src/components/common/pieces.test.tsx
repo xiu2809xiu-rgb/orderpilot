@@ -22,6 +22,7 @@ import {
   PartialNotice,
   PermissionDenied,
   RelativeTime,
+  runPrimaryAction,
   SectionCard,
   StatusBadge,
 } from ".";
@@ -241,6 +242,26 @@ describe("page layout and states", () => {
     expect(link.dataset.variant).toBe("default");
     const actions = link.parentElement;
     expect(actions?.lastElementChild).toBe(link);
+  });
+
+  it("keeps a busy primary focusable and says so, and neither a press nor the N key runs it", async () => {
+    const onRun = vi.fn();
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Connectors"
+          primaryAction={{ label: "Check connections", onRun, busy: true }}
+        />
+      </MemoryRouter>,
+    );
+    const button = screen.getByRole("button", { name: /Check connections/ });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(runPrimaryAction()).toBe(false);
+    expect(onRun).not.toHaveBeenCalled();
   });
 
   it("announces loading once", () => {

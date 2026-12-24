@@ -57,7 +57,7 @@ test.describe("Connectors", () => {
     expect(Math.abs(age)).toBeLessThan(60_000);
     await expect(
       page.getByRole("button", { name: /Check connections/ }),
-    ).toBeEnabled();
+    ).not.toHaveAttribute("aria-busy", "true");
   });
 
   test("Support has no Connectors entry and is refused at the address", async ({

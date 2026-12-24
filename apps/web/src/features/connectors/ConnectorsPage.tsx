@@ -33,7 +33,8 @@ export default function ConnectorsPage() {
         onRun: () => {
           check(connectors.map((c) => c.key));
         },
-        disabled: checking || connectors.length === 0,
+        disabled: connectors.length === 0,
+        busy: checking,
       }}
     />
   );

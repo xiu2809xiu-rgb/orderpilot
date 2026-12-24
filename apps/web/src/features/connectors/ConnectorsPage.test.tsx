@@ -226,30 +226,39 @@ describe("the connectors page", () => {
     ).toBeInTheDocument();
   });
 
-  it("disables the check while it runs", async () => {
+  it("keeps the check focused and busy while it runs, and ignores a second press", async () => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
+    let posts = 0;
     server.use(
       getConnectorsListMockHandler(list(connector())),
       http.post("*/api/v1/connectors/:key/check", async () => {
+        posts += 1;
         await held;
         return HttpResponse.json({ data: connector() });
       }),
     );
-    const view = open();
+    open();
     await screen.findByText("Up");
     const button = screen.getByRole("button", { name: /Check connections/ });
     await userEvent.click(button);
     await waitFor(() => {
-      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
     });
-    expect(view.container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toBeEnabled();
+    expect(button).toHaveFocus();
+    expect(screen.getByText("Checking connections")).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(posts).toBe(1);
     release();
     await waitFor(() => {
-      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute("aria-busy");
     });
+    expect(button).not.toHaveAttribute("aria-disabled");
+    expect(button).toHaveFocus();
   });
 
   it("says the check failed with the trace id, and leaves the other connector's result", async () => {
