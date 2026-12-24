@@ -1,0 +1,33 @@
+### P-20: the connectors page's two routes. Sign in as the System admin first
+### (requests/auth.http), then paste the op_csrf cookie value below. Both routes
+### need settings.manage, which only SYSTEM_ADMIN holds by default. Any other role
+### gets 403 FORBIDDEN with a traceId, and the refusal is audited. No answer holds
+### an address, a key, a company or a tenant: names, a source, a health word and
+### times only.
+@baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+
+### The connector this API reads through, with its health and which records come
+### from it. A check older than 30 seconds is looked at again (and not audited).
+GET {{baseUrl}}/api/v1/connectors
+
+### Not signed in: 401 UNAUTHENTICATED.
+### (Clear the cookies in your client first.)
+GET {{baseUrl}}/api/v1/connectors
+
+### Check one connector now. The key is the connector's id from the list, such as
+### offline or business-central. Audited as connector.checked. The connector still
+### answers from its own 10-second memory, so pressing it twice sends one request.
+POST {{baseUrl}}/api/v1/connectors/offline/check
+X-CSRF-Token: {{csrf}}
+
+### A key that is not the active connector: 404 NOT_FOUND, audited as
+### connector.check.refused.
+POST {{baseUrl}}/api/v1/connectors/nope/check
+X-CSRF-Token: {{csrf}}
+
+### Without the CSRF header: 403 CSRF_INVALID.
+POST {{baseUrl}}/api/v1/connectors/offline/check
+
+### Signed in as any other role (try SUPPORT): 403 FORBIDDEN on both routes.
+GET {{baseUrl}}/api/v1/connectors

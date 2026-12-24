@@ -18,6 +18,7 @@ import { AvailabilityModule } from "./modules/availability/availability.module.j
 import { ChecksModule } from "./modules/checks/checks.module.js";
 import { InsightsModule } from "./modules/insights/insights.module.js";
 import { GovernanceModule } from "./modules/governance/governance.module.js";
+import { ConnectorStatusModule } from "./modules/connectors/status/connector-status.module.js";
 import { MasterDataModule } from "./modules/master-data/master-data.module.js";
 import { OrdersModule } from "./modules/orders/orders.module.js";
 import { ProfilePicturesModule } from "./modules/profile-pictures/profile-pictures.module.js";
@@ -69,6 +70,7 @@ export class AppModule {
         AuthModule.register(config),
         WorkflowsModule,
         MasterDataModule,
+        ConnectorStatusModule,
         OrdersModule,
         ChecksModule,
         InsightsModule,
