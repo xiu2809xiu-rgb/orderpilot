@@ -197,6 +197,51 @@ describe("the AI gateway settings", () => {
   });
 });
 
+describe("master data settings", () => {
+  it("default to synthetic in the example and in compose", () => {
+    expect(expanded().MASTER_DATA_SOURCE).toBe("synthetic");
+    expect(compose).toContain(
+      "MASTER_DATA_SOURCE: ${MASTER_DATA_SOURCE:-synthetic}",
+    );
+  });
+
+  it("pass every Business Central setting through compose, bare so empty is unset", () => {
+    const lines = compose.split("\n");
+    const names = Object.keys(envSchema.shape).filter((name) =>
+      name.startsWith("BC_"),
+    );
+    expect(names.length).toBeGreaterThan(10);
+    for (const name of names) {
+      expect(lines.includes(`  ${name}:`), name).toBe(true);
+    }
+  });
+
+  it("show the compose mock's lines, which become a valid environment once uncommented", () => {
+    expect(example).toMatch(/work ONLY inside the compose network/);
+    const uncommented = example
+      .split("\n")
+      .map((line) => (line.startsWith("# BC_") ? line.slice(2) : line))
+      .filter(
+        (line) =>
+          !line.startsWith("BC_TENANT_ID=") &&
+          !line.startsWith("BC_ENVIRONMENT="),
+      )
+      .join("\n");
+    const values = expand({
+      processEnv: {},
+      parsed: parse(uncommented),
+    }).parsed;
+    const config = AppConfig.fromEnv({
+      ...values,
+      MASTER_DATA_SOURCE: "business-central",
+    });
+    expect(config.masterData.businessCentral?.mock).toBe(true);
+    expect(config.masterData.businessCentral?.apiUrl).toBe(
+      "http://mock-business-central:8090/api/v2.0",
+    );
+  });
+});
+
 describe("the database roles", () => {
   it("match the roles in @orderpilot/shared", () => {
     expect(Object.values(Role).sort()).toEqual([...ROLES].sort());
