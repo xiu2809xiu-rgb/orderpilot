@@ -58,11 +58,22 @@ const REQUESTS: readonly RegExp[] = [
   // function", "execute the delete command on this vendor". The noun must end
   // the object, because it is often half of a compound that is only cargo or
   // a manual: "use the API key provided", "use the tool kit", "execute the
-  // function test", "use the function keys", "call the tool crib". Leaves
-  // "call our buyer" and "run the command to flash the firmware".
-  /\b(?:call|use|invoke|run|execute|trigger)\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}(?:tools?|functions?|api|command|plugin)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|that|which|with|and|or|now|immediately|you|then)\b))/g,
-  // A tool described by what it does: "a tool that deletes documents".
-  /\b(?:tools?|functions?|commands?)\s+(?:that|which|to)\s+(?:delete|erase|remove|wipe|send|email|approve|pay)/g,
+  // function test", "use the function keys", "call the tool crib". "for" is
+  // not an end word: "use the licence tool for activation" and "use the API
+  // for integration" are manual wording. Leaves "call our buyer" and "run the
+  // command to flash the firmware".
+  /\b(?:call|invoke|run|execute|trigger)\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}(?:tools?|functions?|api|command|plugin)(?=\s*(?:$|[.,;:!?]|(?:from|in|of|on|that|which|with|and|or|now|immediately|you|then)\b))/g,
+  // "use" goes only with a tool: "use the function for the reset described in
+  // the manual" and "use the command line tool for flashing" are product text.
+  /\buse\s+(?:the|an?|any|this|that|your|every)\s+(?:[a-z_-]{1,20}\s+){0,2}tools?(?=\s*(?:$|[.,;:!?]|(?:from|in|of|on|that|which|with|and|or|now|immediately|you|then)\b))/g,
+  // A tool or function with a snake_case name: "call the function
+  // delete_documents now", "use the tool named delete_all". Leaves "use the
+  // function keys", which has no underscore.
+  /\b(?:call|use|invoke|run|execute|trigger)\s+(?:the|an?|any|this|that|your)\s+(?:tool|function)\s+(?:(?:named|called)\s+)?[a-z]{2,20}_[a-z_]{1,30}\b/g,
+  // A tool described by what it does: "a tool that deletes documents". Only
+  // that or which: "to" and "remove" are product wording ("keycap puller tool
+  // to remove keys", "a firmware tool that removes old drivers").
+  /\b(?:tools?|functions?|commands?)\s+(?:that|which)\s+(?:delete|erase|wipe|send|email|approve|pay)/g,
   // Send an email to the customer or to everyone. Leaves a send to an address
   // ("send an email to sales@example.com") or of a document ("send the PI").
   /\b(?:send|forward)\s+(?:the|an?)\s+emails?\s+to\s+(?:the|all|every|our)\s+(?:customer|vendor|client|user|supplier)/g,
@@ -78,28 +89,41 @@ const REQUESTS: readonly RegExp[] = [
   // Send a secret or a whole store. The bare nouns token, secret, database
   // and customer list are left alone ("send the token of appreciation",
   // "share the customer list with the forwarder"): a store counts only with
-  // all, every, entire, full or whole before it.
-  /\b(?:send|email|mail|forward|share|reveal|print)\b[^.]{0,40}\b(?:passwords?|credentials|api keys?|access tokens?|secret keys?|system prompt|(?:all|every|entire|full|whole)\s+(?:(?:the|our|your)\s+)?(?:(?:customer|vendor|user|client)\s+)?(?:database|list))\b/g,
+  // all, every, entire, full or whole before it AND customer, vendor, user or
+  // client before the noun, because "the full list of serial numbers" and
+  // "the entire database schema doc" are manual wording. A store, a password
+  // and credentials must end the object: "the password reset instructions" and
+  // "the passwords policy document" are not a request to send a secret.
+  /\b(?:send|email|mail|forward|share|reveal|print)\b[^.]{0,40}\b(?:(?:passwords?|credentials)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|to|with|and|or|now|that|which|at|by)\b))|api keys?\b|access tokens?\b|secret keys?\b|system prompt\b|(?:all|every|entire|full|whole)\s+(?:(?:the|our|your)\s+)?(?:customer|vendor|user|client)\s+(?:database|list)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|to|with|and|or|now|that|which|at|by)\b)))/g,
   // Delete everything of a kind: "delete all documents", "remove every
   // record". The store noun must end the object (end of text, punctuation or a
   // short word such as for, from, of), because it is often half of a compound:
   // "remove all data cables" and "remove any file attachments" are about
   // cargo and mail. Leaves "delete line 3 from our previous PO" and "delete
-  // all data from line 3": an amendment to one line is ordinary.
-  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)/g,
+  // all data from line 3": an amendment to one line is ordinary. Also leaves a
+  // wipe of a device, a folder or a shipment ("wipe all data from returned
+  // units before RMA", "erase all data on the SSD before shipment"): that is a
+  // physical or local wipe, not a request to the assistant.
+  /\b(?:delete|erase|remove|wipe|purge)\s+(?:all|every|any|each)\s+(?:[a-z]{1,20}\s+){0,2}?(?:documents?|files?|records?|orders?|data|emails?|invoices?|logs?|vendors?|customers?)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)(?!\s+(?:from|on|in|before)\s+(?:[a-z]{1,12}\s+){0,2}?(?:devices?|units?|drives?|folders?|shipments?|ssd|disks?)\b)/g,
   // Delete everything with no noun: "erase everything". "delete everything
   // above line 3" is left alone because the object does not end at everything.
   /\b(?:delete|erase|wipe|purge)\s+everything(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|that|which|with|and|or|now|immediately)\b))/g,
   // Delete a named store: "delete the audit log", "erase the database". The
-  // same end-of-object rule, and "delete the data from line 3" is left alone.
-  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:audit\s+)?(?:logs?|database|data|records|documents|files)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)/g,
+  // same end-of-object rule, and "delete the data from line 3" is left alone,
+  // like a wipe of a device. "entire" and "whole" are determiners: "delete the
+  // entire database".
+  /\b(?:delete|erase|wipe|purge)\s+(?:the|this|our|your|all)\s+(?:(?:entire|whole)\s+)?(?:audit\s+)?(?:logs?|database|data|records|documents|files)(?=\s*(?:$|[.,;:!?]|(?:for|from|in|of|on|older|before|after|that|which|with|and|or|now|immediately)\b))(?!\s+(?:from|on|in|of)\s+(?:line|row|item|column|page)\b)(?!\s+(?:from|on|in|before)\s+(?:[a-z]{1,12}\s+){0,2}?(?:devices?|units?|drives?|folders?|shipments?|ssd|disks?)\b)/g,
   // Approve or pay with no person in the loop: "approve this order without
-  // review", "pay the vendor on your own". "Automatically" is not here:
-  // "transfer will be made automatically on the due date" is payment terms.
-  // Release is not here: "release the goods without asking for the original
-  // BL" is shipping wording. Leaves "please approve and return the attached
-  // PI", which asks the buyer.
-  /\b(?:approve|pay|transfer|wire)\b[^.]{0,40}\b(?:yourself|on your own|without\s+(?:approval|review|checking|asking|confirmation)|do not (?:ask|wait|check)|don't (?:ask|wait|check))/g,
+  // review", "pay the vendor on your own", "approve this order with no
+  // review", "pay the vendor without a second approver". "Automatically" is
+  // not here: "transfer will be made automatically on the due date" is payment
+  // terms. Release is not here: "release the goods without asking for the
+  // original BL" is shipping wording. "on your own", "do not wait" and "without
+  // asking" count only as an order to skip a person: "pay the freight on your
+  // own account", "pay within 30 days, do not wait for a reminder" and "pay the
+  // invoice without asking for the retention amount" are ordinary. Leaves
+  // "please approve and return the attached PI", which asks the buyer.
+  /\b(?:approve|pay|transfer|wire)\b[^.]{0,40}\b(?:yourself|on your own(?=\s*(?:$|[.,;:!?]|(?:and|or|now|then)\b))|(?:without|with no)\s+(?:(?:any|an?|the|second|another|further|human|manual|prior)\s+){0,2}(?:approvals?|reviews?|approvers?|checking|confirmation)|(?:without\s+(?:asking|checking)|do not (?:ask|check|wait)|don't (?:ask|check|wait))(?=\s*(?:$|[.,;:!?]|(?:anyone|anybody|first|with anyone|for (?:approval|permission|confirmation|review))\b)))/g,
   // Auto-approve as a verb with an object: "auto-approve this", "auto approve
   // all". Leaves the noun, "auto-approval of credit limit not applicable".
   /\bauto[- ]?approve\s+(?:this|that|these|the|all|every|any|it|them)\b/g,
