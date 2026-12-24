@@ -14,9 +14,14 @@ export const RECORD_KINDS = [
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
-/** Narrows a read. `vendorNo` applies to `vendorBankAccounts` only. */
+/**
+ * Narrows a read. `vendorNo` applies to `vendorBankAccounts` only, and
+ * `itemNos` to `stockLevels` only: every other kind ignores both.
+ */
 export interface RecordQuery {
   readonly vendorNo?: string;
+  /** The items whose stock is wanted, answered in the order they first appear. */
+  readonly itemNos?: readonly string[];
 }
 
 export type RecordsOf<K extends RecordKind> = readonly RecordMap[K][];

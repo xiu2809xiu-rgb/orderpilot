@@ -64,6 +64,7 @@ beforeAll(async () => {
         maxAttempts: 2,
         operationDeadlineMs: 60_000,
         maxRows: 50_000,
+        cacheSeconds: 0,
         mock: true,
       },
       { runtime: fakeRuntime(), log: { warn: () => undefined } },

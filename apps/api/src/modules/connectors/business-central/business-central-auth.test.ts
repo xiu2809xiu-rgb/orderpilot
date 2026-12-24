@@ -34,6 +34,7 @@ function setup(answer?: (n: number) => Record<string, unknown>) {
     maxAttempts: 3,
     operationDeadlineMs: 20_000,
     maxRows: 50_000,
+    cacheSeconds: 0,
     mock: true,
   };
   const client = new JsonHttpClient(

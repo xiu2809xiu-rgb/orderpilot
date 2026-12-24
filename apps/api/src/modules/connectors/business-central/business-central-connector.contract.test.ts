@@ -54,6 +54,7 @@ function settingsFor(
     maxAttempts: 3,
     operationDeadlineMs: 60_000,
     maxRows: 50_000,
+    cacheSeconds: 0,
     mock: true,
     ...over,
   };

@@ -95,6 +95,7 @@ x-app-env: &app-env
   BC_MAX_ATTEMPTS:
   BC_OPERATION_DEADLINE_MS:
   BC_MAX_ROWS:
+  BC_CACHE_SECONDS:
   BC_IS_MOCK:
   # Spark (P-95): what the stored data is, and its question limits. The origin
   # must reach the container, or "real" in the .env would be ignored and Spark
