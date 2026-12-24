@@ -60,3 +60,36 @@ The story numbers in the tables say where each idea is planned to land. None of 
 ## Questions for the briefing call
 
 The six questions these notes raise are Q-13 to Q-18 in [the questions for the client](../client/questions-for-client.md#from-our-business-central-notes): the PI and payment records, approval limits, vendors' bank details, forwarders and AWB/BL numbers, brand ownership, and returns.
+
+## The mock Business Central's names (P-19)
+
+The mock Business Central ([the docs](../api/mock-systems.md), `services/mock-business-central`) answers with the field names of API v2.0 as we know them from Microsoft's reference, in camelCase. These notes are in our own words and nothing here came from any other product's screens or data. The table maps each name to the one in [the data formats](../data-formats.md) and the notes above, which the connector (P-20) will map back. A name marked "ours" is not API v2.0's.
+
+| Record           | API v2.0 name                                                                   | Name in the data formats                                              |
+| ---------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Customer         | `number`, `displayName`                                                         | No., Name                                                             |
+| Customer         | `country`, `currencyCode`, `paymentTermsCode` (ours)                            | Country/Region Code, Currency Code, Payment Terms Code                |
+| Customer         | `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`                   | Address, Address 2, City, County, Post Code                           |
+| Customer         | `taxRegistrationNumber`, `balance`                                              | Tax Registration No., Balance (LCY)                                   |
+| Customer         | `creditLimit` and `customerPriceGroup` (ours)                                   | Credit Limit (LCY), Customer Price Group                              |
+| Vendor           | `number`, `displayName`, `currencyCode`, `paymentTermsCode` (ours), `balance`   | No., Name, Currency Code, Payment Terms Code, Balance (LCY)           |
+| Vendor bank      | `vendorNumber`, `code`, `name`, `bankAccountNumber`, `swiftCode`, `iban` (ours) | Vendor No., Code, Name, Bank Account No., SWIFT Code, IBAN            |
+| Item             | `number`, `displayName`                                                         | No., Description                                                      |
+| Item             | `baseUnitOfMeasure.code`, `unitPrice`, `unitCost`, `inventory`                  | Base Unit of Measure, Unit Price, Unit Cost, Inventory                |
+| Item             | `vendorNumber`, `vendorItemNumber`, `partNumber`, `brand` (ours)                | Vendor No., Vendor Item No., the part number on a PO, the brand       |
+| Sales header     | `number`, `customerNumber`, `externalDocumentNumber`                            | No., Sell-to Customer No., External Document No.                      |
+| Sales header     | `orderDate`, `requestedDeliveryDate`, `currencyCode`                            | Order Date, Shipment Date, Currency Code                              |
+| Sales header     | `prepaymentPercent`, `shipmentMethodCode`, `shippingAgentCode` (ours)           | Prepayment %, Shipment Method Code, Shipping Agent Code               |
+| Sales header     | `packageTrackingNumber` (ours)                                                  | Package Tracking No.                                                  |
+| Sales header     | `status` (Draft, In Review, Open) and `businessCentralStatus` (ours)            | Status (Open, Released, Pending Approval, Pending Prepayment)         |
+| Sales line       | `lineType`, `lineObjectNumber`, `description`                                   | Type, No., Description                                                |
+| Sales line       | `quantity`, `unitPrice`, `netAmount`, `shippedQuantity`                         | Quantity, Unit Price, Line Amount, Quantity Shipped                   |
+| Sales invoice    | `number`, `invoiceDate`, `dueDate`, `customerPurchaseOrderReference`            | Posted Sales Invoice No., the date, the due date, the customer's PO   |
+| Purchase header  | `number`, `vendorNumber`, `orderDate`, `expectedReceiptDate` (ours)             | No., Buy-from Vendor No., Order Date, Expected Receipt Date           |
+| Purchase header  | `vendorInvoiceNumber` (on a purchase invoice)                                   | Vendor Invoice No.                                                    |
+| Purchase line    | `lineObjectNumber`, `quantity`, `directUnitCost`, `netAmount`                   | No., Quantity, Direct Unit Cost, Line Amount                          |
+| Purchase receipt | `number`, `orderNumber`, `postingDate`, `vendorNumber`                          | Posted Purchase Receipt No., the order, the date, Buy-from Vendor No. |
+
+- **Quantities on order are not on the item.** `items` holds `inventory` and no quantity on sales or purchase orders, as in API v2.0, so Qty. on Sales Order and Qty. on Purch. Order are summed from the open lines: `quantity - shippedQuantity` on `salesOrderLines`, and `quantity - receivedQuantity` on `purchaseOrderLines`. Qty. to Ship has no counterpart of its own: it is the same difference.
+- **A vendor's bank details have no resource in API v2.0.** `bankAccounts` there is the company's own. The mock adds `vendorBankAccounts` and says so; a real connection needs a custom API page or an export.
+- **Numbers are Business Central's.** The mock keeps the dataset's numbers (`C-0001`, `V-0001`, `I-0001`, `SO-0001`, `PO-0021`) and makes the others from them (`SQ-0001`, `SI-100000`, `SCM-100000`, `PR-0021`, `PI-0021`). All of this is an assumption until Spectra confirms it.
