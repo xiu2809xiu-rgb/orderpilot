@@ -7,6 +7,7 @@ import {
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { ConnectorError } from "../modules/connectors/domain/system-connector.js";
 import { renderError } from "./all-exceptions.filter.js";
 import { versionedBasePath } from "./api-paths.js";
 import {
@@ -88,6 +89,17 @@ describe("renderError", () => {
     expect(JSON.stringify(body)).not.toContain("10.0.0.5");
     expect(renderError("a string was thrown", "t").status).toBe(500);
     expect(renderError(undefined, "t").status).toBe(500);
+  });
+
+  it("renders a connector that cannot answer as 503 UPSTREAM_UNAVAILABLE with null details", () => {
+    const { status, body } = renderError(
+      new ConnectorError("network", true),
+      "t-9",
+    );
+    expect(status).toBe(503);
+    expect(body.error.code).toBe("UPSTREAM_UNAVAILABLE");
+    expect(body.error.details).toBeNull();
+    expect(body.error.traceId).toBe("t-9");
   });
 
   it("always produces the shared envelope", () => {

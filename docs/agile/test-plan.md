@@ -215,6 +215,24 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A135 | The Attach dialog, from its first state to a refusal, a fault and a success                | Attach waits for a file and the statement; a wrong kind is refused before anything is sent; a refusal is worded from its code with the trace id; Try again repeats only the link | Component              | Today (#656: `AttachFile.test.tsx`)                                             |
 | A136 | Support attaches a file to a draft and Warehouse reads the order                           | The footer and the Documents tab name the file with a link for Support; Warehouse reads "An attached file" with no name and no button; axe finds nothing                         | End to end             | Written, run by the lead on the review site (#656: `order-attachments.spec.ts`) |
 
+### Connectors (area 1, P-20 step 1, #35)
+
+| #    | Case                                                                    | Expected                                                                                                                                                                                                                      | Level | Status                                                                                                                                               |
+| ---- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A137 | The offline connector reads the synthetic set                           | Each kind keeps the order of the source and exactly its own keys; bank accounts narrow by vendor; the source is looked up once per call, also for several kinds; it is labelled Mock                                          | Unit  | Today (P-20 step 1: `offline-connector.test.ts`)                                                                                                     |
+| A138 | The connector reader is set beside the reader it replaced               | Items with their stock figures, customers, vendors and bank accounts equal the old reader's; the kinds the app owns are untouched                                                                                             | Unit  | Today (P-20 step 1: `connector-master-data-reader.test.ts`)                                                                                          |
+| A139 | A file under `src/modules/connectors` reads `process.env` or the config | None does: the test reads each source file and refuses every way to the environment                                                                                                                                           | Unit  | Today (P-20 step 1: `no-environment.test.ts`)                                                                                                        |
+| A140 | A connector cannot answer while an order is made from a document        | The seed and the create route fail with the connector's own error, as 503 `UPSTREAM_UNAVAILABLE` with no details; no `order.create.refused` row; one warning that names the reason; a plain error is rethrown with no warning | Unit  | Today (P-20 step 1: `order-seed.service.test.ts`, `orders-write.service.source.test.ts`, `common.test.ts`), seen failing for the warning and the 503 |
+
+### Text in a lookup that names no record (area 1, #463)
+
+| #    | Case                                                                                                                                      | Expected                                                                                                                                                                |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A141 | Save is pressed while a lookup holds typed text that names no record, whether the field was left by Enter, by Tab or by the click on Save | Nothing is sent; the field keeps its message and has the focus; the same for an optional lookup of the kit and for an item cell of an otherwise empty line on New order |
+| A142 | The text is cleared, or the line at the end is empty, or every lookup holds a record or nothing                                           | Save goes through as before, with the blank lines at the end left out; a seeded form from a PO still saves after its picks                                              |
+| A143 | Text naming no record is held in a lookup, then a line above its row is removed and Save is pressed                                       | Nothing is sent; the message and the focus are on the field at its new path                                                                                             |
+| A144 | Ctrl+S with the cursor still in the cell; a header customer lookup that names no customer                                                 | Nothing is sent, the field says why in the form's words and has the focus                                                                                               |
+
 ### Drafts (area 1, P-87, #225)
 
 | #    | Case                                                                                     | Expected                                                                                                                                                                | Level                 | Status                                                         |
@@ -285,6 +303,16 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F14 | The operator script turns off a person's two-step while it is on             | They are told an operator did it, in the script's transaction                    | API, component    | Today (#649)          |
 | F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
+
+### Diagrams as code (platform, P-16)
+
+| #    | Case                                                                 | Expected                                                                                           |
+| ---- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A170 | A small schema with a one-to-many relation, a key and a default      | `prisma-erd.test.mjs`: the exact `erDiagram` text, with PK, FK and UK marked and enums left out    |
+| A171 | The real schema folder                                               | Every `model` found by a plain scan is drawn once, and each schema file with models has its source |
+| A172 | A source with no SVG, an SVG with no source, or an SVG with no stamp | `check-diagrams.test.mjs`: exit 1, naming the file and the command to run                          |
+| A173 | A source changed after its SVG was drawn                             | Exit 1, naming the stale file (seen failing with the comparison always equal)                      |
+| A174 | The Prisma schema changed after the data model was drawn             | A warning that names `pnpm diagrams`, and exit 0                                                   |
 
 ### Platform and UI
 
