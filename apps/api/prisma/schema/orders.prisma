@@ -57,6 +57,21 @@ model SalesOrder {
   @@index([customerNo, externalDocumentNo])
 }
 
+/// A file attached to an order (#656). The file is a document the person uploaded
+/// through the upload route; this row only links it. The source PO of an order
+/// made from a document is never here: it stays in the order's source columns.
+/// Plain ids, no relations, as `Document.orderNo`. One document is attached to at
+/// most one order (the unique index), and a void deletes its order's links.
+model SalesOrderAttachment {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  orderNo      String
+  documentId   String   @unique @db.Uuid
+  attachedById String   @db.Uuid
+  attachedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([orderNo, attachedAt])
+}
+
 /// One line of a stored order. The line amount is worked out (quantity times
 /// unit price), never stored.
 model SalesOrderLine {

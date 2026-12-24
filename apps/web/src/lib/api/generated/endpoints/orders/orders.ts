@@ -21,6 +21,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  OrdersAttach201,
+  OrdersAttachBody,
+  OrdersAttachmentsOf200,
   OrdersCreate201,
   OrdersCreateBody,
   OrdersList200,
@@ -425,6 +428,199 @@ export function useOrdersSource<TData = Awaited<ReturnType<typeof ordersSource>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getOrdersSourceQueryOptions(orderNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary The files attached to an order, with their states. Only a file's uploader gets its id and name
+ */
+export const ordersAttachmentsOf = (
+    orderNo: string,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<OrdersAttachmentsOf200>(
+      {url: `/api/v1/orders/${orderNo}/attachments`, method: 'GET', signal
+    },
+      );
+    }
+
+
+
+
+export const getOrdersAttachmentsOfQueryKey = (orderNo: string,) => {
+    return [
+    `/api/v1/orders/${orderNo}/attachments`
+    ] as const;
+    }
+
+
+export const getOrdersAttachmentsOfQueryOptions = <TData = Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError = ErrorType<unknown>>(orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersAttachmentsOfQueryKey(orderNo);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersAttachmentsOf>>> = ({ signal }) => ordersAttachmentsOf(orderNo, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersAttachmentsOfQueryResult = NonNullable<Awaited<ReturnType<typeof ordersAttachmentsOf>>>
+export type OrdersAttachmentsOfQueryError = ErrorType<unknown>
+
+
+/** @summary The files attached to an order, with their states. Only a file's uploader gets its id and name */
+export function useOrdersAttachmentsOf<TData = Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError = ErrorType<unknown>>(
+ orderNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersAttachmentsOf>>,
+          TError,
+          Awaited<ReturnType<typeof ordersAttachmentsOf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The files attached to an order, with their states. Only a file's uploader gets its id and name */
+export function useOrdersAttachmentsOf<TData = Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersAttachmentsOf>>,
+          TError,
+          Awaited<ReturnType<typeof ordersAttachmentsOf>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The files attached to an order, with their states. Only a file's uploader gets its id and name */
+export function useOrdersAttachmentsOf<TData = Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary The files attached to an order, with their states. Only a file's uploader gets its id and name */
+export function useOrdersAttachmentsOf<TData = Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError = ErrorType<unknown>>(
+ orderNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttachmentsOf>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersAttachmentsOfQueryOptions(orderNo,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step
+ */
+export const ordersAttach = (
+    orderNo: string,
+    ordersAttachBody: OrdersAttachBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<OrdersAttach201>(
+      {url: `/api/v1/orders/${orderNo}/attachments`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: ordersAttachBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getOrdersAttachQueryKey = (orderNo: string,
+    ordersAttachBody?: OrdersAttachBody,) => {
+    return [
+    'POST', `/api/v1/orders/${orderNo}/attachments`, ordersAttachBody
+    ] as const;
+    }
+
+
+export const getOrdersAttachQueryOptions = <TData = Awaited<ReturnType<typeof ordersAttach>>, TError = ErrorType<unknown>>(orderNo: string,
+    ordersAttachBody: OrdersAttachBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttach>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getOrdersAttachQueryKey(orderNo,ordersAttachBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof ordersAttach>>> = ({ signal }) => ordersAttach(orderNo,ordersAttachBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderNo !== null && orderNo !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof ordersAttach>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type OrdersAttachQueryResult = NonNullable<Awaited<ReturnType<typeof ordersAttach>>>
+export type OrdersAttachQueryError = ErrorType<unknown>
+
+
+/** @summary Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step */
+export function useOrdersAttach<TData = Awaited<ReturnType<typeof ordersAttach>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    ordersAttachBody: OrdersAttachBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttach>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersAttach>>,
+          TError,
+          Awaited<ReturnType<typeof ordersAttach>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step */
+export function useOrdersAttach<TData = Awaited<ReturnType<typeof ordersAttach>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    ordersAttachBody: OrdersAttachBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttach>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof ordersAttach>>,
+          TError,
+          Awaited<ReturnType<typeof ordersAttach>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step */
+export function useOrdersAttach<TData = Awaited<ReturnType<typeof ordersAttach>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    ordersAttachBody: OrdersAttachBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttach>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step */
+export function useOrdersAttach<TData = Awaited<ReturnType<typeof ordersAttach>>, TError = ErrorType<unknown>>(
+ orderNo: string,
+    ordersAttachBody: OrdersAttachBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof ordersAttach>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getOrdersAttachQueryOptions(orderNo,ordersAttachBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

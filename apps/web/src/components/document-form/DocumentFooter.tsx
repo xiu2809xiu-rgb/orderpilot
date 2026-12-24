@@ -1,4 +1,5 @@
 import { Paperclip } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { safeHref } from "./safeHref";
@@ -7,6 +8,8 @@ import type { AttachmentItem, FooterFigure } from "./types";
 interface DocumentFooterProps {
   attachments: readonly AttachmentItem[];
   totals: readonly FooterFigure[];
+  /** A control that adds an attachment, drawn under the list. The screen owns what it does. */
+  attach?: ReactNode;
 }
 
 /**
@@ -14,7 +17,11 @@ interface DocumentFooterProps {
  * the totals on the right, in tabular figures. The card carries the title, so
  * the count here is a line of its own and not a second heading.
  */
-export function DocumentFooter({ attachments, totals }: DocumentFooterProps) {
+export function DocumentFooter({
+  attachments,
+  totals,
+  attach,
+}: DocumentFooterProps) {
   const { t } = useTranslation("document-form");
   return (
     <footer className="df-footer">
@@ -44,6 +51,11 @@ export function DocumentFooter({ attachments, totals }: DocumentFooterProps) {
                   ) : (
                     item.name
                   )}
+                  {item.note ? (
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {item.note}
+                    </span>
+                  ) : null}
                   {item.size ? (
                     <span className="ml-1.5 text-xs text-muted-foreground tabular-nums">
                       {item.size}
@@ -54,6 +66,7 @@ export function DocumentFooter({ attachments, totals }: DocumentFooterProps) {
             })}
           </ul>
         )}
+        {attach}
       </div>
       {totals.length > 0 ? (
         <dl className="df-totals">

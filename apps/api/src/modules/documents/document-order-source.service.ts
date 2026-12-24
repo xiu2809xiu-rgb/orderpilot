@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   DOCUMENT_NON_BLOCKING_WARNINGS,
+  documentStateOf,
+  type AttachmentState,
   type ClassifiedDocumentType,
   type DocumentNonBlockingWarning,
   type DocumentStatus,
@@ -74,6 +76,14 @@ export interface OrderSourceDescription {
   readonly exists: boolean;
   readonly mine: boolean;
   /** Only for the owner. */
+  readonly fileName: string | null;
+}
+
+/** What an order's attachment list may ask of a document (#656): its state, and its name only for the owner. */
+export interface AttachedDescription {
+  readonly state: AttachmentState;
+  readonly mine: boolean;
+  /** Only for the owner of a live document. */
   readonly fileName: string | null;
 }
 
@@ -288,5 +298,26 @@ export class DocumentOrderSource {
     }
     const mine = isInScope(document, viewer);
     return { exists: true, mine, fileName: mine ? document.fileName : null };
+  }
+
+  /**
+   * For an order's attachment list: the state of the document as a person
+   * sees it, and whether it is the viewer's own. A deleted or unknown document
+   * is "removed" and never theirs. No field, value or file.
+   */
+  async describeAttached(
+    documentId: string,
+    viewer: DocumentActor,
+  ): Promise<AttachedDescription> {
+    const document = await this.documents.findById(documentId);
+    if (document === null || !isLive(document)) {
+      return { state: "removed", mine: false, fileName: null };
+    }
+    const mine = isInScope(document, viewer);
+    return {
+      state: documentStateOf(document.status) ?? "removed",
+      mine,
+      fileName: mine ? document.fileName : null,
+    };
   }
 }
