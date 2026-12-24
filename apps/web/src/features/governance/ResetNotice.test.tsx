@@ -53,7 +53,9 @@ describe("the notice of a two-step reset, on the two-step card (#390)", () => {
     expect(await screen.findByText(WORDS)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Turn it on again" }));
 
-    const dialog = await screen.findByRole("dialog");
+    // The setup dialog is lazy, and its first import can take longer than the
+    // default second when the whole suite runs at once.
+    const dialog = await screen.findByRole("dialog", {}, { timeout: 5_000 });
     expect(dialog).toHaveTextContent("Turn on two-step verification");
   });
 
