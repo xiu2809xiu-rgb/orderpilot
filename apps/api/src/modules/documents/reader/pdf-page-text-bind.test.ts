@@ -225,7 +225,7 @@ describe("paintOfItems: glyphs with no place", () => {
     expect(facts?.fill).toBeNull();
   });
 
-  it("does not hand a loose glyph to a second item when the first took it", async () => {
+  it("gives two items with the same characters every unplaced copy of them, whichever item took it", async () => {
     const bind = await load();
     const facts = bind(
       [item("SECRET", 50, 600), item("SECRET", 50, 500)],
@@ -234,6 +234,26 @@ describe("paintOfItems: glyphs with no place", () => {
         ...run("SECRET", 0, 0, WHITE, 2, loose),
       ],
     );
-    expect(facts.map((f) => f.fills)).toEqual([[BLACK], [WHITE]]);
+    expect(facts.map((f) => f.fills)).toEqual([
+      [BLACK, WHITE],
+      [WHITE, BLACK],
+    ]);
+  });
+
+  it("flags a white item whose own copy a second item took, after a plain decoy took its place", async () => {
+    // Bound by painting order, the decoy goes to the white item, the white copy
+    // to the plain item, and the plain item's own copy is left over: the white
+    // item would read plain.
+    const bind = await load();
+    const [white] = bind(
+      [item("SECRET", 50, 600), item("SECRET", 50, 500)],
+      [
+        ...run("SECRET", 0, 0, BLACK, 1, loose),
+        ...run("SECRET", 0, 0, WHITE, 2, loose),
+        ...run("SECRET", 0, 0, BLACK, 3, loose),
+      ],
+    );
+    expect(white?.fills).toContain(WHITE);
+    expect(white?.fill).toBeNull();
   });
 });

@@ -1124,6 +1124,26 @@ describe("the PDF reader process: a copy of the characters drawn outside the cro
     ]);
   }, 60_000);
 
+  it("flags white text after a breaker though a plain copy to its right takes its glyphs, and flags that copy too", async () => {
+    // As above, then a plain copy of the same characters to the right of the
+    // white one, inside the crop box. Bound by painting order, the dropped
+    // decoy would go to the white item and the white glyphs to the plain one.
+    // Every unplaced copy goes to both items: the plain one is flagged as well,
+    // the strict side where position cannot decide.
+    const segments = await layerOf(
+      "BT /F1 12 Tf 1 0 0 1 450 600 Tm /F1 0 Tf (Z) Tj /F1 12 Tf " +
+        "(SECRET 9999) Tj ( ) Tj [33333] TJ 1 1 1 rg (SECRET 9999) Tj " +
+        "0 0 0 rg [-6000] TJ (SECRET 9999) Tj ET",
+    );
+    const same = segments
+      .filter((s) => s.text === "SECRET 9999")
+      .sort((a, b) => a.box[0] - b.box[0]);
+    expect(same.map((s) => reasonsOf(s))).toEqual([
+      ["white_text"],
+      ["white_text"],
+    ]);
+  }, 60_000);
+
   it.each<[string, string]>([
     [
       "the plain copy first",

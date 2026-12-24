@@ -351,13 +351,15 @@ export function paintOfItems(items, painted) {
       if (claimed[k] === 0 && match.chars.has(painted[k].ch)) extra.push(k);
     }
     // A glyph with no place is nobody's by position, so a decoy copy of the
-    // characters painted before the real run is found first and the real run
-    // is left over. The item that used any such glyph also takes every
-    // unplaced copy of its characters that no item took: the strict side.
+    // characters painted before the real run is found first, and the real run
+    // is left over or found by the next item with the same characters. The
+    // item that used any such glyph also takes every unplaced copy of its
+    // characters, whichever item took it: the strict side.
     if (match.usedLoose) {
+      const own = new Set(match.indexes);
       for (const k of index.loose) {
         budget.steps += 1;
-        if (claimed[k] === 0 && match.chars.has(painted[k].ch)) extra.push(k);
+        if (!own.has(k) && match.chars.has(painted[k].ch)) extra.push(k);
       }
     }
     if (budget.steps >= MAX_SEARCH_STEPS) return UNMATCHED;
