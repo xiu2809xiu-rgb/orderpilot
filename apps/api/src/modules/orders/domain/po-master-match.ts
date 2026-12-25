@@ -142,14 +142,86 @@ export class PoMasterMatcher {
     };
   }
 
+  /**
+   * The customer whose Business Central No. is this number, and no other: not
+   * a look-alike name, and never a part number (the order page, ADR 0105).
+   */
+  customerByNo(no: string | null): PoMatchCustomer | null {
+    const key = normaliseKey(no);
+    if (key === "") return null;
+    return this.customers.find((c) => normaliseKey(c.no) === key) ?? null;
+  }
+
+  /** The item whose Business Central No. is this number: not its part number or vendor item No. */
+  itemByNo(no: string | null): PoMatchItem | null {
+    const key = normaliseKey(no);
+    if (key === "") return null;
+    return this.items.find((i) => normaliseKey(i.no) === key) ?? null;
+  }
+
+  /**
+   * Customers with a similar name and another number. The matched number and
+   * the number as written are never offered, so a possible match can never be
+   * the match itself. The order page shows these beside a matched record too.
+   */
+  customerLookAlikes(
+    matchedNo: string | null,
+    printedNo: string | null,
+    name: string | null,
+  ): SeedPossibleMatch[] {
+    const typed = (name ?? "").trim();
+    if (typed === "") return [];
+    const exclude = this.excluded(matchedNo, printedNo);
+    const records = this.customers.map((c) => ({ number: c.no, name: c.name }));
+    return closeNames(typed, records, {
+      exclude,
+      limit: MAX_POSSIBLE_MATCHES,
+    }).map((r) => ({ no: r.number, name: r.name, basis: "name" as const }));
+  }
+
+  /**
+   * Items with a similar description and another number. When the number matched
+   * nothing, a number a few slips away is offered too (a typing slip).
+   */
+  itemLookAlikes(
+    matchedNo: string | null,
+    printedNo: string | null,
+    description: string | null,
+  ): SeedPossibleMatch[] {
+    const exclude = this.excluded(matchedNo, printedNo);
+    if (matchedNo === null) {
+      return this.closeItems(normaliseKey(printedNo), description, exclude);
+    }
+    return this.closeItems("", description, exclude);
+  }
+
+  private excluded(
+    matchedNo: string | null,
+    printedNo: string | null,
+  ): ReadonlySet<string> {
+    const numbers = new Set<string>();
+    for (const no of [matchedNo, printedNo]) {
+      if (no === null) continue;
+      numbers.add(no);
+      const key = normaliseKey(no);
+      for (const c of this.customers)
+        if (normaliseKey(c.no) === key) numbers.add(c.no);
+      for (const i of this.items)
+        if (normaliseKey(i.no) === key) numbers.add(i.no);
+    }
+    return numbers;
+  }
+
   private closeItems(
     key: string,
     printedDescription: string | null,
+    exclude: ReadonlySet<string> = new Set(),
   ): SeedPossibleMatch[] {
-    const allowed = slipsAllowed(key.length);
+    const allowed = key === "" ? -1 : slipsAllowed(key.length);
     const description = (printedDescription ?? "").trim();
     const found: { slips: number; match: SeedPossibleMatch }[] = [];
     for (const item of this.items) {
+      if (exclude.has(item.no)) continue;
       const identifierSlips = [item.no, item.partNumber, item.vendorItemNo]
         .map(normaliseKey)
         .filter((candidate) => candidate !== "")
