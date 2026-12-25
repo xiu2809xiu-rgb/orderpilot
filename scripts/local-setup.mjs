@@ -161,6 +161,11 @@ export function buildSteps(options = {}) {
       run: command("pnpm db:seed"),
       hint: "Read the message above, then run pnpm local:setup again. The seed is safe to run twice.",
     },
+    {
+      name: "Refile the documents",
+      run: command("pnpm documents:refile"),
+      hint: "Read the message above, then run pnpm local:setup again. Refiling is safe to run twice.",
+    },
   ];
 }
 
