@@ -1614,7 +1614,7 @@ export function useWorkflowsUndoSaleApproval<TData = Awaited<ReturnType<typeof w
 
 
 /**
- * @summary A stock purchase requisition, with its suggested fields (mock data)
+ * @summary A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data)
  */
 export const workflowsSpr = (
     recordNo: string,
@@ -1660,7 +1660,7 @@ export type WorkflowsSprQueryResult = NonNullable<Awaited<ReturnType<typeof work
 export type WorkflowsSprQueryError = ErrorType<unknown>
 
 
-/** @summary A stock purchase requisition, with its suggested fields (mock data) */
+/** @summary A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1671,7 +1671,7 @@ export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary A stock purchase requisition, with its suggested fields (mock data) */
+/** @summary A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1682,12 +1682,12 @@ export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary A stock purchase requisition, with its suggested fields (mock data) */
+/** @summary A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary A stock purchase requisition, with its suggested fields (mock data) */
+/** @summary A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data) */
 export function useWorkflowsSpr<TData = Awaited<ReturnType<typeof workflowsSpr>>, TError = ErrorType<unknown>>(
  recordNo: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsSpr>>, TError, TData>>, }
  , queryClient?: QueryClient
