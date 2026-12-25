@@ -39,5 +39,5 @@ One more place keeps the amount: when area 4's policy refuses an SPR decision, t
 - The SPR route's `unitCost` and `amount` are masked fields. The SPR page draws each as the currency and the figure, or as the lock with its reason (`SprMoney`).
 - Support and the Auditor get both masked, on the SPR page and on every SPR task, and so do Warehouse, Logistics and the System admin if the matrix lets them read SPRs. Finance sees both once it is given `spr.read`.
 - An SPR task whose SPR the read model cannot find carries its order's value, a price, and is still masked as a cost, by its kind. That hides more, never less.
-- The reason shown is the item cost's, "price", whose text says prices are hidden unless a role works with pricing. Support works with selling prices, so a reason of its own for costs would read better. That adds a reason to the shared contract and the web, so it is left for a follow-up.
+- The reason shown is the item cost's, "price", whose text says prices are hidden unless a role works with pricing. Support works with selling prices, so a reason of its own for costs would read better. That adds a reason to the shared contract and the web, so it is left for a follow-up (#680).
 - Who sees a cost stays one rule in one function, `maskCost`, so a change to it reaches the Items page, the SPR page and the tasks at once.
