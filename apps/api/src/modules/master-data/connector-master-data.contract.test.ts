@@ -64,6 +64,7 @@ beforeAll(async () => {
         maxAttempts: 2,
         operationDeadlineMs: 60_000,
         maxRows: 50_000,
+        cacheSeconds: 0,
         mock: true,
       },
       { runtime: fakeRuntime(), log: { warn: () => undefined } },
@@ -130,6 +131,31 @@ describe("a held-out item in Business Central mode", () => {
     expect(compareDecimal(listed, detail.qtyOnSalesOrder)).not.toBe(0);
     expect(
       compareDecimal(addDecimal(listed, heldOut), detail.qtyOnSalesOrder),
+    ).toBe(0);
+  });
+
+  it("MasterDataService marks held-out lines as counted exactly when the source counts them (a parity test against the mock, not proof about a real tenant)", async () => {
+    const [counted, notCounted] = await Promise.all([
+      bc.service.item(heldOutItem, "SUPPORT"),
+      offline.service.item(heldOutItem, "SUPPORT"),
+    ]);
+    expect(counted.salesOrderBreakdown.heldOutCounted).toBe(true);
+    expect(notCounted.salesOrderBreakdown.heldOutCounted).toBe(false);
+    // Where it is true the two parts add up to the figure; where it is false the listed part alone is the figure.
+    expect(
+      compareDecimal(
+        addDecimal(
+          counted.salesOrderBreakdown.listed,
+          counted.salesOrderBreakdown.heldOut,
+        ),
+        counted.qtyOnSalesOrder,
+      ),
+    ).toBe(0);
+    expect(
+      compareDecimal(
+        notCounted.salesOrderBreakdown.listed,
+        notCounted.qtyOnSalesOrder,
+      ),
     ).toBe(0);
   });
 

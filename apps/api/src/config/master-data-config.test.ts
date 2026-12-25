@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { inspect } from "node:util";
 import { Writable } from "node:stream";
 import { pino } from "pino";
@@ -98,6 +100,7 @@ describe("MASTER_DATA_SOURCE", () => {
       maxAttempts: 3,
       operationDeadlineMs: 20_000,
       maxRows: 50_000,
+      cacheSeconds: 30,
       mock: true,
     });
     expect(settings?.clientSecret.reveal()).toBe(SECRET);
@@ -215,6 +218,33 @@ describe("MASTER_DATA_SOURCE", () => {
       "BC_OPERATION_DEADLINE_MS",
     );
     expect(messageFor(bcEnv({ BC_MAX_ROWS: "10" }))).toContain("BC_MAX_ROWS");
+  });
+
+  it("BC_CACHE_SECONDS defaults to 30 and empty is the default", () => {
+    const seconds = (value?: string): number | undefined =>
+      AppConfig.fromEnv(
+        bcEnv(value === undefined ? {} : { BC_CACHE_SECONDS: value }),
+      ).masterData.businessCentral?.cacheSeconds;
+    expect(seconds()).toBe(30);
+    expect(seconds("")).toBe(30);
+    expect(seconds("0")).toBe(0);
+    expect(seconds("300")).toBe(300);
+  });
+
+  it("refuses a cache time outside 0 to 300 or that is not a number, naming the variable", () => {
+    for (const value of ["301", "-1", "abc"]) {
+      expect(messageFor(bcEnv({ BC_CACHE_SECONDS: value })), value).toContain(
+        "BC_CACHE_SECONDS",
+      );
+    }
+  });
+
+  it("documents BC_CACHE_SECONDS in .env.example and passes it through compose", () => {
+    const root = resolve(import.meta.dirname, "../../../..");
+    const example = readFileSync(resolve(root, ".env.example"), "utf8");
+    const compose = readFileSync(resolve(root, "docker-compose.yml"), "utf8");
+    expect(example).toContain("# BC_CACHE_SECONDS=30");
+    expect(compose).toContain("  BC_CACHE_SECONDS:\n");
   });
 });
 

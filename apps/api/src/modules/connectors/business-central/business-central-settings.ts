@@ -21,6 +21,8 @@ export interface BusinessCentralSettings {
   readonly operationDeadlineMs: number;
   /** The most rows of one resource a read accepts. */
   readonly maxRows: number;
+  /** How long a card list (items, customers, vendors) is kept. 0 keeps nothing. */
+  readonly cacheSeconds: number;
   /** True when the system behind the URLs is the compose mock. */
   readonly mock: boolean;
 }

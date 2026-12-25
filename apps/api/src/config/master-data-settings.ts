@@ -82,6 +82,7 @@ export function buildBusinessCentralSettings(
     maxAttempts: env.BC_MAX_ATTEMPTS,
     operationDeadlineMs: env.BC_OPERATION_DEADLINE_MS,
     maxRows: env.BC_MAX_ROWS,
+    cacheSeconds: env.BC_CACHE_SECONDS,
     mock: env.BC_IS_MOCK,
   };
 }

@@ -29,6 +29,7 @@ function connectorNew(): BusinessCentralConnector {
       maxAttempts: 3,
       operationDeadlineMs: 60_000,
       maxRows: 50_000,
+      cacheSeconds: 0,
       mock: true,
     },
     { runtime: fakeRuntime(), log: { warn: () => undefined } },

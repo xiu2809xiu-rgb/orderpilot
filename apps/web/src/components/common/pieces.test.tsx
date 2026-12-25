@@ -22,6 +22,7 @@ import {
   PartialNotice,
   PermissionDenied,
   RelativeTime,
+  runPrimaryAction,
   SectionCard,
   StatusBadge,
 } from ".";
@@ -162,6 +163,15 @@ describe("RelativeTime", () => {
     expect(formatRelative(now, now)).toBe("now");
   });
 
+  it("words a time less than a minute ahead as now, and a minute ahead as in 1 minute", () => {
+    const ahead = (seconds: number) =>
+      formatRelative(new Date(now.getTime() + seconds * 1000), now);
+    expect(ahead(2)).toBe("now");
+    expect(ahead(59)).toBe("now");
+    expect(ahead(60)).toBe("in 1 minute");
+    expect(ahead(-2)).toBe("2 seconds ago");
+  });
+
   it("keeps the exact time in the markup", () => {
     render(<RelativeTime value="2026-11-01T11:00:00Z" now={now} />);
     const time = screen.getByText("1 hour ago");
@@ -241,6 +251,26 @@ describe("page layout and states", () => {
     expect(link.dataset.variant).toBe("default");
     const actions = link.parentElement;
     expect(actions?.lastElementChild).toBe(link);
+  });
+
+  it("keeps a busy primary focusable and says so, and neither a press nor the N key runs it", async () => {
+    const onRun = vi.fn();
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Connectors"
+          primaryAction={{ label: "Check connections", onRun, busy: true }}
+        />
+      </MemoryRouter>,
+    );
+    const button = screen.getByRole("button", { name: /Check connections/ });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(runPrimaryAction()).toBe(false);
+    expect(onRun).not.toHaveBeenCalled();
   });
 
   it("announces loading once", () => {

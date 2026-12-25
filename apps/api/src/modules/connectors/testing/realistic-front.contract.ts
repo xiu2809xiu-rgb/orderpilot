@@ -41,6 +41,8 @@ export class RealisticFront {
   private failures: Fault[] = [];
   private tokenFailures: Fault[] = [];
   private dropTokens = 0;
+  private inFlight = 0;
+  private peak = 0;
   private hangs = 0;
   private oversized = false;
   private readonly unfiltered = new Set<string>();
@@ -59,6 +61,15 @@ export class RealisticFront {
 
   get tokenUrl(): string {
     return `${this.base}/${this.tenant}/oauth2/v2.0/token`;
+  }
+
+  /** The most API requests that were being answered at once since the last `resetPeak()`. */
+  get peakConcurrency(): number {
+    return this.peak;
+  }
+
+  resetPeak(): void {
+    this.peak = this.inFlight;
   }
 
   /** The next `n` API requests get this status and an empty JSON body. */
@@ -90,6 +101,11 @@ export class RealisticFront {
    */
   ignoreFilterOn(...resources: string[]): void {
     for (const resource of resources) this.unfiltered.add(resource);
+  }
+
+  /** Back to a tenant that applies every filter. */
+  honourAllFilters(): void {
+    this.unfiltered.clear();
   }
 
   /** The next token request has its connection cut. */
@@ -144,7 +160,13 @@ export class RealisticFront {
       if (url.pathname === `/${this.tenant}/oauth2/v2.0/token`) {
         await this.token(req, res, body);
       } else if (url.pathname.startsWith(this.apiPrefix())) {
-        await this.api(req, res, url);
+        this.inFlight += 1;
+        this.peak = Math.max(this.peak, this.inFlight);
+        try {
+          await this.api(req, res, url);
+        } finally {
+          this.inFlight -= 1;
+        }
       } else {
         send(res, 404, { error: { code: "NotFound" } });
       }

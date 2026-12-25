@@ -33,6 +33,7 @@ async function rig(tweak?: (dataset: SyntheticDataset) => void): Promise<Rig> {
       maxAttempts: 2,
       operationDeadlineMs: 60_000,
       maxRows: 50_000,
+      cacheSeconds: 30,
       mock: true,
     },
     { runtime: fakeRuntime(), log: { warn: () => undefined } },

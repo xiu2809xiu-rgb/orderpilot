@@ -8,17 +8,20 @@ import {
   SYNTHETIC_SOURCE,
   type DatasetSource,
 } from "../../common/synthetic-source.js";
+import { distinctInOrder } from "../connectors/domain/stock-selection.js";
 import { mockOverdue } from "../checks/domain/mock-samples.js";
 import { sampleStepFor } from "../checks/domain/mock-status.js";
 import type {
   MasterDataBankAccount,
   MasterDataCustomer,
   MasterDataItem,
+  MasterDataItemCard,
   MasterDataLastPrice,
   MasterDataPurchaseOrder,
   MasterDataReader,
   MasterDataSalesOrder,
   MasterDataSpr,
+  MasterDataStockLevel,
   MasterDataVendor,
 } from "./domain/master-data-reader.js";
 
@@ -80,6 +83,9 @@ export class MockBusinessCentralMasterData implements MasterDataReader {
     @Inject(SYNTHETIC_SOURCE) private readonly source: DatasetSource,
   ) {}
 
+  // The set leaves a short line out of Qty. on Sales Order while its SPR waits.
+  readonly stockBasis = "net-of-held-out" as const;
+
   items(): Promise<readonly MasterDataItem[]> {
     return Promise.resolve(
       this.source().items.map((item) => ({
@@ -98,6 +104,41 @@ export class MockBusinessCentralMasterData implements MasterDataReader {
         vendorItemNo: item.vendorItemNo,
       })),
     );
+  }
+
+  itemCards(): Promise<readonly MasterDataItemCard[]> {
+    return Promise.resolve(
+      this.source().items.map((item) => ({
+        no: item.no,
+        description: item.description,
+        partNumber: item.partNumber,
+        brand: item.brand,
+        category: item.category,
+        baseUnitOfMeasure: item.baseUnitOfMeasure,
+        unitPrice: item.unitPrice,
+        unitCost: item.unitCost,
+        vendorNo: item.vendorNo,
+        vendorItemNo: item.vendorItemNo,
+      })),
+    );
+  }
+
+  stockLevelsOf(
+    itemNos: readonly string[],
+  ): Promise<readonly MasterDataStockLevel[]> {
+    const byNo = new Map(this.source().items.map((item) => [item.no, item]));
+    const levels: MasterDataStockLevel[] = [];
+    for (const no of distinctInOrder(itemNos)) {
+      const item = byNo.get(no);
+      if (item === undefined) continue;
+      levels.push({
+        itemNo: item.no,
+        inventory: item.inventory,
+        qtyOnSalesOrder: item.qtyOnSalesOrder,
+        qtyOnPurchOrder: item.qtyOnPurchOrder,
+      });
+    }
+    return Promise.resolve(levels);
   }
 
   customers(): Promise<readonly MasterDataCustomer[]> {

@@ -84,7 +84,14 @@ describe("the side panel", () => {
       within(nav)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Home", "Users", "Roles", "Audit log", "Monitoring"]);
+    ).toEqual([
+      "Home",
+      "Users",
+      "Roles",
+      "Audit log",
+      "Monitoring",
+      "Connectors",
+    ]);
     // Settings is the gear beside the account button, outside the menu.
     expect(within(nav).queryByRole("link", { name: "Settings" })).toBeNull();
     expect(screen.getByRole("link", { name: "Settings" })).toBeVisible();

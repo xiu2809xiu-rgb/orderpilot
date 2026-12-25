@@ -440,6 +440,8 @@ export const envSchema = z
     // timeout should be longer than this.
     BC_OPERATION_DEADLINE_MS: boundedInt(1_000, 120_000, 20_000),
     BC_MAX_ROWS: boundedInt(1_000, 200_000, 50_000),
+    // Cards only: stock and bank accounts are never kept. 0 turns the cache off.
+    BC_CACHE_SECONDS: boundedInt(0, 300, 30),
     BC_IS_MOCK: booleanFlagWhenSet.transform((value) => value === "true"),
   })
   .superRefine((env, ctx) => {

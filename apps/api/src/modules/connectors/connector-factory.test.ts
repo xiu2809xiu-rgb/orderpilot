@@ -6,7 +6,7 @@ import { Secret } from "../../common/secret.js";
 import { AppConfig } from "../../config/app-config.js";
 import { ConfigModule } from "../../config/config.module.js";
 import { baseEnv } from "../../../test/support/base-env.js";
-import { BusinessCentralConnector } from "./business-central/business-central-connector.js";
+import { CachingConnector } from "./caching-connector.js";
 import type { BusinessCentralSettings } from "./business-central/business-central-settings.js";
 import { ConnectorFactory } from "./connector-factory.js";
 import {
@@ -29,6 +29,7 @@ const settings = (mock: boolean): BusinessCentralSettings => ({
   maxAttempts: 1,
   operationDeadlineMs: 1000,
   maxRows: 1000,
+  cacheSeconds: 0,
   mock,
 });
 
@@ -41,6 +42,7 @@ describe("ConnectorFactory", () => {
       { source: () => dataset },
     );
     expect(connector).toBeInstanceOf(OfflineConnector);
+    expect(connector).not.toBeInstanceOf(CachingConnector);
   });
 
   it("builds the adapter for business-central, labelled by its mock flag", () => {
@@ -48,7 +50,7 @@ describe("ConnectorFactory", () => {
       { source: "business-central", businessCentral: settings(true) },
       { source: () => dataset },
     );
-    expect(mock).toBeInstanceOf(BusinessCentralConnector);
+    expect(mock).toBeInstanceOf(CachingConnector);
     expect(mock.id).toBe("business-central");
     expect(mock.mock).toBe(true);
     expect(mock.label).toBe("Mock Business Central (Synthetic demo data)");
