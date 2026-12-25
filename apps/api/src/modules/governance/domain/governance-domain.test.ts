@@ -8,7 +8,13 @@ import { describe, expect, it } from "vitest";
 import { DomainError } from "../../../common/domain-error.js";
 import { OrderMasking } from "../../orders/domain/order-masking.js";
 import { decideAiDestination } from "./ai-destination-policy.js";
-import { SAMPLE_RULES, mask, maskAmount, sampleNoteRule } from "./masking.js";
+import {
+  SAMPLE_RULES,
+  mask,
+  maskAmount,
+  maskCost,
+  sampleNoteRule,
+} from "./masking.js";
 import {
   MatrixRuleRefusedError,
   assertCanGrant,
@@ -235,6 +241,59 @@ describe("an amount built from the selling price (#275)", () => {
   it("a missing role sees no amount", () => {
     for (const role of [null, undefined]) {
       expect(maskAmount(role, "8600.36")).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+    }
+  });
+});
+
+describe("an amount built from the item cost (#382)", () => {
+  it("shows it to exactly the four roles the item cost's rule lists", () => {
+    // Pinned, not read from the rule: who sees an SPR's cost is a decision,
+    // and a change to it must be made here too, on purpose.
+    expect(ROLES.filter((role) => !maskCost(role, "1.00").masked)).toEqual([
+      "PRODUCT_MANAGER",
+      "APPROVER",
+      "FINANCE",
+      "MANAGEMENT",
+    ]);
+  });
+
+  it("hides it from Support and the Auditor, who see selling prices, with the price reason and no figure", () => {
+    for (const role of [
+      "SUPPORT",
+      "AUDITOR",
+      "WAREHOUSE",
+      "LOGISTICS",
+      "SYSTEM_ADMIN",
+    ] as const) {
+      const hidden = maskCost(role, "1618.96");
+      expect(hidden, role).toMatchObject({
+        field: "item.unitCost",
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+      expect(JSON.stringify(hidden), role).not.toContain("1618.96");
+    }
+    // Not the selling price's rule: those two see an order's amount.
+    expect(maskAmount("SUPPORT", "1618.96").masked).toBe(false);
+    expect(maskAmount("AUDITOR", "1618.96").masked).toBe(false);
+  });
+
+  it("answers every role exactly as the Items page masks an item's cost", () => {
+    for (const role of ROLES) {
+      expect(maskCost(role, "16.52"), role).toEqual(
+        mask(SAMPLE_RULES, role, "item.unitCost", "16.52"),
+      );
+    }
+  });
+
+  it("a missing role sees no cost", () => {
+    for (const role of [null, undefined]) {
+      expect(maskCost(role, "1618.96")).toMatchObject({
         masked: true,
         value: null,
         reason: "price",
