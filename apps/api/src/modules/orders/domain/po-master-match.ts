@@ -144,7 +144,7 @@ export class PoMasterMatcher {
 
   /**
    * The customer whose Business Central No. is this number, and no other: not
-   * a look-alike name, and never a part number (the order page, ADR 0105).
+   * a look-alike name, and never a part number (the order page, ADR 0106).
    */
   customerByNo(no: string | null): PoMatchCustomer | null {
     const key = normaliseKey(no);

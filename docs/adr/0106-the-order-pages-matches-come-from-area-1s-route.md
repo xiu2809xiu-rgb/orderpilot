@@ -1,4 +1,4 @@
-# ADR 0105: The order page's matches come from area 1's route
+# ADR 0106: The order page's matches come from area 1's route
 
 - **Status:** Accepted for #511, on 25 Dec 2026.
 - **Date:** 2026-12-25
