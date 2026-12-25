@@ -9,6 +9,7 @@ import {
   type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentReviewAuditor } from "./document-review-auditor.js";
 import type {
   DocumentActor,
@@ -120,6 +121,8 @@ export class DocumentOrderSource {
     private readonly gate: DocumentFieldsReadService,
     @Inject(DocumentReviewAuditor)
     private readonly auditor: DocumentReviewAuditor,
+    @Inject(DocumentFilingService)
+    private readonly filing: DocumentFilingService,
   ) {}
 
   /**
@@ -243,6 +246,7 @@ export class DocumentOrderSource {
   ): Promise<boolean> {
     const version = await this.documents.markOrdered(documentId, orderNo);
     if (version === null) return false;
+    await this.filing.refresh(documentId);
     await this.auditor.documentOrdered(
       actor,
       { documentId, orderNo, documentVersion: version },
@@ -276,12 +280,32 @@ export class DocumentOrderSource {
   ): Promise<boolean> {
     const version = await this.documents.clearOrder(documentId, orderNo);
     if (version === null) return false;
+    await this.filing.refresh(documentId);
     await this.auditor.documentOrderReleased(
       actor,
       { documentId, orderNo, documentVersion: version },
       request,
     );
     return true;
+  }
+
+  /**
+   * A file was attached to an order, in the attach transaction and under the
+   * document's lock `claimForOrder` took: its filing now names the order.
+   */
+  async fileAttached(documentId: string): Promise<void> {
+    await this.filing.refresh(documentId);
+  }
+
+  /**
+   * A void freed the files attached to its order, in the void's transaction:
+   * their filings name no order. No document lock is taken, because the void
+   * holds the order's and the order path locks the document first.
+   */
+  async filesFreed(documentIds: readonly string[]): Promise<void> {
+    for (const documentId of documentIds) {
+      await this.filing.refreshWithoutLock(documentId);
+    }
   }
 
   /**
