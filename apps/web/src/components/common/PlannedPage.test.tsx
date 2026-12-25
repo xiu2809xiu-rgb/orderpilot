@@ -6,18 +6,18 @@ import { PlannedPage } from "./PlannedPage";
 
 describe("PlannedPage", () => {
   beforeAll(async () => {
-    await i18n.loadNamespaces(["connectors", "planned"]);
+    await i18n.loadNamespaces(["mapping", "planned"]);
   });
 
   it("shows the area's title, a Planned badge, a note for developers and what arrives", async () => {
-    const { container } = render(<PlannedPage namespace="connectors" />);
+    const { container } = render(<PlannedPage namespace="mapping" />);
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      i18n.t("title", { ns: "connectors" }),
+      i18n.t("title", { ns: "mapping" }),
     );
     expect(screen.getByText("Planned")).toBeInTheDocument();
     expect(screen.getByText(/Developer view/)).toBeInTheDocument();
     const list = screen.getByRole("list");
-    const arrives = i18n.t("lists.connectors", {
+    const arrives = i18n.t("lists.mapping", {
       ns: "planned",
       returnObjects: true,
     }) as string[];

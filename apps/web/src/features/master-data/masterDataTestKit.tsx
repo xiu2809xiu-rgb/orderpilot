@@ -117,7 +117,11 @@ export const shortItem = {
         shortfall: null,
       },
     ],
-    salesOrderBreakdown: { listed: "30", heldOut: "146" },
+    salesOrderBreakdown: {
+      listed: "30",
+      heldOut: "146",
+      heldOutCounted: false,
+    },
     purchaseLines: [],
     sprs: [],
   },

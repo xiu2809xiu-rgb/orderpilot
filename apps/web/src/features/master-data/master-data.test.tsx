@@ -163,7 +163,11 @@ describe("an item", () => {
           },
           shortItem.data.orderLines[1],
         ],
-        salesOrderBreakdown: { listed: "176", heldOut: "0.00" },
+        salesOrderBreakdown: {
+          listed: "176",
+          heldOut: "0.00",
+          heldOutCounted: false,
+        },
         sprs: [
           {
             recordNo: "SPR-0009",
@@ -208,7 +212,11 @@ describe("an item", () => {
         data: {
           ...shortItem.data,
           orderLines: [],
-          salesOrderBreakdown: { listed: "0", heldOut: "0" },
+          salesOrderBreakdown: {
+            listed: "0",
+            heldOut: "0",
+            heldOutCounted: false,
+          },
         },
       }),
     );

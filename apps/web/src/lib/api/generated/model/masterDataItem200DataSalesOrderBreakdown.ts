@@ -11,4 +11,5 @@ export type MasterDataItem200DataSalesOrderBreakdown = {
   listed: string;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   heldOut: string;
+  heldOutCounted: boolean;
 };

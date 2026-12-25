@@ -5,11 +5,13 @@ import type {
   MasterDataBankAccount,
   MasterDataCustomer,
   MasterDataItem,
+  MasterDataItemCard,
   MasterDataLastPrice,
   MasterDataPurchaseOrder,
   MasterDataReader,
   MasterDataSalesOrder,
   MasterDataSpr,
+  MasterDataStockLevel,
   MasterDataVendor,
 } from "./domain/master-data-reader.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
@@ -32,6 +34,12 @@ export class ConnectorMasterDataReader implements MasterDataReader {
     private readonly appOwned: MockBusinessCentralMasterData,
   ) {}
 
+  get stockBasis() {
+    return this.connector.stockBasis;
+  }
+
+  // Not cached or narrowed: the cards are joined to stock from the same look,
+  // so a list of items shows one moment of the source.
   async items(): Promise<readonly MasterDataItem[]> {
     const { items, stockLevels } = await this.connector.readTogether([
       "items",
@@ -49,6 +57,16 @@ export class ConnectorMasterDataReader implements MasterDataReader {
         qtyOnPurchOrder: stock?.qtyOnPurchOrder ?? "0",
       };
     });
+  }
+
+  itemCards(): Promise<readonly MasterDataItemCard[]> {
+    return this.connector.read("items");
+  }
+
+  stockLevelsOf(
+    itemNos: readonly string[],
+  ): Promise<readonly MasterDataStockLevel[]> {
+    return this.connector.read("stockLevels", { itemNos });
   }
 
   customers(): Promise<readonly MasterDataCustomer[]> {

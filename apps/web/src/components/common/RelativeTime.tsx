@@ -13,7 +13,10 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 
 /** "5 minutes ago", "in 2 days". Pure, so it can be tested with a fixed `now`. */
 export function formatRelative(then: Date, now: Date, locale = "en"): string {
-  const seconds = Math.round((then.getTime() - now.getTime()) / 1000);
+  const ahead = Math.round((then.getTime() - now.getTime()) / 1000);
+  // Up to a minute ahead reads as now: the clock below ticks once a minute, so a
+  // time written after its last tick (a check that just ran) would say "in 2 seconds".
+  const seconds = ahead > 0 && ahead < 60 ? 0 : ahead;
   const [unit, size] =
     UNITS.find(([, size]) => Math.abs(seconds) >= size) ??
     (["second", 1] as const);

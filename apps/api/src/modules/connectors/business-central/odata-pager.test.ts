@@ -103,6 +103,7 @@ describe("readAll", () => {
       maxAttempts: 2,
       operationDeadlineMs: 20_000,
       maxRows: o.maxRows ?? 50_000,
+      cacheSeconds: 0,
       mock: true,
     };
     const client = new JsonHttpClient(

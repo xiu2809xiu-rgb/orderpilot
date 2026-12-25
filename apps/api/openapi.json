@@ -6344,9 +6344,12 @@
                             "heldOut": {
                               "type": "string",
                               "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "heldOutCounted": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["listed", "heldOut"],
+                          "required": ["listed", "heldOut", "heldOutCounted"],
                           "additionalProperties": false
                         },
                         "purchaseLines": {
@@ -7741,6 +7744,199 @@
         },
         "summary": "One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data",
         "tags": ["MasterData"]
+      }
+    },
+    "/api/v1/connectors": {
+      "get": {
+        "operationId": "Connectors_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["synthetic", "business-central"]
+                          },
+                          "mock": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["up", "degraded", "down", "unknown"]
+                          },
+                          "detail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "checkedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "answeredAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "kinds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "enum": ["connector", "synthetic"]
+                                }
+                              },
+                              "required": ["kind", "owner"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "source",
+                          "mock",
+                          "status",
+                          "detail",
+                          "checkedAt",
+                          "answeredAt",
+                          "kinds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The connector this app reads through, with its health and which records come from it",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{key}/check": {
+      "post": {
+        "operationId": "Connectors_check",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["synthetic", "business-central"]
+                        },
+                        "mock": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["up", "degraded", "down", "unknown"]
+                        },
+                        "detail": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checkedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "answeredAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "owner": {
+                                "type": "string",
+                                "enum": ["connector", "synthetic"]
+                              }
+                            },
+                            "required": ["kind", "owner"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "source",
+                        "mock",
+                        "status",
+                        "detail",
+                        "checkedAt",
+                        "answeredAt",
+                        "kinds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check one connector now and record what was found",
+        "tags": ["Connectors"]
       }
     },
     "/api/v1/orders": {

@@ -40,7 +40,7 @@ const item = {
 
 const lists = new PoMasterLists({
   customers: () => Promise.resolve([customer]),
-  items: () => Promise.resolve([item]),
+  itemCards: () => Promise.resolve([item]),
 } as unknown as MasterDataReader);
 
 describe("PoMasterLists", () => {

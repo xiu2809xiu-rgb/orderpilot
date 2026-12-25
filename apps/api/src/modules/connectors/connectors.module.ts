@@ -27,6 +27,8 @@ export function connectorSettingsOf(config: AppConfig): ConnectorSettings {
 /**
  * The connector behind the port. Only `MasterDataModule` imports it, so
  * nobody else can call `read()` without `MasterDataService`'s role masking.
+ * The status module sees the same object through `ConnectorProbeModule`, which
+ * hands out a narrow `CONNECTOR_PROBE` and no reads.
  */
 @Module({
   providers: [

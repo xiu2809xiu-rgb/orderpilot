@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   MASTER_DATA_READER,
   type MasterDataCustomer,
-  type MasterDataItem,
+  type MasterDataItemCard,
   type MasterDataReader,
 } from "./domain/master-data-reader.js";
 
@@ -11,7 +11,7 @@ export type PoMatchCustomer = Pick<MasterDataCustomer, "no" | "name">;
 
 /** All a PO match may know of an item: its identifiers and description. */
 export type PoMatchItem = Pick<
-  MasterDataItem,
+  MasterDataItemCard,
   "no" | "partNumber" | "vendorItemNo" | "description"
 >;
 
@@ -36,7 +36,7 @@ export class PoMasterLists {
   }
 
   async items(): Promise<readonly PoMatchItem[]> {
-    return (await this.reader.items()).map((i) => ({
+    return (await this.reader.itemCards()).map((i) => ({
       no: i.no,
       partNumber: i.partNumber,
       vendorItemNo: i.vendorItemNo,

@@ -218,7 +218,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Document processing     | pdfjs-dist 6.5.438, the legacy build: PDF text read in a child process (ADR 0076), pages drawn in the browser (ADR 0077). Page images for the vision models are planned (P-18)  | Today (P-18 steps 2 and 3)           |
 | Demo documents          | `pdf-lib` and `@pdf-lib/fontkit` write PDFs in pure JavaScript, with the position of every field ([ADR 0033](docs/adr/0033-pdf-lib-for-the-demo-documents.md))                  | Today (P-52)                         |
 | Mock ERP                | `services/mock-business-central`: an API v2.0 mock in memory behind a stub of OAuth client credentials (no new dependency), labelled "Mock" wherever it's used                  | Today (P-19)                         |
-| Integration             | A `SystemConnector` framework, the offline connector, and a Business Central adapter that reads the mock when `MASTER_DATA_SOURCE` says so; writes are planned                  | Today (P-20 steps 1 and 2)           |
+| Integration             | A `SystemConnector` framework, a Business Central adapter that reads the mock, a connectors page and a cache for cards; writes are planned (P-20 step 3b)                       | Today (P-20 steps 1 to 3a)           |
 | 3D                      | Blender scripts, glTF Transform, and React Three Fiber with drei and postprocessing                                                                                             | Planned: P-23                        |
 | Deployment              | Amazon Lightsail in Singapore, Caddy for HTTPS, images on GHCR, and OWASP ZAP against the live URL                                                                              | Written, not live (P-24)             |
 | Slides                  | Marp                                                                                                                                                                            | Planned: P-25                        |
@@ -340,7 +340,7 @@ The API is NestJS, in layers ([ADR 0008](docs/adr/0008-nestjs-layered-modules.md
 | Scripts         | The pure logic of `scripts/github/`, against a simulated GitHub   | `node --test`       | Today, in `pnpm test`                  |
 | API integration | Every endpoint, with 401, 403 and validation cases                | Vitest              | Today (P-10), with its harness in P-9  |
 | Component       | Components in each of their states                                | Testing Library     | Today (P-11)                           |
-| Contract        | Connectors against the mock                                       | Vitest              | Today (P-20 step 2): the read path     |
+| Contract        | Connectors against the mock                                       | Vitest              | Today (P-20 step 3a): the read path    |
 | End-to-end      | The smoke test first, then E2E #1 to #4, with WCAG 2.2 AA checked | Playwright with axe | Today (P-14): 30 specs; E2E #3 in part |
 | Load            | The extraction queue and the order endpoints                      | k6                  | Planned, not yet in a story            |
 | Manual requests | `.http` request files in `apps/api/requests/`                     | Any REST client     | Today (P-8)                            |
