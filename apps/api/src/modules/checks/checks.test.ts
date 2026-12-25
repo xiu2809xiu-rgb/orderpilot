@@ -8,6 +8,7 @@ import {
   exceptionSchema,
   orderTimelineSchema,
   trackerOrderSchema,
+  type ExceptionQuery,
   type TrackerQuery,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
@@ -31,7 +32,11 @@ const tracker = {
   list: (query: TrackerQuery) => service.list(query, "MANAGEMENT"),
   timeline: (orderNo: string) => service.timeline(orderNo),
 };
-const exceptions = new ExceptionsService(repo);
+const queue = new ExceptionsService(repo);
+/** As for the tracker: a role that may see prices, unless a test names who asks. */
+const exceptions = {
+  list: (query: ExceptionQuery) => queue.list(query, "MANAGEMENT"),
+};
 
 function firstOrder() {
   const order = dataset.orders[0];
@@ -310,7 +315,9 @@ describe("the exceptions queue over the bigger set", () => {
     const row = exceptions
       .list({ page: 1, pageSize: 200 })
       .items.find((e) => e.ruleId === "mock.sample-quantity");
-    expect(row?.expected).not.toBe(row?.actual);
+    expect(row?.expected.value).toMatch(/^\d+$/);
+    expect(row?.actual.value).toMatch(/^\d+$/);
+    expect(row?.expected.value).not.toBe(row?.actual.value);
     expect(row?.id).toMatch(/^EXC-\d{8}-\d{4}$/);
   });
 });
@@ -330,6 +337,57 @@ describe("the exceptions search", () => {
     expect(
       exceptions.list({ page: 1, pageSize: 50, search: "zzz" }).total,
     ).toBe(0);
+  });
+});
+
+describe("the exceptions queue's values, by who asks (#291)", () => {
+  const ALL = { page: 1, pageSize: 200, state: "ALL" } as const;
+  const priceRow = (viewer: "SUPPORT" | "WAREHOUSE") =>
+    queue.list(ALL, viewer).items.find((e) => e.ruleId === "mock.sample-price");
+
+  it("masks a price check's values for a role without prices, and shows them to one with prices", () => {
+    const hidden = priceRow("WAREHOUSE");
+    const shown = priceRow("SUPPORT");
+    for (const name of ["expected", "actual", "difference"] as const) {
+      expect(hidden?.[name], name).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
+      expect(shown?.[name].masked, name).toBe(false);
+      expect(shown?.[name].value, name).toMatch(/\d+\.\d{2}/);
+    }
+    for (const row of queue.list(ALL, "WAREHOUSE").items) {
+      exceptionSchema.parse(row);
+      if (row.ruleId !== "mock.sample-price")
+        expect(row.expected.masked, row.id).toBe(false);
+    }
+  });
+
+  it("searches only what the person asking may see: a price by its figure for Support, nothing for Warehouse", () => {
+    const figure = priceRow("SUPPORT")?.actual.value;
+    if (!figure) throw new Error("No price exception in the sample data");
+    const search = { ...ALL, search: figure };
+    const found = queue.list(search, "SUPPORT");
+    expect(found.items.map((e) => e.ruleId)).toContain("mock.sample-price");
+    const none = queue.list(search, "WAREHOUSE");
+    expect(none.total).toBe(0);
+    expect(none.items).toEqual([]);
+  });
+
+  it("still finds a quantity mismatch by a value every role can see", () => {
+    const row = queue
+      .list(ALL, "WAREHOUSE")
+      .items.find((e) => e.ruleId === "mock.sample-quantity");
+    const wording = row?.difference.value;
+    if (!wording) throw new Error("No quantity exception in the sample data");
+    for (const viewer of ["WAREHOUSE", "SUPPORT"] as const) {
+      const found = queue.list({ ...ALL, search: wording }, viewer);
+      expect(
+        found.items.map((e) => e.id),
+        viewer,
+      ).toContain(row.id);
+    }
   });
 });
 

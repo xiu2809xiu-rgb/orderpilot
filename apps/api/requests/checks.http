@@ -61,3 +61,12 @@ Content-Type: application/json
 
 ###
 GET {{baseUrl}}/api/v1/tracker/orders?pageSize=5&sort=amount&direction=desc
+
+### Still as Warehouse: a price check's expected, found and difference values
+### come masked with their reason, a quantity or a date comes shown, and the
+### summary names no price (#291).
+GET {{baseUrl}}/api/v1/exceptions?state=ALL&pageSize=200
+
+### A search by a price, such as the PI's 92.28 that the approver sees, finds
+### nothing for Warehouse: the search reads only what the person may see.
+GET {{baseUrl}}/api/v1/exceptions?state=ALL&search=92.28

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { CheckException } from "@orderpilot/shared";
+import type { UnmaskedCheckException } from "@orderpilot/shared";
 import type {
   Customer,
   Item,
@@ -16,7 +16,7 @@ interface Indexes {
   readonly dataset: SyntheticDataset;
   readonly orders: ReadonlyMap<string, SampleOrder>;
   readonly customerNames: ReadonlyMap<string, string>;
-  readonly exceptions: readonly CheckException[];
+  readonly exceptions: readonly UnmaskedCheckException[];
 }
 
 /**
@@ -73,7 +73,8 @@ export class MockChecksRepository {
     return this.indexes().customerNames.get(customerNo) ?? customerNo;
   }
 
-  exceptions(): readonly CheckException[] {
+  /** The plain rows: only `toExceptionView` turns one into what a person may see. */
+  exceptions(): readonly UnmaskedCheckException[] {
     return this.indexes().exceptions;
   }
 }

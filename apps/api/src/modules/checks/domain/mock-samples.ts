@@ -1,6 +1,5 @@
 import {
   type CheckDocumentRef,
-  type CheckException,
   type CheckFieldResult,
   type CheckLineResult,
   type CheckMismatch,
@@ -10,6 +9,7 @@ import {
   type OverdueFlag,
   type TimelineStep,
   type Tolerance,
+  type UnmaskedCheckException,
 } from "@orderpilot/shared";
 import type {
   Customer,
@@ -970,13 +970,14 @@ export function mockChecks(
 
 /**
  * The dataset's exceptions in the queue's shape, with the customer's name
- * added. The dataset raises them from each order's scenario; area 3's engine
- * replaces that.
+ * added and the values still plain: the queue masks them for the person
+ * asking (#291). The dataset raises them from each order's scenario; area 3's
+ * engine replaces that.
  */
 export function mockExceptions(
   exceptions: readonly SampleException[],
   customers: readonly Customer[],
-): CheckException[] {
+): UnmaskedCheckException[] {
   const names = new Map(customers.map((c) => [c.no, c.name]));
   return exceptions.map((e) => ({
     id: e.recordNo,
