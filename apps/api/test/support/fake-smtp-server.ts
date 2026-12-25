@@ -138,10 +138,11 @@ export class FakeSmtpServer {
     return this.sockets.size;
   }
 
-  start(): Promise<void> {
+  /** Listens on a random port, or on `port` again after a stop, so a test can bring the server back where the app expects it. */
+  start(port = 0): Promise<void> {
     return new Promise((resolve, reject) => {
       this.server.once("error", reject);
-      this.server.listen(0, "127.0.0.1", () => {
+      this.server.listen(port, "127.0.0.1", () => {
         this.listening = true;
         resolve();
       });
