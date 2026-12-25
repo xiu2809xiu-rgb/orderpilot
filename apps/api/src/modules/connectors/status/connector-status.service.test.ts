@@ -71,6 +71,7 @@ function rig(
     label: "Business Central",
     mock: true,
     stockBasis: "all-open-lines",
+    writable: false,
     supports: () => true,
     health: () => {
       probes += 1;

@@ -163,7 +163,7 @@ export class RealisticFront {
         this.inFlight += 1;
         this.peak = Math.max(this.peak, this.inFlight);
         try {
-          await this.api(req, res, url);
+          await this.api(req, res, url, body);
         } finally {
           this.inFlight -= 1;
         }
@@ -226,6 +226,7 @@ export class RealisticFront {
     req: IncomingMessage,
     res: ServerResponse,
     url: URL,
+    body: string,
   ): Promise<void> {
     if (this.hangs > 0) {
       this.hangs -= 1;
@@ -260,11 +261,27 @@ export class RealisticFront {
     if (this.unfiltered.has(rest.split("/")[1]?.split("?")[0] ?? ""))
       query.delete("$filter");
     const target = `${this.upstream}/api/v2.0/${rest}${query.size > 0 ? `?${query.toString()}` : ""}`;
+    const method = req.method ?? "GET";
+    const forwarded: Record<string, string> = {
+      authorization: req.headers.authorization ?? "",
+    };
+    for (const name of ["content-type", "if-match"]) {
+      const value = req.headers[name];
+      if (typeof value === "string") forwarded[name] = value;
+    }
     const answer = await fetch(target, {
-      method: req.method ?? "GET",
-      headers: { authorization: req.headers.authorization ?? "" },
+      method,
+      headers: forwarded,
+      ...(method === "GET" || method === "HEAD" ? {} : { body }),
     });
-    const json = (await answer.json()) as Record<string, unknown>;
+    const answered = await answer.text();
+    // A 204 has no body: relay the status as it is, as a real tenant does for an action.
+    if (answered === "") {
+      res.writeHead(answer.status);
+      res.end();
+      return;
+    }
+    const json = JSON.parse(answered) as Record<string, unknown>;
     const change = this.rewrites.get(rest.split("/")[1]?.split("?")[0] ?? "");
     if (change !== undefined && Array.isArray(json.value)) {
       json.value = (json.value as Record<string, unknown>[]).map(change);

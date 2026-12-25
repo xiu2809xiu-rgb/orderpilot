@@ -6,9 +6,18 @@ import type {
   RecordQuery,
   RecordsOf,
   RecordsTogether,
-  SystemConnector,
 } from "../domain/system-connector.js";
 import type { StockLevelRecord } from "../domain/records.js";
+import {
+  WriteFailure,
+  type WritableConnector,
+  type WriteResult,
+} from "../domain/writable-connector.js";
+import {
+  isIssued,
+  type ApprovedWrite,
+} from "../writes/domain/approved-write.js";
+import { previewHashOf } from "../writes/domain/write-preview.js";
 import { distinctInOrder, onlyRequested } from "../domain/stock-selection.js";
 import { ConnectorError, RECORD_KINDS } from "../domain/system-connector.js";
 import {
@@ -39,6 +48,13 @@ import {
 } from "./business-central-mapping.js";
 import type { BusinessCentralSettings } from "./business-central-settings.js";
 import { stockLevelsOf } from "./business-central-stock.js";
+import {
+  failureOf,
+  receivePurchaseOrder,
+  writeCustomer,
+  writePurchaseOrder,
+  type WriteContext,
+} from "./business-central-writes.js";
 import { isPlainNumber } from "./odata-numbers.js";
 import {
   quoteLiteral,
@@ -84,12 +100,13 @@ export const NARROW_STOCK_MOST_ITEMS = 5;
  * consumer changes. Nothing here is cached: stock and bank accounts are read
  * fresh each time, and a read's time and concurrency are one budget.
  */
-export class BusinessCentralConnector implements SystemConnector {
+export class BusinessCentralConnector implements WritableConnector {
   readonly id = BUSINESS_CENTRAL_ID;
   readonly label: string;
   readonly mock: boolean;
   // Business Central's own flowfield sums every open sales line, held out or not (ADR 0102).
   readonly stockBasis = "all-open-lines" as const;
+  readonly writable = true;
 
   private readonly runtime: ConnectorRuntime;
   private readonly clock: Clock;
@@ -328,6 +345,66 @@ export class BusinessCentralConnector implements SystemConnector {
     if (found === undefined)
       throw new ConnectorError("company-not-found", false);
     return found.id;
+  }
+
+  /**
+   * Makes the one change a grant names. It refuses a grant the gate did not
+   * issue, and a command that no longer hashes to the grant's hash, before any
+   * request goes out. Nothing here is retried: a write that may have been
+   * applied is reported as unknown, never sent again.
+   */
+  async write(grant: ApprovedWrite): Promise<WriteResult> {
+    if (
+      !isIssued(grant) ||
+      grant.connectorId !== this.id ||
+      previewHashOf(this.id, grant.command) !== grant.previewHash
+    ) {
+      throw new ConnectorError("write-refused", false);
+    }
+    const budget = new OperationBudget(
+      this.runtime,
+      this.settings.operationDeadlineMs,
+    );
+    const { command } = grant;
+    let ctx: WriteContext;
+    try {
+      ctx = await this.writeContext(budget);
+    } catch (error) {
+      // The sign-in or the company failed: nothing was sent.
+      throw new WriteFailure(
+        "not-sent",
+        null,
+        0,
+        failureOf(error, null, 0, false).code,
+      );
+    }
+    switch (command.operation) {
+      case "customer.create":
+        return writeCustomer(ctx, command);
+      case "purchase-order.create":
+        return writePurchaseOrder(ctx, command);
+      case "purchase-order.receive":
+        return receivePurchaseOrder(
+          ctx,
+          command,
+          (no) => `number eq ${quoteLiteral(no)}`,
+        );
+    }
+  }
+
+  private async writeContext(budget: OperationBudget): Promise<WriteContext> {
+    const id = await this.companyId(budget);
+    return {
+      companyUrl: `${this.settings.apiUrl}/companies(${encodeURIComponent(id)})`,
+      post: async (url, body, schema) =>
+        this.client.sendJson("POST", url, body, {
+          headers: await this.auth.headers(budget),
+          schema,
+          budget,
+          onUnauthorized: () => this.auth.renew(budget),
+        }),
+      readAll: (url, schema) => readAll(url, schema, this.pager(budget)),
+    };
   }
 
   /** Answered from a result kept ten seconds, one probe at a time, so a scrape cannot hammer the token endpoint. */
