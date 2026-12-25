@@ -140,6 +140,7 @@ export function OrderTabs({
       </TabsContent>
       <TabsContent value="checks">
         <ChecksTab
+          orderNo={orderNo}
           checks={timeline.checks}
           priceMask={priceMask}
           typedHere={typedHere}
