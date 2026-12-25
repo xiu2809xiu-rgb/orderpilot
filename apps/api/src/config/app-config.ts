@@ -122,13 +122,13 @@ export class AppConfig {
     readonly questionsPerDay: number;
   };
 
+  /** Where a message goes and from whom (P-87 step 2). Holds no secret and is never logged. */
+  readonly mail: MailSettings;
+
   /**
    * Where the Business Central kinds come from (P-20). `businessCentral` is
    * null unless the source needs it, and holds the secret as a `Secret`.
    */
-  /** Where a message goes and from whom (P-87 step 2). Holds no secret and is never logged. */
-  readonly mail: MailSettings;
-
   readonly masterData: {
     readonly source: Env["MASTER_DATA_SOURCE"];
     readonly businessCentral: BusinessCentralSettings | null;

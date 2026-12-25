@@ -192,8 +192,9 @@ export class DraftsController {
   @Post(":id/send")
   @HttpCode(200)
   @RequirePermission("drafts.read", "drafts.edit", "drafts.send")
-  // Ten a minute for each person: what it guards is a button pressed at a test
-  // inbox, and a script with a stolen session (ADR 0104).
+  // Ten a minute for each client address (the throttler keys on it, not on the
+  // person): what it guards is a button pressed at a test inbox, and a script
+  // with a stolen session (ADR 0104).
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @idParam
   @ApiOperation({
