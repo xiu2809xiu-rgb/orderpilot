@@ -9,6 +9,17 @@ export class DraftNotAvailableError extends DomainError {
 }
 
 /**
+ * Sending is switched off here (production with no Mailpit address). A code of
+ * its own, apart from UPSTREAM_UNAVAILABLE, so the web can tell "try again"
+ * from "do not bother". No host, no port and no server text in the message.
+ */
+export class MailDisabledRefusedError extends DomainError {
+  constructor() {
+    super("MAIL_DISABLED", "Sending is switched off here. Your draft is kept.");
+  }
+}
+
+/**
  * The text holds something a message may not carry. The message says which
  * kind of thing and never quotes the text, which stays out of every log and
  * audit row.

@@ -671,11 +671,10 @@ describe("the draft routes over HTTP", () => {
     });
   });
 
-  describe("nothing sends", () => {
-    it("has no send route and no delete route, and no body can set the status", async () => {
+  describe("no delete route, and a send only for a role that may", () => {
+    it("has no delete and no put, and refuses a send to a role without drafts.send, leaving the draft as it was", async () => {
       const draft = await create(freshOrder().no);
       for (const [method, path] of [
-        ["post", `${D}/${draft.id}/send`],
         ["delete", `${D}/${draft.id}`],
         ["put", `${D}/${draft.id}`],
       ] as const) {
@@ -685,6 +684,16 @@ describe("the draft routes over HTTP", () => {
         });
         expect(res.status, `${method} ${path}`).toBe(404);
       }
+      // The route exists: a role that lacks the permission is refused by it,
+      // not by a missing route. The send itself is tested in drafts-send.test.ts.
+      const refused = await call(
+        t,
+        browser("WAREHOUSE"),
+        "post",
+        `${D}/${draft.id}/send`,
+        { csrf: true, body: { version: 1 } },
+      );
+      expect(refused.status).toBe(403);
       const row = await db().draft.findUniqueOrThrow({
         where: { id: draft.id },
       });

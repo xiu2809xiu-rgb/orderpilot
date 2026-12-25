@@ -10,7 +10,9 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import {
+  ApiBadRequestResponse,
   ApiBody,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -19,7 +21,9 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnprocessableEntityResponse,
 } from "@nestjs/swagger";
 import {
@@ -29,11 +33,13 @@ import {
   draftListResponseSchema,
   draftParamsSchema,
   draftResponseSchema,
+  draftSendSchema,
   draftUpdateSchema,
   errorEnvelopeSchema,
   type DraftCreate,
   type DraftDiscard,
   type DraftListQuery,
+  type DraftSend,
   type DraftUpdate,
 } from "@orderpilot/shared";
 import type { AuthContext } from "../../auth/auth-context.js";
@@ -42,6 +48,7 @@ import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
 import type { DraftCaller } from "./draft-caller.js";
+import { DraftSendService } from "./draft-send.service.js";
 import { DraftsService } from "./drafts.service.js";
 
 const idParam = ApiParam({
@@ -67,10 +74,12 @@ function callerOf(auth: AuthContext, req: RequestInfo): DraftCaller {
 const envelope = openApiSchema(errorEnvelopeSchema);
 
 /**
- * Drafts of customer messages (P-87, ADR 0104). A draft is only a record: no
- * route here sends anything and there is no DELETE. Every address is on a
- * domain reserved for tests, so no customer receives anything. Reading needs
- * `drafts.read`; making, editing and discarding need `drafts.edit`.
+ * Drafts of customer messages (P-87, ADR 0104). A draft is a record, and
+ * there is no DELETE. One route sends it, to the Mailpit test inbox and
+ * nowhere else: every address is on a domain reserved for tests, so no
+ * customer receives anything. Reading needs `drafts.read`; making, editing and
+ * discarding need `drafts.edit`; sending needs `drafts.send` as well as the
+ * two.
  */
 @ApiTags("Drafts")
 @Controller("drafts")
@@ -80,7 +89,10 @@ const envelope = openApiSchema(errorEnvelopeSchema);
   schema: envelope,
 })
 export class DraftsController {
-  constructor(@Inject(DraftsService) private readonly drafts: DraftsService) {}
+  constructor(
+    @Inject(DraftsService) private readonly drafts: DraftsService,
+    @Inject(DraftSendService) private readonly sender: DraftSendService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -174,6 +186,55 @@ export class DraftsController {
   ) {
     return {
       data: await this.drafts.update(callerOf(auth, req), params.id, body),
+    };
+  }
+
+  @Post(":id/send")
+  @HttpCode(200)
+  @RequirePermission("drafts.read", "drafts.edit", "drafts.send")
+  // Ten a minute for each person: what it guards is a button pressed at a test
+  // inbox, and a script with a stolen session (ADR 0104).
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @idParam
+  @ApiOperation({
+    summary:
+      "Send a draft to the Mailpit test inbox only. Audited. The sent text is final",
+  })
+  @ApiBody({ schema: openApiSchema(draftSendSchema) })
+  @ApiOkResponse({ schema: openApiSchema(draftResponseSchema) })
+  @ApiBadRequestResponse({
+    description:
+      "The body is not just a version, or the stored recipient is not a reserved test address (a recipient detail). Audited.",
+    schema: envelope,
+  })
+  @ApiNotFoundResponse({ schema: envelope })
+  @ApiConflictResponse({
+    description:
+      "The version is not the current one, or the draft was already sent, or is no longer a draft.",
+    schema: envelope,
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      "The stored text holds a bank detail, a link or an amount (DRAFT_CONTENT_REFUSED). Audited.",
+    schema: envelope,
+  })
+  @ApiTooManyRequestsResponse({
+    description: "More than ten sends in a minute.",
+    schema: envelope,
+  })
+  @ApiServiceUnavailableResponse({
+    description:
+      "UPSTREAM_UNAVAILABLE: the test inbox did not take the message, try again, the draft is kept. MAIL_DISABLED: sending is switched off here, do not retry.",
+    schema: envelope,
+  })
+  async send(
+    @Param(idPipe) params: { id: string },
+    @Body(new ZodValidationPipe(draftSendSchema)) body: DraftSend,
+    @Auth() auth: AuthContext,
+    @Req() req: RequestInfo,
+  ) {
+    return {
+      data: await this.sender.send(callerOf(auth, req), params.id, body),
     };
   }
 

@@ -51,8 +51,9 @@ export interface DraftText {
 
 /**
  * Drafts of customer messages: the use cases and their transactions (ADR 0104).
- * A draft is only a record. Nothing here sends anything, and no route reaches
- * the SENT status. Prisma stays in the repository.
+ * A draft is a record. This service sends nothing and never reaches the SENT
+ * status: that is DraftSendService, for a person who holds drafts.send. Prisma
+ * stays in the repository.
  *
  * The order of work for a new draft is fixed by one rule: the AI gateway
  * refuses to run inside a transaction. So the order is read first (an order

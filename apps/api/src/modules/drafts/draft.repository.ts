@@ -43,6 +43,17 @@ export interface DraftChange {
   readonly body?: string | undefined;
 }
 
+/** What a send writes into the row, as it left: the text cannot change after. */
+export interface SentDraft {
+  readonly personId: string;
+  readonly at: Date;
+  readonly to: string;
+  readonly subject: string;
+  readonly body: string;
+  readonly digest: string;
+  readonly messageId: string;
+}
+
 /**
  * The only place Prisma is called for drafts. Every change is a compare and
  * set on the version and the DRAFT status, so a draft that moved on since it
@@ -122,6 +133,46 @@ export class DraftRepository {
   ): Promise<void> {
     await this.database.client.$executeRaw`
       SELECT pg_advisory_xact_lock(hashtextextended(${`draft-cap:${subjectType}:${subjectNo}`}, 0))`;
+  }
+
+  /**
+   * Takes the draft's row lock until the transaction ends, then reads the row
+   * as it is now. A second sender, an edit and a discard all wait here or at
+   * their own update, then find the row changed. Must run inside a
+   * transaction: outside one the lock is gone before this returns.
+   */
+  async lockForSend(id: string): Promise<StoredDraft | null> {
+    const client = this.database.client;
+    await client.$queryRaw`SELECT id FROM "Draft" WHERE id = ${id}::uuid FOR UPDATE`;
+    return client.draft.findUnique({ where: { id } });
+  }
+
+  /**
+   * The send's compare and set: SENT, the seven sent columns and a higher
+   * version, if the draft is still the DRAFT at this version. Null when it
+   * is not. Must run inside the transaction that holds the row lock.
+   */
+  async markSent(
+    id: string,
+    seenVersion: number,
+    sent: SentDraft,
+  ): Promise<StoredDraft | null> {
+    const done = await this.database.client.draft.updateMany({
+      where: { id, version: seenVersion, status: "DRAFT" },
+      data: {
+        status: "SENT",
+        sentById: sent.personId,
+        sentAt: sent.at,
+        sentTo: sent.to,
+        sentSubject: sent.subject,
+        sentBody: sent.body,
+        sentDigest: sent.digest,
+        sentMessageId: sent.messageId,
+        version: { increment: 1 },
+        updatedAt: sent.at,
+      },
+    });
+    return done.count === 1 ? this.find(id) : null;
   }
 
   /** The edit, if the draft is still the DRAFT at this version. Null when it is not. */
