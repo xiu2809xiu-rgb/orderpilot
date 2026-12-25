@@ -5,6 +5,9 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { ExceptionsList200DataItemActual } from './exceptionsList200DataItemActual.ts';
+import type { ExceptionsList200DataItemDifference } from './exceptionsList200DataItemDifference.ts';
+import type { ExceptionsList200DataItemExpected } from './exceptionsList200DataItemExpected.ts';
 import type { ExceptionsList200DataItemFixBy } from './exceptionsList200DataItemFixBy.ts';
 import type { ExceptionsList200DataItemState } from './exceptionsList200DataItemState.ts';
 import type { ExceptionsList200DataItemTolerance } from './exceptionsList200DataItemTolerance.ts';
@@ -24,9 +27,9 @@ export type ExceptionsList200DataItem = {
   ruleLabel: string;
   /** @minLength 1 */
   summary: string;
-  expected: string;
-  actual: string;
-  difference: string;
+  expected: ExceptionsList200DataItemExpected;
+  actual: ExceptionsList200DataItemActual;
+  difference: ExceptionsList200DataItemDifference;
   tolerance: ExceptionsList200DataItemTolerance;
   fixBy: ExceptionsList200DataItemFixBy;
   state: ExceptionsList200DataItemState;
