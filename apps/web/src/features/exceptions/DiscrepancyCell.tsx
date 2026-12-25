@@ -1,4 +1,5 @@
-import type { CheckException } from "@orderpilot/shared";
+import type { CheckException, MaskedField } from "@orderpilot/shared";
+import { MaskedValue } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { formatDay } from "@/lib/format";
 import { checkLabelOf } from "./checkLabels";
@@ -9,6 +10,20 @@ const ITEM_NO_PATTERN = /\b([A-Z]{1,3}-\d{2,})\b/;
 /** "$92.28" from "92.28": every amount here is in USD. */
 function money(value: string): string {
   return value.startsWith("$") ? value : `$${value}`;
+}
+
+/** A value the person may see, or null where the server masked it for their role (#291). */
+function shown(field: MaskedField): string | null {
+  return field.masked ? null : field.value;
+}
+
+/** Both values of a comparison, or null when the server masked either one. */
+function pairOf(
+  row: CheckException,
+): { expected: string; actual: string } | null {
+  const expected = shown(row.expected);
+  const actual = shown(row.actual);
+  return expected === null || actual === null ? null : { expected, actual };
 }
 
 /**
@@ -30,7 +45,9 @@ function splitSummary(summary: string): { subject: string; detail: string } {
  * the shipping document) on its own line, and the exact comparison, in the
  * check's own wording, under it. A rule this does not recognise falls back
  * to splitting the summary sentence on its first colon, so a new check still
- * shows something sensible before its own formatting is added here.
+ * shows something sensible before its own formatting is added here. Where
+ * the server masked a value it needs, the comparison is the summary's own
+ * words, which name no figure (#291).
  */
 function subjectAndDetailOf(
   row: CheckException,
@@ -38,29 +55,40 @@ function subjectAndDetailOf(
   actualLabel: string,
 ): { subject: string; detail: string } {
   const check = checkLabelOf(row.ruleLabel);
+  const worded = splitSummary(row.summary);
   if (check === "AWB / BL upload deadline") {
+    const due = shown(row.expected);
     return {
       subject: "Bill of lading",
-      detail: `Due ${formatDay(row.expected)}`,
+      detail: due === null ? worded.detail : `Due ${formatDay(due)}`,
     };
   }
+  const pair = pairOf(row);
   const itemNo = ITEM_NO_PATTERN.exec(row.summary)?.[1];
-  const subject = itemNo ? `Item ${itemNo}` : splitSummary(row.summary).subject;
+  const subject = itemNo ? `Item ${itemNo}` : worded.subject;
   if (check === "PL vs PO") {
-    return { subject, detail: `PL: ${row.actual} \u00b7 PO: ${row.expected}` };
+    return {
+      subject,
+      detail: pair
+        ? `PL: ${pair.actual} \u00b7 PO: ${pair.expected}`
+        : worded.detail,
+    };
   }
   if (check === "PI vs PO") {
     return {
       subject,
-      detail: `PI: ${money(row.actual)} \u00b7 PO: ${money(row.expected)}`,
+      detail: pair
+        ? `PI: ${money(pair.actual)} \u00b7 PO: ${money(pair.expected)}`
+        : worded.detail,
     };
   }
-  const { subject: fallbackSubject, detail } = splitSummary(row.summary);
   return {
-    subject: fallbackSubject,
+    subject: worded.subject,
     detail:
-      detail ||
-      `${expectedLabel}: ${row.expected} \u00b7 ${actualLabel}: ${row.actual}`,
+      worded.detail ||
+      (pair
+        ? `${expectedLabel}: ${pair.expected} \u00b7 ${actualLabel}: ${pair.actual}`
+        : ""),
   };
 }
 
@@ -95,11 +123,11 @@ function shortenVariance(text: string): string {
  * everything else, such as "2 days late" or "+$1.50 / unit", which already
  * come worded that way.
  */
-function varianceOf(row: CheckException): string {
-  const amount = Number(row.difference);
-  if (!Number.isFinite(amount)) return shortenVariance(row.difference);
-  const unit = unitOf(row.tolerance.label);
-  if (!unit) return shortenVariance(row.difference);
+function varianceOf(difference: string, toleranceLabel: string): string {
+  const amount = Number(difference);
+  if (!Number.isFinite(amount)) return shortenVariance(difference);
+  const unit = unitOf(toleranceLabel);
+  if (!unit) return shortenVariance(difference);
   const absolute = Math.abs(amount);
   const count = String(absolute);
   return `${count} ${pluralize(unit, absolute)} ${amount < 0 ? "fewer" : "more"}`;
@@ -108,7 +136,8 @@ function varianceOf(row: CheckException): string {
 /**
  * The exceptions queue's merged discrepancy cell: what differs and the exact
  * comparison on the left, the variance as a short monospace pill on the
- * right, right-aligned within the cell.
+ * right, right-aligned within the cell. A variance the server masked for the
+ * person's role is the mask with its reason in the pill's place (#291).
  */
 export function DiscrepancyCell({
   row,
@@ -124,6 +153,7 @@ export function DiscrepancyCell({
     expectedLabel,
     actualLabel,
   );
+  const difference = shown(row.difference);
 
   return (
     <div className="flex w-full items-center gap-s3">
@@ -131,12 +161,18 @@ export function DiscrepancyCell({
         <p className="truncate font-bold text-foreground">{subject}</p>
         <p className="truncate text-xs text-muted-foreground">{detail}</p>
       </div>
-      <Badge
-        variant="outline"
-        className="ml-auto shrink-0 font-mono tabular-nums"
-      >
-        {varianceOf(row)}
-      </Badge>
+      {difference === null ? (
+        <span className="ml-auto shrink-0">
+          <MaskedValue masked reason={row.difference.reason ?? "role"} />
+        </span>
+      ) : (
+        <Badge
+          variant="outline"
+          className="ml-auto shrink-0 font-mono tabular-nums"
+        >
+          {varianceOf(difference, row.tolerance.label)}
+        </Badge>
+      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter, useLocation } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { getExceptionsListMockHandler } from "@/lib/api/generated/endpoints/exceptions/exceptions.msw";
 import type { ExceptionsList200 } from "@/lib/api/generated/model";
@@ -24,6 +24,33 @@ const queue = (rows: object[]) =>
     meta: { page: 1, pageSize: 10, total: rows.length, mock: true },
   }) as ExceptionsList200;
 
+/** A value every role may see, as the server sends a quantity or a date (#291). */
+const shown = (name: string, value: string) => ({
+  field: `exception.${name}`,
+  classification: "internal",
+  masked: false,
+  value,
+  reason: null,
+});
+
+/** A price as the server sends it to a role that works with pricing. */
+const shownPrice = (value: string) => ({
+  field: "item.unitPrice",
+  classification: "confidential",
+  masked: false,
+  value,
+  reason: null,
+});
+
+/** A price as the server sends it to a role that does not: no figure at all. */
+const HIDDEN_PRICE = {
+  field: "item.unitPrice",
+  classification: "confidential",
+  masked: true,
+  value: null,
+  reason: "price",
+};
+
 const mismatch = {
   id: "e1",
   orderNo: "SO-0007",
@@ -32,9 +59,9 @@ const mismatch = {
   ruleId: "mock.sample-quantity",
   ruleLabel: "Packing list quantity against the PO (sample result)",
   summary: "Item 1000: the packing list says 40, the PO says 50",
-  expected: "50",
-  actual: "40",
-  difference: "-10",
+  expected: shown("expected", "50"),
+  actual: shown("actual", "40"),
+  difference: shown("difference", "-10"),
   tolerance: { label: "Quantity difference (units)", value: "0" },
   fixBy: "SUPPORT",
   state: "OPEN",
@@ -90,7 +117,7 @@ describe("the exceptions queue", () => {
       ...mismatch,
       id: "e2",
       summary: "Item 1001: the packing list says 19, the PO says 20",
-      difference: "-1",
+      difference: shown("difference", "-1"),
     };
     server.use(getExceptionsListMockHandler(queue([oneUnitOff])));
     renderPage();
@@ -104,7 +131,7 @@ describe("the exceptions queue", () => {
       ...mismatch,
       id: "e5",
       summary: "Item I-0202: the packing list says 138, the PO says 153",
-      difference: "15 units fewer than the PO",
+      difference: shown("difference", "15 units fewer than the PO"),
     };
     server.use(getExceptionsListMockHandler(queue([worded])));
     renderPage();
@@ -120,9 +147,9 @@ describe("the exceptions queue", () => {
       ruleId: "mock.sample-shipping",
       ruleLabel: "Shipping document received on time (sample result)",
       summary: "The bill of lading was due on 2026-11-09 and has not arrived",
-      expected: "2026-11-09",
-      actual: "",
-      difference: "2 days late",
+      expected: shown("expected", "2026-11-09"),
+      actual: shown("actual", ""),
+      difference: shown("difference", "2 days late"),
       tolerance: { label: "Shipping delay (days)", value: "0" },
     };
     server.use(getExceptionsListMockHandler(queue([awb])));
@@ -139,10 +166,10 @@ describe("the exceptions queue", () => {
       id: "e4",
       ruleId: "mock.sample-price",
       ruleLabel: "Unit price on the PI against the PO (sample result)",
-      summary: "Item I-0221: the PI shows 92.28, the PO shows 90.78",
-      expected: "90.78",
-      actual: "92.28",
-      difference: "+$1.50 / unit",
+      summary: "Item I-0221: the PI's unit price differs from the PO's",
+      expected: shownPrice("90.78"),
+      actual: shownPrice("92.28"),
+      difference: shownPrice("+$1.50 / unit"),
       tolerance: { label: "Unit price difference (USD)", value: "0" },
     };
     server.use(getExceptionsListMockHandler(queue([price])));
@@ -291,5 +318,82 @@ describe("the exceptions queue", () => {
     expect(
       await screen.findByText("You do not have access to this"),
     ).toBeVisible();
+  });
+});
+
+describe("the exceptions queue's hidden values (#291)", () => {
+  const hiddenPrice = {
+    ...mismatch,
+    id: "e10",
+    orderNo: "SO-0069",
+    ruleId: "mock.sample-price",
+    ruleLabel: "Unit price on the PI against the PO (sample result)",
+    summary: "Item I-0075: the PI's unit price differs from the PO's",
+    expected: HIDDEN_PRICE,
+    actual: HIDDEN_PRICE,
+    difference: HIDDEN_PRICE,
+    tolerance: {
+      label: "Price difference in USD (sample value)",
+      value: "0.00",
+    },
+  };
+  const rowOf = (orderNo: string) => {
+    const row = screen.getByRole("link", { name: orderNo }).closest("tr");
+    if (!row) throw new Error(`no row for ${orderNo}`);
+    return row;
+  };
+
+  // The column choice is kept in the browser, so a test that shows a hidden
+  // column must not leave it shown for the next one.
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("draws a price check's figures as the mask for a role without prices, and still says what differs and why", async () => {
+    await i18n.loadNamespaces(["exceptions", "common"]);
+    server.use(getExceptionsListMockHandler(queue([hiddenPrice])));
+    const user = userEvent.setup();
+    const view = renderPage();
+    expect(await screen.findByText("Item I-0075")).toBeVisible();
+    expect(
+      screen.getByText("the PI's unit price differs from the PO's"),
+    ).toBeVisible();
+    const row = within(rowOf("SO-0069"));
+    expect(row.getByRole("img", { name: "Hidden" })).toBeVisible();
+    // One lock for the row: the comparison says what differs in words.
+    const locks = row.getAllByRole("button", { name: "Why is this hidden?" });
+    expect(locks).toHaveLength(1);
+    expect(rowOf("SO-0069").textContent).not.toMatch(
+      /\$|PI:|PO:|null|undefined|NaN|\d+\.\d{2}/,
+    );
+    expect(await axeViolations(view.container)).toEqual([]);
+    const [lock] = locks;
+    if (!lock) throw new Error("no lock");
+    await user.hover(lock);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Prices are hidden unless your role works with pricing.",
+    );
+  });
+
+  it("draws the Expected and Found columns as the mask where the server hid them, and as values where it did not", async () => {
+    await i18n.loadNamespaces(["exceptions", "common"]);
+    server.use(getExceptionsListMockHandler(queue([hiddenPrice, mismatch])));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Item I-0075");
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await user.click(screen.getByRole("checkbox", { name: "Expected" }));
+    await user.click(screen.getByRole("checkbox", { name: "Found" }));
+    await user.keyboard("{Escape}");
+    expect(
+      screen.getByRole("columnheader", { name: "Expected" }),
+    ).toBeVisible();
+    const priced = within(rowOf("SO-0069"));
+    // The variance, then the two columns.
+    expect(priced.getAllByRole("img", { name: "Hidden" })).toHaveLength(3);
+    const counted = within(rowOf("SO-0007"));
+    expect(counted.queryByRole("img", { name: "Hidden" })).toBeNull();
+    expect(counted.getByText("50")).toBeVisible();
+    expect(counted.getByText("40")).toBeVisible();
   });
 });

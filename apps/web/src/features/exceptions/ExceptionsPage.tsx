@@ -20,6 +20,8 @@ import { CheckColumnFilter } from "./CheckColumnFilter";
 import { checkLabelOf } from "./checkLabels";
 import { ExceptionChips } from "./ExceptionChips";
 import { DiscrepancyCell } from "./DiscrepancyCell";
+import { exceptionExports } from "./exceptionExports";
+import { ExceptionValue } from "./ExceptionValue";
 
 const URL_FILTERS = ["state", "rule"] as const;
 
@@ -82,8 +84,11 @@ export default function ExceptionsPage() {
     [query, setQuery],
   );
 
-  const columns = useMemo<DataTableColumn<CheckException>[]>(
-    () => [
+  // The server masks a price check's values for a role without prices
+  // (#291): the cells draw its mask, and a file writes "Hidden".
+  const columns = useMemo<DataTableColumn<CheckException>[]>(() => {
+    const written = exceptionExports(t("list.hidden"));
+    return [
       {
         id: "order",
         header: t("list.columns.order"),
@@ -132,20 +137,20 @@ export default function ExceptionsPage() {
             actualLabel={t("list.columns.actual")}
           />
         ),
-        exportValue: (row) => `${row.summary} (${row.difference})`,
+        exportValue: written.discrepancy,
       },
       {
         id: "expected",
         header: t("list.columns.expected"),
-        cell: (row) => <span className="font-mono">{row.expected}</span>,
-        exportValue: (row) => row.expected,
+        cell: (row) => <ExceptionValue field={row.expected} />,
+        exportValue: written.expected,
         defaultHidden: true,
       },
       {
         id: "actual",
         header: t("list.columns.actual"),
-        cell: (row) => <span className="font-mono">{row.actual}</span>,
-        exportValue: (row) => row.actual,
+        cell: (row) => <ExceptionValue field={row.actual} />,
+        exportValue: written.actual,
         defaultHidden: true,
       },
       {
@@ -177,9 +182,8 @@ export default function ExceptionsPage() {
         cell: (row) => <RelativeTime value={row.openedAt} />,
         exportValue: (row) => row.openedAt,
       },
-    ],
-    [t, tc, ruleFilter, onSelectRule],
-  );
+    ];
+  }, [t, tc, ruleFilter, onSelectRule]);
 
   return (
     <div className="dx-sheet-wide dx-page">
