@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { RecordLink, StatusBadge } from "@/components/common";
 import { cn } from "@/lib/utils";
 import { formatAmount, formatQuantity } from "./format";
+import { SprMoney } from "./SprMoney";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -48,9 +49,11 @@ export function SprSummary({ spr }: { spr: SprDetail }) {
       </Fact>
       <Fact label={t("spr.quantity")}>{formatQuantity(spr.quantity)}</Fact>
       <Fact label={t("spr.unitCost")}>
-        {money(spr.unitCost, spr.currencyCode)}
+        <SprMoney amount={spr.unitCost} currency={spr.currencyCode} />
       </Fact>
-      <Fact label={t("spr.amount")}>{money(spr.amount, spr.currencyCode)}</Fact>
+      <Fact label={t("spr.amount")}>
+        <SprMoney amount={spr.amount} currency={spr.currencyCode} />
+      </Fact>
       {spr.orderNo ? (
         <Fact label={t("spr.order")}>
           <RecordLink
