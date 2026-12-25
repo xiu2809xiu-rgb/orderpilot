@@ -1,10 +1,13 @@
 import {
+  TASK_KINDS,
   handedTaskSchema,
   workflowTaskSchema,
+  type Role,
   type UnmaskedHandedTask,
   type UnmaskedWorkflowTask,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
+import { SPR_TASK_KINDS, TASK_AMOUNT_BASIS } from "./task-amounts.js";
 import { toHandedTaskView, toTaskView } from "./task-view.js";
 
 // Synthetic: a made-up order and amounts.
@@ -83,6 +86,92 @@ describe("a task's money, as a role may see it (#275)", () => {
     const view = toHandedTaskView(handed, "LOGISTICS");
     expect(view.amount?.masked).toBe(true);
     expect(view.handedOver).toEqual(handed.handedOver);
+    expect(handedTaskSchema.safeParse(view).success).toBe(true);
+  });
+});
+
+describe("an SPR task's amount, which is a cost (#382)", () => {
+  // An SPR task carries its SPR's amount, a quantity times the item's cost.
+  const sprTask = (
+    kind: UnmaskedWorkflowTask["kind"],
+  ): UnmaskedWorkflowTask => {
+    const task: UnmaskedWorkflowTask = {
+      ...TASK,
+      kind,
+      title: "Approve the SPR",
+      assigneeRole: "APPROVER",
+      ref: { recordNo: "SPR-20261102-0001", navisionNo: null },
+      amount: "1618.96",
+    };
+    delete task.expectedPayment;
+    return task;
+  };
+  const SPR_KINDS = ["RAISE_SPR", "APPROVE_SPR", "PLACE_VENDOR_PO"] as const;
+
+  it("names the three SPR kinds as costs, and every other kind as a price", () => {
+    expect([...SPR_TASK_KINDS].sort()).toEqual([...SPR_KINDS].sort());
+    for (const kind of TASK_KINDS) {
+      expect(TASK_AMOUNT_BASIS[kind], kind).toBe(
+        (SPR_KINDS as readonly string[]).includes(kind) ? "cost" : "price",
+      );
+    }
+  });
+
+  it("hides it from Support and the Auditor, who see an order's amount, with the reason and no figure", () => {
+    for (const kind of SPR_KINDS) {
+      for (const role of ["SUPPORT", "AUDITOR"] as const) {
+        const view = toTaskView(sprTask(kind), role);
+        expect(view.amount, `${kind} ${role}`).toMatchObject({
+          field: "item.unitCost",
+          masked: true,
+          value: null,
+          reason: "price",
+        });
+        expect(JSON.stringify(view), `${kind} ${role}`).not.toContain(
+          "1618.96",
+        );
+      }
+    }
+  });
+
+  it("shows it to the roles that see the item cost", () => {
+    const sees: readonly Role[] = [
+      "PRODUCT_MANAGER",
+      "APPROVER",
+      "FINANCE",
+      "MANAGEMENT",
+    ];
+    for (const kind of SPR_KINDS) {
+      for (const role of sees) {
+        expect(
+          toTaskView(sprTask(kind), role).amount,
+          `${kind} ${role}`,
+        ).toMatchObject({
+          masked: false,
+          value: "1618.96",
+        });
+      }
+    }
+  });
+
+  it("keeps every other task's amount on the selling price's rule", () => {
+    for (const kind of TASK_KINDS.filter((each) => !SPR_TASK_KINDS.has(each))) {
+      const view = toTaskView({ ...TASK, kind }, "SUPPORT");
+      expect(view.amount, kind).toMatchObject({
+        field: "item.unitPrice",
+        masked: false,
+        value: "8600.36",
+      });
+    }
+  });
+
+  it("masks a handed-over SPR task by the same rule", () => {
+    const handed: UnmaskedHandedTask = {
+      ...sprTask("APPROVE_SPR"),
+      handedOver: { reason: "named", fromName: "Rachel Goh", canAct: false },
+    };
+    const view = toHandedTaskView(handed, "AUDITOR");
+    expect(view.amount).toMatchObject({ masked: true, value: null });
     expect(handedTaskSchema.safeParse(view).success).toBe(true);
   });
 });
