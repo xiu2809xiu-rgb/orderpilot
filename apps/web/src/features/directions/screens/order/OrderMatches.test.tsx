@@ -237,7 +237,9 @@ describe("the matches section of the Checks tab", () => {
     expect(screen.getByText("No checks have run yet")).toBeVisible();
   });
 
-  it("shows no money figure for a role whose prices are masked", async () => {
+  // The answer has no money field for any role (the HTTP test compares two roles);
+  // this only shows the section draws the same rows for a price-masked role.
+  it("draws the same rows for a role whose prices are masked", async () => {
     draw([customerRow, unmatchedItem, plainItem], { role: "WAREHOUSE" });
     const region = await screen.findByRole("region", {
       name: "Customer and item matches",
