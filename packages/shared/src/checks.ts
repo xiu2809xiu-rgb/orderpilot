@@ -242,15 +242,21 @@ export const EXCEPTION_STATES = ["OPEN", "RESOLVED"] as const;
 export const exceptionStateSchema = z.enum(EXCEPTION_STATES);
 export type ExceptionState = z.infer<typeof exceptionStateSchema>;
 
-/** One failed check waiting for a person: what differs, by how much, who should fix it. */
-export const exceptionSchema = z.object({
+/**
+ * One failed check waiting for a person, as the server builds it: what
+ * differs, by how much, who should fix it, with the values in plain form.
+ */
+export const unmaskedExceptionSchema = z.object({
   id: z.string().min(1),
   orderNo: z.string().min(1),
   customerNo: z.string().min(1),
   customerName: z.string().min(1),
   ruleId: z.string().min(1),
   ruleLabel: z.string().min(1),
-  /** What differs, in a sentence. */
+  /**
+   * What differs, in a sentence. It names no money figure, because it goes to
+   * every role that reads the queue (#291): the figures are in the values.
+   */
   summary: z.string().min(1),
   expected: z.string(),
   actual: z.string(),
@@ -260,6 +266,22 @@ export const exceptionSchema = z.object({
   fixBy: roleSchema,
   state: exceptionStateSchema,
   openedAt: z.iso.datetime(),
+});
+export type UnmaskedCheckException = z.infer<typeof unmaskedExceptionSchema>;
+
+/**
+ * What the exceptions queue sends (#291): the row, with its expected, found
+ * and difference values masked for the role of the person asking. A price
+ * check's values are money, so they follow the selling price's rule, as an
+ * order's value does; a quantity or a date is shown to every role that reads
+ * the queue. The unmasked row above keeps the plain values for the server's
+ * own use; only what leaves the server is masked. The plain names stay,
+ * because they are what every screen reads.
+ */
+export const exceptionSchema = unmaskedExceptionSchema.extend({
+  expected: maskedFieldSchema,
+  actual: maskedFieldSchema,
+  difference: maskedFieldSchema,
 });
 export type CheckException = z.infer<typeof exceptionSchema>;
 
@@ -431,7 +453,10 @@ export const orderTimelineResponseSchema = mockEnvelope(orderTimelineSchema);
 
 // ---- The exceptions queue ---------------------------------------------------
 
-/** A page of the queue, with a quick search over order, customer, rule and summary. */
+/**
+ * A page of the queue, with a quick search over order, customer, rule and
+ * summary, and over the values the person asking may see (#291).
+ */
 export const exceptionQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(25),
