@@ -1,4 +1,4 @@
-# ADR 0103: Money leaves the tracker and the exceptions queue only in masked fields
+# ADR 0105: Money leaves the tracker and the exceptions queue only in masked fields
 
 - **Status:** Accepted. Angelyn decided on 24 Dec 2026. Part 1 of #291 applies it to the tracker list; parts 2 (the exceptions queue) and 3 (an order's checks) are planned, each in its own pull request.
 - **Date:** 2026-12-24
