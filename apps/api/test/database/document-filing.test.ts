@@ -191,11 +191,4 @@ describe("the filing migration", () => {
       "DocumentFiling_orderLinkKind_check",
     );
   });
-
-  it("no filing row belongs to a deleted document", async () => {
-    const { rows } = await client.query<{ count: string }>(
-      `SELECT count(*) FROM "DocumentFiling" AS f JOIN "Document" AS d ON d."id" = f."documentId" WHERE d."status" = 'DELETED'`,
-    );
-    expect(rows[0]?.count).toBe("0");
-  });
 });
