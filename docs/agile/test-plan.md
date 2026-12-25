@@ -271,6 +271,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
 | F17 | A role without prices reads the tracker list, or sorts it by value           | Each value masked with its reason, no figure in the answer, and the sort ignored | API, component    | Today (#291 part 1)   |
+| F18 | A role without prices reads the exceptions queue, or searches it by a price  | Price values masked with the reason, no price in the answer, and no search match | API, component    | Today (#291 part 2)   |
 
 ### Platform and UI
 
