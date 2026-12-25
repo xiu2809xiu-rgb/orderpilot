@@ -28,6 +28,8 @@ X-CSRF-Token: {{csrf}}
 { "paymentType": "prepayment", "amount": "1250.00", "currencyCode": "USD", "reference": "TT-0004", "paidOn": "2026-11-02" }
 
 ### An SPR with its suggested fields, the stock figures and the approver's setup.
+### Its unit cost and amount come as masked fields: shown to the roles that
+### see an item's cost, masked with their reason for everyone else (#382).
 GET {{baseUrl}}/api/v1/workflows/sprs/SPR-20261102-0001
 
 ### Approve or reject with a comment. Approver only. Its task leaves the inbox.
@@ -96,3 +98,14 @@ X-CSRF-Token: {{csrf}}
   "escalateAfterMinutes": 0,
   "escalateToRole": "MANAGEMENT"
 }
+
+### As Support, who reads SPRs and sees selling prices, an SPR's unit cost and
+### amount come masked with the price reason (#382). Sign in as the approver
+### again for the requests above.
+POST {{baseUrl}}/api/v1/auth/demo-login
+Content-Type: application/json
+
+{ "role": "SUPPORT" }
+
+###
+GET {{baseUrl}}/api/v1/workflows/sprs/SPR-20261102-0001

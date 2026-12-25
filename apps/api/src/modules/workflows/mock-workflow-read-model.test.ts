@@ -213,7 +213,7 @@ describe("the service over the mock", () => {
   const sprNo = dataset.sprs[0]?.recordNo ?? "";
 
   it("adds the approver in the shape of Business Central's Approval User Setup", async () => {
-    const spr = await service.spr(sprNo);
+    const spr = await service.spr(sprNo, "APPROVER");
     expect(sprDetailSchema.safeParse(spr).success).toBe(true);
     // As Spectra said on 5 Nov: no limits, and nobody standing in.
     expect(spr.approver.setup).toMatchObject({
@@ -228,17 +228,40 @@ describe("the service over the mock", () => {
     const task = (await model.tasksFor("APPROVER")).find(
       (open) => open.kind === "APPROVE_SPR" && open.ref,
     );
-    const spr = await service.spr(task?.ref?.recordNo ?? "");
+    const spr = await service.spr(task?.ref?.recordNo ?? "", "APPROVER");
     expect(spr.decision).toBeNull();
     expect(spr.due).toEqual({ dueAt: task?.dueAt, overdue: task?.overdue });
   });
 
-  it("answers every SPR in the contract's shape", async () => {
+  it("answers every SPR in the contract's shape, masked or not", async () => {
     for (const row of dataset.sprs) {
-      expect(
-        sprDetailSchema.safeParse(await service.spr(row.recordNo)).success,
-        row.recordNo,
-      ).toBe(true);
+      for (const viewer of ["APPROVER", "SUPPORT"] as const) {
+        expect(
+          sprDetailSchema.safeParse(await service.spr(row.recordNo, viewer))
+            .success,
+          `${row.recordNo} ${viewer}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("masks the cost and the amount for the role asking, and shows the SPR's own to a role that sees costs (#382)", async () => {
+    const plain = await model.sprByRecordNo(sprNo);
+    expect(plain).not.toBeNull();
+    const shown = await service.spr(sprNo, "PRODUCT_MANAGER");
+    expect(shown.unitCost).toMatchObject({
+      masked: false,
+      value: plain?.unitCost,
+    });
+    expect(shown.amount).toMatchObject({ masked: false, value: plain?.amount });
+    // Support reads SPRs and sees selling prices, but not what Spectra pays.
+    const hidden = await service.spr(sprNo, "SUPPORT");
+    for (const field of [hidden.unitCost, hidden.amount]) {
+      expect(field).toMatchObject({
+        masked: true,
+        value: null,
+        reason: "price",
+      });
     }
   });
 
@@ -306,7 +329,9 @@ describe("the service over the mock", () => {
   });
 
   it("refuses an unknown SPR or order", async () => {
-    await expect(service.spr("SPR-20261102-9999")).rejects.toThrow();
+    await expect(
+      service.spr("SPR-20261102-9999", "APPROVER"),
+    ).rejects.toThrow();
     await expect(service.flow("SO-9999", "FINANCE")).rejects.toThrow();
   });
 });

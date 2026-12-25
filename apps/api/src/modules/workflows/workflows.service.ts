@@ -17,6 +17,7 @@ import type {
 } from "@orderpilot/shared";
 import { NotFoundError } from "../../common/domain-error.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
+import { toSprView } from "./domain/spr-view.js";
 import { toTaskView } from "./domain/task-view.js";
 import { DocumentConfigRepository } from "./document-config.repository.js";
 import { mockOpenRules } from "./mock/mock-open-rules.js";
@@ -219,7 +220,12 @@ export class WorkflowsService {
     return runningFlowOf(flow, view, payments, due, pi);
   }
 
-  async spr(recordNo: string): Promise<SprDetail> {
+  /**
+   * One SPR, as the person asking may see it. `viewer` is their role, which
+   * decides what of its cost they see (#382). The figures are masked last, so
+   * nothing above reads a masked one.
+   */
+  async spr(recordNo: string, viewer: unknown): Promise<SprDetail> {
     const record = await this.model.sprByRecordNo(recordNo);
     if (!record)
       throw new NotFoundError(`Stock purchase requisition ${recordNo}`);
@@ -248,31 +254,34 @@ export class WorkflowsService {
       : raiseTask
         ? ("suggested" as const)
         : ("with-approvers" as const);
-    return {
-      ...record,
-      // Once the workflow runs this SPR, its own record is what is true of it.
-      decision,
-      stage,
-      raiseTaskId: raiseTask?.id ?? null,
-      due: task ? { dueAt: task.dueAt, overdue: task.overdue } : null,
-      decidable: stored !== null,
-      // Nothing passes on under the approver group (ADR 0056).
-      passedTo: null,
-      ...(group
-        ? {
-            approverGroup: {
-              approvers: group.approvers.map(({ userId, displayName }) => ({
-                userId,
-                displayName,
-              })),
-              reason: group.reason ?? null,
-            },
-          }
-        : {}),
-      approver: { displayName: approver.displayName, setup: approver.setup },
-      substituteName: approver.substituteName,
-      escalatesToName: approver.escalatesToName,
-    };
+    return toSprView(
+      {
+        ...record,
+        // Once the workflow runs this SPR, its own record is what is true of it.
+        decision,
+        stage,
+        raiseTaskId: raiseTask?.id ?? null,
+        due: task ? { dueAt: task.dueAt, overdue: task.overdue } : null,
+        decidable: stored !== null,
+        // Nothing passes on under the approver group (ADR 0056).
+        passedTo: null,
+        ...(group
+          ? {
+              approverGroup: {
+                approvers: group.approvers.map(({ userId, displayName }) => ({
+                  userId,
+                  displayName,
+                })),
+                reason: group.reason ?? null,
+              },
+            }
+          : {}),
+        approver: { displayName: approver.displayName, setup: approver.setup },
+        substituteName: approver.substituteName,
+        escalatesToName: approver.escalatesToName,
+      },
+      viewer,
+    );
   }
 
   documentConfig(): Promise<DocumentTypeConfig[]> {
