@@ -96,6 +96,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/orders/from-document/{documentId}",
       "/api/v1/orders/{orderNo}",
       "/api/v1/orders/{orderNo}/attachments",
+      "/api/v1/orders/{orderNo}/matches",
       "/api/v1/orders/{orderNo}/po-versions",
       "/api/v1/orders/{orderNo}/po-versions/diff",
       "/api/v1/orders/{orderNo}/po-versions/preview",
