@@ -291,7 +291,10 @@ function searchTextOf(labels: readonly (string | null)[]): string {
     .map((label) => label.trim())
     .join(" ")
     .toLowerCase();
-  return text.length > FILING_SEARCH_TEXT_MAX
-    ? text.slice(0, FILING_SEARCH_TEXT_MAX)
+  // Cut by character, as the CHECK counts (char_length), so a cut never splits
+  // a character written as two UTF-16 units.
+  const characters = Array.from(text);
+  return characters.length > FILING_SEARCH_TEXT_MAX
+    ? characters.slice(0, FILING_SEARCH_TEXT_MAX).join("")
     : text;
 }

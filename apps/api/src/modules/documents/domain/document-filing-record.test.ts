@@ -299,6 +299,15 @@ describe("DocumentFilingRecord", () => {
     expect(record.searchText).toBe("a".repeat(FILING_SEARCH_TEXT_MAX));
   });
 
+  it("cuts search text by character, so a character of two UTF-16 units is never split", () => {
+    const name = "a".repeat(FILING_SEARCH_TEXT_MAX - 1) + "📦" + "b".repeat(10);
+    const record = DocumentFilingRecord.of(facts({ fileName: name }));
+    const characters = Array.from(record.searchText);
+    expect(characters).toHaveLength(FILING_SEARCH_TEXT_MAX);
+    expect(characters.at(-1)).toBe("📦");
+    expect(record.searchText.isWellFormed()).toBe(true);
+  });
+
   it("puts the order and the type word in search text", () => {
     const record = DocumentFilingRecord.of(
       facts({
