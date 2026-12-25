@@ -537,7 +537,7 @@ When an administrator resets the two-step of a person who had it on, that person
 
 ## The tracker list's order values (#291, part 1)
 
-The tracker list (`GET /tracker/orders`) sent every role each order's value in plain form, while the Orders page masks it for Warehouse, Logistics and the System admin. The server now masks it for the person asking, with the same rule. [ADR 0103](../adr/0103-money-leaves-the-tracker-and-the-exceptions-queue-only-in-masked-fields.md) records the rules for all three parts of #291: this list now, then the exceptions queue and an order's checks.
+The tracker list (`GET /tracker/orders`) sent every role each order's value in plain form, while the Orders page masks it for Warehouse, Logistics and the System admin. The server now masks it for the person asking, with the same rule. [ADR 0105](../adr/0105-money-leaves-the-tracker-and-the-exceptions-queue-only-in-masked-fields.md) records the rules for all three parts of #291: this list now, then the exceptions queue and an order's checks.
 
 - **One rule:** `toTrackerOrderView` in area 3's `checks/domain/tracker-view.ts` masks the value with `maskAmount`, the rule of `item.unitPrice`. It masks with the role of the person asking, never the role that holds the order, and a missing or unknown role is masked. It returns a new row and leaves its input alone.
 - **Mask first:** `TrackerService.list` masks each row as it builds it, before the search, the filters, the sort and the page, so none of them reads a figure the person asking cannot see.

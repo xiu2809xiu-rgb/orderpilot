@@ -12,11 +12,6 @@
       "Field mappings for each document type",
       "Customer-specific aliases and unit conversions",
       "A test run before a mapping goes live"
-    ],
-    "connectors": [
-      "The status of each connector",
-      "Settings and a connection test",
-      "A log of recent calls"
     ]
   },
   "purchase": {

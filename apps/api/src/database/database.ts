@@ -33,11 +33,21 @@ export class Database {
 
   /**
    * Runs `work` in a transaction and commits when it resolves. Any throw rolls
-   * everything back. Inside a transaction already, `work` simply joins it.
+   * everything back. Inside a transaction already, `work` simply joins it, and
+   * the options of that call are ignored: the outer transaction keeps its own.
+   *
+   * Prisma closes an interactive transaction after 5 seconds. Work that waits
+   * on something slower, such as a mail server, passes `timeoutMs`.
    */
-  transaction<T>(work: () => Promise<T>): Promise<T> {
+  transaction<T>(
+    work: () => Promise<T>,
+    options?: { readonly timeoutMs?: number },
+  ): Promise<T> {
     if (this.inTransaction) return work();
-    return this.prisma.client.$transaction((tx) => this.open.run(tx, work));
+    return this.prisma.client.$transaction(
+      (tx) => this.open.run(tx, work),
+      options?.timeoutMs === undefined ? {} : { timeout: options.timeoutMs },
+    );
   }
 
   /** Cheap round trip for the readiness check. */

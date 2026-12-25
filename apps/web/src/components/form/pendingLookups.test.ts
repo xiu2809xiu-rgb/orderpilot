@@ -192,3 +192,15 @@ describe("one store per form", () => {
     expect(asked.done).toBe(true);
   });
 });
+
+describe("the lookups that hold text naming no record", () => {
+  it("gives the name as it is when asked, not as it was when held", () => {
+    const store = new PendingLookups();
+    let name = "lines.1.item";
+    store.holdUnmatched({}, () => name);
+    expect(store.unmatchedNames).toEqual(["lines.1.item"]);
+    // A line above was removed: the same field now has another path.
+    name = "lines.0.item";
+    expect(store.unmatchedNames).toEqual(["lines.0.item"]);
+  });
+});

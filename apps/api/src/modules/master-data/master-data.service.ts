@@ -344,6 +344,7 @@ export class MasterDataService {
       unitCost: this.field(role, "item.unitCost", item.unitCost),
       orderLines,
       salesOrderBreakdown: {
+        heldOutCounted: this.reader.stockBasis === "all-open-lines",
         listed: sum(
           orderLines.filter((l) => !l.heldOut).map((l) => l.quantity),
         ),

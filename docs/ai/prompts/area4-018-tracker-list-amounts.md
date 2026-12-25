@@ -1,6 +1,6 @@
 # Prompt area4-018: the tracker list's order values, masked
 
-Angelyn's prompts for issue [#291](https://github.com/xiu2809xiu-rgb/orderpilot/issues/291), part 1, as written. The result is in the [area 4 guide](../../team/area-4-controls-security-and-monitoring.md#the-tracker-lists-order-values-291-part-1) and [ADR 0103](../../adr/0103-money-leaves-the-tracker-and-the-exceptions-queue-only-in-masked-fields.md).
+Angelyn's prompts for issue [#291](https://github.com/xiu2809xiu-rgb/orderpilot/issues/291), part 1, as written. The result is in the [area 4 guide](../../team/area-4-controls-security-and-monitoring.md#the-tracker-lists-order-values-291-part-1) and [ADR 0105](../../adr/0105-money-leaves-the-tracker-and-the-exceptions-queue-only-in-masked-fields.md).
 
 ## 1. The plan asked for (24 Dec)
 

@@ -33,11 +33,34 @@ const nothing = () => undefined;
 export class PendingLookups {
   private readonly resolving = new Set<Resolving>();
   private saveWaiting = false;
+  // Lookups that hold text naming no record, by field. The text lives in the
+  // field alone, so the schema cannot see it: a save asks here instead. Each
+  // holds a function, not a name: a line of the grid can move under its field
+  // (a line above is removed, so lines.1.item becomes lines.0.item), and a name
+  // kept at hold time would point at a path that no longer exists.
+  private readonly unmatched = new Map<object, () => string>();
   private readonly listeners = new Set<() => void>();
   private readonly waiters = new Set<() => void>();
 
   get count(): number {
     return this.resolving.size;
+  }
+
+  /** The field names of the lookups that hold text naming no record. */
+  get unmatchedNames(): string[] {
+    return [...this.unmatched.values()].map((nameNow) => nameNow());
+  }
+
+  /**
+   * `owner` is one lookup field; `nameNow` gives its path as it is when asked,
+   * such as `lines.1.item`.
+   */
+  holdUnmatched(owner: object, nameNow: () => string): void {
+    this.unmatched.set(owner, nameNow);
+  }
+
+  releaseUnmatched(owner: object): void {
+    this.unmatched.delete(owner);
   }
 
   /**

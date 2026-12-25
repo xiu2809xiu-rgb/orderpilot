@@ -30,4 +30,4 @@
 - The mock is a second description of Business Central that can drift from the real one. It follows Microsoft's reference as we know it, not as we have seen it: Spectra's own Business Central may be older or customised, and every detail is an assumption until confirmed (T-2).
 - A difference between the mock and the dataset is visible, not hidden: the sales quantity summed from open order lines differs from the dataset's `qtyOnSalesOrder` for some items, and the docs say so.
 - Webhooks (subscriptions) are not built. They come with the stories that need them.
-- Nothing in the app calls the mock yet. The mock's token and its URLs are fixed here so that P-20 does not need to change them.
+- Nothing in the app calls the mock yet. The mock's token and its URLs are fixed here so that P-20 does not need to change them. Note (2026-12-25): since P-20 step 2 the app reads the mock when `MASTER_DATA_SOURCE=business-central`, through the adapter of [ADR 0102](0102-hub-and-spoke-integration.md); the default is still the synthetic set.

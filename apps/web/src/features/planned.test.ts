@@ -16,9 +16,8 @@ afterEach(() => {
 });
 
 describe("planned features", () => {
-  it("are the three that still render a placeholder", () => {
+  it("are the two that still render a placeholder", () => {
     expect(planned.map((f) => f.id).sort()).toEqual([
-      "connectors",
       "constellation",
       "mapping",
     ]);
@@ -40,7 +39,7 @@ describe("planned features", () => {
     for (const feature of planned) expect(withPlanned).toContain(feature);
     const admin = menuFor(sessionFor("SYSTEM_ADMIN"), withPlanned);
     expect(admin.map((e) => e.to)).toEqual(
-      expect.arrayContaining(["/mapping", "/connectors"]),
+      expect.arrayContaining(["/mapping"]),
     );
   });
 
