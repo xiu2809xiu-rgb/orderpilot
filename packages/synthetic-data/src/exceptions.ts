@@ -26,12 +26,17 @@ export function shortfallText(count: number): string {
   return `${counted(count, "unit")} fewer than the PO`;
 }
 
-/** The words of a PI price exception, kept in one place so a changed scenario can say the same. */
+/**
+ * The words of a PI price exception, kept in one place so a changed scenario
+ * can say the same. The summary says what differs and never by how much: it
+ * goes to every role that reads the queue, and the prices go only in the
+ * values, which the queue masks for a role that may not see them (#291).
+ */
 export function priceMismatchText(
   scenario: Extract<SampleScenario, { kind: "pi-price-mismatch" }>,
 ): Pick<SampleException, "summary" | "expected" | "found" | "difference"> {
   return {
-    summary: `Item ${scenario.itemNo}: the PI prints ${scenario.piPrice}, the PO says ${scenario.poPrice}`,
+    summary: `Item ${scenario.itemNo}: the PI's unit price differs from the PO's`,
     expected: scenario.poPrice,
     found: scenario.piPrice,
     difference: `${addDecimal(scenario.piPrice, `-${scenario.poPrice}`)} USD a unit`,
