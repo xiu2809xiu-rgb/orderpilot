@@ -7,17 +7,14 @@ import {
   type DraftDiscard,
   type DraftListQuery,
   type DraftUpdate,
-  type Role,
 } from "@orderpilot/shared";
-import { AuditService } from "../../audit/audit.service.js";
-import {
-  ConflictError,
-  DomainError,
-  NotFoundError,
-  ValidationFailedError,
-} from "../../common/domain-error.js";
+import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
-import { OrderMasking } from "../orders/domain/order-masking.js";
+import { parseReservedAddress } from "../mail/domain/reserved-address.js";
+import { DraftAccess } from "./draft-access.js";
+import { DraftAuditor } from "./draft-auditor.js";
+import type { DraftCaller } from "./draft-caller.js";
+import { raceLost } from "./draft-race-lost.js";
 import { DraftAiService } from "./draft-ai.service.js";
 import { DraftOrderReader } from "./draft-order.reader.js";
 import { DraftRepository, type StoredDraft } from "./draft.repository.js";
@@ -26,35 +23,18 @@ import {
   DraftContentGuard,
   type ContentSource,
 } from "./domain/draft-content-guard.js";
-import { draftDigest } from "./domain/draft-digest.js";
 import {
   DraftContentRefusedError,
   DraftNotAvailableError,
 } from "./domain/draft-errors.js";
 import { DraftKinds } from "./domain/draft-kinds.js";
 import { DraftLifecycle } from "./domain/draft-lifecycle.js";
-import {
-  parseRecipient,
-  placeholderRecipientOf,
-  type RecipientRefusal,
-} from "./domain/recipient.js";
+import { placeholderRecipientOf } from "./domain/recipient.js";
+import { recipientRefusedError } from "./domain/recipient-words.js";
 import type { DraftSourceOrder } from "./domain/draft-order.js";
 
 /** Stands in the refusal row for a subject number that no read has vouched for. */
 const UNCHECKED_SUBJECT = "unchecked";
-
-/** Who is asking, and from which request. Built by the controller from the session. */
-export interface DraftCaller {
-  readonly userId: string;
-  readonly role: Role;
-  /** The request id: every audit row of the request carries it. */
-  readonly requestId: string;
-  readonly ip: string | null;
-}
-
-/** Why a request was refused, as the audit row of the refusal names it. */
-type RefusalRule =
-  "kind-or-subject" | "recipient" | "content" | "cap" | "price-masked";
 
 /** The text of a draft before it is stored, and who wrote it. */
 export interface DraftText {
@@ -69,18 +49,11 @@ export interface DraftText {
   } | null;
 }
 
-const RECIPIENT_WORDS: Readonly<Record<RecipientRefusal, string>> = {
-  empty: "Enter a recipient.",
-  "too-long": "The address is too long.",
-  form: "Enter one plain address, such as name@customers.example.test.",
-  domain:
-    "Only addresses on a reserved test domain are accepted, such as example.com or customers.example.test. No customer receives anything.",
-};
-
 /**
  * Drafts of customer messages: the use cases and their transactions (ADR 0104).
- * A draft is only a record. Nothing here sends anything, and no route reaches
- * the SENT status. Prisma stays in the repository.
+ * A draft is a record. This service sends nothing and never reaches the SENT
+ * status: that is DraftSendService, for a person who holds drafts.send. Prisma
+ * stays in the repository.
  *
  * The order of work for a new draft is fixed by one rule: the AI gateway
  * refuses to run inside a transaction. So the order is read first (an order
@@ -95,13 +68,13 @@ export class DraftsService {
   private readonly lifecycle = new DraftLifecycle();
   private readonly kinds = new DraftKinds();
   private readonly guard = new DraftContentGuard();
-  private readonly masking = new OrderMasking();
 
   constructor(
     @Inject(DraftRepository) private readonly drafts: DraftRepository,
     @Inject(DraftOrderReader) private readonly orders: DraftOrderReader,
     @Inject(DraftAiService) private readonly ai: DraftAiService,
-    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(DraftAuditor) private readonly auditor: DraftAuditor,
+    @Inject(DraftAccess) private readonly access: DraftAccess,
     @Inject(Database) private readonly database: Database,
   ) {}
 
@@ -109,7 +82,7 @@ export class DraftsService {
     caller: DraftCaller,
     query: DraftListQuery,
   ): Promise<{ items: Draft[]; total: number }> {
-    await this.assertMayReadPrices(caller);
+    await this.access.assertMayReadPrices(caller);
     if (
       query.subjectNo !== undefined &&
       query.subjectType !== "SPR" &&
@@ -164,12 +137,12 @@ export class DraftsService {
   }
 
   async read(caller: DraftCaller, id: string): Promise<Draft> {
-    await this.assertMayReadPrices(caller);
-    return draftOf(await this.own(caller, id));
+    await this.access.assertMayReadPrices(caller);
+    return draftOf(await this.access.own(caller, id));
   }
 
   async create(caller: DraftCaller, input: DraftCreate): Promise<Draft> {
-    await this.assertMayReadPrices(caller);
+    await this.access.assertMayReadPrices(caller);
     // The order is read first. An order that does not exist, or that the
     // person cannot open, answers 404 before any rule can write a refusal row
     // that names it, so nobody can plant audit rows about orders they cannot see.
@@ -198,8 +171,8 @@ export class DraftsService {
     id: string,
     input: DraftUpdate,
   ): Promise<Draft> {
-    await this.assertMayReadPrices(caller);
-    const current = await this.own(caller, id);
+    await this.access.assertMayReadPrices(caller);
+    const current = await this.access.own(caller, id);
     this.lifecycle.next(current.status, "edit");
     this.lifecycle.assertSeen(current.version, input.version);
     const recipient =
@@ -220,11 +193,11 @@ export class DraftsService {
         new Date(),
       );
       // The row moved between the read above and this compare and set.
-      if (row === null) return this.raceLost(id);
-      await this.record(caller, "draft.edited", row, {
+      if (row === null) return raceLost(this.logger, id);
+      await this.auditor.record(caller, "draft.edited", row, {
         summary: "A draft message was edited.",
         changes: {
-          ...this.shapeOf(row),
+          ...this.auditor.shapeOf(row),
           fields: [
             ...(recipient === undefined ? [] : ["recipient"]),
             ...(input.subject === undefined ? [] : ["subject"]),
@@ -242,8 +215,8 @@ export class DraftsService {
     id: string,
     input: DraftDiscard,
   ): Promise<Draft> {
-    await this.assertMayReadPrices(caller);
-    const current = await this.own(caller, id);
+    await this.access.assertMayReadPrices(caller);
+    const current = await this.access.own(caller, id);
     this.lifecycle.next(current.status, "discard");
     this.lifecycle.assertSeen(current.version, input.version);
     const saved = await this.database.transaction(async () => {
@@ -254,10 +227,10 @@ export class DraftsService {
         caller.userId,
         new Date(),
       );
-      if (row === null) return this.raceLost(id);
-      await this.record(caller, "draft.discarded", row, {
+      if (row === null) return raceLost(this.logger, id);
+      await this.auditor.record(caller, "draft.discarded", row, {
         summary: "A draft message was discarded.",
-        changes: { ...this.shapeOf(row), reason: input.reason ?? null },
+        changes: { ...this.auditor.shapeOf(row), reason: input.reason ?? null },
       });
       return row;
     });
@@ -295,34 +268,6 @@ export class DraftsService {
     };
   }
 
-  /**
-   * A person's text can hold a price and cannot be masked field by field, so a
-   * role that may not see prices reads no draft, even if the matrix grants it
-   * drafts.read. The defaults never grant it, and a test says so; this is the
-   * second line, as for documents.review.
-   */
-  private async assertMayReadPrices(caller: DraftCaller): Promise<void> {
-    if (this.masking.canSeeAmount(caller.role)) return;
-    await this.refuse(caller, "price-masked", null);
-    throw new DomainError(
-      "FORBIDDEN",
-      "This role may not see prices, so it may not read draft messages.",
-    );
-  }
-
-  /** The draft, if the person may open its order: an unknown id and an order they cannot open answer alike. */
-  private async own(caller: DraftCaller, id: string): Promise<StoredDraft> {
-    const row = await this.drafts.find(id);
-    if (row === null) throw new NotFoundError("Draft");
-    if (
-      row.subjectType === "ORDER" &&
-      !(await this.orders.canOpen(row.subjectNo, caller.role))
-    ) {
-      throw new NotFoundError("Draft");
-    }
-    return row;
-  }
-
   private async assertAvailable(
     caller: DraftCaller,
     input: DraftCreate,
@@ -330,7 +275,7 @@ export class DraftsService {
     if (!this.kinds.hasKindsFor(input.subjectType)) {
       // No order was read for this subject, so its number is unchecked text
       // from the caller and the refusal row does not repeat it.
-      await this.refuse(caller, "kind-or-subject", {
+      await this.auditor.refuse(caller, "kind-or-subject", {
         ...input,
         subjectNo: UNCHECKED_SUBJECT,
       });
@@ -339,7 +284,7 @@ export class DraftsService {
       );
     }
     if (!this.kinds.fits(input.kind, input.subjectType)) {
-      await this.refuse(caller, "kind-or-subject", input);
+      await this.auditor.refuse(caller, "kind-or-subject", input);
       throw new DraftNotAvailableError(
         "This kind of message is not written for this record.",
       );
@@ -351,14 +296,12 @@ export class DraftsService {
     recipient: string,
     current?: StoredDraft,
   ): Promise<string> {
-    const parsed = parseRecipient(recipient);
+    const parsed = parseReservedAddress(recipient);
     if (parsed.ok) return parsed.address;
-    await this.refuse(caller, "recipient", current ?? null, {
+    await this.auditor.refuse(caller, "recipient", current ?? null, {
       refusal: parsed.refusal,
     });
-    throw new ValidationFailedError([
-      { path: "recipient", message: RECIPIENT_WORDS[parsed.refusal] },
-    ]);
+    throw recipientRefusedError(parsed.refusal);
   }
 
   private async assertContent(
@@ -369,7 +312,7 @@ export class DraftsService {
   ): Promise<void> {
     const reason = this.guard.check(text, source);
     if (reason === null) return;
-    await this.refuse(caller, "content", current, { reason });
+    await this.auditor.refuse(caller, "content", current, { reason });
     throw new DraftContentRefusedError(reason);
   }
 
@@ -383,7 +326,7 @@ export class DraftsService {
       input.subjectNo,
     );
     if (this.lifecycle.hasRoom(open)) return;
-    await this.refuse(caller, "cap", input);
+    await this.auditor.refuse(caller, "cap", input);
     this.lifecycle.assertRoom(open);
   }
 
@@ -414,13 +357,13 @@ export class DraftsService {
           ai: text.ai,
           draftedById: caller.userId,
         });
-        await this.record(caller, "draft.created", stored, {
+        await this.auditor.record(caller, "draft.created", stored, {
           summary:
             text.ai === null
               ? "A draft message was started by a person."
               : "A draft message was written by the AI for a person.",
           changes: {
-            ...this.shapeOf(stored),
+            ...this.auditor.shapeOf(stored),
             mode: input.mode,
             ...(text.ai === null ? {} : { ai: text.ai }),
           },
@@ -430,98 +373,8 @@ export class DraftsService {
       return draftOf(row);
     } catch (error) {
       if (error instanceof ConflictError)
-        await this.refuse(caller, "cap", input);
+        await this.auditor.refuse(caller, "cap", input);
       throw error;
-    }
-  }
-
-  private raceLost(id: string): never {
-    this.logger.warn(
-      { draftId: id },
-      "A draft changed while it was being saved",
-    );
-    throw new ConflictError(
-      "Someone changed this draft since you opened it. Reload it and try again.",
-    );
-  }
-
-  /** What an audit row may say about a draft: sizes and a digest, never the text. */
-  private shapeOf(row: StoredDraft): Record<string, unknown> {
-    const domain = parseRecipient(row.recipient);
-    return {
-      kind: row.kind,
-      subjectType: row.subjectType,
-      subjectNo: row.subjectNo,
-      origin: row.origin,
-      version: row.version,
-      recipientDomain: domain.ok ? domain.domain : null,
-      subjectLength: row.subject.length,
-      bodyLength: row.body.length,
-      digest: draftDigest(row.recipient, row.subject, row.body),
-    };
-  }
-
-  private record(
-    caller: DraftCaller,
-    action: string,
-    row: StoredDraft,
-    event: { summary: string; changes: Record<string, unknown> },
-  ): Promise<unknown> {
-    return this.audit.record({
-      actor: { kind: "user", userId: caller.userId, role: caller.role },
-      action,
-      entityType: "Draft",
-      entityId: row.id,
-      summary: event.summary,
-      changes: event.changes,
-      ip: caller.ip,
-      traceId: caller.requestId,
-    });
-  }
-
-  /**
-   * A refusal is audited in a transaction of its own, because the request's
-   * own work is rolled back or never started. One row to a refused request,
-   * with the rule and sizes and never the refused text. An audit outage is
-   * logged and does not change the answer.
-   */
-  private async refuse(
-    caller: DraftCaller,
-    rule: RefusalRule,
-    about: DraftCreate | StoredDraft | null,
-    extra: Record<string, unknown> = {},
-  ): Promise<void> {
-    try {
-      await this.audit.record({
-        actor: { kind: "user", userId: caller.userId, role: caller.role },
-        action: "draft.refused",
-        entityType: "Draft",
-        entityId:
-          about === null ? "none" : "id" in about ? about.id : about.subjectNo,
-        summary: "A draft message request was refused by a rule.",
-        changes: {
-          rule,
-          ...(about === null
-            ? {}
-            : {
-                kind: about.kind,
-                subjectType: about.subjectType,
-                subjectNo: about.subjectNo,
-              }),
-          ...extra,
-        },
-        ip: caller.ip,
-        traceId: caller.requestId,
-      });
-    } catch (error) {
-      this.logger.error(
-        {
-          traceId: caller.requestId,
-          rule,
-          errorName: error instanceof Error ? error.name : "NonError",
-        },
-        "Could not audit a draft refusal",
-      );
     }
   }
 }

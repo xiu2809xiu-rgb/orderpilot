@@ -40,5 +40,21 @@ describe("who holds the draft permissions by default", () => {
   it("is Support's alone for now", () => {
     expect(holders("drafts.read")).toEqual(["SUPPORT"]);
     expect(holders("drafts.edit")).toEqual(["SUPPORT"]);
+    expect(holders("drafts.send")).toEqual(["SUPPORT"]);
+  });
+
+  it("gives drafts.send only to roles that also read and edit, and never to the system admin", () => {
+    for (const role of holders("drafts.send")) {
+      expect(DEFAULT_ROLE_PERMISSIONS[role], role).toContain("drafts.read");
+      expect(DEFAULT_ROLE_PERMISSIONS[role], role).toContain("drafts.edit");
+    }
+    expect(holders("drafts.send")).not.toContain("SYSTEM_ADMIN");
+    expect(LOCKED_CELLS).toContainEqual(
+      expect.objectContaining({
+        role: "SYSTEM_ADMIN",
+        permission: "drafts.send",
+        kind: "never",
+      }),
+    );
   });
 });

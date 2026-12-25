@@ -1,11 +1,11 @@
-### Area 1: drafts of customer messages (P-87, step 1, ADR 0104). A draft is a record that a
-### person writes, or that the AI drafts through the gateway for a person to read and edit.
-### Nothing here sends anything: there is no send route and no DELETE. Every address must be on
-### a domain reserved for tests (example.com, example.net, example.org, or ending in .example,
-### .test or .invalid), so no customer receives anything.
+### Area 1: drafts of customer messages (P-87, steps 1 and 2, ADR 0104). A draft is a record that
+### a person writes, or that the AI drafts through the gateway for a person to read and edit.
+### One route sends it, to the Mailpit test inbox and nowhere else, and there is no DELETE.
+### Every address must be on a domain reserved for tests (example.com, example.net,
+### example.org, or ending in .example, .test or .invalid), so no customer receives anything.
 ### Sign in first (requests/auth.http) as Support, then paste the op_csrf cookie value below.
 ### drafts.read opens every route, and drafts.edit is also needed to make, edit or discard.
-### Support holds both by default. Every other role gets 403, audited as a permission refusal.
+### Sending needs drafts.send as well as the two. Support holds all three by default. Every other role gets 403, audited as a permission refusal.
 ### A role that may not see prices gets 403 too, even if it is granted the permissions.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
@@ -96,12 +96,53 @@ X-CSRF-Token: {{csrf}}
 
 { "version": 2, "reason": "The customer already rang" }
 
-### Refused (404): there is no send route, and no DELETE.
+### Send a draft. The body is only the version the person saw: the recipient, the subject and
+### the text are read from the stored draft under a row lock, and checked again. The text goes
+### to Mailpit and nowhere else: read it at http://127.0.0.1:8025 (MAILPIT_UI_PORT). The draft
+### becomes SENT, with sentById, sentAt and sentMessageId, and its text is final. One message.
+### Ten sends a minute are allowed. 200 with the draft.
 POST {{baseUrl}}/api/v1/drafts/{{draftId}}/send
 Content-Type: application/json
 X-CSRF-Token: {{csrf}}
 
-{ "version": 2 }
+{ "version": 1 }
+
+### Refused (409): the version is not the current one, or the draft was already sent or
+### discarded. Nothing is sent. Send it twice to see the second answer.
+POST {{baseUrl}}/api/v1/drafts/{{draftId}}/send
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1 }
+
+### Refused (409): a stale version after an edit. Edit the draft, then send at the old version.
+POST {{baseUrl}}/api/v1/drafts/{{draftId}}/send
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1 }
+
+### Refused (400): any key but the version. The text cannot be sent from the request.
+POST {{baseUrl}}/api/v1/drafts/{{draftId}}/send
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1, "to": "someone@example.com", "body": "Not taken from here" }
+
+### Refused (404): an unknown id, or a draft of an order the person cannot open.
+POST {{baseUrl}}/api/v1/drafts/00000000-0000-4000-8000-000000000000/send
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1 }
+
+### Refused (422 DRAFT_CONTENT_REFUSED) when the stored text holds a bank detail, and (400 with
+### a recipient detail) when the stored address is not on a reserved test domain. Both are
+### audited as draft.refused and send nothing. Only a change made behind the API can cause them.
+
+### 503 UPSTREAM_UNAVAILABLE: Mailpit did not take the message. The draft is kept: send again.
+### 503 MAIL_DISABLED: sending is switched off here (production with no SMTP_HOST). Do not retry.
+### Both are audited as draft.send_failed with a reason, and the answer carries a trace id.
 
 ### 401: with no session cookie this answers UNAUTHENTICATED. Send it before you sign in.
 GET {{baseUrl}}/api/v1/drafts
@@ -109,3 +150,11 @@ GET {{baseUrl}}/api/v1/drafts
 ### 403: signed in as Warehouse (or any role but Support) the same request answers FORBIDDEN,
 ### and the refusal is audited as auth.permission.refused with the permission drafts.read.
 GET {{baseUrl}}/api/v1/drafts?subjectNo={{orderNo}}
+
+### 403: a role that holds drafts.read and drafts.edit but not drafts.send is refused the send
+### route, audited as auth.permission.refused with the permission drafts.send.
+POST {{baseUrl}}/api/v1/drafts/{{draftId}}/send
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "version": 1 }

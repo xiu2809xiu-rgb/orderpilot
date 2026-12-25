@@ -48,6 +48,30 @@ export default defineConfig(
     },
   },
   {
+    // The mail library is imported in one file, the adapter to Mailpit, so its
+    // pooled, sendmail, SES, file and URL features stay out of reach (ADR 0104).
+    name: "orderpilot/api-nodemailer-only-in-the-mailpit-adapter",
+    files: ["apps/api/src/**/*.ts"],
+    ignores: [
+      "apps/api/src/modules/mail/mailpit-mailer.ts",
+      "apps/api/src/**/*.test.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["nodemailer", "nodemailer/*"],
+              message:
+                "Only modules/mail/mailpit-mailer.ts imports the mail library. Send through the Mailer port.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     name: "orderpilot/api-http-tests",
     files: ["apps/api/test/**/*.ts"],
     // supertest types a response body as any. These tests assert on its

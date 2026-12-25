@@ -39,4 +39,5 @@ export const AuthLogin200DataPermissionsItem = {
   sparkuse: 'spark.use',
   draftsread: 'drafts.read',
   draftsedit: 'drafts.edit',
+  draftssend: 'drafts.send',
 } as const;

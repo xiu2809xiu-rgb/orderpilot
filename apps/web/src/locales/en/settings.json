@@ -280,7 +280,8 @@
         },
         "drafts": {
           "read": "view",
-          "edit": "write|discard"
+          "edit": "write|discard",
+          "send": "send"
         },
         "tasks": {
           "complete": "complete tasks assigned to you"

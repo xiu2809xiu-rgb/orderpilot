@@ -1,6 +1,8 @@
 // The contract of the draft routes (P-87, ADR 0104): a message to a customer
 // that a person writes, or that the AI drafts and a person then reads and
-// edits. A draft is only a record: nothing in this contract sends anything.
+// edits. A draft is a record. The one route that sends it carries only the
+// version the person saw (draftSendSchema): the text, the recipient and the
+// sender are read from the stored row, never from the request.
 
 import { z } from "zod";
 import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
@@ -103,6 +105,10 @@ export const draftUpdateSchema = z
   );
 export type DraftUpdate = z.infer<typeof draftUpdateSchema>;
 
+/** Strict: what is sent is the stored text at this version, so the request can carry nothing else. */
+export const draftSendSchema = z.strictObject({ version: z.int().min(1) });
+export type DraftSend = z.infer<typeof draftSendSchema>;
+
 export const draftDiscardSchema = z.strictObject({
   version: z.int().min(1),
   reason: z.string().trim().min(1).max(DRAFT_REASON_MAX_LENGTH).optional(),
@@ -141,6 +147,10 @@ export const draftSchema = z.object({
   discardedById: z.uuid().nullable(),
   discardedAt: z.iso.datetime().nullable(),
   discardReason: z.string().nullable(),
+  /** Set once, when a person sent it. The sent text is the draft's own text: it cannot change after. */
+  sentById: z.uuid().nullable(),
+  sentAt: z.iso.datetime().nullable(),
+  sentMessageId: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

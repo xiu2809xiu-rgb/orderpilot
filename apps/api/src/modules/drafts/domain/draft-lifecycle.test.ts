@@ -10,9 +10,13 @@ describe("DraftLifecycle", () => {
     expect(lifecycle.next("DRAFT", "discard")).toBe("DISCARDED");
   });
 
+  it("lets a DRAFT be sent, and that is the only move that reaches SENT", () => {
+    expect(lifecycle.next("DRAFT", "send")).toBe("SENT");
+  });
+
   it("refuses every move of a SENT or a DISCARDED draft, with a reason that names which", () => {
     for (const status of ["SENT", "DISCARDED"] as const) {
-      for (const action of ["edit", "discard"] as const) {
+      for (const action of ["edit", "discard", "send"] as const) {
         expect(
           () => lifecycle.next(status, action),
           `${status} ${action}`,
@@ -20,10 +24,12 @@ describe("DraftLifecycle", () => {
       }
     }
     expect(() => lifecycle.next("SENT", "edit")).toThrow(/was sent/);
+    expect(() => lifecycle.next("SENT", "send")).toThrow(/was sent/);
+    expect(() => lifecycle.next("DISCARDED", "send")).toThrow(/discarded/);
     expect(() => lifecycle.next("DISCARDED", "discard")).toThrow(/discarded/);
   });
 
-  it("has no move that reaches SENT", () => {
+  it("has no edit or discard that reaches SENT", () => {
     for (const status of ["DRAFT", "SENT", "DISCARDED"] as const) {
       for (const action of ["edit", "discard"] as const) {
         let reached: string;
