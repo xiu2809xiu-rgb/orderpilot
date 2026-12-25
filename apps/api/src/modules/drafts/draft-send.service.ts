@@ -148,7 +148,10 @@ export class DraftSendService {
     progress.accepted = true;
 
     const now = new Date();
-    const sent = await this.drafts.markSent(id, row.version, {
+    // Compared with the version the person saw, not the one just read: a
+    // second line behind the check above, so a row that moved still cannot
+    // be marked sent.
+    const sent = await this.drafts.markSent(id, seenVersion, {
       personId: caller.userId,
       at: now,
       to: to.address,
