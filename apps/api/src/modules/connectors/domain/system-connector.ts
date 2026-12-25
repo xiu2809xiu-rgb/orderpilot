@@ -14,9 +14,14 @@ export const RECORD_KINDS = [
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
-/** Narrows a read. `vendorNo` applies to `vendorBankAccounts` only. */
+/**
+ * Narrows a read. `vendorNo` applies to `vendorBankAccounts` only, and
+ * `itemNos` to `stockLevels` only: every other kind ignores both.
+ */
 export interface RecordQuery {
   readonly vendorNo?: string;
+  /** The items whose stock is wanted, answered in the order they first appear. */
+  readonly itemNos?: readonly string[];
 }
 
 export type RecordsOf<K extends RecordKind> = readonly RecordMap[K][];
@@ -24,6 +29,14 @@ export type RecordsOf<K extends RecordKind> = readonly RecordMap[K][];
 export type RecordsTogether<K extends RecordKind> = {
   readonly [P in K]: RecordsOf<P>;
 };
+
+/**
+ * What a source's Qty. on Sales Order includes. Business Central's own
+ * flowfield sums every open sales line, so a line that waits on an SPR is in
+ * it; the synthetic set leaves such a line out. The item page words its labels
+ * from this fact, not from a guess.
+ */
+export type StockBasis = "net-of-held-out" | "all-open-lines";
 
 export interface ConnectorHealth {
   readonly status: "up" | "degraded" | "down";
@@ -44,6 +57,7 @@ export interface SystemConnector {
   readonly label: string;
   /** True while the data is synthetic. */
   readonly mock: boolean;
+  readonly stockBasis: StockBasis;
   supports(kind: RecordKind): boolean;
   read<K extends RecordKind>(
     kind: K,
@@ -71,14 +85,19 @@ export type ConnectorFailure =
 /**
  * A connector could not answer. It is always 503 `UPSTREAM_UNAVAILABLE` in the
  * one envelope, with no details: the reason goes to the log, not the person.
- * `retryable` tells the caller whether trying again can help.
+ * `retryable` tells the caller whether trying again can help. `diagnostic` is
+ * for the log only: paths and codes, never a value, an id or a URL.
  */
 export class ConnectorError extends DomainError {
+  readonly diagnostic: string | null;
+
   constructor(
     readonly reason: ConnectorFailure,
     readonly retryable: boolean,
     message = "The connection to the other system did not answer. Try again, and quote the trace id if it keeps happening.",
+    diagnostic?: string,
   ) {
     super("UPSTREAM_UNAVAILABLE", message);
+    this.diagnostic = diagnostic ?? null;
   }
 }

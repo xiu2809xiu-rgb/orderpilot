@@ -25,7 +25,8 @@ export class ItemLookup {
     itemNos: readonly string[],
   ): Promise<ReadonlyMap<string, ItemFacts>> {
     const wanted = new Set(itemNos);
-    const items = await this.reader.items();
+    // Cards only: a line's words and price need no stock.
+    const items = await this.reader.itemCards();
     return new Map(
       items
         .filter((item) => wanted.has(item.no))

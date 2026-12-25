@@ -118,6 +118,149 @@ function squeezeOf(state, glyph) {
   return { stretch, step: Number.isFinite(step) ? step : null };
 }
 
+/**
+ * How pdf.js's text extraction sorts a glyph by its text (6.5.438, the same
+ * expression): white space, a combining mark that has no width of its own, or
+ * a format mark that is not drawn at all.
+ */
+const SPACE_GLYPH = /^\s+$/;
+const MARK_GLYPH = /^\p{Mn}+$/u;
+const FORMAT_GLYPH = /^\p{Cf}+$/u;
+
+/** The size of a font's glyph units when the page does not say: pdf.js's default matrix. */
+const DEFAULT_GLYPH_UNIT = 0.001;
+
+/** True when pdf.js's text extraction would leave the glyph out: its origin lies outside the crop box. */
+function isOutside(view, x, y, reach) {
+  if (view === null) return false;
+  return x + reach < view[0] || x > view[2] || y < view[1] || y > view[3];
+}
+
+/** Where the pen is now, in the page's user space, or null when it is not known. */
+function penOrigin(state) {
+  if (state.tm === null || !state.penOk) return null;
+  const px = state.penX;
+  const py = state.penY + state.rise;
+  const tm = state.tm;
+  const tx = px * tm[0] + py * tm[2] + tm[4];
+  const ty = px * tm[1] + py * tm[3] + tm[5];
+  const x = tx * state.ctm[0] + ty * state.ctm[2] + state.ctm[4];
+  const y = tx * state.ctm[1] + ty * state.ctm[3] + state.ctm[5];
+  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+}
+
+/** Whether a glyph can be placed the way the text extraction places it: a horizontal font with known units. */
+function canPlace(state, glyph) {
+  return (
+    state.penOk &&
+    state.tm !== null &&
+    Number.isFinite(state.fontRaw) &&
+    Number.isFinite(state.glyphUnit) &&
+    Number.isFinite(state.hScaleRaw) &&
+    Number.isFinite(state.charSpacing) &&
+    Number.isFinite(state.wordSpacing) &&
+    Number.isFinite(state.rise) &&
+    Number.isFinite(state.penX) &&
+    Number.isFinite(state.penY) &&
+    typeof glyph.width === "number" &&
+    Number.isFinite(glyph.width) &&
+    glyph.vmetric === undefined
+  );
+}
+
+/**
+ * Walks the pen along one show, the way pdf.js's text extraction does
+ * (checked against 6.5.438: the same glyph widths, character and word spacing,
+ * Tz, and the same quirks), and says where each glyph starts: {x, y, outside}
+ * in the page's user space, the space an item's transform is in, or null for a
+ * glyph that cannot be placed. A glyph that starts outside the crop box
+ * (`view`) is the one pdf.js leaves out of the text, and the pen then moves
+ * by its width alone. A TJ number moves the pen after the glyph before it,
+ * unless that glyph was left out (the number then moves nothing); a number
+ * that follows no glyph, as a second in a row does, moves it by the number
+ * and by the character spacing. An unplaceable glyph leaves the pen unknown until the text
+ * state sets it again (a text matrix or a line move).
+ */
+function placeShow(state, list, view) {
+  const out = new Array(list.length).fill(null);
+  // No glyph yet since the start or the last TJ number, and whether the glyph
+  // last shown since then takes a number's spacing (the one before a number
+  // does, unless pdf.js left it out).
+  let chunkEmpty = true;
+  let spacingFollows = false;
+  for (let i = 0; i < list.length; i += 1) {
+    const glyph = list[i];
+    if (typeof glyph === "number") {
+      if (glyph === 0) continue;
+      const extra = glyph * (-state.fontRaw / 1000) * state.hScaleRaw;
+      if (state.penOk) {
+        // After no glyph (a leading number, or a second in a row) pdf.js adds
+        // the character spacing as well.
+        if (chunkEmpty) {
+          state.penX += state.charSpacing * state.hScaleRaw + extra;
+        } else if (spacingFollows) {
+          state.penX += extra;
+        }
+      }
+      chunkEmpty = true;
+      spacingFollows = false;
+      continue;
+    }
+    chunkEmpty = false;
+    if (
+      glyph === null ||
+      typeof glyph !== "object" ||
+      !canPlace(state, glyph)
+    ) {
+      state.penOk = false;
+      spacingFollows = false;
+      continue;
+    }
+    const origin = penOrigin(state);
+    if (origin === null) {
+      state.penOk = false;
+      spacingFollows = false;
+      continue;
+    }
+    const [x, y] = origin;
+    const text = typeof glyph.unicode === "string" ? glyph.unicode : "";
+    if (FORMAT_GLYPH.test(text)) {
+      out[i] = { x, y, outside: false };
+      spacingFollows = false;
+      continue;
+    }
+    const reach = glyph.width * state.glyphUnit * state.fontRaw;
+    const spacing =
+      state.charSpacing + (glyph.isSpace === true ? state.wordSpacing : 0);
+    if (SPACE_GLYPH.test(text)) {
+      state.penX += (reach + spacing) * state.hScaleRaw;
+      out[i] = { x, y, outside: false };
+      spacingFollows = true;
+      continue;
+    }
+    const isMark = MARK_GLYPH.test(text);
+    if (!isMark && isOutside(view, x, y, reach)) {
+      state.penX += reach * state.hScaleRaw;
+      out[i] = { x, y, outside: true };
+      spacingFollows = false;
+      continue;
+    }
+    state.penX += ((isMark ? 0 : reach) + spacing) * state.hScaleRaw;
+    out[i] = { x, y, outside: false };
+    spacingFollows = true;
+  }
+  return out;
+}
+
+/** Puts the pen at the start of a line: the line move and the text matrix both do. */
+function startLine(state, x, y) {
+  state.lineX = x;
+  state.lineY = y;
+  state.penX = x;
+  state.penY = y;
+  state.penOk = true;
+}
+
 /** The box around a box that a matrix maps. */
 function boxUnder(m, [x0, y0, x1, y1]) {
   const xs = [];
@@ -175,6 +318,22 @@ function freshState() {
     fontSize: Number.NaN,
     // The text matrix is not part of it: it starts over at each text object.
     tm: IDENTITY,
+    // Where the pen is: in the text matrix's own space, from the start of the
+    // text object or the last text matrix. Not known after a glyph that cannot
+    // be placed, until the next text matrix or line move.
+    penX: 0,
+    penY: 0,
+    lineX: 0,
+    lineY: 0,
+    penOk: true,
+    rise: 0,
+    wordSpacing: 0,
+    leading: 0,
+    // Tz as written (the sign counts for where the pen goes), the font size
+    // as written (a negative size turns the text), and what a glyph unit is.
+    hScaleRaw: 1,
+    fontRaw: Number.NaN,
+    glyphUnit: Number.NaN,
   };
 }
 
@@ -183,8 +342,22 @@ const fontSizeOf = (size) =>
     ? Math.abs(size)
     : Number.NaN;
 
+/**
+ * Sets the font and its size. A Type 3 font's own matrix says how large a
+ * glyph unit is, and without it the glyphs cannot be placed; any other font
+ * counts 1000 units to the size unless the page says its matrix.
+ */
+function setFontOf(state, fontId, size, fonts) {
+  state.type3 = fonts.isType3Font(fontId) !== false;
+  state.fontSize = fontSizeOf(size);
+  state.fontRaw = typeof size === "number" && size > 0 ? size : Number.NaN;
+  const matrix = fonts.fontMatrixOf(fontId);
+  const unit = isMatrix(matrix) && matrix[0] !== 0 ? matrix[0] : null;
+  state.glyphUnit = unit ?? (state.type3 ? Number.NaN : DEFAULT_GLYPH_UNIT);
+}
+
 /** Applies the keys of an ExtGState that change how paint is laid down. */
-function applyGState(state, pairs, isType3Font) {
+function applyGState(state, pairs, fonts) {
   if (!Array.isArray(pairs)) {
     state.alpha = Number.NaN;
     return;
@@ -207,8 +380,12 @@ function applyGState(state, pairs, isType3Font) {
     // An ExtGState can set the font too (`/Font [font size]`), and pdf.js
     // honours it, so a Type 3 font set this way must count as one.
     else if (key === "Font") {
-      state.type3 = !Array.isArray(value) || isType3Font(value[0]) !== false;
-      state.fontSize = fontSizeOf(Array.isArray(value) ? value[1] : undefined);
+      if (Array.isArray(value)) setFontOf(state, value[0], value[1], fonts);
+      else {
+        state.type3 = true;
+        state.fontSize = Number.NaN;
+        state.fontRaw = Number.NaN;
+      }
     }
   }
 }
@@ -245,8 +422,29 @@ const isPlain = (state) =>
  * `isType3Font(fontId)` says whether the font set by a `setFont`, or by an
  * ExtGState's `Font` entry, is Type 3; it must say true for a font it cannot
  * find out about.
+ *
+ * `placing` is optional and lets each glyph say where it starts: `view` is
+ * the crop box, [x0, y0, x1, y1], whose outside pdf.js leaves out of the text,
+ * and `fontMatrixOf(fontId)` is the font's matrix or null. Without it a glyph
+ * is placed with the default glyph unit and nothing is outside.
  */
-export function walkPaint(operatorList, OPS, isType3Font) {
+export function walkPaint(operatorList, OPS, isType3Font, placing = {}) {
+  const view =
+    Array.isArray(placing.view) &&
+    placing.view.length === 4 &&
+    placing.view.every(Number.isFinite)
+      ? placing.view
+      : null;
+  const fonts = {
+    isType3Font,
+    fontMatrixOf: (fontId) => {
+      try {
+        return placing.fontMatrixOf?.(fontId) ?? null;
+      } catch {
+        return null;
+      }
+    },
+  };
   const painted = [];
   const shapes = [];
   let usable = true;
@@ -255,6 +453,8 @@ export function walkPaint(operatorList, OPS, isType3Font) {
   // Inside a form or an annotation the matrix is not applied, so a shape there
   // is not placed. Inside a transparency group it is, but cannot be trusted.
   let foreign = 0;
+  // Text inside an annotation is painted but is never a text item of the page.
+  let annotated = 0;
   let grouped = 0;
   // The open marked-content sections, true for an optional-content one (`OC`),
   // and how many of them are open. A hidden layer still reaches the operator
@@ -342,10 +542,12 @@ export function walkPaint(operatorList, OPS, isType3Font) {
         false,
       );
       foreign += 1;
+      annotated += 1;
     } else if (op === OPS.endAnnotation) {
       const saved = stack.pop();
       if (saved !== undefined) state = saved;
       foreign = Math.max(0, foreign - 1);
+      annotated = Math.max(0, annotated - 1);
     } else if (op === OPS.beginMarkedContent) {
       marked.push(false);
     } else if (op === OPS.beginMarkedContentProps) {
@@ -364,7 +566,7 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       if (isMatrix(args)) state.ctm = compose(args, state.ctm);
       else usable = false;
     } else if (op === OPS.setGState) {
-      applyGState(state, args?.[0], isType3Font);
+      applyGState(state, args?.[0], fonts);
     } else if (op === OPS.clip || op === OPS.eoClip) {
       state.clipped = true;
     } else if (op === OPS.setLineWidth) {
@@ -383,16 +585,32 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       // colour we can read.
       state.fill = null;
     } else if (op === OPS.setFont) {
-      state.type3 = isType3Font(args?.[0]) !== false;
-      state.fontSize = fontSizeOf(args?.[1]);
+      setFontOf(state, args?.[0], args?.[1], fonts);
     } else if (op === OPS.beginText) {
       state.tm = IDENTITY;
+      startLine(state, 0, 0);
     } else if (op === OPS.setTextMatrix) {
       const m = isMatrix(args?.[0]) ? args[0] : args;
       state.tm = isMatrix(m) ? [...m] : null;
+      startLine(state, 0, 0);
+    } else if (op === OPS.moveText || op === OPS.setLeadingMoveText) {
+      const [dx, dy] = Array.isArray(args) ? args : [];
+      // TD sets the leading to minus its y, as the text extraction does.
+      if (op === OPS.setLeadingMoveText) state.leading = -dy;
+      startLine(state, state.lineX + dx, state.lineY + dy);
+    } else if (op === OPS.nextLine) {
+      startLine(state, state.lineX, state.lineY - state.leading);
+    } else if (op === OPS.setLeading) {
+      state.leading = typeof args?.[0] === "number" ? args[0] : Number.NaN;
+    } else if (op === OPS.setTextRise) {
+      state.rise = typeof args?.[0] === "number" ? args[0] : Number.NaN;
+    } else if (op === OPS.setWordSpacing) {
+      state.wordSpacing = typeof args?.[0] === "number" ? args[0] : Number.NaN;
     } else if (op === OPS.setHScale) {
       state.hScale =
         typeof args?.[0] === "number" ? Math.abs(args[0]) / 100 : Number.NaN;
+      state.hScaleRaw =
+        typeof args?.[0] === "number" ? args[0] / 100 : Number.NaN;
     } else if (op === OPS.setCharSpacing) {
       state.charSpacing = typeof args?.[0] === "number" ? args[0] : Number.NaN;
     } else if (op === OPS.setTextRenderingMode) {
@@ -413,9 +631,15 @@ export function walkPaint(operatorList, OPS, isType3Font) {
       if (STROKED_MODES.has(state.mode) || state.type3) {
         cover(i, WHOLE_PAGE, null, false);
       }
-      for (const glyph of glyphsOf(args) ?? []) {
+      const shown = glyphsOf(args) ?? [];
+      // Where each glyph starts moves the pen, so it is worked out before the
+      // squeeze is read, and for every entry, whether or not it has a character.
+      const places =
+        annotated > 0 ? shown.map(() => null) : placeShow(state, shown, view);
+      for (const [at, glyph] of shown.entries()) {
         if (typeof glyph?.unicode !== "string") continue;
         const squeeze = squeezeOf(state, glyph);
+        const place = places[at];
         for (const ch of glyph.unicode.normalize("NFKD")) {
           if (/\s/.test(ch)) continue;
           const seen = isSeen(ch);
@@ -426,6 +650,12 @@ export function walkPaint(operatorList, OPS, isType3Font) {
             fill: state.fill,
             invisible: state.mode === 3 || state.mode === 7,
             seq: i,
+            // Where it starts, and whether it is a glyph pdf.js leaves out, or
+            // one that is not on the page's text at all.
+            x: place?.x ?? null,
+            y: place?.y ?? null,
+            outside: place?.outside === true,
+            annotation: annotated > 0,
           });
         }
       }

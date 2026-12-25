@@ -1,0 +1,60 @@
+---
+title: "Data flow, trust boundaries and the controls on each crossing. Dashed: planned or off by default."
+---
+flowchart LR
+  subgraph untrusted["Untrusted: outside the server"]
+    direction TB
+    browser["Browser<br/>staff session"]
+    files["Uploaded files<br/>PDF, PNG, JPEG, XLSX, CSV"]
+  end
+
+  subgraph edge["Edge"]
+    web["web, nginx<br/>serves the app, proxies /api"]
+  end
+
+  subgraph trusted["Trusted: enforces every rule on the server"]
+    direction TB
+    api["api<br/>controllers call the permission guard,<br/>services use repositories"]
+    matrix["Role and permission matrix<br/>area 4 policy"]
+    mask["Masking by role<br/>bank details and prices, with a reason"]
+    reader["Reader child process<br/>PDF and sheet text, with caps"]
+    policy["AI destination policy<br/>synthetic data only, daily ceiling"]
+    md["Master data reader, inside the api<br/>by default the offline connector reads the synthetic data set,<br/>labelled Mock, with no network call"]
+  end
+
+  subgraph stores["Stores"]
+    direction TB
+    pg[("PostgreSQL<br/>data and audit chain")]
+    minio[("MinIO<br/>documents")]
+    redis[("Redis<br/>queues")]
+  end
+
+  subgraph external["Outside the api process"]
+    direction TB
+    ai["AI providers<br/>Mock AI by default"]
+    bc["mock-business-central container<br/>read over HTTP by the Business Central adapter<br/>only when MASTER_DATA_SOURCE=business-central"]
+    bcreal["Business Central, a real tenant<br/>untested (T-2); writes planned P-20"]
+  end
+
+  browser -->|"HTTPS, httpOnly Secure SameSite cookie"| web
+  web -->|"CSRF token, rate limit, helmet CSP, CORS allow-list, zod parse"| api
+  files -->|"size cap per kind, content type, extension and sniffer match"| api
+  api --> matrix
+  matrix -->|"refusal audited"| api
+  api --> mask
+  api -->|"text read in a separate process"| reader
+  api -->|"before any call"| policy
+  policy -->|"validated output, no action taken from it"| ai
+  api -->|"repositories only, hash-chained audit, append-only trigger"| pg
+  api -->|"checked bytes"| minio
+  api -->|"job data parsed by zod"| redis
+  api -->|"in process, read only"| md
+  md -.->|"a token, time limits, bounded bodies, same-origin links; off by default"| bc
+  api -.->|"writes need a preview and an approval"| bcreal
+
+  classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
+  classDef control fill:#fff3cd,stroke:#b58900,color:#111
+  classDef store fill:#eef7ee,stroke:#2e6b2e,color:#111
+  class bc,bcreal planned
+  class matrix,mask,reader,policy control
+  class pg,minio,redis store

@@ -120,7 +120,11 @@
       "covered": "Needed {{ordered}} with {{available}} available, {{shortBy}} short.",
       "empty": "No open order holds this item.",
       "listed": "Orders above, counted in On sales orders",
-      "heldOutTotal": "Orders above, held out as demand under review"
+      "heldOutTotal": "Orders above, held out as demand under review",
+      "heldOutCounted": "Waiting on its SPR, counted in On sales orders",
+      "listedCounted": "Orders above, not waiting on an SPR",
+      "heldOutTotalCounted": "Orders above, waiting on an SPR",
+      "countedNote": "Business Central counts every open line, so the lines waiting on an SPR are in On sales orders."
     },
     "purchases": {
       "title_one": "{{count}} open purchase order",

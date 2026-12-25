@@ -15,6 +15,12 @@ export interface PrimaryAction {
    */
   href?: string;
   disabled?: boolean;
+  /**
+   * A run is under way. The button keeps its focus (it is not disabled, which
+   * would drop the focus to the page), says it is busy and ignores a press,
+   * and the N key does nothing until it ends.
+   */
+  busy?: boolean;
 }
 
 interface Entry {
@@ -46,7 +52,7 @@ export function usePrimaryAction(action: PrimaryAction | null | undefined) {
   });
   const label = action?.label;
   const icon = action?.icon;
-  const disabled = action?.disabled ?? false;
+  const disabled = (action?.disabled ?? false) || (action?.busy ?? false);
   useEffect(() => {
     if (label === undefined) return;
     const token = Symbol("primary-action");

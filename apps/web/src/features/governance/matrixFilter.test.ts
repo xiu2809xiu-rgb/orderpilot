@@ -101,7 +101,7 @@ describe("filtering the matrix", () => {
   });
 
   it("finds a permission by its label, ignoring case", () => {
-    expect(run({ search: "DRAFT" }).matrix.permissions).toEqual([
+    expect(run({ search: "DRAFT ORDERS" }).matrix.permissions).toEqual([
       "orders.edit",
     ]);
   });
@@ -113,7 +113,7 @@ describe("filtering the matrix", () => {
   });
 
   it("ignores the spaces around what is typed", () => {
-    expect(run({ search: "  draft  " }).matrix.permissions).toEqual([
+    expect(run({ search: "  draft orders  " }).matrix.permissions).toEqual([
       "orders.edit",
     ]);
   });

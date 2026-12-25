@@ -492,7 +492,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -601,7 +604,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -745,7 +751,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -1587,7 +1596,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -1747,7 +1759,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -6334,9 +6349,12 @@
                             "heldOut": {
                               "type": "string",
                               "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                            },
+                            "heldOutCounted": {
+                              "type": "boolean"
                             }
                           },
-                          "required": ["listed", "heldOut"],
+                          "required": ["listed", "heldOut", "heldOutCounted"],
                           "additionalProperties": false
                         },
                         "purchaseLines": {
@@ -7731,6 +7749,199 @@
         },
         "summary": "One vendor: key facts, bank accounts masked by role, open purchase orders and items. Mock Business Central data",
         "tags": ["MasterData"]
+      }
+    },
+    "/api/v1/connectors": {
+      "get": {
+        "operationId": "Connectors_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": ["synthetic", "business-central"]
+                          },
+                          "mock": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["up", "degraded", "down", "unknown"]
+                          },
+                          "detail": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "checkedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "answeredAt": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "kinds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "owner": {
+                                  "type": "string",
+                                  "enum": ["connector", "synthetic"]
+                                }
+                              },
+                              "required": ["kind", "owner"],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "label",
+                          "source",
+                          "mock",
+                          "status",
+                          "detail",
+                          "checkedAt",
+                          "answeredAt",
+                          "kinds"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The connector this app reads through, with its health and which records come from it",
+        "tags": ["Connectors"]
+      }
+    },
+    "/api/v1/connectors/{key}/check": {
+      "post": {
+        "operationId": "Connectors_check",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": ["synthetic", "business-central"]
+                        },
+                        "mock": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["up", "degraded", "down", "unknown"]
+                        },
+                        "detail": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checkedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "answeredAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "kinds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "owner": {
+                                "type": "string",
+                                "enum": ["connector", "synthetic"]
+                              }
+                            },
+                            "required": ["kind", "owner"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "source",
+                        "mock",
+                        "status",
+                        "detail",
+                        "checkedAt",
+                        "answeredAt",
+                        "kinds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check one connector now and record what was found",
+        "tags": ["Connectors"]
       }
     },
     "/api/v1/orders": {
@@ -13794,7 +14005,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -13848,7 +14062,10 @@
                                     "tasks.complete",
                                     "masking.customerNote",
                                     "spr.route",
-                                    "spark.use"
+                                    "spark.use",
+                                    "drafts.read",
+                                    "drafts.edit",
+                                    "drafts.send"
                                   ]
                                 }
                               },
@@ -13909,7 +14126,10 @@
                                   "tasks.complete",
                                   "masking.customerNote",
                                   "spr.route",
-                                  "spark.use"
+                                  "spark.use",
+                                  "drafts.read",
+                                  "drafts.edit",
+                                  "drafts.send"
                                 ]
                               },
                               "kind": {
@@ -13984,7 +14204,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -14064,7 +14287,10 @@
                 "tasks.complete",
                 "masking.customerNote",
                 "spr.route",
-                "spark.use"
+                "spark.use",
+                "drafts.read",
+                "drafts.edit",
+                "drafts.send"
               ]
             }
           },
@@ -14161,7 +14387,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14211,7 +14440,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -14352,7 +14584,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14402,7 +14637,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -14547,7 +14785,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -14597,7 +14838,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -15389,7 +15633,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -15813,7 +16060,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -16273,7 +16523,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -16720,7 +16973,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -16848,7 +17104,10 @@
                                 "tasks.complete",
                                 "masking.customerNote",
                                 "spr.route",
-                                "spark.use"
+                                "spark.use",
+                                "drafts.read",
+                                "drafts.edit",
+                                "drafts.send"
                               ]
                             }
                           },
@@ -16997,7 +17256,10 @@
                               "tasks.complete",
                               "masking.customerNote",
                               "spr.route",
-                              "spark.use"
+                              "spark.use",
+                              "drafts.read",
+                              "drafts.edit",
+                              "drafts.send"
                             ]
                           }
                         },
@@ -18668,7 +18930,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -18856,7 +19121,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -19919,6 +20187,3071 @@
         "tags": ["Profile pictures"]
       }
     },
+    "/api/v1/drafts": {
+      "get": {
+        "operationId": "Drafts_list",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "subjectType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["ORDER", "SPR"]
+            }
+          },
+          {
+            "name": "subjectNo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["DRAFT", "SENT", "DISCARDED"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "CUSTOMER_ORDER_UPDATE",
+                              "CUSTOMER_REVISE_PO"
+                            ]
+                          },
+                          "subjectType": {
+                            "type": "string",
+                            "enum": ["ORDER", "SPR"]
+                          },
+                          "subjectNo": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "customerNo": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "recipient": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "subject": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "body": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": ["PERSON", "AI"]
+                          },
+                          "ai": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "provider": {
+                                "type": "string",
+                                "enum": [
+                                  "mock",
+                                  "gemini",
+                                  "groq",
+                                  "openai-compatible",
+                                  "bedrock",
+                                  "anthropic"
+                                ]
+                              },
+                              "model": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "mock": {
+                                "type": "boolean"
+                              },
+                              "promptVersion": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "traceId": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "provider",
+                              "model",
+                              "mock",
+                              "promptVersion",
+                              "traceId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["DRAFT", "SENT", "DISCARDED"]
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "draftedById": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "draftedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "editedById": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "editedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "discardedById": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "discardedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "discardReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "sentById": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "sentAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "sentMessageId": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "subjectType",
+                          "subjectNo",
+                          "customerNo",
+                          "recipient",
+                          "subject",
+                          "body",
+                          "origin",
+                          "ai",
+                          "status",
+                          "version",
+                          "draftedById",
+                          "draftedAt",
+                          "editedById",
+                          "editedAt",
+                          "discardedById",
+                          "discardedAt",
+                          "discardReason",
+                          "sentById",
+                          "sentAt",
+                          "sentMessageId",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "pageSize": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 200
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["page", "pageSize", "total"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data", "meta"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role lacks the permission. Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The order named by subjectNo is unknown or cannot be opened.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Draft messages, newest first, optionally for one order or in one status",
+        "tags": ["Drafts"]
+      },
+      "post": {
+        "operationId": "Drafts_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["CUSTOMER_ORDER_UPDATE", "CUSTOMER_REVISE_PO"]
+                  },
+                  "subjectType": {
+                    "type": "string",
+                    "enum": ["ORDER", "SPR"]
+                  },
+                  "subjectNo": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": ["ai", "blank"]
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254
+                  }
+                },
+                "required": ["kind", "subjectType", "subjectNo", "mode"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_ORDER_UPDATE",
+                            "CUSTOMER_REVISE_PO"
+                          ]
+                        },
+                        "subjectType": {
+                          "type": "string",
+                          "enum": ["ORDER", "SPR"]
+                        },
+                        "subjectNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "customerNo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "subject": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": ["PERSON", "AI"]
+                        },
+                        "ai": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": [
+                                "mock",
+                                "gemini",
+                                "groq",
+                                "openai-compatible",
+                                "bedrock",
+                                "anthropic"
+                              ]
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mock": {
+                              "type": "boolean"
+                            },
+                            "promptVersion": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "traceId": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "mock",
+                            "promptVersion",
+                            "traceId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["DRAFT", "SENT", "DISCARDED"]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "draftedById": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "draftedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "editedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "subjectType",
+                        "subjectNo",
+                        "customerNo",
+                        "recipient",
+                        "subject",
+                        "body",
+                        "origin",
+                        "ai",
+                        "status",
+                        "version",
+                        "draftedById",
+                        "draftedAt",
+                        "editedById",
+                        "editedAt",
+                        "discardedById",
+                        "discardedAt",
+                        "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role lacks the permission. Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The order already has five open drafts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The kind or the subject has no draft yet (DRAFT_NOT_AVAILABLE), or the drafted text holds a link, an amount or a bank detail (DRAFT_CONTENT_REFUSED). Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start a draft for an order, written from a starter by a person or drafted by the AI. Audited. Nothing is sent",
+        "tags": ["Drafts"]
+      }
+    },
+    "/api/v1/drafts/{id}": {
+      "get": {
+        "operationId": "Drafts_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_ORDER_UPDATE",
+                            "CUSTOMER_REVISE_PO"
+                          ]
+                        },
+                        "subjectType": {
+                          "type": "string",
+                          "enum": ["ORDER", "SPR"]
+                        },
+                        "subjectNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "customerNo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "subject": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": ["PERSON", "AI"]
+                        },
+                        "ai": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": [
+                                "mock",
+                                "gemini",
+                                "groq",
+                                "openai-compatible",
+                                "bedrock",
+                                "anthropic"
+                              ]
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mock": {
+                              "type": "boolean"
+                            },
+                            "promptVersion": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "traceId": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "mock",
+                            "promptVersion",
+                            "traceId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["DRAFT", "SENT", "DISCARDED"]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "draftedById": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "draftedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "editedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "subjectType",
+                        "subjectNo",
+                        "customerNo",
+                        "recipient",
+                        "subject",
+                        "body",
+                        "origin",
+                        "ai",
+                        "status",
+                        "version",
+                        "draftedById",
+                        "draftedAt",
+                        "editedById",
+                        "editedAt",
+                        "discardedById",
+                        "discardedAt",
+                        "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role lacks the permission. Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An unknown id and a draft of an order the person cannot open answer the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "One draft",
+        "tags": ["Drafts"]
+      },
+      "patch": {
+        "operationId": "Drafts_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "recipient": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 254
+                  },
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150,
+                    "pattern": "^[^\\r\\n\\0]*$"
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "^[^\\0]*$"
+                  }
+                },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_ORDER_UPDATE",
+                            "CUSTOMER_REVISE_PO"
+                          ]
+                        },
+                        "subjectType": {
+                          "type": "string",
+                          "enum": ["ORDER", "SPR"]
+                        },
+                        "subjectNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "customerNo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "subject": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": ["PERSON", "AI"]
+                        },
+                        "ai": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": [
+                                "mock",
+                                "gemini",
+                                "groq",
+                                "openai-compatible",
+                                "bedrock",
+                                "anthropic"
+                              ]
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mock": {
+                              "type": "boolean"
+                            },
+                            "promptVersion": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "traceId": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "mock",
+                            "promptVersion",
+                            "traceId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["DRAFT", "SENT", "DISCARDED"]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "draftedById": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "draftedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "editedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "subjectType",
+                        "subjectNo",
+                        "customerNo",
+                        "recipient",
+                        "subject",
+                        "body",
+                        "origin",
+                        "ai",
+                        "status",
+                        "version",
+                        "draftedById",
+                        "draftedAt",
+                        "editedById",
+                        "editedAt",
+                        "discardedById",
+                        "discardedAt",
+                        "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role lacks the permission. Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version is not the current one, or the draft has ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The text holds a bank detail (DRAFT_CONTENT_REFUSED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit the recipient, the subject or the text, at the version the person saw. Audited",
+        "tags": ["Drafts"]
+      }
+    },
+    "/api/v1/drafts/{id}/send": {
+      "post": {
+        "operationId": "Drafts_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_ORDER_UPDATE",
+                            "CUSTOMER_REVISE_PO"
+                          ]
+                        },
+                        "subjectType": {
+                          "type": "string",
+                          "enum": ["ORDER", "SPR"]
+                        },
+                        "subjectNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "customerNo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "subject": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": ["PERSON", "AI"]
+                        },
+                        "ai": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": [
+                                "mock",
+                                "gemini",
+                                "groq",
+                                "openai-compatible",
+                                "bedrock",
+                                "anthropic"
+                              ]
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mock": {
+                              "type": "boolean"
+                            },
+                            "promptVersion": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "traceId": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "mock",
+                            "promptVersion",
+                            "traceId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["DRAFT", "SENT", "DISCARDED"]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "draftedById": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "draftedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "editedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "subjectType",
+                        "subjectNo",
+                        "customerNo",
+                        "recipient",
+                        "subject",
+                        "body",
+                        "origin",
+                        "ai",
+                        "status",
+                        "version",
+                        "draftedById",
+                        "draftedAt",
+                        "editedById",
+                        "editedAt",
+                        "discardedById",
+                        "discardedAt",
+                        "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not just a version, or the stored recipient is not a reserved test address (a recipient detail). Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role lacks the permission. Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version is not the current one, or the draft was already sent, or is no longer a draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The stored text holds a bank detail, a link or an amount (DRAFT_CONTENT_REFUSED). Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than ten sends in a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UPSTREAM_UNAVAILABLE: the test inbox did not take the message, try again, the draft is kept. MAIL_DISABLED: sending is switched off here, do not retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a draft to the Mailpit test inbox only. Audited. The sent text is final",
+        "tags": ["Drafts"]
+      }
+    },
+    "/api/v1/drafts/{id}/discard": {
+      "post": {
+        "operationId": "Drafts_discard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": ["version"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "CUSTOMER_ORDER_UPDATE",
+                            "CUSTOMER_REVISE_PO"
+                          ]
+                        },
+                        "subjectType": {
+                          "type": "string",
+                          "enum": ["ORDER", "SPR"]
+                        },
+                        "subjectNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "customerNo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "recipient": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "subject": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "body": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": ["PERSON", "AI"]
+                        },
+                        "ai": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "provider": {
+                              "type": "string",
+                              "enum": [
+                                "mock",
+                                "gemini",
+                                "groq",
+                                "openai-compatible",
+                                "bedrock",
+                                "anthropic"
+                              ]
+                            },
+                            "model": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "mock": {
+                              "type": "boolean"
+                            },
+                            "promptVersion": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "traceId": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "provider",
+                            "model",
+                            "mock",
+                            "promptVersion",
+                            "traceId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": ["DRAFT", "SENT", "DISCARDED"]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "draftedById": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "draftedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "editedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardedById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "discardReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "sentById": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "sentMessageId": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "subjectType",
+                        "subjectNo",
+                        "customerNo",
+                        "recipient",
+                        "subject",
+                        "body",
+                        "origin",
+                        "ai",
+                        "status",
+                        "version",
+                        "draftedById",
+                        "draftedAt",
+                        "editedById",
+                        "editedAt",
+                        "discardedById",
+                        "discardedAt",
+                        "discardReason",
+                        "sentById",
+                        "sentAt",
+                        "sentMessageId",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role lacks the permission. Audited.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The version is not the current one, or the draft was already sent or discarded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "SESSION_EXPIRED",
+                            "REFRESH_REUSED",
+                            "FORBIDDEN",
+                            "CSRF_INVALID",
+                            "DEMO_MODE_DISABLED",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "RATE_LIMITED",
+                            "UPSTREAM_UNAVAILABLE",
+                            "INTERNAL_ERROR",
+                            "TWO_STEP_REQUIRED",
+                            "TWO_STEP_CHALLENGE_ENDED",
+                            "TWO_STEP_CODE_INVALID",
+                            "TWO_STEP_LOCKED",
+                            "TWO_STEP_SETUP_ENDED",
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "nullable": true,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        },
+                        "traceId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["code", "message", "details", "traceId"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Discard a draft. It is kept, never deleted. Audited",
+        "tags": ["Drafts"]
+      }
+    },
     "/api/v1/spark/dictation": {
       "get": {
         "operationId": "Spark_dictation",
@@ -19979,7 +23312,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20157,7 +23493,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20303,7 +23642,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20604,7 +23946,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20673,7 +24018,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20763,7 +24111,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -20832,7 +24183,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21263,7 +24617,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21332,7 +24689,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21401,7 +24761,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {
@@ -21470,7 +24833,10 @@
                             "TWO_STEP_CODE_INVALID",
                             "TWO_STEP_LOCKED",
                             "TWO_STEP_SETUP_ENDED",
-                            "PASSWORD_INCORRECT"
+                            "PASSWORD_INCORRECT",
+                            "DRAFT_CONTENT_REFUSED",
+                            "DRAFT_NOT_AVAILABLE",
+                            "MAIL_DISABLED"
                           ]
                         },
                         "message": {

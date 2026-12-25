@@ -37,4 +37,7 @@ export const GovernanceNoticeRead200DataPermissionsItem = {
   maskingcustomerNote: 'masking.customerNote',
   sprroute: 'spr.route',
   sparkuse: 'spark.use',
+  draftsread: 'drafts.read',
+  draftsedit: 'drafts.edit',
+  draftssend: 'drafts.send',
 } as const;

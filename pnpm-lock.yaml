@@ -308,6 +308,9 @@ importers:
       jpeg-js:
         specifier: 0.4.4
         version: 0.4.4
+      nodemailer:
+        specifier: 10.6.7
+        version: 10.6.7
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
@@ -5463,6 +5466,10 @@ packages:
 
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
+
+  nodemailer@10.6.7:
+    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
+    engines: {node: '>=20.0.0'}
 
   normalize-package-data@8.0.0:
     resolution: {integrity: sha512-RWk+PI433eESQ7ounYxIp67CYuVsS1uYSonX3kA6ps/3LWfjVQa/ptEg6Y3T6uAMq1mWpX9PQ+qx+QaHpsc7gQ==}
@@ -11556,6 +11563,8 @@ snapshots:
     optional: true
 
   node-int64@0.4.0: {}
+
+  nodemailer@10.6.7: {}
 
   normalize-package-data@8.0.0:
     dependencies:

@@ -164,10 +164,13 @@ export const itemDetailSchema = itemRowSchema.extend({
   /**
    * How Qty. on Sales Order is made up: `listed` is the open lines that count
    * towards it, and equals it. Held-out lines are apart, in `heldOut`.
+   * That is so only while `heldOutCounted` is false. When it is true the
+   * source counts every open line, so `listed` plus `heldOut` is the figure.
    */
   salesOrderBreakdown: z.object({
     listed: decimalStringSchema,
     heldOut: decimalStringSchema,
+    heldOutCounted: z.boolean(),
   }),
   purchaseLines: z.array(itemPurchaseLineSchema),
   sprs: z.array(itemSprSchema),

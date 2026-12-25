@@ -33,7 +33,7 @@ const INBOX = ["Home", "My tasks"];
 const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SYSTEM_ADMIN: {
     home: ["Home"],
-    system: ["Users", "Roles", "Audit log", "Monitoring"],
+    system: ["Users", "Roles", "Audit log", "Monitoring", "Connectors"],
   },
   PRODUCT_MANAGER: {
     home: INBOX,

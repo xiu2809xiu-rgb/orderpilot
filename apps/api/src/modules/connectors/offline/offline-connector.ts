@@ -1,6 +1,7 @@
 import type { SyntheticDataset } from "@orderpilot/synthetic-data";
 import type { DatasetSource } from "../../../common/synthetic-source.js";
 import type { RecordMap } from "../domain/records.js";
+import { onlyRequested } from "../domain/stock-selection.js";
 import {
   ConnectorError,
   RECORD_KINDS,
@@ -11,6 +12,8 @@ import {
   type RecordsTogether,
   type SystemConnector,
 } from "../domain/system-connector.js";
+
+export const OFFLINE_CONNECTOR_ID = "offline";
 
 type Mapper<K extends RecordKind> = (
   dataset: SyntheticDataset,
@@ -68,13 +71,17 @@ const mappers: { readonly [K in RecordKind]: Mapper<K> } = {
         swiftCode: account.swiftCode,
         iban: account.iban,
       })),
-  stockLevels: (dataset) =>
-    dataset.items.map((item) => ({
+  stockLevels: (dataset, query) => {
+    const levels = dataset.items.map((item) => ({
       itemNo: item.no,
       inventory: item.inventory,
       qtyOnSalesOrder: item.qtyOnSalesOrder,
       qtyOnPurchOrder: item.qtyOnPurchOrder,
-    })),
+    }));
+    return query.itemNos === undefined
+      ? levels
+      : onlyRequested(levels, query.itemNos);
+  },
 };
 
 /**
@@ -84,9 +91,11 @@ const mappers: { readonly [K in RecordKind]: Mapper<K> } = {
  * up once per call, because the set turns over daily, and keeps its order.
  */
 export class OfflineConnector implements SystemConnector {
-  readonly id = "offline";
+  readonly id = OFFLINE_CONNECTOR_ID;
   readonly label = "Mock Business Central (Synthetic demo data)";
   readonly mock = true;
+  // The set leaves a short line out of Qty. on Sales Order while its SPR waits.
+  readonly stockBasis = "net-of-held-out" as const;
 
   constructor(private readonly source: DatasetSource) {}
 

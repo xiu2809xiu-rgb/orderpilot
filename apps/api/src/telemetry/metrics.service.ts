@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Histogram, Registry, collectDefaultMetrics } from "prom-client";
+import { Gauge, Histogram, Registry, collectDefaultMetrics } from "prom-client";
 
 /** Seconds, from a few milliseconds to ten seconds: what an API request can take. */
 const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
@@ -14,6 +14,7 @@ const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
 export class MetricsService {
   readonly registry = new Registry();
   private readonly httpDuration: Histogram<"method" | "route" | "status">;
+  private readonly connectorStatus: Gauge<"connector" | "status">;
 
   constructor() {
     collectDefaultMetrics({ register: this.registry, prefix: "orderpilot_" });
@@ -24,6 +25,25 @@ export class MetricsService {
       buckets: BUCKETS,
       registers: [this.registry],
     });
+    this.connectorStatus = new Gauge({
+      name: "orderpilot_connector_status",
+      help: "1 for the status a connector was last checked as, 0 for the other two.",
+      labelNames: ["connector", "status"],
+      registers: [this.registry],
+    });
+  }
+
+  /** Labels are the connector id and a status word: no address, no company. */
+  setConnectorStatus(
+    connector: string,
+    current: "up" | "degraded" | "down",
+  ): void {
+    for (const status of ["up", "degraded", "down"] as const) {
+      this.connectorStatus.set(
+        { connector, status },
+        status === current ? 1 : 0,
+      );
+    }
   }
 
   observeRequest(

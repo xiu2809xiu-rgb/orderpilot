@@ -18,6 +18,7 @@ import { AvailabilityModule } from "./modules/availability/availability.module.j
 import { ChecksModule } from "./modules/checks/checks.module.js";
 import { InsightsModule } from "./modules/insights/insights.module.js";
 import { GovernanceModule } from "./modules/governance/governance.module.js";
+import { ConnectorStatusModule } from "./modules/connectors/status/connector-status.module.js";
 import { MasterDataModule } from "./modules/master-data/master-data.module.js";
 import { OrdersModule } from "./modules/orders/orders.module.js";
 import { ProfilePicturesModule } from "./modules/profile-pictures/profile-pictures.module.js";
@@ -26,6 +27,7 @@ import { MonitoringModule } from "./modules/monitoring/monitoring.module.js";
 import { OperationLogModule } from "./modules/operation-log/operation-log.module.js";
 import { QueueModule } from "./queue/queue.module.js";
 import { RedisModule } from "./redis/redis.module.js";
+import { DraftsModule } from "./modules/drafts/drafts.module.js";
 import { SparkModule } from "./modules/spark/spark.module.js";
 import { StorageModule } from "./storage/storage.module.js";
 import { WorkflowsModule } from "./modules/workflows/workflows.module.js";
@@ -69,6 +71,7 @@ export class AppModule {
         AuthModule.register(config),
         WorkflowsModule,
         MasterDataModule,
+        ConnectorStatusModule,
         OrdersModule,
         ChecksModule,
         InsightsModule,
@@ -80,6 +83,7 @@ export class AppModule {
         AvailabilityModule,
         AiModule,
         ProfilePicturesModule,
+        DraftsModule,
         SparkModule,
         DocumentsModule,
       ],

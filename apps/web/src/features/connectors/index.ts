@@ -1,5 +1,6 @@
 import { Plug } from "lucide-react";
-import { defineFeature, devOnlyPage } from "../define";
+import { lazy } from "react";
+import { defineFeature } from "../define";
 
 export default defineFeature({
   id: "connectors",
@@ -16,8 +17,5 @@ export default defineFeature({
     },
   ],
   cues: [],
-  planned: true,
-  Page: devOnlyPage(
-    import.meta.env.DEV ? () => import("./ConnectorsPage") : undefined,
-  ),
+  Page: lazy(() => import("./ConnectorsPage")),
 });

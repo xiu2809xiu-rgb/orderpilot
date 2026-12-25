@@ -1,7 +1,10 @@
 import type { z } from "zod";
 import type { AiProvider, DataOrigin, DocumentKind } from "@orderpilot/shared";
+import type { BusinessCentralSettings } from "../modules/connectors/business-central/business-central-settings.js";
 import { ConfigError } from "./config-error.js";
 import { envSchema, type Env } from "./env.schema.js";
+import { buildMailSettings, type MailSettings } from "./mail-settings.js";
+import { buildBusinessCentralSettings } from "./master-data-settings.js";
 
 /**
  * The typed configuration. Built once at start-up from the environment, then
@@ -119,6 +122,18 @@ export class AppConfig {
     readonly questionsPerDay: number;
   };
 
+  /** Where a message goes and from whom (P-87 step 2). Holds no secret and is never logged. */
+  readonly mail: MailSettings;
+
+  /**
+   * Where the Business Central kinds come from (P-20). `businessCentral` is
+   * null unless the source needs it, and holds the secret as a `Secret`.
+   */
+  readonly masterData: {
+    readonly source: Env["MASTER_DATA_SOURCE"];
+    readonly businessCentral: BusinessCentralSettings | null;
+  };
+
   readonly database: { readonly url: string };
   readonly redis: { readonly url: string };
   readonly workflows: {
@@ -220,6 +235,11 @@ export class AppConfig {
     this.spark = {
       questionsPerMinute: env.SPARK_QUESTIONS_PER_MINUTE,
       questionsPerDay: env.SPARK_QUESTIONS_PER_DAY,
+    };
+    this.mail = buildMailSettings(env);
+    this.masterData = {
+      source: env.MASTER_DATA_SOURCE,
+      businessCentral: buildBusinessCentralSettings(env),
     };
     this.database = { url: env.DATABASE_URL };
     this.redis = { url: env.REDIS_URL };
