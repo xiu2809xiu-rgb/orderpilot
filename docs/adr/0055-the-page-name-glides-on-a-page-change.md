@@ -1,6 +1,6 @@
 # ADR 0055: The page's name glides across on a page change
 
-- **Status:** Proposed by Azri. The shell is area 1's, so Richie accepts or declines it in review.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Proposed by Azri.
 - **Date:** 2026-11-16
 - **Story:** none; UI polish for the proposal demo
 

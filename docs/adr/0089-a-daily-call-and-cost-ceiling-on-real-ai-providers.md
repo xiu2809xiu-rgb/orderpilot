@@ -1,6 +1,6 @@
 # ADR 0089: A daily call and cost ceiling on real AI providers
 
-- **Status:** Proposed on 17 Dec 2026. Richie's own Claude key is set, so Spark, the fields job and the reading of photos and scans spend real money. The two defaults below are the lead's and Richie may change them. Angelyn may look at it, since the check sits in the gateway beside her destination check.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Richie's own Claude key is set, so Spark, the fields job and the reading of photos and scans spend real money. The two defaults below are the lead's and Richie may change them. Angelyn may look at it, since the check sits in the gateway beside her destination check.
 - **Date:** 2026-12-17
 - **Story:** [#573](https://github.com/xiu2809xiu-rgb/orderpilot/issues/573), step 9 of [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486), after [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md) (the gateway, its usage record and its destination check), [ADR 0081](0081-claude-as-a-provider-of-the-ai-gateway.md) (the prices `pnpm ai:key` sets) and [ADR 0085](0085-a-vision-model-reads-a-photo-or-a-scan.md) (the vision prices).
 
