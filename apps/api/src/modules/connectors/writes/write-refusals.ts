@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AuditService } from "../../../audit/audit.service.js";
 import { ConflictError, NotFoundError } from "../../../common/domain-error.js";
+import { Database } from "../../../database/database.js";
 import {
   WRITE_ENTITY,
   type Authorise,
@@ -20,7 +21,11 @@ const actorOf = (actor: WriteActor) =>
  */
 @Injectable()
 export class WriteRefusals {
-  constructor(@Inject(AuditService) private readonly audit: AuditService) {}
+  constructor(
+    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(Database)
+    private readonly database: Pick<Database, "inTransaction">,
+  ) {}
 
   async record(
     reason: StepRefusal,
@@ -62,7 +67,13 @@ export class WriteRefusals {
     ]);
   }
 
-  /** Runs the consumer's permission check first. A refusal is audited as `not-permitted` and rethrown as it came. */
+  /**
+   * What every step does first. It does not start inside a caller's transaction,
+   * which would take ours in: a refusal would be undone with it, the attempt
+   * would not be committed before the call, and a rollback would free a spent
+   * approval. Then the consumer's permission check runs. A refusal is audited as
+   * `not-permitted` and rethrown as it came.
+   */
   async authorised(
     authorise: Authorise,
     entityId: string,
@@ -70,6 +81,9 @@ export class WriteRefusals {
     info: WriteRequestInfo,
     extra: { readonly previewHash?: string; readonly step: string },
   ): Promise<void> {
+    if (this.database.inTransaction) {
+      throw new Error("A connector write cannot run inside a transaction.");
+    }
     try {
       await authorise(actor);
     } catch (error) {

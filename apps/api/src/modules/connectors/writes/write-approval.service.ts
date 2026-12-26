@@ -1,11 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AuditService } from "../../../audit/audit.service.js";
 import { Clock } from "../../../common/clock.js";
+import { ValidationFailedError } from "../../../common/domain-error.js";
+import { toFieldIssues } from "../../../common/zod-validation.pipe.js";
 import { Database } from "../../../database/database.js";
 import { SYSTEM_CONNECTOR } from "../system-connector.token.js";
 import type { SystemConnector } from "../domain/system-connector.js";
 import { selfApproval } from "./domain/write-approval-rules.js";
-import type { WriteCommand } from "./domain/write-command.js";
+import {
+  writeCommandSchema,
+  type WriteCommand,
+} from "./domain/write-command.js";
 import {
   previewHashOf,
   renderPreview,
@@ -78,6 +83,12 @@ export class WriteApprovalService {
         },
       );
     }
+    // A TypeScript type lets an extra key through, so the strict schema decides
+    // what is stored: a bank field is refused here and never reaches the table.
+    const parsed = writeCommandSchema.safeParse(command);
+    if (!parsed.success) {
+      throw new ValidationFailedError(toFieldIssues(parsed.error));
+    }
     const now = this.clock.now();
     const expiresAt = new Date(
       now.getTime() + this.settings.approvalMinutes * 60_000,
@@ -87,7 +98,7 @@ export class WriteApprovalService {
         connectorKey: this.connector.id,
         operation: command.operation,
         previewHash,
-        command,
+        command: parsed.data,
         requestedByUserId: proposer.id,
         expiresAt,
         traceId: info.traceId,
@@ -100,7 +111,7 @@ export class WriteApprovalService {
       });
       return {
         id: row.id,
-        preview: renderPreview(this.connector, command),
+        preview: renderPreview(this.connector, parsed.data),
         previewHash,
         expiresAt,
       };

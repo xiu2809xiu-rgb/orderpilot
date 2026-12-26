@@ -59,11 +59,6 @@ export class ConnectorWriteService {
     info: WriteRequestInfo,
     authorise: Authorise,
   ): Promise<WriteReport> {
-    // A caller's transaction would take both of ours in, so the attempt would not be
-    // committed before the call and a rollback would free a spent approval.
-    if (this.database.inTransaction) {
-      throw new Error("A connector write cannot run inside a transaction.");
-    }
     const previewHash = previewHashOf(this.connector.id, command);
     const refused = { previewHash, step: "execute" };
     await this.refusals.authorised(authorise, approvalId, actor, info, refused);
