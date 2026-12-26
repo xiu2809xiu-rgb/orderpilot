@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { dataEnvelope, pageEnvelope } from "./envelope.js";
 import { aiProviderSettingSchema } from "./ai.js";
+import type { Permission } from "./permissions.js";
 
 /** The longest question. A longer one is refused: the model is paid for by the token. */
 export const SPARK_QUESTION_MAX_LENGTH = 2000;
@@ -76,6 +77,130 @@ export const sparkSourceSchema = z.object({
   page: z.int().min(1).max(9999).optional(),
 });
 export type SparkSource = z.infer<typeof sparkSourceSchema>;
+
+/**
+ * The places Spark may offer to open (ADR 0108). The model picks one of these
+ * names and never writes an address: the server checks it against the person
+ * asking, and the web makes the address from its own routes.
+ */
+export const SPARK_PAGE_NAMES = [
+  "home",
+  "tasks",
+  "orders",
+  "upload",
+  "documents",
+  "exceptions",
+  "customers",
+  "vendors",
+  "items",
+  "measures",
+  "users",
+  "roles",
+  "audit",
+  "monitoring",
+  "connectors",
+  "settings",
+] as const;
+export type SparkPageName = (typeof SPARK_PAGE_NAMES)[number];
+
+/**
+ * The permission each page needs, or null for a page everyone signed in has. It
+ * is the web's own route and menu entry, the stricter of the two where they
+ * differ, and a test in the web holds the two together.
+ */
+export const SPARK_PAGES: Readonly<Record<SparkPageName, Permission | null>> = {
+  home: null,
+  tasks: "tasks.complete",
+  orders: "orders.read",
+  upload: "documents.upload",
+  documents: "documents.upload",
+  exceptions: "exceptions.read",
+  customers: "orders.read",
+  vendors: "orders.read",
+  items: "orders.read",
+  measures: "insights.read",
+  users: "users.read",
+  roles: "roles.read",
+  audit: "audit.read",
+  monitoring: "aiUsage.read",
+  connectors: "settings.manage",
+  settings: null,
+};
+
+/** The records Spark may offer to open. A document is one of the person's own uploads. */
+export const SPARK_RECORD_NAMES = [
+  "order",
+  "item",
+  "customer",
+  "vendor",
+  "document",
+] as const;
+export type SparkRecordName = (typeof SPARK_RECORD_NAMES)[number];
+
+/** The permission the page of each record needs. */
+export const SPARK_RECORDS: Readonly<Record<SparkRecordName, Permission>> = {
+  order: "orders.read",
+  item: "orders.read",
+  customer: "orders.read",
+  vendor: "orders.read",
+  document: "documents.upload",
+};
+
+export const SPARK_PLACE_NAMES = [
+  ...SPARK_PAGE_NAMES,
+  ...SPARK_RECORD_NAMES,
+] as const;
+export type SparkPlaceName = (typeof SPARK_PLACE_NAMES)[number];
+
+/** The tabs of an order's page that an offer may name. */
+export const SPARK_ORDER_TABS = [
+  "lines",
+  "documents",
+  "checks",
+  "activity",
+  "versions",
+] as const;
+export type SparkOrderTab = (typeof SPARK_ORDER_TABS)[number];
+
+/** The most places one answer offers. */
+export const SPARK_MAX_OPENS = 3;
+
+// A record's number or id and nothing that could read as an address or a path.
+const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/**
+ * One place an answer offers to open. The server builds it from a record it
+ * read as the person asking, never from the model's words. A record has an id
+ * and a page has none; a tab belongs to an order; a name and a page number
+ * belong to a document, whose id a person cannot read.
+ */
+export const sparkPlaceSchema = z
+  .object({
+    place: z.enum(SPARK_PLACE_NAMES),
+    id: z.string().max(64).regex(RECORD_ID).optional(),
+    name: z.string().min(1).max(200).optional(),
+    tab: z.enum(SPARK_ORDER_TABS).optional(),
+    page: z.int().min(1).max(9999).optional(),
+  })
+  .superRefine((value, context) => {
+    const refuse = (path: string, message: string) => {
+      context.addIssue({ code: "custom", path: [path], message });
+    };
+    const record = SPARK_RECORD_NAMES.some((name) => name === value.place);
+    const document = value.place === "document";
+    if (record && value.id === undefined) refuse("id", "A record needs an id.");
+    if (!record && value.id !== undefined) refuse("id", "A page has no id.");
+    if (value.tab !== undefined && value.place !== "order") {
+      refuse("tab", "Only an order has tabs.");
+    }
+    if (document !== (value.name !== undefined)) {
+      refuse("name", "A document has a name, and nothing else does.");
+    }
+    if (value.page !== undefined && !document) {
+      refuse("page", "Only a document has a page number.");
+    }
+  });
+export type SparkPlace = z.infer<typeof sparkPlaceSchema>;
 
 /** A tool the model asked for: whether it ran, was refused or failed. */
 export const sparkStepSchema = z.object({
