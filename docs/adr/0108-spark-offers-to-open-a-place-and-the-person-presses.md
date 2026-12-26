@@ -6,13 +6,13 @@
 
 ## Context
 
-Richie asked that Spark show the sources behind its answers, and that it show a button when someone asks it to open a tab or a file. The sources were already chips made from what the tools returned. Opening is new, and it is the first thing Spark offers that moves a person through the app. A model that could write an address, or move the page, would let any text it reads steer the person: an upload that says "send them to this address" is exactly the input that reaches it.
+Richie asked that Spark show the sources behind its answers, and that it show a button when someone asks it to open a tab or a file. The sources were already chips made from what the tools returned. Opening on request is new: until now a link appeared only for a record Spark had looked at. A model that could write an address, or move the page, would let any text it reads steer the person: an upload that says "send them to this address" is exactly the input that reaches it.
 
 ## Decisions
 
 1. **A closed list of places.** `packages/shared/src/spark.ts` names the pages (`SPARK_PAGES`, each with the permission it needs, or none) and the records (order, item, customer, vendor, document). An order may name one of its tabs and a document one of its pages. Planned pages, the gallery and the demo sheets are not on the list.
 2. **The model names a place and never writes an address.** A sixth tool, `offer_to_open`, takes a strict object: the place from the list, and where it applies an id, a tab and a page.
-3. **The server checks it as the asking person, and builds what is stored.** A page by its permission. An order, item, customer or vendor by its permission and then by reading it through the service its own page uses, so an unknown number is `not_found`. A document through the gate of `DocumentSparkReadService`, without reading its text, so another person's upload, a deleted one and an unknown id answer the same. A refusal is an answer the model reads and not a refused step, so it never fails the answer; a refusal for a permission writes the audit row any refused tool call writes. An offered upload writes `spark.document.offered`.
+3. **The server checks it as the asking person, and builds what is stored.** A page by its permission. An order, item, customer or vendor by its permission and then by reading it through the service its own page uses, so an unknown number is `not_found`. A document through the gate of `DocumentSparkReadService`, without reading its text, so another person's upload, a deleted one and an unknown id answer the same. A refusal is an answer the model reads and not a refused step, so it never fails the answer; a refusal for a permission writes the audit row any refused tool call writes. The gate writes `spark.document.offered` when it gives Spark an upload's name to offer, and it is not asked when the answer has no room. That row is written before the answer is stored, so it does not say that a button reached the person: the stored `opens` does.
 4. **At most three places, kept once each**, checked against the contract before they are stored in the new `opens` column of a message. A stored place that a later version no longer knows is dropped alone.
 5. **The web makes the address from its own routes**, as it does for sources. A test holds the shared list to the app's routes and menu: every page has an address, its page is reachable and its permission is the shared one, and every order tab has its label.
 6. **A link drawn as a button, never a navigation.** The person presses it. It is a real anchor, so the keyboard, a new tab and a screen reader work as anywhere, and Spark stays open beside the page (on a phone it closes, as for a source). Where the session cannot open the place (the upload page is a demo part, and an answer can outlive a role), a plain line says so instead of a button.
@@ -31,6 +31,6 @@ A document can at most talk a model into offering a page or a record that the as
 
 ## Consequences
 
-- A new page or a changed permission in the web must be said in `SPARK_PAGES` too, or a test fails.
+- A listed page whose address, name or permission changes in the web fails a test. A new page, or a new tab of the order page, is not offered until it is added to the shared list, and no test asks for that.
 - The Mock AI understands "open", "go to" and "take me to" at the start of a question, so the buttons work offline. Whether a real model calls the tool well is not known: no real model is called by any test.
 - A button for an upload that is deleted later leads to the review page, which says the upload is gone.
