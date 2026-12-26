@@ -1,6 +1,6 @@
 import type { Session } from "@orderpilot/shared";
 import type { QueryClient } from "@tanstack/react-query";
-import { forgetKeptLists } from "@/features/orders/orderSearches";
+import { forgetKeptLists } from "@/lib/keptLists";
 import { hasPermission } from "@/stores/session";
 
 // One order's page: /orders/<number>. "new" is the entry form, not an order.
