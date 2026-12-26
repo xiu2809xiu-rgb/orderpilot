@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <!-- Spectra's own mark, point for point from docs/design/brand/spectra-logos.pdf. Never redraw or recolour it: brandMark.test.ts compares the two. -->
+  <rect width="160" height="160" rx="36" fill="#ffffff"/>
+  <g transform="translate(26.2255 15.436)">
+    <path fill="#515151" d="M0 76.3028 L0 98.3998 L53.343 129.1278 L107.549 98.0538 L107.549 64.9088 L54.206 33.6628 L30.383 47.4738 L42.64 55.0688 L53.774 49.1998 L94.602 73.0228 L94.602 90.2858 L53.774 113.9358 L12.602 89.5958 L12.602 83.8988 Z"/>
+    <path fill="#1ba1a8" d="M107.5489 52.825 L107.5489 30.728 L54.2059 0 L0 31.074 L0 64.219 L53.3429 95.465 L77.1659 81.654 L64.9089 74.059 L53.7749 79.928 L12.9469 56.105 L12.9469 38.842 L53.7749 15.192 L94.9469 39.532 L94.9469 45.229 Z"/>
+  </g>
+</svg>
