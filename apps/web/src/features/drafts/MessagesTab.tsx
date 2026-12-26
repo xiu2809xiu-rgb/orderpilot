@@ -2,6 +2,7 @@ import type { DraftKind } from "@orderpilot/shared";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrdersOne } from "@/lib/api/generated/endpoints/orders/orders";
+import { useOrderAction } from "@/features/directions/screens/order/useOrderAction";
 import { CreatingCards } from "./CreatingCards";
 import { DraftCard } from "./DraftCard";
 import { LeaveDialog } from "./LeaveDialog";
@@ -21,7 +22,7 @@ function isBusyElsewhere(): boolean {
 
 /**
  * The messages to the customer of one order: start one, read it, change it and
- * discard it. Loaded when the tab is first opened, with
+ * send it (to the test inbox only). Loaded when the tab is first opened, with
  * every word it needs, so nothing inside waits for words later and drops what
  * a person typed.
  */
@@ -33,6 +34,7 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
   const messages = useMessages(orderNo);
   const { create, attempts, dismiss } = useCreateDraft(orderNo);
   const { setDirty, blocker, rememberField, lastField } = useLeaveGuard();
+  const { task } = useOrderAction(orderNo);
   const heading = useRef<HTMLHeadingElement>(null);
   const [asking, setAsking] = useState<DraftKind | null>(null);
   const [editing, setEditing] = useState<ReadonlySet<string>>(new Set());
@@ -62,11 +64,13 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
     });
   };
 
+  const sendingEnabled = messages.list.data?.meta.sendingEnabled ?? true;
   return (
     <div className="space-y-s3" onFocusCapture={rememberField}>
       <MessagesNotes
         detail={detail}
         rights={rights}
+        sendingEnabled={sendingEnabled}
         headingRef={heading}
         onNew={() => {
           setAsking("CUSTOMER_ORDER_UPDATE");
@@ -97,11 +101,16 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
             key={draft.id}
             draft={draft}
             rights={rights}
+            sendingEnabled={sendingEnabled}
             editing={editing.has(draft.id)}
             onEditing={onEditing}
             onDirty={setDirty}
             takeFocus={focusId === draft.id}
             onFocused={onFocused}
+            markAsked={
+              draft.kind === "CUSTOMER_REVISE_PO" &&
+              task?.kind === "REQUEST_PO_REVISION"
+            }
           />
         )}
       </MessageList>

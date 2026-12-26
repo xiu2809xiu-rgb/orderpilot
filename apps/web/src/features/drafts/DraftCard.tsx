@@ -7,6 +7,7 @@ import { CardHeading } from "./CardHeading";
 import { DiscardDialog } from "./DiscardDialog";
 import { DraftBody } from "./DraftBody";
 import { DraftEditor } from "./DraftEditor";
+import { SendDialog } from "./SendDialog";
 import { needsReload } from "./problems";
 import { useCardProblem } from "./useCardProblem";
 import { useDraftActions } from "./useDraftActions";
@@ -19,26 +20,32 @@ import type { DraftRights } from "./useDraftRights";
 export function DraftCard({
   draft,
   rights,
+  sendingEnabled,
   editing,
   onEditing,
   onDirty,
   takeFocus,
   onFocused,
+  markAsked,
 }: {
   draft: Draft;
   rights: DraftRights;
+  sendingEnabled: boolean;
   editing: boolean;
   onEditing: (id: string, editing: boolean) => void;
   onDirty: (id: string, dirty: boolean) => void;
   /** A message just made: its heading takes focus. */
   takeFocus: boolean;
   onFocused: () => void;
+  markAsked: boolean;
 }) {
   const { t } = useTranslation("drafts");
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
+  const sendButton = useRef<HTMLButtonElement>(null);
   const discardButton = useRef<HTMLButtonElement>(null);
+  const [sending, setSending] = useState<Draft | null>(null);
   const [discarding, setDiscarding] = useState(false);
   // Where focus goes once the editor or a dialog has gone.
   const after = useRef<"heading" | "button">("button");
@@ -46,7 +53,7 @@ export function DraftCard({
   const [dirtyOf] = useState(() => (on: boolean) => {
     onDirty(draft.id, on);
   });
-  const { save, discard } = useDraftActions();
+  const { send, save, discard } = useDraftActions();
   const card = useCardProblem(draft.id, () => {
     onEditing(draft.id, false);
     setFocusOn("heading");
@@ -67,6 +74,11 @@ export function DraftCard({
     card.clear();
     onEditing(draft.id, false);
     setFocusOn(to);
+  };
+  const askSend = () => {
+    card.clear();
+    after.current = "button";
+    setSending(draft);
   };
   const open = draft.status === "DRAFT";
   // Until it is read again nothing is offered, so nothing is sent blindly.
@@ -106,11 +118,16 @@ export function DraftCard({
               if (read) close("heading");
             });
           }}
+          onRetrySend={rights.send && sendingEnabled && open ? askSend : null}
         />
+      ) : null}
+      {markAsked && draft.status === "SENT" ? (
+        <p className="fs-14 max-w-[72ch]">{t("next.markAsked")}</p>
       ) : null}
       <CardActions
         describedBy={`${headingId}-subject`}
         editRef={editButton}
+        sendRef={sendButton}
         discardRef={discardButton}
         onEdit={
           act && rights.edit
@@ -121,6 +138,7 @@ export function DraftCard({
               }
             : null
         }
+        onSend={act && rights.send && sendingEnabled ? askSend : null}
         onDiscard={
           act && rights.edit
             ? () => {
@@ -131,6 +149,24 @@ export function DraftCard({
             : null
         }
       />
+      {sending ? (
+        <SendDialog
+          draft={sending}
+          onClose={() => {
+            setSending(null);
+          }}
+          onSend={async () => {
+            await send
+              .mutateAsync(sending)
+              .catch((error: unknown) => card.fail("send", error));
+            after.current = "heading";
+            setSending(null);
+          }}
+          returnTo={() =>
+            after.current === "heading" ? heading.current : sendButton.current
+          }
+        />
+      ) : null}
       {discarding ? (
         <DiscardDialog
           subject={draft.subject}

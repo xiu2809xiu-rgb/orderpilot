@@ -5,12 +5,13 @@ import { toast } from "@/components/common/toast";
 import {
   draftsDiscard,
   draftsRead,
+  draftsSend,
   draftsUpdate,
 } from "@/lib/api/generated/endpoints/drafts/drafts";
 import { useReload } from "./useReload";
 
 /**
- * The changes to a draft. Each one carries the version the person saw,
+ * The three changes to a draft. Each one carries the version the person saw,
  * and after each the order's list is read again. A read that fails here is not
  * the action's failure: the change is made, and the list says for itself.
  */
@@ -21,6 +22,10 @@ export function useDraftActions() {
     await reload().catch(() => undefined);
     toast.done(words);
   };
+  const send = useMutation({
+    mutationFn: (seen: Draft) => draftsSend(seen.id, { version: seen.version }),
+    onSuccess: after(t("toast.sent")),
+  });
   const save = useMutation({
     mutationFn: ({ id, ...change }: DraftUpdate & { id: string }) =>
       draftsUpdate(id, change),
@@ -34,7 +39,7 @@ export function useDraftActions() {
       }),
     onSuccess: after(t("toast.discarded")),
   });
-  return { save, discard };
+  return { send, save, discard };
 }
 
 export async function statusOfDraft(id: string): Promise<DraftStatus> {

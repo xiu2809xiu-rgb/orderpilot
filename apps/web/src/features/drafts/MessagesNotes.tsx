@@ -19,12 +19,14 @@ function orderSentence(detail: SalesOrderDetail | undefined) {
 export function MessagesNotes({
   detail,
   rights,
+  sendingEnabled,
   headingRef,
   onNew,
   onRevise,
 }: {
   detail: SalesOrderDetail | undefined;
   rights: DraftRights;
+  sendingEnabled: boolean;
   headingRef: Ref<HTMLHeadingElement>;
   onNew: () => void;
   onRevise: () => void;
@@ -78,6 +80,9 @@ export function MessagesNotes({
           </Button>
         </div>
       ) : null}
+      {sendingEnabled ? null : (
+        <p className="fs-14 max-w-[72ch]">{t("sendingOff")}</p>
+      )}
       {rights.edit && rights.send ? null : (
         <p className="fs-14 max-w-[72ch] text-muted-foreground">
           {t("readOnly")}

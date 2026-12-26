@@ -1,24 +1,28 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Send, Trash2 } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
-/** Edit and Discard, each only for a person who may. */
+/** Edit, Send and Discard, each only for a person who may. */
 export function CardActions({
   describedBy,
   onEdit,
+  onSend,
   onDiscard,
   editRef,
+  sendRef,
   discardRef,
 }: {
   describedBy: string;
   onEdit: (() => void) | null;
+  onSend: (() => void) | null;
   onDiscard: (() => void) | null;
   editRef: Ref<HTMLButtonElement>;
+  sendRef: Ref<HTMLButtonElement>;
   discardRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation("drafts");
-  if (!onEdit && !onDiscard) return null;
+  if (!onEdit && !onSend && !onDiscard) return null;
   const shared = {
     type: "button" as const,
     className: "max-sm:min-h-11",
@@ -30,6 +34,12 @@ export function CardActions({
         <Button {...shared} ref={editRef} variant="outline" onClick={onEdit}>
           <Pencil aria-hidden="true" />
           {t("actions.edit")}
+        </Button>
+      ) : null}
+      {onSend ? (
+        <Button {...shared} ref={sendRef} variant="outline" onClick={onSend}>
+          <Send aria-hidden="true" />
+          {t("actions.send")}
         </Button>
       ) : null}
       {onDiscard ? (

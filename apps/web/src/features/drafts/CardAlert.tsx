@@ -8,12 +8,20 @@ export function CardAlert({
   problem,
   loading,
   onLoad,
+  onRetrySend,
 }: {
   problem: Problem & { loadFailed?: boolean };
   loading: boolean;
   onLoad: () => void;
+  /** Null where sending again is not offered to this person. */
+  onRetrySend: (() => void) | null;
 }) {
   const { t } = useTranslation("drafts");
+  const retry =
+    problem.action === "send" &&
+    (problem.kind === "inbox" || problem.kind === "limited")
+      ? onRetrySend
+      : null;
   const reload = needsReload(problem.kind);
   const words = t(`problem.${problem.action}.${problem.kind}`);
   return (
@@ -30,6 +38,16 @@ export function CardAlert({
           onClick={onLoad}
         >
           {t("actions.load")}
+        </Button>
+      ) : null}
+      {retry ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="max-sm:min-h-11"
+          onClick={retry}
+        >
+          {t("actions.retry")}
         </Button>
       ) : null}
     </CardProblem>

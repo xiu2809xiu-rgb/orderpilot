@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
+import { server } from "@/test/server";
 import {
   aiDraft,
   draft,
@@ -160,6 +162,20 @@ describe("the Messages tab", () => {
     expect(revise).toHaveFocus();
   });
 
+  it("says sending is switched off, and draws no Send button, while the rest still works", async () => {
+    serveDrafts({ drafts: [draft()], sendingEnabled: false });
+    renderMessages();
+    const card = await screen.findByRole("article");
+    expect(
+      screen.getByText(
+        "Sending is switched off here. You can still write, edit and discard messages.",
+      ),
+    ).toBeVisible();
+    expect(within(card).queryByRole("button", { name: "Send" })).toBeNull();
+    expect(within(card).getByRole("button", { name: "Edit" })).toBeVisible();
+    expect(within(card).getByRole("button", { name: "Discard" })).toBeVisible();
+  });
+
   it("shows a role that may only read the messages no button it could not use, and says who can", async () => {
     serveDrafts({ drafts: [draft()] });
     renderMessages({ permissions: ["drafts.read", "orders.read"] });
@@ -171,6 +187,19 @@ describe("the Messages tab", () => {
     for (const name of ["Edit", "Send", "Discard"]) {
       expect(within(card).queryByRole("button", { name }), name).toBeNull();
     }
+  });
+
+  it("gives a role that may edit but not send Edit and Discard only", async () => {
+    serveDrafts({ drafts: [draft()] });
+    renderMessages({
+      permissions: ["drafts.read", "drafts.edit", "orders.read"],
+    });
+    const card = await screen.findByRole("article");
+    expect(within(card).getByRole("button", { name: "Edit" })).toBeVisible();
+    expect(within(card).queryByRole("button", { name: "Send" })).toBeNull();
+    expect(
+      screen.getByText("Support edits and sends these messages."),
+    ).toBeVisible();
   });
 
   it("draws an AI draft with who asked, its three badges and its text as text", async () => {
@@ -286,5 +315,29 @@ describe("the Messages tab", () => {
     await user.click(show);
     expect(within(card).getByText(/Your order is being packed/)).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Send" })).toBeNull();
+  });
+
+  it("points to Mark as asked on a sent revision while that task is open", async () => {
+    serveDrafts({
+      drafts: [draft({ kind: "CUSTOMER_REVISE_PO", status: "SENT" })],
+    });
+    server.use(
+      http.get("*/api/v1/workflows/tasks", () =>
+        HttpResponse.json({
+          data: [
+            {
+              id: "t-1",
+              kind: "REQUEST_PO_REVISION",
+              orderNo: "SO-20261109-0001",
+            },
+          ],
+          meta: { page: 1, pageSize: 50, total: 1, mock: true },
+        }),
+      ),
+    );
+    renderMessages();
+    expect(
+      await screen.findByText(/mark it as asked at the top of this page/),
+    ).toBeVisible();
   });
 });
