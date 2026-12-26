@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "../../common/domain-error.js";
 import { DocumentOrderSource } from "./document-order-source.service.js";
 import type { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import type { DocumentFilingService } from "./document-filing.service.js";
 import type { DocumentReviewAuditor } from "./document-review-auditor.js";
 import type {
   DocumentActor,
@@ -120,6 +121,16 @@ function setup(
       );
     }),
   };
+  const filing = {
+    refresh: vi.fn(() => {
+      calls.push("filing");
+      return Promise.resolve();
+    }),
+    refreshWithoutLock: vi.fn(() => {
+      calls.push("filing-unlocked");
+      return Promise.resolve();
+    }),
+  };
   const gate = {
     open: vi.fn(() => {
       calls.push("gate");
@@ -142,8 +153,9 @@ function setup(
     documents as unknown as DocumentRepository,
     gate as unknown as DocumentFieldsReadService,
     auditor as unknown as DocumentReviewAuditor,
+    filing as unknown as DocumentFilingService,
   );
-  return { service, documents, gate, auditor, calls };
+  return { service, documents, gate, auditor, calls, filing };
 }
 
 describe("DocumentOrderSource.forOrder", () => {
@@ -341,7 +353,7 @@ describe("DocumentOrderSource.lockForRelease and releaseFromOrder", () => {
     expect(await t.service.releaseFromOrder(ID, ORDER, actor(), REQUEST)).toBe(
       true,
     );
-    expect(t.calls).toEqual(["clear", "audit-released"]);
+    expect(t.calls).toEqual(["clear", "filing", "audit-released"]);
     expect(t.auditor.documentOrderReleased).toHaveBeenCalledWith(
       actor(),
       { documentId: ID, orderNo: ORDER, documentVersion: 7 },

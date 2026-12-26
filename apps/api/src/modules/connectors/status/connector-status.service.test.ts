@@ -71,6 +71,7 @@ function rig(
     label: "Business Central",
     mock: true,
     stockBasis: "all-open-lines",
+    writable: false,
     supports: () => true,
     health: () => {
       probes += 1;
@@ -153,7 +154,7 @@ describe("ConnectorStatusService", () => {
 
   it("reports not checked yet as unknown with null times", () => {
     const summary: ConnectorSummary = summaryOf(
-      { id: "offline", label: "Offline", mock: true },
+      { id: "offline", label: "Offline", mock: true, writable: false },
       "synthetic",
       [],
       null,
@@ -237,5 +238,24 @@ describe("ConnectorStatusService", () => {
       'orderpilot_connector_status{connector="business-central",status="down"} 0',
       'orderpilot_connector_status{connector="business-central",status="up"} 1',
     ]);
+  });
+});
+
+describe("the summary says whether a connector writes", () => {
+  it("is after-approval for a writable connector and none for one that is not", () => {
+    const of = (writable: boolean) =>
+      summaryOf(
+        {
+          id: "business-central",
+          label: "Business Central",
+          mock: true,
+          writable,
+        },
+        "business-central",
+        [],
+        null,
+      ).writes;
+    expect(of(true)).toBe("after-approval");
+    expect(of(false)).toBe("none");
   });
 });

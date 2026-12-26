@@ -19,6 +19,8 @@ const windows: { name: string; role: Role; width: number; height: number }[] = [
   // Ten rows, the longest menu of any role.
   { name: "auditor-1536", role: "AUDITOR", width: 1536, height: 730 },
   { name: "admin-1536", role: "SYSTEM_ADMIN", width: 1536, height: 730 },
+  // The longest role in the 16 rem panel of a common laptop.
+  { name: "approver-1366", role: "APPROVER", width: 1366, height: 768 },
   { name: "support-1920", role: "SUPPORT", width: 1920, height: 950 },
   { name: "support-1024", role: "SUPPORT", width: 1024, height: 768 },
   { name: "support-rail-1000", role: "SUPPORT", width: 1000, height: 768 },

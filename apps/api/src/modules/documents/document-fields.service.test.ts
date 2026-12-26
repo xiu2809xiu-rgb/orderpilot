@@ -15,6 +15,7 @@ import { AiProviderError } from "../ai/domain/ai-errors.js";
 import { classifyMockScript } from "./classify-mock-script.js";
 import type { DocumentAuditor } from "./document-auditor.js";
 import { DocumentFieldsReader } from "./document-fields-reader.js";
+import type { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentTypeReader } from "./document-type-reader.js";
 import type {
@@ -235,6 +236,7 @@ function setup(options: Setup = {}) {
     } as unknown as Database,
     new DocumentTypeReader(h.gateway, config),
     new DocumentFieldsReader(h.gateway, config),
+    { refresh: () => Promise.resolve() } as unknown as DocumentFilingService,
   );
   return {
     service,

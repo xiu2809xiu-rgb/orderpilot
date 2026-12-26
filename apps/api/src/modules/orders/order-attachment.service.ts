@@ -74,6 +74,7 @@ export class OrderAttachmentService {
           body.documentId,
           caller.actor.id,
         );
+        await this.documents.fileAttached(body.documentId);
         await this.audit.record({
           actor: {
             kind: "user",
@@ -133,8 +134,10 @@ export class OrderAttachmentService {
    * is written for an order with no link.
    */
   async releaseAll(orderNo: string, caller: SourceCaller): Promise<void> {
+    const freed = await this.links.listOf(orderNo);
     const count = await this.links.deleteOf(orderNo);
     if (count === 0) return;
+    await this.documents.filesFreed(freed.map((link) => link.documentId));
     await this.audit.record({
       actor: {
         kind: "user",

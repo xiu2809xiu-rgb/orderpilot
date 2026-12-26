@@ -46,6 +46,23 @@ test("redis without its own user is refused", () => {
   ]);
 });
 
+test("a limit or a price of the AI that does not reach the containers is refused", () => {
+  for (const name of [
+    "AI_DAILY_CALL_LIMIT",
+    "AI_DAILY_COST_LIMIT_USD",
+    "AI_PRICE_INPUT_USD_PER_MTOK",
+    "AI_PRICE_OUTPUT_USD_PER_MTOK",
+    "AI_VISION_PRICE_INPUT_USD_PER_MTOK",
+    "AI_VISION_PRICE_OUTPUT_USD_PER_MTOK",
+  ]) {
+    const broken = real.replace(`  ${name}:\n`, "");
+    assert.notEqual(broken, real, name);
+    assert.deepEqual(checkCompose(broken), [
+      `${name} is not passed to the containers, so the server's .env cannot set it`,
+    ]);
+  }
+});
+
 const STEP = "node dist/database/markers/record-migration-markers.js";
 const MIGRATE =
   "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js";

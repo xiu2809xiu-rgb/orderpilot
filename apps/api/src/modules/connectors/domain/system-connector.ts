@@ -47,8 +47,9 @@ export interface ConnectorHealth {
 
 /**
  * One spoke of the hub: the way the app reads one external system. The app
- * depends on this port and never on a vendor's API. Read only: a write path
- * comes with its own preview and approval, in a later step of P-20.
+ * depends on this port and never on a vendor's API. Reads are open to
+ * the app; a write needs a grant that a second person's approval made
+ * (`WritableConnector`).
  */
 export interface SystemConnector {
   /** `offline` today. */
@@ -58,6 +59,8 @@ export interface SystemConnector {
   /** True while the data is synthetic. */
   readonly mock: boolean;
   readonly stockBasis: StockBasis;
+  /** True when the connector can write, and then only for an approved grant (WritableConnector). */
+  readonly writable: boolean;
   supports(kind: RecordKind): boolean;
   read<K extends RecordKind>(
     kind: K,
@@ -80,7 +83,8 @@ export type ConnectorFailure =
   | "bad-status"
   | "bad-shape"
   | "unsupported"
-  | "company-not-found";
+  | "company-not-found"
+  | "write-refused";
 
 /**
  * A connector could not answer. It is always 503 `UPSTREAM_UNAVAILABLE` in the
@@ -90,14 +94,18 @@ export type ConnectorFailure =
  */
 export class ConnectorError extends DomainError {
   readonly diagnostic: string | null;
+  /** The other system's own error code on a refused write, never its message. */
+  readonly remoteCode: string | null;
 
   constructor(
     readonly reason: ConnectorFailure,
     readonly retryable: boolean,
     message = "The connection to the other system did not answer. Try again, and quote the trace id if it keeps happening.",
     diagnostic?: string,
+    remoteCode?: string,
   ) {
     super("UPSTREAM_UNAVAILABLE", message);
     this.diagnostic = diagnostic ?? null;
+    this.remoteCode = remoteCode ?? null;
   }
 }

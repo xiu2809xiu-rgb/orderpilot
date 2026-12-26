@@ -1,15 +1,15 @@
 # Security policy
 
-OrderPilot is a student project, and all its data is synthetic. It runs on our machines and in Docker. A live demo on a cloud server is written but not live yet ([docs/deploy.md](docs/deploy.md)), and it too holds synthetic data only. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
+OrderPilot is a student project, and all its data is synthetic. It runs on our machines, in Docker, and as a live demo at [orderpilotapp.com](https://orderpilotapp.com) ([docs/deploy.md](docs/deploy.md)), which holds synthetic data only too. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
 
 ## How to report
 
-The repository is public, so never report a problem in a public issue or comment. Tell Richie, the repository's owner, directly instead: in person, or in a private message. If he is away, tell Angelyn (`angelynnmr` on GitHub), who owns security (area 4).
+The repository is public, so never report a problem in a public issue or comment. Use GitHub's private vulnerability reporting (the **Security** tab, then **Report a vulnerability**), or tell Richie, the repository's owner, directly: in person, or in a private message. If Richie is away, tell Angelyn (`angelynnmr` on GitHub), who owns security (area 4).
 
 1. Say what you found, where it is, and how to reproduce it.
 2. Say what you think the impact is.
 
-- **Don't open an issue, pull request or discussion** about a security problem. Everyone with access to the repository can read those.
+- **Don't open an issue, pull request or discussion** about a security problem. Anyone can read those.
 - **Don't put a working key or any real personal data** in your report. Describe where it is instead.
 - **If you find a real key or a client document in this repository,** report it at once, even if you are unsure.
 
@@ -37,7 +37,7 @@ We are a student team, so we reply as soon as we can. There is no bug bounty. On
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Trivy over the images both stacks pull, reporting fixable HIGH or CRITICAL findings | `Pulled images` in `docker.yml`: weekly, by hand, and when a compose file changes |
 | Trivy's image findings in the repository's Security tab                             | Both Trivy image jobs upload SARIF outside pull requests                          |
-| OWASP ZAP baseline scan of the live demo, weekly and on demand                      | `dast.yml`, written, and off until the demo is live                               |
+| OWASP ZAP baseline scan of the live demo, weekly and on demand                      | `dast.yml`, on since the demo went live: Mondays at 07:00 Singapore time          |
 
 [Security testing](docs/security/security-testing.md) says what runs where and how we triage findings.
 
@@ -74,6 +74,7 @@ With `MASTER_DATA_SOURCE=business-central` (P-20 step 2, [ADR 0102](docs/adr/010
 - **Only `https:` for a real tenant.** An `http:` address is accepted only for this machine or when `BC_IS_MOCK=true`, and a URL with a user name or password is refused.
 - **Production refuses it.** `APP_ENV=production` with `business-central` does not start, because orders, SPRs and prices would still be synthetic beside real records.
 - **The connectors routes (P-20 step 3a).** `GET /api/v1/connectors` and `POST /api/v1/connectors/:key/check` need `settings.manage`, which only the System admin holds by default, and a refusal is audited like any other. An answer holds names, a source, a health word, a fixed phrase and times, and never an address, a key, a token, a company or a tenant: a test searches every answer for each of them. A check a person asked for is audited (`connector.checked`, and `connector.check.refused` for a key that is not the active connector); a refresh made by reading the list is not. A key in the path must be a lower-case letter and then up to 39 lower-case letters, digits and hyphens, so a control character or markup is refused with 400 before it can reach a query, a log or the audit trail. The status module holds a narrow probe of the connector and cannot read records. The stock of a connector is never cached, and a bank account is never cached. What is cached is frozen, each record as well as the list, so no caller can change what another one reads.
+- **Writes to Business Central (P-20 step 3b, ADR 0102 decisions 23 to 29).** No route reaches them yet, and the controls are in the write path itself. A write needs an approval record that a second person made for the exact command: the approval is bound to a SHA-256 of the connector and the command, so a changed command is refused; it is spent by one conditional update in the database, so it is used once even when callers race; the proposer cannot approve it (compared by user id, never by role); and every step first runs the consumer's permission check, whose refusal is audited, and refuses to start inside a caller's transaction, which could undo that record. A receipt also binds the unit cost, because it raises the vendor's balance by it. The adapter refuses a grant the approval gate did not issue and a grant whose command no longer matches its hash. A write is made with one attempt. Only a 401, which was refused before it did anything, signs in again and sends it once more. A write that may have been applied is never sent again: it is reported as unknown and settled by looking. The audit trail holds the operation, the hash, the outcome and the reference number and never a value of the command, and a command has no field for a bank detail. The default source takes no writes, and production refuses `business-central`, so no real write is possible there.
 - **Not tested against a real tenant.** The controls are proven against the mock and its tenant-like front only.
 
 ## Outbound mail
@@ -89,10 +90,10 @@ A person who holds `drafts.send` can press send on a draft (P-87 step 2, [ADR 01
 - **Audited without the text.** `draft.sent` and `draft.send_failed` hold ids, sizes, the recipient's domain, a digest, the Message-ID and a reason, and never a subject, a body, a full address or a host.
 - **Not tested against anything but the stub server and a local Mailpit.**
 
-## Since the repository went private
+## Private for a while, and public again
 
-Richie made the repository private on 5 Nov 2026 ([ADR 0040](docs/adr/0040-what-going-private-changed.md)).
+Richie made the repository private on 5 Nov 2026 ([ADR 0040](docs/adr/0040-what-going-private-changed.md)) and public again in December ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md)).
 
-- **Stopped:** GitHub secret scanning, push protection, private vulnerability reporting and repository security advisories. GitHub offers them on a personal account's private repository only with paid security products.
-- **Still running:** everything in the table above. gitleaks reads the full history on every pull request and secretlint runs before every commit, so a key is still caught before it reaches `main`. The ruleset stays enforced, because the account is on GitHub Pro. A finding that is a made-up value in a test is listed in `.gitleaksignore` by its commit, file, rule and line, with the reason and a date to look again, never by a pattern that would hide a real key.
-- **If the repository goes public again,** for example for the final, switch secret scanning, push protection and private vulnerability reporting back on in the settings, and put the reporting route above back.
+- **On again:** GitHub's secret scanning, push protection and private vulnerability reporting, which were off while it was private.
+- **As before:** everything in the table above. gitleaks reads the full history on every pull request and secretlint runs before every commit. A finding that is a made-up value in a test is listed in `.gitleaksignore` by its commit, file, rule and line, with the reason and a date to look again, never by a pattern that would hide a real key.
+- **A key committed by mistake is public at once.** Revoke it straight away: removing it from the file is not enough.

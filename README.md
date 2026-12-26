@@ -2,6 +2,8 @@
 
 **AI reads, rules decide, people approve.**
 
+**Live demo:** [orderpilotapp.com](https://orderpilotapp.com). Choose a role to sign in. All its data is synthetic.
+
 OrderPilot is an AI-assisted order-automation layer beside Microsoft Dynamics 365 Business Central, never instead of it.
 
 Spectra Innovations is a Singapore distributor of IT products and computer peripherals. Six groups handle every order by hand, re-typing data from POs, proforma invoices, invoices, packing lists and AWB/BL into Business Central, then chasing approvals, payments and shipping papers. OrderPilot will read those documents, route the work to each role and track every order. A person will approve anything that matters, and that will be audited. The AI will never approve, buy, post, release goods or pay.
@@ -34,42 +36,43 @@ Which folders belong to each of the four areas:
 
 ## Status
 
-**The base is built and runs.** Run `pnpm install`, then `pnpm local:setup` (Docker Desktop must be running), then `pnpm dev`, and open http://localhost:5173 to choose a role; or run `docker compose up --build` and open http://localhost:8080. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. Document intake and AI extraction, the mock Business Central service, the event bus and deployment are still to come.
+**It is live, and it runs on your machine.** The live demo is at [orderpilotapp.com](https://orderpilotapp.com). To run it yourself: `pnpm install`, then `pnpm local:setup` (Docker Desktop must be running), then `pnpm dev`, and open http://localhost:5173 to choose a role; or run `docker compose up --build` and open http://localhost:8080. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. The event bus with live updates, the 3D scene and the slides are still to come.
 
 ### What works today
 
-- **The app:** the NestJS API with sign-in, roles, orders, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; the web app for every role; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data and the mock Business Central adapter inside the API.
+- **The app:** the NestJS API with sign-in, roles, document upload and reading, orders made from a confirmed PO, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; Spark, its assistant; the web app for every role; the mock Business Central service; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data, and the AI is a mock unless a key is set.
 - **The ground rules:** this README, [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the ADRs and the agile docs.
 - **The problem and the areas:** [the problem statement](docs/problem-statement.md), research, client questions, design thinking, GRS, and [who owns what](docs/team/module-ownership.md), with a guide for each area.
 - **Repository files:** LF line endings, ignore rules for secrets, samples and AI tool folders, and the Node version.
 - **GitHub as code:** issue forms, the pull request template, labels, the sprint milestones, the backlog, the board and the wiki, all kept as code in [`.github/`](.github/) and [`scripts/github/`](scripts/github/README.md), and a sprint recorder that files each finished story under its sprint.
 - **The workspace and its checks:** `pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, with Git hooks that check every commit and refuse a push to `main`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **CI and security scans:** the verify job, Semgrep, gitleaks and OSV run on every pull request and are required. See [security testing](docs/security/security-testing.md).
+- **The live site:** every merge to `main` deploys [orderpilotapp.com](https://orderpilotapp.com) once CI passes. See [Deployment](#deployment).
 - **GitHub protection on `main`:** the `Protect main` ruleset, and Dependabot alerts and security updates. The repository is public, by Richie's choice of 16 Dec 2026 (ADR 0083); [SECURITY.md](SECURITY.md) says how to report a problem privately.
 
 ### What is still to come
 
-| Stories      | What they bring                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| P-15, P-16   | The domain event bus with its outbox and live updates, and the diagrams rendered from Mermaid                      |
-| P-18 to P-21 | Document intake and PDF reading, the mock Business Central service, the connectors, the rest of the demo documents |
-| P-22         | The Pro UI kits, set up as the design system                                                                       |
-| P-23 to P-25 | The 3D scene, deployment, and the slides                                                                           |
+| Stories    | What they bring                                                            |
+| ---------- | -------------------------------------------------------------------------- |
+| P-15       | The domain event bus with its outbox and live updates                      |
+| P-20, P-21 | Writing to Business Central (the mock), and the rest of the demo documents |
+| P-22       | The rest of the Pro UI kits, set up as the design system                   |
+| P-23, P-25 | The 3D scene, and the slides                                               |
 
 [The build report](docs/BUILD_REPORT.md) tracks each story as it lands.
 
 ## Deployment
 
-The live demo is **not live yet**: its files and runbook are written (P-24 part 1, [ADR 0086](docs/adr/0086-the-deployment.md)), and it goes live once the accounts exist. This link is added after the first successful deploy. The steps are in [docs/deploy.md](docs/deploy.md).
+The live demo has been at [orderpilotapp.com](https://orderpilotapp.com) since 26 Dec 2026. Every merge to `main` deploys it once CI passes, and a release that does not become healthy starts the previous one again. The decisions are in [ADR 0086](docs/adr/0086-the-deployment.md), and the steps are in [docs/deploy.md](docs/deploy.md).
 
-| Part      | Choice                                                         |
-| --------- | -------------------------------------------------------------- |
-| Host      | Amazon Lightsail, Singapore, Ubuntu 24.04, 2 GB and 2 vCPU     |
-| Database  | Neon (PostgreSQL), `aws-ap-southeast-1`                        |
-| Documents | A Lightsail bucket in Singapore                                |
-| HTTPS     | Caddy, for `orderpilotapp.com` (an `sslip.io` name until then) |
-| Images    | GitHub Container Registry, the last five versions              |
-| Data      | Synthetic only                                                 |
+| Part      | Choice                                                     |
+| --------- | ---------------------------------------------------------- |
+| Host      | Amazon Lightsail, Singapore, Ubuntu 24.04, 2 GB and 2 vCPU |
+| Database  | Neon (PostgreSQL), `aws-ap-southeast-1`                    |
+| Documents | A Lightsail bucket in Singapore                            |
+| HTTPS     | Caddy, for `orderpilotapp.com`                             |
+| Images    | GitHub Container Registry, the last five versions          |
+| Data      | Synthetic only                                             |
 
 ## The team
 
@@ -108,5 +111,3 @@ Richie, the team lead, builds the base for every area. Each owner then takes ove
 
 - [Issues](https://github.com/xiu2809xiu-rgb/orderpilot/issues), [pull requests](https://github.com/xiu2809xiu-rgb/orderpilot/pulls) and [milestones](https://github.com/xiu2809xiu-rgb/orderpilot/milestones).
 - [The board](https://github.com/xiu2809xiu-rgb/orderpilot/projects) and [the wiki](https://github.com/xiu2809xiu-rgb/orderpilot/wiki).
-
-The live demo arrives with P-24.

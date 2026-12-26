@@ -54,7 +54,7 @@ const KNOWN: readonly ConnectorStatus[] = ["up", "degraded", "down"];
 
 /** What the page shows: the live connector's facts with the stored times, `unknown` before any check. */
 export function summaryOf(
-  connector: { id: string; label: string; mock: boolean },
+  connector: { id: string; label: string; mock: boolean; writable: boolean },
   source: ConnectorSource,
   kinds: ConnectorKind[],
   stored: StoredCheck | null,
@@ -65,6 +65,7 @@ export function summaryOf(
     label: connector.label,
     source,
     mock: connector.mock,
+    writes: connector.writable ? "after-approval" : "none",
     status,
     detail: status === "unknown" ? null : (stored?.lastDetail ?? null),
     checkedAt: stored?.lastCheckedAt?.toISOString() ?? null,
