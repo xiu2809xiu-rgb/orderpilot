@@ -1,6 +1,6 @@
 # ADR 0104: Drafts that a person sends
 
-- **Status:** Accepted for steps 1 and 2 of P-87. Step 1 (24 Dec 2026): the record, its states, its permissions, its recipients, its content rules, the AI draft and why the AI cannot send. Step 2 (25 Dec 2026): the sender, to Mailpit only, in the section "Step 2: the sender" below. The card on the order page is step 3 and is described as planned, not as built.
+- **Status:** Accepted for steps 1 to 3 of P-87. Step 1 (24 Dec 2026): the record, its states, its permissions, its recipients, its content rules, the AI draft and why the AI cannot send. Step 2 (25 Dec 2026): the sender, to Mailpit only, in the section "Step 2: the sender" below. Step 3 (27 Dec 2026): the messages on the order page, in the section "Step 3: the messages on the order page" below.
 - **Date:** 2026-12-24
 - **Story:** [#225](https://github.com/xiu2809xiu-rgb/orderpilot/issues/225) (P-87, capability E). It builds on [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md) (the gateway and the person in the loop), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md) (the server decides the origin), [ADR 0089](0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md) (the daily ceiling) and [ADR 0100](0100-prompt-injection-tests-with-a-model-that-obeys.md) (a PO line can carry an instruction).
 
@@ -8,7 +8,7 @@
 
 - CLAUDE.md says the AI "drafts" customer messages and "a person sends" them, and that messages to customers wait for a person's OK. The sales flow has two messages the product drafts for Support: the status and expected ship date, and the request to revise a PO to the available quantity (sales step 2).
 - Mailpit is the only place OrderPilot sends mail in development and demos. Until step 2 no mail sender existed. Customers never receive anything from this prototype.
-- The story is built in three steps, so that its branches do not touch the same files as others in review: step 1 is the record and its API, step 2 the Mailpit-only sender, step 3 the card on the order page. This ADR is written at step 1 and the later steps add their own decisions to it.
+- The story is built in three steps, so that its branches do not touch the same files as others in review: step 1 is the record and its API, step 2 the Mailpit-only sender, step 3 the messages on the order page. This ADR is written at step 1 and the later steps add their own decisions to it.
 
 ## Decisions
 
@@ -26,13 +26,9 @@
 12. **Audit, in the business transaction.** `draft.created` (blank or AI; for AI the provider, model, mock flag and trace id), `draft.edited` (the fields changed), `draft.discarded` (the reason) and `draft.refused` (the rule, in a transaction of its own). `changes` holds the kind, the subject, the origin, the version, the recipient's domain only, the lengths and a SHA-256 digest of `JSON.stringify([recipient, subject, body])`, and never a body or a refused text. An encoding that is unambiguous, so moving a character from the subject to the body gives another digest, which a delimiter would not.
 13. **Routes.** `GET /drafts`, `GET /drafts/:id`, `POST /drafts`, `PATCH /drafts/:id` and `POST /drafts/:id/discard`, on the one envelope. There is no DELETE. Step 2 adds `POST /drafts/:id/send` (decisions 14 to 27). A stale version, and a draft that is no longer a DRAFT, are 409.
 
-## Planned, and not built
-
-- **The card (step 3).** A tab on the order page, written with the same states as every screen.
-
 ## Step 2: the sender
 
-Added with step 2 of P-87 (#225), on 25 Dec 2026. A person who holds `drafts.send` presses send on a draft, the stored text goes to Mailpit and nowhere else, and the draft is then final. Step 2 has no web: the card that shows the button is step 3.
+Added with step 2 of P-87 (#225), on 25 Dec 2026. A person who holds `drafts.send` presses send on a draft, the stored text goes to Mailpit and nowhere else, and the draft is then final. The button is on the order page (step 3).
 
 14. **The library is `nodemailer`, pinned exactly, in `apps/api` only.** Node has no SMTP client, and a hand-written one is protocol code of our own (EHLO, DATA, dot-stuffing) for a feature whose point is to be safe. Registry check on 25 Dec 2026 (24 Dec 23:15 UTC): `latest` is 11.1.0 (22 Dec), and the repository's `minimumReleaseAge` is 10080 minutes (7 days). The newest 10.x older than that is **10.6.7, published 13 Dec 2026 17:29 UTC**. 10.6.8 (19 Dec 04:47 UTC) passes from 26 Dec 04:47 UTC, and 10.6.9 to 10.6.11 and 11.0.0 to 11.1.0 (21 to 22 Dec) are too new. 11.x is a major version nobody here has read, so it is not taken in this story. 10.6.7 has no runtime dependencies, `engines.node >=20`, and ships its own types, so there is no `@types/nodemailer`. The lockfile gained `nodemailer` and nothing else, and no `allowBuilds`, `minimumReleaseAgeExclude` or override.
 15. **One file imports it.** `modules/mail/mailpit-mailer.ts`. A lint rule (`orderpilot/api-nodemailer-only-in-the-mailpit-adapter`) and a source test say so, which keeps its pooled, sendmail, SES, file and URL features out of reach. `modules/mail/` has its own line in CODEOWNERS, with the pair that reviews `modules/ai/`.
@@ -57,6 +53,22 @@ Added with step 2 of P-87 (#225), on 25 Dec 2026. A person who holds `drafts.sen
 - No SPR draft: it is still 422 `DRAFT_NOT_AVAILABLE`.
 - Not tested against anything but the stub SMTP server and a local Mailpit.
 
+## Step 3: the messages on the order page
+
+Added with step 3 of P-87 (#225), on 27 Dec 2026. No route, table or permission is new. The answers gain two things: the display names of the people behind a draft, and on the list whether this server can send.
+
+28. **A Messages tab on the order page, with no count.** It sits between Checks and Activity and is drawn only for a session with `drafts.read`; without it `?tab=messages` opens Lines and nothing is asked. There is no count on the tab, because a count would be one more request on every order page for a number few people need. The panel is a lazy chunk that loads all its words before it draws, so no later load can drop what a person typed. The list shows 50 to a page, newest first, and the page is in the address (`mpage`).
+29. **New message closes its dialog and a card waits.** The dialog asks what the message is about (an order update, or a request for a revised PO) and how to start: the AI drafts it, or the person writes it. A card then says the AI is writing, with no invented progress, and a person may go on working; it is kept while they look at another tab. A failure says why in our words with the trace id, and writing it oneself stays open. The AI's request waits as long as Spark's answer does, and a send waits 30 seconds, so the app does not give up while the server goes on.
+30. **Read first, then edit.** A card shows the text before any editor, because reading is the step a person must not skip. Editing swaps the card for a form, and Send and Discard are not drawn until it closes, so nobody sends a text other than the one on screen. Save sends only the fields that changed, with the version the person saw when Edit was pressed; with nothing changed it asks nothing.
+31. **Typed text is not dropped without a press.** A change by someone else (409) keeps the text in the editor until the person presses Load it again, and says it will be lost. The panel has its own leave question, because the tab and the page are in the address and the form kit's guard watches the path only. A person who keeps editing goes back to the field: the tabs select on focus, so giving focus back to the pressed tab would ask again.
+32. **The send dialog shows exactly what leaves.** To, subject and the whole text as they are stored, with the line "This exact text goes to the Mailpit test inbox. No customer receives it." Focus starts on Cancel, Send is the one primary button, and a second press while it is on its way does nothing.
+33. **After a dropped connection nothing is offered until the message is read again.** An answer that never arrived, or one the app cannot read, leaves it unknown whether the message was sent, so the card offers no Send, Edit or Discard, only Load it again. Try again appears only when the server said nothing was sent (the test inbox did not take it, or too many sends), and it opens the same dialog, never a send by itself.
+34. **A card names who did each step.** The API sends the display names with each draft, read once for a whole page of the list. An account that is gone is said in words.
+35. **Whether this server can send comes from the `Mailer` port.** The list carries `sendingEnabled`. Where it is false no Send button is drawn, and one line says why: a disabled button with no reason would be worse.
+36. **A session that may only read gets no buttons,** and the line "Support edits and sends these messages." The server still refuses every write of such a session.
+37. **The text is a text node, never HTML.** A model or a person can type markup, and it is read out as the characters typed.
+38. **A sent request for a revised PO points to area 2's task.** While the task "Ask the customer for a revised PO" is still open, the card says to mark it as asked at the top of the page. Sending a message does not complete the task: the two stay separate, and area 2's files are unchanged.
+
 ## Alternatives rejected
 
 - **A list of allowed domains in configuration.** A setting could add a real domain, and then a draft could reach a customer. The list is code.
@@ -69,5 +81,5 @@ Added with step 2 of P-87 (#225), on 25 Dec 2026. A person who holds `drafts.sen
 
 - Support can make, edit, discard and send drafts of customer messages, and read them. A send reaches Mailpit and nothing else, and the sent text is final.
 - Area 4 reviews the hunks in the permissions file and in the locked cells for `drafts.edit` and `drafts.send`, and the host list of decision 17.
-- The card is a separate step and adds its own decisions here when it lands. Until it merges, nobody can press send in the web: the route exists, and no screen calls it.
+- The order page is the one screen that reads, writes and sends drafts (step 3). Send is pressed there only, after the exact text was read.
 - A sender that was never given a Mailpit address in production refuses, so a stack that was not set up for it sends nothing.
