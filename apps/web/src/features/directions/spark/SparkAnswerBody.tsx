@@ -21,10 +21,11 @@ interface SparkAnswerBodyProps {
 /**
  * Spark's answer as Spark's: who wrote it, then its text, written in word by
  * word when it has just arrived (whole under reduced motion), then the places
- * it offers to open and what it looked at. The text is read as a small built-in markdown (sparkMarkdown.ts,
- * ADR 0091) into plain data and drawn as text nodes: there is no HTML path, so
- * nothing in it can become markup, a button or a figure the app asserts. The
- * only links in it are record numbers that Spark's own sources vouch for.
+ * it offers to open and what it looked at. The text is read as a small built-in
+ * markdown (sparkMarkdown.ts, ADR 0091) into plain data and drawn as text
+ * nodes: there is no HTML path, so nothing in it can become markup, a button or
+ * a figure the app asserts. The only links in the text are record numbers that
+ * Spark's own sources vouch for.
  */
 export function SparkAnswerBody({ answer, fresh }: SparkAnswerBodyProps) {
   const { t } = useTranslation("directions-spark");
