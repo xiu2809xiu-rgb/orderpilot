@@ -1,0 +1,30 @@
+### A file attached to an order (#656). The file is uploaded first through
+### POST /documents (see documents.http), with its synthetic-data statement and every
+### upload rule; attaching only links it to a draft or submitted order, in one
+### audited step. It needs both orders.edit and documents.upload (Support today).
+### Synthetic data only. Sign in first; the writes need the CSRF header: paste the
+### op_csrf cookie's value into @csrf.
+@baseUrl = http://localhost:3000
+@csrf = paste the op_csrf cookie value here after signing in
+@orderNo = paste the number of a draft order
+@documentId = paste the id the upload answered
+
+### Sign in as Support.
+POST {{baseUrl}}/api/v1/auth/demo-login
+Content-Type: application/json
+
+{ "role": "SUPPORT" }
+
+### Attach the file. 201 with the attachment. Refusals carry a code in the detail
+### whose path is "attachment": 404 document_not_found (gone, deleted or not yours),
+### 409 already_attached, is_source (an order was made from it), order_closed (a void
+### order) and too_many (20 per order). 403 for a role without both permissions.
+POST {{baseUrl}}/api/v1/orders/{{orderNo}}/attachments
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "documentId": "{{documentId}}" }
+
+### The order's files with their states. Only a file's uploader gets its id and file
+### name; anyone else sees that a file is attached and its state, and no person.
+GET {{baseUrl}}/api/v1/orders/{{orderNo}}/attachments

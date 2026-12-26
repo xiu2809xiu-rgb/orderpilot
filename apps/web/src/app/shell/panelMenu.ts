@@ -18,10 +18,6 @@ export interface PanelGroup {
   rows: PanelRow[];
 }
 
-/** The Orders page holds what the order tracker lists, so the panel has one row for both. */
-export const ORDERS_ENTRY_ID = "orders.orders";
-export const TRACKER_ENTRY_ID = "order-tracker.tracker";
-
 const GROUP_OF_MODULE: Readonly<Record<ModuleId, GroupId>> = {
   home: "work",
   sales: "work",
@@ -45,29 +41,11 @@ function groupOf(entry: MenuEntry): GroupId {
 
 /**
  * The role's menu, regrouped by what people are doing: work, master data,
- * insights, control. Every entry the role has is kept, once. A role that has
- * both Orders and the order tracker gets one Orders row, which stays current
- * on the tracker's pages too; a role with only the tracker keeps its row.
+ * insights, control. Every entry the role has is kept, once.
  */
 export function panelMenu(session: Session | null): PanelGroup[] {
   const menu = menuFor(session);
-  const orders = menu.find((entry) => entry.id === ORDERS_ENTRY_ID);
-  const tracker = menu.find((entry) => entry.id === TRACKER_ENTRY_ID);
-  const merged = orders !== undefined && tracker !== undefined;
-
-  const rows: PanelRow[] = [];
-  for (const entry of menu) {
-    if (merged && entry.id === TRACKER_ENTRY_ID) continue;
-    if (merged && entry.id === ORDERS_ENTRY_ID) {
-      rows.push({
-        // The tracker's count of work waiting moves to the one row.
-        entry: { ...entry, count: entry.count ?? tracker.count },
-        covers: [entry, tracker],
-      });
-      continue;
-    }
-    rows.push({ entry, covers: [entry] });
-  }
+  const rows: PanelRow[] = menu.map((entry) => ({ entry, covers: [entry] }));
 
   return GROUP_IDS.map((id) => ({
     id,

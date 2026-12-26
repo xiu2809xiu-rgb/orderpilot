@@ -59,10 +59,22 @@ async function waitForRows(page: Page, count: number): Promise<void> {
   ).toHaveCount(count);
 }
 
-const box = async (target: Locator) => {
-  const found = await target.boundingBox();
-  if (!found) throw new Error("No box");
-  return found;
+type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+
+/**
+ * The drawn box of an element. boundingBox() can give null for an element the
+ * page has only just put in place, even once it counts as visible, so on a
+ * loaded machine the account button at the foot of the rail sometimes had "No
+ * box" (#648). It is read again until it gives one.
+ */
+const box = async (target: Locator): Promise<Box> => {
+  const read: { box: Box | null } = { box: null };
+  await expect(async () => {
+    read.box = await target.boundingBox();
+    expect(read.box, "the element has a drawn box").not.toBeNull();
+  }).toPass({ timeout: 10_000 });
+  if (read.box === null) throw new Error("No box");
+  return read.box;
 };
 
 test.describe("The side panel's rows", () => {
@@ -76,8 +88,8 @@ test.describe("The side panel's rows", () => {
       await page.setViewportSize(size);
       await signInAs(page, "SUPPORT");
       await page.goto("/");
-      // Home, My tasks, Orders, Exceptions, Customers, Vendors, Items.
-      await waitForRows(page, 7);
+      // Home, My tasks, Orders, Documents, Exceptions, Customers, Vendors, Items.
+      await waitForRows(page, 8);
       const { rows, inner } = await measureRows(page);
       for (const row of rows) {
         expect(row.height, `${row.name} height`).toBeGreaterThanOrEqual(
@@ -104,7 +116,7 @@ test.describe("The side panel's rows", () => {
     await page.setViewportSize({ width: 1440, height: 1200 });
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 7);
+    await waitForRows(page, 8);
     const { rows } = await measureRows(page);
     for (const row of rows) {
       expect(row.height).toBeLessThanOrEqual(MAX_ROW + 0.5);
@@ -117,7 +129,7 @@ test.describe("The side panel's rows", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 7);
+    await waitForRows(page, 8);
     const row = page
       .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: "Orders" });
@@ -132,7 +144,7 @@ test.describe("The side panel's rows", () => {
     await page.setViewportSize({ width: 1000, height: 768 });
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    await waitForRows(page, 7);
+    await waitForRows(page, 8);
     const { rows } = await measureRows(page);
     for (const row of rows) {
       expect(row.height).toBeGreaterThanOrEqual(MIN_ROW - 0.5);
@@ -149,7 +161,7 @@ test.describe("The side panel's rows", () => {
       await signInAs(page, "SUPPORT");
       await page.goto("/");
       await page.getByRole("button", { name: "Open navigation menu" }).click();
-      await waitForRows(page, 7);
+      await waitForRows(page, 8);
       const { rows } = await measureRows(page);
       for (const row of rows) {
         expect(row.height).toBeGreaterThanOrEqual(MIN_ROW - 0.5);

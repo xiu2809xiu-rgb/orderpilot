@@ -7,14 +7,14 @@ import { baseEnv } from "../../test/support/base-env.js";
 import { AppConfig } from "../config/app-config.js";
 import { buildOpenApiDocument } from "./openapi-document.js";
 import { applyRouting } from "./routing.js";
+import { nestOptions } from "./nest-options.js";
 
 async function documentOf(demoMode = true) {
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.register(
       AppConfig.fromEnv(baseEnv({ DEMO_MODE: String(demoMode) })),
     ),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-    { preview: true, logger: false },
+    nestOptions({ preview: true, logger: false }),
   );
   applyRouting(app);
   const document = buildOpenApiDocument(app, "0.0.0");
@@ -44,10 +44,14 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/auth/two-step/disable",
       "/api/v1/auth/two-step/enable",
       "/api/v1/auth/two-step/recovery-codes",
+      "/api/v1/auth/two-step/reset-notice/seen",
       "/api/v1/auth/two-step/setup",
       "/api/v1/auth/two-step/verify",
       "/api/v1/availability",
       "/api/v1/availability/mine",
+      "/api/v1/connectors",
+      "/api/v1/connectors/{key}/check",
+      "/api/v1/documents",
       "/api/v1/documents/{id}",
       "/api/v1/documents/{id}/confirm",
       "/api/v1/documents/{id}/fields",
@@ -56,6 +60,11 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/documents/{id}/pages",
       "/api/v1/documents/{id}/reopen",
       "/api/v1/documents/{id}/retry",
+      "/api/v1/documents/{id}/type",
+      "/api/v1/drafts",
+      "/api/v1/drafts/{id}",
+      "/api/v1/drafts/{id}/discard",
+      "/api/v1/drafts/{id}/send",
       "/api/v1/exceptions",
       "/api/v1/governance/ai-destinations",
       "/api/v1/governance/ai-destinations/check",
@@ -85,11 +94,14 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/monitoring/observability",
       "/api/v1/operation-log/{entityType}/{entityId}",
       "/api/v1/orders",
+      "/api/v1/orders/from-document/{documentId}",
       "/api/v1/orders/{orderNo}",
+      "/api/v1/orders/{orderNo}/attachments",
       "/api/v1/orders/{orderNo}/po-versions",
       "/api/v1/orders/{orderNo}/po-versions/diff",
       "/api/v1/orders/{orderNo}/po-versions/preview",
       "/api/v1/orders/{orderNo}/po-versions/{poVersionNo}",
+      "/api/v1/orders/{orderNo}/source-document",
       "/api/v1/orders/{orderNo}/submit",
       "/api/v1/orders/{orderNo}/void",
       "/api/v1/profile-pictures",

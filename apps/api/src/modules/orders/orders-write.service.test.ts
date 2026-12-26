@@ -20,6 +20,8 @@ import {
   DuplicateOrderError,
   OrderConflictError,
 } from "./domain/order-errors.js";
+import type { OrderAttachmentService } from "./order-attachment.service.js";
+import type { OrderSourceGate } from "./order-source.gate.js";
 import type { OrderNumberAllocator } from "./order-number.allocator.js";
 import type { OrdersService } from "./orders.service.js";
 import { OrdersWriteService } from "./orders-write.service.js";
@@ -92,9 +94,16 @@ function build(options: { winner: string | null; insertFails: boolean }) {
     new OrderMasking(),
     {} as unknown as OrdersService,
     {} as unknown as OrderHandoff,
+    {} as unknown as OrderSourceGate,
+    NO_ATTACHMENTS,
   );
   return { service, steps };
 }
+
+/** A void with no attached file has nothing to release. */
+const NO_ATTACHMENTS = {
+  releaseAll: () => Promise.resolve(),
+} as unknown as OrderAttachmentService;
 
 describe("OrdersWriteService.create", () => {
   it("allocates the number inside the transaction, so a rollback leaves no gap", async () => {
@@ -183,6 +192,8 @@ describe("OrdersWriteService.update", () => {
       new OrderMasking(),
       { one: () => Promise.resolve({}) } as unknown as OrdersService,
       {} as unknown as OrderHandoff,
+      {} as unknown as OrderSourceGate,
+      NO_ATTACHMENTS,
     );
     return { service, reads: () => reads };
   }
@@ -355,6 +366,8 @@ describe("OrdersWriteService.submitDraft", () => {
         },
       } as unknown as OrdersService,
       handoff as unknown as OrderHandoff,
+      {} as unknown as OrderSourceGate,
+      NO_ATTACHMENTS,
     );
     return { service, steps, audited, facts };
   }

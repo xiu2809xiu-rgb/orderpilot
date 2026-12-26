@@ -2,7 +2,7 @@ import type {
   DocumentFieldReason,
   DocumentReviewStatus,
   DocumentValueCode,
-  PoDocumentFieldKey,
+  DocumentFieldKey,
 } from "@orderpilot/shared";
 import { CorrectionValue } from "../extraction/correction-value.js";
 import { plainText } from "../extraction/prompt-text.js";
@@ -11,7 +11,7 @@ import { plainText } from "../extraction/prompt-text.js";
 export interface ReviewField {
   /** "poNumber", or "lines.unitPrice[0]". */
   readonly id: string;
-  readonly key: PoDocumentFieldKey;
+  readonly key: DocumentFieldKey;
   readonly lineIndex: number | null;
   readonly required: boolean;
   readonly value: string | null;

@@ -514,6 +514,40 @@ describe("Submit order on a draft's form", () => {
     });
   });
 
+  it("gives the field focus only once the dialog has gone, so its focus trap cannot take it back (#646)", async () => {
+    const { user, dialog, requests } = await openDialog();
+    const field = screen.getByLabelText(/Shipment date/);
+    // Whether a dialog was still on the page each time the field took focus.
+    const dialogOpenAtFocus: boolean[] = [];
+    const record = () => {
+      dialogOpenAtFocus.push(
+        document.querySelector('[role="dialog"]') !== null,
+      );
+    };
+    field.addEventListener("focus", record);
+    try {
+      answerWrite(
+        "post",
+        SUBMIT,
+        requests.submits,
+        refused(400, "VALIDATION_FAILED", [
+          {
+            path: "shipmentDate",
+            message: "The shipment date cannot be before the order date.",
+          },
+        ]),
+      );
+      await user.click(confirmIn(dialog));
+      await waitFor(() => {
+        expect(field).toHaveFocus();
+      });
+      expect(dialogOpenAtFocus.length).toBeGreaterThan(0);
+      expect(dialogOpenAtFocus).not.toContain(true);
+    } finally {
+      field.removeEventListener("focus", record);
+    }
+  });
+
   it("shows generic words and the trace id for a refusal with a code it does not word", async () => {
     const { user, dialog, requests } = await openDialog();
     answerWrite(

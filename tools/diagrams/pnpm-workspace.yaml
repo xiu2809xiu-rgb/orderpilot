@@ -1,0 +1,17 @@
+# This folder is its own pnpm root, not part of the main workspace. Mermaid has a
+# large dependency tree, so it never enters the main lockfile, the main
+# `pnpm audit` or any Docker image (ADR 0103). The settings below copy the main
+# workspace's supply-chain rules.
+packages: []
+saveExact: true
+savePrefix: ""
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude: []
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+audit:
+  level: high
+  ignore: []
+# No script of this tree runs on install: playwright-core downloads nothing, and the
+# renderer uses the Chromium that apps/e2e already cached (or Edge).
+allowBuilds: {}

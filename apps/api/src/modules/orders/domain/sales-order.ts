@@ -79,6 +79,14 @@ export class SalesOrderLine {
   }
 }
 
+/** How an order was first made from a confirmed PO: set once and never changed, even by a void. */
+export interface OrderSource {
+  readonly documentId: string;
+  readonly fileSha256: string;
+  readonly confirmedById: string;
+  readonly confirmedAt: Date;
+}
+
 export interface SalesOrderInput {
   readonly orderNo: string;
   readonly navisionNo: string | null;
@@ -95,6 +103,8 @@ export interface SalesOrderInput {
   readonly version?: number | undefined;
   /** Which PO version this row holds (ADR 0074). A new order is at 1. */
   readonly poVersionNo?: number | undefined;
+  /** Null or left out for an order typed in. */
+  readonly source?: OrderSource | null | undefined;
   readonly lines: readonly SalesOrderLineInput[];
 }
 
@@ -189,6 +199,9 @@ export class SalesOrder {
   get poVersionNo(): number {
     return this.input.poVersionNo ?? 1;
   }
+  get source(): OrderSource | null {
+    return this.input.source ?? null;
+  }
   get isDraft(): boolean {
     return this.input.captureState === "draft";
   }
@@ -218,6 +231,22 @@ export class SalesOrder {
         { path: "shipmentDate", message: SHIPMENT_BEFORE_ORDER_MESSAGE },
       ]);
     return edited;
+  }
+
+  /**
+   * A draft made from a document keeps that document's PO number, so the link
+   * stays true. Compared as the duplicate rule does, ignoring case.
+   */
+  requirePoNumberKept(po: string): void {
+    if (this.source === null) return;
+    if (po.toUpperCase() === this.externalDocumentNo.toUpperCase()) return;
+    throw new ValidationFailedError([
+      {
+        path: "externalDocumentNo",
+        message:
+          "This order was made from a customer PO, so it keeps that PO's number.",
+      },
+    ]);
   }
 
   /** A copy that is void. Only a draft can be: cancelling a submitted order is P-50. */

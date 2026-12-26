@@ -84,7 +84,14 @@ describe("the side panel", () => {
       within(nav)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Home", "Users", "Roles", "Audit log", "Monitoring"]);
+    ).toEqual([
+      "Home",
+      "Users",
+      "Roles",
+      "Audit log",
+      "Monitoring",
+      "Connectors",
+    ]);
     // Settings is the gear beside the account button, outside the menu.
     expect(within(nav).queryByRole("link", { name: "Settings" })).toBeNull();
     expect(screen.getByRole("link", { name: "Settings" })).toBeVisible();
@@ -129,19 +136,9 @@ describe("the side panel", () => {
     );
   });
 
-  it("keeps Orders marked on an order and on the tracker's pages", () => {
+  it("keeps Orders marked on an order", () => {
     serve({ tasks: 0, exceptions: 0 });
-    const view = renderIn(
-      "SUPPORT",
-      <SidePanel collapsed={false} />,
-      "/orders/SO-0001",
-    );
-    expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    view.unmount();
-    renderIn("SUPPORT", <SidePanel collapsed={false} />, "/order-tracker");
+    renderIn("SUPPORT", <SidePanel collapsed={false} />, "/orders/SO-0001");
     expect(screen.getByRole("link", { name: "Orders" })).toHaveAttribute(
       "aria-current",
       "page",

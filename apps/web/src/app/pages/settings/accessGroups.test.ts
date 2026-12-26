@@ -22,10 +22,14 @@ function lookup(source: unknown, path: string): string | undefined {
   return typeof found === "string" ? found : undefined;
 }
 
-const t: Translate = (key, options) => {
+const t: Translate = (key: string, options?: Record<string, unknown>) => {
   const [first, rest] = key.includes(":") ? key.split(":") : ["settings", key];
   const source = first === "governance" ? governance : settings;
-  return lookup(source, rest ?? key) ?? options?.defaultValue ?? key;
+  const fallback =
+    typeof options?.defaultValue === "string"
+      ? options.defaultValue
+      : undefined;
+  return lookup(source, rest ?? key) ?? fallback ?? key;
 };
 
 const sentences = (permissions: readonly string[]) =>
@@ -46,6 +50,7 @@ describe("describeAccess", () => {
       "Tasks and approvals":
         "Complete tasks assigned to you and route stock purchase requests to the approvers",
       Spark: "Ask Spark about stock and orders",
+      "Customer messages": "View, write, discard and send customer messages",
       "Sensitive data": "See the sample customer note",
     });
   });

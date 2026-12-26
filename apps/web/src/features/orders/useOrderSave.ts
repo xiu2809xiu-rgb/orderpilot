@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { toast } from "@/components/common";
 import type { PathMap } from "@/components/form";
 import {
+  getOrdersSeedQueryKey,
   ordersCreate,
   ordersUpdate,
 } from "@/lib/api/generated/endpoints/orders/orders";
@@ -14,6 +15,7 @@ import { ApiError } from "@/lib/api/errors";
 import { formKey } from "./formKey";
 import type { OrderNotice } from "./OrderNotices";
 import type { OrderFormOutput } from "./orderFormSchema";
+import type { SeededOrder } from "./useSeededOrder";
 import {
   setOrderVersion,
   toCreateBody,
@@ -45,8 +47,10 @@ export function useOrderSave(options: {
   /** Null while the order is new. */
   orderNo: string | null;
   priceMasked: boolean;
+  /** Set when the form started from a confirmed PO: the create names its document. */
+  seeded?: SeededOrder | null;
 }) {
-  const { form, orderNo, priceMasked } = options;
+  const { form, orderNo, priceMasked, seeded = null } = options;
   const { t } = useTranslation("orders");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -66,20 +70,33 @@ export function useOrderSave(options: {
       }
       // The body and the form's key as they were sent: a repeated PO number is
       // only true of this body, and may become a revision of it.
+      // The body kept for a revision of the PO never names the document: a
+      // revision is made through another route, which ignores it.
       const body = toCreateBody(values, priceMasked);
       const key = formKey(form.getValues());
+      const sent = seeded ? { ...body, ...seeded.sourcePart() } : body;
       try {
-        return await ordersCreate(body);
+        return await ordersCreate(sent);
       } catch (error) {
-        throw noticeFrom(error, form, setNotice, body, key);
+        throw (
+          seeded?.explain(error) ??
+          noticeFrom(error, form, setNotice, body, key)
+        );
       }
     },
-    [form, orderNo, priceMasked],
+    [form, orderNo, priceMasked, seeded],
   );
 
   const onSaved = useCallback(
     async (answer: Answer, andNew: boolean) => {
       const saved = answer.data;
+      // The seed of a document that now has an order would answer 409: dropping
+      // it lets a later visit ask again and see the refusal, not a stale form.
+      if (seeded) {
+        queryClient.removeQueries({
+          queryKey: getOrdersSeedQueryKey(seeded.seed.document.id),
+        });
+      }
       await queryClient.invalidateQueries();
       if (orderNo === null) {
         toast.done(
@@ -95,7 +112,7 @@ export function useOrderSave(options: {
       if (saved.version !== null) setOrderVersion(form, saved.version);
       toast.done(t("form.toast.updated", { orderNo }));
     },
-    [form, navigate, orderNo, queryClient, t],
+    [form, navigate, orderNo, queryClient, seeded, t],
   );
 
   // A repeated PO number is only true of the pair that was refused.

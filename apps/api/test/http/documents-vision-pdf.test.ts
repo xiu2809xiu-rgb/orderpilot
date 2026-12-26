@@ -2,6 +2,7 @@ import {
   documentFieldsResponseSchema,
   documentPagesResponseSchema,
   documentUploadResponseSchema,
+  documentTypePath,
   documentViewResponseSchema,
   type DocumentStatus,
 } from "@orderpilot/shared";
@@ -163,6 +164,31 @@ describe("a scanned PDF read by a vision model", () => {
     // Ids are unique across the two pages.
     const ids = pages.flatMap((p) => p.segments.map((s) => s.id));
     expect(new Set(ids).size).toBe(ids.length);
+
+    // The PO's title is on the scan, page 2, so the reader is only probably
+    // right. On a page read by a model that rests the type for a person before
+    // the PO reader is called, as it would on a text page (A-1, ADR 0095).
+    expect(done.classification).toMatchObject({
+      type: "CUSTOMER_PO",
+      decision: null,
+    });
+    expect(done.classification?.reasons).toEqual(
+      expect.arrayContaining(["reader_probable", "text_read_by_model"]),
+    );
+    expect(done.fieldsRead).toBe(false);
+    const decided = await call(t, support, "put", documentTypePath(id), {
+      csrf: true,
+      body: { action: "confirm", documentVersion: done.documentVersion },
+    });
+    expect(decided.status, JSON.stringify(decided.body)).toBe(200);
+    await vi.waitFor(
+      async () => {
+        const current = view((await getDocument(t, support, id)).body);
+        expect(current.status).toBe("NEEDS_REVIEW");
+        expect(current.fieldsRead).toBe(true);
+      },
+      { timeout: 60_000, interval: 150 },
+    );
 
     const fields = documentFieldsResponseSchema.parse(
       (await call(t, support, "get", `${API}/documents/${id}/fields`)).body,

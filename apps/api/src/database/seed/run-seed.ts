@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import { nestOptions } from "../../bootstrap/nest-options.js";
 import { AppModule } from "../../app.module.js";
 import type { AppConfig } from "../../config/app-config.js";
 import { SEEDERS } from "./seeders.js";
@@ -14,8 +15,7 @@ export async function runSeed(
 ): Promise<void> {
   const app = await NestFactory.createApplicationContext(
     AppModule.register(config),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-    { logger: false, abortOnError: false },
+    nestOptions({ logger: false, abortOnError: false }),
   );
   try {
     for (const seeder of SEEDERS) {

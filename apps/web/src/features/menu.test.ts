@@ -25,21 +25,21 @@ beforeAll(async () => {
 const MASTER_DATA = ["Customers", "Vendors", "Items"];
 const INBOX = ["Home", "My tasks"];
 
-// What the default matrix gives each role. Purchasing, Warehouse, Finance and
-// Documents are empty on purpose: no screen exists in them yet, and an empty
+// What the default matrix gives each role. Purchasing, Warehouse and Finance
+// are empty on purpose: no screen exists in them yet, and an empty
 // module is not shown. Warehouse and Approver have short menus for that reason,
 // not by mistake. Orders is the one Sales screen, and every role that may read
 // orders gets it.
 const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
   SYSTEM_ADMIN: {
     home: ["Home"],
-    system: ["Users", "Roles", "Audit log", "Monitoring"],
+    system: ["Users", "Roles", "Audit log", "Monitoring", "Connectors"],
   },
   PRODUCT_MANAGER: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "KPIs"],
+    reports: ["KPIs"],
   },
   // ADR 0058 step 4: the approver reads what Management reads, so its menu
   // gains Exceptions, KPIs and Monitoring.
@@ -47,45 +47,46 @@ const EXPECTED: Record<Role, Record<string, readonly string[]>> = {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions", "KPIs"],
+    reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
   },
   SUPPORT: {
     home: INBOX,
     sales: ["Orders"],
+    documents: ["Documents"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   WAREHOUSE: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   FINANCE: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   LOGISTICS: {
     home: INBOX,
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions"],
+    reports: ["Exceptions"],
   },
   MANAGEMENT: {
     home: ["Home"],
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions", "KPIs"],
+    reports: ["Exceptions", "KPIs"],
     system: ["Monitoring"],
   },
   AUDITOR: {
     home: ["Home"],
     sales: ["Orders"],
     masterData: MASTER_DATA,
-    reports: ["Order tracker", "Exceptions", "KPIs"],
+    reports: ["Exceptions", "KPIs"],
     system: ["Roles", "Audit log", "Monitoring"],
   },
 };

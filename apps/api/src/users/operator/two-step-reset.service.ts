@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AuditService } from "../../audit/audit.service.js";
 import type { Database } from "../../database/database.js";
+import type { AccountNoticeRepository } from "../../modules/governance/account-notice.repository.js";
 import type { RefreshTokenRepository } from "../../sessions/refresh-token.repository.js";
 import type { TwoStepRepository } from "../../two-step/two-step.repository.js";
 import type { UserRepository } from "../user.repository.js";
@@ -33,6 +34,7 @@ export class TwoStepOperatorReset {
     private readonly tokens: RefreshTokenRepository,
     private readonly audit: AuditService,
     private readonly database: Database,
+    private readonly notices: AccountNoticeRepository,
   ) {}
 
   async run(email: string): Promise<OperatorResetResult> {
@@ -74,6 +76,10 @@ export class TwoStepOperatorReset {
         ip: null,
         traceId: `operator-${randomUUID()}`,
       });
+      // In this transaction, so the reset never commits without telling the
+      // person (#649). A pending setup took nothing away, so, as in the
+      // route, it tells no one.
+      if (active) await this.notices.recordTwoStepResetByOperator(user.id);
       return {
         outcome: "checked",
         email: shown,

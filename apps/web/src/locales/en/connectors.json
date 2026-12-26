@@ -1,7 +1,54 @@
 {
   "title": "Connectors",
-  "description": "The links between OrderPilot and other systems.",
+  "description": "How OrderPilot reads other systems, and whether they answered. Addresses and keys stay in the server's own settings and never show here.",
   "menu": {
     "connectors": "Connectors"
+  },
+  "loading": "Loading the connectors",
+  "denied": "Only the System admin can see the connectors.",
+  "never": "Never",
+  "answered": "Last answered",
+  "checked": "Last checked",
+  "answeredNote": "Last answered moves only when a check got a usable answer. A refused sign-in or a timeout does not move it.",
+  "empty": {
+    "title": "No connector is configured",
+    "description": "The source of master data is set in the server's settings. Until one is, nothing is read from another system."
+  },
+  "source": {
+    "synthetic": "Synthetic set",
+    "business-central": "Business Central"
+  },
+  "status": {
+    "up": "Up",
+    "degraded": "Degraded",
+    "down": "Down",
+    "unknown": "Not checked yet"
+  },
+  "check": {
+    "action": "Check connections",
+    "running": "Checking connections",
+    "failed": "The check did not run: {{reason}}",
+    "trace": "Trace ID {{id}}."
+  },
+  "kinds": {
+    "caption": "Which records are read through this connector",
+    "scroll": "Records and where they come from",
+    "kind": "Records",
+    "owner": "Where they come from",
+    "names": {
+      "items": "Items",
+      "customers": "Customers",
+      "vendors": "Vendors",
+      "vendorBankAccounts": "Vendor bank accounts",
+      "stockLevels": "Stock levels",
+      "salesOrders": "Sales orders",
+      "purchaseOrders": "Purchase orders",
+      "sprs": "SPRs",
+      "lastAgreedPrices": "Last agreed prices"
+    },
+    "owners": {
+      "connector": "Read through this connector",
+      "synthetic": "OrderPilot's own synthetic data"
+    }
   }
 }

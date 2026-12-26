@@ -41,6 +41,10 @@ export const CEILINGS = {
   modelRead: 0.85,
   modelReadFaint: 0.7,
   modelReadUnsure: 0.45,
+  /** A type whose cited words name another type, or two (A-1, ADR 0095). The field scorer does not use it. */
+  typeNotNamed: 0.6,
+  /** A type whose cited words are not a title: "Invoice to" is not one. */
+  notATitle: 0.6,
 } as const;
 
 /** What a check of the whole order says about one field. */
@@ -52,6 +56,8 @@ export type CheckCap =
   | "customer_is_supplier"
   | "line_not_checked"
   | "total_not_checked"
+  | "due_does_not_add_up"
+  | "due_not_checked"
   | "document_hidden_text"
   | "document_instruction_text"
   | "text_read_by_model";
@@ -86,6 +92,8 @@ const CAP_CEILINGS: Readonly<Record<CheckCap, number>> = {
   customer_is_supplier: CEILINGS.customerIsSupplier,
   line_not_checked: CEILINGS.notChecked,
   total_not_checked: CEILINGS.notChecked,
+  due_does_not_add_up: CEILINGS.crossCheck,
+  due_not_checked: CEILINGS.notChecked,
   document_hidden_text: CEILINGS.documentHidden,
   document_instruction_text: CEILINGS.documentInstruction,
   text_read_by_model: CEILINGS.modelRead,

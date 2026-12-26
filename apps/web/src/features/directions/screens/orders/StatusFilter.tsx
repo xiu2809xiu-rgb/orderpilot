@@ -29,7 +29,7 @@ export function StatusFilter({
   onChange: (patch: Partial<OrdersQuery>) => void;
 }) {
   const { t } = useTranslation("directions-orders");
-  const { t: tt } = useTranslation("order-tracker");
+  const { t: tt } = useTranslation("directions-orders");
   const chosen = statusCodes(query.status);
   return (
     <Popover>

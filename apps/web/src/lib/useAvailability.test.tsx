@@ -241,13 +241,16 @@ describe("useAvailability", () => {
     await waitFor(() => {
       expect(result.current.value).toBe("FOCUSING");
     });
-    for (const next of [
-      "DO_NOT_DISTURB",
-      "DO_NOT_DISTURB",
-      "AVAILABLE",
-    ] as const) {
+    // Each change waits for its own toast: `saving` can read false before
+    // the request has gone, and a change sent then would join the last one.
+    for (const [index, next] of (
+      ["DO_NOT_DISTURB", "DO_NOT_DISTURB", "AVAILABLE"] as const
+    ).entries()) {
       act(() => {
         result.current.set(next);
+      });
+      await waitFor(() => {
+        expect(toasts()).toHaveLength(index + 1);
       });
       await waitFor(() => {
         expect(result.current.saving).toBe(false);

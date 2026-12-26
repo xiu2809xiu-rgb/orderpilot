@@ -10,12 +10,16 @@ type OrderLine = ItemDetail["orderLines"][number];
  * A short line says where it stands: held out while its SPR waits, or covered
  * by the purchase order the approved SPR raised, which is on its way or in.
  */
-function Note({ line }: { line: OrderLine }) {
+function Note({ line, counted }: { line: OrderLine; counted: boolean }) {
   const { t } = useTranslation("master-data");
   const { shortfall } = line;
   if (!shortfall) return null;
   if (line.heldOut) {
-    return <StatusBadge tone="warning">{t("item.orders.heldOut")}</StatusBadge>;
+    return (
+      <StatusBadge tone="warning">
+        {t(counted ? "item.orders.heldOutCounted" : "item.orders.heldOut")}
+      </StatusBadge>
+    );
   }
   const figures = {
     ordered: formatQuantity(shortfall.ordered),
@@ -43,7 +47,7 @@ function Note({ line }: { line: OrderLine }) {
  */
 export function ItemOrders({ item }: { item: ItemDetail }) {
   const { t } = useTranslation("master-data");
-  const { listed, heldOut } = item.salesOrderBreakdown;
+  const { listed, heldOut, heldOutCounted } = item.salesOrderBreakdown;
   const columns: RecordColumn<OrderLine>[] = [
     {
       id: "order",
@@ -89,7 +93,7 @@ export function ItemOrders({ item }: { item: ItemDetail }) {
     {
       id: "note",
       header: t("item.orders.note"),
-      cell: (line) => <Note line={line} />,
+      cell: (line) => <Note line={line} counted={heldOutCounted} />,
       wrap: true,
     },
   ];
@@ -107,15 +111,32 @@ export function ItemOrders({ item }: { item: ItemDetail }) {
           emptyText={t("item.orders.empty")}
         />
         <dl className="grid grid-cols-[1fr_auto] gap-x-s3 gap-y-1 text-sm sm:grid-cols-[auto_auto] sm:justify-start">
-          <dt className="text-muted-foreground">{t("item.orders.listed")}</dt>
+          <dt className="text-muted-foreground">
+            {t(
+              heldOutCounted
+                ? "item.orders.listedCounted"
+                : "item.orders.listed",
+            )}
+          </dt>
           <dd data-numeric className="text-right tabular-nums">
             {formatQuantity(listed)}
           </dd>
+          {/* Where the source counts held-out lines, the two parts add up to the figure below them. */}
+          {heldOutCounted && Number(heldOut) > 0 ? (
+            <>
+              <dt className="text-muted-foreground">
+                {t("item.orders.heldOutTotalCounted")}
+              </dt>
+              <dd data-numeric className="text-right tabular-nums">
+                {formatQuantity(heldOut)}
+              </dd>
+            </>
+          ) : null}
           <dt className="font-medium">{t("item.stock.qtyOnSalesOrder")}</dt>
           <dd data-numeric className="text-right font-medium tabular-nums">
             {formatQuantity(item.qtyOnSalesOrder)}
           </dd>
-          {Number(heldOut) > 0 ? (
+          {!heldOutCounted && Number(heldOut) > 0 ? (
             <>
               <dt className="text-muted-foreground">
                 {t("item.orders.heldOutTotal")}
@@ -126,6 +147,11 @@ export function ItemOrders({ item }: { item: ItemDetail }) {
             </>
           ) : null}
         </dl>
+        {heldOutCounted && Number(heldOut) > 0 ? (
+          <p className="max-w-prose text-sm text-muted-foreground">
+            {t("item.orders.countedNote")}
+          </p>
+        ) : null}
       </div>
     </SectionCard>
   );

@@ -105,6 +105,7 @@ describe("two-step settings", () => {
       enabledAt: null,
       recoveryCodesLeft: null,
       lastLockedAt: null,
+      resetNotice: null,
     });
 
     await post(browser, "/setup", { password: TEST_DEMO_PASSWORD });

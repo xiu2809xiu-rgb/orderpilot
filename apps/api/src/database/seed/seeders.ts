@@ -30,7 +30,10 @@ const storageBucket: Seeder = {
   },
 };
 
-/** The first link of the audit chain, written once. */
+/**
+ * The seed's own first event, written once. On a database where the migrate
+ * step recorded marker events first (#466), those come before it.
+ */
 const auditGenesis: Seeder = {
   name: "audit",
   async run(app) {
@@ -185,7 +188,9 @@ const workflowSamples: Seeder = {
 /**
  * The audit events of what a data migration changed, one for each marker it
  * left (ADR 0058, decision 8). A fresh database has no markers and gets none.
- * It runs last, so every earlier step's own events come first.
+ * It runs last, so every earlier step's own events come first. The migrate step
+ * runs the same record() on its own first (#466, `pnpm db:markers`), so on a
+ * deployed database this finds the markers already stamped.
  */
 const migrationMarkers: Seeder = {
   name: "migration markers",
@@ -196,8 +201,9 @@ const migrationMarkers: Seeder = {
 };
 
 /**
- * In the order they run. The audit trail starts first, so the users' creation
- * lands after its first link; later stories load the synthetic data into their
+ * In the order they run. The seed's audit trail starts first, so the users'
+ * creation lands after its first event (marker events from the migrate step may
+ * come earlier); later stories load the synthetic data into their
  * tables.
  */
 export const SEEDERS: readonly Seeder[] = [

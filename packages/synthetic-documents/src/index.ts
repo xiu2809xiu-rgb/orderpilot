@@ -21,9 +21,22 @@ export type {
 export { renderDocument } from "./render.js";
 export type { RenderOptions, RenderedDocument } from "./render.js";
 export {
+  HOLDOUT_PER_KIND,
   HOLDOUT_PER_LAYOUT,
+  HOLDOUT_TYPE_KINDS,
   generateHoldoutFiles,
+  generateHoldoutTypeFiles,
   holdoutStem,
+  holdoutTypeStem,
   pickHoldout,
+  pickHoldoutTypes,
 } from "./holdout.js";
 export type { HoldoutFile } from "./holdout.js";
+export { HOLDOUT_FILE_NAME, writeHoldoutFolder } from "./holdout-folder.js";
+export {
+  TYPE_FIXTURES,
+  drawTypeFixture,
+  generateTypeFixtureFiles,
+  renderTypeFixture,
+} from "./type-fixtures.js";
+export type { TypeFixture } from "./type-fixtures.js";

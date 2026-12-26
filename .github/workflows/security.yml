@@ -128,3 +128,4 @@ jobs:
           --config osv-scanner.toml
           --lockfile pnpm-lock.yaml
           --lockfile tools/ai-eval/pnpm-lock.yaml
+          --lockfile tools/diagrams/pnpm-lock.yaml

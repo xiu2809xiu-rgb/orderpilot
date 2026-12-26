@@ -86,6 +86,9 @@ export function FieldsFound({
       </p>
       {confirmed ? (
         <ConfirmedHead
+          documentId={document.id}
+          orderNo={result ? result.orderNo : document.orderNo}
+          isCustomerPo={document.fieldsReadAs === "CUSTOMER_PO"}
           by={result?.confirmedById ?? null}
           at={result?.confirmedAt ?? null}
           busy={decide.busy}
@@ -129,12 +132,10 @@ export function FieldsFound({
                           }}
                           onRevealed={revealed}
                         />
-                        {modelRead ? (
-                          <LineBox
-                            page={layout.find((p) => p.pageNo === pageNo)}
-                            segmentId={line}
-                          />
-                        ) : null}
+                        <LineBox
+                          page={layout.find((p) => p.pageNo === pageNo)}
+                          segmentId={line}
+                        />
                       </>
                     )
                   : undefined
@@ -161,6 +162,7 @@ export function FieldsFound({
             </>
           ) : null}
           <FoundColumn
+            documentId={document.id}
             query={query}
             result={result}
             retry={() => {
@@ -174,6 +176,10 @@ export function FieldsFound({
             onRevealed={revealed}
             decisions={decide.decisions}
             readOnlyNote={!decide.can && !confirmed}
+            onShowType={(shownPage, segmentId) => {
+              setPage(shownPage);
+              setLine(segmentId);
+            }}
           />
         </div>
       </div>

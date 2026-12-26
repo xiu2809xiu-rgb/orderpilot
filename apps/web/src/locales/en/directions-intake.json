@@ -190,6 +190,7 @@
     "steps": {
       "stored": "Stored",
       "read": "Read the text",
+      "type": "Read what the document is",
       "fields": "Read the fields"
     },
     "states": {
@@ -433,7 +434,18 @@
       "subtotal": "Subtotal",
       "tax": "Tax",
       "freight": "Freight",
-      "total": "Total"
+      "total": "Total",
+      "piNumber": "PI number",
+      "piDate": "PI date",
+      "validUntil": "Valid until",
+      "invoiceNumber": "Invoice number",
+      "invoiceDate": "Invoice date",
+      "dueDate": "Due date",
+      "packingListNumber": "Packing list number",
+      "packingListDate": "Packing list date",
+      "amountDue": "Amount due now",
+      "balanceDue": "Balance",
+      "totalQuantity": "Total quantity"
     },
     "reasons": {
       "required_missing": "A required field, and it was not found.",
@@ -448,6 +460,7 @@
       "line_does_not_multiply": "Quantity times unit price is not the line amount.",
       "line_rows_differ": "The lines are not alike enough to be read as one table.",
       "total_does_not_add_up": "The lines do not add up to the total.",
+      "due_does_not_add_up": "The amount due now and the balance do not add up to the total.",
       "same_text_in_two_lines": "The same text was read for two lines.",
       "close_match": "The page's text is close to the value, but not the same.",
       "reader_probable": "The reader had to judge which value was meant.",
@@ -455,6 +468,7 @@
       "currency_from_symbol": "The currency was taken from a symbol.",
       "line_not_checked": "The line could not be checked against its quantity and price.",
       "total_not_checked": "The total could not be checked against the lines.",
+      "due_not_checked": "The amount due could not be checked against the total.",
       "document_hidden_text": "The document holds text that may not be visible.",
       "document_instruction_text": "The document holds text that reads like an instruction to a machine.",
       "matched_ignoring_spacing": "It matches the page's text once spacing is ignored.",
@@ -465,7 +479,9 @@
       "total_adds_up": "The lines add up to the total.",
       "text_read_by_model": "Read by AI from the picture. Check it against the box.",
       "line_faint": "The AI found this line faint in the picture, so it may have misread a character.",
-      "line_unsure": "The AI was guessing at some characters of this line in the picture."
+      "line_unsure": "The AI was guessing at some characters of this line in the picture.",
+      "title_does_not_name_type": "The words it cites are not the name of this type of document.",
+      "cited_words_not_a_title": "The words it cites are not a title at the head of the page."
     },
     "warnings": {
       "not_a_po": "This does not look like a purchase order.",
@@ -501,7 +517,7 @@
         "address": "Type the address as the page shows it. Shift and Enter start a new line.",
         "date": "Type a date as year, month, day, such as 2026-04-03.",
         "money": "Type an amount in digits with a point, such as 1234.00.",
-        "quantity": "Type a number in digits with a point, such as 12 or 2.5.",
+        "quantity": "Type a whole number, such as 12 or 1200.",
         "currency": "Type a three-letter currency code, such as USD."
       }
     },
@@ -525,7 +541,12 @@
       "warning_blocks_confirm": "This document cannot be confirmed while it carries this warning: {{warning}}",
       "already_stored": "The same file is already being read as another document, so this one cannot be reopened.",
       "other": "That was not saved.",
-      "removed": "This upload was removed."
+      "removed": "This upload was removed.",
+      "must_be_chosen": "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
+      "type_left": "Decide the document's type before you confirm the document.",
+      "not_classified": "This document was read before its type was, so there is no type to decide.",
+      "not_read_as_type": "The fields of this document were not read as this type.",
+      "order_made": "An order has been made from this document, so it cannot be reopened. If that order is still a draft, void it first to open the document again."
     },
     "live": {
       "confirmed": "{{label}} confirmed.",
@@ -544,7 +565,8 @@
       "decided": "{{decided}} of {{total}} decided.",
       "left": "Still to decide: {{list}}.",
       "more": "{{list}} and {{count}} more",
-      "done": "Everything that needs you is decided."
+      "done": "Everything that needs you is decided.",
+      "type": "the document type"
     },
     "lines": {
       "title": "Item lines ({{count}})",
@@ -567,7 +589,13 @@
       "left_other": "{{count}} fields still need your decision before you can confirm the document.",
       "noLine": "Keep at least one item line before you confirm the document.",
       "warning": "This document cannot be confirmed: {{warning}}",
-      "wait": "Saving your decision."
+      "wait": "Saving your decision.",
+      "typeLeft": "Decide the document's type first.",
+      "notReadAs": "The fields of this document were not read as this type."
+    },
+    "readAs": {
+      "noDue": "No amount due now is printed on this proforma invoice.",
+      "packing": "A packing list prints no prices, so none are read."
     },
     "confirmedView": {
       "title": "Confirmed by you",
@@ -576,7 +604,12 @@
       "noOrder": "No order has been made from it yet.",
       "reopen": "Reopen",
       "reopenNote": "Reopening takes it back to review, with your decisions kept.",
-      "fields": "The final values"
+      "fields": "The final values",
+      "orderMade": "Order {{orderNo}} was made from it.",
+      "openOrder": "Open order {{orderNo}}",
+      "noReopen": "It cannot be reopened while that order stands. While the order is a draft, voiding it gives the document back.",
+      "createOrder": "Create order",
+      "createOrderNote": "Starts an order from the confirmed fields. You check the customer and the lines before it is saved."
     }
   },
   "modelRead": {
@@ -614,5 +647,63 @@
     "deleting": "Deleting",
     "retry": "Try again",
     "name": "Deleted upload"
+  },
+  "type": {
+    "names": {
+      "CUSTOMER_PO": "Customer PO",
+      "PROFORMA_INVOICE": "Proforma invoice",
+      "SALES_INVOICE": "Invoice",
+      "PACKING_LIST": "Packing list",
+      "AWB": "Air waybill (AWB)",
+      "BILL_OF_LADING": "Bill of lading (BL)",
+      "OTHER": "Other"
+    },
+    "aNames": {
+      "CUSTOMER_PO": "a customer PO",
+      "PROFORMA_INVOICE": "a proforma invoice",
+      "SALES_INVOICE": "an invoice",
+      "PACKING_LIST": "a packing list",
+      "AWB": "an air waybill (AWB)",
+      "BILL_OF_LADING": "a bill of lading (BL)",
+      "OTHER": "another type"
+    },
+    "card": {
+      "heading": "Document type",
+      "notConfirmed": "Not confirmed yet",
+      "confirmed": "Confirmed by {{who}}, {{time}}",
+      "changed": "Changed to {{type}} by {{who}}, {{time}}. The AI read {{draft}} with {{percent}} confidence.",
+      "you": "you",
+      "other": "another person",
+      "readerMock": "Read by Mock AI",
+      "readerModel": "Read by {{model}}, prompt {{version}}",
+      "showOnPage": "Show on page",
+      "notAPo": "The fields reader says this does not look like a purchase order.",
+      "mustChoose": "This type was read from text a person may not see. Choose the type you see on the page.",
+      "noDecide": "Only Support decides the type of a document.",
+      "live": {
+        "confirmed": "Type confirmed: {{type}}.",
+        "changed": "Type changed to {{type}}."
+      }
+    },
+    "actions": {
+      "confirm": "Confirm type",
+      "change": "Change type",
+      "save": "Save type",
+      "cancel": "Cancel",
+      "selectLabel": "Type of the document",
+      "choose": "Choose a type",
+      "reload": "Reload"
+    },
+    "changeNote": "OrderPilot will read its fields as {{type}}. If that reading cannot finish, the type can no longer be changed here: you would delete the upload and send it again.",
+    "changeNoteRead": "Its fields were read as {{readAs}}. As {{type}} it cannot be confirmed: OrderPilot cannot read it again as another type yet.",
+    "found": {
+      "other": "OrderPilot does not read the fields of this type yet.",
+      "unknown": "OrderPilot reads the fields of {{readNow}}. If you know what this document is, change its type.",
+      "draft": "OrderPilot reads its fields once you decide it is {{type}}.",
+      "readAsOther": "Its fields were read as {{readAs}}, so it cannot be confirmed as {{type}}. If it is {{readAs}}, change its type back. OrderPilot cannot read it again as another type yet.",
+      "notRead": "Its fields have not been read. Change its type to another type and back, and OrderPilot reads them.",
+      "confirmedNoFields": "It was confirmed before OrderPilot read the fields of {{type}}, so it has none.",
+      "confirmButton": "Confirm the document"
+    }
   }
 }

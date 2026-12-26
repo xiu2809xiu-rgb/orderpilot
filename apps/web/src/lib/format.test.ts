@@ -3,6 +3,7 @@ import {
   calendarDaysBetween,
   formatDay,
   formatMoney,
+  formatPercent,
   formatTime,
 } from "./format";
 
@@ -35,6 +36,15 @@ describe("formatMoney", () => {
 
   it("shows a value that is not a decimal string as it came", () => {
     expect(formatMoney("n/a")).toBe("USD n/a");
+  });
+});
+
+describe("formatPercent", () => {
+  it("gives a whole percent with its sign", () => {
+    expect(formatPercent(0.92)).toBe("92%");
+    expect(formatPercent(0.5)).toBe("50%");
+    expect(formatPercent(0.987)).toBe("99%");
+    expect(formatPercent(0)).toBe("0%");
   });
 });
 

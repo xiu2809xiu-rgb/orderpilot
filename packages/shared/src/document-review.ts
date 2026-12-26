@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
 import {
+  classifiedDocumentTypeSchema,
+  documentClassificationSchema,
+} from "./document-classification.js";
+import {
   DOCUMENT_FIELD_REASONS,
   documentFoundFieldSchema,
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
+  type DocumentFieldKey,
   type DocumentValueKind,
-  type PoDocumentFieldKey,
 } from "./document-fields.js";
 import { documentStatusSchema } from "./documents.js";
 import { dataEnvelope } from "./envelope.js";
@@ -101,8 +105,8 @@ export const documentValueSchemas = {
 } as const satisfies Readonly<Record<DocumentValueKind, z.ZodString>>;
 
 /** The schema for a field's key, from the kinds the extraction rules already name. */
-export function documentValueSchemaFor(key: PoDocumentFieldKey): z.ZodString {
-  return documentValueSchemas[PO_DOCUMENT_FIELD_KINDS[key]];
+export function documentValueSchemaFor(key: DocumentFieldKey): z.ZodString {
+  return documentValueSchemas[DOCUMENT_FIELD_KINDS[key]];
 }
 
 /** The code a failed typed value carries: the message of the first issue. */
@@ -124,6 +128,8 @@ export const DOCUMENT_REVIEW_REFUSALS = [
   ...DOCUMENT_VALUE_CODES,
   /** Hidden or instruction-like text cannot be confirmed, only typed. */
   "must_be_typed",
+  /** A type read from hidden or instruction-like text cannot be confirmed: choose the type you see (A-1). */
+  "must_be_chosen",
   /** There is no value to confirm: type one. */
   "nothing_to_confirm",
   /** The typed value is the hidden or instruction-like text itself. */
@@ -138,6 +144,14 @@ export const DOCUMENT_REVIEW_REFUSALS = [
   "warning_blocks_confirm",
   /** The same file was sent again meanwhile, and holds the place. */
   "already_stored",
+  /** The type of the document is still a draft: decide it first (A-1). */
+  "type_left",
+  /** The document was read before its type was (A-1): there is nothing to decide. */
+  "not_classified",
+  /** A decided readable type whose fields were not read as it cannot be confirmed (A-2). */
+  "not_read_as_type",
+  /** An order was made from the document: it stays closed until that order is voided (P-55). */
+  "order_made",
 ] as const;
 export type DocumentReviewRefusal = (typeof DOCUMENT_REVIEW_REFUSALS)[number];
 
@@ -172,6 +186,23 @@ export const documentLineDecisionBodySchema = z.object({
 });
 export type DocumentLineDecisionBody = z.infer<
   typeof documentLineDecisionBodySchema
+>;
+
+/**
+ * `PUT /documents/:id/type` (A-1, ADR 0095). `confirm` takes the reader's type
+ * as it stands; `change` chooses one of the seven, the reader's own included.
+ * Both name the version of the document they saw.
+ */
+export const documentTypeDecisionBodySchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("confirm"), documentVersion: version }),
+  z.object({
+    action: z.literal("change"),
+    type: classifiedDocumentTypeSchema,
+    documentVersion: version,
+  }),
+]);
+export type DocumentTypeDecisionBody = z.infer<
+  typeof documentTypeDecisionBodySchema
 >;
 
 /** `POST /documents/:id/confirm` and `POST /documents/:id/reopen`. */
@@ -226,6 +257,20 @@ export const documentConfirmationResponseSchema = dataEnvelope(
   documentConfirmationSchema,
 );
 
+/** The document after a decision about its type. */
+export const documentTypeDecisionSchema = z.object({
+  documentId: z.uuid(),
+  status: documentStatusSchema,
+  documentVersion: z.int().min(1),
+  classification: documentClassificationSchema,
+  /** True when this decision started reading the fields of a customer PO. */
+  fieldsStarted: z.boolean(),
+});
+export type DocumentTypeDecision = z.infer<typeof documentTypeDecisionSchema>;
+export const documentTypeDecisionResponseSchema = dataEnvelope(
+  documentTypeDecisionSchema,
+);
+
 // ---- Paths ------------------------------------------------------------------------------
 
 /** /api/v1/documents/<id>/fields/<fieldId>/review, the field id as it is: "lines.unitPrice[0]" is encoded. */
@@ -251,4 +296,8 @@ export function documentConfirmPath(documentId: string): string {
 
 export function documentReopenPath(documentId: string): string {
   return apiPath(`/documents/${documentId}/reopen`);
+}
+
+export function documentTypePath(documentId: string): string {
+  return apiPath(`/documents/${documentId}/type`);
 }

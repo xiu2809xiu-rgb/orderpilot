@@ -1,26 +1,40 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
   DOCUMENT_EXTRACTION_WARNINGS,
   documentDeleteReasonSchema,
   documentFoundFieldSchema,
   isUncertain,
-  poDocumentFieldKeySchema,
+  documentFieldKeySchema,
+  DOCUMENT_FIELD_SETS,
+  readableDocumentTypeSchema,
   documentReasonSchema,
   documentSegmentSchema,
   DOCUMENT_RETRIES_MAX,
   DOCUMENT_UNFINISHED_STATUSES,
+  type ClassifiedDocumentType,
   type DocumentCounts,
   type DocumentDeleteReason,
   type DocumentExtractionWarning,
   type DocumentReason,
   type DocumentPageReader,
+  type DocumentFieldKey,
   type DocumentReviewStatus,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
-import type { Document as DocumentRow } from "../../generated/prisma/client.js";
-import type { DocumentRecord, NewDocument } from "./document-types.js";
+import type {
+  Document as DocumentRow,
+  DocumentClassification as ClassificationRow,
+} from "../../generated/prisma/client.js";
+import { classificationOf } from "./document-classification.repository.js";
+import type {
+  DocumentListRecord,
+  DocumentRecord,
+  NewClassification,
+  NewDocument,
+} from "./document-types.js";
 import { ERASABLE_STATUSES } from "./domain/document-erasure.js";
 import { canMove, sourcesOf } from "./domain/document-lifecycle.js";
 import { groupOf } from "./domain/extraction/field-order.js";
@@ -36,7 +50,55 @@ export class DocumentAlreadyStoredError extends Error {
   }
 }
 
-function toRecord(row: DocumentRow, visionPagesRead = 0): DocumentRecord {
+/** What every read of a document loads besides its columns: the model pages read, the type row and whether fields are stored. */
+const RECORD_INCLUDE = {
+  _count: { select: { pages: { where: { readBy: "MODEL" } } } },
+  classification: true,
+  extraction: { select: { id: true, readAs: true } },
+} as const;
+
+interface LoadedRow extends DocumentRow {
+  readonly _count: { readonly pages: number };
+  readonly classification: ClassificationRow | null;
+  readonly extraction: {
+    readonly id: string;
+    readonly readAs: string;
+  } | null;
+}
+
+/**
+ * The type an extraction was read as, read back leniently: a word that does not
+ * parse reads as none, so it serves nothing and a decided readable type cannot
+ * be confirmed. A lenient read never opens a door. The note is a fixed word.
+ */
+export function readAsOf(
+  loaded: {
+    readonly extraction: { readonly readAs: string } | null;
+    readonly note: (message: string) => void;
+  } | null,
+): ReadableDocumentType | null {
+  const stored = loaded?.extraction ?? null;
+  if (stored === null) return null;
+  const parsed = readableDocumentTypeSchema.safeParse(stored.readAs);
+  if (parsed.success) return parsed.data;
+  loaded?.note(
+    "The stored type of an extraction did not parse, so its fields serve nothing.",
+  );
+  return null;
+}
+
+function toRecord(
+  row: DocumentRow,
+  visionPagesRead = 0,
+  loaded: {
+    readonly classification: ClassificationRow | null;
+    readonly extraction: {
+      readonly id: string;
+      readonly readAs: string;
+    } | null;
+    readonly note: (message: string) => void;
+  } | null = null,
+): DocumentRecord {
   const counts =
     row.pageCount !== null &&
     row.segmentCount !== null &&
@@ -82,12 +144,23 @@ function toRecord(row: DocumentRow, visionPagesRead = 0): DocumentRecord {
     updatedAt: row.updatedAt,
     confirmedAt: row.confirmedAt,
     confirmedById: row.confirmedById,
+    orderNo: row.orderNo,
     deletedAt: row.deletedAt,
     deletedById: row.deletedById,
     // The column is free text, held by a CHECK; anything else reads as none.
     deleteReasonCode:
       documentDeleteReasonSchema.safeParse(row.deleteReasonCode).data ?? null,
+    classification:
+      loaded === null
+        ? null
+        : classificationOf(loaded.classification, loaded.note),
+    readAs: readAsOf(loaded),
   };
+}
+
+function keyOfSet(keys: ReadonlySet<string>, key: string): DocumentFieldKey {
+  if (!keys.has(key)) throw new RangeError("A stored key is not in its set.");
+  return documentFieldKeySchema.parse(key);
 }
 
 /** The segments column as it is read back: checked, because a JSON column is a boundary. */
@@ -133,6 +206,8 @@ export interface FieldsEnd {
 
 /** What one extraction is made of: who read, and the fields in review order. */
 export interface NewExtraction {
+  /** The type whose reader read these fields. */
+  readonly readAs: ReadableDocumentType;
   readonly runNo: number;
   readonly mock: boolean;
   readonly model: string;
@@ -144,6 +219,7 @@ export interface NewExtraction {
 
 /** An extraction as it is read back. The fields are in review order. */
 export interface StoredExtraction {
+  readonly readAs: ReadableDocumentType;
   readonly runNo: number;
   readonly mock: boolean;
   readonly model: string;
@@ -182,7 +258,19 @@ export interface VisionClaimedRow extends SweepRow {
  */
 @Injectable()
 export class DocumentRepository {
+  private readonly logger = new Logger(DocumentRepository.name);
+
   constructor(@Inject(Database) private readonly database: Database) {}
+
+  private recordOf(row: LoadedRow): DocumentRecord {
+    return toRecord(row, row._count.pages, {
+      classification: row.classification,
+      extraction: row.extraction,
+      note: (message) => {
+        this.logger.warn(message);
+      },
+    });
+  }
 
   /**
    * Locks the person's User row until the transaction ends, so one person's
@@ -197,11 +285,9 @@ export class DocumentRepository {
   async findById(id: string): Promise<DocumentRecord | null> {
     const row = await this.database.client.document.findUnique({
       where: { id },
-      include: {
-        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
-      },
+      include: RECORD_INCLUDE,
     });
-    return row ? toRecord(row, row._count.pages) : null;
+    return row ? this.recordOf(row) : null;
   }
 
   /** The unfinished document of this exact file in this scope, if any. At most one: the index holds it. */
@@ -215,11 +301,9 @@ export class DocumentRepository {
         dedupeScope,
         status: { in: [...DOCUMENT_UNFINISHED_STATUSES] },
       },
-      include: {
-        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
-      },
+      include: RECORD_INCLUDE,
     });
-    return row ? toRecord(row, row._count.pages) : null;
+    return row ? this.recordOf(row) : null;
   }
 
   /**
@@ -259,11 +343,45 @@ export class DocumentRepository {
       where: { dedupeScope, status: { not: "DELETED" } },
       orderBy: { createdAt: "desc" },
       take: Math.min(Math.max(limit, 1), 50),
-      include: {
-        _count: { select: { pages: { where: { readBy: "MODEL" } } } },
-      },
+      include: RECORD_INCLUDE,
     });
-    return rows.map((row) => toRecord(row, row._count.pages));
+    return rows.map((row) => this.recordOf(row));
+  }
+
+  /**
+   * One page of a scope's uploads in the given statuses, newest first, and how
+   * many there are in all. The (dedupeScope, createdAt) index serves the scope
+   * and the createdAt order only; the status filter and the id, which breaks a tie of two uploads in one millisecond, so a
+   * page never repeats or skips a row. Six columns, no join, no content.
+   */
+  async pageInScope(
+    dedupeScope: string,
+    statuses: readonly DocumentRecord["status"][],
+    page: { readonly page: number; readonly pageSize: number },
+  ): Promise<{
+    readonly rows: readonly DocumentListRecord[];
+    readonly total: number;
+  }> {
+    // One where for both statements, so the total cannot disagree with the rows.
+    const where = { dedupeScope, status: { in: [...statuses] } };
+    const [rows, total] = await Promise.all([
+      this.database.client.document.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page.page - 1) * page.pageSize,
+        take: page.pageSize,
+        select: {
+          id: true,
+          fileName: true,
+          byteSize: true,
+          objectKey: true,
+          status: true,
+          createdAt: true,
+        },
+      }),
+      this.database.client.document.count({ where }),
+    ]);
+    return { rows, total };
   }
 
   /** Throws DocumentAlreadyStoredError when the partial unique index refuses the row. */
@@ -559,6 +677,7 @@ export class DocumentRepository {
     await this.database.client.documentExtraction.create({
       data: {
         documentId,
+        readAs: extraction.readAs,
         runNo: extraction.runNo,
         mock: extraction.mock,
         model: extraction.model,
@@ -594,7 +713,14 @@ export class DocumentRepository {
       include: { fields: { orderBy: { position: "asc" } } },
     });
     if (row === null) return null;
+    // A key is read by the set of the type the fields were read as: one outside
+    // it throws, as a PO key outside the PO's list always did.
+    const readAs = readableDocumentTypeSchema.parse(row.readAs);
+    const keysOfSet: ReadonlySet<string> = new Set(
+      DOCUMENT_FIELD_SETS[readAs].keys,
+    );
     return {
+      readAs,
       runNo: row.runNo,
       mock: row.mock,
       model: row.model,
@@ -610,7 +736,7 @@ export class DocumentRepository {
         ...documentFoundFieldSchema.omit({ review: true }).parse({
           id: field.fieldId,
           key: field.key,
-          group: groupOf(poDocumentFieldKeySchema.parse(field.key)),
+          group: groupOf(keyOfSet(keysOfSet, field.key)),
           lineIndex: field.lineIndex,
           required: field.required,
           value: field.value,
@@ -762,6 +888,41 @@ export class DocumentRepository {
     }
   }
 
+  /**
+   * Records the order made from a confirmed document, only while none is
+   * recorded, and counts the version up (every write to the row does). Returns
+   * the new version, or null when the document already has an order or is not
+   * confirmed, and nothing was written. Call it under the lock.
+   */
+  async markOrdered(id: string, orderNo: string): Promise<number | null> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, status: "CONFIRMED", orderNo: null },
+      data: { orderNo, version: { increment: 1 } },
+    });
+    return done.count === 1 ? this.versionOf(id) : null;
+  }
+
+  /**
+   * Clears the order of a document, only when it still names this order, and
+   * counts the version up. Returns the new version, or null when it names
+   * another order or none. Call it under the lock.
+   */
+  async clearOrder(id: string, orderNo: string): Promise<number | null> {
+    const done = await this.database.client.document.updateMany({
+      where: { id, orderNo },
+      data: { orderNo: null, version: { increment: 1 } },
+    });
+    return done.count === 1 ? this.versionOf(id) : null;
+  }
+
+  private async versionOf(id: string): Promise<number> {
+    const row = await this.database.client.document.findUniqueOrThrow({
+      where: { id },
+      select: { version: true },
+    });
+    return row.version;
+  }
+
   /** Rows EXTRACTING that nobody claimed since before a moment: their job was lost. */
   async extractingUnclaimedSince(
     before: Date,
@@ -837,6 +998,101 @@ export class DocumentRepository {
       }
       throw error;
     }
+  }
+
+  // ---- The type of a document (A-1, ADR 0095) ---------------------------------
+
+  /**
+   * Writes what reading the type found. Call it in the transaction that ends
+   * the run or lets it go on, so a document never rests with a type half
+   * stored. Only the reader's answer is written: a decision has its own method.
+   */
+  async insertClassification(
+    documentId: string,
+    classification: NewClassification,
+  ): Promise<void> {
+    const data = {
+      runNo: classification.runNo,
+      mock: classification.mock,
+      model: classification.model,
+      promptVersion: classification.promptVersion,
+      type: classification.type,
+      certainty: classification.certainty,
+      confidence: classification.confidence,
+      reasons: [...classification.reasons],
+      evidence: classification.evidence,
+      segmentIds: [...classification.segmentIds],
+      page: classification.page,
+      box:
+        classification.box === null ? Prisma.DbNull : [...classification.box],
+    };
+    // An upsert: a row that no longer parses reads as no type, and it must be
+    // replaced, not collide with the unique key on every retry.
+    await this.database.client.documentClassification.upsert({
+      where: { documentId },
+      create: { documentId, ...data },
+      update: {
+        ...data,
+        decidedType: null,
+        decidedById: null,
+        decidedAt: null,
+      },
+    });
+  }
+
+  /**
+   * Writes a person's decision beside the reader's answer, which is never
+   * touched. Call it under the row's lock. False when there is no type row.
+   */
+  async decideType(
+    documentId: string,
+    decision: {
+      readonly type: ClassifiedDocumentType;
+      readonly userId: string;
+      readonly at: Date;
+    },
+  ): Promise<boolean> {
+    const done = await this.database.client.documentClassification.updateMany({
+      where: { documentId },
+      data: {
+        decidedType: decision.type,
+        decidedById: decision.userId,
+        decidedAt: decision.at,
+      },
+    });
+    return done.count === 1;
+  }
+
+  /**
+   * A person decided that a document is a type that is read now, and its
+   * fields were never read: NEEDS_REVIEW back to EXTRACTING, with a new run and the field
+   * times cleared, only if the row is still at the version they saw. The run
+   * and the version go up by one. Null when the row moved.
+   */
+  async startFieldsForType(
+    id: string,
+    seenVersion: number,
+  ): Promise<DocumentRecord | null> {
+    const started = await this.database.client.document.updateMany({
+      where: {
+        id,
+        // Built from the lifecycle table, so the move is allowed in one place.
+        status: {
+          in: [...sourcesOf("EXTRACTING")].filter((s) => s === "NEEDS_REVIEW"),
+        },
+        version: seenVersion,
+      },
+      data: {
+        status: "EXTRACTING",
+        runNo: { increment: 1 },
+        version: { increment: 1 },
+        reasonCode: null,
+        traceId: null,
+        fieldsStartedAt: null,
+        fieldsFinishedAt: null,
+      },
+    });
+    return started.count === 1 ? this.findById(id) : null;
   }
 
   // ---- Reading pictures with a model (ADR 0085) -------------------------------
@@ -995,21 +1251,24 @@ export class DocumentRepository {
   }
   // ---- Deleting an upload, and retention (ADR 0090) ---------------------------
 
-  /** How many pages and fields are stored for a document, for the audit row of its deletion. */
+  /** How many pages, fields and type rows (0 or 1) are stored for a document, for the audit row of its deletion. */
   async contentCountsOf(
     documentId: string,
-  ): Promise<{ pages: number; fields: number }> {
-    const [pages, fields] = await Promise.all([
+  ): Promise<{ pages: number; fields: number; classified: number }> {
+    const [pages, fields, classified] = await Promise.all([
       this.database.client.documentPage.count({ where: { documentId } }),
       this.database.client.documentField.count({
         where: { extraction: { documentId } },
       }),
+      this.database.client.documentClassification.count({
+        where: { documentId },
+      }),
     ]);
-    return { pages, fields };
+    return { pages, fields, classified };
   }
 
   /**
-   * Removes the pages, the extraction and its fields, and turns the row into a
+   * Removes the pages, the extraction and its fields, the type row, and turns the row into a
    * tombstone: no file name and no counts, a new run and version so that a late
    * job finds the row has moved, the time, the person (null for retention) and
    * the reason. Call it inside the transaction that holds the row's lock. False
@@ -1049,6 +1308,9 @@ export class DocumentRepository {
     if (moved.count !== 1) return false;
     // The fields go with their extraction (the foreign key cascades).
     await this.database.client.documentExtraction.deleteMany({
+      where: { documentId: id },
+    });
+    await this.database.client.documentClassification.deleteMany({
       where: { documentId: id },
     });
     await this.database.client.documentPage.deleteMany({

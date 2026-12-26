@@ -1,5 +1,6 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AccountNoticeRepository } from "../../src/modules/governance/account-notice.repository.js";
 import { AuditService } from "../../src/audit/audit.service.js";
 import { Database } from "../../src/database/database.js";
 import { RefreshTokenRepository } from "../../src/sessions/refresh-token.repository.js";
@@ -116,6 +117,7 @@ describe("the operator script that resets two-step (#389, ADR 0080)", () => {
       tokens,
       t.app.get(AuditService),
       t.app.get(Database),
+      t.app.get(AccountNoticeRepository),
     );
     client = new pg.Client({ connectionString: testConfig().database.url });
     await client.connect();

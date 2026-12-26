@@ -9,7 +9,7 @@
 export type WorkflowsMyRemindersParams = {
   /**
    * @minimum 1
-   * @maximum 9007199254740991
+   * @maximum 100000
    */
   page?: number;
   /**

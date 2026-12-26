@@ -25,7 +25,6 @@ describe("the feature registry", () => {
         "mapping",
         "master-data",
         "monitoring",
-        "order-tracker",
         "orders",
         "workflows",
       ].sort(),

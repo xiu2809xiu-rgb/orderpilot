@@ -12,6 +12,8 @@ import {
 import { requestIdOf } from "../common/request-id.js";
 import { AppConfig } from "../config/app-config.js";
 import { Database } from "../database/database.js";
+import { AccountNoticeRepository } from "../modules/governance/account-notice.repository.js";
+import { AccountNoticeService } from "../modules/governance/account-notice.service.js";
 import { RefreshTokenRepository } from "../sessions/refresh-token.repository.js";
 import { encodeBase32 } from "../two-step/domain/base32.js";
 import { otpauthUri } from "../two-step/domain/otpauth.js";
@@ -89,6 +91,10 @@ export class TwoStepSettingsService {
     @Inject(TwoStepProofService) private readonly proof: TwoStepProofService,
     @Inject(AuthAuditor) private readonly auditor: AuthAuditor,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(AccountNoticeRepository)
+    private readonly notices: AccountNoticeRepository,
+    @Inject(AccountNoticeService)
+    private readonly noticeSeen: AccountNoticeService,
   ) {}
 
   /** What the card shows. A pending, unconfirmed setup counts as off. */
@@ -110,7 +116,21 @@ export class TwoStepSettingsService {
         state && lockedRecently(state.lastLockedAt, now)
           ? (state.lastLockedAt?.toISOString() ?? null)
           : null,
+      resetNotice: await this.notices.newestUnseenTwoStepReset(user.id),
     };
+  }
+
+  /** The person marks the notice of a reset seen (#390); area 4 holds the rules. */
+  async markResetNoticeSeen(
+    req: Request,
+    auth: AuthContext,
+    id: string,
+  ): Promise<TwoStepStatus> {
+    await this.noticeSeen.markTwoStepResetSeen(id, auth, {
+      ip: req.ip ?? null,
+      traceId: requestIdOf(req),
+    });
+    return this.status(auth);
   }
 
   /** Makes a secret and shows it once. Nothing guards the account until the first right code (enable). */

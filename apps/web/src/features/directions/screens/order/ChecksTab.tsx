@@ -85,7 +85,7 @@ function LineRow({
   hidden: boolean;
   priceMask: string | null;
 }) {
-  const { t } = useTranslation("order-tracker");
+  const { t } = useTranslation("directions-orders");
   const quantity = (value: string | null, differs: boolean) => {
     if (value === null) return null;
     if (hidden) return <MaskedValue masked reason={priceMask} />;
@@ -183,7 +183,7 @@ function LineTable({
   check: CheckResult;
   priceMask: string | null;
 }) {
-  const { t } = useTranslation("order-tracker");
+  const { t } = useTranslation("directions-orders");
   const lines = check.lines ?? [];
   const pair = check.pair;
   const mode = check.lineValue ?? "qtyPrice";
@@ -258,7 +258,7 @@ function FieldTable({
   check: CheckResult;
   priceMask: string | null;
 }) {
-  const { t } = useTranslation("order-tracker");
+  const { t } = useTranslation("directions-orders");
   const fields = check.fields ?? [];
   // For a role whose prices are masked: every value of a price check, and any
   // value that prints money in another check (see `Result`).
@@ -348,7 +348,7 @@ function LegacyTable({
   check: CheckResult;
   priceMask: string | null;
 }) {
-  const { t } = useTranslation("order-tracker");
+  const { t } = useTranslation("directions-orders");
   const hidden = priceMask !== null && isPriceCheck(check);
   const figure = (value: string) =>
     hidden || (priceMask !== null && printsMoney(value)) ? (
@@ -453,7 +453,7 @@ function MismatchLines({
   /** The line of a single mismatch prints both values: for a role that may not see them it becomes the count and the note. */
   hideFigures: boolean;
 }) {
-  const { t } = useTranslation("order-tracker");
+  const { t } = useTranslation("directions-orders");
   if (mismatches.length === 1 && !hideFigures) {
     const [only] = mismatches;
     return only ? <MismatchLine mismatch={only} /> : null;
@@ -500,7 +500,7 @@ function Result({
   /** The PO version the order is at now, for the line that says which one a check ran on. */
   currentPoVersionNo: number | null;
 }) {
-  const { t } = useTranslation("order-tracker");
+  const { t } = useTranslation("directions-orders");
   const canUpload = useUploadEntry();
   const [open, setOpen] = useState(check.outcome !== "pass");
   const Icon = OUTCOME_ICON[check.outcome];
