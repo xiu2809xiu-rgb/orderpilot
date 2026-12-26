@@ -15,6 +15,8 @@ import type { StepTime } from "../../data/types";
 /** The step of the sales flow a kind of task belongs to. */
 const STEP_OF_TASK: Record<WorkflowTask["kind"], SalesStepId> = {
   REVIEW_FIELDS: "poIn",
+  CHECK_STOCK: "stock",
+  REQUEST_PO_REVISION: "stock",
   RAISE_SPR: "stock",
   APPROVE_SPR: "stock",
   PLACE_VENDOR_PO: "stock",

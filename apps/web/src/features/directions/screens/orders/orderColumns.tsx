@@ -68,9 +68,8 @@ export function orderColumns({
     value ? formatDay(value) : t("cells.notSet");
   const folded = foldedAt(fit);
   // The tracker has answered for this row only when it is not down and the
-  // row is not one it never heard of (a draft, a void order, or a submitted
-  // one no team holds): DocsCell.tsx's `answered` prop, read the same way
-  // here and in FoldedFacts.tsx.
+  // row is not one it never heard of (any order entered here): DocsCell's
+  // `answered` prop, read the same way here and in FoldedFacts.tsx.
   const answered = (row: OrderRow) => !trackerMissing && !isUntracked(row);
   return [
     {

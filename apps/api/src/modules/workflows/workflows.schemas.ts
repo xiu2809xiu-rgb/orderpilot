@@ -4,11 +4,13 @@ import {
   mockEnvelope,
   mockPageEnvelope,
   openRuleSchema,
+  orderCancelResultSchema,
   orderFlowSchema,
   paymentResultSchema,
   paymentUndoResultSchema,
   piReissueResultSchema,
   salesApprovalResultSchema,
+  stockCheckResultSchema,
   sprDecisionResultSchema,
   sprDecisionUndoResultSchema,
   sprDetailSchema,
@@ -43,6 +45,8 @@ export const sprDecisionResponseSchema = dataEnvelope(sprDecisionResultSchema);
 export const paymentResponseSchema = mockEnvelope(paymentResultSchema);
 export const paymentUndoResponseSchema = mockEnvelope(paymentUndoResultSchema);
 export const piReissueResponseSchema = dataEnvelope(piReissueResultSchema);
+export const stockCheckResponseSchema = dataEnvelope(stockCheckResultSchema);
+export const orderCancelResponseSchema = dataEnvelope(orderCancelResultSchema);
 export const salesApprovalResponseSchema = dataEnvelope(
   salesApprovalResultSchema,
 );

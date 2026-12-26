@@ -1,4 +1,8 @@
-import { PAYMENT_TYPES, type OrderPayment } from "@orderpilot/shared";
+import {
+  PAYMENT_TYPES,
+  type OrderPayment,
+  type OrderStep,
+} from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,10 +23,13 @@ import { PaymentConfirmationLine } from "./PaymentConfirmationLine";
 export function PaymentPanel({
   orderNo,
   payment,
+  step,
   canConfirm,
 }: {
   orderNo: string;
   payment: OrderPayment;
+  /** Where the payment step is: an amount is due only once the order reaches it. */
+  step: OrderStep["state"] | undefined;
   canConfirm: boolean;
 }) {
   const { t } = useTranslation("workflows");
@@ -54,6 +61,9 @@ export function PaymentPanel({
     onError: () => toast.failed(t("payment.toast.failed")),
   });
 
+  const notDueYet =
+    step === "upcoming" && Number(payment.prepaymentPercent) > 0;
+
   function submit(event: SyntheticEvent) {
     event.preventDefault();
     const ready =
@@ -81,7 +91,7 @@ export function PaymentPanel({
             {payment.amountDue ? (
               <PaymentAmount amount={payment.amountDue} currency="USD" />
             ) : (
-              t("payment.noneDue")
+              t(notDueYet ? "payment.notDueYet" : "payment.noneDue")
             )}
           </dd>
         </div>

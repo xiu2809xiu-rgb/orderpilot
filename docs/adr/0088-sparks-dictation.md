@@ -1,6 +1,6 @@
 # ADR 0088: Spark's dictation: on the computer first, the speech service with a notice
 
-- **Status:** Proposed on 17 Dec 2026 by the lead. Angelyn (area 4) reviews the data path (decisions 3, 4 and 6), and Richie accepts.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn's review of the data path (decisions 3, 4 and 6) is still asked.
 - **Date:** 2026-12-17
 - **Story:** [#561](https://github.com/xiu2809xiu-rgb/orderpilot/issues/561). Amends [ADR 0015](0015-csp-and-inline-styles.md) (the `Permissions-Policy`) and builds on [ADR 0060](0060-spark-and-its-read-only-tools.md) and [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md).
 
