@@ -176,6 +176,22 @@ describe("one tab at a time", () => {
     expect(slow.work).toHaveBeenCalledTimes(1);
   });
 
+  it("does not do such work a second time when it fails in the end", async () => {
+    giveTheBrowser(fakeLocks());
+    const work = vi.fn(
+      () =>
+        new Promise<never>((_resolve, reject) => {
+          setTimeout(() => {
+            reject(new Error("no answer"));
+          }, LONGEST_TURN_MS * 2);
+        }),
+    );
+    const failure = expect(oneTabAtATime(work)).rejects.toThrow("no answer");
+    await vi.advanceTimersByTimeAsync(LONGEST_TURN_MS * 2);
+    expect(work).toHaveBeenCalledTimes(1);
+    await failure;
+  });
+
   it.each(["query", "request"] as const)(
     "does the work when the browser refuses a lock at the %s",
     async (refused) => {
