@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { WorkflowsSpr200DataAmount } from './workflowsSpr200DataAmount.ts';
 import type { WorkflowsSpr200DataApprover } from './workflowsSpr200DataApprover.ts';
 import type { WorkflowsSpr200DataApproverGroup } from './workflowsSpr200DataApproverGroup.ts';
 import type { WorkflowsSpr200DataBasis } from './workflowsSpr200DataBasis.ts';
@@ -16,6 +17,7 @@ import type { WorkflowsSpr200DataPassedTo } from './workflowsSpr200DataPassedTo.
 import type { WorkflowsSpr200DataRef } from './workflowsSpr200DataRef.ts';
 import type { WorkflowsSpr200DataRequestedBy } from './workflowsSpr200DataRequestedBy.ts';
 import type { WorkflowsSpr200DataStage } from './workflowsSpr200DataStage.ts';
+import type { WorkflowsSpr200DataUnitCost } from './workflowsSpr200DataUnitCost.ts';
 import type { WorkflowsSpr200DataVendor } from './workflowsSpr200DataVendor.ts';
 
 export type WorkflowsSpr200Data = {
@@ -32,10 +34,8 @@ export type WorkflowsSpr200Data = {
   item: WorkflowsSpr200DataItem;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   quantity: string;
-  /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
-  unitCost: string;
-  /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
-  amount: string;
+  unitCost: WorkflowsSpr200DataUnitCost;
+  amount: WorkflowsSpr200DataAmount;
   /**
      * @minLength 3
      * @maxLength 3

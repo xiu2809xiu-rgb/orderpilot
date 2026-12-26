@@ -4876,12 +4876,80 @@
                           "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
                         },
                         "unitCost": {
-                          "type": "string",
-                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
                         },
                         "amount": {
-                          "type": "string",
-                          "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$"
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "classification": {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "internal",
+                                "confidential",
+                                "restricted"
+                              ]
+                            },
+                            "masked": {
+                              "type": "boolean"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "reason": {
+                              "nullable": true,
+                              "type": "string",
+                              "enum": ["role", "bankDetails", "price", "policy"]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "classification",
+                            "masked",
+                            "value",
+                            "reason"
+                          ],
+                          "additionalProperties": false
                         },
                         "currencyCode": {
                           "type": "string",
@@ -5199,7 +5267,7 @@
             }
           }
         },
-        "summary": "A stock purchase requisition, with its suggested fields (mock data)",
+        "summary": "A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data)",
         "tags": ["Workflows"]
       }
     },

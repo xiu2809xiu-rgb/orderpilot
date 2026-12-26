@@ -507,7 +507,7 @@ The system admin can change its own role, and from ADR 0058's step 6 it is the o
 Warehouse and Logistics could read an order's amount on a task and in an order's flow while the Orders page hid it. The rule is one: an amount built from the selling price follows `item.unitPrice`'s rule, whichever page shows it.
 
 - **One function:** `maskAmount(role, value)` in `masking.ts`. A missing role is nobody, so a field with a rule is hidden from it.
-- **Tasks:** `toTaskView` in area 2 masks a task's amount and expected payment with the role of the person asking, never the role whose inbox is read.
+- **Tasks:** `toTaskView` in area 2 masks a task's amount and expected payment with the role of the person asking, never the role whose inbox is read. An SPR task's amount is a cost, and follows the item cost's rule since #382.
 - **Flow:** `maskFlow` in `workflows/domain/flow-view.ts` is pure: a new object, the input untouched, a missing or unknown role masked. The route passes the role of the person asking. The amount due and each confirmed amount are masked fields.
 - **Timeline text:** a payment's line says it was confirmed and not how much, since the line reaches every role.
 - **Finance's confirm route** returns the plain record the caller just entered. Only `payments.confirm` opens it: Finance by default, and never the system admin.
@@ -534,6 +534,20 @@ When an administrator resets the two-step of a person who had it on, that person
 - **Production:** the reset is still refused there, before anything is read or written. The bell line (#614) and the operator script's notice (#649) come first, and lifting the refusal is #615.
 - **Code:** `account-notice.repository.ts`, `account-notice.service.ts` and `account-notice.module.ts` in `modules/governance`, a leaf module so that the users and auth modules can import it without a cycle, and `ResetNotice.tsx` with `resetNoticeApi.ts` in `features/governance`. The contract is `twoStepResetNoticeSchema` in `packages/shared/src/two-step-routes.ts`.
 - **Tests:** `test/http/governance-reset-notice.test.ts` (eight cases, production among them), `governance-reset-notice-rollback.test.ts` (a notice that cannot be written leaves the reset undone), `ResetNotice.test.tsx` (eight cases, with axe) and the contract's cases in `two-step-routes.test.ts`. Each rule was broken on purpose and its test seen failing.
+
+## An SPR's cost and amount (#382)
+
+An SPR's page sent its unit cost and amount in plain form to every role that reads SPRs, and an SPR task carried the same amount under the selling price's rule, so Support and the Auditor read what the Items page hides from them. Both now follow the item cost's rule, for the person asking. [ADR 0106](../adr/0106-an-sprs-cost-follows-the-item-costs-rule.md) records why.
+
+- **One function per rule:** `maskCost(role, value)` sits beside `maskAmount` in `masking.ts`, with the rule of `item.unitCost`: the product manager, the approvers, Finance and Management see it. The Items page masks an item's cost with the same rule.
+- **The SPR page:** `toSprView` in area 2's `workflows/domain/spr-view.ts` masks the unit cost and the amount with the role of the person asking, never the requester's, and a missing or unknown role is masked. `WorkflowsService.spr` masks last, and the route sends `Cache-Control: no-store`.
+- **The tasks:** `TASK_AMOUNT_BASIS` in `workflows/domain/task-amounts.ts` names every task kind's amount as a cost or a price. `toTaskView` masks the three SPR kinds with `maskCost` and the others with `maskAmount`, and the read model's SPR kinds are the cost kinds.
+- **The Auditor** no longer sees an SPR's cost, on its page or on a task, as on the Items page. It still sees an order's amount and a payment.
+- **Decisions** are still judged on the stored amount, in plain form.
+- **The contract:** `sprDetailSchema.unitCost` and `amount` are masked fields, and `unmaskedSprDetailSchema` keeps the plain figures for the server (`packages/shared/src/workflows/spr.ts`).
+- **On screen:** the SPR page draws each through `SprMoney`: the currency and the figure, or the lock with its reason.
+- **Not done here:** the policy's refusal rows in the audit trail keep an SPR's amount in `changes.amount`, which is [#480](https://github.com/xiu2809xiu-rgb/orderpilot/issues/480)'s, with the confirmed payment's. When P-60 brings the SPR list, it must mask before it sorts or searches (ADR 0106, decision 7).
+- **Tests:** `test/http/governance-spr-costs.test.ts` (eight cases: all 46 synthetic SPRs for each role that reads them, no figure anywhere in a masked answer, Finance, Warehouse, Logistics and a System admin given `spr.read`, the person asking decides, `no-store`, the Auditor's inboxes, and a decision on the stored amount with limits on), `spr-view.test.ts`, `task-view.test.ts`, the service's case in `mock-workflow-read-model.test.ts`, the rule's cases in `governance-domain.test.ts`, the contract's cases in `packages/shared` and `SprApprovalPage.test.tsx`. Each rule was broken on purpose and its test seen failing.
 
 ## Options to consider, not built
 

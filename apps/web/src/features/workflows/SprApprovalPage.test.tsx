@@ -15,6 +15,23 @@ import { server } from "@/test/server";
 import { renderWorkflowPage } from "./render";
 import SprApprovalPage from "./SprApprovalPage";
 
+/** A figure built from the item cost, as the server sends it to a role that sees costs (#382). */
+const shownCost = (value: string) => ({
+  field: "item.unitCost",
+  classification: "confidential" as const,
+  masked: false,
+  value,
+  reason: null,
+});
+/** The same figure, as the server sends it to a role that does not. */
+const HIDDEN_COST = {
+  field: "item.unitCost",
+  classification: "confidential" as const,
+  masked: true,
+  value: null,
+  reason: "price" as const,
+};
+
 function spr(decision: null | { outcome: "approved"; by: string }) {
   const base = getWorkflowsSprResponseMock();
   return {
@@ -28,8 +45,8 @@ function spr(decision: null | { outcome: "approved"; by: string }) {
       vendor: { no: "V-0001", name: "Halvorn Components Ltd" },
       item: { no: "I-0008", description: "Kelmora Power Bank 10000 mAh" },
       quantity: "98.00",
-      unitCost: "16.52",
-      amount: "1618.96",
+      unitCost: shownCost("16.52"),
+      amount: shownCost("1618.96"),
       currencyCode: "USD",
       basis: {
         ordered: "120",
@@ -104,7 +121,26 @@ function spr(decision: null | { outcome: "approved"; by: string }) {
   };
 }
 
-function open(role: "APPROVER" | "PRODUCT_MANAGER" | "MANAGEMENT") {
+/** The SPR above, with its cost and amount as the server masks them. */
+function withCosts(
+  unitCost: ReturnType<typeof shownCost> | typeof HIDDEN_COST,
+  amount: ReturnType<typeof shownCost> | typeof HIDDEN_COST,
+) {
+  const base = spr(null);
+  return { ...base, data: { ...base.data, unitCost, amount } };
+}
+
+/** The fact a label names, in the request's summary. */
+function fact(label: string): HTMLElement {
+  const term = screen.getByText(label, { selector: "dt" });
+  const box = term.parentElement;
+  if (!box) throw new Error(`No fact for ${label}`);
+  return box;
+}
+
+function open(
+  role: "APPROVER" | "PRODUCT_MANAGER" | "MANAGEMENT" | "SUPPORT" | "AUDITOR",
+) {
   return renderWorkflowPage(<SprApprovalPage />, {
     role,
     route: "/sprs/SPR-20261102-0001",
@@ -187,6 +223,49 @@ describe("the SPR approval page", () => {
     // People, by name: a raw user id means nothing to staff.
     expect(screen.queryByText(/00000000-0000/)).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("shows the unit cost and the amount to a role that sees the item cost (#382)", async () => {
+    server.use(getWorkflowsSprMockHandler(spr(null)));
+    open("PRODUCT_MANAGER");
+    await screen.findByRole("link", { name: "Kelmora Power Bank 10000 mAh" });
+    expect(fact("Unit cost")).toHaveTextContent("USD 16.52");
+    expect(fact("Amount")).toHaveTextContent("USD 1,618.96");
+    expect(screen.queryByRole("img", { name: "Hidden" })).toBeNull();
+  });
+
+  it("draws the unit cost and the amount masked with the reason for Support, with no figure in the page (#382)", async () => {
+    server.use(getWorkflowsSprMockHandler(withCosts(HIDDEN_COST, HIDDEN_COST)));
+    const { container } = open("SUPPORT");
+    await screen.findByRole("link", { name: "Kelmora Power Bank 10000 mAh" });
+    for (const label of ["Unit cost", "Amount"]) {
+      expect(
+        within(fact(label)).getByRole("img", { name: "Hidden" }),
+      ).toBeInTheDocument();
+      expect(
+        within(fact(label)).getByRole("button", {
+          name: "Why is this hidden?",
+        }),
+      ).toBeInTheDocument();
+      expect(fact(label)).not.toHaveTextContent("USD");
+    }
+    expect(container.textContent).not.toMatch(/16\.52|1,?618\.96/);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("never draws a figure the server marked as masked, even one sent with it (#382)", async () => {
+    server.use(
+      getWorkflowsSprMockHandler(
+        withCosts(
+          { ...HIDDEN_COST, value: "16.52" } as unknown as typeof HIDDEN_COST,
+          { ...HIDDEN_COST, value: "1618.96" } as unknown as typeof HIDDEN_COST,
+        ),
+      ),
+    );
+    const { container } = open("AUDITOR");
+    await screen.findByRole("link", { name: "Kelmora Power Bank 10000 mAh" });
+    expect(screen.getAllByRole("img", { name: "Hidden" })).toHaveLength(2);
+    expect(container.textContent).not.toMatch(/16\.52|1,?618\.96/);
   });
 
   it("has one primary button, asks for a comment, and offers Undo once it is done", async () => {

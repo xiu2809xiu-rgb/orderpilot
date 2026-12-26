@@ -4,6 +4,7 @@ import {
   createParamDecorator,
   type ExecutionContext,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
@@ -461,17 +462,21 @@ export class WorkflowsController {
 
   @Get("sprs/:recordNo")
   @RequirePermission("spr.read")
+  // Masked for the role of the person asking (#382), so a copy kept for one
+  // person must never be shown to another.
+  @Header("Cache-Control", "no-store")
   @recordParam
   @ApiOperation({
     summary:
-      "A stock purchase requisition, with its suggested fields (mock data)",
+      "A stock purchase requisition, with its suggested fields, its unit cost and amount masked for the role asking (mock data)",
   })
   @ApiOkResponse({ schema: openApiSchema(sprResponseSchema) })
   async spr(
     @Param(new ZodValidationPipe(sprParamsSchema)) params: { recordNo: string },
+    @Auth() auth: AuthContext,
   ) {
     return {
-      data: await this.workflows.spr(params.recordNo),
+      data: await this.workflows.spr(params.recordNo, auth.user.role),
       meta: MOCK,
     };
   }
