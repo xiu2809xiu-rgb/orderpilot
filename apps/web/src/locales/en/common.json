@@ -230,6 +230,13 @@
       "signedInAs": "Signed in as {{name}}, {{role}}.",
       "notForRole": "This area is not part of the {{role}} role. A system admin can change what a role may open."
     },
+    "unreachable": {
+      "title": "OrderPilot cannot be reached",
+      "description": "The server is not answering as it should, so this page cannot open yet. This has not signed you out.",
+      "sectionTitle": "What happened",
+      "trying": "Trying again",
+      "still": "Tried again, and it still does not work."
+    },
     "crash": {
       "title": "Something went wrong",
       "description": "This page hit an error. Quote the trace ID if you ask for help.",

@@ -9,6 +9,7 @@ import { removeDraftsOf } from "@/lib/draft-keys";
 import { queryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { adoptSession } from "./adopt-session";
+import { endsSession, waitBeforeTrying } from "./errors";
 import { apiClient } from "./instance";
 
 export async function fetchAuthOptions(): Promise<AuthOptions> {
@@ -53,24 +54,55 @@ export async function logout(): Promise<void> {
   }
 }
 
+/** Between the tries while the app opens: a restart of the server takes a few seconds. */
+const OPENING_WAITS_MS = [1_000, 2_000, 4_000];
+
+/** No new try starts later than this. A server that fails slowly should not hold a person at the mark for minutes. */
+const OPENING_LIMIT_MS = 10_000;
+
+/** Asks who is signed in, and asks again when the answer says nothing about it. */
+async function whoIsSignedIn(): Promise<Session> {
+  const started = Date.now();
+  for (const usual of OPENING_WAITS_MS) {
+    try {
+      return (await apiClient.call(authRoutes.me)).data;
+    } catch (error) {
+      const wait = waitBeforeTrying(error, usual);
+      const tooLate = Date.now() - started + wait > OPENING_LIMIT_MS;
+      if (endsSession(error) || tooLate) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return (await apiClient.call(authRoutes.me)).data;
+}
+
 let booting: Promise<void> | null = null;
 
 /** Finds out whether a session is open. With no sign of one, it asks nothing. */
 export function bootstrapSession(): Promise<void> {
   booting ??= (async () => {
-    const store = useSessionStore.getState();
     if (!apiClient.hasSession()) {
-      store.setAnonymous();
+      useSessionStore.getState().setAnonymous();
       return;
     }
     try {
-      finishSignIn((await apiClient.call(authRoutes.me)).data);
-    } catch {
+      finishSignIn(await whoIsSignedIn());
+    } catch (error) {
+      if (!endsSession(error)) {
+        useSessionStore.getState().setUnreachable(error);
+        return;
+      }
       apiClient.markSessionEnded();
       useSessionStore.getState().setAnonymous();
     }
   })();
   return booting;
+}
+
+/** Try again, on the page that says OrderPilot cannot be reached. That page stays until there is an answer. */
+export function openAgain(): Promise<void> {
+  booting = null;
+  return bootstrapSession();
 }
 
 /** For tests: forget that the app has booted. */

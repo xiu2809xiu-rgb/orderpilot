@@ -3,8 +3,15 @@ import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
-import { demoLogin, logout } from "./auth";
+import { errorBody, sessionFor } from "@/test/fixtures";
+import {
+  bootstrapSession,
+  demoLogin,
+  logout,
+  openAgain,
+  resetBootstrap,
+} from "./auth";
+import { ApiError, NetworkError } from "./errors";
 import { apiClient } from "./instance";
 
 // The server masks by role. These tests hold the other half: an answer the
@@ -247,6 +254,142 @@ describe("a sign-in while a session is open", () => {
     await demoLogin("WAREHOUSE");
 
     expect(seenAtRequest).toBe("what Finance was given");
+  });
+});
+
+describe("opening the app while the server does not answer", () => {
+  type Answer = () => Response | Promise<Response>;
+  const noAnswer: Answer = () => Promise.reject(new TypeError("offline"));
+  const status = () => useSessionStore.getState().status;
+
+  /** What `me` answers, one after the other; the last one stays. Returns when each question came, in seconds. */
+  function serve(...answers: Answer[]) {
+    const from = Date.now();
+    const times: number[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        const answer = answers[Math.min(times.length, answers.length - 1)];
+        times.push((Date.now() - from) / 1000);
+        return Promise.resolve(answer?.() ?? noAnswer());
+      }),
+    );
+    return times;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetBootstrap();
+    apiClient.markSessionStarted();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    resetBootstrap();
+  });
+
+  it("asks again after a second, two and four, and opens as soon as there is an answer", async () => {
+    const times = serve(noAnswer, noAnswer, noAnswer, () =>
+      json(200, { data: sessionFor("FINANCE") }),
+    );
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(6_999);
+    expect(status()).toBe("booting");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(status()).toBe("active");
+    expect(times).toEqual([0, 1, 3, 7]);
+  });
+
+  it("says so after the last try, with what went wrong, and signs nobody out", async () => {
+    const times = serve(() =>
+      json(500, errorBody("INTERNAL_ERROR", "trace-start")),
+    );
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(times).toEqual([0, 1, 3, 7]);
+    expect(status()).toBe("unreachable");
+    expect(useSessionStore.getState().problem).toMatchObject({
+      traceId: "trace-start",
+    });
+    // The next try finds a session to ask for.
+    expect(apiClient.hasSession()).toBe(true);
+  });
+
+  it("holds nobody at the mark for a server that takes long to fail", async () => {
+    const slow: Answer = () =>
+      new Promise((_resolve, reject) => {
+        setTimeout(() => {
+          reject(new TypeError("timed out"));
+        }, 9_500);
+      });
+    const times = serve(slow);
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(9_500);
+    expect(times).toEqual([0]);
+    expect(status()).toBe("unreachable");
+    expect(useSessionStore.getState().problem).toBeInstanceOf(NetworkError);
+  });
+
+  it.each([
+    [3, [0, 3], "active"],
+    [30, [0], "unreachable"],
+  ])(
+    "asks no sooner than the server says: Retry-After %i",
+    async (seconds, expected, end) => {
+      const times = serve(
+        () =>
+          new Response(JSON.stringify(errorBody("RATE_LIMITED")), {
+            status: 429,
+            headers: { "Retry-After": String(seconds) },
+          }),
+        () => json(200, { data: sessionFor("FINANCE") }),
+      );
+      void bootstrapSession();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(times).toEqual(expected);
+      expect(status()).toBe(end);
+    },
+  );
+
+  it("goes to the sign-in at once when the server says that nobody is signed in", async () => {
+    const times = serve(() => json(401, errorBody("SESSION_EXPIRED")));
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(60_000);
+    // The question and one renewal. Neither is asked twice.
+    expect(times).toEqual([0, 0]);
+    expect(status()).toBe("anonymous");
+    expect(apiClient.hasSession()).toBe(false);
+  });
+
+  it("says it cannot be reached when only the renewal gets no answer", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        url.endsWith("/auth/refresh")
+          ? Promise.reject(new TypeError("offline"))
+          : Promise.resolve(json(401, errorBody("SESSION_EXPIRED"))),
+      ),
+    );
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(status()).toBe("unreachable");
+    expect(useSessionStore.getState().problem).toBeInstanceOf(NetworkError);
+    expect(useSessionStore.getState().problem).not.toBeInstanceOf(ApiError);
+  });
+
+  it("opens on another try, and the page that says so stays until then", async () => {
+    serve(noAnswer);
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(status()).toBe("unreachable");
+
+    serve(noAnswer, () => json(200, { data: sessionFor("FINANCE") }));
+    void openAgain();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(status()).toBe("unreachable");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(status()).toBe("active");
+    expect(useSessionStore.getState().problem).toBeNull();
   });
 });
 
