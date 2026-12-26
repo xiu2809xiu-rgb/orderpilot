@@ -3,6 +3,7 @@ import { Mail, TriangleAlert } from "lucide-react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { isInFlowHere } from "@/features/directions/screens/orders/orderRow";
 import type { DraftRights } from "./useDraftRights";
 
 /** Which sentence an order that is not a submitted one gets. */
@@ -33,6 +34,10 @@ export function MessagesNotes({
 }) {
   const { t } = useTranslation("drafts");
   const sentence = orderSentence(detail);
+  // A cancelled or closed order keeps its shortage, but no team holds it.
+  const short =
+    detail?.shortage &&
+    !(isInFlowHere(detail) && detail.workflowOwnerRole === null);
   return (
     <>
       <div className="space-y-1">
@@ -61,7 +66,7 @@ export function MessagesNotes({
           {t("new")}
         </Button>
       ) : null}
-      {rights.create && detail?.shortage ? (
+      {rights.create && short ? (
         <div className="fs-14 flex flex-wrap items-center gap-x-s2 gap-y-1 rounded-md border border-warning/40 bg-warning-surface p-s2">
           <p className="flex items-start gap-2">
             <TriangleAlert

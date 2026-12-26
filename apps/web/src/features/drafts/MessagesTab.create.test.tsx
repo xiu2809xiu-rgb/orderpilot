@@ -36,6 +36,10 @@ describe("a new message", () => {
     const update = within(dialog).getByRole("radio", { name: "Order update" });
     expect(update).toBeChecked();
     expect(update).toHaveFocus();
+    expect(dialog).toHaveAccessibleDescription("What is it about?");
+    expect(within(dialog).getByRole("radiogroup")).toHaveAccessibleName(
+      "What is it about?",
+    );
     expect(update).toHaveAccessibleDescription(
       "The status and the expected ship date.",
     );
@@ -60,6 +64,8 @@ describe("a new message", () => {
       await screen.findByText("The AI is writing a first version"),
     ).toHaveAttribute("role", "status");
     expect(screen.queryByRole("article")).toBeNull();
+    // It does not also say that there is none, and to start one.
+    expect(screen.queryByText(/No message has been written/)).toBeNull();
     open();
     const card = await screen.findByRole("article", { name: "Order update" });
     await waitFor(() => {

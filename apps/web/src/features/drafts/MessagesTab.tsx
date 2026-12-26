@@ -82,6 +82,12 @@ export default function MessagesTab({ orderNo }: { orderNo: string }) {
       <MessageList
         messages={messages}
         emptyText={t(rights.create ? "emptyNext" : "empty")}
+        writing={attempts.some((attempt) => attempt.status === "pending")}
+        onPage={(next) => {
+          // The list gives way to its skeleton, and the pressed button with it.
+          heading.current?.focus();
+          messages.setPage(next);
+        }}
         creating={
           <CreatingCards
             attempts={attempts}
