@@ -152,15 +152,24 @@ export const SPARK_PLACE_NAMES = [
 ] as const;
 export type SparkPlaceName = (typeof SPARK_PLACE_NAMES)[number];
 
+export const isSparkPage = (name: SparkPlaceName): name is SparkPageName =>
+  Object.hasOwn(SPARK_PAGES, name);
+
 /** The tabs of an order's page that an offer may name. */
 export const SPARK_ORDER_TABS = [
   "lines",
   "documents",
   "checks",
+  "messages",
   "activity",
   "versions",
 ] as const;
 export type SparkOrderTab = (typeof SPARK_ORDER_TABS)[number];
+
+/** What a tab needs beside the permission of the order's page. The others need no more. */
+const TAB_NEEDS: Readonly<Partial<Record<SparkOrderTab, Permission>>> = {
+  messages: "drafts.read",
+};
 
 /** The most places one answer offers. */
 export const SPARK_MAX_OPENS = 3;
@@ -201,6 +210,16 @@ export const sparkPlaceSchema = z
     }
   });
 export type SparkPlace = z.infer<typeof sparkPlaceSchema>;
+
+/** Every permission a person needs to open a place, the tab of an order included. */
+export function sparkPlaceNeeds({
+  place,
+  tab,
+}: Pick<SparkPlace, "place" | "tab">): readonly Permission[] {
+  const page = isSparkPage(place) ? SPARK_PAGES[place] : SPARK_RECORDS[place];
+  const more = place === "order" && tab !== undefined ? TAB_NEEDS[tab] : null;
+  return [page, more].filter((one) => one !== null && one !== undefined);
+}
 
 /** A tool the model asked for: whether it ran, was refused or failed. */
 export const sparkStepSchema = z.object({

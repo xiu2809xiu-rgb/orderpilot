@@ -98,7 +98,7 @@ describe("offer_to_open, what a model may send", () => {
       { place: "https://example.test/" },
       { place: "/users" },
       { place: "orders", url: "https://example.test/" },
-      { place: "order", id: "SO-0001", tab: "messages" },
+      { place: "order", id: "SO-0001", tab: "payments" },
       { place: "document", id: ID, page: 0 },
       {},
     ]) {
@@ -203,6 +203,31 @@ describe("offer_to_open, a record", () => {
     await expect(t.offer({ place: "order", id: "SO-0001" })).rejects.toThrow(
       "db down",
     );
+  });
+
+  it("offers the Messages tab to who may read them, and refuses and audits another role", async () => {
+    const messages = { place: "order", id: "SO-0001", tab: "messages" };
+    const support = setup();
+    expect(await support.offer(messages)).toMatchObject({
+      offered: true,
+      label: "order SO-0001, Messages tab",
+    });
+    expect(support.refusals).toEqual([]);
+
+    const warehouse = setup("WAREHOUSE");
+    expect(await warehouse.offer(messages)).toMatchObject({
+      offered: false,
+      reason: "no_access",
+    });
+    expect(warehouse.run.opens).toEqual([]);
+    expect(warehouse.refusals.map((r) => r.permission)).toEqual([
+      "drafts.read",
+    ]);
+    expect(warehouse.deps.orders.one).not.toHaveBeenCalled();
+    // The order itself is still theirs to open.
+    expect(
+      await warehouse.offer({ place: "order", id: "SO-0001", tab: "checks" }),
+    ).toMatchObject({ offered: true });
   });
 
   it("offers no record to a role without its permission, and reads none", async () => {

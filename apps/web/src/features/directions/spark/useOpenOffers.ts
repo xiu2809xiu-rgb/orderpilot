@@ -1,14 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { SparkPlace } from "@orderpilot/shared";
+import { sparkPlaceNeeds, type SparkPlace } from "@orderpilot/shared";
 import { useUploadEntry } from "@/app/shell/demoParts";
 import { hasPermission, useSessionStore } from "@/stores/session";
-import {
-  onUploadPage,
-  placeAddress,
-  placePermission,
-  placeWords,
-} from "./sparkPlaces";
+import { onUploadPage, placeAddress, placeWords } from "./sparkPlaces";
 
 /** One place an answer offers, as this session can use it. */
 export interface OpenOffer {
@@ -30,9 +25,9 @@ export function useOpenOffers() {
   return useCallback(
     (places: readonly SparkPlace[]): OpenOffer[] =>
       places.map((place) => {
-        const permission = placePermission(place.place);
         const can =
-          hasPermission(session, permission ?? undefined) &&
+          session !== null &&
+          sparkPlaceNeeds(place).every((one) => hasPermission(session, one)) &&
           (uploadPage || !onUploadPage(place.place));
         return {
           what: placeWords(t, place),

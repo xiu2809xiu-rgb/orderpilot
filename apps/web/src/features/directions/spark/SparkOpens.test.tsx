@@ -104,6 +104,11 @@ describe("a button under an answer", () => {
       "/orders/SO-0001?tab=checks",
     ],
     [
+      { place: "order", id: "SO-0001", tab: "messages" },
+      "Open order SO-0001, Messages",
+      "/orders/SO-0001?tab=messages",
+    ],
+    [
       { place: "item", id: "I-0025" },
       "Open item I-0025",
       "/master-data/items/I-0025",
@@ -211,6 +216,26 @@ describe("a button under an answer", () => {
       ),
     ).toBeVisible();
     expect(within(dialog).queryByRole("link", { name: /Roles/ })).toBeNull();
+  });
+
+  it("is a plain line for the messages of an order the role may read without them", async () => {
+    signIn("WAREHOUSE");
+    const { dialog } = await answered({
+      opens: [
+        { place: "order", id: "SO-0001", tab: "messages" },
+        { place: "order", id: "SO-0001", tab: "checks" },
+      ],
+    });
+    expect(
+      thread(dialog).getByText(
+        "Spark offered order SO-0001, Messages, but it is not available in this sign-in, so there is no button.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog)
+        .getAllByRole("link", { name: /SO-0001/ })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/orders/SO-0001?tab=checks"]);
   });
 
   it("passes axe beside the sources", async () => {

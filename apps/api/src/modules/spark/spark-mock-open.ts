@@ -24,7 +24,7 @@ const OPEN_ORDERS =
 const WHICH_ORDERS = /\bC-\d{4}\b|\b(?:short|waiting)\b[^.?!]*\bstock\b/i;
 
 const ORDER_NO = /\bSO-[0-9-]{3,20}\b/i;
-const ORDER_TAB = /\b(lines|documents|checks|activity|versions)\b/i;
+const ORDER_TAB = /\b(lines|documents|checks|messages|activity|versions)\b/i;
 const UPLOAD_ID =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 const LATEST_UPLOAD = /\b(?:latest|last|newest|recent)\s+upload\b/i;

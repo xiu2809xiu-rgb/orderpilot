@@ -1,9 +1,8 @@
 import {
-  SPARK_PAGES,
+  isSparkPage,
   type SparkOrderTab,
   type SparkPageName,
   type SparkPlace,
-  type SparkPlaceName,
 } from "@orderpilot/shared";
 import { z } from "zod";
 
@@ -73,12 +72,10 @@ const TAB_WORDS: Readonly<Record<SparkOrderTab, string>> = {
   lines: "Lines",
   documents: "Documents",
   checks: "Checks",
+  messages: "Messages",
   activity: "Activity",
   versions: "Versions",
 };
-
-export const isSparkPage = (name: SparkPlaceName): name is SparkPageName =>
-  Object.hasOwn(SPARK_PAGES, name);
 
 export function labelOf(place: SparkPlace): string {
   const name = place.place;
