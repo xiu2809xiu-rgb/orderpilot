@@ -68,6 +68,7 @@ Added with step 3 of P-87 (#225), on 27 Dec 2026. No route, table or permission 
 36. **A session that may only read gets no buttons,** and the line "Support edits and sends these messages." The server still refuses every write of such a session.
 37. **The text is a text node, never HTML.** A model or a person can type markup, and it is read out as the characters typed.
 38. **A sent request for a revised PO points to area 2's task.** While the task "Ask the customer for a revised PO" is still open, the card says to mark it as asked at the top of the page. Sending a message does not complete the task: the two stay separate, and area 2's files are unchanged.
+39. **Spark can offer the tab.** "Open the messages of SO-0001" puts a button under Spark's answer for a role with `drafts.read`. For another role there is no button, and the refusal is audited as any refused tool call is ([ADR 0108](0108-spark-offers-to-open-a-place-and-the-person-presses.md)). Spark reads no message and writes none.
 
 ## Alternatives rejected
 

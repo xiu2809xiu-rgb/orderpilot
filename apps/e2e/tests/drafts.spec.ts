@@ -130,7 +130,7 @@ test.describe("Messages to the customer", () => {
       },
     ];
 
-    await signInAs(page, "AUDITOR");
+    await signInAs(page, "SYSTEM_ADMIN");
     for (const { route, traceId } of refused) {
       // A refusal's record is its route pattern, and the trace id proves the
       // newest row is this call's.
