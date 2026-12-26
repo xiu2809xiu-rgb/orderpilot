@@ -476,6 +476,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P24 | The settings gear beside the account button, and the Help and words section   | The gear is a 48 px link; no Help button; the glossary is listed    | Component   | Today (#588)                |
 | P25 | Home's head for Support at 1440, 1024 and 768, and on a phone                 | Numbers right of the greeting, under it at 768, no sideways scroll  | End-to-end  | Today (#588)                |
 | P26 | The title of Orders, Customers, an item and an order, at 1440x900             | It starts within 1 px of the card or table frame under it           | End-to-end  | Today (#541)                |
+| P27 | The kit sheet at `/gallery/kit` on the built site, in light and in dark       | Ten colour pairs are measured, each 4.5:1 or more; no error page    | End-to-end  | Today (#695)                |
 | P28 | The mark the app shows, against the sheet that Spectra sent                   | The same points and colours, one file, no private data in the sheet | Component   | Today (#701)                |
 | P29 | The menu of Support, approver, Auditor and System admin at 1536x730           | 20 px names, 28 px icons, no name cut off, no scrolling             | End-to-end  | Today (#701)                |
 | P30 | The product's name, the rows and the signed-in person at 1536x730             | They start on one line, within 1 px, and the mark has loaded        | End-to-end  | Today (#701)                |
