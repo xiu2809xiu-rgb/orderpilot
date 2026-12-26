@@ -97,8 +97,13 @@ test("Support asks Spark about their upload, sees the page it read, and follows 
       .getByText("What is in my latest upload?"),
   ).toBeVisible();
   await expect(chip).toBeFocused();
+  // The page's own drawing, not the panel's: the page changes in a view
+  // transition, and until it has, React hears no key and puts focus back.
   await expect(
-    page.getByRole("img", { name: `Page 1 of ${NAME}` }).first(),
+    page
+      .locator("#main")
+      .getByRole("img", { name: `Page 1 of ${NAME}` })
+      .first(),
   ).toBeVisible({ timeout: 15_000 });
 
   // #688: asked to open the upload, Spark offers a button that names it, and
