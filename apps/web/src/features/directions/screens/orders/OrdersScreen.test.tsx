@@ -205,7 +205,7 @@ describe("the Orders workspace", () => {
     expect(within(nth(rows, 0)).getByText("SO-0002")).toBeVisible();
 
     await user.click(
-      screen.getByRole("button", { name: "Show the 1 past due sample" }),
+      screen.getByRole("button", { name: "Show the 1 sample past due" }),
     );
     rows = await bodyRows();
     expect(rows).toHaveLength(1);
