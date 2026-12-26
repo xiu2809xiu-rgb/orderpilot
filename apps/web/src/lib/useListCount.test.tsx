@@ -33,16 +33,34 @@ function serve(meta: object = {}) {
   return asked;
 }
 
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
 function wrapper({ children }: { children: ReactNode }) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={newClient()}>{children}</QueryClientProvider>
+  );
 }
 
 /** The count on the page: a screen is watched for changes, so no real interval is needed to see one. */
 function Shown() {
   return <output>{useListCount(API).data ?? "not yet"}</output>;
+}
+
+/**
+ * Shows the count, and tells whether it is being asked for. A request reaches
+ * the test's server a moment after it is sent, so a request that should not
+ * have been sent is looked for here, where it shows at once.
+ */
+function renderShown() {
+  const client = newClient();
+  render(
+    <QueryClientProvider client={client}>
+      <Shown />
+    </QueryClientProvider>,
+  );
+  return { asking: () => client.isFetching() > 0 };
 }
 
 afterEach(() => {
@@ -78,29 +96,30 @@ describe("the count of a list", () => {
 
   it("asks again by itself every half minute, without a reload", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const asked = serve();
-    render(<Shown />, { wrapper });
+    serve();
+    const { asking } = renderShown();
     expect(await screen.findByText("1")).toBeVisible();
     act(() => {
       vi.advanceTimersByTime(29_000);
     });
-    expect(asked).toHaveLength(1);
+    expect(asking()).toBe(false);
     act(() => {
       vi.advanceTimersByTime(1_000);
     });
+    expect(asking()).toBe(true);
     expect(await screen.findByText("2")).toBeVisible();
   });
 
   it("rests while the window is hidden, and asks as soon as the person is back", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const asked = serve();
-    render(<Shown />, { wrapper });
+    serve();
+    const { asking } = renderShown();
     expect(await screen.findByText("1")).toBeVisible();
     act(() => {
       focusManager.setFocused(false);
       vi.advanceTimersByTime(300_000);
     });
-    expect(asked).toHaveLength(1);
+    expect(asking()).toBe(false);
     act(() => {
       focusManager.setFocused(true);
     });

@@ -1,4 +1,4 @@
-import { orderSourceOf } from "@orderpilot/shared";
+import { orderSourceOf, taskSourceOf, type Role } from "@orderpilot/shared";
 import type { Locator, Page } from "@playwright/test";
 import {
   callAs,
@@ -12,6 +12,8 @@ import {
 // Issue #703: the numbers in the side menu are of stored records, each is the
 // number of the page it opens, and they change without a reload. The demo's own
 // orders (SO-0001) are samples: they are named beside a number, never in it.
+// Both tests start on Home: an open list puts its own size into the menu's
+// number, and on Home the menu has only what it asked for itself.
 
 /** The first number in what an element shows. An entry with nothing waiting shows none, which is 0. */
 async function numberIn(target: Locator): Promise<number> {
@@ -30,13 +32,28 @@ const menuSays = (page: Page, entry: string) =>
 const headSays = (page: Page) =>
   numberIn(page.locator("main .ph-title .ph-count > [aria-hidden='true']"));
 
+const tileNamed = (page: Page, tile: string) =>
+  page
+    .getByRole("region", { name: "Your numbers" })
+    .getByRole("link")
+    .filter({ hasText: tile });
+
 const tileSays = (page: Page, tile: string) =>
-  numberIn(
-    page
-      .getByRole("region", { name: "Your numbers" })
-      .getByRole("link")
-      .filter({ hasText: tile }),
-  );
+  numberIn(tileNamed(page, tile).locator(".fs-28"));
+
+const openFromMenu = (page: Page, entry: string) =>
+  page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link")
+    .filter({ hasText: entry })
+    .click();
+
+/** How many of a role's tasks are of stored orders, told apart here by the order's number. */
+async function storedTasks(role: Role): Promise<number> {
+  const all = await callAs(role, "GET", "/workflows/tasks?pageSize=200");
+  const rows = (all.body as { data: { orderNo: string | null }[] }).data;
+  return rows.filter((row) => taskSourceOf(row) === "stored").length;
+}
 
 test.describe("The numbers in the side menu (#703)", () => {
   test("count stored records only, and the page names the samples it lists besides", async ({
@@ -53,13 +70,18 @@ test.describe("The numbers in the side menu (#703)", () => {
       (row) => orderSourceOf(row.orderNo) === "sample",
     ).length;
     expect(samples, "the demo has sample exceptions").toBeGreaterThan(0);
+    const named = `${String(samples)} samples`;
 
     await signInAs(page, "SUPPORT");
-    await page.goto("/exceptions");
+    await page.goto("/");
+    const tile = tileNamed(page, "Open exceptions");
+    await expect(tile.getByText(named)).toBeVisible();
+    expect(await tileSays(page, "Open exceptions")).toBe(rows.length - samples);
+    expect(await menuSays(page, "Exceptions")).toBe(rows.length - samples);
+
+    await openFromMenu(page, "Exceptions");
     await expect(
-      page
-        .locator("main .ph-title")
-        .getByText(`${String(samples)} samples`, { exact: true }),
+      page.locator("main .ph-title").getByText(named, { exact: true }),
     ).toBeVisible();
     expect(await headSays(page)).toBe(rows.length - samples);
     await expect
@@ -75,7 +97,17 @@ test.describe("The numbers in the side menu (#703)", () => {
     // The page's own clock, so that half a minute of waiting takes no time.
     await page.clock.install();
     await signInAs(page, "PRODUCT_MANAGER");
-    await page.goto("/workflows");
+    await page.goto("/");
+    // Another spec may submit an order at any moment, so both sides are asked again.
+    await expect(async () => {
+      await page.clock.fastForward("00:31");
+      const stored = await storedTasks("PRODUCT_MANAGER");
+      expect(stored).toBeGreaterThan(0);
+      expect(await menuSays(page, "My tasks")).toBe(stored);
+      expect(await tileSays(page, "My tasks")).toBe(stored);
+    }).toPass();
+
+    await openFromMenu(page, "My tasks");
     await expect(page.locator("main").getByText(first).first()).toBeVisible();
     await expect(async () => {
       const head = await headSays(page);
@@ -94,10 +126,7 @@ test.describe("The numbers in the side menu (#703)", () => {
       expect(await menuSays(page, "My tasks")).toBe(head);
     }).toPass();
 
-    await page
-      .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Home" })
-      .click();
+    await openFromMenu(page, "Home");
     await expect(async () => {
       const tile = await tileSays(page, "My tasks");
       expect(tile).toBeGreaterThan(before);

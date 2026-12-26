@@ -272,12 +272,11 @@ test.describe("The same, on touch at 390 px", () => {
       expect(overflow).toBeLessThanOrEqual(0);
       if (entry.pill) {
         // The pill's words wrap inside it: the pill is not wider than the head.
-        const pill = await page
-          .locator("main .ph-title [data-kind]")
-          .first()
-          .boundingBox();
-        expect(pill).not.toBeNull();
-        expect((pill?.x ?? 0) + (pill?.width ?? 0)).toBeLessThanOrEqual(391);
+        const pill = page.locator("main .ph-title [data-kind]").first();
+        await expect(pill).toBeVisible();
+        const box = await pill.boundingBox();
+        if (!box) throw new Error("the pill is not drawn");
+        expect(box.x + box.width).toBeLessThanOrEqual(391);
       }
     });
   }
