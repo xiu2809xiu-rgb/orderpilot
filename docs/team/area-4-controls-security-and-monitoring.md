@@ -535,6 +535,19 @@ When an administrator resets the two-step of a person who had it on, that person
 - **Code:** `account-notice.repository.ts`, `account-notice.service.ts` and `account-notice.module.ts` in `modules/governance`, a leaf module so that the users and auth modules can import it without a cycle, and `ResetNotice.tsx` with `resetNoticeApi.ts` in `features/governance`. The contract is `twoStepResetNoticeSchema` in `packages/shared/src/two-step-routes.ts`.
 - **Tests:** `test/http/governance-reset-notice.test.ts` (eight cases, production among them), `governance-reset-notice-rollback.test.ts` (a notice that cannot be written leaves the reset undone), `ResetNotice.test.tsx` (eight cases, with axe) and the contract's cases in `two-step-routes.test.ts`. Each rule was broken on purpose and its test seen failing.
 
+## The tracker list's order values (#291, part 1)
+
+The tracker list (`GET /tracker/orders`) sent every role each order's value in plain form, while the Orders page masks it for Warehouse, Logistics and the System admin. The server now masks it for the person asking, with the same rule. [ADR 0105](../adr/0105-money-leaves-the-tracker-and-the-exceptions-queue-only-in-masked-fields.md) records the rules for all three parts of #291: this list now, then the exceptions queue and an order's checks.
+
+- **One rule:** `toTrackerOrderView` in area 3's `checks/domain/tracker-view.ts` masks the value with `maskAmount`, the rule of `item.unitPrice`. It masks with the role of the person asking, never the role that holds the order, and a missing or unknown role is masked. It returns a new row and leaves its input alone.
+- **Mask first:** `TrackerService.list` masks each row as it builds it, before the search, the filters, the sort and the page, so none of them reads a figure the person asking cannot see.
+- **The sort:** a sort by value from a role that cannot see the values answers as no sort (late orders first, then the newest), as the Orders list does, because the order of the rows would give the hidden values away.
+- **No copy kept:** the list sends `Cache-Control: no-store`, because its answer depends on who asks.
+- **The contract:** `trackerOrderSchema.amount` is a masked field, and `unmaskedTrackerOrderSchema` keeps the plain figure for the server's own use (`packages/shared/src/checks.ts`).
+- **On screen:** Home's overdue block and the kit sheet draw the Orders page's mask, with the reason, in place of the figure. No masked role has Home's overdue block in the default matrix; one given it gets the most late orders first, under a title that still says "by amount".
+- **Not done here:** an order's checks (`GET /tracker/orders/:orderNo`) and the exceptions queue still send plain figures. They are parts 3 and 2 of #291.
+- **Tests:** `test/http/governance-tracker-list-prices.test.ts` (nine cases: no figure anywhere in the answer for Warehouse, Logistics or a System admin given the tracker, every figure for the roles with prices, the person asking decides, the Orders page agrees, the sort both ways, and `no-store`), `tracker-view.test.ts`, three cases in `checks.test.ts`, the contract's case in `packages/shared`, `HomeBlocks.test.tsx` and `TableSection.test.tsx`. Each rule was broken on purpose and its test seen failing.
+
 ## Options to consider, not built
 
 Tools that may suit this area. None is installed, pinned or built ([ADR 0020](../adr/0020-options-left-to-the-owners.md)). If you adopt one, bring its ADR, an exact pinned version and a row in the traceability matrix with that story.

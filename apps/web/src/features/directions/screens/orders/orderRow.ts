@@ -17,8 +17,9 @@ export const ALL_DONE = 10;
  * One order as the merged workspace shows it. The Orders list is the base: it
  * holds every order, the ones entered here too, and it masks the amount by
  * role. The tracker adds what only it knows: the status code, the team that
- * holds the order, the overdue flag and the open exceptions. The tracker's own
- * amount is never read, because it is not masked.
+ * holds the order, the overdue flag and the open exceptions. The tracker masks
+ * its own amount the same way (#291), but it is never read here, so a row's
+ * amount has one source.
  */
 export interface OrderRow {
   orderNo: string;

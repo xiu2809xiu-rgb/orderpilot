@@ -9,6 +9,7 @@
 
 import { z } from "zod";
 import { pageMetaSchema } from "./envelope.js";
+import { maskedFieldSchema } from "./governance/masking.js";
 import { decimalStringSchema } from "./money.js";
 import { documentTypeSchema } from "./order.js";
 import { roleSchema } from "./roles.js";
@@ -281,7 +282,8 @@ export const overdueFlagSchema = z.object({
 });
 export type OverdueFlag = z.infer<typeof overdueFlagSchema>;
 
-export const trackerOrderSchema = z.object({
+/** A tracker row as the server builds it, with the order's value in plain form. */
+export const unmaskedTrackerOrderSchema = z.object({
   orderNo: z.string().min(1),
   externalDocumentNo: z.string().min(1),
   customerNo: z.string().min(1),
@@ -295,6 +297,18 @@ export const trackerOrderSchema = z.object({
   /** The order's value, in `currencyCode`. */
   amount: decimalStringSchema.optional(),
   currencyCode: z.string().length(3).optional(),
+});
+export type UnmaskedTrackerOrder = z.infer<typeof unmaskedTrackerOrderSchema>;
+
+/**
+ * What the tracker list sends (#291): the row, with the order's value masked
+ * for the role of the person asking, as the Orders page masks it, since a
+ * total gives the prices away. The unmasked row above keeps the plain figure
+ * for the server's own use; only what leaves the server is masked. The plain
+ * name stays, because it is what every screen reads.
+ */
+export const trackerOrderSchema = unmaskedTrackerOrderSchema.extend({
+  amount: maskedFieldSchema.optional(),
 });
 export type TrackerOrder = z.infer<typeof trackerOrderSchema>;
 

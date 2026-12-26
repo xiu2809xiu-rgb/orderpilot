@@ -398,12 +398,10 @@ describe("customers over the mock", () => {
         expect(late.dueDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(late.step.length).toBeGreaterThan(0);
       }
-      const late = await tracker.list({
-        page: 1,
-        pageSize: 200,
-        search: row.no,
-        overdue: "true",
-      });
+      const late = await tracker.list(
+        { page: 1, pageSize: 200, search: row.no, overdue: "true" },
+        "SUPPORT",
+      );
       expect(late.total).toBe(row.overdueOrders);
     }
   });

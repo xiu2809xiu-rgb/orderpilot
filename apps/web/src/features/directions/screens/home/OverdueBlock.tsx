@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Money } from "@/components/common";
 import { StatusChip } from "@/components/kit/StatusChip";
 import { Button } from "@/components/ui/button";
+import { Amount } from "../orders/Amount";
 import { BlockSection } from "./BlockSection";
 import { HomeRow } from "./HomeRow";
 import { RecordLinkText } from "./RecordLinkText";
@@ -19,6 +20,9 @@ const ALL = "/orders?overdue=true";
  * neither manages settings nor reads the audit trail, and the one a role that
  * decides approvals and reads the tracker has below "Needs you". Each row says
  * where the order stands, how late it is and what it is worth, and opens the order.
+ * The server masks the value for a role whose prices are hidden (#291), and
+ * the row then draws the Orders page's mask with its reason. Such a role gets
+ * the most late first, because the server will not rank by a value it hides.
  */
 export function OverdueBlock({
   query,
@@ -58,12 +62,19 @@ export function OverdueBlock({
               <StatusChip kind="destructive" icon={TriangleAlert}>
                 {t("block.overdue.late", { count: order.overdue.daysOverdue })}
               </StatusChip>
-              {order.amount ? (
+              {order.amount?.masked === false && order.amount.value !== null ? (
                 <Money
-                  value={order.amount}
+                  value={order.amount.value}
                   currency={order.currencyCode}
                   className="fs-14 text-muted-foreground"
                 />
+              ) : order.amount ? (
+                <span className="fs-14">
+                  <Amount
+                    field={order.amount}
+                    currency={order.currencyCode ?? "USD"}
+                  />
+                </span>
               ) : null}
             </>
           }

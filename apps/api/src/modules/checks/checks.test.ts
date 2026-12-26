@@ -4,9 +4,11 @@ import {
 } from "@orderpilot/synthetic-data";
 import {
   checkResultSchema,
+  compareDecimal,
   exceptionSchema,
   orderTimelineSchema,
   trackerOrderSchema,
+  type TrackerQuery,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_STEPS } from "./domain/mock-status.js";
@@ -14,12 +16,21 @@ import { NotFoundError } from "../../common/domain-error.js";
 import { ExceptionsService } from "./exceptions.service.js";
 import { MockChecksRepository } from "./mock-checks.repository.js";
 import { MockOrderStatusReader } from "./mock-order-status-reader.js";
-import { TrackerService } from "./tracker.service.js";
+import { TrackerService, type TrackerPage } from "./tracker.service.js";
 
 const dataset = createSyntheticDataset();
 const repo = new MockChecksRepository(() => dataset);
 const reader = new MockOrderStatusReader(() => dataset);
-const tracker = new TrackerService(repo, reader);
+const service = new TrackerService(repo, reader);
+/**
+ * Most tests here are about paging, filters and steps, not masking, so they
+ * read the list as a role that may see prices. The values have their own
+ * tests below, which name who asks.
+ */
+const tracker = {
+  list: (query: TrackerQuery) => service.list(query, "MANAGEMENT"),
+  timeline: (orderNo: string) => service.timeline(orderNo),
+};
 const exceptions = new ExceptionsService(repo);
 
 function firstOrder() {
@@ -207,6 +218,52 @@ describe("the tracker over the bigger set", () => {
     expect(SAMPLE_STEPS.map((entry) => entry.state)).toEqual([
       ...SAMPLE_SCREEN_STATES,
     ]);
+  });
+});
+
+describe("the tracker's order values, by who asks (#291)", () => {
+  const ALL = { page: 1, pageSize: 200 } as const;
+  const orderNos = (page: TrackerPage) => page.items.map((row) => row.orderNo);
+
+  it("masks every row's value for a role without prices", async () => {
+    const page = await service.list(ALL, "WAREHOUSE");
+    expect(page.total).toBe(120);
+    for (const row of page.items) {
+      expect(row.amount?.masked, row.orderNo).toBe(true);
+      expect(row.amount?.value, row.orderNo).toBeNull();
+    }
+  });
+
+  it("sorts by value for a role that may see it", async () => {
+    for (const direction of ["asc", "desc"] as const) {
+      const sign = direction === "asc" ? 1 : -1;
+      const page = await service.list(
+        { ...ALL, sort: "amount", direction },
+        "SUPPORT",
+      );
+      const values = page.items.map((row) => row.amount?.value ?? "");
+      expect(values, direction).toEqual(
+        [...values].sort((a, b) => sign * compareDecimal(a, b)),
+      );
+    }
+  });
+
+  it("answers a sort by value from a role that cannot see it exactly as no sort, as the Orders list does", async () => {
+    const plain = orderNos(await service.list(ALL, "WAREHOUSE"));
+    const ranked = await service.list({ ...ALL, sort: "amount" }, "SUPPORT");
+    expect(orderNos(ranked)).not.toEqual(plain);
+    const asked = [
+      {},
+      { direction: "asc" as const },
+      { direction: "desc" as const },
+    ];
+    for (const direction of asked) {
+      const sorted = await service.list(
+        { ...ALL, sort: "amount", ...direction },
+        "WAREHOUSE",
+      );
+      expect(orderNos(sorted), JSON.stringify(direction)).toEqual(plain);
+    }
   });
 });
 

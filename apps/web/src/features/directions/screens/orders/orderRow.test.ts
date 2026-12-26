@@ -72,7 +72,15 @@ const tracked = (
   openExceptions: 0,
   shipmentDate: null,
   orderDate: "2026-11-10",
-  amount: "999.00",
+  // Shown here and masked on the Orders list, so a test can tell which one
+  // a joined row took.
+  amount: {
+    field: "item.unitPrice",
+    classification: "confidential",
+    masked: false,
+    value: "999.00",
+    reason: null,
+  },
   currencyCode: "USD",
   ...patch,
 });
@@ -114,7 +122,7 @@ describe("joinOrders", () => {
       toConfirm: true,
       step: 2,
     });
-    // The tracker's own amount is not masked, so it must never be the one shown.
+    // The Orders list is the one source of the amount: the tracker's is never read.
     expect(first?.amount.masked).toBe(true);
     expect(first?.amount.value).toBeNull();
   });

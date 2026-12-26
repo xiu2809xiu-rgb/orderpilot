@@ -1,5 +1,10 @@
 import { syntheticDataset } from "@orderpilot/synthetic-data";
-import { ROLES, aiUsageReportSchema, type Role } from "@orderpilot/shared";
+import {
+  ROLES,
+  aiUsageReportSchema,
+  type MaskedField,
+  type Role,
+} from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { API, call, demoSignIn, type Browser } from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
@@ -123,8 +128,11 @@ describe("the home page's counts", () => {
     const shown = (await list(
       "MANAGEMENT",
       "/tracker/orders?overdue=true&sort=amount&direction=desc&pageSize=5",
-    )) as Listed<{ amount: string }>;
-    const amounts = shown.data.map((row) => Number(row.amount));
+    )) as Listed<{ amount: MaskedField }>;
+    // The value is a masked field (#291). Management sees it; a hidden one
+    // would make every figure 0, and the order check would pass on nothing.
+    expect(shown.data.every((row) => row.amount.value !== null)).toBe(true);
+    const amounts = shown.data.map((row) => Number(row.amount.value));
     expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
   });
 
