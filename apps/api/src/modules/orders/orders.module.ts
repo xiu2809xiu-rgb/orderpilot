@@ -10,6 +10,7 @@ import { OrderMasking } from "./domain/order-masking.js";
 import { LoggingOrderHandoff } from "./mock/logging-order-handoff.js";
 import { OrderAttachmentRepository } from "./order-attachment.repository.js";
 import { OrderAttachmentService } from "./order-attachment.service.js";
+import { OrderMatchesService } from "./order-matches.service.js";
 import { OrderNumberAllocator } from "./order-number.allocator.js";
 import { OrderSeedService } from "./order-seed.service.js";
 import { OrderSourceGate } from "./order-source.gate.js";
@@ -44,6 +45,7 @@ import { PoVersionsService } from "./po-versions.service.js";
     PoVersionRepository,
     OrderNumberAllocator,
     OrderSeedService,
+    OrderMatchesService,
     OrderAttachmentRepository,
     OrderAttachmentService,
     OrderSourceGate,

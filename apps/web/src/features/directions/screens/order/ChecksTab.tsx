@@ -26,6 +26,7 @@ import { MaskedValue } from "@/components/parts/MaskedValue";
 import { UPLOAD_PATH, useUploadEntry } from "@/app/shell/demoParts";
 import { formatMoney } from "@/lib/format";
 import { CheckPoVersion } from "./CheckPoVersion";
+import { OrderMatches } from "./OrderMatches";
 import { checkKind } from "./checkKind";
 import { isPriceCheck, printsMoney } from "./priceChecks";
 
@@ -615,19 +616,23 @@ function Result({
  * was found, the tolerance and the evidence. A check in the
  * "business-central-verification" group compares the order against Business
  * Central's own master data (the customer record, the item catalogue and
- * live inventory) and replaces what the old customer-and-item matches table
- * showed; one in "document-cross-check" compares two documents, by number
+ * live inventory); one in "document-cross-check" compares two documents, by number
  * and, where the data has it, item by item. Each group sits under its own
- * heading, after the document cross-checks, the rest stay a flat list. For a
+ * heading, after the document cross-checks, the rest stay a flat list. Below
+ * them all, always, sits the matches section (`OrderMatches`): a lookup of the
+ * customer and each item on Business Central numbers, with its own request and
+ * its own states, and no part in a check's count or tone. For a
  * role whose prices are masked, a price check shows the mask in place of its
  * figures (see `Result`).
  */
 export function ChecksTab({
+  orderNo,
   checks,
   priceMask,
   typedHere,
   currentPoVersionNo,
 }: {
+  orderNo: string;
   checks: readonly CheckResult[];
   /** Why the order's amount is masked for this role, or null when it may see prices. */
   priceMask: string | null;
@@ -725,6 +730,7 @@ export function ChecksTab({
           ) : null}
         </>
       )}
+      <OrderMatches orderNo={orderNo} />
     </div>
   );
 }

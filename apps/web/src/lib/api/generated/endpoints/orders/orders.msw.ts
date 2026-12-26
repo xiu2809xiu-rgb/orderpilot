@@ -26,6 +26,7 @@ import type {
   OrdersCreate201,
   OrdersCreateBody,
   OrdersList200,
+  OrdersMatches200,
   OrdersOne200,
   OrdersSeed200,
   OrdersSource200,
@@ -52,6 +53,8 @@ export const getOrdersCreateResponseMock = (overrideResponse: Partial<Extract<Or
 export const getOrdersSeedResponseMock = (overrideResponse: Partial<Extract<OrdersSeed200, object>> = {}): OrdersSeed200 => ({data: {document: {id: faker.string.uuid(), version: faker.number.int({min: 1, max: 9007199254740991}), fileName: faker.string.alpha({length: {min: 10, max: 20}}), confirmedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', confirmedByName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), warnings: faker.helpers.arrayElements(['lines_continue_on_another_page','too_many_lines','other','instruction_like_text','lines_do_not_add_up'] as const)}, externalDocumentNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), orderDate: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), shipmentDate: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), currencyCode: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), customer: {printedNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), printedName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedOn: faker.helpers.arrayElement([faker.helpers.arrayElement(['customer_no','item_no','part_number','vendor_item_no'] as const), null]), possibleMatches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({no: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), basis: faker.helpers.arrayElement(['name','identifier_slips','shared_identifier','description'] as const)}))}, lines: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({lineIndex: faker.number.int({min: 0, max: 9007199254740991}), partNumber: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), quantity: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), unitPrice: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), printedQuantity: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), printedUnitPrice: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), item: {printedNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), printedName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedOn: faker.helpers.arrayElement([faker.helpers.arrayElement(['customer_no','item_no','part_number','vendor_item_no'] as const), null]), possibleMatches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({no: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), basis: faker.helpers.arrayElement(['name','identifier_slips','shared_identifier','description'] as const)}))}, problems: faker.helpers.arrayElements(['part_number_missing','price_missing','price_more_decimals','price_invalid','quantity_missing','quantity_invalid'] as const)})), problems: faker.helpers.arrayElements(['currency_not_usd','po_number_missing','po_number_too_long','too_many_lines','no_lines','dates_out_of_order','po_date_missing'] as const), blocked: faker.datatype.boolean()}, ...overrideResponse})
 
 export const getOrdersSourceResponseMock = (overrideResponse: Partial<Extract<OrdersSource200, object>> = {}): OrdersSource200 => ({data: faker.helpers.arrayElement([{mine: faker.datatype.boolean(), documentId: faker.helpers.arrayElement([faker.string.uuid(), null]), fileName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), confirmedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', confirmedByYou: faker.datatype.boolean()},null,]), ...overrideResponse})
+
+export const getOrdersMatchesResponseMock = (overrideResponse: Partial<Extract<OrdersMatches200, object>> = {}): OrdersMatches200 => ({data: {orderNo: faker.string.alpha({length: {min: 1, max: 20}}), rows: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({kind: faker.helpers.arrayElement(['customer','item'] as const), lineNo: faker.helpers.arrayElement([faker.number.int({min: 1, max: 9007199254740991}), null]), printedNo: faker.string.alpha({length: {min: 1, max: 20}}), printedName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedNo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), matchedName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), possibleMatches: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({no: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), basis: faker.helpers.arrayElement(['name','identifier_slips','shared_identifier','description'] as const)}))}))}, ...overrideResponse})
 
 export const getOrdersAttachmentsOfResponseMock = (overrideResponse: Partial<Extract<OrdersAttachmentsOf200, object>> = {}): OrdersAttachmentsOf200 => ({data: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), attachedAt: faker.date.past().toISOString().slice(0, 19) + 'Z', state: faker.helpers.arrayElement(['uploaded','reading','needs_review','confirmed','unsupported','failed','removed'] as const), mine: faker.datatype.boolean(), documentId: faker.helpers.arrayElement([faker.string.uuid(), null]), fileName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})), ...overrideResponse})
 
@@ -119,6 +122,18 @@ export const getOrdersSourceMockHandler = (overrideResponse?: OrdersSource200 | 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getOrdersSourceResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getOrdersMatchesMockHandler = (overrideResponse?: OrdersMatches200 | ((info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => Promise<OrdersMatches200> | OrdersMatches200), options?: RequestHandlerOptions) => {
+  return http.get<{ orderNo: string }>('*/api/v1/orders/:orderNo/matches', async (info: Parameters<HttpResponseResolver<{ orderNo: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getOrdersMatchesResponseMock(),
       { status: 200
       })
   }, options)
@@ -260,6 +275,7 @@ export const getOrdersMock = () => [
   getOrdersCreateMockHandler(),
   getOrdersSeedMockHandler(),
   getOrdersSourceMockHandler(),
+  getOrdersMatchesMockHandler(),
   getOrdersAttachmentsOfMockHandler(),
   getOrdersAttachMockHandler(),
   getOrdersOneMockHandler(),
