@@ -41,6 +41,7 @@ erDiagram
     SparkMessageStatus status
     String content
     Json sources
+    Json opens
     Json steps
     String actorRole
     String provider "optional"
@@ -163,6 +164,34 @@ erDiagram
     DateTime reviewedAt "optional"
     Int fieldVersion
   }
+  DocumentFiling {
+    String documentId PK, FK
+    String docType "optional"
+    Boolean typeDecided
+    String customerNo "optional"
+    String companyName "optional"
+    String poNo "optional"
+    String poKey "optional"
+    String documentNo "optional"
+    String documentNoKey "optional"
+    DateTime documentDate "optional"
+    Decimal amount "optional"
+    String currency "optional"
+    Boolean valuesConfirmed
+    String storedById
+    String dedupeScope
+    String orderNo "optional"
+    String orderLinkKind "optional"
+    String vendorPoNo "optional"
+    String searchText
+    DateTime filedAt
+    DateTime updatedAt
+  }
+  DocumentFilingPart {
+    String documentId PK, FK
+    String partNo
+    String partKey PK
+  }
   ClickstreamEvent {
     String id PK
     Role role
@@ -201,6 +230,23 @@ erDiagram
     DateTime lastAnsweredAt "optional"
     DateTime createdAt
     DateTime updatedAt
+  }
+  ConnectorWriteApproval {
+    String id PK
+    String connectorKey
+    String operation
+    String previewHash
+    Json command
+    String requestedByUserId
+    DateTime requestedAt
+    DateTime expiresAt
+    String decision
+    String decidedByUserId "optional"
+    DateTime decidedAt "optional"
+    DateTime consumedAt "optional"
+    String outcome "optional"
+    String reference "optional"
+    String traceId
   }
   Draft {
     String id PK
@@ -618,6 +664,8 @@ erDiagram
   DocumentExtraction |o--|| Document : "document"
   DocumentClassification |o--|| Document : "document"
   DocumentField }o--|| DocumentExtraction : "extraction"
+  DocumentFiling |o--|| Document : "document"
+  DocumentFilingPart }o--|| DocumentFiling : "filing"
   GovernanceNoticeRead }o--|| GovernanceNotice : "notice"
   VendorBankHoldVerification }o--|| VendorBankHold : "hold"
   SalesOrderLine }o--|| SalesOrder : "order"
