@@ -27,7 +27,10 @@ import { WorkflowNav } from "./WorkflowNav";
  * number in the menu. The samples stand apart below, under their own name.
  */
 export default function WorkflowsPage() {
-  const { t } = useTranslation(["workflows", "common"]);
+  // A row words its task from "directions-home", as Home does. Loaded here, it
+  // arrives while the page first loads; left to the rows, it would hide a page
+  // already on screen for a moment when they arrive.
+  const { t } = useTranslation(["workflows", "common", "directions-home"]);
   const { role, mayPick, other, setRole } = useInboxRole();
   const [search, setSearch] = useSearchParams();
   const overdueOnly = search.get("overdue") === "true";

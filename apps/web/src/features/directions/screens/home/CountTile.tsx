@@ -23,10 +23,12 @@ const LABEL = "fs-14 min-w-0 text-muted-foreground";
  * counts what Orders shows instead: Orders joins the order itself with the
  * tracker and carries filters (open, overdue, a document to confirm) no
  * single server endpoint answers on its own. The figure is of stored records;
- * the samples the list shows beside them are named in small words, never added
- * to it. It counts up the first time it is seen, and shows the value at once
- * for a person who asks for reduced motion. A count that fails keeps its place,
- * says so and offers a retry; the rest of the page stays up.
+ * the samples the list shows beside them are named under it in small words,
+ * always on a line of their own, so that a longer number of samples in one tile
+ * does not lift its figure above its neighbours'. The figure counts up the first
+ * time it is seen, and shows the value at once for a person who asks for
+ * reduced motion. A count that fails keeps its place, says so and offers a
+ * retry; the rest of the page stays up.
  */
 export function CountTile({ cue }: { cue: FeatureCue }) {
   const { t } = useTranslation("home");
@@ -93,7 +95,7 @@ export function CountTile({ cue }: { cue: FeatureCue }) {
             aria-hidden="true"
           />
         </span>
-        <span className="flex flex-wrap items-baseline gap-x-2">
+        <span className="flex flex-col">
           <span className="fs-28 numeral font-semibold">
             <GradientText>
               <NumberTicker value={count.data} />

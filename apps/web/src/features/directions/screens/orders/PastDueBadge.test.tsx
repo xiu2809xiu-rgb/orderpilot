@@ -42,8 +42,10 @@ describe("the past-due badge beside the title", () => {
       />,
     );
     const samples = screen.getByRole("button", {
-      name: "Show the 37 past due samples",
+      name: "Show the 37 samples past due",
     });
+    // The name holds the words on the button, as it does for the orders: a
+    // person who speaks to the page says what they see.
     expect(samples).toHaveTextContent("37 samples past due");
     rerender(
       <PastDueBadge
