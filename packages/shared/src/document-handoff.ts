@@ -87,9 +87,10 @@ function misfit(
  * evidence only. Leaving out dropped lines is the publisher's rule: this schema
  * cannot tell a dropped line's fields from a kept one's.
  *
- * What may be null follows the field set of the type. A type whose fields
- * nobody reads yet (an AWB, a bill of lading) has no currency, no lines and no
- * fields: the event says that the document exists and is confirmed.
+ * What may be null follows the field set of the type. An event with no
+ * currency, no line and no field is a document whose fields nobody reads: an
+ * AWB or a bill of lading today, and any type that is taken out of
+ * DOCUMENT_TYPES_READ_NOW. It says that the document exists and is confirmed.
  *
  * Holds a refinement, so .pick(), .omit() and .partial() throw on it. Use
  * .extend(), which keeps the rule.
@@ -112,12 +113,13 @@ export const documentConfirmedDataSchema = z
     const refuse = (path: (string | number)[], message: string | null) => {
       if (message !== null) ctx.addIssue({ code: "custom", path, message });
     };
+    const nothingRead =
+      data.currency === null &&
+      data.lines.length === 0 &&
+      data.fields.length === 0;
+    if (nothingRead) return;
     if (!isReadable(data.documentType)) {
-      const empty =
-        data.currency === null &&
-        data.lines.length === 0 &&
-        data.fields.length === 0;
-      if (!empty) refuse(["documentType"], "Nobody reads this type's fields");
+      refuse(["documentType"], "Nobody reads this type's fields");
       return;
     }
     const set = DOCUMENT_FIELD_SETS[data.documentType];

@@ -164,23 +164,37 @@ describe("the data of document.confirmed and document.reopened", () => {
       ).toEqual(["lines.0.unitPrice", "lines.0.amount"]);
     });
 
-    it.each([...priced, "PACKING_LIST"])("a %s has a line", (type) => {
-      const base = type === "PACKING_LIST" ? packingList() : example();
-      expect(refusedPaths({ ...base, documentType: type, lines: [] })).toEqual([
-        "lines",
-      ]);
+    it.each([...priced, "PACKING_LIST"])(
+      "a %s whose fields were read has a line",
+      (type) => {
+        const base = type === "PACKING_LIST" ? packingList() : example();
+        const { fields } = example();
+        expect(
+          refusedPaths({ ...base, documentType: type, fields, lines: [] }),
+        ).toEqual(["lines"]);
+      },
+    );
+
+    const nothingRead = (type: string) => ({
+      ...example(),
+      documentType: type,
+      currency: null,
+      lines: [],
+      fields: [],
     });
 
-    it.each(["AWB", "BILL_OF_LADING", "OTHER"])(
-      "an %s is told with no value at all",
+    // Taking a type out of DOCUMENT_TYPES_READ_NOW must not stop its confirm.
+    it.each([...priced, "PACKING_LIST"])(
+      "a %s whose fields nobody read is told with no value at all",
       (type) => {
-        const empty = {
-          ...example(),
-          documentType: type,
-          currency: null,
-          lines: [],
-          fields: [],
-        };
+        expect(refusedPaths(nothingRead(type))).toEqual([]);
+      },
+    );
+
+    it.each(["AWB", "BILL_OF_LADING", "OTHER"])(
+      "an %s is told with no value at all, and with nothing else",
+      (type) => {
+        const empty = nothingRead(type);
         expect(refusedPaths(empty)).toEqual([]);
         for (const change of [
           { currency: "USD" },
