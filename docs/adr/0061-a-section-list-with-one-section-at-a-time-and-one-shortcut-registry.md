@@ -1,6 +1,6 @@
 # ADR 0061: A section list with one section at a time, and one shortcut registry
 
-- **Status:** Proposed by Richie's agent. Richie accepts or declines it in review. It is area 1's, because the shell and the settings page are.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-22
 - **Story:** [#349](https://github.com/xiu2809xiu-rgb/orderpilot/issues/349)
 

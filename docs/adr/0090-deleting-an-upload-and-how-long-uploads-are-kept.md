@@ -1,6 +1,6 @@
 # ADR 0090: Deleting an upload, and how long uploads are kept
 
-- **Status:** Proposed on 17 Dec 2026. The lead (area 1) built it. Angelyn (area 4) reviews the permission, the retention numbers, the audit rows and what stays. The numbers are configuration until she and Spectra agree them.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. The lead (area 1) built it. Angelyn (area 4) reviews the permission, the retention numbers, the audit rows and what stays. The numbers are configuration until she and Spectra agree them.
 - **Date:** 2026-12-17
 - **Story:** [#581](https://github.com/xiu2809xiu-rgb/orderpilot/issues/581), step 10 of [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486).
 - **Builds on:** [ADR 0075](0075-uploading-a-persons-own-pdf.md) (the upload), [ADR 0076](0076-reading-the-text-of-a-stored-pdf.md) (the pages), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md) (the fields job and the origin rule), [ADR 0082](0082-uploading-png-jpeg-xlsx-and-csv.md), [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md), [ADR 0085](0085-a-vision-model-reads-a-photo-or-a-scan.md), [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md) (a confirmed document feeds the checks) and, for the closest precedent, [ADR 0069](0069-profile-pictures-a-person-approves.md) (decision 5: the file goes after the commit).

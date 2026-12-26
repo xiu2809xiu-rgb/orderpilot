@@ -1,6 +1,6 @@
 # ADR 0070: Availability on the avatar
 
-- **Status:** Proposed. The shell, Settings and the sign-in options are area 1's, so Richie accepts or declines it in review. Angelyn confirms three things that are area 4's: the audit decision (decision 5), that the three routes carry no permission and sit outside her matrix, so no role can switch availability off (decision 4), and the classification (decision 7), which is documentation only because nothing in code carries it.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to confirm three things that are area 4's: the audit decision (decision 5), that the three routes carry no permission and sit outside her matrix, so no role can switch availability off (decision 4), and the classification (decision 7), which is documentation only because nothing in code carries it.
 - **Date:** 2026-11-25
 - **Story:** [#385](https://github.com/xiu2809xiu-rgb/orderpilot/issues/385)
 

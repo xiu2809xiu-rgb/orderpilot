@@ -1,6 +1,6 @@
 # ADR 0078: Confidence is the reader's word, capped by what the page shows
 
-- **Status:** Proposed. The rules are area 1's. Richie accepts or declines it in review, and Angelyn is asked to look at the caps for hidden text and for instruction-like text, and at the document-wide caps (decisions 6 to 8).
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to look at the caps for hidden text and for instruction-like text, and at the document-wide caps (decisions 6 to 8).
 - **Date:** 2026-12-11
 - **Story:** [#496](https://github.com/xiu2809xiu-rgb/orderpilot/issues/496), step 5 of plan [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486) (first part), a slice of A-2 ([#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65)), after [ADR 0076](0076-reading-the-text-of-a-stored-pdf.md)
 

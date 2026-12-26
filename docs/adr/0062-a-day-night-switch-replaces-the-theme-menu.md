@@ -1,6 +1,6 @@
 # ADR 0062: A day-night switch replaces the theme menu
 
-- **Status:** Proposed. The shell and the sign-in page are area 1's, so Richie accepts or declines it in review.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-22
 - **Story:** [#356](https://github.com/xiu2809xiu-rgb/orderpilot/issues/356)
 

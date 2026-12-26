@@ -1,6 +1,6 @@
 # ADR 0063: One hierarchy and one rhythm, set in the tokens
 
-- **Status:** Proposed. The tokens and the shared parts are area 1's, so Richie accepts or declines it in review. The small class changes on the pages of areas 2, 3 and 4 are presentation only and are listed in the pull request for each owner.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. The small class changes on the pages of areas 2, 3 and 4 are presentation only and are listed in the pull request for each owner.
 - **Date:** 2026-11-22
 - **Story:** [#364](https://github.com/xiu2809xiu-rgb/orderpilot/issues/364)
 

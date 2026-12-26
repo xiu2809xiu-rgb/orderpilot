@@ -1,6 +1,6 @@
 # ADR 0069: Profile pictures a person approves
 
-- **Status:** Proposed. The upload, the AI step and the account screens are area 1's and the destination rule is area 4's, so Richie accepts or declines it in review.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-25
 - **Story:** [#381](https://github.com/xiu2809xiu-rgb/orderpilot/issues/381)
 

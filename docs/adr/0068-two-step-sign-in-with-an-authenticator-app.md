@@ -1,6 +1,6 @@
 # ADR 0068: Two-step sign-in with an authenticator app
 
-- **Status:** Proposed. Sessions and the sign-in page are area 1's, so Richie accepts or declines it in review. Angelyn co-owns the auth code and is asked to review it.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn co-owns the auth code, and that review is still asked.
 - **Date:** 2026-11-24
 - **Story:** [#380](https://github.com/xiu2809xiu-rgb/orderpilot/issues/380)
 
