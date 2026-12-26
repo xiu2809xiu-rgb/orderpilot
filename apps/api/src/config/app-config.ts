@@ -134,6 +134,9 @@ export class AppConfig {
     readonly businessCentral: BusinessCentralSettings | null;
   };
 
+  /** What the connectors' write path needs (P-20 step 3b). */
+  readonly connectors: { readonly writeApprovalMinutes: number };
+
   readonly database: { readonly url: string };
   readonly redis: { readonly url: string };
   readonly workflows: {
@@ -240,6 +243,9 @@ export class AppConfig {
     this.masterData = {
       source: env.MASTER_DATA_SOURCE,
       businessCentral: buildBusinessCentralSettings(env),
+    };
+    this.connectors = {
+      writeApprovalMinutes: env.CONNECTOR_WRITE_APPROVAL_MINUTES,
     };
     this.database = { url: env.DATABASE_URL };
     this.redis = { url: env.REDIS_URL };
