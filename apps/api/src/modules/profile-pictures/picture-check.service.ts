@@ -7,7 +7,7 @@ import {
   AiDestinationRefusedError,
 } from "../ai/domain/ai-errors.js";
 import { LlmGateway } from "../ai/llm-gateway.js";
-import { withDeadline } from "./domain/deadline.js";
+import { withDeadline } from "../../common/deadline.js";
 import {
   PICTURE_CHECK_CLASSIFICATION,
   PICTURE_CHECK_FEATURE,

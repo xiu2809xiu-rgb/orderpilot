@@ -1,6 +1,8 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { z } from "zod";
+import { errorNameOf } from "../../common/error-name.js";
 import { AppConfig } from "../../config/app-config.js";
+import { takenInTime } from "../../queue/enqueue.js";
 import { QueueService } from "../../queue/queue.service.js";
 import {
   DOCUMENT_FIELDS_QUEUE,
@@ -13,13 +15,6 @@ import {
   READ_PAGES_JOB,
   visionJobIdOf,
 } from "./domain/document-lifecycle.js";
-
-/**
- * How long a caller waits for the queue to take a job. The shared Redis client
- * queues commands while Redis is away instead of failing them, so an add can
- * wait for ever, and a request or a sweep waiting on it would hang with it.
- */
-export const ENQUEUE_LIMIT_MS = 2_000;
 
 /** What a read job carries: ids and a trace id, never content. It is checked on the way out of the queue. */
 export const readJobDataSchema = z.object({
@@ -116,25 +111,15 @@ export class DocumentQueue {
   private async add(kind: JobKind, data: ReadJobData): Promise<boolean> {
     if (!this.config.documents.read.enabled) return false;
     const { documentId, traceId } = data;
-    let timer: NodeJS.Timeout | undefined;
     try {
-      const added = this.queues
-        .queue<ReadJobData>(kind.queue)
-        .add(kind.name, data, {
+      const took = await takenInTime(
+        this.queues.queue<ReadJobData>(kind.queue).add(kind.name, data, {
           jobId: kind.jobId,
           // One attempt: a run that ends badly ends as FAILED and the person
           // starts the next one. A row that is stuck is for the sweep.
           attempts: 1,
-        });
-      // An add that comes back after the limit may still fail: nobody is
-      // waiting for it by then, and it must not become an unhandled rejection.
-      added.catch(() => undefined);
-      const late = new Promise<false>((resolve) => {
-        timer = setTimeout(() => {
-          resolve(false);
-        }, ENQUEUE_LIMIT_MS);
-      });
-      const took = await Promise.race([added.then(() => true as const), late]);
+        }),
+      );
       if (!took) {
         // A late success is harmless: the job carries its run number, and the
         // run checks it. The sweep adds the job again for a row still waiting.
@@ -146,16 +131,10 @@ export class DocumentQueue {
       return took;
     } catch (error) {
       this.logger.error(
-        {
-          traceId,
-          documentId,
-          errorName: error instanceof Error ? error.name : "NonError",
-        },
+        { traceId, documentId, errorName: errorNameOf(error) },
         `The ${kind.what} could not be added; the sweep will add it again`,
       );
       return false;
-    } finally {
-      clearTimeout(timer);
     }
   }
 }
