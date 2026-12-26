@@ -202,7 +202,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | API                     | NestJS in layers, with Swagger "OrderPilot API" at `/api/docs`                                                                                                                  | Today (P-8)                          |
 | Logging                 | pino with correlation ids                                                                                                                                                       | Today (P-8)                          |
 | Database                | Prisma with PostgreSQL                                                                                                                                                          | Today (P-9)                          |
-| Queues                  | Redis with BullMQ                                                                                                                                                               | Today (P-9, P-13); outbox in P-15    |
+| Queues                  | Redis with BullMQ                                                                                                                                                               | Today (P-9, P-13, P-15)              |
 | Document storage        | MinIO behind a storage service that uses the S3 API, so AWS S3 drops in later                                                                                                   | Today (P-9)                          |
 | Sessions                | argon2 (`@node-rs/argon2` 2.2.2), a JWT access token (`jose` 6.3.1) in a cookie, refresh-token rotation and CSRF protection                                                     | Today (P-10)                         |
 | Web                     | Vite, React 19, TypeScript, Tailwind v4 and shadcn/ui ([ADR 0013](docs/adr/0013-the-web-stack.md))                                                                              | Today (P-11)                         |
@@ -212,7 +212,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Icons and type          | Lucide only, and the Geist font with tabular numbers                                                                                                                            | Today (P-11)                         |
 | Containers              | Docker Compose under project name `orderpilot`: the four stores, then the migrations, `api`, `worker` and `web`, plus a samples stack (ADR 0031)                                | Today (P-9, P-13)                    |
 | Tests                   | Vitest, Testing Library, and Playwright 1.66.0 with `@axe-core/playwright` 4.14.1, Chromium only ([ADR 0034](docs/adr/0034-playwright-end-to-end-tests.md))                     | Today (P-8, P-11, P-14)              |
-| Events and live updates | A typed domain event bus, a transactional outbox, idempotency keys and SSE                                                                                                      | Planned: P-15                        |
+| Events and live updates | A typed domain event bus with a transactional outbox and idempotency keys (ADR 0111). Live updates over SSE, and jobs in the worker, are planned                                | Today (P-15 step 1); steps 2, 3 next |
 | Diagrams                | Mermaid in `tools/diagrams/` (outside the workspace), rendered to SVG with Playwright's Chromium by `pnpm diagrams`; CI checks the stamps (ADR 0103)                            | Today (P-16)                         |
 | AI                      | `LlmGateway` with four providers: mock (default, offline), OpenAI-compatible (Gemini and Groq as presets), Claude (`@anthropic-ai/sdk`), and optional Bedrock                   | Today (P-17)                         |
 | Document processing     | pdfjs-dist 6.5.438, the legacy build: PDF text read in a child process (ADR 0076), pages drawn in the browser (ADR 0077). Page images for the vision models are planned (P-18)  | Today (P-18 steps 2 and 3)           |
@@ -273,7 +273,7 @@ The API is NestJS, in layers ([ADR 0008](docs/adr/0008-nestjs-layered-modules.md
 | Domain classes | Business rules, as classes that can be tested on their own | No HTTP and no Prisma           |
 
 - Use a named pattern where it earns its place, and record it in [`docs/architecture/patterns.md`](docs/architecture/patterns.md).
-- The plan already names these: repositories (built in P-8), a transactional outbox (P-15), a gateway over AI providers (P-17), a factory and an adapter for connectors (P-20), a Strategy interface for check rules (D-1), and the state machine Azri writes after C-1.
+- The plan already names these: repositories (built in P-8), a transactional outbox (built in P-15), a gateway over AI providers (P-17), a factory and an adapter for connectors (P-20), a Strategy interface for check rules (D-1), and the state machine Azri writes after C-1.
 - On the web, shared behaviour lives in classes too: `ApiClient` (P-11) and `AnalyticsTracker` (G-1).
 - Keep components under 200 lines, with one component per file.
 

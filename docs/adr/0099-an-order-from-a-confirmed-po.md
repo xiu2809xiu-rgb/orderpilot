@@ -44,7 +44,7 @@ Each of these has its own issue, and none is claimed as built.
 - Attaching a file to an order: [#656](https://github.com/xiu2809xiu-rgb/orderpilot/issues/656). Built on 24 Dec 2026, see the amendment at the end of this record.
 - Adding a new customer from the panel: P-88 ([#226](https://github.com/xiu2809xiu-rgb/orderpilot/issues/226)). The panel says this build cannot add a customer, and the field takes an existing one.
 - Linking a re-sent PO to its document: [#657](https://github.com/xiu2809xiu-rgb/orderpilot/issues/657). A revision confirmed from the duplicate panel is a typed PO and takes no source document, so the body kept for that panel has its `sourceDocument` stripped and the document stays without an order.
-- The `document.confirmed` event with the matched items (ADR 0087): P-15 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). It is still only an audit action.
+- The `document.confirmed` event with the matched items (ADR 0087): P-15 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). Built on 27 Dec 2026 ([ADR 0111](0111-domain-events-leave-through-an-outbox.md)).
 
 ## Alternatives rejected
 

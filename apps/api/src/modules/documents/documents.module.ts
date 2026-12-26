@@ -8,6 +8,7 @@ import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
 import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
 import { DocumentEraseService } from "./document-erase.service.js";
+import { DocumentEvents } from "./document-events.js";
 import { DocumentFieldsJob } from "./document-fields.job.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
@@ -76,6 +77,7 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentReviewAuditor,
     DocumentDeleteAuditor,
     DocumentEraseService,
+    DocumentEvents,
     DocumentStore,
     DocumentUploadService,
     DocumentReadService,

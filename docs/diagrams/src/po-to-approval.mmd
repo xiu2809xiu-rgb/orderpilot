@@ -49,4 +49,4 @@ sequenceDiagram
     Appr->>API: Approve or reject
     API->>DB: Permission guard, no self-approval, then audit spr.approve or spr.reject
   end
-  Note over Sup,Appr: Planned P-15: document.confirmed as an event on an outbox. Planned P-20: a write after a preview and an approval. With MASTER_DATA_SOURCE=business-central the reads go over HTTP to the mock-business-central container
+  Note over Sup,Appr: The confirm also stores document.confirmed in the outbox (P-15), which no area handles yet. Planned P-20: a write after a preview and an approval. With MASTER_DATA_SOURCE=business-central the reads go over HTTP to the mock-business-central container

@@ -41,6 +41,8 @@ x-app-env: &app-env
   DOCUMENT_READ_HEAP_MB: ${DOCUMENT_READ_HEAP_MB:-192}
   DOCUMENT_VISION_HEAP_MB: ${DOCUMENT_VISION_HEAP_MB:-384}
   DOCUMENT_VISION_CONCURRENCY: ${DOCUMENT_VISION_CONCURRENCY:-1}
+  # Set to false in the server's .env, the domain events are stored and handed out later (ADR 0111).
+  EVENT_DELIVERY_ENABLED:
   # No value: compose forwards these only when the server's .env sets them. The
   # schema rejects an empty string for a URL or a token, so ":-" would break boot.
   SENTRY_DSN:

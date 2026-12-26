@@ -145,6 +145,11 @@ export class AppConfig {
     readonly salesApproval: boolean;
   };
 
+  readonly events: {
+    /** False: nothing delivers the events in the outbox (ADR 0111). They are stored and wait. A test delivers them itself. */
+    readonly deliveryEnabled: boolean;
+  };
+
   readonly documents: {
     readonly uploadsPerHour: number;
     readonly uploadsPerDay: number;
@@ -253,6 +258,7 @@ export class AppConfig {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",
     };
+    this.events = { deliveryEnabled: env.EVENT_DELIVERY_ENABLED };
     this.documents = {
       uploadsPerHour: env.DOCUMENT_UPLOADS_PER_HOUR,
       uploadsPerDay: env.DOCUMENT_UPLOADS_PER_DAY,

@@ -530,6 +530,28 @@ erDiagram
     String prevHash "optional"
     String hash UK
   }
+  OutboxEvent {
+    String id PK
+    BigInt sequence UK
+    String name
+    String idempotencyKey UK
+    String subjectType
+    String subjectId
+    String actorUserId "optional"
+    String traceId
+    DateTime occurredAt
+    Json data
+    DateTime completedAt "optional"
+    Int attempts
+    DateTime nextAttemptAt
+    String lastError "optional"
+    DateTime deliveredAt "optional"
+  }
+  EventDelivery {
+    String eventId PK, FK
+    String handler PK
+    DateTime handledAt
+  }
   MigrationMarker {
     String migration PK
     String action
@@ -678,6 +700,7 @@ erDiagram
   RecoveryCode }o--|| TwoStepSecret : "twoStep"
   UserAvailability |o--|| User : "user"
   ProfilePicture }o--|| User : "user"
+  EventDelivery }o--|| OutboxEvent : "event"
   WorkflowInstance }o--|| WorkflowDefinition : "definition"
   WorkflowTask }o--|| WorkflowInstance : "instance"
   WorkflowEvent }o--|| WorkflowInstance : "instance"

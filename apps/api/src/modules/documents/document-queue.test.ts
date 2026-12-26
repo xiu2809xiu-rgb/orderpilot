@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/app-config.js";
+import { ENQUEUE_LIMIT_MS } from "../../queue/enqueue.js";
 import type { QueueService } from "../../queue/queue.service.js";
-import { DocumentQueue, ENQUEUE_LIMIT_MS } from "./document-queue.js";
+import { DocumentQueue } from "./document-queue.js";
 
 const ID = "0192b1c8-7a3e-7c11-9a55-3f2d6a0e1b77";
 

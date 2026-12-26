@@ -18,6 +18,7 @@ import {
 } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentEvents } from "./document-events.js";
 import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentQueue } from "./document-queue.js";
@@ -38,6 +39,7 @@ import {
   DocumentRepository,
   type StoredExtraction,
 } from "./document.repository.js";
+import { decidedTypeOf } from "./domain/confirmed-document.js";
 import { isLive } from "./domain/document-erasure.js";
 import { DocumentConfirmation } from "./domain/review/document-confirmation.js";
 import { FieldReview, type FieldAction } from "./domain/review/field-review.js";
@@ -159,6 +161,7 @@ export class DocumentFieldsReviewService {
     @Inject(DocumentQueue) private readonly queue: DocumentQueue,
     @Inject(DocumentFilingService)
     private readonly filing: DocumentFilingService,
+    @Inject(DocumentEvents) private readonly events: DocumentEvents,
   ) {}
 
   async decideField(
@@ -486,14 +489,15 @@ export class DocumentFieldsReviewService {
       throw new RangeError("The locked document changed under the lock.");
     const after = await this.documents.findById(id);
     if (after === null) throw vanished();
+    // Before the audit row, whose writer holds the one audit chain until the commit.
+    await this.events.confirmed(actor, after, typeCheck.checksFields, request);
     await this.auditor.documentConfirmed(
       actor,
       {
         documentId: id,
         confirmedAsRead: asRead,
         documentVersion: after.version,
-        // A document read before A-1 was only ever read as a customer PO.
-        documentType: locked.classification?.decidedType ?? "CUSTOMER_PO",
+        documentType: decidedTypeOf(locked),
         readAs: typeCheck.checksFields ? locked.readAs : null,
       },
       request,
@@ -622,6 +626,7 @@ export class DocumentFieldsReviewService {
       throw new RangeError("The locked document changed under the lock.");
     const after = await this.documents.findById(id);
     if (after === null) throw vanished();
+    await this.events.reopened(actor, locked, this.clock.now(), request);
     await this.auditor.documentReopened(
       actor,
       { documentId: id, documentVersion: after.version },

@@ -1,6 +1,6 @@
 # ADR 0087: The handoff from a confirmed document to the checks
 
-- **Status:** Proposed on 17 Dec 2026 by the lead (area 1). Iok Teck (area 3) and Azri (area 2) to agree.
+- **Status:** Proposed on 17 Dec 2026 by the lead (area 1). Iok Teck (area 3) and Azri (area 2) to agree. Area 1's half, the two events, is built since 27 Dec ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), and the note at the end).
 - **Date:** 2026-12-17
 - **Story:** the order and event contract that all four owners review ([module-ownership.md](../team/module-ownership.md)), with [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30) for the outbox. It touches D-3 ([#43](https://github.com/xiu2809xiu-rgb/orderpilot/issues/43)), P-98 ([#236](https://github.com/xiu2809xiu-rgb/orderpilot/issues/236)), P-55 ([#150](https://github.com/xiu2809xiu-rgb/orderpilot/issues/150)), A-1 ([#64](https://github.com/xiu2809xiu-rgb/orderpilot/issues/64)) and A-2 ([#65](https://github.com/xiu2809xiu-rgb/orderpilot/issues/65)).
 - **Builds on:** [ADR 0049](0049-the-spr-process-the-client-described.md) (item 6, the four exact fields), [ADR 0078](0078-evidence-capped-confidence.md) (confidence) and [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md) (a person decides what the AI read).
@@ -20,7 +20,7 @@ Four facts shape the handoff:
 
 1. **One event name, `document.confirmed`,** published through the outbox (P-15) in the same transaction that moves a document to CONFIRMED. Reopening publishes `document.reopened`. `document.reopened` and `check.completed` are added to `EVENT_NAMES`; `document.confirmed` was already there. The data of the first two is `documentConfirmedDataSchema` and `documentReopenedDataSchema` in `packages/shared/src/document-handoff.ts`; the data of `check.completed` stays `checkCompletedSchema` in `checks.ts`.
 2. **The data shape.** `documentId` (uuid), `documentType`, `documentVersion`, `confirmedAt`, `confirmedById`, `orderNo` (null until the document is linked to an order), `currency`, `lines` (`lineIndex`, `partNumber`, `itemNo` or null, `matchStatus`, `quantity`, `unitPrice`, `amount`) and `fields` (`id`, `key`, `finalValue`, `readValue`, `confidence`, `reviewStatus`, `page`, `box`). Quantities and money are decimal strings. Dropped lines are left out.
-   - **A packing list (proposed by [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md)):** its lines would carry no unit price and no amount, and its `currency` would be null, because none is printed. Area 3 would read their absence as "does not apply", never as a pass or a fail. The schema in `packages/shared` is not changed until areas 2 and 3 agree. A consumer masks amounts with `maskAmount`.
+   - **A packing list (proposed by [ADR 0096](0096-a-model-reads-the-fields-of-a-pi-an-invoice-and-a-packing-list.md)):** its lines would carry no unit price and no amount, and its `currency` would be null, because none is printed. Area 3 would read their absence as "does not apply", never as a pass or a fail. The schema allows this since 27 Dec 2026, and areas 2 and 3 can still change it. A consumer masks amounts with `maskAmount`.
 3. **Only `finalValue` is a rule input.** `readValue`, `confidence` and `reviewStatus` travel as evidence, to show and to audit. No confidence score and no model output changes a pass or a fail.
 4. **Reopening makes results stale (proposed for area 3).** On `document.reopened`, area 3 would mark the results computed from that `documentVersion` as stale. The next `document.confirmed` brings the new values.
 5. **Who checks what.** A check inside one document (quantity times price, totals, the customer is Spectra) is area 1's, in the documents module, and can only lower confidence. A check across documents is area 3's.
@@ -43,7 +43,7 @@ Four facts shape the handoff:
   - mask expected, actual and evidence by role (#291);
   - call area 1's explanation feature instead of writing a second prompt.
 - D-2 ([#42](https://github.com/xiu2809xiu-rgb/orderpilot/issues/42)) is closed and no class implements `CheckRule`, while P-91 (#229) and P-98 (#236) depend on it. Someone should ask for it to be reopened before either starts.
-- Until the outbox (P-15) exists, `document.confirmed` is only an audit action and this ADR is a contract on paper.
+- `document.confirmed` was only an audit action until P-15 built the outbox (27 Dec 2026). Nobody handles the event yet.
 
 ## Alternatives considered
 
@@ -65,3 +65,12 @@ These were not confirmed in the code or the issues.
 ## Note of 24 Dec 2026: P-55 built
 
 [ADR 0099](0099-an-order-from-a-confirmed-po.md) (P-55, #150) makes an order from a confirmed customer PO. A document now knows its order (`orderNo`, null until one is made) and an order records its source document. It resolves each part number to an item No. and matches the customer only on its Business Central number, and it rounds nothing: a price or a quantity the order cannot hold is left empty for a person to state. The matches are used to make the draft and are not published: `document.confirmed` still does not exist beyond its audit row, and its `itemNo` and `matchStatus` wait for P-15 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). Nothing else in this ADR changed.
+
+## Note of 27 Dec 2026: the two events are published
+
+[ADR 0111](0111-domain-events-leave-through-an-outbox.md) (P-15, [#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)) publishes `document.confirmed` and `document.reopened` through an outbox, in the transaction of the change. Each line's `itemNo` and `matchStatus` are found after the confirm and before anyone sees the event. Two shapes changed:
+
+- **`currency`, `unitPrice` and `amount` can be null** where the type of the document has none, as decision 2 proposed for a packing list. The schema refuses a value the type never has and, once the fields were read, the lack of one it always has. `amount` can also be null on a PO, a PI or an invoice that prints no amount for a line. Null never counts as a pass or a fail.
+- **`document.reopened` carries no values:** the document, its type, the version that was reopened, its order, when and by whom. Decision 4 needs nothing else.
+
+Nobody handles either event yet, so areas 2 and 3 can still change both shapes. What this ADR proposes for them is still a proposal. How to write a handler is in [domain-events.md](../architecture/domain-events.md).

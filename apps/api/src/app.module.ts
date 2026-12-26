@@ -10,6 +10,7 @@ import { PermissionsGuard } from "./auth/guards/permissions.guard.js";
 import type { AppConfig } from "./config/app-config.js";
 import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
+import { EventsModule } from "./events/events.module.js";
 import { HealthModule } from "./health/health.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
 import { AnalyticsModule } from "./modules/analytics/analytics.module.js";
@@ -66,6 +67,7 @@ export class AppModule {
         DatabaseModule,
         RedisModule,
         QueueModule,
+        EventsModule,
         StorageModule,
         AuditModule,
         SystemModule,
