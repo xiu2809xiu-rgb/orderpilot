@@ -11,14 +11,12 @@ import {
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentReviewAuditor } from "./document-review-auditor.js";
-import type {
-  DocumentActor,
-  DocumentRecord,
-  DocumentRequest,
-} from "./document-types.js";
+import type { DocumentActor, DocumentRequest } from "./document-types.js";
 import { DocumentRepository } from "./document.repository.js";
+import { decidedTypeOf } from "./domain/confirmed-document.js";
 import { isLive } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
+import { keptLineIndexes } from "./domain/kept-lines.js";
 
 /** The header fields an order is made from, as a person confirmed them. Null where there is no final value. */
 export interface OrderSourceHeader {
@@ -99,11 +97,6 @@ const EMPTY_HEADER: OrderSourceHeader = {
   incoterms: null,
 };
 
-/** The type to act on. A document with no type row was only ever read as a customer PO. */
-function typeOf(document: DocumentRecord): ClassifiedDocumentType {
-  return document.classification?.decidedType ?? "CUSTOMER_PO";
-}
-
 /**
  * The one door the orders module uses into a document (P-55, ADR 0099). The
  * orders module never reads the documents tables: it asks this service, which
@@ -142,7 +135,7 @@ export class DocumentOrderSource {
       request,
       "order.source",
     );
-    const documentType = typeOf(document);
+    const documentType = decidedTypeOf(document);
     const base = {
       documentId: document.id,
       version: document.version,
@@ -172,23 +165,16 @@ export class DocumentOrderSource {
       finals.get(`${key}|${lineIndex === null ? "" : String(lineIndex)}`) ??
       null;
 
-    const dropped = new Set(extraction.droppedLines);
-    const indexes = new Set<number>();
-    for (let line = 0; line < extraction.lineCount; line++) indexes.add(line);
-    for (const field of extraction.fields) {
-      if (field.lineIndex !== null) indexes.add(field.lineIndex);
-    }
-    const lines = [...indexes]
-      .filter((index) => !dropped.has(index))
-      .sort((a, b) => a - b)
-      .map((lineIndex): OrderSourceLine => ({
+    const lines = keptLineIndexes(extraction).map(
+      (lineIndex): OrderSourceLine => ({
         lineIndex,
         partNumber: final("lines.partNumber", lineIndex),
         description: final("lines.description", lineIndex),
         quantity: final("lines.quantity", lineIndex),
         unitPrice: final("lines.unitPrice", lineIndex),
         amount: final("lines.amount", lineIndex),
-      }));
+      }),
+    );
     return {
       ...base,
       warnings: DOCUMENT_NON_BLOCKING_WARNINGS.filter((warning) =>
@@ -226,7 +212,7 @@ export class DocumentOrderSource {
     return {
       version: locked.version,
       status: locked.status,
-      documentType: typeOf(locked),
+      documentType: decidedTypeOf(locked),
       readAs: locked.readAs,
       orderNo: locked.orderNo,
     };

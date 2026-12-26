@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import type { Database } from "../../database/database.js";
 import type { DocumentDeleteAuditor } from "./document-delete-auditor.js";
 import { DocumentEraseService } from "./document-erase.service.js";
+import type { DocumentEvents } from "./document-events.js";
 import type { DocumentFilingService } from "./document-filing.service.js";
 import type { DocumentStore } from "./document-store.js";
 import type {
@@ -89,6 +90,12 @@ function setup(
       return Promise.resolve();
     }),
   };
+  const events = {
+    erased: vi.fn(() => {
+      calls.push("events-erased");
+      return Promise.resolve();
+    }),
+  };
   const database = {
     transaction: async (work: () => Promise<unknown>) => {
       calls.push("begin");
@@ -104,8 +111,9 @@ function setup(
     new FixedDocumentClock(NOW),
     database as unknown as Database,
     filing as unknown as DocumentFilingService,
+    events as unknown as DocumentEvents,
   );
-  return { service, documents, store, auditor, calls, filing };
+  return { service, documents, store, auditor, calls, filing, events };
 }
 
 describe("DocumentEraseService.deleteOwn", () => {
@@ -116,6 +124,7 @@ describe("DocumentEraseService.deleteOwn", () => {
       "begin",
       "erase-content",
       "filing-removed",
+      "events-erased",
       "audit-deleted",
       "commit",
       "delete-file",
@@ -159,6 +168,7 @@ describe("DocumentEraseService.deleteOwn", () => {
       t.service.deleteOwn(actor, ID, REQUEST),
     ).rejects.toBeInstanceOf(ConflictError);
     expect(t.documents.eraseContent).not.toHaveBeenCalled();
+    expect(t.events.erased).not.toHaveBeenCalled();
     expect(t.store.deleteKeyQuietly).not.toHaveBeenCalled();
     expect(t.auditor.refused).toHaveBeenCalledWith(
       actor,

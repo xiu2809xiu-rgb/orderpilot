@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ConflictError } from "../../common/domain-error.js";
 import type { Database } from "../../database/database.js";
 import { FixedDocumentClock } from "../../../test/support/clock.js";
+import type { DocumentEvents } from "./document-events.js";
 import type { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import type { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
@@ -16,6 +17,7 @@ import type { DocumentRepository } from "./document.repository.js";
 
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
 const ME = "0198a3c2-4b1e-7c4a-9f10-000000000001";
+const NOW = new Date("2026-12-24T08:00:00.000Z");
 const REQUEST: DocumentRequest = { ip: "10.0.0.1", traceId: "trace-m" };
 const actor: DocumentActor = {
   userId: ME,
@@ -48,6 +50,7 @@ function setup(row: Partial<DocumentRecord>) {
     refused: vi.fn(() => Promise.resolve()),
     documentReopened: vi.fn(() => Promise.resolve()),
   };
+  const events = { reopened: vi.fn(() => Promise.resolve()) };
   const database = {
     transaction: <T>(work: () => Promise<T>) => work(),
   };
@@ -55,12 +58,13 @@ function setup(row: Partial<DocumentRecord>) {
     documents as unknown as DocumentRepository,
     gate as unknown as DocumentFieldsReadService,
     auditor as unknown as DocumentReviewAuditor,
-    new FixedDocumentClock(new Date("2026-12-24T08:00:00.000Z")),
+    new FixedDocumentClock(NOW),
     database as unknown as Database,
     {} as unknown as DocumentQueue,
     {} as unknown as DocumentFilingService,
+    events as unknown as DocumentEvents,
   );
-  return { service, documents, auditor };
+  return { service, documents, auditor, events, document };
 }
 
 describe("reopening a document an order was made from", () => {
@@ -78,6 +82,7 @@ describe("reopening a document an order was made from", () => {
     }
     expect(t.documents.moveReview).not.toHaveBeenCalled();
     expect(t.auditor.documentReopened).not.toHaveBeenCalled();
+    expect(t.events.reopened).not.toHaveBeenCalled();
     expect(t.auditor.refused).toHaveBeenCalledTimes(3);
     expect(t.auditor.refused).toHaveBeenCalledWith(
       actor,
@@ -101,5 +106,12 @@ describe("reopening a document an order was made from", () => {
     await t.service.reopen(actor, ID, 6, REQUEST);
     expect(t.documents.moveReview).toHaveBeenCalled();
     expect(t.auditor.documentReopened).toHaveBeenCalled();
+    // The row as it was: the event names the version that was reopened.
+    expect(t.events.reopened).toHaveBeenCalledWith(
+      actor,
+      t.document,
+      NOW,
+      REQUEST,
+    );
   });
 });
