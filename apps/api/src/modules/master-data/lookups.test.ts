@@ -130,6 +130,7 @@ describe("a connector failure", () => {
     label: "Down",
     mock: true,
     stockBasis: "all-open-lines",
+    writable: false,
     supports: () => true,
     read: () => Promise.reject(new ConnectorError("timeout", true)),
     readTogether: () => Promise.reject(new ConnectorError("network", true)),

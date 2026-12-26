@@ -7783,6 +7783,10 @@
                           "mock": {
                             "type": "boolean"
                           },
+                          "writes": {
+                            "type": "string",
+                            "enum": ["after-approval", "none"]
+                          },
                           "status": {
                             "type": "string",
                             "enum": ["up", "degraded", "down", "unknown"]
@@ -7823,6 +7827,7 @@
                           "label",
                           "source",
                           "mock",
+                          "writes",
                           "status",
                           "detail",
                           "checkedAt",
@@ -7884,6 +7889,10 @@
                         "mock": {
                           "type": "boolean"
                         },
+                        "writes": {
+                          "type": "string",
+                          "enum": ["after-approval", "none"]
+                        },
                         "status": {
                           "type": "string",
                           "enum": ["up", "degraded", "down", "unknown"]
@@ -7924,6 +7933,7 @@
                         "label",
                         "source",
                         "mock",
+                        "writes",
                         "status",
                         "detail",
                         "checkedAt",
