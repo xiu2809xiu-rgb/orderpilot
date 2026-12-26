@@ -17,7 +17,7 @@ import {
 
 /** The first number in what an element shows. An entry with nothing waiting shows none, which is 0. */
 async function numberIn(target: Locator): Promise<number> {
-  const found = /\d+/.exec(await target.innerText());
+  const found = /\d+/.exec(await target.innerText({ timeout: 5_000 }));
   return Number(found?.[0] ?? "0");
 }
 
@@ -98,14 +98,18 @@ test.describe("The numbers in the side menu (#703)", () => {
     await page.clock.install();
     await signInAs(page, "PRODUCT_MANAGER");
     await page.goto("/");
+    // A jump of the clock also ends the requests on their way, so none before Home is there.
+    await expect(tileNamed(page, "My tasks")).toBeVisible();
     // Another spec may submit an order at any moment, so both sides are asked again.
     await expect(async () => {
-      await page.clock.fastForward("00:31");
       const stored = await storedTasks("PRODUCT_MANAGER");
+      const menu = await menuSays(page, "My tasks");
+      const tile = await tileSays(page, "My tasks");
+      if (menu !== stored) await page.clock.fastForward("00:31");
       expect(stored).toBeGreaterThan(0);
-      expect(await menuSays(page, "My tasks")).toBe(stored);
-      expect(await tileSays(page, "My tasks")).toBe(stored);
-    }).toPass();
+      expect(menu).toBe(stored);
+      expect(tile).toBe(stored);
+    }).toPass({ timeout: 20_000 });
 
     await openFromMenu(page, "My tasks");
     await expect(page.locator("main").getByText(first).first()).toBeVisible();
