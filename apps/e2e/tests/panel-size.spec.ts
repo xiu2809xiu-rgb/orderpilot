@@ -211,7 +211,12 @@ async function measureWords(page: Page) {
 }
 
 test.describe("The side panel's words and icons (#701)", () => {
-  for (const role of ["SUPPORT", "APPROVER", "SYSTEM_ADMIN"] as const) {
+  for (const role of [
+    "SUPPORT",
+    "APPROVER",
+    "AUDITOR",
+    "SYSTEM_ADMIN",
+  ] as const) {
     test(`are 20 px and 28 px on a laptop, whole, and the panel does not scroll: ${role}`, async ({
       page,
     }) => {
@@ -227,7 +232,7 @@ test.describe("The side panel's words and icons (#701)", () => {
         expect(row.cut, `${row.name} is cut off`).toBe(false);
         expect(row.clear, `${row.name} runs under its count`).toBe(true);
       }
-      // The approver has ten rows in four groups, the most of any role.
+      // The Auditor has ten rows in four groups, the most of any role.
       expect(overflow).toBeLessThanOrEqual(1);
     });
   }
@@ -278,7 +283,7 @@ test.describe("The side panel's words and icons (#701)", () => {
     await signInAs(page, "APPROVER");
     await page.goto("/");
     await page.getByRole("button", { name: "Open navigation menu" }).click();
-    await waitForRows(page, 10);
+    await waitForRows(page, 9);
     const { rows } = await measureWords(page);
     for (const row of rows) {
       expect(row.size, row.name).toBe("20px");

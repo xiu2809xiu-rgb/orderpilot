@@ -32,7 +32,7 @@
    grows by its number of rows (--rows, set by SidePanel), so the free height is
    shared per row and every row, in every group, ends up the same height, between
    a floor and a ceiling of 4.5 rem (72 px). The floor is 2.5 rem (40 px) for a
-   mouse, so the ten rows of the approver fit a laptop window without scrolling,
+   mouse, so the ten rows of the Auditor fit a laptop window without scrolling,
    and 3 rem (48 px) for a finger. What the ceiling leaves goes to the gaps
    between groups, up to 3.5 rem each, and then stays empty below the last group.
    A group's grow is 100 a row against 1 for a spacer, so the rows come first;
