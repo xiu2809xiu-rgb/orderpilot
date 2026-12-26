@@ -26,6 +26,16 @@
     "uploadHint": "Demo: let Spark read a sample PO",
     "spark": "Spark",
     "sparkHint": "Ask Spark about orders and stock",
+    "changed": {
+      "text": "Something on this page has changed.",
+      "unsaved": "What you typed here and did not save may be lost.",
+      "where": "The buttons for it are just before the page.",
+      "show": "Show the latest",
+      "anyway": "Show it anyway",
+      "keep": "Keep working",
+      "close": "Close this notice",
+      "shown": "The page now shows the latest."
+    },
     "extras": "Upload and theme",
     "help": {
       "wordsTitle": "What the words mean"

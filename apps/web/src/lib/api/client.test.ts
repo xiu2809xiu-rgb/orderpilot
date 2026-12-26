@@ -8,6 +8,7 @@ import {
 } from "@orderpilot/shared";
 import { describe, expect, it, vi } from "vitest";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { must } from "@/test/must";
 import { ApiClient } from "./client";
 import { ApiError, ContractError, NetworkError, traceIdOf } from "./errors";
 
@@ -380,6 +381,120 @@ describe("ApiClient raw bodies", () => {
     const { client, fetchMock } = setup([() => reply(200, { data: mine })]);
     await client.call(pictureRoutes.mine);
     expect(sentBody(fetchMock)).toBeUndefined();
+  });
+});
+
+describe("ApiClient streams", () => {
+  const eventStream = { "Content-Type": "text/event-stream; charset=utf-8" };
+  const options = () => ({
+    mediaType: "text/event-stream",
+    signal: new AbortController().signal,
+  });
+  const words = (body: ReadableStream<Uint8Array>) => new Response(body).text();
+
+  it("hands over the open body, asking for its media type, with the request id and no CSRF header", async () => {
+    const { client, fetchMock } = setup(
+      [() => new Response("data: a\n\n", { headers: eventStream })],
+      { op_csrf: "tok" },
+    );
+    const body = await client.stream("/live", options());
+    expect(await words(body)).toBe("data: a\n\n");
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls[0]?.[0]).toBe("/api/v1/live");
+    const headers = sentHeaders(fetchMock);
+    expect(headers.Accept).toBe("text/event-stream");
+    expect(headers[HEADERS.requestId]).toBe("req-1");
+    expect(headers[HEADERS.csrf]).toBeUndefined();
+  });
+
+  it("refreshes once after a 401 and opens it then", async () => {
+    const { client, fetchMock } = setup([
+      () => reply(401, errorBody("SESSION_EXPIRED")),
+      () => reply(200, { data: session }),
+      () => new Response("data: b\n\n", { headers: eventStream }),
+    ]);
+    client.markSessionStarted();
+    const body = await client.stream("/live", options());
+    expect(await words(body)).toBe("data: b\n\n");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("says how long a busy server wants it to wait", async () => {
+    const { client } = setup([
+      () =>
+        reply(429, errorBody("RATE_LIMITED", "t-429"), { "Retry-After": "30" }),
+    ]);
+    const error = await client
+      .stream("/live", options())
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 429, retryAfterSeconds: 30 });
+  });
+
+  it("refuses a 200 that is no stream, such as a proxy's page, and does not keep it open", async () => {
+    const cancelled = vi.fn();
+    const { client } = setup([
+      () =>
+        new Response(new ReadableStream({ cancel: cancelled }), {
+          headers: { "Content-Type": "text/html" },
+        }),
+    ]);
+    const error = await client
+      .stream("/live", options())
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ContractError);
+    expect(traceIdOf(error)).toBe("req-1");
+    expect(cancelled).toHaveBeenCalledOnce();
+  });
+
+  it("waits 15 seconds for the headers, and for as long as it takes after them", async () => {
+    vi.useFakeTimers();
+    try {
+      const signals: AbortSignal[] = [];
+      let answer: (response: Response) => void = () => undefined;
+      const client = new ApiClient({
+        fetch: ((_url: string, init: RequestInit) => {
+          const signal = must(init.signal);
+          signals.push(signal);
+          return new Promise<Response>((resolve, reject) => {
+            answer = resolve;
+            signal.addEventListener("abort", () => {
+              reject(signal.reason as Error);
+            });
+          });
+        }) as typeof fetch,
+        readCookie: () => undefined,
+        newRequestId: () => "req-late",
+      });
+
+      const late = client.stream("/live", options()).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(signals[0]?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await late).toBeInstanceOf(NetworkError);
+
+      const opening = client.stream("/live", options());
+      await vi.advanceTimersByTimeAsync(10_000);
+      answer(new Response(new ReadableStream(), { headers: eventStream }));
+      await opening;
+      await vi.advanceTimersByTimeAsync(3_600_000);
+      expect(signals[1]?.aborted).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ends with the caller's signal", async () => {
+    const { client, fetchMock } = setup([
+      () => new Response(new ReadableStream(), { headers: eventStream }),
+    ]);
+    const mine = new AbortController();
+    await client.stream("/live", { ...options(), signal: mine.signal });
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    const sent = calls[0]?.[1].signal;
+    expect(sent?.aborted).toBe(false);
+    mine.abort();
+    expect(sent?.aborted).toBe(true);
   });
 });
 

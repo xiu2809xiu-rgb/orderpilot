@@ -1,14 +1,57 @@
 import {
   notifyManager,
+  onlineManager,
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import { forgetShown } from "./query";
+import {
+  getOrdersListQueryKey,
+  getOrdersOneQueryKey,
+} from "@/lib/api/generated/endpoints/orders/orders";
+import { createQueryClient, forgetShown } from "./query";
 
 function clientForTest(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
+
+describe("back on the network", () => {
+  it("asks for the lists again, and leaves a page about one record as it is", async () => {
+    const client = createQueryClient();
+    client.mount();
+    const asked: string[] = [];
+    const stops = (
+      [
+        ["the list", getOrdersListQueryKey()],
+        ["the order on screen", getOrdersOneQueryKey("SO-1")],
+        ["what is not live", ["auth", "options"]],
+      ] as const
+    ).map(([what, queryKey]) => {
+      client.setQueryData(queryKey, "before", { updatedAt: 1 });
+      return new QueryObserver(client, {
+        queryKey,
+        refetchOnMount: false,
+        queryFn: () => {
+          asked.push(what);
+          return Promise.resolve("after");
+        },
+      }).subscribe(() => undefined);
+    });
+
+    onlineManager.setOnline(false);
+    onlineManager.setOnline(true);
+
+    // The last of the three was asked for, so the one before it had its turn.
+    await vi.waitFor(() => {
+      expect(asked).toContain("what is not live");
+    });
+    expect(asked).toEqual(["the list", "what is not live"]);
+    stops.forEach((stop) => {
+      stop();
+    });
+    client.unmount();
+  });
+});
 
 describe("forgetting what the earlier person was shown", () => {
   it("asks again for what is on screen, so the old role's list does not stay", async () => {

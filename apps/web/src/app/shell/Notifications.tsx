@@ -55,6 +55,7 @@ export function Notifications() {
   const reminders = useQuery({
     queryKey: ["bell-reminders"],
     queryFn: ({ signal }) => nextReminders(signal),
+    meta: { address: "/workflows/reminders", whenChanged: "at once" },
     enabled: hasInbox,
     ...KEEP_FRESH,
   });

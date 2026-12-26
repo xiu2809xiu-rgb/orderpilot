@@ -26,6 +26,24 @@ describe("the test server's own answers for availability", () => {
   });
 });
 
+describe("the test server's own answer for the live updates", () => {
+  it("answers a stream that says it is open, and then nothing", async () => {
+    const answer = await fetch(`${BASE}/live`);
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("Content-Type")).toContain("text/event-stream");
+    const reader = answer.body?.getReader();
+    const open = await reader?.read();
+    expect(new TextDecoder().decode(open?.value)).toBe(": open\n\n");
+    const next = await Promise.race([
+      reader?.read().then(() => "said something"),
+      new Promise((resolve) => setTimeout(resolve, 50, "silence")),
+    ]);
+    expect(next).toBe("silence");
+    // Not awaited: the cancel of a stream that never ends can wait for ever.
+    void reader?.cancel();
+  });
+});
+
 describe("the test server's own answer for Spark's recent conversations", () => {
   it("answers an empty list", async () => {
     const answer = await fetch(`${BASE}/spark/conversations?page=1&pageSize=5`);
