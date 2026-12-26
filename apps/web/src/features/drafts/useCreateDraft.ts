@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { draftsCreate } from "@/lib/api/generated/endpoints/drafts/drafts";
 import { useSessionStore } from "@/stores/session";
+import { NOW } from "./useDraftActions";
 import { useReload } from "./useReload";
 
 export interface Choice {
@@ -32,6 +33,7 @@ export function useCreateDraft(orderNo: string) {
   const mutationKey = ["drafts", "create", orderNo, userId];
   const create = useMutation({
     mutationKey,
+    networkMode: NOW,
     mutationFn: ({ kind, mode }: Choice) =>
       draftsCreate({ kind, mode, subjectType: "ORDER", subjectNo: orderNo }),
     // Also after a failure: a message can be stored although no answer came.
