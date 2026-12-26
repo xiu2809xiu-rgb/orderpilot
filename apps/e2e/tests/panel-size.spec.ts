@@ -1,13 +1,16 @@
 import type { Locator, Page } from "@playwright/test";
 import { checkPage, expect, signInAs, test } from "../src/index.js";
 
-// Issue #588: the rows of the side panel use the panel's height, from 48 to 56
-// px, all alike, and each fills the width of the panel. Settings is a gear
-// beside the account button and Help is a section of Settings. A unit test
-// cannot say any of this, because jsdom has no layout.
+// Issue #588: the rows of the side panel use the panel's height, all alike, and
+// each fills the width of the panel. Settings is a gear beside the account
+// button and Help is a section of Settings. Issue #701 made the text 20 px, the
+// icons 28 px and the rows up to 72 px. A unit test cannot say any of this,
+// because jsdom has no layout.
 
 const MIN_ROW = 48;
-const MAX_ROW = 56;
+const MAX_ROW = 72;
+/** Richie's laptop: 1920 by 1080 at 125 percent, less the browser and the taskbar. */
+const LAPTOP = { width: 1536, height: 730 };
 
 interface RowBox {
   name: string;
@@ -82,7 +85,7 @@ test.describe("The side panel's rows", () => {
     { width: 1440, height: 900 },
     { width: 1024, height: 768 },
   ]) {
-    test(`at ${String(size.width)} x ${String(size.height)} are 48 to 56 px, all alike, and fill the panel's width`, async ({
+    test(`at ${String(size.width)} x ${String(size.height)} are 48 to 72 px, all alike, and fill the panel's width`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
@@ -172,6 +175,118 @@ test.describe("The side panel's rows", () => {
       );
       expect(gear.x).toBeGreaterThanOrEqual(person.x + person.width - 1);
     });
+  });
+});
+
+/** The words and icons of the menu that is on the screen, as they are drawn. */
+async function measureWords(page: Page) {
+  return page.evaluate(() => {
+    const nav = [
+      ...document.querySelectorAll<HTMLElement>(
+        'nav[aria-label="Main navigation"]',
+      ),
+    ].find((each) => each.getBoundingClientRect().width > 0);
+    const scroll = nav?.querySelector<HTMLElement>(".dx-scroll");
+    if (!nav || !scroll) throw new Error("The panel is not drawn");
+    const rows = [...nav.querySelectorAll<HTMLElement>("li > a.dx-entry")].map(
+      (link) => {
+        const label = link.querySelector<HTMLElement>(".truncate");
+        const icon = link.querySelector("svg");
+        const badge = link.querySelector('[data-slot="count-badge"]');
+        if (!label || !icon) throw new Error("A row has no name or no icon");
+        const box = label.getBoundingClientRect();
+        return {
+          name: label.textContent,
+          size: getComputedStyle(label).fontSize,
+          icon: icon.getBoundingClientRect().width,
+          left: box.left,
+          cut: label.scrollWidth > label.clientWidth,
+          clear:
+            badge === null || box.right <= badge.getBoundingClientRect().left,
+        };
+      },
+    );
+    return { rows, overflow: scroll.scrollHeight - scroll.clientHeight };
+  });
+}
+
+test.describe("The side panel's words and icons (#701)", () => {
+  for (const role of ["SUPPORT", "APPROVER", "SYSTEM_ADMIN"] as const) {
+    test(`are 20 px and 28 px on a laptop, whole, and the panel does not scroll: ${role}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(LAPTOP);
+      await signInAs(page, role);
+      await page.goto("/");
+      await expect(page.locator("li > a.dx-entry").first()).toBeVisible();
+      const { rows, overflow } = await measureWords(page);
+      expect(rows.length).toBeGreaterThan(4);
+      for (const row of rows) {
+        expect(row.size, row.name).toBe("20px");
+        expect(row.icon, row.name).toBeCloseTo(28, 0);
+        expect(row.cut, `${row.name} is cut off`).toBe(false);
+        expect(row.clear, `${row.name} runs under its count`).toBe(true);
+      }
+      // The approver has ten rows in four groups, the most of any role.
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("start on one line, from Spectra's mark to the signed-in person", async ({
+    page,
+  }) => {
+    await page.setViewportSize(LAPTOP);
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await waitForRows(page, 8);
+    const mark = page.locator("aside img.brand-tile");
+    await expect(mark).toBeVisible();
+    // The drawing itself arrived: a broken address still gives a box.
+    await expect
+      .poll(() =>
+        mark.evaluate((image: HTMLImageElement) => image.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+    const product = await box(
+      page.locator("aside").getByText("OrderPilot", { exact: true }),
+    );
+    const person = await box(page.locator(".dx-person .truncate").first());
+    const { rows } = await measureWords(page);
+    for (const row of rows) {
+      expect(Math.abs(row.left - product.x), row.name).toBeLessThanOrEqual(1);
+    }
+    expect(Math.abs(person.x - product.x)).toBeLessThanOrEqual(1);
+  });
+
+  test("show the longest role whole beside the gear, from 1280 px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signInAs(page, "APPROVER");
+    await page.goto("/");
+    const role = page.locator(".dx-person .truncate").nth(1);
+    await expect(role).toHaveText("Management approver");
+    expect(
+      await role.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  });
+
+  test("keep the size in the phone menu, with room left to close it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await signInAs(page, "APPROVER");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await waitForRows(page, 10);
+    const { rows } = await measureWords(page);
+    for (const row of rows) {
+      expect(row.size, row.name).toBe("20px");
+      expect(row.cut, `${row.name} is cut off`).toBe(false);
+      expect(row.clear, `${row.name} runs under its count`).toBe(true);
+    }
+    const sheet = await box(page.getByRole("dialog"));
+    expect(sheet.width).toBeLessThanOrEqual(360 - 48);
   });
 });
 
