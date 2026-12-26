@@ -156,6 +156,8 @@ On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl
 
 Merge to `main`. When CI passes, Deploy runs by itself, so **every merge reaches the live site**. By hand: **Actions, Deploy, Run workflow, release**. When two merges come close together, only the newest is deployed, and it holds both.
 
+**To hold releases for a while,** set the repository variable `DEPLOY_ENABLED` to `false`. Merges then change nothing on the live site, and the weekly ZAP scan is skipped. When it is `true` again, run Deploy by hand once: it releases everything merged in between.
+
 The run's last step is the smoke test. It opens the live site from outside, checks that Swagger is closed, and signs in with a demo user. A red smoke test does not take the site down, and nothing is rolled back because of it: read its log and fix what it names.
 
 **A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.

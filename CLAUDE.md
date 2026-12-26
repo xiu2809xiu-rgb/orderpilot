@@ -419,7 +419,7 @@ Built with P-11, and restyled as Spectra in P-107:
 - `Docker images` and `End-to-end smoke` skip when a change touches none of their inputs, which counts as passed ([ADR 0039](docs/adr/0039-heavy-ci-jobs-skip-by-job-condition.md)). Never put a path filter on a workflow that holds a required check: its check would stay pending for ever.
 - One approving review plus code-owner review is switched on at T-9, only on Richie's yes.
 - Never force push and never commit straight to `main`.
-- **Every merge to `main` deploys the live site**, [orderpilotapp.com](https://orderpilotapp.com), once CI passes ([ADR 0086](docs/adr/0086-the-deployment.md)). A change that needs a new setting passes it in `infra/deploy/docker-compose.prod.yml` in the same pull request. If the app cannot start without it, Richie puts it in the server's `.env` before the merge.
+- **Every merge to `main` deploys the live site**, [orderpilotapp.com](https://orderpilotapp.com), once CI passes and while the repository variable `DEPLOY_ENABLED` is `true` ([ADR 0086](docs/adr/0086-the-deployment.md)). A change that needs a new setting passes it in `infra/deploy/docker-compose.prod.yml` in the same pull request. If the app cannot start without it, Richie puts it in the server's `.env` before the merge.
 - Release tags are `v0.1-proposal`, `v0.2-technical-review` and `v1.0-final`, each after a feature freeze.
 
 ### Time

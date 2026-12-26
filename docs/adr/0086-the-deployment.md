@@ -41,7 +41,7 @@ The brief asks for a live demo on Amazon Lightsail in Singapore over HTTPS, depl
 
 ## Part 3: what the first deploy showed (26 and 27 Dec 2026)
 
-Richie made the accounts, and [orderpilotapp.com](https://orderpilotapp.com) went live on 26 Dec 2026. The images were pushed to GHCR and pulled by the server with the run's own token, and the migrations ran against Neon's direct URL, as decisions 2 and 10 expected. Four things needed a change.
+Richie made the accounts, and [orderpilotapp.com](https://orderpilotapp.com) went live on 26 Dec 2026. The images were pushed to GHCR and pulled by the server with the run's own token, and the migrations ran against Neon's direct URL, as decisions 2 and 10 expected. These needed a change.
 
 17. **Redis runs as its own user** (`user: redis`). Every container drops all capabilities, so root inside the Redis container could not write to `/data`, which belongs to the `redis` user. The append-only file could not be opened, the container restarted for ever, and the API never started. `check-deploy-files.mjs` refuses the production file without the line.
 18. **The smoke test is told what the live site keeps closed.** Swagger is off there, so `stack-smoke.mjs --swagger-off` checks that `/api/docs` and `/api/docs-json` answer with the API's own 404. Without the flag it still demands that Swagger opens, as CI's stack does.
