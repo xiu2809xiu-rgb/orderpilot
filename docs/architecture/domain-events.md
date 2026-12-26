@@ -102,4 +102,6 @@ FROM "OutboxEvent" WHERE "deliveredAt" IS NULL ORDER BY "sequence";
 
 ## Not built yet
 
-Live updates in the browser are step 2 of P-15, and moving the delivery to the worker is step 3 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). A handler written today does not change for either.
+Moving the delivery to the worker is step 3 of P-15 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). A handler written today does not change for it.
+
+An event is not what brings an open page up to date. That happens by itself for every stored change: see [live-updates.md](live-updates.md).

@@ -1,8 +1,8 @@
 # ADR 0111: Domain events leave through an outbox
 
-- **Status:** Accepted for P-15, on 27 Dec 2026. Step 1 of 3 is built: the outbox, its delivery and the first two events. Live updates (step 2) and the worker (step 3) add their decisions here.
+- **Status:** Accepted for P-15, on 27 Dec 2026. Steps 1 and 2 of 3 are built: the outbox, its delivery and the first two events, and live updates in the browser. The worker (step 3) adds its decisions here.
 - **Date:** 2026-12-27
-- **Story:** [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30, area 1, M4). It publishes the two document events of [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), which is still a proposal that Iok Teck (area 3) and Azri (area 2) can change. How to use it: [domain-events.md](../architecture/domain-events.md).
+- **Story:** [P-15](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30) (#30, area 1, M4). It publishes the two document events of [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), which is still a proposal that Iok Teck (area 3) and Azri (area 2) can change. How to use it: [domain-events.md](../architecture/domain-events.md) for events, [live-updates.md](../architecture/live-updates.md) for pages.
 
 ## Context
 
@@ -10,6 +10,7 @@
 - A change and the message about it live in two stores, PostgreSQL and Redis. A message sent before the commit can tell of a change that is then rolled back. One sent after the commit is lost when the process stops between the two.
 - BullMQ already carries the reading of documents and the workflow sweep. Its default is "at least once", so whoever listens must bear a repeat.
 - The data of `document.confirmed` names the Business Central item of each line. Finding it asks master data, which can be a slow or absent Business Central, and a person who presses Confirm must not wait for that.
+- Several people work on one order, and a page showed what was true when it was opened. Since #703 the counts ask again every 30 seconds. Everything else stayed old until somebody loaded the page again.
 
 ## Decisions
 
@@ -34,6 +35,19 @@
 12. **A deleted document takes its `document.confirmed` events with it,** in the same transaction, because they hold its values. The delete first waits for a handler that is at work on one, and only then locks the document. So a handler may lock the document too, or store a row that refers to it, and the two never wait for each other. `document.reopened` holds no value and stays. Delivered events are removed after 7 days.
 13. **The delivery runs in the API process that serves requests,** as the other jobs do today, and `EVENT_DELIVERY_ENABLED` can switch it off. Events are still stored then, and wait. Step 3 moves all jobs to the worker.
 
+### Step 2: live updates
+
+14. **An open page is told which lists have changed, and asks for them again itself.** `GET /api/v1/live` is an answer that stays open, one for each tab, and carries server-sent events. A message names lists by their routes, such as `orders` or `drafts`, and nothing else: no record, no person and no value. The page then asks through the route it always uses, which checks the role and masks the values. A role hears only of the lists it may read.
+15. **The database layer tells of a change, not the modules.** `Database` notes which tables a transaction wrote, and tells them once it has committed. `live-tables.ts` says which lists read each table. A new table does not compile until somebody decides that, and an HTTP test fails when a live route reads a table that is not named for it. So a module has nothing to publish, and cannot forget to.
+16. **Redis carries the names of the tables to every API process,** and keeps none of them. A stream is open only while its process hears the others: when Redis goes away all streams end, and none opens until it is back. A page asks for everything it shows when its stream opens, so nothing that changed in between is missed. The counts also go on asking every 30 seconds.
+17. **A stream ends when the rights behind it may have changed:** with its access token, with a sign-out or a closed account, and with any change to the role permissions. The page then comes back through the guards.
+18. **Its limits:** eight streams for one sign-in, where a ninth ends the oldest, 50 for one account and 500 for one process. The demo accounts are shared, so 50 is not many, and with nine of them no visitor of the demo can take all 500. Changes within a quarter of a second are one message. A page that leaves 64 KB unread is let go. A sign of life goes out every 25 seconds, because nginx ends an answer that says nothing for 60. A tab nobody looks at gives its stream up after 5 seconds.
+19. **What a page does depends on what people do there.** A count in the frame changes at once. A list takes the new answer once nobody is in the middle of something: no unsaved words, no open dialog or menu, no pointer or key used in the last second. A page about one record stays as it is and says "Something on this page has changed", with the button "Show the latest".
+20. **A record page never changes by itself, because people decide on it.** They confirm, approve and send there. Several of these pages send the version they hold when the button is pressed, and the server refuses an old one. If a new answer were swapped in unseen, its version would come along, and the server could not refuse a decision about something the person never read.
+21. **"Show the latest" draws the page anew.** A form copies its record when it opens and not again, so a new answer alone would never reach it. What was typed against the old record is dropped, after a second question. The form kit knows what is not saved. A small form with a state of its own, such as the one that confirms a payment, says so with `UnsentText`.
+22. **The API's request limit goes from 300 to 1,200 a minute,** for each route and client address. One address is often a whole office, and each of its open pages asks again when a colleague changes something. The limit on signing in stays at 20.
+23. **A page asks only for the person it belongs to.** All tabs of a browser share the cookies, so somebody else may have signed in at another one, or the same person in another role. Before a page asks for what changed, it compares the CSRF cookie with the one it knows. If that is another one it first asks who is signed in, and goes over to them as it does at a change of role. What a person presses in such a tab is not checked yet ([#715](https://github.com/xiu2809xiu-rgb/orderpilot/issues/715)). That weakness is older than live updates.
+
 ## Alternatives rejected
 
 - **Add a BullMQ job after the commit.** Simple, and it loses the event when the process stops in between, with nothing left that knows.
@@ -45,9 +59,19 @@
 - **Match the part numbers in the confirm.** A slow Business Central would hold the document's lock and the person.
 - **Give up after some tries and keep a list of dead events.** Nobody would look at the list. A record whose event is stuck shows as an error in the log every hour until it is fixed.
 
+For live updates:
+
+- **Send the new values in the message.** Each role sees other values and other masks, so the stream would have to do that work a second time, and a mistake in it would leak.
+- **WebSocket.** Nothing goes from the page to the server here. A plain answer passes the guards, the cookies and the two proxies as every other one does.
+- **Tell pages with domain events.** Every module would have to publish one for each change that a page shows, and a forgotten one would show only as a page that stays old.
+- **Tell pages from the audit trail.** It records refusals as well, and leaves out what is not audited by decision, such as a person's availability ([ADR 0070](0070-availability-on-the-avatar.md)).
+- **Only ask every few seconds.** That is many requests that find nothing, and a page about one record would still need the notice.
+- **Swap in the new answer while nothing is typed.** People decide by reading too. Decision 20 says what goes wrong.
+- **Say nothing for some seconds after a person's own press.** A colleague's change in those seconds would then come in unseen.
+
 ## Consequences
 
-- Two tables, one setting and no new route or permission. No screen shows the outbox.
+- The outbox adds two tables and one setting, and no route or permission. No screen shows it.
 - A handler that keeps failing holds back the later events of that one record. That is on purpose: a consumer that saw "reopened" before "confirmed" would keep a stale result.
 - A handler added later does not get the events that were delivered before it. It reads the records once, then follows the events.
 - A stored event that no longer fits its schema waits like any failure. A change to a shape must accept every event that is still waiting, however old it is.
@@ -55,7 +79,17 @@
 - One run takes the events one after the other, so a slow handler delays the events behind it by its 5 seconds. A few hundred events a day leave room for that.
 - **Going back to an older image:** it knows neither table. A document that was confirmed by the new image and is deleted while the old one runs leaves its event behind, with its values. The new image removes it once it is back and 7 days have passed since the event was delivered.
 
-## Not in step 1
+For live updates:
+
+- One route and no table, setting or permission. A page asks again when any record of its list changed, also when it is not the one it shows. An answer that looks the same changes nothing and says nothing.
+- A person with two tabs on one record gets the notice in the other tab for a change of their own.
+- SQL written by hand passes the database layer unseen. A repository that changes rows that way has to change the same record through the client too. The one that does so today, which confirms many fields of a document at once, does.
+- The audit trail is not live. Every change writes to it, so a page that followed it would never rest.
+- An end-to-end test can no longer wait for Playwright's "networkidle", because one request stays open. `untilQuiet` in `apps/e2e/src` takes its place.
+
+## Not built
+
+Left out of step 1:
 
 - **A document confirmed first and linked to an order later.** `orderNo` is what is known at the confirm. The proposal is a small `document.linked` event, once area 3 needs it. Publishing `document.confirmed` again would need a new version of a document nobody changed.
 - **A deletion told to consumers.** A consumer that keeps values of a document will need to hear that it was deleted. Nobody keeps any today.

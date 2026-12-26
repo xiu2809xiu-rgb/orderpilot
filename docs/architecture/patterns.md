@@ -718,3 +718,17 @@ The decision is recorded in [ADR 0111](../adr/0111-domain-events-leave-through-a
 | After-commit hook          | `database/database.ts` (`afterCommit`)                                     | Work that must not happen for a change that rolls back, such as adding a job, waits for the commit                    |
 | Content enricher           | `event-types.ts` (`EventCompleter`), `orders/confirmed-lines.completer.ts` | What only a slow system knows is added once, after the commit and before the first handler                            |
 | A wake-up that may be lost | `event-wake-up.ts`, `event-delivery.job.ts`                                | The queue says only "look", and the outbox says what is due, so losing Redis delays an event and loses none           |
+
+## Live updates (#30)
+
+The decisions are in [ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), step 2. What a new table or page has to add is in [live-updates.md](live-updates.md). The code is under `apps/api/src/live/` and `apps/web/src/lib/live/`.
+
+| Pattern                     | Where                                                                             | Why                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Change capture in one place | `database/prisma.service.ts` (`noteWrites`), `database/database.ts` (`onWritten`) | The database layer says which tables a commit wrote, so no module can forget to tell the open pages                             |
+| Exhaustive map              | `live/live-tables.ts` (`LISTS_OF_TABLE`)                                          | A new table does not compile until somebody says which lists read it, and the HTTP tests hold that against the SQL              |
+| Publish and subscribe       | `live/live-channel.ts`                                                            | Every process with open pages hears of a change that another one stored. Nothing is kept: a page that opens asks for everything |
+| Invalidate, do not push     | `live/live-streams.ts`, `packages/shared/src/live.ts`                             | The stream names lists and never a value, so the routes stay the one place that checks the role and masks                       |
+| Hold and tell               | `lib/live/live-refresher.ts`, `lib/live/held-changes.ts`                          | A page about one record never takes a new version unseen, so the server can still refuse a decision about an old one            |
+| One rule by address         | `lib/live/live-queries.ts` (`whenChanged`)                                        | What a page does with a change follows from the address it reads, and a query can say otherwise in its `meta`                   |
+| Token bucket                | `lib/live/live-refresher.ts` (`ROUNDS_AT_ONCE`)                                   | A few changes show at once, and a stream of them no more often than every ten seconds                                           |
