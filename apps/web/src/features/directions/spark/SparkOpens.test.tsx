@@ -62,10 +62,11 @@ function panelAt() {
 
 /** Asks one question and gives back the answered panel. */
 async function answered(answer: Partial<SparkMessage>) {
+  const text = answer.text ?? "Here it is.";
   serveSpark({
     ask: (question) =>
       HttpResponse.json(
-        { data: result(question, { text: "Here it is.", ...answer }) },
+        { data: result(question, { ...answer, text }) },
         { status: 201 },
       ),
   });
@@ -76,7 +77,7 @@ async function answered(answer: Partial<SparkMessage>) {
     within(dialog).getByRole("textbox", { name: "Ask Spark" }),
     "Open it{Enter}",
   );
-  await thread(dialog).findByText("Here it is.");
+  await thread(dialog).findByText(text);
   return { user, address, dialog };
 }
 
@@ -212,7 +213,7 @@ describe("a button under an answer", () => {
 describe("the line under an answer with no source", () => {
   it("says no record was looked at when no tool ran, whatever the text says", async () => {
     const { dialog } = await answered({
-      text: "Here it is.",
+      text: "I searched every order and read the stock.",
       steps: [{ tool: "check_stock", status: "failed" }],
     });
     expect(thread(dialog).getByText(LOOKED)).toBeVisible();
@@ -221,7 +222,10 @@ describe("the line under an answer with no source", () => {
   });
 
   it("says Spark searched when a tool ran and left no chip", async () => {
-    const { dialog } = await answered({ steps: [ran("find_documents")] });
+    const { dialog } = await answered({
+      text: "Nothing of yours is here.",
+      steps: [ran("find_documents")],
+    });
     expect(thread(dialog).getByText(SEARCHED)).toBeVisible();
     expect(thread(dialog).queryByText(LOOKED)).toBeNull();
   });
