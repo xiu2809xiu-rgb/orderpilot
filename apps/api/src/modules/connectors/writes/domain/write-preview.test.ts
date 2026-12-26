@@ -23,7 +23,16 @@ describe("the hash of a write", () => {
     );
   });
 
-  it("changes the hash when any field, the connector or the version changes", () => {
+  // The version is a constant, so no test can change it: this pins the hash it
+  // is part of. A new canonical form or version shows here, and needs a new number.
+  it("is this exact hash for this command, version included", () => {
+    expect(HASH_VERSION).toBe(1);
+    expect(previewHashOf("business-central", customer)).toBe(
+      "febab2f3b4cb6085e2c43ac03472a7fc5de664e40de26c61979328be432c2121",
+    );
+  });
+
+  it("changes the hash when any field or the connector changes", () => {
     const base = (command: WriteCommand) =>
       previewHashOf("business-central", command);
     const seen = new Set<string>();
@@ -70,12 +79,18 @@ describe("the hash of a write", () => {
         ...receive,
         expected: {
           ...receive.expected,
-          lines: [{ itemNo: "I-0001", quantity: "9" }],
+          lines: [{ itemNo: "I-0001", quantity: "9", unitCost: "12.5" }],
+        },
+      },
+      {
+        ...receive,
+        expected: {
+          ...receive.expected,
+          lines: [{ itemNo: "I-0001", quantity: "10", unitCost: "12.6" }],
         },
       },
     ];
     for (const command of changes) note(base(command));
-    expect(HASH_VERSION).toBe(1);
   });
 });
 
@@ -89,12 +104,12 @@ describe("the preview of a write", () => {
     expect(first.rows.map((r) => r.label)).toContain("Vendor");
   });
 
-  it("shows a receipt's vendor and quantities, not only a number", () => {
+  it("shows a receipt's vendor, quantities and unit costs, not only a number", () => {
     const preview = renderPreview(connector, receive);
     expect(preview.rows).toContainEqual({ label: "Vendor", value: "V-0001" });
     expect(preview.rows).toContainEqual({
       label: "Line 1",
-      value: "I-0001 x 10",
+      value: "I-0001 x 10 at 12.5",
     });
     expect(preview.effects[0]).toContain("stock goes up");
   });

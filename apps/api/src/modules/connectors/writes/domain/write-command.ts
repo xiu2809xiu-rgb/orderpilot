@@ -9,13 +9,16 @@ const code = z.string().regex(/^[A-Z0-9][A-Z0-9-]{0,19}$/u);
 
 const text = (max: number) => z.string().max(max);
 
-/** A positive quantity as decimal text with at most five decimals, so no float is hashed or shown. */
-const quantityText = z
-  .string()
-  .regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,5})?$/u)
-  .refine((value) => Number(value) > 0, "must be more than zero");
-
-const unitCostText = z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,5})?$/u);
+/**
+ * Decimal text, so no float is hashed or shown. At most four decimals, which is
+ * what the app reads (`DECIMAL_PATTERN`): an order line with five would make
+ * the next stock read fail for every item.
+ */
+const decimalText = z.string().regex(/^(?:0|[1-9]\d{0,8})(?:\.\d{1,4})?$/u);
+const quantityText = decimalText.refine(
+  (value) => Number(value) > 0,
+  "must be more than zero",
+);
 
 const isoDate = z.iso.date();
 
@@ -43,7 +46,7 @@ export const MOST_ORDER_LINES = 50;
 export const purchaseLineSchema = z.strictObject({
   itemNo: code,
   quantity: quantityText,
-  unitCost: unitCostText.optional(),
+  unitCost: decimalText.optional(),
 });
 
 export const purchaseOrderCreateSchema = z.strictObject({
@@ -55,15 +58,22 @@ export const purchaseOrderCreateSchema = z.strictObject({
 });
 
 /**
- * What the person who proposes the receipt read before proposing. It is part
- * of the hash and of the preview, so the approver sees the vendor and the
- * quantities and not only a number, and the adapter refuses to receive an order
- * that no longer matches what was approved.
+ * What the person who proposes the receipt read before proposing: what is still
+ * to come on each line, and its unit cost, because the receipt raises the
+ * vendor's balance by both. It is part of the hash and of the preview, so the
+ * approver sees the vendor and the lines and not only a number, and the adapter
+ * refuses to receive an order that no longer matches what was approved.
  */
 export const expectedReceiptSchema = z.strictObject({
   vendorNo: code,
   lines: z
-    .array(z.strictObject({ itemNo: code, quantity: quantityText }))
+    .array(
+      z.strictObject({
+        itemNo: code,
+        quantity: quantityText,
+        unitCost: decimalText,
+      }),
+    )
     .min(1)
     .max(MOST_ORDER_LINES),
 });

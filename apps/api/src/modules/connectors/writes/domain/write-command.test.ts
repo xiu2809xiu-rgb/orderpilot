@@ -26,12 +26,6 @@ describe("the write commands", () => {
     expect(
       refused({ ...order, lines: [{ itemNo: "I-0001", quantity: "0.00000" }] }),
     ).toBe(true);
-    expect(
-      refused({
-        ...order,
-        lines: [{ itemNo: "I-0001", quantity: "1.123456" }],
-      }),
-    ).toBe(true);
     const many = Array.from({ length: 51 }, () => order.lines[0]);
     expect(refused({ ...order, lines: many })).toBe(true);
     expect(refused({ ...order, lines: many.slice(0, 50) })).toBe(false);
@@ -44,10 +38,34 @@ describe("the write commands", () => {
     ).toBe(true);
   });
 
+  it("refuses a quantity or a cost with five decimals, which the stock read cannot take back", () => {
+    const [shown] = receive.expected.lines;
+    const five = { itemNo: "I-0001", quantity: "1.12345", unitCost: "1" };
+    const dear = { itemNo: "I-0001", quantity: "1", unitCost: "1.12345" };
+    for (const line of [five, dear]) {
+      expect(refused({ ...order, lines: [line] })).toBe(true);
+      expect(
+        refused({
+          ...receive,
+          expected: { vendorNo: "V-0001", lines: [line] },
+        }),
+      ).toBe(true);
+    }
+    const four = { ...shown, quantity: "1.1234", unitCost: "0.0001" };
+    expect(refused({ ...order, lines: [four] })).toBe(false);
+  });
+
   it("refuses a number that could change a filter, and a date that is not a date", () => {
     expect(refused({ ...order, vendorNo: "V-1' or 1 eq 1" })).toBe(true);
     expect(refused({ ...order, orderDate: "2026-13-40" })).toBe(true);
     expect(refused({ ...receive, purchaseOrderNo: "po-0001" })).toBe(true);
+  });
+
+  it("refuses a receipt whose lines have no unit cost, since the receipt raises the vendor's balance by it", () => {
+    const line = { itemNo: "I-0001", quantity: "10" };
+    expect(
+      refused({ ...receive, expected: { vendorNo: "V-0001", lines: [line] } }),
+    ).toBe(true);
   });
 
   it("refuses a receipt that names no vendor and no lines, so the approver is never shown a bare number", () => {

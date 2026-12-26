@@ -295,7 +295,10 @@ describe("the adapter writes an order and a receipt", () => {
     const receive: WriteCommand = {
       operation: "purchase-order.receive",
       purchaseOrderNo: number,
-      expected: { vendorNo: vendor(), lines: [{ itemNo: a, quantity: "7" }] },
+      expected: {
+        vendorNo: vendor(),
+        lines: [{ itemNo: a, quantity: "7", unitCost: "10" }],
+      },
     };
     const mark = front.requests.length;
     const result = await connector.write(grantFor(receive));
@@ -330,20 +333,19 @@ describe("the adapter writes an order and a receipt", () => {
       grantFor({
         operation: "purchase-order.create",
         vendorNo: vendor(),
-        lines: [{ itemNo: a, quantity: "3" }],
+        lines: [{ itemNo: a, quantity: "3", unitCost: "10" }],
       }),
     );
     const number = made.reference?.number ?? "";
+    const line = { itemNo: a, quantity: "3", unitCost: "10" };
     const wrong = {
-      vendor: { vendorNo: "V-0099", lines: [{ itemNo: a, quantity: "3" }] },
-      quantity: { vendorNo: vendor(), lines: [{ itemNo: a, quantity: "4" }] },
-      item: { vendorNo: vendor(), lines: [{ itemNo: b, quantity: "3" }] },
+      vendor: { vendorNo: "V-0099", lines: [line] },
+      quantity: { vendorNo: vendor(), lines: [{ ...line, quantity: "4" }] },
+      item: { vendorNo: vendor(), lines: [{ ...line, itemNo: b }] },
+      cost: { vendorNo: vendor(), lines: [{ ...line, unitCost: "9.99" }] },
       extra: {
         vendorNo: vendor(),
-        lines: [
-          { itemNo: a, quantity: "3" },
-          { itemNo: b, quantity: "1" },
-        ],
+        lines: [line, { ...line, itemNo: b, quantity: "1" }],
       },
     };
     for (const [name, expected] of Object.entries(wrong)) {
@@ -411,6 +413,27 @@ describe("a write is never retried", () => {
     expect(
       posts(since(mark)).filter((r) => r.path.endsWith("/customers")),
     ).toHaveLength(2);
+  });
+
+  // The company is remembered for good and the token is not, so the write itself can be the first to sign in.
+  it("is not-sent when the token ran out and the sign-in answers 503, since no write went out", async () => {
+    const { connector, runtime } = await warm({ maxAttempts: 1 });
+    runtime.fake.advance(24 * 60 * 60 * 1000);
+    front.failTokenNext(1, 503);
+    const mark = front.requests.length;
+    const failure = await failureOf(connector.write(grantFor(customerCommand)));
+    expect(failure.outcome).toBe("not-sent");
+    expect(posts(since(mark))).toHaveLength(0);
+  });
+
+  it("is not-sent when a 401 is followed by a sign-in that answers 503", async () => {
+    const { connector } = await warm({ maxAttempts: 1 });
+    front.failNext(1, 401);
+    front.failTokenNext(1, 503);
+    const mark = front.requests.length;
+    const failure = await failureOf(connector.write(grantFor(customerCommand)));
+    expect(failure.outcome).toBe("not-sent");
+    expect(posts(since(mark))).toHaveLength(1);
   });
 
   it("is not-sent when the sign-in is refused, with no request to the API that changes anything", async () => {
@@ -542,7 +565,7 @@ describe("the extended front", () => {
       grantFor({
         operation: "purchase-order.create",
         vendorNo: mock.dataset.vendors[0]?.no ?? "",
-        lines: [{ itemNo: item?.no ?? "", quantity: "1" }],
+        lines: [{ itemNo: item?.no ?? "", quantity: "1", unitCost: "5" }],
       }),
     );
     const number = made.reference?.number ?? "";
@@ -553,7 +576,7 @@ describe("the extended front", () => {
         purchaseOrderNo: number,
         expected: {
           vendorNo: mock.dataset.vendors[0]?.no ?? "",
-          lines: [{ itemNo: item?.no ?? "", quantity: "1" }],
+          lines: [{ itemNo: item?.no ?? "", quantity: "1", unitCost: "5" }],
         },
       }),
     );

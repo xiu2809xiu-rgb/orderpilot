@@ -22,6 +22,8 @@ const orderLookupWireSchema = z.object({
 const orderLineWireSchema = z.object({
   lineObjectNumber: text,
   quantity: z.number(),
+  receivedQuantity: z.number(),
+  directUnitCost: z.number(),
 });
 
 /** Statuses that mean the system looked at the request and said no: nothing was written. */
@@ -172,29 +174,53 @@ export async function writePurchaseOrder(
   return { reference, steps };
 }
 
-/** Whether the order's lines are the ones the approver was shown, by item and total quantity. */
+/** Units of 0.00001, the precision Business Central keeps, so that a sum is exact: 0.1 and 0.2 make 0.3. */
+const exact = (value: number): number => Math.round(value * 100_000);
+
+interface LineToCome {
+  readonly no: string;
+  /** Still to come, in exact units. */
+  readonly quantity: number;
+  readonly unitCost: number;
+}
+
+/** What is still to come of each item at each unit cost. A line received in full adds nothing. */
+function toCome(lines: readonly LineToCome[]): Map<string, number> {
+  const sums = new Map<string, number>();
+  for (const line of lines) {
+    if (line.quantity === 0) continue;
+    const key = `${line.no} ${String(exact(line.unitCost))}`;
+    sums.set(key, (sums.get(key) ?? 0) + line.quantity);
+  }
+  return sums;
+}
+
+/**
+ * Whether the receipt would post what the approver was shown: the same items,
+ * with the same quantity still to come, at the same unit cost.
+ */
 function sameLines(
-  found: readonly { lineObjectNumber: string; quantity: number }[],
+  found: readonly z.infer<typeof orderLineWireSchema>[],
   expected: PurchaseOrderReceive["expected"]["lines"],
 ): boolean {
-  const total = (rows: readonly { no: string; quantity: number }[]) => {
-    const sums = new Map<string, number>();
-    for (const row of rows) {
-      sums.set(row.no, (sums.get(row.no) ?? 0) + row.quantity);
-    }
-    return sums;
-  };
-  const a = total(
-    found.map((l) => ({ no: l.lineObjectNumber, quantity: l.quantity })),
+  const order = toCome(
+    found.map((line) => ({
+      no: line.lineObjectNumber,
+      quantity: exact(line.quantity) - exact(line.receivedQuantity),
+      unitCost: line.directUnitCost,
+    })),
   );
-  const b = total(
-    expected.map((l) => ({ no: l.itemNo, quantity: asNumber(l.quantity) })),
+  const shown = toCome(
+    expected.map((line) => ({
+      no: line.itemNo,
+      quantity: exact(asNumber(line.quantity)),
+      unitCost: asNumber(line.unitCost),
+    })),
   );
-  if (a.size !== b.size) return false;
-  for (const [no, quantity] of a) {
-    if (b.get(no) !== quantity) return false;
-  }
-  return true;
+  return (
+    order.size === shown.size &&
+    [...order].every(([key, quantity]) => shown.get(key) === quantity)
+  );
 }
 
 export async function receivePurchaseOrder(

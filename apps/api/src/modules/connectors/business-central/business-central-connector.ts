@@ -398,10 +398,10 @@ export class BusinessCentralConnector implements WritableConnector {
       companyUrl: `${this.settings.apiUrl}/companies(${encodeURIComponent(id)})`,
       post: async (url, body, schema) =>
         this.client.sendJson("POST", url, body, {
-          headers: await this.auth.headers(budget),
+          headers: await signedIn(() => this.auth.headers(budget)),
           schema,
           budget,
-          onUnauthorized: () => this.auth.renew(budget),
+          onUnauthorized: () => signedIn(() => this.auth.renew(budget)),
         }),
       readAll: (url, schema) => readAll(url, schema, this.pager(budget)),
     };
@@ -462,6 +462,21 @@ export class BusinessCentralConnector implements WritableConnector {
     detail: string,
   ): ConnectorHealth {
     return { status, checkedAt: this.clock.now().toISOString(), detail };
+  }
+}
+
+/**
+ * A sign-in that fails while a write is made sent nothing to the company,
+ * whatever stopped it (a refusal, a 503, a dropped connection), so it is always
+ * an `auth` failure here. As it came, a 503 from the token endpoint would read
+ * as a 503 from the write, which may have been applied.
+ */
+async function signedIn<T>(signIn: () => Promise<T>): Promise<T> {
+  try {
+    return await signIn();
+  } catch (error) {
+    if (!(error instanceof ConnectorError)) throw error;
+    throw new ConnectorError("auth", false);
   }
 }
 

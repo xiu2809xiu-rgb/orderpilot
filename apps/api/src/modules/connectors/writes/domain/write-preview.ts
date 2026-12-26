@@ -34,6 +34,20 @@ interface Row {
 const row = (label: string, value: string | undefined): Row[] =>
   value === undefined || value === "" ? [] : [{ label, value }];
 
+const lineRow = (
+  line: {
+    readonly itemNo: string;
+    readonly quantity: string;
+    readonly unitCost?: string | undefined;
+  },
+  at: number,
+): Row => ({
+  label: `Line ${String(at + 1)}`,
+  value: `${line.itemNo} x ${line.quantity}${
+    line.unitCost === undefined ? "" : ` at ${line.unitCost}`
+  }`,
+});
+
 function rowsOf(command: WriteCommand): Row[] {
   switch (command.operation) {
     case "customer.create":
@@ -54,21 +68,13 @@ function rowsOf(command: WriteCommand): Row[] {
         ...row("Vendor", command.vendorNo),
         ...row("Order date", command.orderDate),
         ...row("Expected receipt", command.expectedReceiptDate),
-        ...command.lines.map((line, at) => ({
-          label: `Line ${String(at + 1)}`,
-          value: `${line.itemNo} x ${line.quantity}${
-            line.unitCost === undefined ? "" : ` at ${line.unitCost}`
-          }`,
-        })),
+        ...command.lines.map(lineRow),
       ];
     case "purchase-order.receive":
       return [
         ...row("Order", command.purchaseOrderNo),
         ...row("Vendor", command.expected.vendorNo),
-        ...command.expected.lines.map((line, at) => ({
-          label: `Line ${String(at + 1)}`,
-          value: `${line.itemNo} x ${line.quantity}`,
-        })),
+        ...command.expected.lines.map(lineRow),
       ];
   }
 }

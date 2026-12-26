@@ -30,6 +30,6 @@ export const receive: PurchaseOrderReceive = {
   purchaseOrderNo: "PO-0001",
   expected: {
     vendorNo: "V-0001",
-    lines: [{ itemNo: "I-0001", quantity: "10" }],
+    lines: [{ itemNo: "I-0001", quantity: "10", unitCost: "12.5" }],
   },
 };
