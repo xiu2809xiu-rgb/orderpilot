@@ -12,5 +12,11 @@
       "@orderpilot/shared": ["../../packages/shared/src/index.ts"]
     }
   },
-  "include": ["src", "tests", "playwright.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "pictures",
+    "playwright.config.ts",
+    "playwright.pictures.config.ts"
+  ]
 }

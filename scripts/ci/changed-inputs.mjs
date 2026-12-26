@@ -38,7 +38,13 @@ const NEVER = [
   /^\.github\/(?!workflows\/(?:ci|docker)\.yml$)/,
 ];
 const NOT_FOR_IMAGES = [/^apps\/e2e\//, /^\.github\/workflows\/ci\.yml$/];
-const NOT_FOR_E2E = [/^\.trivyignore$/, /^\.github\/workflows\/docker\.yml$/];
+// The picture sets are taken by their own workflow and never by the tests (ADR 0107).
+const NOT_FOR_E2E = [
+  /^\.trivyignore$/,
+  /^\.github\/workflows\/docker\.yml$/,
+  /^apps\/e2e\/pictures\//,
+  /^apps\/e2e\/playwright\.pictures\.config\.ts$/,
+];
 
 /**
  * @param {string} file

@@ -5,6 +5,11 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig(
   // Written by Playwright on every run.
-  globalIgnores([".auth/", "playwright-report/", "test-results/"]),
+  globalIgnores([
+    ".auth/",
+    "pictures-out/",
+    "playwright-report/",
+    "test-results/",
+  ]),
   orderpilot({ tsconfigRootDir: import.meta.dirname }),
 );
