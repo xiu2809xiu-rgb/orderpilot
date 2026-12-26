@@ -25,6 +25,6 @@ GitHub's secret scanning, push protection and private vulnerability reporting ar
 
 ## The rules for everyone
 
-- Synthetic data only. Spectra's documents never go into Git, the board or the team chat.
+- Synthetic data only. Spectra's documents never go into Git, the board or the team chat. Its logo is the one exception (ADR 0083, decision 7).
 - Licence keys live only in `apps/web/.env.local`, and AI keys only in the root `.env`. Richie puts them there himself. Never print, echo or ask for a key in chat.
 - Never claim the prototype is PDPA compliant.

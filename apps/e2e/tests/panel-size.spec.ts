@@ -178,23 +178,40 @@ test.describe("The side panel's rows", () => {
   });
 });
 
+/** Words are measured in Geist, never in the font that stands in while it loads. */
+async function fontArrived(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.load('12px "Geist Variable"');
+  });
+}
+
 /**
  * The width left beside the words, below zero when an ellipsis cuts them. It
- * measures the words as they are drawn: `scrollWidth` is a whole number, and a
- * role cut by less than a pixel passed as one that fits.
+ * waits until the words are drawn: an element can have its text before it has a
+ * place on the page, and then its words and its box are both 0 px wide, which
+ * reads as "nothing is cut". That let a cut role pass now and then (#701).
  */
 async function roomBeside(words: Locator): Promise<number> {
-  return words.evaluate((el) => {
-    const drawn = document.createRange();
-    drawn.selectNodeContents(el);
-    return (
-      el.getBoundingClientRect().width - drawn.getBoundingClientRect().width
-    );
-  });
+  await fontArrived(words.page());
+  const read = { room: 0 };
+  await expect(async () => {
+    const { box, drawn } = await words.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return {
+        box: el.getBoundingClientRect().width,
+        drawn: range.getBoundingClientRect().width,
+      };
+    });
+    expect(drawn, "the words are drawn").toBeGreaterThan(0);
+    read.room = box - drawn;
+  }).toPass({ timeout: 10_000 });
+  return read.room;
 }
 
 /** The words and icons of the menu that is on the screen, as they are drawn. */
 async function measureWords(page: Page) {
+  await fontArrived(page);
   return page.evaluate(() => {
     const nav = [
       ...document.querySelectorAll<HTMLElement>(

@@ -40,7 +40,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 - **Documents with planted mistakes** and their ground truth, for the extraction accuracy target and the mismatch checks (`packages/synthetic-documents`: the first twelve files are there today (P-52), the full set is planned: P-21).
 - **Obviously fake bank details,** no national ID numbers, and prices in USD.
 - **Fixed seeds,** so a failing test fails the same way twice.
-- **No Spectra document** in a test, a fixture or a prompt. A client sample is tried only in `samples/`, which Git ignores, on one machine.
+- **No Spectra document** in a test, a fixture or a prompt. Its logo sheet is the one exception: a test compares it with the mark the app shows (ADR 0083, decision 7). A client sample is tried only in `samples/`, which Git ignores, on one machine.
 
 ## 4. Failure and edge-case matrix
 
@@ -472,10 +472,11 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P20 | The Audit filter or page changes while the new list loads                     | The count stays in the title row until the answer or an error       | Component   | Today (#541)                |
 | P21 | A row is ticked on Orders at 390x844 on touch, and at 1024x768                | The pagination ends above the floating bar at both widths           | End-to-end  | Today (#541)                |
 | P22 | Axe with the More menu open, in light and dark                                | No violations, with aria-hidden-focus off (Radix hides the page)    | End-to-end  | Today (#541)                |
-| P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | Each row 48 to 72 px, alike within 1 px, as wide as the panel       | End-to-end  | Today (#588, #701)          |
+| P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | 48 to 72 px, alike and as wide as the panel; the rail 48 px up      | End-to-end  | Today (#588, #701)          |
 | P24 | The settings gear beside the account button, and the Help and words section   | The gear is a 48 px link; no Help button; the glossary is listed    | Component   | Today (#588)                |
 | P25 | Home's head for Support at 1440, 1024 and 768, and on a phone                 | Numbers right of the greeting, under it at 768, no sideways scroll  | End-to-end  | Today (#588)                |
 | P26 | The title of Orders, Customers, an item and an order, at 1440x900             | It starts within 1 px of the card or table frame under it           | End-to-end  | Today (#541)                |
+| P27 | The kit sheet at `/gallery/kit` on the built site, in light and in dark       | Ten colour pairs are measured, each 4.5:1 or more; no error page    | End-to-end  | Today (#695)                |
 | P28 | The mark the app shows, against the sheet that Spectra sent                   | The same points and colours, one file, no private data in the sheet | Component   | Today (#701)                |
 | P29 | The menu of Support, approver, Auditor and System admin at 1536x730           | 20 px names, 28 px icons, no name cut off, no scrolling             | End-to-end  | Today (#701)                |
 | P30 | The product's name, the rows and the signed-in person at 1536x730             | They start on one line, within 1 px, and the mark has loaded        | End-to-end  | Today (#701)                |

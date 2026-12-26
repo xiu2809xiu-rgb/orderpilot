@@ -167,7 +167,7 @@
 /* The signed-in person: an avatar beside two lines of text. Its gaps are
    tighter than a menu row's: beside the 48 px gear the words have about 130 px
    in the 18 rem panel. The longest demo name ("Hafiz Rahman") needs 104 at 16 px
-   and the longest role ("Management approver") 124 at 12 px. */
+   and the longest role ("Management approver") 124 at 12 px, on Windows. */
 .dx-person {
   height: var(--panel-person-h);
   padding-inline-end: 0.5rem;
@@ -305,9 +305,13 @@
     width: 18rem;
   }
 }
-/* In the narrower panel the account button gives up its arrows and its right
-   padding: the words have 130 px, and the longest role needs 124. */
+/* In the narrower panel the account button gives up its arrows, its right
+   padding and its gap to the gear, so the words have 134 px. The longest role
+   needs 124 on Windows and 131 on Linux, which draws the same font wider. */
 @media (max-width: 87.49rem) {
+  .dx-side-box .dx-person-row {
+    column-gap: 0;
+  }
   .dx-side-box .dx-person {
     padding-inline-end: 0;
   }
