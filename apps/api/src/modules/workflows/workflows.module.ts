@@ -6,6 +6,9 @@ import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { QueueModule } from "../../queue/queue.module.js";
 import { UsersModule } from "../../users/users.module.js";
 import { GovernanceModule } from "../governance/governance.module.js";
+import { MasterDataModule } from "../master-data/master-data.module.js";
+import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
+import { CompositeWorkflowReadModel } from "./composite-workflow-read-model.js";
 import { CommandReplayService } from "./command-replay.service.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
 import {
@@ -21,6 +24,8 @@ import { OrderWorkflowRepository } from "./order-workflow.repository.js";
 import { PaymentConfirmationRepository } from "./payment-confirmation.repository.js";
 import { PiIssueService } from "./pi-issue.service.js";
 import { SalesApprovalService } from "./sales-approval.service.js";
+import { StockCheckService } from "./stock-check.service.js";
+import { ShortStockCancelService } from "./short-stock-cancel.service.js";
 import { PiRecordRepository } from "./pi-record.repository.js";
 import { RunningPayments } from "./running-payments.js";
 import { RunningTaskActions } from "./running-task-actions.js";
@@ -28,10 +33,13 @@ import { SprApprovalService } from "./spr-approval.service.js";
 import { SprRaiseService } from "./spr-raise.service.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { StockCheckReader } from "./stock-check-reader.js";
+import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import { OrderWorkflowService } from "./order-workflow.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { TaskSweepService } from "./task-sweep.service.js";
 import { WorkflowCheckReporter } from "./workflow-check-reporter.js";
+import { WorkflowOrderHandoff } from "./workflow-order-handoff.js";
 import { WorkflowCommandRepository } from "./workflow-command.repository.js";
 import { WorkflowNoticeRepository } from "./workflow-notice.repository.js";
 import { WorkflowSweepJob } from "./workflow-sweep.job.js";
@@ -51,7 +59,15 @@ import { WorkflowsService } from "./workflows.service.js";
  * which runs the state machine (C-2) and is what other areas read status from.
  */
 @Module({
-  imports: [AuditModule, GovernanceModule, QueueModule, UsersModule],
+  // The order directory and master data import no feature, so neither makes a cycle.
+  imports: [
+    AuditModule,
+    GovernanceModule,
+    MasterDataModule,
+    OrderDirectoryModule,
+    QueueModule,
+    UsersModule,
+  ],
   controllers: [WorkflowsController],
   providers: [
     WorkflowsService,
@@ -70,6 +86,9 @@ import { WorkflowsService } from "./workflows.service.js";
     PiRecordRepository,
     PiIssueService,
     SalesApprovalService,
+    StockCheckService,
+    ShortStockCancelService,
+    WorkflowOrderHandoff,
     RunningPayments,
     CommandReplayService,
     WorkflowCommandRepository,
@@ -93,7 +112,10 @@ import { WorkflowsService } from "./workflows.service.js";
         salesApprovalRequired: config.workflows.salesApproval,
       }),
     },
-    { provide: WorkflowReadModel, useClass: MockWorkflowReadModel },
+    MockWorkflowReadModel,
+    StoredWorkflowReadModel,
+    StockCheckReader,
+    { provide: WorkflowReadModel, useClass: CompositeWorkflowReadModel },
     { provide: ApprovalPolicy, useClass: MockApprovalPolicy },
   ],
   exports: [
@@ -101,6 +123,7 @@ import { WorkflowsService } from "./workflows.service.js";
     OrderWorkflowService,
     WorkflowOrderStatusReader,
     WorkflowCheckReporter,
+    WorkflowOrderHandoff,
   ],
 })
 export class WorkflowsModule {}
