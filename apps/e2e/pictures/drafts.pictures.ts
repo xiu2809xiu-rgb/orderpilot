@@ -22,6 +22,27 @@ for (const { size, viewport } of [
       await deleteMail(sent.map((message) => message.id));
     });
 
+    test("the messages of an order short of stock", async ({
+      page,
+      picture,
+    }) => {
+      await signInAs(page, "SUPPORT");
+      await page.goto("/orders?source=sample&stock=waiting");
+      const orderNo = (
+        await page
+          .getByRole("link", { name: /^SO-\d{4}$/ })
+          .first()
+          .innerText()
+      ).trim();
+      await page.goto(`/orders/${orderNo}?tab=messages`);
+      await expect(
+        page.getByRole("button", {
+          name: "Ask the customer for a revised PO",
+        }),
+      ).toBeVisible();
+      await picture(`drafts-7-short-${size}`);
+    });
+
     test("the messages of an order", async ({ page, picture }) => {
       await signInAs(page, "SUPPORT");
       // A later order than the specs use, so the tab is likely still empty.
