@@ -1,6 +1,6 @@
 # ADR 0070: Availability on the avatar
 
-- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to confirm three things that are area 4's: the audit decision (decision 5), that the three routes carry no permission and sit outside her matrix, so no role can switch availability off (decision 4), and the classification (decision 7), which is documentation only because nothing in code carries it.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to confirm three things that are area 4's: the audit decision (decision 5), that the three routes carry no permission and sit outside area 4's matrix, so no role can switch availability off (decision 4), and the classification (decision 7), which is documentation only because nothing in code carries it. The repository has been public since [ADR 0083](0083-the-repository-is-public-again.md) and the designer was not asked: [#689](https://github.com/xiu2809xiu-rgb/orderpilot/issues/689) checks the picker against its source.
 - **Date:** 2026-11-25
 - **Story:** [#385](https://github.com/xiu2809xiu-rgb/orderpilot/issues/385)
 

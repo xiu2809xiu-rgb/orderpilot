@@ -59,7 +59,7 @@ Each document lists the fields OrderPilot reads, and the Business Central field 
 ### Proforma invoice (PI) to the customer
 
 - **From:** Support, assumed to be printed from the Business Central sales order (Q-13). **Format:** PDF.
-- **OrderPilot's part:** a PI draft for Support to review (planned: Should 2), carrying Spectra's bank details, masked by role.
+- **OrderPilot's part:** a PI draft for Support to review (planned: Should 2), carrying Spectra's bank details, masked by role. Whether they stand in the PI or go as a file of their own beside it is assumed (A-68: beside it).
 
 Fields: the sales order's header and lines, Prepayment %, Payment Terms Code, the amount due, and Spectra's bank details (bank name, account number, SWIFT code).
 
