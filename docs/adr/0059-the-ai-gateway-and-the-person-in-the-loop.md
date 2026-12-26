@@ -1,6 +1,6 @@
 # ADR 0059: The AI gateway and the person in the loop
 
-- **Status:** Proposed. The gateway is area 1's and its destination check is area 4's, so Richie accepts or declines it in review.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-21
 - **Story:** [#32](https://github.com/xiu2809xiu-rgb/orderpilot/issues/32) (P-17)
 

@@ -11,6 +11,8 @@ export type WorkflowsInboxTasksKind = typeof WorkflowsInboxTasksKind[keyof typeo
 
 export const WorkflowsInboxTasksKind = {
   REVIEW_FIELDS: 'REVIEW_FIELDS',
+  CHECK_STOCK: 'CHECK_STOCK',
+  REQUEST_PO_REVISION: 'REQUEST_PO_REVISION',
   RAISE_SPR: 'RAISE_SPR',
   APPROVE_SPR: 'APPROVE_SPR',
   PLACE_VENDOR_PO: 'PLACE_VENDOR_PO',

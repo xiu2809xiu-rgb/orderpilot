@@ -82,7 +82,13 @@ const HIDDEN_PRICE = {
 } as const;
 
 function open(
-  role: "APPROVER" | "WAREHOUSE" | "LOGISTICS" | "MANAGEMENT",
+  role:
+    | "APPROVER"
+    | "WAREHOUSE"
+    | "LOGISTICS"
+    | "MANAGEMENT"
+    | "PRODUCT_MANAGER"
+    | "SUPPORT",
   route = "/",
 ) {
   return renderWorkflowPage(<WorkflowsPage />, { role, route, path: "/" });
@@ -336,6 +342,33 @@ describe("the task inbox", () => {
       screen.getByRole("link", { name: /Enter payment details/ }),
     ).toHaveAttribute("href", "/workflows/orders/SO-0009");
   });
+
+  it.each([
+    ["PRODUCT_MANAGER", "CHECK_STOCK", "Check the stock"],
+    ["SUPPORT", "REQUEST_PO_REVISION", "Ask the customer to revise the PO"],
+  ] as const)(
+    "opens the order's steps page from %s's %s task",
+    async (role, kind, title) => {
+      server.use(
+        getWorkflowsMyTasksMockHandler(
+          page([
+            {
+              ...TASK,
+              id: "00000000-0000-4000-8000-000000000031",
+              kind,
+              title,
+              assigneeRole: role,
+              orderNo: "SO-20261215-0003",
+            },
+          ]),
+        ),
+      );
+      open(role);
+      expect(
+        await screen.findByRole("link", { name: /Open order/ }),
+      ).toHaveAttribute("href", "/workflows/orders/SO-20261215-0003");
+    },
+  );
 
   it("gives the warehouse big touch targets", async () => {
     server.use(getWorkflowsMyTasksMockHandler(page([TASK])));

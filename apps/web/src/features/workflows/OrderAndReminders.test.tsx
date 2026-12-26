@@ -120,6 +120,30 @@ describe("an order's steps and timeline", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it.each([
+    ["upcoming", "50", "Not due yet"],
+    ["upcoming", "0", "None outstanding"],
+    ["done", "50", "None outstanding"],
+  ] as const)(
+    "with the payment step %s, a prepayment of %s percent and no amount due, says %s",
+    async (state, prepaymentPercent, words) => {
+      server.use(
+        getWorkflowsOrderFlowMockHandler({
+          ...FLOW,
+          data: {
+            ...FLOW.data,
+            steps: FLOW.data.steps.map((step) =>
+              step.key === "payment-confirmed" ? { ...step, state } : step,
+            ),
+            payment: { prepaymentPercent, amountDue: null, confirmations: [] },
+          },
+        }),
+      );
+      openOrder("SUPPORT");
+      expect(await screen.findByText(words)).toBeInTheDocument();
+    },
+  );
+
   it("draws a payment figure and reference the server hid as masks, and puts no number in the page (#275)", async () => {
     const hidden = {
       field: "item.unitPrice",

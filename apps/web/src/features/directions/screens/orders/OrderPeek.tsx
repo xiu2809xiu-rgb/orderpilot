@@ -18,7 +18,8 @@ import { orderHref } from "../home/homeLinks";
 import { OrderJourney } from "../order/OrderJourney";
 import { ShipLine } from "../order/ShipLine";
 import { useOrderJourney } from "../order/useOrderJourney";
-import { isTypedHere, isUntracked, type OrderRow } from "./orderRow";
+import { NoJourney } from "./NoJourney";
+import { isUntracked, type OrderRow } from "./orderRow";
 import { focusPeekOpener } from "./peekFocus";
 import { PeekFacts } from "./PeekFacts";
 
@@ -44,8 +45,8 @@ export function OrderPeek({
   roleLabel: (role: NonNullable<OrderRow["ownerRole"]>) => string;
 }) {
   const { t } = useTranslation("directions-orders");
-  // A draft, a void order or a submitted one no team holds is not in the
-  // tracker: it is not asked.
+  // An order entered here is not in the tracker, whoever holds it: it is not
+  // asked.
   const asks = row !== null && !isUntracked(row);
   const { timeline, journey } = useOrderJourney(asks ? row.orderNo : null);
   // The order that was showing when the peek closed: by then `row` is null.
@@ -119,13 +120,7 @@ export function OrderPeek({
                     <Skeleton className="h-40" />
                   </div>
                 ) : notInTracker || !journey ? (
-                  <p className="fs-14 text-muted-foreground">
-                    {t(
-                      isTypedHere(row)
-                        ? "peek.noJourneyTypedHere"
-                        : "peek.noJourney",
-                    )}
-                  </p>
+                  <NoJourney row={row} />
                 ) : timeline.isError ? (
                   <ErrorPanel
                     error={timeline.error}

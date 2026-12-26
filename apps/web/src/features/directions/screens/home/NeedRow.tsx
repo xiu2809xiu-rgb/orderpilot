@@ -26,7 +26,8 @@ interface NeedRowProps {
  * that one click does has that button; any other opens its record, where it is
  * reviewed or decided. An SPR is never approved from the row, and a payment is
  * never confirmed from it: the row opens the form that asks for the amount, the
- * bank reference and the date. The fields read from a PO have no screen of
+ * bank reference and the date. A stock check opens the order's steps page,
+ * where the product manager answers it. The fields read from a PO have no screen of
  * their own for a stored document, so that row only opens the order and says
  * nothing of a review. The action carries the task's id and order as data
  * attributes, which the order test and the keyboard test find it by.
@@ -50,10 +51,12 @@ export function NeedRow({ task, busy, onComplete }: NeedRowProps) {
     ? `/workflows/sprs/${encodeURIComponent(task.ref.recordNo)}`
     : null;
   // An SPR opens on its own page, where it is decided; a payment opens the form
-  // on the order's steps page; the rest open their order.
+  // on the order's steps page, and the stock check the question there; the rest
+  // open their order.
+  const onSteps = paying || task.kind === "CHECK_STOCK";
   const href =
     sprPath ??
-    (order ? (paying ? stepsHref(order) : links.order(order)) : null);
+    (order ? (onSteps ? stepsHref(order) : links.order(order)) : null);
   const what = order ?? task.ref?.recordNo ?? "";
   // On an SPR task the SPR is the thing to open, so its number is the title and the link.
   const sprLink = task.kind === "APPROVE_SPR" ? sprPath : null;

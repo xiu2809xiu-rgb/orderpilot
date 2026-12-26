@@ -1,6 +1,6 @@
 # ADR 0091: Spark's answers draw a built-in markdown subset
 
-- **Status:** Proposed on 17 Dec 2026, for Richie. It is the lead's reading of [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585).
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. It is the lead's reading of [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585).
 - **Date:** 2026-12-17
 - **Story:** [#585](https://github.com/xiu2809xiu-rgb/orderpilot/issues/585), after [ADR 0060](0060-spark-and-its-read-only-tools.md) (Spark's tools and its sources) and [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md) (the model only returns text).
 

@@ -47,6 +47,11 @@ GET {{baseUrl}}/api/v1/orders?stock=waiting
 ### One order, with its lines and what falls short of stock.
 GET {{baseUrl}}/api/v1/orders/SO-0001
 
+### The customer and each item line of an order: the number it holds, the Business Central
+### record that number matched, and look-alike names with another number (possible, never
+### the match). The same for every role: no price is in it.
+GET {{baseUrl}}/api/v1/orders/SO-0001/matches
+
 ### An unknown number answers the 404 envelope.
 GET {{baseUrl}}/api/v1/orders/SO-20990101-0001
 

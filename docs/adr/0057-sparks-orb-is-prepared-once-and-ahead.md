@@ -1,6 +1,6 @@
 # ADR 0057: Spark's orb is prepared once, ahead of use, and never while the page waits
 
-- **Status:** Proposed. Spark and the shell are area 1's, so Richie accepts or declines it in review.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-21
 - **Story:** [#326](https://github.com/xiu2809xiu-rgb/orderpilot/issues/326)
 
