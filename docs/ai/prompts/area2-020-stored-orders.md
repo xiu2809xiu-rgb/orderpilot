@@ -87,3 +87,25 @@ Three faults were found in the browser while taking the pictures, and fixed:
 **End-to-end.** The whole suite passed on a local Docker build after step 7 (14 Dec, 130 tests), including the four that fail on #500 alone. It has to run again on the finished branch before the pull request. The extra test in the plan (submit, answer short, Support sees the request) is not written; the HTTP tests cover that path.
 
 **For Richie to review,** in area 1's folders: the Orders API's new field, the order page, list and Home changes above, the two Spark test samples that gained the field, and the script (ADR 0073, decision 14). The script has run on the test database only.
+
+## Review fixes: the plan
+
+Richie's review of #616 (22 Dec) and Angelyn's (23 Dec), both at `ae5a356f`, asked for changes. This plan was written and committed before the fixes. Azri asked for a long task to run while away from the keyboard, and the fixes of this pull request had been named as the next step.
+
+**Richie's**
+
+1. **The tracker is not asked about a stored order, in the flow or not (must fix).** `isUntracked` is true for an `isInFlowHere` row too, so its Docs cell reads as not read, never "No issues", and the page and the peek send the tracker no request that could only answer 404. The order page still asks area 2's flow route about it, because that route does know it, so "asks the tracker" and "asks the flow" become two questions there.
+2. **Tests that would have caught it (should fix).** The Docs cell of such a row in the list, no tracker request from the page and the peek, and the Docs cell in `order-form.spec.ts`. The held notice's paragraph gets its own test, for a role that edits orders and for one that only reads.
+3. **The held notice's words (nit).** It said that OrderPilot cannot cancel the order, while Support can cancel one held for short stock on the steps page. The held notice gets a sentence of its own that says so. The notice for an order no team holds keeps its words.
+4. **The steps link (nit).** `NoJourney` uses `stepsHref`, and an order in the flow gets its steps link before the "refused" branch is looked at.
+5. **The gap between two reads in the cancel (nit).** The rule "held for short stock alone" moves into the state machine's own guard, as a condition the cancel command carries. It is then judged on the same read that the version check protects, so an order that has just left the hold cannot be cancelled.
+
+**Angelyn's**
+
+6. **The cancel refuses the role first, audited, for any order.** `ShortStockCancelService` no longer reads the order itself. `transition` refuses a wrong role with an audited 403, then an unknown order with 404, then a sample with an audited 409, exactly as the stock check does since #500's review.
+7. **The hand-over script names itself.** For each order it starts, one more audit row in the same transaction: the actor `operator script hand-over-submitted-orders`, the action `workflow.handed-over`, and a summary that names the script and the order. Area 1's port stays as it is, and the submitter stays the person behind the workflow (ADR 0080 set the pattern).
+8. **`workflows.http`** gains the stock check, its undo and the cancel.
+
+Then `main` is merged into #500's branch, and that branch into this one. Conflicts keep both sides, and generated files are generated again, never merged by hand.
+
+**Tests:** each fix gets a test that fails before it, and each rule is broken on purpose once to show that a test catches it.
