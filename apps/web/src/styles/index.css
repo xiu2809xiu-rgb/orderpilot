@@ -136,10 +136,11 @@
   display: grid;
   place-items: center;
   min-height: 100dvh;
-  color: var(--primary);
 }
 
-.boot-splash svg {
+.boot-splash .brand-tile {
+  width: 3.5rem;
+  height: 3.5rem;
   animation: boot-pulse 1.2s var(--ease-out) infinite alternate;
 }
 
@@ -150,6 +151,13 @@
   to {
     opacity: 1;
   }
+}
+
+/* The white tile Spectra's mark stands on. The corner is the drawing's own (36
+   of 160), and the hairline keeps the tile's edge on a pale ground. */
+.brand-tile {
+  border-radius: 22.5%;
+  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* Print. The list page's Print writes the list into a print document of its

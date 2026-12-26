@@ -12,7 +12,7 @@ On 13 November 2026 the team was shown three directions, each as the home page a
 | Paper       | A warm light page, a blue accent, a large greeting, and sections ruled off and numbered, like a printed report. Editorial.  | [home-paper-dark-1440.png](directions/home-paper-dark-1440.png)     | [home-paper-light-1440.png](directions/home-paper-light-1440.png)     | [order-paper-dark-1440.png](directions/order-paper-dark-1440.png)     | [order-paper-light-1440.png](directions/order-paper-light-1440.png)     |
 | **Spectra** | A navy ground with teal and cyan blooms (pale aqua in light), glass panels, pill chips and a gradient page title. Our pick. | [home-spectra-dark-1440.png](directions/home-spectra-dark-1440.png) | [home-spectra-light-1440.png](directions/home-spectra-light-1440.png) | [order-spectra-dark-1440.png](directions/order-spectra-dark-1440.png) | [order-spectra-light-1440.png](directions/order-spectra-light-1440.png) |
 
-All three used Lucide icons only. The teal and navy of Spectra are our own, in the spirit of the client's deck: no colour was sampled from the briefing material and there is no logo (question Q-23).
+All three used Lucide icons only. The teal and navy of Spectra are our own, in the spirit of the client's deck: no colour was sampled from the briefing material, and the pictures carry no logo. The app has shown Spectra's own logo since 27 December 2026 ([the brand folder](brand/README.md)).
 
 ## The pick
 
