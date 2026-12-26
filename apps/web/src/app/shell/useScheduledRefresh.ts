@@ -13,10 +13,13 @@ const TRY_AGAIN_MS = 10_000;
  * Renews the session a minute before the access token ends. A renewal the
  * server could not answer is tried again for as long as the token lives. After
  * that nothing here asks any more: the next request is told that the token has
- * ended, and renews it then.
+ * ended, and renews it then. A session the server has ended is left alone, for
+ * its page stays under the sign-in dialog.
  */
 export function useScheduledRefresh(): void {
-  const expiresAt = useSessionStore((state) => state.session?.expiresAt);
+  const expiresAt = useSessionStore((state) =>
+    state.status === "active" ? state.session?.expiresAt : undefined,
+  );
   useEffect(() => {
     if (!expiresAt) return;
     const end = Date.parse(expiresAt);

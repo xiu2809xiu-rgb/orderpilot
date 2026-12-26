@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { allFeatures } from "@/features/registry";
 import i18n from "@/i18n";
+import { apiClient } from "@/lib/api/instance";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
 import { renderApp } from "@/test/render";
@@ -30,6 +31,23 @@ describe("the shell around every page", () => {
     await screen.findByRole("heading", { level: 1, name: "Settings" });
     return view;
   }
+
+  it("renews the session by itself before it ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const refresh = vi
+      .spyOn(apiClient, "refresh")
+      .mockResolvedValue({ outcome: "renewed" });
+    try {
+      renderApp("/settings", { session: sessionFor("SUPPORT", 90_000) });
+      await screen.findByRole("heading", { level: 1, name: "Settings" });
+      expect(refresh).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(refresh).toHaveBeenCalledTimes(1);
+    } finally {
+      refresh.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 
   it("has the panel beside the page, with the open page marked", async () => {
     await open();

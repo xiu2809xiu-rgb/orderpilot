@@ -89,7 +89,11 @@ export function bootstrapSession(): Promise<void> {
       finishSignIn(await whoIsSignedIn());
     } catch (error) {
       if (!endsSession(error)) {
-        useSessionStore.getState().setUnreachable(error);
+        // A renewal on the way may have said who is signed in. Then the app is
+        // open already, and it stays.
+        if (useSessionStore.getState().status !== "active") {
+          useSessionStore.getState().setUnreachable(error);
+        }
         return;
       }
       apiClient.markSessionEnded();

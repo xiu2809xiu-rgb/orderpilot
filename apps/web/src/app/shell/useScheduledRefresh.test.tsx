@@ -105,6 +105,20 @@ describe("the renewal before a session ends", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("ends with the session, and the page stays under the sign-in dialog", async () => {
+    const { times } = watch(900, () => failed());
+    await vi.advanceTimersByTimeAsync(845_000);
+    useSessionStore.getState().setExpired();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(times).toEqual([840]);
+    // Said a second time, it changes nothing: the page would go otherwise.
+    useSessionStore.getState().setExpired();
+    expect(useSessionStore.getState()).toMatchObject({
+      status: "expired",
+      session: { user: { role: "SUPPORT" } },
+    });
+  });
+
   it("starts anew with each renewed session", async () => {
     const { times } = watch(900, () => {
       useSessionStore.getState().setSession(sessionFor("SUPPORT", 900_000));

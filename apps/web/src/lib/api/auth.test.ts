@@ -377,6 +377,27 @@ describe("opening the app while the server does not answer", () => {
     expect(useSessionStore.getState().problem).not.toBeInstanceOf(ApiError);
   });
 
+  it("leaves the app open that the renewal has opened, when the question after it gets no answer", async () => {
+    let renewed = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (renewed) return Promise.reject(new TypeError("offline"));
+        if (!url.endsWith("/auth/refresh")) {
+          return Promise.resolve(json(401, errorBody("SESSION_EXPIRED")));
+        }
+        renewed = true;
+        return Promise.resolve(json(200, { data: sessionFor("FINANCE") }));
+      }),
+    );
+    void bootstrapSession();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(useSessionStore.getState()).toMatchObject({
+      status: "active",
+      session: { user: { role: "FINANCE" } },
+    });
+  });
+
   it("opens on another try, and the page that says so stays until then", async () => {
     serve(noAnswer);
     void bootstrapSession();

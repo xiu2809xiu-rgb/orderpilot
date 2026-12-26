@@ -48,8 +48,7 @@ test("an open page stays when the session cannot be renewed, and goes on once it
   const rows = page.locator("main tbody tr");
   await expect(rows.first()).toBeVisible();
 
-  // The access token is over, and the server that would renew it is restarting.
-  await context.clearCookies({ name: COOKIES.access });
+  // The server that would renew the access token is restarting, and the token is over.
   await page.route(RENEWAL, (route) =>
     route.fulfill({
       status: 502,
@@ -57,6 +56,7 @@ test("an open page stays when the session cannot be renewed, and goes on once it
       body: "<html>Bad gateway</html>",
     }),
   );
+  await context.clearCookies({ name: COOKIES.access });
   await page
     .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "Customers" })
@@ -74,20 +74,14 @@ test("an open page stays when the session cannot be renewed, and goes on once it
   await expect(page).toHaveURL(/\/master-data\/customers$/);
 });
 
-test("two tabs that wake up together spend one refresh token, and both stay signed in", async ({
+test("two tabs that open together spend one refresh token, and both stay signed in", async ({
   page,
   context,
 }) => {
+  // As a browser does that opens its tabs again in the morning.
   await signInAs(page, "SUPPORT", { fresh: true });
-  const tabs = [page, await context.newPage()];
-  const titleOn = (tab: typeof page) =>
-    tab.getByRole("heading", { level: 1, name: "Settings" });
-  for (const tab of tabs) {
-    await tab.goto("/settings");
-    await expect(titleOn(tab)).toBeVisible();
-  }
-
   await context.clearCookies({ name: COOKIES.access });
+  const tabs = [page, await context.newPage()];
   let renewals = 0;
   // Held for so long that a tab which did not wait for the other would have asked too.
   await context.route(RENEWAL, async (route) => {
@@ -95,7 +89,11 @@ test("two tabs that wake up together spend one refresh token, and both stay sign
     await new Promise((resolve) => setTimeout(resolve, 2_000));
     await route.continue();
   });
-  await Promise.all(tabs.map((tab) => tab.reload()));
-  for (const tab of tabs) await expect(titleOn(tab)).toBeVisible();
+  await Promise.all(tabs.map((tab) => tab.goto("/settings")));
+  for (const tab of tabs) {
+    await expect(
+      tab.getByRole("heading", { level: 1, name: "Settings" }),
+    ).toBeVisible();
+  }
   expect(renewals).toBe(1);
 });

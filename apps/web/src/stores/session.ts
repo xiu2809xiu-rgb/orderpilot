@@ -32,12 +32,16 @@ export const useSessionStore = create<SessionState>()((set) => ({
     set({ status: "anonymous", session: null, problem: null });
   },
   setExpired: () => {
-    set((state) => ({
-      // Before a session was open there is nothing to keep on screen.
-      status: state.status === "active" ? "expired" : "anonymous",
-      session: state.status === "active" ? state.session : null,
-      problem: null,
-    }));
+    set((state) => {
+      // Before a session was open there is nothing to keep on screen. Told
+      // twice that it has ended, an open page stays under its dialog.
+      const open = state.status === "active" || state.status === "expired";
+      return {
+        status: open ? "expired" : "anonymous",
+        session: open ? state.session : null,
+        problem: null,
+      };
+    });
   },
   setUnreachable: (problem) => {
     set({ status: "unreachable", session: null, problem });

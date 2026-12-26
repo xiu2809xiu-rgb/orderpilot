@@ -1,13 +1,50 @@
-const LOCK = "orderpilot.session-renewal";
+const QUEUE = "orderpilot.session-renewal";
 
 /**
- * A renewal gives up after 15 seconds, so a tab that has waited longer than
- * that is waiting for one that is frozen or gone, not for one at work.
+ * Longer than a turn can take. A tab asks who is signed in and then renews at
+ * most once each, and each of the two gives up after 15 seconds.
  */
-export const LONGEST_WAIT_MS = 20_000;
+export const LONGEST_TURN_MS = 35_000;
 
 /** Runs the work when it is this tab's turn. */
 export type Turn = <T>(work: () => Promise<T>) => Promise<T>;
+
+/** The tab whose turn it is, by the id the browser gives it. */
+async function whoseTurn(
+  locks: LockManager,
+  queue: string,
+): Promise<string | undefined> {
+  const { held } = await locks.query();
+  return held?.find(({ name }) => name === queue)?.clientId;
+}
+
+async function inTurn<T>(
+  locks: LockManager,
+  queue: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  const before = await whoseTurn(locks, queue);
+  const waiting = new AbortController();
+  const limit = setTimeout(() => {
+    waiting.abort();
+  }, LONGEST_TURN_MS);
+  try {
+    return await locks.request(queue, { signal: waiting.signal }, () => {
+      clearTimeout(limit);
+      return work();
+    });
+  } catch (error) {
+    if (!waiting.signal.aborted) throw error;
+  } finally {
+    clearTimeout(limit);
+  }
+  const now = await whoseTurn(locks, queue);
+  // Another tab by now: the queue moves, and this one waits on. The same tab
+  // for longer than a turn can take: it is frozen, so the tabs behind it take
+  // turns among themselves.
+  const next = now === undefined || now !== before ? queue : `${queue}+${now}`;
+  return inTurn(locks, next, work);
+}
 
 /**
  * Runs the work while no other tab of this browser runs it. A refresh token
@@ -20,22 +57,16 @@ export type Turn = <T>(work: () => Promise<T>) => Promise<T>;
 export const oneTabAtATime: Turn = async (work) => {
   const locks = (navigator as { locks?: LockManager }).locks;
   if (!locks) return work();
-  const waiting = new AbortController();
-  const limit = setTimeout(() => {
-    waiting.abort();
-  }, LONGEST_WAIT_MS);
   const turn = { begun: false };
   try {
-    return await locks.request(LOCK, { signal: waiting.signal }, () => {
+    return await inTurn(locks, QUEUE, () => {
       turn.begun = true;
       return work();
     });
   } catch (error) {
-    // What the work itself threw is the caller's. Otherwise no turn was given,
-    // and the work still has to be done.
+    // What the work itself threw is the caller's. Otherwise the browser gave
+    // out no turn at all, and the work still has to be done.
     if (turn.begun) throw error;
     return await work();
-  } finally {
-    clearTimeout(limit);
   }
 };
