@@ -277,7 +277,7 @@ export function renderMessages({
   const router = createMemoryRouter(
     [
       { path: "/orders/:orderNo", element: <Tabs /> },
-      { path: "*", element: <p>Another page</p> },
+      { path: "*", element: <p data-testid="another-page" /> },
     ],
     { initialEntries: [`/orders/${ORDER}${search}`] },
   );
