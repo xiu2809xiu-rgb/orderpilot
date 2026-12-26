@@ -370,6 +370,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A333 | A message being edited                                                                   | No Send or Discard; only changed fields are saved, with the version seen; a 409 keeps the typed text; leaving asks, and staying goes back to the field                  | Component             | In review (#225: `MessagesTab.edit.test.tsx`), seen failing    |
 | A334 | Sending and discarding                                                                   | Each is asked once; the exact text is shown with Cancel focused; a second press does nothing; no answer offers no second send                                           | Component             | In review (#225: `MessagesTab.send.test.tsx`), seen failing    |
 | A335 | The Mock AI drafts, Support changes and sends                                            | Mailpit holds it once, with the address and text shown; Warehouse has no tab, and its direct create and send are refused and audited                                    | End-to-end            | In review (#225: `drafts.spec.ts`)                             |
+| A336 | A message the app cannot vouch for                                                       | A press made offline fails at once; Cancel and a change of tab give no button back before a read; Discard carries the version that was asked about                      | Component             | In review (#225: `MessagesTab.offline.test.tsx`), seen failing |
 
 ### Order workflows and approvals (area 2)
 
