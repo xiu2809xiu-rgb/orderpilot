@@ -9,6 +9,7 @@ import type { OrdersList200DataItemAmount } from './ordersList200DataItemAmount.
 import type { OrdersList200DataItemCaptureState } from './ordersList200DataItemCaptureState.ts';
 import type { OrdersList200DataItemShortage } from './ordersList200DataItemShortage.ts';
 import type { OrdersList200DataItemSource } from './ordersList200DataItemSource.ts';
+import type { OrdersList200DataItemWorkflowOwnerRole } from './ordersList200DataItemWorkflowOwnerRole.ts';
 
 export type OrdersList200DataItem = {
   /** @minLength 1 */
@@ -34,6 +35,8 @@ export type OrdersList200DataItem = {
      * @nullable
      */
   workflowStatus: string | null;
+  /** @nullable */
+  workflowOwnerRole: OrdersList200DataItemWorkflowOwnerRole;
   amount: OrdersList200DataItemAmount;
   /** @minLength 1 */
   currencyCode: string;

@@ -14,9 +14,19 @@ import { RecordRefLine } from "./RecordRefLine";
 import { SprLine } from "./SprLine";
 
 /**
- * Where a task leads, as from Home (#290): an SPR task to the SPR, a payment
- * to the steps page that holds the payment form, and the rest to the order's
- * own page, or the nearest page the role may open.
+ * The kinds finished on the order's steps page: it holds the payment form, the
+ * stock-check question, and Support's cancel of an order short on stock.
+ */
+const ON_STEPS: ReadonlySet<WorkflowTask["kind"]> = new Set([
+  "CONFIRM_PAYMENT",
+  "CHECK_STOCK",
+  "REQUEST_PO_REVISION",
+]);
+
+/**
+ * Where a task leads (#290): an SPR task to the SPR, one finished on the steps
+ * page to that page, and the rest to the order's own page, or the nearest page
+ * the role may open.
  */
 function targetOf(
   task: WorkflowTask,
@@ -24,7 +34,7 @@ function targetOf(
 ): string | null {
   if (task.ref) return `/workflows/sprs/${task.ref.recordNo}`;
   if (!task.orderNo) return null;
-  return task.kind === "CONFIRM_PAYMENT"
+  return ON_STEPS.has(task.kind)
     ? stepsHref(task.orderNo)
     : orderPage(task.orderNo);
 }

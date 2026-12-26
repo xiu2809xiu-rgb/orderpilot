@@ -10,6 +10,7 @@ import type { OrdersOne200DataCaptureState } from './ordersOne200DataCaptureStat
 import type { OrdersOne200DataLinesItem } from './ordersOne200DataLinesItem.ts';
 import type { OrdersOne200DataShortage } from './ordersOne200DataShortage.ts';
 import type { OrdersOne200DataSource } from './ordersOne200DataSource.ts';
+import type { OrdersOne200DataWorkflowOwnerRole } from './ordersOne200DataWorkflowOwnerRole.ts';
 
 export type OrdersOne200Data = {
   /** @minLength 1 */
@@ -35,6 +36,8 @@ export type OrdersOne200Data = {
      * @nullable
      */
   workflowStatus: string | null;
+  /** @nullable */
+  workflowOwnerRole: OrdersOne200DataWorkflowOwnerRole;
   amount: OrdersOne200DataAmount;
   /** @minLength 1 */
   currencyCode: string;

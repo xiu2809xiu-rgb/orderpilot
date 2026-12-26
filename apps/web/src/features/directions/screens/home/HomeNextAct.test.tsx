@@ -68,6 +68,20 @@ const CASES: Case[] = [
     records: NOTHING,
   },
   {
+    role: "SUPPORT",
+    task: makeTask({
+      kind: "REQUEST_PO_REVISION",
+      assigneeRole: "SUPPORT",
+      orderNo: "SO-0094",
+    }),
+    button: "Mark as asked",
+    message: "Marked the revised PO for SO-0094 as asked for",
+    // Marking it asked lifts nothing: the short-stock hold stays until the
+    // revised PO is confirmed (#251, point 4).
+    next: "The order stays on hold until the customer sends a revised PO.",
+    records: NOTHING,
+  },
+  {
     role: "WAREHOUSE",
     task: makeTask({ kind: "PACK_ORDER", orderNo: "SO-0088" }),
     button: "Mark as packed",
@@ -199,6 +213,29 @@ describe("the row of the payment task", () => {
     );
     expect(served.calls.some((call) => call.startsWith("POST "))).toBe(false);
     expect(served.paid).toEqual([]);
+  });
+});
+
+// The stock check is answered Yes or No on the order's steps page, where the
+// lines and the stock available are, so the row goes straight there.
+describe("the row of the stock check", () => {
+  const check = makeTask({
+    kind: "CHECK_STOCK",
+    assigneeRole: "PRODUCT_MANAGER",
+    orderNo: "SO-0096",
+  });
+
+  it("opens the order's steps page, where the question is, and records nothing itself", async () => {
+    const user = userEvent.setup();
+    const served = serveHome({ tasks: [check] });
+    renderHome("PRODUCT_MANAGER");
+    const link = await screen.findByRole("link", {
+      name: "Check stock for SO-0096",
+    });
+    expect(link).toHaveAttribute("href", "/workflows/orders/SO-0096");
+    expect(link).toHaveAttribute("data-task-action");
+    await user.click(link);
+    expect(served.calls.some((call) => call.startsWith("POST "))).toBe(false);
   });
 });
 

@@ -35,6 +35,7 @@ export function draftDetail(
     orderDate: "2026-11-09",
     shipmentDate: null,
     workflowStatus: null,
+    workflowOwnerRole: null,
     amount: { ...shown, value: "36.80" },
     currencyCode: "USD",
     shortage: null,

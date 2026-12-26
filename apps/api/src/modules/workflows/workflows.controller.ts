@@ -31,10 +31,12 @@ import {
   type TaskKind,
   type TaskSlaChange,
   pageQuerySchema,
+  orderCancelInputSchema,
   orderParamsSchema,
   paymentConfirmationInputSchema,
   piReissueInputSchema,
   salesApprovalInputSchema,
+  stockCheckInputSchema,
   paymentUndoParamsSchema,
   remindersQuerySchema,
   sprDecisionInputSchema,
@@ -42,10 +44,12 @@ import {
   taskParamsSchema,
   tasksQuerySchema,
   type InboxRole,
+  type OrderCancelInput,
   type PageQuery,
   type PaymentConfirmationInput,
   type PiReissueInput,
   type SalesApprovalInput,
+  type StockCheckInput,
   type RemindersQuery,
   type Role,
   type SprDecisionInput,
@@ -64,12 +68,14 @@ import {
 } from "./mock/mock-workflow-actions.js";
 import {
   documentConfigResponseSchema,
+  orderCancelResponseSchema,
   openRulesResponseSchema,
   orderFlowResponseSchema,
   paymentResponseSchema,
   paymentUndoResponseSchema,
   piReissueResponseSchema,
   salesApprovalResponseSchema,
+  stockCheckResponseSchema,
   reminderListResponseSchema,
   sprDecisionResponseSchema,
   sprDecisionUndoResponseSchema,
@@ -84,6 +90,8 @@ import {
 import { PiIssueService } from "./pi-issue.service.js";
 import { SalesApprovalService } from "./sales-approval.service.js";
 import { SprApprovalService } from "./spr-approval.service.js";
+import { ShortStockCancelService } from "./short-stock-cancel.service.js";
+import { StockCheckService } from "./stock-check.service.js";
 import { TaskSlaService } from "./task-sla.service.js";
 import { WorkflowsService } from "./workflows.service.js";
 
@@ -153,6 +161,10 @@ export class WorkflowsController {
     @Inject(PiIssueService) private readonly pis: PiIssueService,
     @Inject(SalesApprovalService)
     private readonly sales: SalesApprovalService,
+    @Inject(StockCheckService)
+    private readonly stockChecks: StockCheckService,
+    @Inject(ShortStockCancelService)
+    private readonly cancels: ShortStockCancelService,
   ) {}
 
   @Get("tasks")
@@ -404,6 +416,80 @@ export class WorkflowsController {
   ) {
     return {
       data: await this.pis.reissue(
+        params.orderNo,
+        body.reason,
+        auth,
+        infoOf(req),
+      ),
+    };
+  }
+
+  @Post("orders/:orderNo/stock-check")
+  @HttpCode(200)
+  @RequirePermission("tasks.complete")
+  @orderParam
+  @ApiOperation({
+    summary:
+      "The product manager's stock check on an order the state machine runs (#251, point 4). Covered opens Support's PI; short holds the order for the customer's revised PO, or opens the suggested SPR of a sample. Audited",
+  })
+  @ApiBody({ schema: openApiSchema(stockCheckInputSchema) })
+  @ApiOkResponse({ schema: openApiSchema(stockCheckResponseSchema) })
+  async checkStock(
+    @Param(new ZodValidationPipe(orderParamsSchema))
+    params: { orderNo: string },
+    @Body(new ZodValidationPipe(stockCheckInputSchema)) body: StockCheckInput,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.stockChecks.check(
+        params.orderNo,
+        body.stockCoversOrder,
+        auth,
+        infoOf(req),
+      ),
+    };
+  }
+
+  @Post("orders/:orderNo/stock-check/undo")
+  @HttpCode(200)
+  @RequirePermission("tasks.complete")
+  @orderParam
+  @ApiOperation({
+    summary:
+      "Take the product manager's stock check back while nothing has followed it, with the hold it raised. Audited",
+  })
+  @ApiOkResponse({ schema: openApiSchema(stockCheckResponseSchema) })
+  async undoStockCheck(
+    @Param(new ZodValidationPipe(orderParamsSchema))
+    params: { orderNo: string },
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.stockChecks.undo(params.orderNo, auth, infoOf(req)),
+    };
+  }
+
+  @Post("orders/:orderNo/cancel")
+  @HttpCode(200)
+  @RequirePermission("tasks.complete")
+  @orderParam
+  @ApiOperation({
+    summary:
+      "Support cancels an order held for short stock alone, with a reason, when the customer will not revise the PO (#251, point 5). Any other order is refused. Cannot be undone here. Audited",
+  })
+  @ApiBody({ schema: openApiSchema(orderCancelInputSchema) })
+  @ApiOkResponse({ schema: openApiSchema(orderCancelResponseSchema) })
+  async cancelShortOrder(
+    @Param(new ZodValidationPipe(orderParamsSchema))
+    params: { orderNo: string },
+    @Body(new ZodValidationPipe(orderCancelInputSchema)) body: OrderCancelInput,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.cancels.cancel(
         params.orderNo,
         body.reason,
         auth,

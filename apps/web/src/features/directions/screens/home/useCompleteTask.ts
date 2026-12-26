@@ -62,7 +62,8 @@ export function useCompleteTask({
       onDone(task, new Date());
       await queryClient.invalidateQueries();
       // Only a kind whose next team the order's state machine always fixes has
-      // a sentence (needs.next.*): packing, the shipping documents.
+      // a sentence (needs.next.*): packing, the shipping documents, and the
+      // request for a revised PO, after which the short-stock hold stays.
       // SEND_PI has none: an order with no prepayment due goes straight to the
       // warehouse. RAISE_SPR has none: a coordinator routes the SPR (ADR 0049).
       // A kind that cannot be placed keeps the plain message: a guess is a claim.

@@ -1,0 +1,114 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { useSessionStore } from "@/stores/session";
+import { axeViolations } from "@/test/axe";
+import { sessionFor } from "@/test/fixtures";
+import {
+  loadNamespaces,
+  nth,
+  renderAt,
+  SPECS,
+  stubApi,
+  type OrderSpec,
+} from "../orders/ordersTestKit";
+import { OrderPage } from "./OrderPage";
+
+/** An order typed in here, submitted, and held by area 2's workflow (prompt 020). */
+const HELD: OrderSpec = {
+  ...nth(SPECS, 1),
+  orderNo: "SO-20261213-0003",
+  entered: "submitted",
+  orderedDaysAgo: 1,
+  workflowLabel: "Fields confirmed",
+  workflowOwner: "PRODUCT_MANAGER",
+};
+
+const open = (spec: OrderSpec = HELD, query = "") =>
+  renderAt(
+    <OrderPage orderNo={spec.orderNo} />,
+    `/orders/${spec.orderNo}${query}`,
+  );
+
+const statusFacts = async () => {
+  const stage = await screen.findByText("Current Stage");
+  const facts = stage.closest("dl");
+  if (!facts) throw new Error("no status facts");
+  return facts;
+};
+
+const journeyCard = async () => {
+  const card = (await screen.findByText("Journey")).closest("section");
+  if (!card) throw new Error("no Journey card");
+  return card;
+};
+
+beforeAll(loadNamespaces);
+
+beforeEach(() => {
+  useSessionStore.setState({
+    status: "active",
+    session: sessionFor("SUPPORT"),
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("the page of an order typed in here that a team holds", () => {
+  it("names the team that holds it and the workflow's stage, and has no notice that nobody does", async () => {
+    stubApi({ specs: [HELD] });
+    open();
+    const facts = await statusFacts();
+    expect(within(facts).getByText("Fields confirmed")).toBeVisible();
+    expect(within(facts).getByText("Product manager")).toBeVisible();
+    expect(within(facts).queryByText("Nobody")).toBeNull();
+    expect(within(facts).queryByText("Not set")).toBeNull();
+    expect(
+      screen.queryByRole("region", {
+        name: "Submitted. No team has a task for it",
+      }),
+    ).toBeNull();
+  });
+
+  it("says the tracker follows only the demo orders, and links to the order's steps", async () => {
+    stubApi({ specs: [HELD] });
+    open();
+    const card = await journeyCard();
+    expect(
+      within(card).getByText(/follows only the demo orders for now/),
+    ).toBeVisible();
+    expect(
+      within(card).getByRole("link", { name: "See its steps" }),
+    ).toHaveAttribute("href", `/workflows/orders/${HELD.orderNo}`);
+    expect(within(card).queryByText(/not in the order flow/)).toBeNull();
+  });
+
+  it("still says it has no PO file, because it was typed in here", async () => {
+    stubApi({ specs: [HELD] });
+    const user = userEvent.setup();
+    open();
+    await user.click(await screen.findByRole("tab", { name: /Documents/ }));
+    expect(
+      await screen.findByText(
+        "No PO file is stored for an order typed in here.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("passes the accessibility check", async () => {
+    stubApi({ specs: [HELD] });
+    const { container } = open();
+    await journeyCard();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+});
