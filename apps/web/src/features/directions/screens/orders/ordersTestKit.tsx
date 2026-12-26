@@ -297,6 +297,12 @@ export interface ApiOptions {
   ordersForbidden?: boolean;
   /** One order's page cannot be read: the server answers 500. */
   orderFails?: boolean;
+  /** What the matches route answers; without it the order has no rows. */
+  matches?: unknown;
+  /** The matches route answers 500. */
+  matchesFail?: boolean;
+  /** The matches route answers 403. */
+  matchesForbidden?: boolean;
   tasks?: unknown[];
   /** What the source read of an order answers: null for an order typed in or a sample. */
   source?: unknown;
@@ -419,6 +425,28 @@ export function stubApi(options: ApiOptions = {}): string[] {
       }
       if (path.endsWith("/tracker/flow")) {
         return reply({ data: FLOW, meta: { mock: true } });
+      }
+      const matchesOf = /\/orders\/(SO-[\w-]+)\/matches$/.exec(path);
+      if (matchesOf) {
+        if (options.matchesFail || options.matchesForbidden) {
+          const code = options.matchesFail ? "INTERNAL_ERROR" : "FORBIDDEN";
+          return reply(
+            {
+              error: {
+                code,
+                message: "x",
+                details: null,
+                traceId: options.matchesFail
+                  ? "trace-matches-500"
+                  : "trace-matches-403",
+              },
+            },
+            options.matchesFail ? 500 : 403,
+          );
+        }
+        return reply({
+          data: options.matches ?? { orderNo: matchesOf[1], rows: [] },
+        });
       }
       const timeline = /\/tracker\/orders\/(SO-[\w-]+)$/.exec(path);
       if (timeline) {

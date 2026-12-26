@@ -9084,6 +9084,119 @@
         "tags": ["Orders"]
       }
     },
+    "/api/v1/orders/{orderNo}/matches": {
+      "get": {
+        "operationId": "Orders_matches",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderNo": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "rows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": ["customer", "item"]
+                              },
+                              "lineNo": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "printedNo": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "printedName": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "matchedNo": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "matchedName": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "possibleMatches": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "no": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "basis": {
+                                      "type": "string",
+                                      "enum": [
+                                        "name",
+                                        "identifier_slips",
+                                        "shared_identifier",
+                                        "description"
+                                      ]
+                                    }
+                                  },
+                                  "required": ["no", "name", "basis"],
+                                  "additionalProperties": false
+                                }
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "lineNo",
+                              "printedNo",
+                              "printedName",
+                              "matchedNo",
+                              "matchedName",
+                              "possibleMatches"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["orderNo", "rows"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match",
+        "tags": ["Orders"]
+      }
+    },
     "/api/v1/orders/{orderNo}/attachments": {
       "get": {
         "operationId": "Orders_attachmentsOf",

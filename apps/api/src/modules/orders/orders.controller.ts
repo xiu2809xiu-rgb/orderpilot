@@ -23,6 +23,7 @@ import {
   createSalesOrderSchema,
   orderAttachmentListResponseSchema,
   orderAttachmentResponseSchema,
+  orderMatchesResponseSchema,
   orderSeedResponseSchema,
   orderSourceResponseSchema,
   navisionNoSchema,
@@ -47,6 +48,7 @@ import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
 import { OrderAttachmentService } from "./order-attachment.service.js";
+import { OrderMatchesService } from "./order-matches.service.js";
 import { OrderSeedService } from "./order-seed.service.js";
 import { OrderSourceReadService } from "./order-source-read.service.js";
 import { OrdersService } from "./orders.service.js";
@@ -81,6 +83,8 @@ export class OrdersController {
     private readonly sources: OrderSourceReadService,
     @Inject(OrderAttachmentService)
     private readonly attachments: OrderAttachmentService,
+    @Inject(OrderMatchesService)
+    private readonly matchesOf: OrderMatchesService,
   ) {}
 
   @Get()
@@ -141,6 +145,20 @@ export class OrdersController {
         sessionId: auth.sessionId,
       }),
     };
+  }
+
+  @Get(":orderNo/matches")
+  @ApiParam({ name: "orderNo", schema: { type: "string" } })
+  @ApiOperation({
+    summary:
+      "The customer and item lines of an order, each with the Business Central record its number matched and the look-alikes with another number. A name is never the match",
+  })
+  @ApiOkResponse({ schema: openApiSchema(orderMatchesResponseSchema) })
+  async matches(
+    @Param("orderNo", orderNoParam) orderNo: string,
+    @Auth() auth: AuthContext,
+  ) {
+    return { data: await this.matchesOf.forOrder(orderNo, auth.user.role) };
   }
 
   @Get(":orderNo/attachments")
