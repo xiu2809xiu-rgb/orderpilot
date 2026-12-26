@@ -14,10 +14,13 @@ import { MESSAGES_PAGE_SIZE, type useMessages } from "./useMessages";
 /** The list in each of its states: loading, refused, failed, empty and filled. */
 export function MessageList({
   messages,
+  creating,
   emptyText,
   children,
 }: {
   messages: ReturnType<typeof useMessages>;
+  /** The cards of messages on their way. */
+  creating: ReactNode;
   emptyText: string;
   children: (draft: Draft) => ReactNode;
 }) {
@@ -47,6 +50,7 @@ export function MessageList({
   return (
     <div className="space-y-s2">
       {list.isError ? <PartialNotice onRetry={retry} /> : null}
+      {creating}
       {meta.total === 0 ? (
         <p className="fs-14 max-w-[72ch] text-muted-foreground">{emptyText}</p>
       ) : null}

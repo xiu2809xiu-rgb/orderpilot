@@ -24,11 +24,23 @@ export const SPARK_ANSWER_TIMEOUT_MS = 180_000;
 
 const SPARK_ASK_PATH = /^\/api\/v1\/spark\/conversations\/[^/]+\/messages$/;
 
-/** The generated code cannot pass a timeout, so the one slow route is found here. */
+/** A draft the AI writes waits for a model, as Spark's answer does. */
+function asksTheModel(config: MutatorConfig): boolean {
+  if (SPARK_ASK_PATH.test(config.url)) return true;
+  const { data } = config;
+  return (
+    config.url === "/api/v1/drafts" &&
+    typeof data === "object" &&
+    data !== null &&
+    "mode" in data &&
+    data.mode === "ai"
+  );
+}
+
+/** The generated code cannot pass a timeout, so the slow routes are found here. */
 function timeoutOf(config: MutatorConfig): number | undefined {
-  return config.method === "POST" && SPARK_ASK_PATH.test(config.url)
-    ? SPARK_ANSWER_TIMEOUT_MS
-    : undefined;
+  if (config.method !== "POST") return undefined;
+  return asksTheModel(config) ? SPARK_ANSWER_TIMEOUT_MS : undefined;
 }
 
 /**

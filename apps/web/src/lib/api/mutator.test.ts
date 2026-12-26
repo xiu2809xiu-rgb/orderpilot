@@ -53,4 +53,24 @@ describe("apiMutator waiting", () => {
     ]);
     expect(SPARK_ANSWER_TIMEOUT_MS).toBeGreaterThan(15_000);
   });
+
+  it("waits longer while the AI writes a draft", async () => {
+    const asked: (number | undefined)[] = [];
+    vi.spyOn(apiClient, "request").mockImplementation((options) => {
+      asked.push(options.timeoutMs);
+      return Promise.resolve(undefined as never);
+    });
+    const post = (url: string, data?: unknown) =>
+      apiMutator({ url, method: "POST", data });
+    await post("/api/v1/drafts", { mode: "ai" });
+    await post("/api/v1/drafts", { mode: "blank" });
+    await post("/api/v1/drafts/d-1/discard", { version: 1 });
+    await apiMutator({ url: "/api/v1/drafts", method: "GET" });
+    expect(asked).toEqual([
+      SPARK_ANSWER_TIMEOUT_MS,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
 });

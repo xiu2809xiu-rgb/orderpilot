@@ -40,13 +40,13 @@ describe("the Messages tab", () => {
       ),
     ).toBeVisible();
     // No raw key stands where a word should.
-    expect(document.body.textContent).not.toContain("empty.");
+    expect(document.body.textContent).not.toContain("emptyNext");
     expect(
       await screen.findByText(
-        "No message has been written for this order yet.",
-        { exact: false },
+        "No message has been written for this order yet. Press New message to start one.",
       ),
     ).toBeVisible();
+    expect(screen.getByRole("button", { name: "New message" })).toBeVisible();
     expect(
       screen.queryByRole("navigation", { name: "Pages of messages" }),
     ).toBeNull();
@@ -117,6 +117,7 @@ describe("the Messages tab", () => {
     serveDrafts({ detail: submittedDetail({ captureState: state }) });
     renderMessages();
     expect(await screen.findByText(words, { exact: false })).toBeVisible();
+    expect(screen.getByRole("button", { name: "New message" })).toBeVisible();
   });
 
   it("says nothing of the kind, and offers no revision, on a submitted order with stock", async () => {
@@ -129,6 +130,47 @@ describe("the Messages tab", () => {
     expect(
       screen.queryByText("The order asks for more than is in stock."),
     ).toBeNull();
+  });
+
+  it("offers to ask for a revised PO when the order is short, with that kind chosen", async () => {
+    serveDrafts({
+      detail: submittedDetail({
+        shortage: {
+          itemNo: "I-0001",
+          ordered: "5",
+          availableStock: "2",
+          shortBy: "3",
+        },
+        shortageCount: 1,
+      }),
+    });
+    const user = userEvent.setup();
+    renderMessages();
+    expect(
+      await screen.findByText("The order asks for more than is in stock."),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Ask the customer for a revised PO" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "New message" });
+    const revise = within(dialog).getByRole("radio", {
+      name: "Request for a revised PO",
+    });
+    expect(revise).toBeChecked();
+    expect(revise).toHaveFocus();
+  });
+
+  it("shows a role that may only read the messages no button it could not use, and says who can", async () => {
+    serveDrafts({ drafts: [draft()] });
+    renderMessages({ permissions: ["drafts.read", "orders.read"] });
+    const card = await screen.findByRole("article");
+    expect(
+      screen.getByText("Support edits and sends these messages."),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "New message" })).toBeNull();
+    for (const name of ["Edit", "Send", "Discard"]) {
+      expect(within(card).queryByRole("button", { name }), name).toBeNull();
+    }
   });
 
   it("draws an AI draft with who asked, its three badges and its text as text", async () => {
