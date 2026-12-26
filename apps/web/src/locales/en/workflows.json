@@ -120,7 +120,7 @@
     "description": "{{customer}}, customer PO {{po}}, ordered {{date}}.",
     "navisionNote": "{{orderNo}} is Business Central's sales order number.",
     "stepsHeading": "Steps",
-    "stepsDescription": "Where the order is on its way. The steps come from sample data for the demo.",
+    "stepsDescription": "Where the order is on its way, and the team each step belongs to.",
     "timelineHeading": "Timeline",
     "timelineEmpty": "Nothing has happened to this order yet.",
     "optional": "Only some orders",
@@ -130,7 +130,8 @@
       "done": "Done",
       "current": "Waiting here",
       "upcoming": "To come",
-      "skipped": "Not needed"
+      "skipped": "Not needed",
+      "cancelled": "Not done: cancelled"
     },
     "by": "{{name}}",
     "notFoundTitle": "This order is not in the sample data",
@@ -148,6 +149,7 @@
     "prepaymentPercent": "Prepayment asked for",
     "amountDue": "Amount due",
     "noneDue": "None outstanding",
+    "notDueYet": "Not due yet",
     "confirmed": "Confirmed payments",
     "noneConfirmed": "No payment confirmed yet.",
     "types": {
@@ -296,6 +298,50 @@
     "toast": {
       "reissued": "{{recordNo}} reissued as issue {{issue}}",
       "failed": "The PI was not reissued. Reload the page and try again."
+    }
+  },
+  "stockCheck": {
+    "heading": "Stock check",
+    "description": "The product manager says whether the stock covers the order. Available is Business Central's figure for each item.",
+    "lines": {
+      "caption": "The order's lines, with the stock available for each item",
+      "item": "Item",
+      "ordered": "Ordered",
+      "available": "Available",
+      "less": "Less than ordered",
+      "unknown": "Not in master data"
+    },
+    "question": "Does the stock on hand cover this order?",
+    "yes": "Yes, it covers the order",
+    "no": "No, the stock is short",
+    "sending": "Saving the answer",
+    "waiting": "Waiting on the product manager to answer.",
+    "covered": "Answered: the stock covers the order. Support checks and sends the PI next.",
+    "short": "Answered: the stock is short. The order is held until the customer sends a revised PO, and Support asks for it.",
+    "toast": {
+      "covered": "Stock check on {{orderNo}}: the stock covers it",
+      "short": "Stock check on {{orderNo}}: short, so the order is held",
+      "failed": "The answer was not saved. Reload the page and try again."
+    }
+  },
+  "cancel": {
+    "when": "If the customer will not revise the PO, Support may cancel the order.",
+    "start": "Cancel order",
+    "title": "Cancel {{orderNo}}?",
+    "body": "Cancel only when the customer will not revise the PO. This cannot be undone here: the order and its open tasks are cancelled, and your reason is kept on the order and in the audit trail.",
+    "reason": "Why is it cancelled?",
+    "reasonHint": "Every team that opens the order reads this. Leave out prices and bank details.",
+    "reasonRequired": "Say why the order is cancelled.",
+    "keep": "Keep the order",
+    "confirm": "Cancel the order",
+    "sending": "Cancelling",
+    "notice": {
+      "title": "Cancelled on {{date}}",
+      "reason": "Reason: {{reason}}"
+    },
+    "toast": {
+      "done": "{{orderNo}} is cancelled, with its open tasks.",
+      "failed": "The order was not cancelled."
     }
   }
 }

@@ -37,6 +37,7 @@ export function submittedDetail(
     orderDate: "2026-11-09",
     shipmentDate: null,
     workflowStatus: null,
+    workflowOwnerRole: null,
     amount: { ...SHOWN, value: "125.00" },
     currencyCode: "USD",
     shortage: null,

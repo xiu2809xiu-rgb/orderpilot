@@ -39,6 +39,7 @@ export function submittedOrder(
     version: 4,
     poVersionNo: 1,
     workflowStatus: null,
+    workflowOwnerRole: null,
     ...over,
   });
 }

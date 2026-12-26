@@ -11,5 +11,6 @@ export * from "./reminders.js";
 export * from "./sales-approval.js";
 export * from "./spr.js";
 export * from "./stock-check.js";
+export * from "./order-cancel.js";
 export * from "./task-sla.js";
 export * from "./tasks.js";
