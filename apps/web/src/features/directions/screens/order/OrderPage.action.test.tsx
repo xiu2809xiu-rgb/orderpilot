@@ -176,6 +176,7 @@ describe("the sample review for a role that may not upload", () => {
 describe("the same words as Home for the same task", () => {
   const NOTHING = "Records that this is done. OrderPilot sends nothing.";
   const CASES = [
+    ["REQUEST_PO_REVISION", "Mark as asked", NOTHING],
     ["SEND_PI", "Mark PI as sent", NOTHING],
     ["PACK_ORDER", "Mark as packed", NOTHING],
     ["RECOUNT_CARTONS", "Mark as counted", NOTHING],
@@ -212,6 +213,17 @@ describe("the same words as Home for the same task", () => {
       "Opens the form for the amount, the bank reference and the date.",
     );
     expect(screen.queryByRole("link", { name: "Confirm" })).toBeNull();
+  });
+
+  it("opens the steps page for the stock check, where the product manager answers it", async () => {
+    useSessionStore.setState({
+      status: "active",
+      session: sessionFor("PRODUCT_MANAGER"),
+    });
+    stubApi({ tasks: [taskOn(ORDER, "CHECK_STOCK")] });
+    open();
+    const link = await screen.findByRole("link", { name: "Check stock" });
+    expect(link).toHaveAttribute("href", STEPS);
   });
 
   it("sends no request to confirm a payment from the page's button", async () => {

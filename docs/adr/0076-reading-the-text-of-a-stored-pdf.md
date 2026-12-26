@@ -1,6 +1,6 @@
 # ADR 0076: Reading the text of a stored PDF, in a separate process
 
-- **Status:** Proposed. The reader is area 1's. Richie accepts or declines it in review, and Angelyn is asked to look at the attested-only rule (decision 8) and the audit rows (decision 12).
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to look at the attested-only rule (decision 8) and the audit rows (decision 12).
 - **Amended:** by [#499](https://github.com/xiu2809xiu-rgb/orderpilot/issues/499), 11 Dec 2026: decision 9 gains `squeezed_text`, and the gaps below change.
 - **Amended by #505:** by [#505](https://github.com/xiu2809xiu-rgb/orderpilot/issues/505), 24 Dec 2026: decision 9 binds an item's colour and squeeze facts to the glyphs painted where it lies, and the gap about binding by the first painted glyph is gone.
 - **Date:** 2026-12-11

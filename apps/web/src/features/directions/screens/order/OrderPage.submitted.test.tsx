@@ -102,11 +102,16 @@ describe("the page of a submitted order that no team holds", () => {
   });
 
   it("shows the workflow's label as the stage when a team holds it, and not Nobody", async () => {
-    const spec = { ...TYPED, workflowLabel: "Waiting for payment" };
+    const spec: OrderSpec = {
+      ...TYPED,
+      workflowLabel: "Waiting for payment",
+      workflowOwner: "FINANCE",
+    };
     stubApi({ specs: [spec] });
     open(spec);
     const facts = await statusFacts();
     expect(within(facts).getByText("Waiting for payment")).toBeVisible();
+    expect(within(facts).getByText("Finance")).toBeVisible();
     expect(within(facts).queryByText("Nobody")).toBeNull();
     expect(within(facts).queryByText("Not in the order flow")).toBeNull();
   });

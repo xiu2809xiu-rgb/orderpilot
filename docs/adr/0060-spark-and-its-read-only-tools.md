@@ -1,6 +1,6 @@
 # ADR 0060: Spark and its read-only tools
 
-- **Status:** Proposed. Spark's module is area 1's, and it touches area 4's permission matrix, its refusal wording and its destination check, so Richie accepts or declines it in review, with Angelyn's review of those three.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn's review of three parts that are area 4's is still asked: the permission matrix, the refusal wording and the destination check.
 - **Date:** 2026-11-22
 - **Story:** [#345](https://github.com/xiu2809xiu-rgb/orderpilot/issues/345), step 1 of P-95 ([#233](https://github.com/xiu2809xiu-rgb/orderpilot/issues/233)). Amends [ADR 0059](0059-the-ai-gateway-and-the-person-in-the-loop.md): its consequence "Spark does not use the gateway yet" is replaced by this record.
 
