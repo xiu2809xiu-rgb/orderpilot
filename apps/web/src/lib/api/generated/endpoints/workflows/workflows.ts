@@ -84,7 +84,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary The caller's own task inbox (mock data)
+ * @summary The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source)
  */
 export const workflowsMyTasks = (
     params?: WorkflowsMyTasksParams,
@@ -131,7 +131,7 @@ export type WorkflowsMyTasksQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type WorkflowsMyTasksQueryError = ErrorType<unknown>
 
 
-/** @summary The caller's own task inbox (mock data) */
+/** @summary The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsMyTasksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -142,7 +142,7 @@ export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsM
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The caller's own task inbox (mock data) */
+/** @summary The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -153,12 +153,12 @@ export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsM
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The caller's own task inbox (mock data) */
+/** @summary The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The caller's own task inbox (mock data) */
+/** @summary The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsMyTasks<TData = Awaited<ReturnType<typeof workflowsMyTasks>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyTasks>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -454,7 +454,7 @@ export function useWorkflowsUndoTask<TData = Awaited<ReturnType<typeof workflows
 
 
 /**
- * @summary Any role's task inbox, for roles that oversee (mock data)
+ * @summary Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source)
  */
 export const workflowsInboxTasks = (
     role: string,
@@ -504,7 +504,7 @@ export type WorkflowsInboxTasksQueryResult = NonNullable<Awaited<ReturnType<type
 export type WorkflowsInboxTasksQueryError = ErrorType<unknown>
 
 
-/** @summary Any role's task inbox, for roles that oversee (mock data) */
+/** @summary Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params: undefined |  WorkflowsInboxTasksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>> & Pick<
@@ -516,7 +516,7 @@ export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Any role's task inbox, for roles that oversee (mock data) */
+/** @summary Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>> & Pick<
@@ -528,13 +528,13 @@ export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflo
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Any role's task inbox, for roles that oversee (mock data) */
+/** @summary Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Any role's task inbox, for roles that oversee (mock data) */
+/** @summary Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflowsInboxTasks>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxTasksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxTasks>>, TError, TData>>, }
@@ -554,7 +554,7 @@ export function useWorkflowsInboxTasks<TData = Awaited<ReturnType<typeof workflo
 
 
 /**
- * @summary The caller's own reminders (mock data)
+ * @summary The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet
  */
 export const workflowsMyReminders = (
     params?: WorkflowsMyRemindersParams,
@@ -601,7 +601,7 @@ export type WorkflowsMyRemindersQueryResult = NonNullable<Awaited<ReturnType<typ
 export type WorkflowsMyRemindersQueryError = ErrorType<unknown>
 
 
-/** @summary The caller's own reminders (mock data) */
+/** @summary The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsMyRemindersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -612,7 +612,7 @@ export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The caller's own reminders (mock data) */
+/** @summary The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -623,12 +623,12 @@ export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workfl
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The caller's own reminders (mock data) */
+/** @summary The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The caller's own reminders (mock data) */
+/** @summary The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet */
 export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workflowsMyReminders>>, TError = ErrorType<unknown>>(
  params?: WorkflowsMyRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsMyReminders>>, TError, TData>>, }
  , queryClient?: QueryClient
@@ -933,7 +933,7 @@ export function useWorkflowsChangeSla<TData = Awaited<ReturnType<typeof workflow
 
 
 /**
- * @summary Any role's reminders, for roles that oversee (mock data)
+ * @summary Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source)
  */
 export const workflowsInboxReminders = (
     role: string,
@@ -983,7 +983,7 @@ export type WorkflowsInboxRemindersQueryResult = NonNullable<Awaited<ReturnType<
 export type WorkflowsInboxRemindersQueryError = ErrorType<unknown>
 
 
-/** @summary Any role's reminders, for roles that oversee (mock data) */
+/** @summary Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params: undefined |  WorkflowsInboxRemindersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>> & Pick<
@@ -995,7 +995,7 @@ export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Any role's reminders, for roles that oversee (mock data) */
+/** @summary Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>> & Pick<
@@ -1007,13 +1007,13 @@ export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof wor
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Any role's reminders, for roles that oversee (mock data) */
+/** @summary Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Any role's reminders, for roles that oversee (mock data) */
+/** @summary Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source) */
 export function useWorkflowsInboxReminders<TData = Awaited<ReturnType<typeof workflowsInboxReminders>>, TError = ErrorType<unknown>>(
  role: string,
     params?: WorkflowsInboxRemindersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsInboxReminders>>, TError, TData>>, }
