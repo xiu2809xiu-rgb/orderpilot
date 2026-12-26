@@ -4,7 +4,7 @@
 
 - **Whose it is.** The logo belongs to Spectra Innovations, not to OrderPilot. Spectra gave it to us and we may use it (Richie, 27 Dec 2026, [A-65](../../assumptions.md)). That covers this project. It is no licence for anyone who copies this repository.
 - **The one exception.** No other Spectra file goes into Git ([ADR 0083](../../adr/0083-the-repository-is-public-again.md), decision 7).
-- **Where the app shows it.** `apps/web/public/spectra-mark.svg` holds the mark on a white tile. The side panel, the sign-in page, the crash page, the loading screen and the browser tab all use that one file, through `apps/web/src/app/Logo.tsx` and `index.html`. The product keeps its own name, OrderPilot, beside the mark.
+- **Where the app shows it.** `apps/web/public/spectra-mark.svg` holds the mark on a white tile. The side panel, the sign-in page, the crash page, the loading screen and the browser tab all use that one file, through `apps/web/src/app/Logo.tsx` and `index.html`. The product keeps its own name, OrderPilot, which stands beside the mark wherever words fit.
 
 ## The rules
 

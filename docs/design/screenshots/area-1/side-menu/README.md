@@ -1,6 +1,6 @@
 # The side menu with Spectra's logo (#701)
 
-Taken on 27 Dec 2026 by the pictures workflow ([run 51985494361](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/51985494361)) from a Docker build of `feat/area1-spectra-logo-and-menu` at 0fc37d86, with the seeded synthetic data and the Mock AI. The commits after it change documents, comments and tests, and nothing that is drawn. The menu before this story is in [the earlier folder](../side-panel-and-home-head/README.md): its "after" pictures are the "before" of these.
+Taken on 27 Dec 2026 by the pictures workflow ([run 51985494361](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/51985494361)) from a Docker build of `feat/area1-spectra-logo-and-menu` at 0fc37d86, with the seeded synthetic data and the Mock AI. The commits after it change nothing that these pictures show: documents, comments, tests and, from `main`, how the kit sheet reads its colours. The menu before this story is in [the earlier folder](../side-panel-and-home-head/README.md): its "after" pictures are the "before" of these.
 
 | Picture                                             | Window      | Light                                | Dark                                    |
 | --------------------------------------------------- | ----------- | ------------------------------------ | --------------------------------------- |

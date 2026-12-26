@@ -1,8 +1,9 @@
 import { cn } from "@/lib/utils";
 
-// The name "OrderPilot" is always written beside the mark, so an empty alt says
-// that the picture adds nothing. It is a constant because the text check in
-// i18n.test.ts reads any literal alt as text.
+// Wherever the mark stands, words say the same: the name "OrderPilot" beside it,
+// or in the rail and on the loading screen words that a screen reader hears. So
+// an empty alt says that the picture adds nothing. It is a constant because the
+// text check in i18n.test.ts reads any literal alt as text.
 const DECORATIVE = "";
 
 /**
