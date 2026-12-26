@@ -1,6 +1,6 @@
 # The menu's numbers count stored records (#703)
 
-Taken on 27 Dec 2026 by the pictures workflow ([run 51992826438](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/51992826438)) from a Docker build of `feat/area1-menu-counts` at 9c418bb7, with the seeded synthetic data and the Mock AI. The commit after it changes a test and nothing that these pictures show.
+Taken on 27 Dec 2026 by the pictures workflow ([run 51992826438](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/51992826438)) from a Docker build of `feat/area1-menu-counts` at 9c418bb7, with the seeded synthetic data and the Mock AI. The commits after it change tests and nothing that these pictures show.
 
 The seeded data has no stored order, so the run submits some first. The light pictures were taken after two orders and the dark ones after four, which is why their numbers differ.
 
