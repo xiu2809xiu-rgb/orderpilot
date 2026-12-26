@@ -129,7 +129,12 @@ export type OrderCommand =
       readonly source: HoldSource;
       readonly ref?: string;
     }
-  | { readonly type: "CANCELLED"; readonly reason: string };
+  | {
+      readonly type: "CANCELLED";
+      readonly reason: string;
+      /** Refuse unless the short-stock hold alone keeps the order (#251, point 5). */
+      readonly onlyIfHeldFor?: "stock";
+    };
 
 export type OrderCommandType = OrderCommand["type"];
 
@@ -692,6 +697,9 @@ export class OrderStateMachine {
           : "it does not have that hold.";
       case "CANCELLED":
         if (!command.reason.trim()) return "say why it is cancelled.";
+        if (command.onlyIfHeldFor === "stock" && !heldOnlyForStock(state)) {
+          return "it is not held for short stock alone.";
+        }
         // A held order keeps the limit of the status it was held from.
         return state.status === "OnHold" &&
           state.resumeTo !== null &&

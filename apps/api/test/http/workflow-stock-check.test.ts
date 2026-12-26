@@ -917,8 +917,33 @@ describe("area 2's order handoff, stock check and short-stock hold (#251, points
             "REQUEST_PO_REVISION",
           ]);
 
+          const before = (await refusals(refused.sample)).length;
           const sample = await cancel("SUPPORT", refused.sample);
-          expect(sample.status, sample.text).toBe(404);
+          expect(sample.status, sample.text).toBe(409);
+          expect(await refusals(refused.sample)).toHaveLength(before + 1);
+          const unknown = await cancel("SUPPORT", "SO-20200101-0001");
+          expect(unknown.status, unknown.text).toBe(404);
+        });
+
+        it("refuses the wrong role before it says anything of the order, a sample or an unknown one included, and audits it (#616)", async () => {
+          for (const role of [
+            "PRODUCT_MANAGER",
+            "APPROVER",
+            "WAREHOUSE",
+            "FINANCE",
+            "LOGISTICS",
+          ] as const) {
+            for (const orderNo of [refused.sample, "SO-20200101-0002"]) {
+              const before = (await refusals(orderNo)).length;
+              const res = await cancel(role, orderNo);
+              expect(res.status, `${role} ${orderNo}`).toBe(403);
+              const rows = await refusals(orderNo);
+              expect(rows, `${role} ${orderNo}`).toHaveLength(before + 1);
+              expect(rows.map((row) => row.actor)).toContainEqual(
+                expect.objectContaining({ kind: "user", role }),
+              );
+            }
+          }
         });
 
         it("lets only Support cancel, refusing anyone else first whether or not the order is held", async () => {

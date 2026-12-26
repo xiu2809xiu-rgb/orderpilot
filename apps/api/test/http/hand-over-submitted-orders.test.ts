@@ -135,6 +135,27 @@ describe("handing over the orders submitted before area 2's handoff (ADR 0073, d
     expect(opened.map((task) => task.kind)).toEqual(["CHECK_STOCK"]);
     expect(opened[0]?.createdAt.toISOString()).toBe(submit?.occurredAt);
 
+    // The script names itself, beside the workflow's row, which names the submitter.
+    const trail = (await auditEvents(before)).filter(
+      (event) => event.entityId === orderNo,
+    );
+    const handed = trail.filter(
+      (event) => event.action === "workflow.handed-over",
+    );
+    expect(handed).toHaveLength(1);
+    expect(handed[0]).toMatchObject({
+      actor: {
+        kind: "system",
+        name: "operator script hand-over-submitted-orders",
+      },
+      entityType: "Order",
+      summary: `The operator script hand-over-submitted-orders started the workflow of ${orderNo}`,
+      traceId: REQUEST.traceId,
+    });
+    expect(
+      trail.find((event) => event.action === "workflow.started")?.changes,
+    ).toMatchObject({ data: { onBehalfOfUserId: submitter?.id } });
+
     const events = (await auditEvents(before)).length;
     const second = await run();
 
@@ -233,5 +254,10 @@ describe("handing over the orders submitted before area 2's handoff (ADR 0073, d
     expect(lines[0]).toMatch(new RegExp(`^${refused}: left, A sample order`));
     expect(lines[1]).toBe(`${next}: started`);
     expect(lines.join(" ")).not.toContain("62.50");
+    // Only the order it started has the script's row; a refusal keeps none.
+    const handed = (await auditEvents(before)).filter(
+      (event) => event.action === "workflow.handed-over",
+    );
+    expect(handed.map((event) => event.entityId)).toEqual([next]);
   });
 });

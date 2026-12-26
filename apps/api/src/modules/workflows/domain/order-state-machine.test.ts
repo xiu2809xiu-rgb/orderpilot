@@ -1111,6 +1111,33 @@ describe("cancelling", () => {
     expect(error.code).toBe("CONFLICT");
   });
 
+  it("cancels only an order held for short stock alone when the command says so (#616)", () => {
+    const cancel = {
+      type: "CANCELLED",
+      reason: "The customer will not revise the PO",
+      onlyIfHeldFor: "stock",
+    } as const;
+    const held = { resumeTo: "StockChecked", stockCoversOrder: false } as const;
+    expect(
+      machine.apply(
+        snapshot("OnHold", { ...held, holds: ["stock"] }),
+        cancel,
+        support,
+        AT,
+      ).state.status,
+    ).toBe("Cancelled");
+    for (const state of [
+      snapshot("Confirmed"),
+      snapshot("StockChecked"),
+      snapshot("OnHold", { ...held, holds: ["check:a"] }),
+      snapshot("OnHold", { ...held, holds: ["stock", "payment"] }),
+    ]) {
+      const error = refusal(() => machine.apply(state, cancel, support, AT));
+      expect(error.code, state.status).toBe("CONFLICT");
+      expect(error.message).toContain("not held for short stock alone");
+    }
+  });
+
   it("refuses to cancel an order on hold whose goods have already gone", () => {
     for (const resumeTo of ["Released", "AwaitingShippingDocuments"] as const) {
       const error = refusal(() =>

@@ -299,11 +299,6 @@ export class OrderWorkflowService {
     );
   }
 
-  /** Whether the machine lets this actor make the move at all, so a caller can keep the role first. */
-  mayMake(type: OrderCommand["type"], actor: OrderActor): boolean {
-    return this.machine.mayMake(type, actor);
-  }
-
   /** Whether the order has a workflow row at all, a seeded sample's included. */
   async hasWorkflow(orderRef: string): Promise<boolean> {
     return (await this.repository.find(orderRef)) !== null;
