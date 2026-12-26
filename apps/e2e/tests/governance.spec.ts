@@ -13,7 +13,6 @@ import {
   apiUrl,
   checkPage,
   expect,
-  expectNoButton,
   expectRefused,
   signInAs,
   test,
@@ -24,11 +23,15 @@ import { codeAt, stepOf } from "../src/totp.js";
 
 // The pattern every CRUD spec follows (CONTRIBUTING.md, "End-to-end tests"):
 // an allowed role sees the action, and a role without the permission sees no
-// button and is refused by the server. The matrix is the first screen with an
-// action one role holds and another can read without.
+// button and is refused by the server. After ADR 0058's cut no role reads the
+// matrix without managing it, and a spec may not grant one, because the specs
+// run side by side. So GovernancePage.test.tsx checks the hidden button, and
+// this spec keeps the server's refusal.
 
+// Warehouse and Logistics hold the same defaults, so if the server ever let
+// this through, the copy would change nothing for the specs beside it.
 const copy = {
-  fromRole: "SUPPORT",
+  fromRole: "WAREHOUSE",
   toRole: "LOGISTICS",
 } satisfies CopyRoleBody;
 
@@ -41,16 +44,8 @@ test.describe("Governance: the role and permission matrix", () => {
     ).toBeVisible();
   });
 
-  test("an auditor reads the matrix, sees no copy button, and is refused", async ({
-    page,
-  }) => {
-    await signInAs(page, "AUDITOR");
-    await page.goto("/governance");
-    await expect(
-      page.getByRole("heading", { name: "Role and permission matrix" }),
-    ).toBeVisible();
-    await expectNoButton(page, "Copy a role");
-    await expectRefused("AUDITOR", "POST", "/governance/matrix/copy", copy);
+  test("a role without roles.manage is refused a copy by a direct call", async () => {
+    await expectRefused("WAREHOUSE", "POST", "/governance/matrix/copy", copy);
   });
 });
 
@@ -66,7 +61,7 @@ test.describe("E2E #3: a direct call without the right", () => {
     );
     expect(traceId).toMatch(/^e2e-/);
 
-    await signInAs(page, "AUDITOR");
+    await signInAs(page, "SYSTEM_ADMIN");
     // A refusal's record is its route pattern, so a filter finds the route,
     // and the trace id proves the row is this call's.
     const view = new URLSearchParams({
@@ -93,8 +88,8 @@ test.describe("F-9: a refusal read in the audit viewer", () => {
   // The criterion asks for an auditor who sees a masked value. Every masking
   // rule for audit events once showed its field to the auditor only (ADR
   // 0064). ADR 0058 step 4 shows it to the system admin as well (decision 2),
-  // so both roles that sign in here read the reason in full, and its step 5
-  // stops signing in as the auditor. The masked side is checked in the API
+  // and its step 5 stops signing in as the auditor, so the system admin reads
+  // the reason in full here. The masked side is checked in the API
   // integration tests instead (apps/api/test/http/audit-viewer.test.ts, "a
   // role that may read the trail but is not an unmasked reader"): they give
   // Warehouse audit.read for that block only, and those files run one after
@@ -106,7 +101,7 @@ test.describe("F-9: a refusal read in the audit viewer", () => {
   const isOneEvent = (url: string) =>
     /\/api\/v1\/audit\/events\/[0-9a-f-]{36}$/.test(new URL(url).pathname);
 
-  test("filtered to refusals, the reason is shown in full to the system admin and to the auditor", async ({
+  test("filtered to refusals, the reason is shown in full to the system admin", async ({
     page,
   }) => {
     const traceId = await expectRefused(
@@ -154,21 +149,6 @@ test.describe("F-9: a refusal read in the audit viewer", () => {
     expect(shown.length).toBeGreaterThan(0);
     await expect(details).toContainText(shown);
     await checkPage(page);
-    const view = page.url();
-
-    // The auditor opens the same view and the same event, and reads the
-    // same reason.
-    await page.context().clearCookies();
-    await signInAs(page, "AUDITOR");
-    const auditorRead = page.waitForResponse((res) => isOneEvent(res.url()));
-    await page.goto(view);
-    const auditor = (await (await auditorRead).json()) as {
-      data: AuditEventView;
-    };
-    expect(
-      auditor.data.changes.find((c) => c.field === "reason"),
-    ).toMatchObject({ masked: false, after: shown });
-    await expect(page.getByRole("dialog")).toContainText(shown);
   });
 });
 
@@ -177,7 +157,7 @@ test.describe("The audit log at the demo's screen width", () => {
   // widest view. At 1440 px the table must fit its card, so Details is in
   // view without scrolling sideways.
   test("fits its card at 1440 px, with Details in view", async ({ page }) => {
-    await signInAs(page, "AUDITOR");
+    await signInAs(page, "SYSTEM_ADMIN");
     await page.goto("/audit?refusals=1");
     // #276 asks for this with the side panel open, as it is by default.
     await expect(page.locator("[data-collapsed]")).toHaveAttribute(
