@@ -169,7 +169,10 @@ export class WorkflowsController {
 
   @Get("tasks")
   @RequirePermission("workflows.read")
-  @ApiOperation({ summary: "The caller's own task inbox (mock data)" })
+  @ApiOperation({
+    summary:
+      "The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source)",
+  })
   @openApiQuery(tasksQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(taskListResponseSchema) })
   async myTasks(
@@ -235,7 +238,8 @@ export class WorkflowsController {
   @RequirePermission("workflows.inboxes.any")
   @roleParam
   @ApiOperation({
-    summary: "Any role's task inbox, for roles that oversee (mock data)",
+    summary:
+      "Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source)",
   })
   @openApiQuery(tasksQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(taskListResponseSchema) })
@@ -665,7 +669,10 @@ export class WorkflowsController {
 
   private async tasksOf(role: InboxRole, query: TasksQuery, viewer: Role) {
     const page = await this.workflows.tasks(role, query, viewer);
-    return { data: page.items, meta: { ...page.meta, ...MOCK } };
+    return {
+      data: page.items,
+      meta: { ...page.meta, mock: query.source !== "stored" },
+    };
   }
 
   private async remindersOf(role: InboxRole, query: RemindersQuery) {

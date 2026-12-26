@@ -10,6 +10,9 @@
 ### The caller's own task inbox (a role with an inbox). Filter with ?overdue=true, ?priority=high or ?kind=CONFIRM_PAYMENT.
 GET {{baseUrl}}/api/v1/workflows/tasks?page=1&pageSize=25
 
+### Only the tasks of stored orders, which is what the menu counts. meta.samples says how many samples were left out. ?source=sample gives those.
+GET {{baseUrl}}/api/v1/workflows/tasks?source=stored&pageSize=1
+
 ### Another role's inbox. Needs workflows.inboxes.any (the Management approver; Management and Auditor still hold it until they retire).
 GET {{baseUrl}}/api/v1/workflows/inboxes/WAREHOUSE/tasks
 

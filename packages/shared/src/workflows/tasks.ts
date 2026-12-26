@@ -3,6 +3,7 @@ import { pageQuerySchema } from "../envelope.js";
 import { maskedFieldSchema } from "../governance/masking.js";
 import { paymentTypeSchema } from "../governance/payment.js";
 import { decimalStringSchema } from "../money.js";
+import { orderSourceSchema } from "../order-source.js";
 import { recordRefSchema } from "../record-number.js";
 import { roleSchema } from "../roles.js";
 import { mockRecordedSchema, orderNoSchema } from "./common.js";
@@ -145,6 +146,8 @@ export const tasksQuerySchema = pageQuerySchema.extend({
   overdue: z.enum(["true", "false"]).optional(),
   kind: taskKindSchema.optional(),
   priority: taskPrioritySchema.optional(),
+  /** Keeps the tasks of stored orders, or those of the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
 });
 export type TasksQuery = z.infer<typeof tasksQuerySchema>;
 

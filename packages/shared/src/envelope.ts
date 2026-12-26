@@ -17,6 +17,23 @@ export function pageEnvelope<T extends z.ZodType>(item: T) {
   return z.object({ data: z.array(item), meta: pageMetaSchema });
 }
 
+/**
+ * `{ data, meta }` for a page of a list that holds stored records and the
+ * demo's samples. `total` counts what the request asked for. `samples` says how
+ * many samples match the same filters, on this page or not, so a screen can
+ * name them and never add them to the number people work from.
+ */
+export function mixedPageEnvelope<T extends z.ZodType>(item: T) {
+  return z.object({
+    data: z.array(item),
+    meta: pageMetaSchema.extend({
+      /** False when the request asked for stored records only. */
+      mock: z.boolean(),
+      samples: z.int().min(0),
+    }),
+  });
+}
+
 /** The last page a request may name: a skip beyond this only strains the database. */
 export const MAX_PAGE = 100_000;
 

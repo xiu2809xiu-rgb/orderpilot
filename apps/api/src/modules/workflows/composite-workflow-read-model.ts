@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
-  parseRecordNumber,
+  orderSourceOf,
   type InboxRole,
   type UnmaskedOrderFlow,
   type UnmaskedWorkflowTask,
@@ -12,13 +12,8 @@ import { StoredWorkflowReadModel } from "./stored-workflow-read-model.js";
 import { WorkflowReadModel } from "./workflow-read-model.js";
 import type { RoleTask } from "./workflow-task.repository.js";
 
-/**
- * A stored order's number is an OrderPilot record number, `SO-20261213-0001`,
- * and a sample's is not, `SO-0001`. A parse, not a prefix test, as area 1's
- * `CompositeOrderDirectory` does.
- */
 function isStored(orderNo: string): boolean {
-  return parseRecordNumber(orderNo) !== null;
+  return orderSourceOf(orderNo) === "stored";
 }
 
 /**

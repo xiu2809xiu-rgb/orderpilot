@@ -1,19 +1,21 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
-import type {
-  DocumentTypeConfig,
-  HandedTask,
-  InboxRole,
-  OpenRule,
-  OrderFlow,
-  UnmaskedOrderFlow,
-  PageMeta,
-  PageQuery,
-  Role,
-  SprDetail,
-  TasksQuery,
-  WorkflowReminder,
-  UnmaskedWorkflowTask,
-  WorkflowTask,
+import {
+  orderSourceOf,
+  type DocumentTypeConfig,
+  type HandedTask,
+  type InboxRole,
+  type OpenRule,
+  type OrderFlow,
+  type OrderSource,
+  type UnmaskedOrderFlow,
+  type PageMeta,
+  type PageQuery,
+  type Role,
+  type SprDetail,
+  type TasksQuery,
+  type WorkflowReminder,
+  type UnmaskedWorkflowTask,
+  type WorkflowTask,
 } from "@orderpilot/shared";
 import { NotFoundError } from "../../common/domain-error.js";
 import { ApprovalPolicy } from "./domain/approval-policy.js";
@@ -36,6 +38,12 @@ export interface Page<T> {
   readonly meta: PageMeta;
 }
 
+/** A page of tasks, with how many of the samples match the same filters. */
+export interface TaskPage {
+  readonly items: WorkflowTask[];
+  readonly meta: PageMeta & { readonly samples: number };
+}
+
 function paged<T>(all: readonly T[], query: PageQuery): Page<T> {
   const start = (query.page - 1) * query.pageSize;
   return {
@@ -53,6 +61,15 @@ function byUrgency(a: UnmaskedWorkflowTask, b: UnmaskedWorkflowTask): number {
     PRIORITY_RANK[a.priority ?? "normal"] -
     PRIORITY_RANK[b.priority ?? "normal"];
   return byPriority || a.dueAt.localeCompare(b.dueAt);
+}
+
+/**
+ * A task is as real as its order, so a task the machine opened on a sample is
+ * a sample too. Every sample task names its order: one that names none, such as
+ * a request raised from stock, is a stored record.
+ */
+function sourceOf(task: UnmaskedWorkflowTask): OrderSource {
+  return task.orderNo === null ? "stored" : orderSourceOf(task.orderNo);
 }
 
 /**
@@ -91,24 +108,31 @@ export class WorkflowsService {
    * A role's tasks, filtered and paged on the server so a long inbox stays
    * quick. `viewer` is the role of the person asking, which decides what of
    * the money they see (#275): it differs from `role` when an inbox is read by
-   * someone who oversees it.
+   * someone who oversees it. The samples are always counted apart, so no
+   * screen can take them for work (#703).
    */
   async tasks(
     role: InboxRole,
     query: TasksQuery,
     viewer: Role,
-  ): Promise<Page<WorkflowTask>> {
+  ): Promise<TaskPage> {
     const open = await this.openTasks(role);
-    const shown = open.filter(
+    const matching = open.filter(
       (task) =>
         (query.overdue !== "true" || task.overdue) &&
         (!query.kind || task.kind === query.kind) &&
         (!query.priority || task.priority === query.priority),
     );
+    const shown = matching.filter(
+      (task) => !query.source || sourceOf(task) === query.source,
+    );
     const page = paged(shown.sort(byUrgency), query);
     return {
-      ...page,
       items: page.items.map((task) => toTaskView(task, viewer)),
+      meta: {
+        ...page.meta,
+        samples: matching.filter((task) => sourceOf(task) === "sample").length,
+      },
     };
   }
 
