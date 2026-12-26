@@ -193,6 +193,24 @@ describe("DocumentFilingRecord", () => {
     expect(invoice.customerNo).toBeNull();
   });
 
+  it("files no customer number for a PI, an invoice or a packing list that names a customer", () => {
+    for (const type of [
+      "PROFORMA_INVOICE",
+      "SALES_INVOICE",
+      "PACKING_LIST",
+    ] as const) {
+      const named = DocumentFilingRecord.of(
+        facts({
+          classifiedType: type,
+          readAs: type,
+          fields: [confirmed("customerName", "CUST-0001 Synthetic Ltd")],
+        }),
+      );
+      expect(named.customerNo, type).toBeNull();
+      expect(named.companyName, type).toBe("CUST-0001 Synthetic Ltd");
+    }
+  });
+
   it("keeps a date only when it is one real calendar date", () => {
     const dated = (printed: string) =>
       DocumentFilingRecord.of(
