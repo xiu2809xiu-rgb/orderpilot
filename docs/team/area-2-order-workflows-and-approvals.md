@@ -36,7 +36,7 @@ How area 2 meets the others ([How the areas connect](../../CLAUDE.md#how-the-are
 
 - **State machine as data.** A transition table: from state, event, guard, to state, effects. The machine is a domain class with no HTTP or Prisma, so every transition can be unit-tested. Azri writes it himself (C-2).
 - **Commands for actions.** Each action (approve, reject, confirm payment, release) is a command with its own validation, checked by the policy, then applied by the machine.
-- **Events out, through the outbox** (planned: P-15). A transition and its events commit in the same transaction, so a retry never loses or doubles one. Idempotency keys make a repeated command harmless.
+- **Events out, through the outbox** (it is there since 27 Dec, and the machine does not publish yet: [how to](../architecture/domain-events.md)). A transition and its events commit in the same transaction, so a retry never loses or doubles one. Idempotency keys make a repeated command harmless.
 - **Strategies for timing.** Reminder and escalation schedules are a Strategy, configured per step, run by BullMQ jobs (planned: P-9, P-15). Deadlines are in Singapore time.
 - **Numbers.** OrderPilot's own records take a type prefix, the date and a running number, such as `SPR-20261102-0001` (planned: P-7 and C-1), shown beside Business Central's numbers.
 
@@ -157,7 +157,7 @@ It starts each such order at the product manager's stock check, one transaction 
 **Not done yet:**
 
 - The routes and screens still answer from the mock until a story binds them (C-3 is the first). A seeded sample order is not the machine's to run, so the tracker needs its mock until the demo's orders run on the machine.
-- Events are saved as rows and not published until P-15.
+- Events are saved as rows and not published. The outbox for them is there since 27 Dec: [how to publish one](../architecture/domain-events.md).
 - **The browser does not send an Idempotency-Key yet.** Area 1's generated client and `ApiClient` drop extra headers. Passing it on is the next pull request, with Richie's review.
 - **Only the SPR commands take a key.** The task and payment commands still run on the mock overlay, and take one when C-5 moves them to the database.
 - **Keys never expire.** `WorkflowCommand` keeps every one. Clearing out old ones can use its `createdAt` index later.
@@ -212,7 +212,7 @@ C-1 landed these. Every route and screen answers with typed mock data from `@ord
   - `/workflows/reminders`: what is due, who was told, and where it goes if nobody acts.
   - Each covers loading, empty with a next action, error with retry and a trace id, permission denied and success. Screenshots are in `docs/design/screenshots/area-2`.
 - **Test skeleton** (`workflows.todo.test.ts`): `it.todo` for transitions, SPR limits, the payment gate, reminders and escalations, and retries with idempotency. Real tests cover the pieces the base wrote: the mock data against the contracts, the shortfall arithmetic, record numbers (including concurrent requests), the routes and their permissions, and each screen.
-- **From the platform:** the shared contracts, roles and permissions (P-7); the API shell (P-8); the database, queues and audit writer (P-9); sign-in and the permissions guard (P-10); the web shell (P-11) and common components (P-12); the generated hooks and mocks (P-26). Still to come from the platform: the event bus, outbox, worker and live updates (P-15).
+- **From the platform:** the shared contracts, roles and permissions (P-7); the API shell (P-8); the database, queues and audit writer (P-9); sign-in and the permissions guard (P-10); the web shell (P-11) and common components (P-12); the generated hooks and mocks (P-26). And the event bus with its outbox (P-15, [how to use it](../architecture/domain-events.md)). Still to come from the platform: live updates, and jobs in the worker (P-15).
 
 ## What's yours to build
 

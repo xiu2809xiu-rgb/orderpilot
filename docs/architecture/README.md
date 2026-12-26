@@ -1,6 +1,6 @@
 # Architecture
 
-How the API is built, and how to add to it. The decisions are in [ADR 0008](../adr/0008-nestjs-layered-modules.md) (layers) and [ADR 0009](../adr/0009-observability-baseline.md) (logs and health). The named patterns are in [patterns.md](patterns.md). How a confirmed document reaches the checks is in [documents-to-checks.md](documents-to-checks.md).
+How the API is built, and how to add to it. The decisions are in [ADR 0008](../adr/0008-nestjs-layered-modules.md) (layers) and [ADR 0009](../adr/0009-observability-baseline.md) (logs and health). The named patterns are in [patterns.md](patterns.md). How to publish a domain event, and how to handle one, is in [domain-events.md](domain-events.md). How a confirmed document reaches the checks is in [documents-to-checks.md](documents-to-checks.md).
 
 The architecture is also drawn as code: C4 context and containers, the two flows, the PO-to-approval sequence, the data model, the data flow and the deployment, rendered to SVG with a check in CI. They are in [docs/diagrams](../diagrams/README.md) ([ADR 0103](../adr/0103-diagrams-as-code.md)).
 
@@ -19,6 +19,7 @@ apps/api/
     config/                  env schema (zod), AppConfig, env file loading
     common/                  Domain errors, exception filter, validation pipe, repository base, request id
     logging/                 pino setup, the request logger, AppLogger for Nest
+    events/                  Domain events: the outbox, its delivery, the publisher, the handlers
     health/                  The worked example of a module: controller, service, repository, domain/
     system/                  The first versioned route, and the reference for lists
   test/                      HTTP-level tests: they boot the real app and call it

@@ -54,7 +54,7 @@ Which folders belong to each of the four areas:
 
 | Stories    | What they bring                                                            |
 | ---------- | -------------------------------------------------------------------------- |
-| P-15       | The domain event bus with its outbox and live updates                      |
+| P-15       | Live updates in the browser, and jobs in the worker                        |
 | P-20, P-21 | Writing to Business Central (the mock), and the rest of the demo documents |
 | P-22       | The rest of the Pro UI kits, set up as the design system                   |
 | P-23, P-25 | The 3D scene, and the slides                                               |

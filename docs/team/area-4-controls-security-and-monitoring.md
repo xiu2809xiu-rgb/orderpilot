@@ -288,7 +288,7 @@ await authorisation.enforce(
 - **Area 1:** call `reportDetails` from vendor PI confirmation and P-68's port, `recordBaseline` from P-20, and run `seedVendorBankBaselines` from `seeders.ts`.
 - **Area 2 and P-104:** call `enforce` with the stored `vendorNo`, and show `openHoldsFor`.
 - **`payments.post`** is held by no role, so vendor payments are refused for everyone until P-104's permission is decided.
-- **Events** wait for the bus (P-15).
+- **Events:** the bus is there since 27 Dec (P-15, [how to publish one](../architecture/domain-events.md)). `payment.holdRaised` and `payment.holdCleared` are not published yet.
 
 ## The approver group (#252)
 
