@@ -367,6 +367,8 @@ describe("the events of a document", () => {
   });
 
   it("holds the event back while master data cannot answer, and counts no failed try", async () => {
+    // What the tests above left waiting goes out first, so the outage meets this event alone.
+    await deliver();
     const { id } = await confirmed();
     vi.spyOn(t.app.get(PoMasterLists), "items").mockRejectedValueOnce(
       new Error("Synthetic: master data is down."),
