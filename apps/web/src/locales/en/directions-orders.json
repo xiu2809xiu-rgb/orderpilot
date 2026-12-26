@@ -342,6 +342,30 @@
       "notRecorded": "PO version not recorded",
       "typedHereVersionsBody": "Orders typed in here are not checked, and that includes every PO version of this order. Checks run on documents that have been read."
     },
+    "matches": {
+      "title": "Customer and items matched on Business Central numbers",
+      "description": "A match is made on the number only. A similar name with another number is shown as possible, for a person to look at. It is never used as the match.",
+      "region": "Customer and item matches",
+      "kind": "Kind",
+      "customer": "Customer",
+      "item": "Item {{line}}",
+      "onOrder": "On the order",
+      "matched": "In Business Central",
+      "possible": "Possible matches (not matched)",
+      "noMatch": "No record with this number",
+      "none": "None",
+      "possibleTag": "Possible",
+      "basis": {
+        "name": "similar name",
+        "description": "similar description",
+        "identifier_slips": "similar part number",
+        "shared_identifier": "shares the part number"
+      },
+      "emptyTitle": "No matches to show",
+      "emptyBody": "This order has no customer or item lines to match.",
+      "loading": "Loading the matches",
+      "deniedBody": "Your role may not read this order's customer and items."
+    },
     "versions": {
       "title": "PO versions",
       "sampleOne": "This sample has one PO version, and nothing is stored for it.",
