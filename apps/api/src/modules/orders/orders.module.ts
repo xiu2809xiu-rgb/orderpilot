@@ -1,13 +1,19 @@
 import { Module } from "@nestjs/common";
 import { AuditModule } from "../../audit/audit.module.js";
 import { UsersModule } from "../../users/users.module.js";
+import { DocumentsModule } from "../documents/documents.module.js";
 import { MasterDataModule } from "../master-data/master-data.module.js";
 import { WorkflowsModule } from "../workflows/workflows.module.js";
 import { OrderDirectoryModule } from "./directory/order-directory.module.js";
 import { OrderHandoff } from "./domain/order-handoff.js";
 import { OrderMasking } from "./domain/order-masking.js";
 import { LoggingOrderHandoff } from "./mock/logging-order-handoff.js";
+import { OrderAttachmentRepository } from "./order-attachment.repository.js";
+import { OrderAttachmentService } from "./order-attachment.service.js";
 import { OrderNumberAllocator } from "./order-number.allocator.js";
+import { OrderSeedService } from "./order-seed.service.js";
+import { OrderSourceGate } from "./order-source.gate.js";
+import { OrderSourceReadService } from "./order-source-read.service.js";
 import { OrdersController } from "./orders.controller.js";
 import { OrdersService } from "./orders.service.js";
 import { OrdersWriteService } from "./orders-write.service.js";
@@ -27,6 +33,7 @@ import { PoVersionsService } from "./po-versions.service.js";
     WorkflowsModule,
     AuditModule,
     UsersModule,
+    DocumentsModule,
   ],
   controllers: [OrdersController, PoVersionsController],
   providers: [
@@ -36,6 +43,11 @@ import { PoVersionsService } from "./po-versions.service.js";
     PoVersionsService,
     PoVersionRepository,
     OrderNumberAllocator,
+    OrderSeedService,
+    OrderAttachmentRepository,
+    OrderAttachmentService,
+    OrderSourceGate,
+    OrderSourceReadService,
     OrderMasking,
     // Area 2 binds its class under this token with one line (ADR 0072).
     { provide: OrderHandoff, useClass: LoggingOrderHandoff },

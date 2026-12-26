@@ -144,11 +144,12 @@ describe("the home page of a role with an inbox", () => {
     await user.click(
       await screen.findByRole("button", { name: "Mark as packed for SO-0100" }),
     );
-    const next = await screen.findByRole("button", {
-      name: "Mark as packed for SO-0101",
-    });
+    // Found again inside the wait: the refetch can draw the row anew, so the
+    // button found before it is not always the one that ends up focused.
     await waitFor(() => {
-      expect(next).toHaveFocus();
+      expect(
+        screen.getByRole("button", { name: "Mark as packed for SO-0101" }),
+      ).toHaveFocus();
     });
   });
 
@@ -291,11 +292,10 @@ describe("the home page of a role with an inbox", () => {
     );
     // A guard on the focus rule, not proof of the row count: focus lands on
     // the next row's action when more tasks wait than are shown.
-    const next = await screen.findByRole("button", {
-      name: "Mark as packed for SO-703",
-    });
     await waitFor(() => {
-      expect(next).toHaveFocus();
+      expect(
+        screen.getByRole("button", { name: "Mark as packed for SO-703" }),
+      ).toHaveFocus();
     });
   });
 

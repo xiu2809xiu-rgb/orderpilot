@@ -8,6 +8,9 @@
 // 3. No S3_ENDPOINT: the live demo uses a real bucket, not MinIO.
 // 4. No postgres service: the database is Neon (the one postgres image is the
 //    backup tool, under the "tools" profile).
+// 5. The migrate service runs `prisma migrate deploy` and then
+//    `dist/database/markers/record-migration-markers.js`, in that order, so a
+//    release records the audit events of what its migrations changed (#466).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -57,7 +60,32 @@ export function checkCompose(text) {
       "a postgres or minio service: the database is Neon, documents are in a bucket",
     );
   }
+  const migrate = migrateCommand(lines);
+  const deploy = migrate.indexOf("prisma migrate deploy");
+  const markers = migrate.indexOf(
+    "dist/database/markers/record-migration-markers.js",
+  );
+  if (deploy < 0 || markers < deploy) {
+    problems.push(
+      "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js",
+    );
+  }
   return problems;
+}
+
+/**
+ * The text of the migrate service's `command`, which spans lines.
+ * @param {string[]} lines The compose file without comment lines.
+ * @returns {string} The command, or an empty string when there is none.
+ */
+function migrateCommand(lines) {
+  const start = lines.findIndex((line) => /^ {2}migrate:\s*$/.test(line));
+  if (start < 0) return "";
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^ {2}\S/.test(line));
+  const body = (end < 0 ? rest : rest.slice(0, end)).join("\n");
+  const command = /^ {4}command:([\s\S]*?)(?=^ {4}\S|$(?![\s\S]))/m.exec(body);
+  return command?.[1] ?? "";
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

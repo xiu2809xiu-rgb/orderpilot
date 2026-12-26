@@ -51,6 +51,18 @@ function toDomain(row: Row): SalesOrder {
     createdBy: row.createdBy,
     version: row.version,
     poVersionNo: row.poVersionNo,
+    source:
+      row.sourceDocumentId === null ||
+      row.sourceFileSha256 === null ||
+      row.sourceConfirmedById === null ||
+      row.sourceConfirmedAt === null
+        ? null
+        : {
+            documentId: row.sourceDocumentId,
+            fileSha256: row.sourceFileSha256,
+            confirmedById: row.sourceConfirmedById,
+            confirmedAt: row.sourceConfirmedAt,
+          },
     lines: row.lines.map((line) => ({
       lineNo: line.lineNo,
       itemNo: line.itemNo,
@@ -97,6 +109,10 @@ export class SalesOrderRepository {
           currencyCode: order.currencyCode,
           prepaymentPercent: order.prepaymentPercent,
           createdBy: order.createdBy,
+          sourceDocumentId: order.source?.documentId ?? null,
+          sourceFileSha256: order.source?.fileSha256 ?? null,
+          sourceConfirmedById: order.source?.confirmedById ?? null,
+          sourceConfirmedAt: order.source?.confirmedAt ?? null,
           lines: {
             create: order.lines.map((line) => ({
               lineNo: line.lineNo,
@@ -211,6 +227,27 @@ export class SalesOrderRepository {
         AND (${except}::text IS NULL OR "orderNo" <> ${except}::text)
       LIMIT 1`;
     return rows[0]?.orderNo ?? null;
+  }
+
+  /**
+   * The live order made from this document, or null. A void order is history:
+   * the partial unique index lets its document and file make a new one.
+   */
+  async findLiveBySourceDocument(documentId: string): Promise<string | null> {
+    const row = await this.database.client.salesOrder.findFirst({
+      where: { sourceDocumentId: documentId, captureState: { not: "VOID" } },
+      select: { orderNo: true },
+    });
+    return row?.orderNo ?? null;
+  }
+
+  /** The live order made from a PO file with this hash, whoever uploaded it. */
+  async findLiveBySourceFile(sha256: string): Promise<string | null> {
+    const row = await this.database.client.salesOrder.findFirst({
+      where: { sourceFileSha256: sha256, captureState: { not: "VOID" } },
+      select: { orderNo: true },
+    });
+    return row?.orderNo ?? null;
   }
 
   async findByNo(orderNo: string): Promise<SalesOrder | null> {

@@ -1,3 +1,7 @@
+import {
+  classifiedDocumentTypeSchema,
+  type ClassifiedDocumentType,
+} from "@orderpilot/shared";
 import { z } from "zod";
 import type { TruthEntry } from "./accuracy-scorer.js";
 
@@ -21,4 +25,23 @@ export interface EvalTruth {
 export function readEvalTruth(json: string): EvalTruth {
   const raw: unknown = JSON.parse(json);
   return truthFileSchema.parse(raw);
+}
+
+// What the document-type figure reads of a truth file: the type, and the layout
+// when the file has one. The fields of a PI or an invoice are not read here, and
+// a file with no type, or a type outside the seven, is refused.
+const typeTruthSchema = z.object({
+  documentType: classifiedDocumentTypeSchema,
+  layout: z.string().min(1).optional(),
+});
+
+export interface TypeTruth {
+  readonly documentType: ClassifiedDocumentType;
+  readonly layout: string | undefined;
+}
+
+export function readTypeTruth(json: string): TypeTruth {
+  const raw: unknown = JSON.parse(json);
+  const parsed = typeTruthSchema.parse(raw);
+  return { documentType: parsed.documentType, layout: parsed.layout };
 }

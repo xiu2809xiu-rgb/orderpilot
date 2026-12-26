@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module.js";
 import { Clock, SystemClock } from "../common/clock.js";
 import { AppConfig } from "../config/app-config.js";
+import { AccountNoticeModule } from "../modules/governance/account-notice.module.js";
 import { GovernancePermissionPolicy } from "../modules/governance/governance-permission-policy.js";
 import { SessionsModule } from "../sessions/sessions.module.js";
 import { SecretBox, deriveKey } from "../two-step/domain/secret-box.js";
@@ -37,7 +38,13 @@ export class AuthModule {
   static register(config: AppConfig): DynamicModule {
     return {
       module: AuthModule,
-      imports: [AuditModule, UsersModule, SessionsModule, TwoStepStoreModule],
+      imports: [
+        AuditModule,
+        UsersModule,
+        SessionsModule,
+        TwoStepStoreModule,
+        AccountNoticeModule,
+      ],
       controllers: config.demoMode
         ? [AuthController, TwoStepController, DemoAuthController]
         : [AuthController, TwoStepController],

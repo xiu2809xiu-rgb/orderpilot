@@ -33,6 +33,9 @@ const ATTEMPT: Readonly<Record<Permission, string>> = {
   "tasks.complete": "acting on a task",
   "masking.customerNote": "seeing the sample customer note",
   "spark.use": "asking Spark",
+  "drafts.read": "viewing a draft message",
+  "drafts.edit": "writing a draft message",
+  "drafts.send": "sending a draft message",
 };
 
 /** "Sophia Chen was refused acting on a task". */

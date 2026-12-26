@@ -12,7 +12,7 @@ They inform names, fields and flows only.
 - No screenshots of any other product in the repository.
 - **Confirm first.** Spectra's Business Central may be older or customised. **Every Business Central detail below is an assumption to confirm at the briefing call** (T-2). Each one is listed in [the assumptions](../assumptions.md), and [the questions for the client](../client/questions-for-client.md#from-our-business-central-notes) ask about it.
 
-The story numbers in the tables say where each idea is planned to land. None of those stories has been built yet.
+The story numbers in the tables say where each idea is planned to land. Of those stories, P-19 (the mock Business Central) is built; the board says where the others stand.
 
 ## What standard Business Central keeps, and how OrderPilot uses it
 
@@ -35,7 +35,7 @@ The story numbers in the tables say where each idea is planned to land. None of 
 - **Access:**
   - NAV 2009 and later publish pages as SOAP web services, and NAV 2013 and later also as OData. Business Central, its successor, adds a REST API.
   - Business Central's API v2.0 renames many of these fields, and the connector (planned: P-20) maps them to the names used here.
-  - Our mock Business Central (planned: P-19) speaks OData-style JSON with these names in camelCase.
+  - Our mock Business Central (Today: P-19) speaks OData-style JSON with these names in camelCase.
   - [The data formats](../data-formats.md) use Business Central's names, so Spectra's staff recognise them.
 
 ## Patterns from a small-business inventory system
@@ -60,3 +60,49 @@ The story numbers in the tables say where each idea is planned to land. None of 
 ## Questions for the briefing call
 
 The six questions these notes raise are Q-13 to Q-18 in [the questions for the client](../client/questions-for-client.md#from-our-business-central-notes): the PI and payment records, approval limits, vendors' bank details, forwarders and AWB/BL numbers, brand ownership, and returns.
+
+## The mock Business Central's names (P-19)
+
+The mock Business Central ([the docs](../api/mock-systems.md), `services/mock-business-central`) answers with the field names of API v2.0 as we know them from Microsoft's reference, in camelCase. These notes are in our own words and nothing here came from any other product's screens or data. The table maps each name to the one in [the data formats](../data-formats.md) and the notes above, which the connector (P-20) will map back. A name marked "ours" is not API v2.0's.
+
+| Record           | API v2.0 name                                                                   | Name in the data formats                                              |
+| ---------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Customer         | `number`, `displayName`                                                         | No., Name                                                             |
+| Customer         | `country`, `currencyCode`, `paymentTermsCode` (ours)                            | Country/Region Code, Currency Code, Payment Terms Code                |
+| Customer         | `addressLine1`, `addressLine2`, `city`, `state`, `postalCode`                   | Address, Address 2, City, County, Post Code                           |
+| Customer         | `taxRegistrationNumber`, `balance`                                              | Tax Registration No., Balance (LCY)                                   |
+| Customer         | `creditLimit` and `customerPriceGroup` (ours)                                   | Credit Limit (LCY), Customer Price Group                              |
+| Vendor           | `number`, `displayName`, `currencyCode`, `paymentTermsCode` (ours), `balance`   | No., Name, Currency Code, Payment Terms Code, Balance (LCY)           |
+| Vendor bank      | `vendorNumber`, `code`, `name`, `bankAccountNumber`, `swiftCode`, `iban` (ours) | Vendor No., Code, Name, Bank Account No., SWIFT Code, IBAN            |
+| Item             | `number`, `displayName`                                                         | No., Description                                                      |
+| Item             | `baseUnitOfMeasure.code`, `unitPrice`, `unitCost`, `inventory`                  | Base Unit of Measure, Unit Price, Unit Cost, Inventory                |
+| Item             | `vendorNumber`, `vendorItemNumber`, `partNumber`, `brand` (ours)                | Vendor No., Vendor Item No., the part number on a PO, the brand       |
+| Sales header     | `number`, `customerNumber`, `externalDocumentNumber`                            | No., Sell-to Customer No., External Document No.                      |
+| Sales header     | `orderDate`, `requestedDeliveryDate`, `currencyCode`                            | Order Date, Shipment Date, Currency Code                              |
+| Sales header     | `prepaymentPercent`, `shipmentMethodCode`, `shippingAgentCode` (ours)           | Prepayment %, Shipment Method Code, Shipping Agent Code               |
+| Sales header     | `packageTrackingNumber` (ours)                                                  | Package Tracking No.                                                  |
+| Sales header     | `status` (Draft, In Review, Open) and `businessCentralStatus` (ours)            | Status (Open, Released, Pending Approval, Pending Prepayment)         |
+| Sales line       | `lineType`, `lineObjectNumber`, `description`                                   | Type, No., Description                                                |
+| Sales line       | `quantity`, `unitPrice`, `netAmount`, `shippedQuantity`                         | Quantity, Unit Price, Line Amount, Quantity Shipped                   |
+| Sales invoice    | `number`, `invoiceDate`, `dueDate`, `customerPurchaseOrderReference`            | Posted Sales Invoice No., the date, the due date, the customer's PO   |
+| Purchase header  | `number`, `vendorNumber`, `orderDate`, `expectedReceiptDate` (ours)             | No., Buy-from Vendor No., Order Date, Expected Receipt Date           |
+| Purchase header  | `vendorInvoiceNumber` (on a purchase invoice)                                   | Vendor Invoice No.                                                    |
+| Purchase line    | `lineObjectNumber`, `quantity`, `directUnitCost`, `netAmount`                   | No., Quantity, Direct Unit Cost, Line Amount                          |
+| Purchase receipt | `number`, `orderNumber`, `postingDate`, `vendorNumber`                          | Posted Purchase Receipt No., the order, the date, Buy-from Vendor No. |
+
+- **Quantities on order are not on the item.** `items` holds `inventory` and no quantity on sales or purchase orders, as in API v2.0, so Qty. on Sales Order and Qty. on Purch. Order are summed from the open lines: `quantity - shippedQuantity` on `salesOrderLines`, and `quantity - receivedQuantity` on `purchaseOrderLines`. Qty. to Ship has no counterpart of its own: it is the same difference.
+- **A vendor's bank details have no resource in API v2.0.** `bankAccounts` there is the company's own. The mock adds `vendorBankAccounts` and says so; a real connection needs a custom API page or an export.
+- **Numbers are Business Central's.** The mock keeps the dataset's numbers (`C-0001`, `V-0001`, `I-0001`, `SO-0001`, `PO-0021`) and makes the others from them (`SQ-0001`, `SI-100000`, `SCM-100000`, `PR-0021`, `PI-0021`). All of this is an assumption until Spectra confirms it.
+
+## The T-2 checklist for the adapter (P-20 step 2)
+
+The Business Central adapter ([ADR 0102](../adr/0102-hub-and-spoke-integration.md)) is proven against the P-19 mock only. Each item below is something the mock cannot show, so each is to be confirmed against Spectra's own Business Central (T-2) before the adapter reads it.
+
+- [ ] **Our custom fields.** On items: `partNumber`, `brand`, `vendorNumber` and `vendorItemNumber`. On customers: `paymentTermsCode` and `creditLimit`, which API v2.0's customers do not carry. The adapter requires them, and its health check reports "degraded" when a tenant's customers lack them. Their real names and where Spectra keeps them are to be confirmed.
+- [ ] **Vendor bank accounts.** No API v2.0 resource holds a vendor's bank details, so the adapter reads the mock's `vendorBankAccounts`. A real tenant needs a custom API page or an export, and the field names to be confirmed.
+- [ ] **Line types.** The adapter asks for `lineType eq 'Item'` on sales and purchase lines and ignores any other line in code. Which line types Spectra's documents use, and that the `lineType` filter works on its tenant, are to be confirmed.
+- [ ] **Document statuses.** The stock rule does not read the order's status. The real words of a sales order's status and which orders exist in the tenant are still to be confirmed.
+- [ ] **Qty. on Sales Order and Qty. on Purch. Order.** In Business Central both are FlowFields that sum outstanding quantities of Item lines of orders, with no filter on the order's status and with FlowFilters (location, variant, dates, dimensions, unit of measure) that are empty by default (Microsoft's `Item.Table.al`, fields 84 and 85). The adapter sums the same lines itself because API v2.0's `items` does not carry them. Whether Spectra's figures match the sum, with its locations and variants, is to be confirmed.
+- [ ] **The item page's label for held-out lines (step 3a).** The item page says, for Business Central, that the lines waiting on an SPR are counted in On sales orders, because the flowfield sums every open line. That is read from Microsoft's source and shown by the mock, and is to be confirmed against Spectra's own Qty. on Sales Order. The ceiling of five items for the stock read one by one is also to be re-measured against the real number of item pages and line pages.
+- [ ] **Paging at real volume.** The adapter follows `@odata.nextLink` and caps a read at `BC_MAX_ROWS` rows. How many items, customers and lines Spectra has, how many pages that is and whether the deadline (`BC_OPERATION_DEADLINE_MS`) holds are to be measured.
+- [ ] **The sign-in.** The tenant, environment, company name and the scope of the client credentials request, and whether the token's answer matches what the adapter reads.

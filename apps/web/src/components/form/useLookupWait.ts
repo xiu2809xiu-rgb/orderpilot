@@ -10,13 +10,15 @@ import { pendingLookupsOf } from "./pendingLookups";
 export function useLookupWait(control: object) {
   const store = pendingLookupsOf(control);
   const end = useRef<(() => void) | null>(null);
+  const owner = useRef({});
 
   useEffect(
     () => () => {
       end.current?.();
       end.current = null;
+      store.releaseUnmatched(owner.current);
     },
-    [],
+    [store],
   );
 
   return useMemo(
@@ -28,6 +30,13 @@ export function useLookupWait(control: object) {
           end.current = null;
           giveUp?.();
         });
+      },
+      /** The field holds text that names no record: a save is held back. */
+      holdUnmatched: (nameNow: () => string) => {
+        store.holdUnmatched(owner.current, nameNow);
+      },
+      releaseUnmatched: () => {
+        store.releaseUnmatched(owner.current);
       },
       end: () => {
         end.current?.();

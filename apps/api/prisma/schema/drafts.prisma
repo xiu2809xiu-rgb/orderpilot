@@ -1,0 +1,89 @@
+// Area 1 model: drafts of customer messages (P-87, ADR 0104). Owner: Richie.
+// A draft is a message that a person writes, or that the AI drafts and a person
+// then reads and edits. Nothing here sends anything.
+
+/// What a draft is about. Only ORDER has kinds today.
+enum DraftSubjectType {
+  ORDER
+  SPR
+}
+
+/// The messages OrderPilot drafts for a person.
+enum DraftKind {
+  /// The status and the expected ship date, for the customer.
+  CUSTOMER_ORDER_UPDATE
+  /// Short stock: ask the customer to revise the PO to the available quantity.
+  CUSTOMER_REVISE_PO
+}
+
+/// "Edited" is not a status: the version counts the changes. SENT is set by a
+/// later step of the story; nothing in this step can.
+enum DraftStatus {
+  DRAFT
+  SENT
+  DISCARDED
+}
+
+/// Where the first text came from. It stays AI after a person edits it, so the
+/// audit shows where the text began.
+enum DraftOrigin {
+  PERSON
+  AI
+}
+
+/// One draft message. SENT and DISCARDED are final: the database refuses any
+/// later UPDATE or DELETE of such a row (a trigger written in the migration),
+/// and CHECK constraints tie each status to the columns it needs. Plain ids and
+/// no relations, as `SalesOrderAttachment`: the order may be a sample, and a
+/// draft must outlive a deleted user.
+model Draft {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  kind            DraftKind
+  subjectType     DraftSubjectType
+  /// The order or SPR number. No foreign key: an order may be a sample.
+  subjectNo       String
+  /// The customer's Business Central number at drafting time. Matched on the
+  /// number, never the name. Null for a subject that has no customer.
+  customerNo      String?
+  /// One address, on a domain reserved for tests: nothing reaches a customer.
+  recipient       String
+  subject         String
+  body            String
+  origin          DraftOrigin
+  /// What the gateway reported for an AI draft, null for a person's.
+  aiProvider      String?
+  aiModel         String?
+  aiMock          Boolean?
+  aiPromptVersion String?
+  /// The trace id of the call: it finds the usage record.
+  aiTraceId       String?
+  status          DraftStatus      @default(DRAFT)
+  /// Optimistic concurrency: counts every change, so a person who read an older
+  /// text cannot overwrite a newer one.
+  version         Int              @default(1)
+  /// The person who pressed "Draft with AI" or "Write a message". An AI draft is
+  /// always made on a person's action, never by a job.
+  draftedById     String           @db.Uuid
+  draftedAt       DateTime         @default(now()) @db.Timestamptz(3)
+  editedById      String?          @db.Uuid
+  editedAt        DateTime?        @db.Timestamptz(3)
+  /// Set with SENT by the sender step. Null until then, and the migration's CHECK
+  /// says all of them or none.
+  sentById        String?          @db.Uuid
+  sentAt          DateTime?        @db.Timestamptz(3)
+  sentTo          String?
+  sentSubject     String?
+  sentBody        String?
+  sentDigest      String?
+  sentMessageId   String?
+  discardedById   String?          @db.Uuid
+  discardedAt     DateTime?        @db.Timestamptz(3)
+  discardReason   String?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @default(now()) @db.Timestamptz(3)
+
+  /// A card lists the drafts of one order, newest first.
+  @@index([subjectType, subjectNo, status, createdAt])
+  @@index([status, updatedAt])
+  @@index([draftedById, createdAt])
+}

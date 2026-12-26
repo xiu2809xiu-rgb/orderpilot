@@ -7,7 +7,10 @@ import {
   apiPath,
   twoStepDisableRequestSchema,
   twoStepCodeSchema,
+  twoStepResetNoticeSchema,
+  twoStepResetNoticeSeenRequestSchema,
   twoStepRoutes,
+  twoStepStatusSchema,
   twoStepVerifyRequestSchema,
 } from "./index.js";
 
@@ -73,5 +76,74 @@ describe("two-step contract", () => {
   it("keeps the challenge cookie on the verify path only", () => {
     expect(twoStepRoutes.verify.path).toBe(TWO_STEP_VERIFY_PATH);
     expect(TWO_STEP_COOKIE_PATH).toBe(apiPath(TWO_STEP_VERIFY_PATH));
+  });
+});
+
+describe("the reset notice in the two-step contract (#390)", () => {
+  const notice = {
+    id: "00000000-0000-7000-8000-000000000390",
+    at: "2026-12-15T03:00:00.000Z",
+    byOperator: false,
+    byRole: "SYSTEM_ADMIN",
+  };
+
+  it("names when and the role, and has no field for who", () => {
+    expect(Object.keys(twoStepResetNoticeSchema.shape).sort()).toEqual([
+      "at",
+      "byOperator",
+      "byRole",
+      "id",
+    ]);
+    expect(twoStepResetNoticeSchema.safeParse(notice).success).toBe(true);
+    expect(
+      twoStepResetNoticeSchema.safeParse({ ...notice, byRole: "ADMIN" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("says an operator did it with no role (#649)", () => {
+    const byOperator = { ...notice, byOperator: true, byRole: null };
+    expect(twoStepResetNoticeSchema.safeParse(byOperator).success).toBe(true);
+    expect(
+      twoStepResetNoticeSchema.safeParse({ ...notice, byOperator: undefined })
+        .success,
+    ).toBe(false);
+  });
+
+  it("is part of every status, null when there is nothing to tell", () => {
+    const status = {
+      state: "off",
+      hasPassword: true,
+      demoSignInSkips: false,
+      demoAdminBlocked: false,
+      enabledAt: null,
+      recoveryCodesLeft: null,
+      lastLockedAt: null,
+    };
+    expect(twoStepStatusSchema.safeParse(status).success).toBe(false);
+    expect(
+      twoStepStatusSchema.safeParse({ ...status, resetNotice: null }).success,
+    ).toBe(true);
+    expect(
+      twoStepStatusSchema.safeParse({ ...status, resetNotice: notice }).success,
+    ).toBe(true);
+  });
+
+  it("marks a notice seen by its id, with the CSRF token", () => {
+    expect(twoStepRoutes.resetNoticeSeen).toMatchObject({
+      method: "POST",
+      path: "/auth/two-step/reset-notice/seen",
+      csrf: true,
+    });
+    expect(
+      twoStepResetNoticeSeenRequestSchema.safeParse({ id: notice.id }).success,
+    ).toBe(true);
+    expect(
+      twoStepResetNoticeSeenRequestSchema.safeParse({ id: "not-an-id" })
+        .success,
+    ).toBe(false);
+    expect(twoStepResetNoticeSeenRequestSchema.safeParse({}).success).toBe(
+      false,
+    );
   });
 });

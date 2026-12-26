@@ -1,7 +1,4 @@
-import type {
-  DocumentFieldReason,
-  PoDocumentFieldKey,
-} from "@orderpilot/shared";
+import type { DocumentFieldReason, DocumentFieldKey } from "@orderpilot/shared";
 import type { DocumentsFields200DataFieldsItem } from "@/lib/api/generated/model";
 
 export type FoundField = DocumentsFields200DataFieldsItem;
@@ -11,7 +8,7 @@ export type FoundField = DocumentsFields200DataFieldsItem;
  * cannot be a key of the words file, so the line keys are spelt out here, and
  * a test holds that every key has its word.
  */
-const NAME_OF: Readonly<Record<PoDocumentFieldKey, string>> = {
+const NAME_OF: Readonly<Record<DocumentFieldKey, string>> = {
   customerName: "customerName",
   customerNumber: "customerNumber",
   poNumber: "poNumber",
@@ -32,11 +29,21 @@ const NAME_OF: Readonly<Record<PoDocumentFieldKey, string>> = {
   tax: "tax",
   freight: "freight",
   total: "total",
+  piNumber: "piNumber",
+  piDate: "piDate",
+  validUntil: "validUntil",
+  invoiceNumber: "invoiceNumber",
+  invoiceDate: "invoiceDate",
+  dueDate: "dueDate",
+  packingListNumber: "packingListNumber",
+  packingListDate: "packingListDate",
+  amountDue: "amountDue",
+  balanceDue: "balanceDue",
+  totalQuantity: "totalQuantity",
 };
 
 /** The key of a field's name in the words file. */
-export const nameKey = (key: PoDocumentFieldKey) =>
-  `found.names.${NAME_OF[key]}`;
+export const nameKey = (key: DocumentFieldKey) => `found.names.${NAME_OF[key]}`;
 
 /**
  * The reasons that say a reading was confirmed, or only note how it was made.

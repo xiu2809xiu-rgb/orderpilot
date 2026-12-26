@@ -22,7 +22,7 @@ export function useAppliedChips(
   customers: readonly CustomerOption[],
 ): AppliedChip[] {
   const { t } = useTranslation("directions-orders");
-  const { t: tt } = useTranslation("order-tracker");
+  const { t: tt } = useTranslation("directions-orders");
   const chips: AppliedChip[] = [];
   const customer = customers.find((option) => option.no === query.customer);
   if (query.customer) {

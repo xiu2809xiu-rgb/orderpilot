@@ -40,7 +40,7 @@ export function Flows() {
       id: step.id,
       title,
       count: step.count,
-      href: links.step(step.id, step.statuses),
+      href: links.step(step.id),
       busiest: step.id === busiest?.id,
       note: t("flows.orders", { count: step.count }),
     };

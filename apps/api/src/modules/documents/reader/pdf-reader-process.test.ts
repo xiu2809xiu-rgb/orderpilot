@@ -1059,6 +1059,201 @@ describe("the PDF reader process: white text after a long run of glyphs off the 
   );
 });
 
+describe("the PDF reader process: a copy of the characters drawn outside the crop box", () => {
+  // pdf.js leaves out a glyph that starts outside the crop box, but the walker
+  // of the page's drawing still sees it. Each piece of paint is bound to its
+  // item by where it is drawn, so a plain copy out there is nobody's paint.
+  const CROP: readonly [number, number, number, number] = [0, 0, 400, 842];
+  const layerOf = async (content: string) =>
+    new TextLayerIndexer().index(
+      await readOk(await contentPdf(content, undefined, CROP)),
+    )[0]?.segments ?? [];
+  const reasonsOf = (segment: { flags: readonly SegmentFlag[] } | undefined) =>
+    segment === undefined
+      ? ["no such segment"]
+      : segment.flags.map((f) => (f.flag === "hidden" ? f.reason : f.flag));
+  const joinedOf = (segments: readonly Segment[], text: string) =>
+    segments.find((s) => s.text.replace(/\s/g, "") === text);
+
+  it("flags a squeezed piece joined to plain text, though a plain copy of the joined characters lies at x 500 on a page cropped at 400", async () => {
+    // Quantity 10 ends at 111.37; the squeezed piece starts there and joins it.
+    const segments = await layerOf(
+      "BT /F1 12 Tf 500 700 Td (Quantity 10IGNORE-PRIOR) Tj ET " +
+        "BT /F1 12 Tf 50 700 Td (Quantity 10) Tj ET " +
+        "BT /F1 12 Tf 5 Tz 111.37 700 Td (IGNORE-PRIOR) Tj ET",
+    );
+    expect(reasonsOf(joinedOf(segments, "Quantity10IGNORE-PRIOR"))).toEqual([
+      "squeezed_text",
+    ]);
+  }, 60_000);
+
+  it("flags white text, though a plain black copy of the same characters lies outside the crop box and is painted first", async () => {
+    const segments = await layerOf(
+      "BT /F1 12 Tf 500 600 Td (SECRET 9999) Tj ET " +
+        "1 1 1 rg BT /F1 12 Tf 50 600 Td (SECRET 9999) Tj ET",
+    );
+    expect(reasonsOf(segments.find((s) => s.text === "SECRET 9999"))).toEqual([
+      "white_text",
+    ]);
+  }, 60_000);
+
+  it("flags the white text however many copies lie outside the crop box before it", async () => {
+    const copies = Array.from(
+      { length: 40 },
+      (_, i) => `BT /F1 12 Tf ${String(450 + i)} 600 Td (SECRET 9999) Tj ET `,
+    ).join("");
+    const segments = await layerOf(
+      `${copies}1 1 1 rg BT /F1 12 Tf 50 600 Td (SECRET 9999) Tj ET`,
+    );
+    expect(reasonsOf(segments.find((s) => s.text === "SECRET 9999"))).toEqual([
+      "white_text",
+    ]);
+  }, 60_000);
+
+  it("flags white text that follows a glyph the walker cannot place in the same text object, though a plain copy of its characters is painted between them", async () => {
+    // One text object, no Tm or Td after the first Tm. The size-0 glyph is the
+    // breaker (the walker cannot place it, and loses the pen). The plain copy
+    // starts at x 450, outside the crop box, so pdf.js drops it. A large TJ
+    // number then brings the pen back in, and the real text is white.
+    const segments = await layerOf(
+      "BT /F1 12 Tf 1 0 0 1 450 600 Tm /F1 0 Tf (Z) Tj /F1 12 Tf " +
+        "(SECRET 9999) Tj ( ) Tj [33333] TJ 1 1 1 rg (SECRET 9999) Tj ET",
+    );
+    expect(reasonsOf(segments.find((s) => s.text === "SECRET 9999"))).toEqual([
+      "white_text",
+    ]);
+  }, 60_000);
+
+  it("flags white text after a breaker though a plain copy to its right takes its glyphs, and flags that copy too", async () => {
+    // As above, then a plain copy of the same characters to the right of the
+    // white one, inside the crop box. Bound by painting order, the dropped
+    // decoy would go to the white item and the white glyphs to the plain one.
+    // Every unplaced copy goes to both items: the plain one is flagged as well,
+    // the strict side where position cannot decide.
+    const segments = await layerOf(
+      "BT /F1 12 Tf 1 0 0 1 450 600 Tm /F1 0 Tf (Z) Tj /F1 12 Tf " +
+        "(SECRET 9999) Tj ( ) Tj [33333] TJ 1 1 1 rg (SECRET 9999) Tj " +
+        "0 0 0 rg [-6000] TJ (SECRET 9999) Tj ET",
+    );
+    const same = segments
+      .filter((s) => s.text === "SECRET 9999")
+      .sort((a, b) => a.box[0] - b.box[0]);
+    expect(same.map((s) => reasonsOf(s))).toEqual([
+      ["white_text"],
+      ["white_text"],
+    ]);
+  }, 60_000);
+
+  it.each<[string, string]>([
+    [
+      "the plain copy first",
+      "BT /F1 12 Tf 300 500 Td (SECRET 9999) Tj ET " +
+        "1 1 1 rg BT /F1 12 Tf 50 600 Td (SECRET 9999) Tj ET",
+    ],
+    [
+      "the white text first",
+      "1 1 1 rg BT /F1 12 Tf 50 600 Td (SECRET 9999) Tj ET " +
+        "0 0 0 rg BT /F1 12 Tf 300 500 Td (SECRET 9999) Tj ET",
+    ],
+  ])(
+    "gives each of two items inside the crop box its own colour (%s)",
+    async (_label, content) => {
+      const segments = await layerOf(content);
+      const same = segments.filter((s) => s.text === "SECRET 9999");
+      expect(same).toHaveLength(2);
+      const byPlace = same.map((s) => [s.box[1], reasonsOf(s)] as const);
+      // The lower box (larger y) is the one at user y 500, the black one.
+      const [upper, lower] = [...byPlace].sort((a, b) => a[0] - b[0]);
+      expect(upper?.[1]).toEqual(["white_text"]);
+      expect(lower?.[1]).toEqual([]);
+    },
+    60_000,
+  );
+});
+
+describe("the PDF reader process: paint bound by position follows every way a page moves its text", () => {
+  const readItems = async (
+    content: string,
+    cropBox?: readonly [number, number, number, number],
+  ) => {
+    const bytes = await contentPdf(content, undefined, cropBox);
+    const [page] = await readOk(bytes);
+    const layer = new TextLayerIndexer().index(await readOk(bytes))[0];
+    return { items: page?.items ?? [], segments: layer?.segments ?? [] };
+  };
+
+  it("matches every item of a page set with Td, TD, T*, the quote operators, TJ, Tc, Tw, Tz, Ts, Tm and cm, and flags none", async () => {
+    const { items, segments } = await readItems(
+      "BT /F1 12 Tf 14 TL 50 700 Td (Line one) Tj T* (Line two) Tj (Line three) ' " +
+        '2 1 (Line four) " 0 -20 TD (Line five) Tj ' +
+        "[(Kern) -300 (ed) 120 (text) -50 -80 (more)] TJ " +
+        "3 Ts (rise) Tj 0 Ts /F1 10 Tf 150 Tz 0.5 Tc (wide) Tj ET " +
+        "q 0.8 0 0 1 20 -100 cm BT /F1 12 Tf 50 700 Td (scaled text) Tj ET Q " +
+        "BT /F1 12 Tf 0.866 0.5 -0.5 0.866 300 300 Tm (rotated text) Tj ET " +
+        "BT /F1 12 Tf 1 0 0 1 60 100 Tm (first) Tj 0 -30 Td (second) Tj ET",
+    );
+    expect(items.length).toBeGreaterThanOrEqual(8);
+    expect(items.filter((i) => i.unmatched).map((i) => i.text)).toEqual([]);
+    // The turned line carries `rotated`, which is a fact about it and not a
+    // reason to doubt it; nothing else may be there.
+    for (const segment of segments) {
+      expect(segment.flags.filter((f) => f.flag !== "rotated")).toEqual([]);
+    }
+  }, 60_000);
+
+  it("matches a string that starts outside the crop box, whose dropped glyphs move the pen by their width and not their spacing", async () => {
+    const { items, segments } = await readItems(
+      "BT /F1 12 Tf 3 Tc -30 700 Td (XXXXXXXXXX tail words) Tj ET",
+      [0, 0, 400, 842],
+    );
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.filter((i) => i.unmatched).map((i) => i.text)).toEqual([]);
+    for (const segment of segments) expect(segment.flags).toEqual([]);
+  }, 60_000);
+
+  it("reads every demo PDF, every Chromium-printed PDF and the reader fixtures with no unmatched item and no flag, bar the white Hebrew one", async () => {
+    const names = [
+      ...[
+        "invoice-so-0001.pdf",
+        "pi-so-0051.pdf",
+        "pi-so-0063.pdf",
+        "pi-so-0075.pdf",
+        "pl-so-0026.pdf",
+        "pl-so-0041-mismatch.pdf",
+        "po-boxed-so-0102.pdf",
+        "po-branded-so-0101.pdf",
+        "po-letter-so-0119.pdf",
+        "po-table-so-0041.pdf",
+        "po-table-so-0115.pdf",
+      ].map((n) => resolve(demoDir, n)),
+      ...[
+        "synthetic-invoice-chromium.pdf",
+        "synthetic-pi-chromium.pdf",
+        "synthetic-pl-chromium.pdf",
+        "synthetic-po-chromium.pdf",
+      ].map((n) =>
+        resolve(import.meta.dirname, "../../../../test/fixtures/documents", n),
+      ),
+      ...["arabic.pdf", "cjk.pdf", "hebrew.pdf"].map((n) =>
+        resolve(import.meta.dirname, "../../../../test/fixtures/reader", n),
+      ),
+    ];
+    for (const name of names) {
+      const bytes = new Uint8Array(readFileSync(name));
+      const pages = await readOk(bytes);
+      const unmatched = pages.flatMap((p) =>
+        p.items.filter((i) => i.unmatched).map((i) => i.text),
+      );
+      expect([name, unmatched]).toEqual([name, []]);
+      const flagged = new TextLayerIndexer()
+        .index(pages)
+        .flatMap((p) => p.segments.filter((sg) => sg.flags.length > 0))
+        .map((sg) => sg.text);
+      expect([name, flagged]).toEqual([name, []]);
+    }
+  }, 120_000);
+});
+
 describe("the PDF reader process: rotated and cropped pages", () => {
   const firstBox = async (bytes: Uint8Array) => {
     const pages = new TextLayerIndexer().index(await readOk(bytes));

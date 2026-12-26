@@ -4,13 +4,11 @@ import { SettingRow } from "@/components/parts/SettingRow";
 import { Button } from "@/components/ui/button";
 import { useAiProbe } from "@/lib/api/generated/endpoints/ai/ai";
 import type { AiProbe200Data } from "@/lib/api/generated/model";
+import type { Translate } from "@/lib/translate";
 
 const KEY_REFUSED = "ai_key_refused";
 
-function outcomeText(
-  data: AiProbe200Data,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
+function outcomeText(data: AiProbe200Data, t: Translate): string {
   if (data.outcome === "ok") {
     if (data.inputTokens !== null && data.outputTokens !== null) {
       return t("ai.probe.okTokens", {
@@ -78,7 +76,7 @@ export function AiProbeRow() {
           : probe.isError
             ? t("ai.probe.failed", { traceId: probe.error.traceId })
             : probe.data
-              ? outcomeText(probe.data.data, (key, options) => t(key, options))
+              ? outcomeText(probe.data.data, t)
               : null}
       </div>
     </SettingRow>

@@ -1,8 +1,10 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import {
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
   type AuditActor,
+  type ClassifiedDocumentType,
   type DocumentReviewRefusal,
+  type ReadableDocumentType,
 } from "@orderpilot/shared";
 import { AuditService } from "../../audit/audit.service.js";
 // One sampler for every document route: the picture module's class, not a copy.
@@ -43,11 +45,22 @@ const SAMPLED: ReadonlySet<ReviewRefusalCode> = new Set<ReviewRefusalCode>([
   "same_as_hidden_text",
   "stale",
   "fields_left",
+  // A person's own mistakes about a type (A-1): the page that sent them is out of date or never offered the choice.
+  "must_be_chosen",
+  "type_left",
+  // not_read_as_type is left out on purpose: it is also reached by a direct call or a stale page, so every press leaves a row (ADR 0096).
 ]);
 
 /** Which route was refused, as a fixed word. */
 export type ReviewRoute =
-  "fields.read" | "field.review" | "line.review" | "confirm" | "reopen";
+  | "fields.read"
+  | "field.review"
+  | "line.review"
+  | "confirm"
+  | "reopen"
+  | "type.review"
+  // The order path reads a confirmed customer PO through the same gate (P-55).
+  | "order.source";
 
 export type FieldChange = "confirmed" | "corrected" | "reopened";
 
@@ -103,7 +116,7 @@ export class DocumentReviewAuditor {
         documentId: facts.documentId,
         fieldId: facts.field.id,
         key: facts.field.key,
-        kind: PO_DOCUMENT_FIELD_KINDS[facts.field.key],
+        kind: DOCUMENT_FIELD_KINDS[facts.field.key],
         changedFromRead: facts.changedFromRead,
         // The reader's reason codes, joined: a code is a fixed word, never text from the page.
         reasons: facts.field.reasons.join(","),
@@ -146,6 +159,79 @@ export class DocumentReviewAuditor {
     });
   }
 
+  /**
+   * A person confirmed the reader's type. Joins the caller's transaction.
+   * Codes and counts only: never the words the type was read from.
+   */
+  async typeConfirmed(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly type: ClassifiedDocumentType;
+      readonly confidence: number;
+      readonly fieldsStarted: boolean;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.type-confirmed",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} confirmed the type of a document`,
+      changes: {
+        documentId: facts.documentId,
+        type: facts.type,
+        confidence: facts.confidence,
+        fieldsStarted: facts.fieldsStarted,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
+  /**
+   * A person chose a type, the reader's own included. Joins the caller's
+   * transaction. `fromType` is the decision it replaces, or the reader's type
+   * when none was stored.
+   */
+  async typeChanged(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly readType: ClassifiedDocumentType;
+      readonly fromType: ClassifiedDocumentType;
+      readonly toType: ClassifiedDocumentType;
+      readonly mustBeChosen: boolean;
+      readonly fieldsStarted: boolean;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.type-changed",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} chose the type of a document`,
+      changes: {
+        documentId: facts.documentId,
+        readType: facts.readType,
+        fromType: facts.fromType,
+        toType: facts.toType,
+        mustBeChosen: facts.mustBeChosen,
+        fieldsStarted: facts.fieldsStarted,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
   /** The document was confirmed, with the count of fields confirmed as read. Joins the caller's transaction. */
   async documentConfirmed(
     actor: DocumentActor,
@@ -153,6 +239,10 @@ export class DocumentReviewAuditor {
       readonly documentId: string;
       readonly confirmedAsRead: number;
       readonly documentVersion: number;
+      /** The decided type, or CUSTOMER_PO for a document read before A-1 (ADR 0087 reads it). */
+      readonly documentType: ClassifiedDocumentType;
+      /** The type the fields were read as, or null when none were confirmed (a type no reader reads yet). */
+      readonly readAs: ReadableDocumentType | null;
     },
     request: DocumentRequest,
   ): Promise<void> {
@@ -165,6 +255,8 @@ export class DocumentReviewAuditor {
       changes: {
         documentId: facts.documentId,
         confirmedAsRead: facts.confirmedAsRead,
+        documentType: facts.documentType,
+        readAs: facts.readAs ?? "none",
         documentVersion: facts.documentVersion,
         demoSession: actor.demo,
       },
@@ -187,6 +279,63 @@ export class DocumentReviewAuditor {
       summary: `${actor.displayName} reopened a confirmed document`,
       changes: {
         documentId: facts.documentId,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
+  /**
+   * An order was made from a confirmed document. Joins the caller's
+   * transaction, with the order's own audit row. Ids and numbers only.
+   */
+  async documentOrdered(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly orderNo: string;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.ordered",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} made an order from a confirmed document`,
+      changes: {
+        documentId: facts.documentId,
+        orderNo: facts.orderNo,
+        documentVersion: facts.documentVersion,
+        demoSession: actor.demo,
+      },
+      ip: request.ip,
+      traceId: request.traceId,
+    });
+  }
+
+  /** The order made from a document was voided, so the document is open again. Joins the caller's transaction. */
+  async documentOrderReleased(
+    actor: DocumentActor,
+    facts: {
+      readonly documentId: string;
+      readonly orderNo: string;
+      readonly documentVersion: number;
+    },
+    request: DocumentRequest,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: actorOf(actor),
+      action: "document.order-released",
+      entityType: "Document",
+      entityId: facts.documentId,
+      summary: `${actor.displayName} voided the order made from a document`,
+      changes: {
+        documentId: facts.documentId,
+        orderNo: facts.orderNo,
         documentVersion: facts.documentVersion,
         demoSession: actor.demo,
       },

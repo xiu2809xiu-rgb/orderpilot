@@ -140,6 +140,7 @@ export function fieldsView(
     mock?: boolean;
     model?: string;
     modelRead?: unknown;
+    classification?: unknown;
   } = {},
 ) {
   return {
@@ -159,6 +160,7 @@ export function fieldsView(
     warnings: over.warnings ?? [],
     fields: over.fields ?? SAMPLE_FIELDS,
     modelRead: over.modelRead ?? null,
+    classification: over.classification ?? null,
   };
 }
 

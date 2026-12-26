@@ -2,6 +2,7 @@
 // account's two-step and ends its sessions. Run by an operator on the server.
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import { nestOptions } from "../../bootstrap/nest-options.js";
 import { AuditService } from "../../audit/audit.service.js";
 import { AppModule } from "../../app.module.js";
 import { AppConfig } from "../../config/app-config.js";
@@ -12,6 +13,7 @@ import {
   loadEnvFiles,
 } from "../../config/load-env-files.js";
 import { Database } from "../../database/database.js";
+import { AccountNoticeRepository } from "../../modules/governance/account-notice.repository.js";
 import { RefreshTokenRepository } from "../../sessions/refresh-token.repository.js";
 import { TwoStepRepository } from "../../two-step/two-step.repository.js";
 import { UserRepository } from "../user.repository.js";
@@ -39,8 +41,7 @@ try {
   });
   const app = await NestFactory.createApplicationContext(
     AppModule.register(config),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
-    { logger: false, abortOnError: false },
+    nestOptions({ logger: false, abortOnError: false }),
   );
   try {
     const reset = new TwoStepOperatorReset(
@@ -49,6 +50,7 @@ try {
       app.get(RefreshTokenRepository),
       app.get(AuditService),
       app.get(Database),
+      app.get(AccountNoticeRepository),
     );
     const result = await reset.run(args.email);
     for (const line of reportLines(result)) write(line);

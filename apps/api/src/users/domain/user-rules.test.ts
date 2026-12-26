@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { assertNotSelf, assertNotSelfForReset, isSelf } from "./user-rules.js";
+import {
+  assertNotSelf,
+  assertNotSelfForReset,
+  assertResetAllowedHere,
+  isSelf,
+  resetAllowedHere,
+} from "./user-rules.js";
 
 const ME = "00000000-0000-7000-8000-00000000000a";
 const OTHER = "00000000-0000-7000-8000-00000000000b";
@@ -17,6 +23,21 @@ describe("user rules", () => {
     expect(() => {
       assertNotSelfForReset(ME, OTHER);
     }).not.toThrow();
+  });
+
+  it("offers a reset exactly where it is not refused (#388)", () => {
+    expect(resetAllowedHere(false)).toBe(true);
+    expect(resetAllowedHere(true)).toBe(false);
+    // The flag the web reads and the refusal the server keeps are one rule.
+    for (const isProduction of [false, true]) {
+      let refused = false;
+      try {
+        assertResetAllowedHere(isProduction);
+      } catch {
+        refused = true;
+      }
+      expect(refused).toBe(!resetAllowedHere(isProduction));
+    }
   });
 
   it("keeps the words of each refusal about its own action", () => {

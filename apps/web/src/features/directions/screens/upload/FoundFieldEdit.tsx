@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
   documentValueSchemaFor,
 } from "@orderpilot/shared";
 import { useEffect, useId, useMemo } from "react";
@@ -53,7 +53,7 @@ export function FoundFieldEdit({
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
-  const kind = PO_DOCUMENT_FIELD_KINDS[field.key];
+  const kind = DOCUMENT_FIELD_KINDS[field.key];
   const schema = useMemo(
     () => z.object({ value: documentValueSchemaFor(field.key) }),
     [field.key],

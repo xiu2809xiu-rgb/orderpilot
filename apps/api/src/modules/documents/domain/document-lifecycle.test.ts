@@ -30,6 +30,8 @@ const facts = (over: Partial<LifecycleFacts> = {}): LifecycleFacts => ({
   fieldsStartedAt: null,
   fieldsFinishedAt: null,
   counts: null,
+  classifiedAt: null,
+  extracted: false,
   ...over,
 });
 
@@ -49,6 +51,8 @@ const MOVES: readonly (readonly [DocumentStatus, DocumentStatus])[] = [
   ["EXTRACTING", "BLOCKED_BY_POLICY"],
   ["EXTRACTING", "FAILED"],
   ["FAILED", "EXTRACTING"],
+  // A person's decision that a document is a customer PO, for one whose fields were never read (A-1).
+  ["NEEDS_REVIEW", "EXTRACTING"],
   // A person's decisions (step 6): confirm the document, and reopen it.
   ["NEEDS_REVIEW", "CONFIRMED"],
   ["CONFIRMED", "NEEDS_REVIEW"],
@@ -92,11 +96,16 @@ describe("the moves between statuses", () => {
       "REFUSED",
       "UNSUPPORTED",
       "BLOCKED_BY_POLICY",
-      "NEEDS_REVIEW",
     ] as const) {
       expect(canMove(from, "UPLOADED"), from).toBe(false);
       expect(canMove(from, "EXTRACTING"), from).toBe(false);
     }
+    expect(canMove("NEEDS_REVIEW", "UPLOADED")).toBe(false);
+    expect(sourcesOf("EXTRACTING")).toEqual([
+      "READING",
+      "FAILED",
+      "NEEDS_REVIEW",
+    ]);
   });
 
   it("ends the fields only from EXTRACTING", () => {
@@ -150,8 +159,15 @@ describe("the id of a job", () => {
 describe("the limit of a claimed fields run", () => {
   const settings = { timeoutMs: 60_000, maxAttempts: 3 };
 
-  it("is the attempts times (the attempts times the timeout, plus 30 seconds), plus two minutes", () => {
+  it("is the calls times the attempts times (the attempts times the timeout, plus 30 seconds), plus two minutes", () => {
     expect(fieldsRunLimitMs(settings)).toBe(
+      2 * 3 * (3 * 60_000 + 30_000) + 120_000,
+    );
+  });
+
+  it("counts the two calls of a run, the type and the fields, and one call when asked", () => {
+    expect(fieldsRunLimitMs(settings, 2)).toBe(fieldsRunLimitMs(settings));
+    expect(fieldsRunLimitMs(settings, 1)).toBe(
       3 * (3 * 60_000 + 30_000) + 120_000,
     );
   });
@@ -159,7 +175,7 @@ describe("the limit of a claimed fields run", () => {
   it("grows with the timeout, so a slower model is never failed under its own limit", () => {
     const longer = fieldsRunLimitMs({ ...settings, timeoutMs: 120_000 });
     expect(longer).toBeGreaterThan(fieldsRunLimitMs(settings));
-    expect(longer).toBe(3 * (3 * 120_000 + 30_000) + 120_000);
+    expect(longer).toBe(2 * 3 * (3 * 120_000 + 30_000) + 120_000);
   });
 
   it("grows with the attempts", () => {
@@ -210,27 +226,139 @@ describe("the steps of a document", () => {
   const finished = new Date("2026-12-11T01:00:06.000Z");
   const fieldsStarted = new Date("2026-12-11T01:00:07.000Z");
   const fieldsFinished = new Date("2026-12-11T01:00:09.000Z");
+  const typedAt = new Date("2026-12-11T01:00:07.000Z");
   const stateOf = (list: DocumentStep[]) =>
     list.map((step) => `${step.key}:${step.state}`);
 
-  it.each<[DocumentStatus, boolean, string[]]>([
-    ["UPLOADED", false, ["stored:done", "read:waiting", "fields:waiting"]],
-    ["READING", false, ["stored:done", "read:active", "fields:waiting"]],
-    ["READ", true, ["stored:done", "read:done"]],
-    ["EXTRACTING", true, ["stored:done", "read:done", "fields:active"]],
-    ["NEEDS_REVIEW", true, ["stored:done", "read:done", "fields:done"]],
-    ["CONFIRMED", true, ["stored:done", "read:done", "fields:done"]],
-    ["REFUSED", false, ["stored:done", "read:stopped"]],
-    ["UNSUPPORTED", true, ["stored:done", "read:done", "fields:stopped"]],
-    ["FAILED", true, ["stored:done", "read:done", "fields:stopped"]],
-    ["BLOCKED_BY_POLICY", true, ["stored:done", "read:done", "fields:stopped"]],
-    ["UNSUPPORTED", false, ["stored:done", "read:stopped", "fields:waiting"]],
-    ["FAILED", false, ["stored:done", "read:stopped", "fields:waiting"]],
-  ])("lists %s (pages stored: %s) as %j", (status, pages, expected) => {
-    expect(
-      stateOf(stepsOf(facts({ status, counts: pages ? COUNTS : null }))),
-    ).toEqual(expected);
-  });
+  // The rows of the table in the design (2.6): the status, whether pages are
+  // stored, whether a type is stored, whether fields are stored.
+  it.each<[DocumentStatus, boolean, boolean, boolean, string[]]>([
+    [
+      "UPLOADED",
+      false,
+      false,
+      false,
+      ["stored:done", "read:waiting", "type:waiting", "fields:waiting"],
+    ],
+    [
+      "READING",
+      false,
+      false,
+      false,
+      ["stored:done", "read:active", "type:waiting", "fields:waiting"],
+    ],
+    ["READ", true, false, false, ["stored:done", "read:done"]],
+    [
+      "EXTRACTING",
+      true,
+      false,
+      false,
+      ["stored:done", "read:done", "type:active", "fields:waiting"],
+    ],
+    [
+      "EXTRACTING",
+      true,
+      true,
+      false,
+      ["stored:done", "read:done", "type:done", "fields:active"],
+    ],
+    [
+      "NEEDS_REVIEW",
+      true,
+      true,
+      true,
+      ["stored:done", "read:done", "type:done", "fields:done"],
+    ],
+    [
+      "CONFIRMED",
+      true,
+      true,
+      true,
+      ["stored:done", "read:done", "type:done", "fields:done"],
+    ],
+    [
+      "NEEDS_REVIEW",
+      true,
+      true,
+      false,
+      ["stored:done", "read:done", "type:done"],
+    ],
+    ["CONFIRMED", true, true, false, ["stored:done", "read:done", "type:done"]],
+    // Read before the type step: as it was.
+    [
+      "NEEDS_REVIEW",
+      true,
+      false,
+      true,
+      ["stored:done", "read:done", "fields:done"],
+    ],
+    ["REFUSED", false, false, false, ["stored:done", "read:stopped"]],
+    [
+      "UNSUPPORTED",
+      false,
+      false,
+      false,
+      ["stored:done", "read:stopped", "type:waiting", "fields:waiting"],
+    ],
+    [
+      "FAILED",
+      false,
+      false,
+      false,
+      ["stored:done", "read:stopped", "type:waiting", "fields:waiting"],
+    ],
+    [
+      "UNSUPPORTED",
+      true,
+      false,
+      false,
+      ["stored:done", "read:done", "type:stopped", "fields:waiting"],
+    ],
+    [
+      "FAILED",
+      true,
+      false,
+      false,
+      ["stored:done", "read:done", "type:stopped", "fields:waiting"],
+    ],
+    [
+      "BLOCKED_BY_POLICY",
+      true,
+      false,
+      false,
+      ["stored:done", "read:done", "type:stopped", "fields:waiting"],
+    ],
+    [
+      "FAILED",
+      true,
+      true,
+      false,
+      ["stored:done", "read:done", "type:done", "fields:stopped"],
+    ],
+    [
+      "UNSUPPORTED",
+      true,
+      true,
+      false,
+      ["stored:done", "read:done", "type:done", "fields:stopped"],
+    ],
+  ])(
+    "lists %s (pages stored: %s, type stored: %s, fields stored: %s) as %j",
+    (status, pages, typed, extracted, expected) => {
+      expect(
+        stateOf(
+          stepsOf(
+            facts({
+              status,
+              counts: pages ? COUNTS : null,
+              classifiedAt: typed ? at : null,
+              extracted,
+            }),
+          ),
+        ),
+      ).toEqual(expected);
+    },
+  );
 
   it("says stored is done and read waits, for a document that was just stored", () => {
     expect(stepsOf(facts())).toEqual([
@@ -241,6 +369,7 @@ describe("the steps of a document", () => {
         finishedAt: at.toISOString(),
       },
       { key: "read", state: "waiting", startedAt: null, finishedAt: null },
+      { key: "type", state: "waiting", startedAt: null, finishedAt: null },
       { key: "fields", state: "waiting", startedAt: null, finishedAt: null },
     ]);
   });
@@ -265,6 +394,8 @@ describe("the steps of a document", () => {
         readFinishedAt: finished,
         fieldsStartedAt: fieldsStarted,
         fieldsFinishedAt: fieldsFinished,
+        classifiedAt: typedAt,
+        extracted: true,
       }),
     );
     expect(steps[1]).toEqual({
@@ -273,7 +404,14 @@ describe("the steps of a document", () => {
       startedAt: started.toISOString(),
       finishedAt: finished.toISOString(),
     });
+    // The type has the time it was stored and no start: where the call began inside the run is not kept.
     expect(steps[2]).toEqual({
+      key: "type",
+      state: "done",
+      startedAt: null,
+      finishedAt: typedAt.toISOString(),
+    });
+    expect(steps[3]).toEqual({
       key: "fields",
       state: "done",
       startedAt: fieldsStarted.toISOString(),
@@ -288,8 +426,9 @@ describe("the steps of a document", () => {
           status: "EXTRACTING",
           counts: COUNTS,
           fieldsStartedAt: fieldsStarted,
+          classifiedAt: typedAt,
         }),
-      )[2],
+      )[3],
     ).toEqual({
       key: "fields",
       state: "active",

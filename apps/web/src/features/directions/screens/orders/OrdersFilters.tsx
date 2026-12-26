@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LIFECYCLE_STAGES } from "@/features/order-tracker/trackerParams";
 import { CustomerFilter, type CustomerOption } from "./CustomerFilter";
 import { FilterField } from "./FilterField";
 import { FilterPanel } from "./FilterPanel";
@@ -23,6 +22,7 @@ import {
   type OrdersQuery,
 } from "./ordersQuery";
 import { StatusFilter } from "./StatusFilter";
+import { LIFECYCLE_STAGES } from "./trackerParams";
 import { ToggleChip } from "./ToggleChip";
 
 type Patch = (patch: Partial<OrdersQuery>) => void;
@@ -49,7 +49,7 @@ export function OrdersFilters({
   onChange: Patch;
 }) {
   const { t } = useTranslation("directions-orders");
-  const { t: tt } = useTranslation("order-tracker");
+  const { t: tt } = useTranslation("directions-orders");
   const searchId = useId();
   const stageId = useId();
   const countOf = (id: string) =>

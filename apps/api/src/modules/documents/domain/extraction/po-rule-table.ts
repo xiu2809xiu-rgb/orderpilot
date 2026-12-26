@@ -1,10 +1,14 @@
 import {
   CURRENCY_CODES,
-  HEADING_WORDS,
-  TABLE_OWN_KINDS,
   UNIT_WORDS,
   type ColumnKind,
+  type HeadingWord,
 } from "./po-rule-words.js";
+import {
+  PO_VOCABULARY,
+  type LineCell,
+  type RuleVocabulary,
+} from "./rule-vocabulary.js";
 import {
   wordsOf,
   type LabelMatcher,
@@ -49,18 +53,14 @@ export interface TableResult {
 
 /** The most lines kept while reading: one past the limit is enough to know there are too many. */
 const LINE_CAP = 41;
-const TOTAL_TARGETS: readonly string[] = [
-  "subtotal",
-  "tax",
-  "freight",
-  "total",
-];
 /** A number, with a unit word after it when there is one: "50", "1,200", "12 PCS". */
 const NUMBER_CELL = /^\d[\d.,\s]*(?:[a-z]{1,6}\.?)?$/i;
 
 interface Column {
-  readonly kind: ColumnKind;
-  readonly loose: boolean;
+  kind: ColumnKind;
+  loose: boolean;
+  /** The heading words that made it, in lower case: "item". */
+  readonly phrase: string;
   /** Left edge in percent: the heading's, then the mean of the rows that fit. */
   x: number;
   seen: number;
@@ -77,8 +77,11 @@ interface Assigned {
   readonly full: boolean;
 }
 
-const phraseAt = (words: readonly string[], at: number) =>
-  HEADING_WORDS.find((h) => h.words.every((w, k) => words[at + k] === w));
+const phraseAt = (
+  headings: readonly HeadingWord[],
+  words: readonly string[],
+  at: number,
+) => headings.find((h) => h.words.every((w, k) => words[at + k] === w));
 
 /**
  * Columns of a heading piece. A piece may hold two headings ("No. PART
@@ -87,6 +90,7 @@ const phraseAt = (words: readonly string[], at: number) =>
  * own, which is read and dropped.
  */
 function columnsOf(
+  headings: readonly HeadingWord[],
   piece: RulePiece,
   nextX: number,
   codes: { code: string; id: string }[],
@@ -98,20 +102,24 @@ function columnsOf(
     words = words.slice(0, -1);
     if (words[words.length - 1] === "in") words = words.slice(0, -1);
   }
-  const found: { kind: ColumnKind; loose: boolean }[] = [];
+  const found: { kind: ColumnKind; loose: boolean; phrase: string }[] = [];
   let unknown = 0;
   const flush = (): void => {
-    if (unknown > 0) found.push({ kind: "other", loose: false });
+    if (unknown > 0) found.push({ kind: "other", loose: false, phrase: "" });
     unknown = 0;
   };
   for (let at = 0; at < words.length;) {
-    const phrase = phraseAt(words, at);
+    const phrase = phraseAt(headings, words, at);
     if (phrase === undefined) {
       unknown += 1;
       at += 1;
     } else {
       flush();
-      found.push({ kind: phrase.kind, loose: phrase.loose });
+      found.push({
+        kind: phrase.kind,
+        loose: phrase.loose,
+        phrase: phrase.words.join(" "),
+      });
       at += phrase.words.length;
     }
   }
@@ -124,6 +132,26 @@ function columnsOf(
     x: piece.x + (span * k) / found.length,
     seen: k === 0 ? 1 : 0,
   }));
+}
+
+/**
+ * "Item" is a word of a line-number column, and it is the description's too.
+ * When another column already holds the line number and no column is headed
+ * as a description, "Item" is the description, read as probable. Only the
+ * types whose vocabulary asks for it do this: a PO's columns stay as they were.
+ */
+function itemAsDescription(columns: Column[]): void {
+  const counters = columns.filter((c) => c.kind === "counter");
+  const item = counters.find((c) => c.phrase === "item");
+  if (
+    item === undefined ||
+    counters.length < 2 ||
+    columns.some((c) => c.kind === "description")
+  ) {
+    return;
+  }
+  item.kind = "description";
+  item.loose = true;
 }
 
 interface Placing {
@@ -167,6 +195,7 @@ export class PoRuleTable {
   constructor(
     private readonly board: RuleBoard,
     private readonly labels: LabelMatcher,
+    private readonly vocabulary: RuleVocabulary = PO_VOCABULARY,
   ) {}
 
   find(): TableResult {
@@ -186,10 +215,10 @@ export class PoRuleTable {
       if (pass.ended) break;
     }
     return {
-      lines: lines.length > 40 ? [] : lines,
+      lines: lines.length > this.vocabulary.maxLines ? [] : lines,
       ranges,
       codes,
-      tooMany: lines.length > 40,
+      tooMany: lines.length > this.vocabulary.maxLines,
     };
   }
 
@@ -232,9 +261,17 @@ export class PoRuleTable {
   private headingOf(pieces: readonly RulePiece[]): Heading | null {
     const codes: { code: string; id: string }[] = [];
     const columns = pieces.flatMap((piece, at) =>
-      columnsOf(piece, pieces[at + 1]?.x ?? piece.x + 20, codes),
+      columnsOf(
+        this.vocabulary.headingWords,
+        piece,
+        pieces[at + 1]?.x ?? piece.x + 20,
+        codes,
+      ),
     );
-    const own = columns.filter((c) => TABLE_OWN_KINDS.includes(c.kind));
+    if (this.vocabulary.itemIsDescription) itemAsDescription(columns);
+    const own = columns.filter((c) =>
+      this.vocabulary.tableOwnKinds.includes(c.kind),
+    );
     return own.length >= 3 ? { columns, codes } : null;
   }
 
@@ -280,9 +317,13 @@ export class PoRuleTable {
   private isTotalRow(pieces: readonly RulePiece[]): boolean {
     return pieces.some((piece) => {
       const label = this.labels.of(piece);
-      const target = label?.target ?? null;
-      if (label === null || target === null) return false;
-      if (!TOTAL_TARGETS.includes(target)) return false;
+      if (label === null) return false;
+      if (label.caption) {
+        return this.vocabulary.tableEndCaptions.includes(label.phrase);
+      }
+      const target = label.target;
+      if (target === null) return false;
+      if (!this.vocabulary.tableEndTargets.includes(target)) return false;
       if (label.rest === "") return true;
       const money = readMoney(label.rest);
       return money.ok || money.problem === "number_ambiguous";
@@ -327,12 +368,15 @@ export class PoRuleTable {
           column.seen += 1;
         });
       }
+      // A cell the type does not read stays empty, so a column beside Qty is never taken for it.
+      const read = (kind: LineCell): TableCell | null =>
+        this.vocabulary.lineCells.includes(kind) ? cellOf(kind) : null;
       lines.push({
-        part: cellOf("part"),
-        description: cellOf("description"),
-        quantity: cellOf("quantity"),
-        unitPrice: cellOf("unitPrice"),
-        amount: cellOf("amount"),
+        part: read("part"),
+        description: read("description"),
+        quantity: read("quantity"),
+        unitPrice: read("unitPrice"),
+        amount: read("amount"),
       });
       return "line";
     }

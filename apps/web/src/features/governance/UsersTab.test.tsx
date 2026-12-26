@@ -25,6 +25,7 @@ const me = {
   disabled: false,
   disabledAt: null,
   createdAt: CREATED,
+  twoStepOn: false,
 };
 const other = {
   id: "00000000-0000-4000-8000-000000000042",
@@ -34,6 +35,7 @@ const other = {
   disabled: false,
   disabledAt: null,
   createdAt: CREATED,
+  twoStepOn: false,
 };
 
 function serveUsers() {
@@ -41,7 +43,7 @@ function serveUsers() {
     http.get("*/api/v1/users", () =>
       HttpResponse.json({
         data: [me, other],
-        meta: { page: 1, pageSize: 100, total: 2 },
+        meta: { page: 1, pageSize: 100, total: 2, resetAvailable: true },
       }),
     ),
   );

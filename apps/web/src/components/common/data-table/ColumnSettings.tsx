@@ -118,7 +118,7 @@ export function ColumnSettings<Row>({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="aria-disabled:opacity-40 pointer-coarse:size-11"
+                      className="pointer-coarse:size-11"
                       aria-label={t(words, { column: column.header })}
                       aria-disabled={edge || undefined}
                       onClick={() => {

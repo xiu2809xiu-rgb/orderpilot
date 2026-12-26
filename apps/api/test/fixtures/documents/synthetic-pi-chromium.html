@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Synthetic demo data: proforma invoice PF-2026-1187</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 16mm 14mm;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9.5pt;
+        color: #111;
+        margin: 0;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+      .head h1 {
+        font-size: 19pt;
+        margin: 0;
+        letter-spacing: 0.04em;
+      }
+      .company {
+        font-size: 13pt;
+        font-weight: bold;
+      }
+      .company p {
+        font-size: 9.5pt;
+        font-weight: normal;
+        margin: 2px 0 0;
+      }
+      .facts {
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      .facts td {
+        padding: 2px 30px 2px 0;
+      }
+      .facts td:first-child {
+        color: #444;
+        width: 125px;
+      }
+      .blocks {
+        display: flex;
+        gap: 60px;
+        margin: 22px 0 18px;
+      }
+      .blocks h2 {
+        font-size: 8.5pt;
+        text-transform: uppercase;
+        color: #444;
+        margin: 0 0 3px;
+      }
+      .blocks p {
+        margin: 0;
+      }
+      table.items {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      table.items th,
+      table.items td {
+        white-space: nowrap;
+      }
+      table.items td.wrap {
+        white-space: normal;
+      }
+      table.items th {
+        text-align: left;
+        border-bottom: 1px solid #111;
+        padding: 4px 30px;
+        font-size: 9pt;
+      }
+      table.items td {
+        padding: 5px 30px;
+        vertical-align: top;
+        border-bottom: 1px solid #ccc;
+      }
+      .num {
+        text-align: right;
+      }
+      .totals {
+        margin: 12px 0 0 auto;
+        border-collapse: collapse;
+        width: 300px;
+      }
+      .totals td {
+        padding: 3px 8px;
+      }
+      .totals tr.last td {
+        font-weight: bold;
+        border-top: 1px solid #111;
+      }
+      .bank {
+        margin-top: 22px;
+        border: 1px solid #999;
+        padding: 8px 12px;
+        width: 360px;
+      }
+      .bank h2 {
+        font-size: 9pt;
+        margin: 0 0 4px;
+      }
+      .bank table td {
+        padding: 1px 30px 1px 0;
+      }
+      .note {
+        margin-top: 22px;
+      }
+      .foot {
+        margin-top: 36px;
+        font-size: 8pt;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="head">
+      <div class="company">
+        Spectra Demo Pte Ltd
+        <p>8 Harbour Drive</p>
+        <p>Singapore 049001</p>
+      </div>
+      <div>
+        <h1>PROFORMA INVOICE</h1>
+        <table class="facts">
+          <tr>
+            <td>Proforma no.</td>
+            <td>PF-2026-1187</td>
+          </tr>
+          <tr>
+            <td>Date</td>
+            <td>12 Nov 2026</td>
+          </tr>
+          <tr>
+            <td>Valid until</td>
+            <td>26 Nov 2026</td>
+          </tr>
+          <tr>
+            <td>Your order ref.</td>
+            <td>KB-PO-3342</td>
+          </tr>
+          <tr>
+            <td>Currency</td>
+            <td>USD</td>
+          </tr>
+          <tr>
+            <td>Payment terms</td>
+            <td>50% deposit with order, balance before shipment</td>
+          </tr>
+          <tr>
+            <td>Delivery terms</td>
+            <td>CIF Jebel Ali</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="blocks">
+      <div>
+        <h2>Bill to</h2>
+        <p>Kestrel Bay Trading LLC</p>
+        <p>Office 1204, Al Mina Tower</p>
+        <p>Dubai</p>
+        <p>United Arab Emirates</p>
+      </div>
+      <div>
+        <h2>Ship to</h2>
+        <p>Kestrel Bay Trading LLC</p>
+        <p>Warehouse 7, Jebel Ali Free Zone</p>
+        <p>Dubai</p>
+        <p>United Arab Emirates</p>
+      </div>
+    </div>
+
+    <table class="items">
+      <colgroup>
+        <col style="width: 6%" />
+        <col style="width: 34%" />
+        <col style="width: 16%" />
+        <col style="width: 8%" />
+        <col style="width: 18%" />
+        <col style="width: 18%" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>No.</th>
+          <th>Description</th>
+          <th>Part no.</th>
+          <th class="num">Qty</th>
+          <th class="num">Unit price (USD)</th>
+          <th class="num">Amount (USD)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td class="wrap">Aurelio wireless mouse M30</td>
+          <td>AU-MS-3301</td>
+          <td class="num">60</td>
+          <td class="num">11.40</td>
+          <td class="num">684.00</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td class="wrap">Aurelio keyboard K210, English layout</td>
+          <td>AU-KB-2210</td>
+          <td class="num">45</td>
+          <td class="num">17.85</td>
+          <td class="num">803.25</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td class="wrap">USB-C docking station 9-in-1</td>
+          <td>NV-DK-9001</td>
+          <td class="num">20</td>
+          <td class="num">54.10</td>
+          <td class="num">1,082.00</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="totals">
+      <tr>
+        <td>Subtotal</td>
+        <td class="num">2,569.25</td>
+      </tr>
+      <tr>
+        <td>Freight</td>
+        <td class="num">120.75</td>
+      </tr>
+      <tr class="last">
+        <td>Total (USD)</td>
+        <td class="num">2,690.00</td>
+      </tr>
+      <tr>
+        <td>Amount due now</td>
+        <td class="num">1,345.00</td>
+      </tr>
+      <tr>
+        <td>Balance before shipment</td>
+        <td class="num">1,345.00</td>
+      </tr>
+    </table>
+
+    <div class="bank">
+      <h2>Bank details for payment</h2>
+      <table>
+        <tr>
+          <td>Beneficiary</td>
+          <td>Spectra Demo Pte Ltd</td>
+        </tr>
+        <tr>
+          <td>Bank</td>
+          <td>Demo Bank (not a real bank)</td>
+        </tr>
+        <tr>
+          <td>Account no.</td>
+          <td>0000 0000 0000</td>
+        </tr>
+        <tr>
+          <td>SWIFT</td>
+          <td>DEMOZZ00</td>
+        </tr>
+      </table>
+    </div>
+    <p class="foot">
+      Synthetic demo data. Fictional companies, prices in USD, demo bank
+      details. Not a real document.
+    </p>
+  </body>
+</html>

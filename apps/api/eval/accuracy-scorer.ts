@@ -1,10 +1,16 @@
 import {
   PO_DOCUMENT_FIELD_KINDS,
-  PO_DOCUMENT_REQUIRED_KEYS,
   compareDecimal,
+  type DocumentFieldKey,
   type DocumentValueKind,
-  type PoDocumentFieldKey,
 } from "@orderpilot/shared";
+import {
+  MATCH_CRITICAL_KEYS,
+  PO_PROFILE,
+  type FieldProfile,
+} from "./field-profile.js";
+
+export { MATCH_CRITICAL_KEYS };
 
 // The one scorer of the accuracy harness (ADR 0093, step 8 of plan #486). A
 // vitest test, the promptfoo provider and the manual run against a running app
@@ -34,23 +40,11 @@ export interface GivenField {
 /** From this confidence on, a wrong value counts as a confident one: the fault that must never happen. */
 export const CONFIDENT_FROM = 0.9;
 
-/**
- * Part number, quantity, unit price and currency: the four values that must
- * match exactly across every document (capability D). The headline gate also
- * demands 100% of them.
- */
-export const MATCH_CRITICAL_KEYS: readonly PoDocumentFieldKey[] = [
-  "lines.partNumber",
-  "lines.quantity",
-  "lines.unitPrice",
-  "currency",
-];
-
 export type FieldVerdict = "correct" | "missed" | "wrong";
 
 export interface FieldScore {
   readonly id: string;
-  readonly key: PoDocumentFieldKey;
+  readonly key: DocumentFieldKey;
   readonly kind: DocumentValueKind;
   readonly lineIndex: number | null;
   readonly verdict: FieldVerdict;
@@ -84,25 +78,38 @@ export interface DocumentScore {
 }
 
 const KEY_PATTERN = /^(.*?)(?:\[(\d+)\])?$/;
-const KNOWN_KEYS = new Set<string>(Object.keys(PO_DOCUMENT_FIELD_KINDS));
-const REQUIRED = new Set<string>(PO_DOCUMENT_REQUIRED_KEYS);
-const CRITICAL = new Set<string>(MATCH_CRITICAL_KEYS);
+const KNOWN_KEYS = new Map<string, DocumentValueKind>(
+  Object.entries(PO_DOCUMENT_FIELD_KINDS),
+);
 
 interface ParsedId {
-  readonly key: PoDocumentFieldKey;
+  readonly key: DocumentFieldKey;
   readonly lineIndex: number | null;
+}
+
+/** Splits an id into its key and line, for the keys a profile knows. Null for any other name. */
+function parseWith(
+  known: ReadonlyMap<string, DocumentValueKind>,
+  id: string,
+): (ParsedId & { readonly kind: DocumentValueKind }) | null {
+  const match = KEY_PATTERN.exec(id);
+  const key = match?.[1];
+  const kind = key === undefined ? undefined : known.get(key);
+  if (key === undefined || kind === undefined) return null;
+  const line = match?.[2];
+  return {
+    key: key as DocumentFieldKey,
+    kind,
+    lineIndex: line === undefined ? null : Number(line),
+  };
 }
 
 /** Splits "lines.unitPrice[2]" into its key and line. A name that is no field of a PO gives null. */
 export function parseFieldId(id: string): ParsedId | null {
-  const match = KEY_PATTERN.exec(id);
-  const key = match?.[1];
-  if (key === undefined || !KNOWN_KEYS.has(key)) return null;
-  const line = match?.[2];
-  return {
-    key: key as PoDocumentFieldKey,
-    lineIndex: line === undefined ? null : Number(line),
-  };
+  const parsed = parseWith(KNOWN_KEYS, id);
+  return parsed === null
+    ? null
+    : { key: parsed.key, lineIndex: parsed.lineIndex };
 }
 
 /**
@@ -130,7 +137,14 @@ const present = (value: string | null): value is string =>
   value !== null && value !== "";
 
 export class AccuracyScorer {
-  /** Scores one document. A truth id that is no PO field is a fault of the truth, so it throws. */
+  private readonly known: ReadonlyMap<string, DocumentValueKind>;
+
+  /** The profile is the PO's unless a typed figure gives its own. */
+  constructor(private readonly profile: FieldProfile = PO_PROFILE) {
+    this.known = new Map(Object.entries(profile.kinds));
+  }
+
+  /** Scores one document. A truth id that is no field of the profile is a fault of the truth, so it throws. */
   scoreDocument(
     truth: readonly TruthEntry[],
     given: readonly GivenField[],
@@ -139,14 +153,14 @@ export class AccuracyScorer {
     const truthIds = new Set(truth.map((t) => t.id));
 
     const fields = truth.map((entry): FieldScore => {
-      const parsed = parseFieldId(entry.id);
+      const parsed = parseWith(this.known, entry.id);
       if (parsed === null) {
         throw new RangeError(
           `The truth has a field this scorer does not know: ${entry.id}`,
         );
       }
       const field = byId.get(entry.id);
-      const kind = PO_DOCUMENT_FIELD_KINDS[parsed.key];
+      const kind = parsed.kind;
       const value = field?.value ?? null;
       // An empty string is a missed field, never equal to anything.
       const verdict: FieldVerdict = !present(value)
@@ -160,8 +174,8 @@ export class AccuracyScorer {
         kind,
         lineIndex: parsed.lineIndex,
         verdict,
-        required: REQUIRED.has(parsed.key),
-        critical: CRITICAL.has(parsed.key),
+        required: this.profile.required.has(parsed.key),
+        critical: this.profile.critical.has(parsed.key),
         wrongAtNinety:
           verdict === "wrong" && (field?.confidence ?? 0) >= CONFIDENT_FROM,
       };
@@ -174,9 +188,9 @@ export class AccuracyScorer {
       .filter((f) => present(f.value) && !truthIds.has(f.id))
       .map((f) => ({ id: f.id, confident: f.confidence >= CONFIDENT_FROM }));
 
-    const currencyRight = fields.some(
-      (f) => f.key === "currency" && f.verdict === "correct",
-    );
+    const currencyRight =
+      !this.profile.currencyMustMatch ||
+      fields.some((f) => f.key === "currency" && f.verdict === "correct");
     const truthLines = new Set(
       fields.flatMap((f) => (f.lineIndex === null ? [] : [f.lineIndex])),
     );
@@ -184,20 +198,16 @@ export class AccuracyScorer {
       .sort((a, b) => a - b)
       .map((index): LineScore => {
         const mine = fields.filter((f) => f.lineIndex === index);
-        const right = (key: PoDocumentFieldKey): boolean =>
+        const right = (key: string): boolean =>
           mine.some((f) => f.key === key && f.verdict === "correct");
         return {
           index,
-          correct:
-            currencyRight &&
-            right("lines.partNumber") &&
-            right("lines.quantity") &&
-            right("lines.unitPrice"),
+          correct: currencyRight && this.profile.lineNeeds.every(right),
         };
       });
     const givenLines = new Set(
       given.flatMap((f) => {
-        const line = parseFieldId(f.id)?.lineIndex ?? null;
+        const line = parseWith(this.known, f.id)?.lineIndex ?? null;
         return line !== null && present(f.value) ? [line] : [];
       }),
     );

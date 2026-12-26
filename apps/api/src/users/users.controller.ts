@@ -46,13 +46,17 @@ export class UsersController {
 
   @Get()
   @RequirePermission("users.read")
-  @ApiOperation({ summary: "List users, a page at a time" })
+  @ApiOperation({
+    summary:
+      "List users, a page at a time, with whether a two-step reset is available here and, for a reader who manages users, whether each person has two-step on",
+  })
   @openApiQuery(userListQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(userListResponseSchema) })
   async list(
     @Query(new ZodValidationPipe(userListQuerySchema)) query: UserListQuery,
+    @Auth() auth: AuthContext,
   ) {
-    const page = await this.users.list(query);
+    const page = await this.users.list(query, auth);
     return { data: page.items, meta: page.meta };
   }
 
