@@ -5,6 +5,7 @@ import {
   type Draft,
   type DraftUpdate,
 } from "@orderpilot/shared";
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -130,7 +131,13 @@ export function DraftEditor({
   const counted = (value: string, max: number) =>
     t("editor.count", { count: value.length, max });
   return (
-    <FormShell form={form} leaveGuard={false} ref={element} aria-label={label}>
+    <FormShell
+      form={form}
+      leaveGuard={false}
+      ref={element}
+      aria-label={label}
+      className="max-w-[46rem]"
+    >
       <TextField
         control={form.control}
         name="recipient"
@@ -155,17 +162,18 @@ export function DraftEditor({
       <div className="flex flex-wrap gap-2 max-sm:flex-col">
         <Button
           type="button"
-          variant="secondary"
+          variant="outline"
           className="max-sm:min-h-11"
           aria-disabled={busy}
           aria-busy={busy}
           onClick={run}
         >
+          <Check aria-hidden="true" />
           {t(busy ? "actions.saving" : "actions.save")}
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           className="max-sm:min-h-11"
           onClick={onCancel}
         >

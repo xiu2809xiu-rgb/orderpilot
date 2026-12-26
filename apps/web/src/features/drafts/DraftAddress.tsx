@@ -5,9 +5,11 @@ import { useTranslation } from "react-i18next";
 export function DraftAddress({ draft }: { draft: Draft }) {
   const { t } = useTranslation("drafts");
   return (
-    <dl className="fs-14 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-s2 gap-y-1">
+    <dl className="fs-14 grid gap-x-s2 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-y-1">
       <dt className="text-muted-foreground">{t("field.to")}</dt>
-      <dd className="[overflow-wrap:anywhere]">{draft.recipient}</dd>
+      <dd className="[overflow-wrap:anywhere] max-sm:mb-1">
+        {draft.recipient}
+      </dd>
       <dt className="text-muted-foreground">{t("field.subject")}</dt>
       <dd className="font-medium [overflow-wrap:anywhere]">{draft.subject}</dd>
     </dl>
