@@ -126,10 +126,12 @@ services:
       redis:
         condition: service_healthy
 
-  # A queue must never evict a job, hence noeviction.
+  # A queue must never evict a job, hence noeviction. It runs as the redis user,
+  # because with every capability dropped root cannot write to that user's /data.
   redis:
     <<: *hardened
     image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    user: redis
     command:
       [
         "redis-server",
