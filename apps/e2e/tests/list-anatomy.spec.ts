@@ -272,6 +272,12 @@ for (const size of [
         name: "Actions for the ticked orders",
       });
       await expect(bar).toBeVisible();
+      // Ticking a row also opens the order's log above the pagination, and the
+      // log grows when its entries arrive. A scroll before that ends too high,
+      // with the pagination pushed under the bar.
+      const log = page.getByRole("region", { name: /^Operation log: / });
+      await expect(log).toBeVisible();
+      await expect(log.getByRole("status")).toHaveCount(0);
       // Scroll whatever holds the list all the way down.
       await page.locator(".od-foot").evaluate((foot) => {
         for (let node: Element | null = foot; node; node = node.parentElement) {
