@@ -178,6 +178,21 @@ test.describe("The side panel's rows", () => {
   });
 });
 
+/**
+ * The width left beside the words, below zero when an ellipsis cuts them. It
+ * measures the words as they are drawn: `scrollWidth` is a whole number, and a
+ * role cut by less than a pixel passed as one that fits.
+ */
+async function roomBeside(words: Locator): Promise<number> {
+  return words.evaluate((el) => {
+    const drawn = document.createRange();
+    drawn.selectNodeContents(el);
+    return (
+      el.getBoundingClientRect().width - drawn.getBoundingClientRect().width
+    );
+  });
+}
+
 /** The words and icons of the menu that is on the screen, as they are drawn. */
 async function measureWords(page: Page) {
   return page.evaluate(() => {
@@ -195,12 +210,14 @@ async function measureWords(page: Page) {
         const badge = link.querySelector('[data-slot="count-badge"]');
         if (!label || !icon) throw new Error("A row has no name or no icon");
         const box = label.getBoundingClientRect();
+        const drawn = document.createRange();
+        drawn.selectNodeContents(label);
         return {
           name: label.textContent,
           size: getComputedStyle(label).fontSize,
           icon: icon.getBoundingClientRect().width,
           left: box.left,
-          cut: label.scrollWidth > label.clientWidth,
+          cut: drawn.getBoundingClientRect().width > box.width,
           clear:
             badge === null || box.right <= badge.getBoundingClientRect().left,
         };
@@ -273,9 +290,7 @@ test.describe("The side panel's words and icons (#701)", () => {
       await page.goto("/");
       const role = page.locator(".dx-person .truncate").nth(1);
       await expect(role).toHaveText("Management approver");
-      expect(
-        await role.evaluate((el) => el.scrollWidth - el.clientWidth),
-      ).toBeLessThanOrEqual(0);
+      expect(await roomBeside(role)).toBeGreaterThanOrEqual(0);
     });
   }
 
@@ -354,11 +369,7 @@ test.describe("Settings and Help", () => {
     const role = page.locator(".dx-person:visible .truncate").nth(1);
     await expect(name).toHaveText("Hafiz Rahman");
     await expect(role).toBeVisible();
-    const fit = await name.evaluate((el) => ({
-      scroll: el.scrollWidth,
-      client: el.clientWidth,
-    }));
-    expect(fit.scroll).toBeLessThanOrEqual(fit.client);
+    expect(await roomBeside(name)).toBeGreaterThanOrEqual(0);
     const page_ = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
       client: document.documentElement.clientWidth,

@@ -305,9 +305,12 @@
     width: 18rem;
   }
 }
-/* In the narrower panel the account button gives up its arrows, so the longest
-   name and the longest role still show whole. */
+/* In the narrower panel the account button gives up its arrows and its right
+   padding: the words have 130 px, and the longest role needs 124. */
 @media (max-width: 87.49rem) {
+  .dx-side-box .dx-person {
+    padding-inline-end: 0;
+  }
   .dx-side-box .dx-person-arrows {
     display: none;
   }
