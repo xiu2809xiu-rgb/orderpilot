@@ -5,10 +5,13 @@ import {
   draftCreateSchema,
   draftDiscardSchema,
   draftListQuerySchema,
+  draftSchema,
+  draftSendSchema,
   draftUpdateSchema,
 } from "./drafts.js";
-import { ERROR_HTTP_STATUS } from "./errors.js";
-import { DEFAULT_ROLE_PERMISSIONS } from "./permissions.js";
+import { ERROR_CODES, ERROR_HTTP_STATUS } from "./errors.js";
+import { LOCKED_CELLS } from "./governance/matrix.js";
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "./permissions.js";
 
 const create = {
   kind: "CUSTOMER_ORDER_UPDATE",
@@ -97,6 +100,38 @@ describe("the draft update body", () => {
   });
 });
 
+describe("the draft send body", () => {
+  it("takes the version the person saw and nothing else", () => {
+    expect(draftSendSchema.parse({ version: 3 })).toEqual({ version: 3 });
+  });
+
+  it("refuses a missing version, 0, a string, and any extra key", () => {
+    for (const bad of [
+      {},
+      { version: 0 },
+      { version: "2" },
+      { version: 1.5 },
+      { version: 1, to: "a@example.com" },
+      { version: 1, body: "x" },
+      { version: 1, status: "SENT" },
+    ]) {
+      expect(draftSendSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(
+        false,
+      );
+    }
+  });
+
+  it("puts the three sent fields in the draft, and not the text that was sent", () => {
+    const keys = Object.keys(draftSchema.shape);
+    expect(keys).toEqual(
+      expect.arrayContaining(["sentById", "sentAt", "sentMessageId"]),
+    );
+    for (const absent of ["sentTo", "sentSubject", "sentBody", "sentDigest"]) {
+      expect(keys).not.toContain(absent);
+    }
+  });
+});
+
 describe("the other draft shapes", () => {
   it("discards at a version, with an optional short reason", () => {
     expect(draftDiscardSchema.safeParse({ version: 2 }).success).toBe(true);
@@ -117,6 +152,31 @@ describe("the draft rules in the shared tables", () => {
   it("answers a refused draft with 422", () => {
     expect(ERROR_HTTP_STATUS.DRAFT_CONTENT_REFUSED).toBe(422);
     expect(ERROR_HTTP_STATUS.DRAFT_NOT_AVAILABLE).toBe(422);
+  });
+
+  it("answers a switched-off sender with 503, a code of its own", () => {
+    expect(ERROR_CODES).toContain("MAIL_DISABLED");
+    expect(ERROR_HTTP_STATUS.MAIL_DISABLED).toBe(503);
+  });
+
+  it("gives drafts.send to Support alone, never to the system admin, and only with the two it needs", () => {
+    expect(PERMISSIONS).toContain("drafts.send");
+    const holders = Object.entries(DEFAULT_ROLE_PERMISSIONS)
+      .filter(([, held]) => held.includes("drafts.send"))
+      .map(([role]) => role);
+    expect(holders).toEqual(["SUPPORT"]);
+    for (const [role, held] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
+      if (!held.includes("drafts.send")) continue;
+      expect(held, role).toContain("drafts.read");
+      expect(held, role).toContain("drafts.edit");
+    }
+    expect(LOCKED_CELLS).toContainEqual(
+      expect.objectContaining({
+        role: "SYSTEM_ADMIN",
+        permission: "drafts.send",
+        kind: "never",
+      }),
+    );
   });
 
   it("gives the two draft permissions to Support and to nobody else by default", () => {

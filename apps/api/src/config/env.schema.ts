@@ -1,11 +1,13 @@
 import { AI_PROVIDER_SETTINGS, DATA_ORIGINS } from "@orderpilot/shared";
 import { z } from "zod";
+import { isMailpitHost } from "../modules/mail/domain/mail-destination.js";
 import {
   isEnvironmentName,
   isTenantId,
   needsEnvironment,
   needsTenant,
 } from "./master-data-settings.js";
+import { parseSender } from "./mail-settings.js";
 import { isLoopbackHost, isPlainHttpUrl } from "./url-rules.js";
 
 /** Where the API runs. Separate from NODE_ENV: a demo stack runs in production mode. */
@@ -443,6 +445,27 @@ export const envSchema = z
     // Cards only: stock and bank accounts are never kept. 0 turns the cache off.
     BC_CACHE_SECONDS: boundedInt(0, 300, 30),
     BC_IS_MOCK: booleanFlagWhenSet.transform((value) => value === "true"),
+
+    // Outgoing mail (P-87 step 2, ADR 0104). It goes to Mailpit and nowhere
+    // else: the host must be one of four names, in every environment, checked
+    // below so that one message names the variable. Unset, the host is
+    // 127.0.0.1 outside production, and in production nothing is sent.
+    SMTP_HOST: z.preprocess(
+      unsetWhenEmpty,
+      z.string().trim().toLowerCase().min(1).max(253).optional(),
+    ),
+    SMTP_PORT: boundedInt(1, 65_535, 1_025),
+    SMTP_FROM: z.preprocess(
+      unsetWhenEmpty,
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(400)
+        .default("OrderPilot <orderpilot@example.test>"),
+    ),
+    // The one deadline of one send. A send holds a row lock for this long at most.
+    SMTP_TIMEOUT_MS: boundedInt(500, 15_000, 5_000),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "local" && !env.COOKIE_SECURE) {
@@ -475,6 +498,7 @@ export const envSchema = z
     }
     requireAiSettings(env, ctx);
     requireBusinessCentralSettings(env, ctx);
+    requireMailSettings(env, ctx);
     if (
       (env.AI_VISION_PRICE_INPUT_USD_PER_MTOK === undefined) !==
       (env.AI_VISION_PRICE_OUTPUT_USD_PER_MTOK === undefined)
@@ -598,6 +622,29 @@ function requireBusinessCentralSettings(
         "Must be https, unless it runs on this machine or BC_IS_MOCK is true",
       );
     }
+  }
+}
+
+/**
+ * Mail goes to Mailpit only. Each message names the variable and never its
+ * value: a host or a sender pasted by mistake may be a secret.
+ */
+function requireMailSettings(env: Env, ctx: z.core.$RefinementCtx): void {
+  if (env.SMTP_HOST !== undefined && !isMailpitHost(env.SMTP_HOST)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["SMTP_HOST"],
+      message:
+        "Must be mailpit, localhost, 127.0.0.1 or ::1: mail goes to Mailpit only (ADR 0104)",
+    });
+  }
+  if (parseSender(env.SMTP_FROM) === null) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["SMTP_FROM"],
+      message:
+        "Must be an address on a reserved test domain, bare or as Name <address>, with a plain name of at most 64 characters (ADR 0104)",
+    });
   }
 }
 

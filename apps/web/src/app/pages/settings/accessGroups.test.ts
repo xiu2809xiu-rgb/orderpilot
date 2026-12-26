@@ -50,7 +50,7 @@ describe("describeAccess", () => {
       "Tasks and approvals":
         "Complete tasks assigned to you and route stock purchase requests to the approvers",
       Spark: "Ask Spark about stock and orders",
-      "Customer messages": "View, write and discard customer messages",
+      "Customer messages": "View, write, discard and send customer messages",
       "Sensitive data": "See the sample customer note",
     });
   });

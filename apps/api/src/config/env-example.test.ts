@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ROLES } from "@orderpilot/shared";
 import { Role } from "../generated/prisma/enums.js";
 import { AppConfig } from "./app-config.js";
+import { isMailpitHost } from "../modules/mail/domain/mail-destination.js";
 import { envSchema } from "./env.schema.js";
 
 const root = resolve(import.meta.dirname, "../../../..");
@@ -153,6 +154,35 @@ describe("the pgvector and Mailpit additions", () => {
     expect(raw.MAILPIT_UI_PORT).toBeDefined();
     expect(raw.SMTP_PORT).toBe("${MAILPIT_SMTP_PORT}");
     expect(raw.SMTP_HOST).toBe("127.0.0.1");
+  });
+
+  it("expands the four SMTP lines to a valid environment that sends to Mailpit only", () => {
+    const values = expanded();
+    expect(values.SMTP_PORT).toBe(values.MAILPIT_SMTP_PORT);
+    const config = AppConfig.fromEnv(values);
+    expect(config.mail).toMatchObject({
+      enabled: true,
+      host: "127.0.0.1",
+      port: Number(values.MAILPIT_SMTP_PORT),
+      timeoutMs: 5000,
+    });
+    expect(config.mail.from.address).toBe("orderpilot@example.test");
+    expect(example).toContain("# SMTP_TIMEOUT_MS=5000");
+  });
+
+  it("passes the sender and the deadline through compose bare, and the host as mailpit", () => {
+    const lines = compose.split("\n");
+    expect(lines).toContain("  SMTP_FROM:");
+    expect(lines).toContain("  SMTP_TIMEOUT_MS:");
+    expect(lines).toContain("  SMTP_HOST: mailpit");
+    expect(lines).toContain("  SMTP_PORT: 1025");
+  });
+
+  it("names a host in the example and in compose that the Mailpit-only list accepts", () => {
+    const composeHost = /^ {2}SMTP_HOST: (\S+)$/m.exec(compose)?.[1] ?? "";
+    expect(composeHost).toBe("mailpit");
+    expect(isMailpitHost(composeHost)).toBe(true);
+    expect(isMailpitHost(parse(example).SMTP_HOST ?? "")).toBe(true);
   });
 });
 

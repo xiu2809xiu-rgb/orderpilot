@@ -26,6 +26,9 @@ export const ERROR_CODES = [
   // P-87 (ADR 0104): a draft the rules refuse. Appended, as the note above says.
   "DRAFT_CONTENT_REFUSED",
   "DRAFT_NOT_AVAILABLE",
+  // P-87 step 2 (ADR 0104): sending is switched off here, so pressing again
+  // is no use. UPSTREAM_UNAVAILABLE is the other 503 and says "try again".
+  "MAIL_DISABLED",
 ] as const;
 
 export const errorCodeSchema = z.enum(ERROR_CODES);
@@ -54,6 +57,7 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   PASSWORD_INCORRECT: 422,
   DRAFT_CONTENT_REFUSED: 422,
   DRAFT_NOT_AVAILABLE: 422,
+  MAIL_DISABLED: 503,
 };
 
 /** One problem with one field, listed in `details` for VALIDATION_FAILED. */

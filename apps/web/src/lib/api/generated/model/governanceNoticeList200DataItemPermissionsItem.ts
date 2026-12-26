@@ -39,4 +39,5 @@ export const GovernanceNoticeList200DataItemPermissionsItem = {
   sparkuse: 'spark.use',
   draftsread: 'drafts.read',
   draftsedit: 'drafts.edit',
+  draftssend: 'drafts.send',
 } as const;

@@ -69,6 +69,7 @@
 /apps/api/src/modules/master-data/                                @xiu2809xiu-rgb @angelynnmr
 /apps/api/src/modules/orders/                                     @xiu2809xiu-rgb @angelynnmr
 /apps/api/src/modules/ai/                                         @xiu2809xiu-rgb @angelynnmr
+/apps/api/src/modules/mail/                                       @xiu2809xiu-rgb @angelynnmr
 /apps/api/prisma/schema/orders.prisma                             @xiu2809xiu-rgb @angelynnmr
 /apps/api/prisma/schema/ai.prisma                                 @xiu2809xiu-rgb @angelynnmr
 /apps/api/prisma/schema/platform.prisma                           @xiu2809xiu-rgb @angelynnmr

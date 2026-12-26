@@ -104,7 +104,8 @@
     },
     "drafts": {
       "read": "Read customer messages",
-      "edit": "Write customer messages"
+      "edit": "Write customer messages",
+      "send": "Send customer messages"
     },
     "settings": {
       "manage": "Change settings"

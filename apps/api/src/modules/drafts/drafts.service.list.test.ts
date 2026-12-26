@@ -1,10 +1,12 @@
 import "reflect-metadata";
 import { describe, expect, it, vi } from "vitest";
+import { DraftAccess } from "./draft-access.js";
 import type { DraftAiService } from "./draft-ai.service.js";
+import type { DraftAuditor } from "./draft-auditor.js";
+import type { DraftCaller } from "./draft-caller.js";
 import type { DraftOrderReader } from "./draft-order.reader.js";
 import type { DraftRepository, StoredDraft } from "./draft.repository.js";
-import { DraftsService, type DraftCaller } from "./drafts.service.js";
-import type { AuditService } from "../../audit/audit.service.js";
+import { DraftsService } from "./drafts.service.js";
 import type { Database } from "../../database/database.js";
 
 const caller: DraftCaller = {
@@ -53,11 +55,14 @@ function serviceWith(rows: StoredDraft[], refused: string[]) {
   const repository = {
     list: vi.fn(() => Promise.resolve({ items: rows, total: rows.length })),
   };
+  const orders = { canOpen } as unknown as DraftOrderReader;
+  const auditor = {} as unknown as DraftAuditor;
   const service = new DraftsService(
     repository as unknown as DraftRepository,
-    { canOpen } as unknown as DraftOrderReader,
+    orders,
     {} as unknown as DraftAiService,
-    {} as unknown as AuditService,
+    auditor,
+    new DraftAccess(repository as unknown as DraftRepository, orders, auditor),
     {} as unknown as Database,
   );
   return { service, canOpen };
