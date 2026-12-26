@@ -333,7 +333,8 @@ model OutboxEvent {
   /// Null while the data still misses what another system has to answer, such
   /// as the item No. of each line. No handler sees the event before that.
   completedAt    DateTime? @db.Timestamptz(3)
-  /// How many runs ended with a handler that failed.
+  /// How many runs tried it and could not deliver it. Starts again at 0 once
+  /// nothing is missing from the data.
   attempts       Int       @default(0)
   /// When the next run may take it. A run that takes it moves this a minute on,
   /// so a run that dies gives it back.

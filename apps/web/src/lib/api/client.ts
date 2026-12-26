@@ -10,8 +10,9 @@ import {
   type Session,
 } from "@orderpilot/shared";
 import { z } from "zod";
-import { ApiError, ContractError, NetworkError } from "./errors";
+import { ApiError, ContractError, endsSession, NetworkError } from "./errors";
 import { readCookie as readDocumentCookie } from "./cookies";
+import { oneTabAtATime, type Turn } from "./one-tab";
 
 /** The shape of a route in `@orderpilot/shared` (authRoutes and the routes to come). */
 export interface RouteLike<
@@ -82,14 +83,24 @@ type WireRoute = Pick<
 const DEFAULT_TIMEOUT_MS = 15_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 
+/** How a renewal of the session came out. */
+export type Renewal =
+  | { outcome: "renewed" }
+  /** The server said no: the session is over. */
+  | { outcome: "ended" }
+  /** No answer, or one that says nothing about the session, which stays as it was. */
+  | { outcome: "failed"; error: unknown };
+
 export interface ApiClientOptions {
   fetch?: typeof fetch;
   readCookie?: (name: string) => string | undefined;
   newRequestId?: () => string;
-  /** The refresh failed: the session is over. */
+  /** The server refused to renew: the session is over. */
   onSessionEnded?: () => void;
-  /** A refresh worked, so the store can take the new expiry. */
+  /** The session was renewed, here or in another tab, so the store can take the new expiry. */
   onSessionRefreshed?: (session: Session) => void;
+  /** Lets one tab at a time renew the session. A test gives its own. */
+  takeTurns?: Turn;
   timeoutMs?: number;
 }
 
@@ -116,9 +127,9 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = Object.fromEntries(
 
 /**
  * The one way the web app talks to the API. It copies the CSRF cookie into the
- * header, refreshes an expired access token once for all callers at the same
- * time, validates every answer with the shared zod schemas, and throws errors
- * that carry the trace id.
+ * header, renews an expired access token once for all callers at the same time,
+ * validates every answer with the shared zod schemas, and throws errors that
+ * carry the trace id.
  */
 export class ApiClient {
   readonly #fetch: typeof fetch;
@@ -127,7 +138,7 @@ export class ApiClient {
   readonly #options: ApiClientOptions;
   #sessionStarted = false;
   #sessionEnded = false;
-  #refreshing: Promise<boolean> | null = null;
+  #refreshing: Promise<Renewal> | null = null;
 
   constructor(options: ApiClientOptions = {}) {
     this.#options = options;
@@ -231,11 +242,16 @@ export class ApiClient {
     route: { path: string },
     run: () => Promise<T>,
   ): Promise<T> {
+    const token = this.#readCookie(COOKIES.csrf);
     try {
       return await run();
     } catch (error) {
       if (!this.#shouldRefresh(route, error)) throw error;
-      if (!(await this.refresh())) throw error;
+      const renewal = await this.refresh(token);
+      if (renewal.outcome === "ended") throw error;
+      // The session still stands. What stopped this call is that the server
+      // could not renew it, and that is worth another try.
+      if (renewal.outcome === "failed") throw renewal.error;
       return run();
     }
   }
@@ -266,23 +282,49 @@ export class ApiClient {
     }) as Promise<T>;
   }
 
-  /** Refreshes the session. Callers at the same time share one request. */
-  refresh(): Promise<boolean> {
-    this.#refreshing ??= this.#send(authRoutes.refresh, undefined)
-      .then((response) => {
-        this.markSessionStarted();
-        this.#options.onSessionRefreshed?.(response.data);
-        return true;
-      })
-      .catch(() => {
-        this.markSessionEnded();
-        this.#options.onSessionEnded?.();
-        return false;
-      })
-      .finally(() => {
-        this.#refreshing = null;
-      });
+  /**
+   * Renews the session. Callers at the same time share one renewal, and so do
+   * the tabs of one browser: `token` is the CSRF token the caller last knew,
+   * and a different one in the cookie means the session was renewed since.
+   *
+   * Only the server's own "no" ends a session. Anything else leaves it as it
+   * was, and the caller decides when to try again.
+   */
+  refresh(token = this.#readCookie(COOKIES.csrf)): Promise<Renewal> {
+    const takeTurns = this.#options.takeTurns ?? oneTabAtATime;
+    this.#refreshing ??= takeTurns(() => this.#renew(token)).finally(() => {
+      this.#refreshing = null;
+    });
     return this.#refreshing;
+  }
+
+  async #renew(token: string | undefined): Promise<Renewal> {
+    try {
+      const session = await this.#renewedSession(token);
+      this.markSessionStarted();
+      this.#options.onSessionRefreshed?.(session);
+      return { outcome: "renewed" };
+    } catch (error) {
+      if (!endsSession(error)) return { outcome: "failed", error };
+      this.markSessionEnded();
+      this.#options.onSessionEnded?.();
+      return { outcome: "ended" };
+    }
+  }
+
+  async #renewedSession(token: string | undefined): Promise<Session> {
+    const now = this.#readCookie(COOKIES.csrf);
+    if (token !== undefined && now !== undefined && now !== token) {
+      // Renewed while this caller waited. Who is signed in is one question
+      // away, and no refresh token is spent on it.
+      try {
+        return (await this.#send(authRoutes.me, undefined)).data;
+      } catch (error) {
+        // That one is over already: the refresh token beside it is still unused.
+        if (!endsSession(error)) throw error;
+      }
+    }
+    return (await this.#send(authRoutes.refresh, undefined)).data;
   }
 
   #shouldRefresh(route: { path: string }, error: unknown): boolean {

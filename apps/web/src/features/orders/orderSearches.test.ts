@@ -2,7 +2,8 @@ import type { ItemRow, Role } from "@orderpilot/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
-import { forgetKeptLists, searchItems } from "./orderSearches";
+import { forgetKeptLists } from "@/lib/keptLists";
+import { searchItems } from "./orderSearches";
 
 const items = vi.hoisted(() =>
   vi.fn<(params: { search?: string }) => Promise<unknown>>(),

@@ -88,15 +88,15 @@ await this.database.transaction(async () => {
 
 ## When an event does not arrive
 
-The API logs an error with the event's id, its name, the handler and the class of the error. It never logs the data. The waiting events, oldest first:
+The API logs an error with the event's id, its name and the class of the error, and with the handler when it is a handler that failed. It never logs the data. The waiting events, oldest first:
 
 ```sql
 SELECT "sequence", "name", "subjectId", "completedAt", "attempts", "lastError", "nextAttemptAt"
 FROM "OutboxEvent" WHERE "deliveredAt" IS NULL ORDER BY "sequence";
 ```
 
-- `completedAt` is null and `attempts` grows: master data did not answer, so the lines have no items yet. The event arrives by itself, at the latest 5 minutes after master data is back.
-- `completedAt` is set and `attempts` grows: a handler throws, or the data no longer fits its schema. Repair it, and the event arrives by itself, at the latest an hour later.
+- `completedAt` is null and `attempts` grows: master data did not answer, so the lines have no items yet. The event arrives by itself, within about 6 minutes of master data being back. If `lastError` is `ZodError`, the data does not fit its schema, and somebody has to repair that first.
+- `completedAt` is set and `attempts` grows: a handler throws, or the data no longer fits its schema. Repair it, and the event arrives by itself, within about an hour.
 - `attempts` is 0: the event waits its turn. An older event of the same record is still waiting, or master data failed for another event a moment ago.
 - Nothing is delivered at all: `EVENT_DELIVERY_ENABLED` is `false`. Events are still stored, and go out once it is switched on.
 

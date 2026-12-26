@@ -5,6 +5,7 @@ import {
   masterDataCustomers,
   masterDataItems,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
+import { onForgetKeptLists } from "@/lib/keptLists";
 import { useSessionStore } from "@/stores/session";
 import { closeNames } from "@orderpilot/shared";
 
@@ -19,18 +20,6 @@ const PAGE = 200;
 const MAX_PAGES = 5;
 /** The guesses are read from a copy of the list kept for a minute. */
 const KEEP_MS = 60_000;
-
-/** Each kept list registers a function that forgets its own copy. */
-const forgetters: (() => void)[] = [];
-
-/**
- * Forgets the lists kept for the possible matches. The kept copy outlives a
- * query-client reset, so a change of role, which resets the client, calls this
- * too, and the next search asks the server as the new role.
- */
-export function forgetKeptLists(): void {
-  for (const forget of forgetters) forget();
-}
 
 /** Who a kept copy was read for: a sign-out and a new sign-in change it. */
 function viewerNow(): string | null {
@@ -69,7 +58,7 @@ function wholeList<Row, Kept>(
   keep: (row: Row) => Kept,
 ): (signal: AbortSignal) => Promise<readonly Kept[]> {
   let kept: Copy<Kept> | null = null;
-  forgetters.push(() => {
+  onForgetKeptLists(() => {
     kept = null;
   });
   return async (signal) => {

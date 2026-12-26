@@ -11,7 +11,7 @@ import {
 
 const forgetKeptLists = vi.hoisted(() => vi.fn());
 
-vi.mock("@/features/orders/orderSearches", () => ({ forgetKeptLists }));
+vi.mock("@/lib/keptLists", () => ({ forgetKeptLists }));
 
 function clientForTest(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });

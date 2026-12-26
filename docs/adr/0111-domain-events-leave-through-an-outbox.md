@@ -28,7 +28,7 @@
 
 9. **`document.confirmed` is completed before any handler sees it.** It is stored with its lines unmatched and marked incomplete. The delivery first asks the orders module to match the part numbers, outside a transaction, and stores the answer once, so that every consumer sees the same items. While master data cannot be read the event waits: 1 minute, 2, 4, then 5 each time, so that it follows soon after master data is back. After one failed look-up the run asks no more, so a Business Central that hangs does not hold up the events that need nothing from it. A line is never called unmatched because a look-up failed.
 10. **The contract of ADR 0087 changes in two places.**
-    - `currency`, `unitPrice` and `amount` can be null. A packing list prints none of them, and ADR 0087 left that open until areas 2 and 3 agree. The schema ties it to the type's field set: a value the type always has is never null, and one it never has is always null. An AWB, a bill of lading or another type carries no currency, no lines and no fields.
+    - `currency`, `unitPrice` and `amount` can be null. A packing list prints none of them, and ADR 0087 left that open until areas 2 and 3 agree. The schema ties it to the type's field set: once the fields were read, a value the type always has is never null, and one it never has is always null. An AWB, a bill of lading or another type carries no currency, no lines and no fields.
     - `document.reopened` carries no values: only the document, its type, the version that was reopened, its order, when and by whom. A consumer marks what it computed from that version, or an earlier one, as stale, and needs nothing else.
 11. **The version is the one after the confirm.** A consumer keeps the highest version it has seen for a document.
 12. **A deleted document takes its `document.confirmed` events with it,** in the same transaction, because they hold its values. The delete first waits for a handler that is at work on one, and only then locks the document. So a handler may lock the document too, or store a row that refers to it, and the two never wait for each other. `document.reopened` holds no value and stays. Delivered events are removed after 7 days.
@@ -53,7 +53,7 @@
 - A stored event that no longer fits its schema waits like any failure. A change to a shape must accept every event that is still waiting, however old it is.
 - The outbox holds what the document's fields hold, prices included, so nothing but the delivery reads it.
 - One run takes the events one after the other, so a slow handler delays the events behind it by its 5 seconds. A few hundred events a day leave room for that.
-- **Going back to an older image:** it knows neither table. A document that was confirmed by the new image and is deleted while the old one runs leaves its event behind, with its values, until 7 days after the new image is back and has delivered it.
+- **Going back to an older image:** it knows neither table. A document that was confirmed by the new image and is deleted while the old one runs leaves its event behind, with its values. The new image removes it once it is back and 7 days have passed since the event was delivered.
 
 ## Not in step 1
 
