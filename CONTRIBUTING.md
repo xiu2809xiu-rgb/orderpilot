@@ -379,7 +379,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
    - React Bits (free, `@react-bits`);
    - ReUI's free components, only if they install without the licence key.
 
-   Their licences need a private repository, which this is since 5 Nov 2026, and they need Richie's keys. P-22 sets them up; after that, adding a Pro component goes through Richie.
+   The Pro kits' licences forbid publishing their source, and this repository is public ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md)), so no Pro source goes into it. Anything to do with a Pro kit goes through Richie.
 
 3. **Add it from `apps/web`,** with the shadcn CLI for a registry item, for example `npx shadcn@latest add tabs` (not `pnpm dlx`, which pnpm's trust policy refuses; see [ADR 0013](docs/adr/0013-the-web-stack.md)). The CLI writes the component into `src/components/ui` and imports `cn` from `cn`, a different package: change that import to `@/lib/utils` and remove the `cn` dependency it added. The component becomes code in this repository, so nobody needs a key to run or build it.
 4. **Pin what it brings.** Registry items can declare caret ranges. Re-pin every new dependency to an exact version, and respect the 7-day release-age rule in `pnpm-workspace.yaml` ([ADR 0003](docs/adr/0003-pnpm-monorepo.md)).

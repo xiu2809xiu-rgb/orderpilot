@@ -10,6 +10,11 @@
   "answered": "Last answered",
   "checked": "Last checked",
   "answeredNote": "Last answered moves only when a check got a usable answer. A refused sign-in or a timeout does not move it.",
+  "writes": {
+    "label": "Writes:",
+    "after-approval": "only after a preview and an approval",
+    "none": "not available"
+  },
   "empty": {
     "title": "No connector is configured",
     "description": "The source of master data is set in the server's settings. Until one is, nothing is read from another system."

@@ -431,3 +431,132 @@ describe("JsonHttpClient: what it logs", () => {
     );
   });
 });
+
+describe("JsonHttpClient.sendJson: a write is one attempt", () => {
+  const send = (
+    client: JsonHttpClient,
+    budget: OperationBudget,
+    extra: {
+      onUnauthorized?: () => Promise<Record<string, string> | null>;
+    } = {},
+  ) =>
+    client.sendJson(
+      "POST",
+      `${stub.base}/orders`,
+      { vendorNumber: "V-0001" },
+      {
+        headers: { Authorization: "Bearer t" },
+        schema: okSchema,
+        budget,
+        ...extra,
+      },
+    );
+
+  it("posts the body as JSON and returns the parsed answer", async () => {
+    const { client, budget } = setup();
+    stub.on((_req, res) => json(res, 201, { ok: true }));
+    await expect(send(client, budget())).resolves.toEqual({ ok: true });
+    const [seen] = stub.requests;
+    expect(seen?.method).toBe("POST");
+    expect(seen?.headers["content-type"]).toBe("application/json");
+    expect(seen?.body).toBe('{"vendorNumber":"V-0001"}');
+  });
+
+  it("sends exactly one request for a 503, a 429, a 408 and a network error", async () => {
+    for (const status of [503, 500, 429, 408]) {
+      const { client, budget } = setup();
+      const before = stub.requests.length;
+      stub.on((_req, res) => json(res, status, {}));
+      await failureOf(send(client, budget()));
+      expect(stub.requests.length - before, String(status)).toBe(1);
+    }
+    const { client, budget } = setup();
+    await stub.stop();
+    const error = await failureOf(send(client, budget()));
+    expect(error.reason).toBe("network");
+    stub = await new HttpStub().start();
+  });
+
+  it("sends one request when the answer never comes, and says timeout", async () => {
+    const { client, budget, runtime } = setup();
+    stub.on(hang);
+    const error = await failureOf(send(client, budget()));
+    expect(error.reason).toBe("timeout");
+    expect(stub.requests).toHaveLength(1);
+    expect(runtime.delays).toEqual([]);
+  });
+
+  it("reissues once after a 401 with fresh headers, and not again", async () => {
+    const { client, budget } = setup();
+    stub.on((req, res) =>
+      req.headers.authorization === "Bearer fresh"
+        ? json(res, 201, { ok: true })
+        : json(res, 401, {}),
+    );
+    let asked = 0;
+    const onUnauthorized = () => {
+      asked += 1;
+      return Promise.resolve({ Authorization: "Bearer fresh" });
+    };
+    await expect(send(client, budget(), { onUnauthorized })).resolves.toEqual({
+      ok: true,
+    });
+    expect(asked).toBe(1);
+    expect(stub.requests).toHaveLength(2);
+
+    stub.on((_req, res) => json(res, 401, {}));
+    const before = stub.requests.length;
+    const error = await failureOf(send(client, budget(), { onUnauthorized }));
+    expect(error.reason).toBe("auth");
+    expect(stub.requests.length - before).toBe(2);
+  });
+
+  it("accepts a 204 with no body when no schema is given", async () => {
+    const { client, budget } = setup();
+    stub.on((_req, res) => res.writeHead(204).end());
+    await expect(
+      client.sendJson(
+        "POST",
+        `${stub.base}/act`,
+        {},
+        { headers: {}, schema: null, budget: budget() },
+      ),
+    ).resolves.toBeUndefined();
+    expect(stub.requests).toHaveLength(1);
+  });
+
+  it("keeps the error code of a 4xx answer and never its message", async () => {
+    const { client, budget } = setup();
+    stub.on((_req, res) =>
+      json(res, 400, {
+        error: {
+          code: "BadRequest",
+          message: "Customer Test Pte Ltd is blocked",
+        },
+      }),
+    );
+    const error = await failureOf(send(client, budget()));
+    expect(error.remoteCode).toBe("BadRequest");
+    expect(JSON.stringify(error)).not.toContain("Test Pte Ltd");
+    expect(error.message).not.toContain("blocked");
+    expect(error.diagnostic).toBe("status: 400");
+  });
+
+  it("keeps no code from a 5xx answer or from a code that is not a short word", async () => {
+    const { client, budget } = setup();
+    stub.on((_req, res) => json(res, 503, { error: { code: "Busy" } }));
+    expect((await failureOf(send(client, budget()))).remoteCode).toBeNull();
+    stub.on((_req, res) =>
+      json(res, 400, { error: { code: "has a space and a long message" } }),
+    );
+    expect((await failureOf(send(client, budget()))).remoteCode).toBeNull();
+  });
+
+  it("is bad-shape after one request when a 2xx has the wrong shape", async () => {
+    const { client, budget } = setup();
+    stub.on((_req, res) => json(res, 201, { nope: 1 }));
+    const error = await failureOf(send(client, budget()));
+    expect(error.reason).toBe("bad-shape");
+    expect(stub.requests).toHaveLength(1);
+  });
+});

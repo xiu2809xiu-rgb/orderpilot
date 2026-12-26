@@ -7,6 +7,7 @@ import type {
 import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentFilingService } from "./document-filing.service.js";
 import {
   DocumentDeleteAuditor,
   RETENTION_ACTOR,
@@ -64,6 +65,8 @@ export class DocumentEraseService {
     private readonly auditor: DocumentDeleteAuditor,
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
+    @Inject(DocumentFilingService)
+    private readonly filing: DocumentFilingService,
   ) {}
 
   /**
@@ -146,6 +149,8 @@ export class DocumentEraseService {
         });
         // Under the lock, in a status the judgement just allowed: a false is a bug, so roll back.
         if (!moved) throw new RangeError("The locked upload did not move.");
+        // The tombstone stays for the upload limits; the filing does not.
+        await this.filing.remove(id);
         await this.auditor.deleted(
           by.audit,
           {

@@ -18,6 +18,7 @@ import {
 } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
 import { DocumentClock } from "./document-clock.js";
+import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import {
@@ -156,6 +157,8 @@ export class DocumentFieldsReviewService {
     @Inject(DocumentClock) private readonly clock: DocumentClock,
     @Inject(Database) private readonly database: Database,
     @Inject(DocumentQueue) private readonly queue: DocumentQueue,
+    @Inject(DocumentFilingService)
+    private readonly filing: DocumentFilingService,
   ) {}
 
   async decideField(
@@ -325,6 +328,7 @@ export class DocumentFieldsReviewService {
     if (!written)
       throw new RangeError("The locked field changed under the lock.");
     await this.documents.bumpVersion(id);
+    await this.filing.refresh(id);
 
     const after = await this.documents.findById(id);
     const stored = await this.documents.extractionOf(id);
@@ -408,6 +412,7 @@ export class DocumentFieldsReviewService {
       [...dropped].sort((a, b) => a - b),
     );
     await this.documents.bumpVersion(id);
+    await this.filing.refresh(id);
     const after = await this.documents.findById(id);
     const stored = await this.documents.extractionOf(id);
     if (after === null || stored === null) throw vanished();
@@ -469,6 +474,7 @@ export class DocumentFieldsReviewService {
         userId: actor.userId,
         at,
       });
+      await this.filing.refresh(id);
     }
     const moved = await this.documents.moveReview(
       id,
@@ -542,6 +548,7 @@ export class DocumentFieldsReviewService {
       after = await this.documents.findById(id);
     }
     if (after === null) throw vanished();
+    await this.filing.refresh(id);
 
     const started = outcome.startsFields;
     if (outcome.how === "confirmed") {

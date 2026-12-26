@@ -119,3 +119,13 @@ describe("ConnectorFactory", () => {
     expect(connector.id).toBe("offline");
   });
 });
+
+describe("OfflineConnector takes no writes", () => {
+  it("is not writable and has no write method", async () => {
+    const { isWritable } = await import("../domain/writable-connector.js");
+    const connector = new OfflineConnector(() => dataset);
+    expect(connector.writable).toBe(false);
+    expect(isWritable(connector)).toBe(false);
+    expect("write" in connector).toBe(false);
+  });
+});

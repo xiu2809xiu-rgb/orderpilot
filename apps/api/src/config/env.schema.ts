@@ -445,6 +445,9 @@ export const envSchema = z
     // Cards only: stock and bank accounts are never kept. 0 turns the cache off.
     BC_CACHE_SECONDS: boundedInt(0, 300, 30),
     BC_IS_MOCK: booleanFlagWhenSet.transform((value) => value === "true"),
+    // How long a second person's approval of a connector write waits to be
+    // used (P-20 step 3b). After it a new preview is needed.
+    CONNECTOR_WRITE_APPROVAL_MINUTES: boundedInt(5, 1440, 60),
 
     // Outgoing mail (P-87 step 2, ADR 0104). It goes to Mailpit and nowhere
     // else: the host must be one of four names, in every environment, checked

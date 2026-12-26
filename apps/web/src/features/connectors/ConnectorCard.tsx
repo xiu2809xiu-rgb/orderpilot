@@ -58,6 +58,10 @@ export function ConnectorCard({
         <p className="max-w-prose text-sm text-muted-foreground">
           {t("answeredNote")}
         </p>
+        <p className="text-sm">
+          <span className="text-muted-foreground">{t("writes.label")} </span>
+          <span className="font-medium">{t(`writes.${connector.writes}`)}</span>
+        </p>
         {shown ? (
           <p role="alert" className="text-sm text-destructive">
             {t("check.failed", { reason: shown.message })}

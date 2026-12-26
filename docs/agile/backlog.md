@@ -666,7 +666,7 @@ A connector framework, and the adapter that makes a stock lookup work end to end
 
 Acceptance criteria:
 
-- The framework: a `SystemConnector` interface over named record kinds (items, customers, vendors, stock levels and mail messages).
+- The framework: a `SystemConnector` interface over named record kinds (items, customers, vendors, vendor bank accounts and stock levels).
 - The framework: a factory (credentials only from the environment); a health probe and a retry policy with backoff; an HTTP JSON client with timeouts; data minimisation and an offline connector; the `Connector` model and a connectors page.
 - The Business Central adapter, so a stock lookup works end to end, with contract tests against the mock.
 - ADR: hub-and-spoke integration.
@@ -2311,6 +2311,7 @@ Acceptance criteria:
 - Email intake runs through a mock mailbox with signed webhooks.
 - No real customer email is read or sent.
 - It is the proof of concept's email inbox (prompt 005 section 1), and a file saved out of WhatsApp can be forwarded to it.
+- Mail messages become a record kind of the connector framework (`SystemConnector`, P-20), read through the mock mailbox with contract tests.
 
 ### P-92: Document cabinet: filing and search
 

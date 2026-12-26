@@ -11,5 +11,5 @@ export const CONNECTOR_PROBE = Symbol("CONNECTOR_PROBE");
  */
 export type ConnectorProbe = Pick<
   SystemConnector,
-  "id" | "label" | "mock" | "stockBasis" | "supports" | "health"
+  "id" | "label" | "mock" | "stockBasis" | "writable" | "supports" | "health"
 >;
