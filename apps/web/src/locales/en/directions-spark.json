@@ -249,6 +249,7 @@
       "lines": "Lines",
       "documents": "Documents",
       "checks": "Checks",
+      "messages": "Messages",
       "activity": "Activity",
       "versions": "Versions"
     }

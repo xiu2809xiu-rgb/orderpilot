@@ -78,7 +78,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Draft messages, newest first, optionally for one order or in one status
+ * @summary Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here
  */
 export const draftsList = (
     params?: DraftsListParams,
@@ -125,7 +125,7 @@ export type DraftsListQueryResult = NonNullable<Awaited<ReturnType<typeof drafts
 export type DraftsListQueryError = ErrorType<DraftsList403 | DraftsList404>
 
 
-/** @summary Draft messages, newest first, optionally for one order or in one status */
+/** @summary Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here */
 export function useDraftsList<TData = Awaited<ReturnType<typeof draftsList>>, TError = ErrorType<DraftsList403 | DraftsList404>>(
  params: undefined |  DraftsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsList>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -136,7 +136,7 @@ export function useDraftsList<TData = Awaited<ReturnType<typeof draftsList>>, TE
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Draft messages, newest first, optionally for one order or in one status */
+/** @summary Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here */
 export function useDraftsList<TData = Awaited<ReturnType<typeof draftsList>>, TError = ErrorType<DraftsList403 | DraftsList404>>(
  params?: DraftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsList>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -147,12 +147,12 @@ export function useDraftsList<TData = Awaited<ReturnType<typeof draftsList>>, TE
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Draft messages, newest first, optionally for one order or in one status */
+/** @summary Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here */
 export function useDraftsList<TData = Awaited<ReturnType<typeof draftsList>>, TError = ErrorType<DraftsList403 | DraftsList404>>(
  params?: DraftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsList>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Draft messages, newest first, optionally for one order or in one status */
+/** @summary Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here */
 export function useDraftsList<TData = Awaited<ReturnType<typeof draftsList>>, TError = ErrorType<DraftsList403 | DraftsList404>>(
  params?: DraftsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsList>>, TError, TData>>, }
  , queryClient?: QueryClient

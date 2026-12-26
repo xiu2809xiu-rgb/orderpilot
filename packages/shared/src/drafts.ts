@@ -5,7 +5,7 @@
 // sender are read from the stored row, never from the request.
 
 import { z } from "zod";
-import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
+import { dataEnvelope, pageMetaSchema, pageQuerySchema } from "./envelope.js";
 import { aiProviderSettingSchema } from "./ai.js";
 
 /** What a draft is about. Only ORDER has kinds today; SPR is named so a later story adds its kinds. */
@@ -141,14 +141,22 @@ export const draftSchema = z.object({
   status: draftStatusSchema,
   version: z.int().min(1),
   draftedById: z.uuid(),
+  /**
+   * The display names of the people behind the ids, read when the answer is
+   * made. Each is null when nobody did that step, or the account is gone.
+   */
+  draftedByName: z.string().nullable(),
   draftedAt: z.iso.datetime(),
   editedById: z.uuid().nullable(),
+  editedByName: z.string().nullable(),
   editedAt: z.iso.datetime().nullable(),
   discardedById: z.uuid().nullable(),
+  discardedByName: z.string().nullable(),
   discardedAt: z.iso.datetime().nullable(),
   discardReason: z.string().nullable(),
   /** Set once, when a person sent it. The sent text is the draft's own text: it cannot change after. */
   sentById: z.uuid().nullable(),
+  sentByName: z.string().nullable(),
   sentAt: z.iso.datetime().nullable(),
   sentMessageId: z.string().nullable(),
   createdAt: z.iso.datetime(),
@@ -157,4 +165,12 @@ export const draftSchema = z.object({
 export type Draft = z.infer<typeof draftSchema>;
 
 export const draftResponseSchema = dataEnvelope(draftSchema);
-export const draftListResponseSchema = pageEnvelope(draftSchema);
+/** The page's numbers, and whether this server can send at all (false: no send button). */
+export const draftListMetaSchema = pageMetaSchema.extend({
+  sendingEnabled: z.boolean(),
+});
+export type DraftListMeta = z.infer<typeof draftListMetaSchema>;
+export const draftListResponseSchema = z.object({
+  data: z.array(draftSchema),
+  meta: draftListMetaSchema,
+});

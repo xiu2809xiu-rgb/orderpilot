@@ -13,6 +13,7 @@
 @orderNo = SO-0001
 
 ### The drafts of one order, newest first. Paged by page and pageSize; status is optional.
+### meta.sendingEnabled is false where nothing may be sent: the other routes still work there.
 ### 404 when the order is unknown or the person cannot open it.
 GET {{baseUrl}}/api/v1/drafts?subjectType=ORDER&subjectNo={{orderNo}}&status=DRAFT&page=1&pageSize=25
 

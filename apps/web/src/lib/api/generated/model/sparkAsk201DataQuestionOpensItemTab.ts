@@ -13,6 +13,7 @@ export const SparkAsk201DataQuestionOpensItemTab = {
   lines: 'lines',
   documents: 'documents',
   checks: 'checks',
+  messages: 'messages',
   activity: 'activity',
   versions: 'versions',
 } as const;

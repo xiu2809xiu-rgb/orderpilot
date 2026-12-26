@@ -16,3 +16,20 @@ erDiagram
     DateTime createdAt
     DateTime updatedAt
   }
+  ConnectorWriteApproval {
+    String id PK
+    String connectorKey
+    String operation
+    String previewHash
+    Json command
+    String requestedByUserId
+    DateTime requestedAt
+    DateTime expiresAt
+    String decision
+    String decidedByUserId "optional"
+    DateTime decidedAt "optional"
+    DateTime consumedAt "optional"
+    String outcome "optional"
+    String reference "optional"
+    String traceId
+  }

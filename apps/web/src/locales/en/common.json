@@ -210,7 +210,10 @@
       "TWO_STEP_CODE_INVALID": "That code did not work. Wait for the next code and try again. If it keeps failing, check that your phone's clock is set automatically.",
       "TWO_STEP_LOCKED": "Too many wrong codes. Wait a while, or use a recovery code.",
       "TWO_STEP_SETUP_ENDED": "The setup ended. Start again to get a new key.",
-      "PASSWORD_INCORRECT": "The password is not right."
+      "PASSWORD_INCORRECT": "The password is not right.",
+      "DRAFT_CONTENT_REFUSED": "A message may not carry bank details, and a text the AI writes may not carry a link or an amount.",
+      "DRAFT_NOT_AVAILABLE": "No message can be drafted for this record yet.",
+      "MAIL_DISABLED": "Sending is switched off here. Your draft is kept."
     },
     "notFound": {
       "title": "Page not found",
