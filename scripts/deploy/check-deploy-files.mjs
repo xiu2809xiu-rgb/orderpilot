@@ -13,6 +13,8 @@
 //    release records the audit events of what its migrations changed (#466).
 // 6. Redis runs as its own user. With every capability dropped, root cannot write
 //    to /data, so Redis restarts for ever and the api never starts.
+// 7. The daily AI limits and the prices reach the containers. A name that is not
+//    passed is ignored without a word, however the server's .env sets it.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -22,6 +24,15 @@ const FILE = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../../infra/deploy/docker-compose.prod.yml",
 );
+
+const AI_LIMITS = [
+  "AI_DAILY_CALL_LIMIT",
+  "AI_DAILY_COST_LIMIT_USD",
+  "AI_PRICE_INPUT_USD_PER_MTOK",
+  "AI_PRICE_OUTPUT_USD_PER_MTOK",
+  "AI_VISION_PRICE_INPUT_USD_PER_MTOK",
+  "AI_VISION_PRICE_OUTPUT_USD_PER_MTOK",
+];
 
 /**
  * @param {string} text The compose file.
@@ -61,6 +72,13 @@ export function checkCompose(text) {
     problems.push(
       "redis must run as `user: redis`: root cannot write to /data here",
     );
+  }
+  for (const name of AI_LIMITS) {
+    if (!lines.some((line) => line.startsWith(`  ${name}:`))) {
+      problems.push(
+        `${name} is not passed to the containers, so the server's .env cannot set it`,
+      );
+    }
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");
