@@ -8,6 +8,7 @@
 import type { WorkflowsInboxTasksKind } from './workflowsInboxTasksKind.ts';
 import type { WorkflowsInboxTasksOverdue } from './workflowsInboxTasksOverdue.ts';
 import type { WorkflowsInboxTasksPriority } from './workflowsInboxTasksPriority.ts';
+import type { WorkflowsInboxTasksSource } from './workflowsInboxTasksSource.ts';
 
 export type WorkflowsInboxTasksParams = {
   /**
@@ -23,4 +24,5 @@ export type WorkflowsInboxTasksParams = {
   overdue?: WorkflowsInboxTasksOverdue;
   kind?: WorkflowsInboxTasksKind;
   priority?: WorkflowsInboxTasksPriority;
+  source?: WorkflowsInboxTasksSource;
 };

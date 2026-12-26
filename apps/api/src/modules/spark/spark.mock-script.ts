@@ -21,11 +21,20 @@ import {
   stockSentenceOf,
   unfenced,
 } from "./spark-mock-answers.js";
+import {
+  SPARK_CANNOT_OPEN,
+  SPARK_CANNOT_OPEN_WITH_UPLOADS,
+  firstListedDocumentId,
+  openSentenceOf,
+  openTargetOf,
+  type OpenTarget,
+} from "./spark-mock-open.js";
 import { CHECK_STOCK } from "./tools/check-stock.tool.js";
 import { FIND_DOCUMENTS } from "./tools/find-documents.tool.js";
 import { FIND_ORDERS } from "./tools/find-orders.tool.js";
 import { GET_DOCUMENT } from "./tools/get-document.tool.js";
 import { GET_ORDER } from "./tools/get-order.tool.js";
+import { OFFER_TO_OPEN } from "./tools/offer-to-open.tool.js";
 
 export { SPARK_CANNOT_REPLY, SPARK_CANNOT_REPLY_WITH_UPLOADS };
 
@@ -46,6 +55,22 @@ function lastQuestionOf(context: MockScriptContext): string {
       .join("\n");
   }
   return "";
+}
+
+/**
+ * The call for "open ...". A person without the upload tools who asks for their
+ * latest upload still asks for it, so the tool refuses and says why.
+ */
+function openCallFor(
+  target: Exclude<OpenTarget, { kind: "unknown" }>,
+  offered: ReadonlySet<string>,
+): MockToolCallScript {
+  if (target.kind === "place") {
+    return { name: OFFER_TO_OPEN, input: { ...target.input } };
+  }
+  return offered.has(FIND_DOCUMENTS)
+    ? { name: FIND_DOCUMENTS, input: {} }
+    : { name: OFFER_TO_OPEN, input: { place: "document" } };
 }
 
 /** The tool a question asks for, or null when Spark has none for it. */
@@ -114,6 +139,8 @@ function sentenceFor(result: AiToolResultPart): string {
       return documentsSentenceOf(data);
     case GET_DOCUMENT:
       return documentSentenceOf(data);
+    case OFFER_TO_OPEN:
+      return openSentenceOf(data);
     default:
       return SPARK_UNREADABLE_REPLY;
   }
@@ -127,21 +154,44 @@ function sentenceFor(result: AiToolResultPart): string {
  * missing script or an unknown question surface as an error.
  */
 export const sparkMockScript: MockScript = (context) => {
+  const question = lastQuestionOf(context);
+  const offered = new Set(context.request.tools.map((tool) => tool.name));
+  const opening = offered.has(OFFER_TO_OPEN) ? openTargetOf(question) : null;
   const last = context.toolResults.at(-1);
   if (last !== undefined) {
-    // A list of uploads is followed by a read of the first one it says is readable, as a model would.
     if (last.name === FIND_DOCUMENTS && !last.isError) {
-      const id = firstReadableDocumentId(unfenced(last.output));
-      if (id !== null) {
-        return mockToolCalls([
-          { name: GET_DOCUMENT, input: { documentId: id } },
-        ]);
+      const list = unfenced(last.output);
+      // Asked to open the latest upload: offer the newest the list names.
+      if (opening?.kind === "latest-upload") {
+        const id = firstListedDocumentId(list);
+        if (id !== null) {
+          return mockToolCalls([
+            { name: OFFER_TO_OPEN, input: { place: "document", id } },
+          ]);
+        }
+      } else {
+        // A list is followed by a read of the first one it says is readable, as a model would.
+        const id = firstReadableDocumentId(list);
+        if (id !== null) {
+          return mockToolCalls([
+            { name: GET_DOCUMENT, input: { documentId: id } },
+          ]);
+        }
       }
     }
     return mockText(sentenceFor(last));
   }
-  const offered = new Set(context.request.tools.map((tool) => tool.name));
-  const call = callFor(lastQuestionOf(context), offered);
+  if (opening?.kind === "unknown") {
+    return mockText(
+      offered.has(FIND_DOCUMENTS)
+        ? SPARK_CANNOT_OPEN_WITH_UPLOADS
+        : SPARK_CANNOT_OPEN,
+    );
+  }
+  const call =
+    opening === null
+      ? callFor(question, offered)
+      : openCallFor(opening, offered);
   if (call !== null) return mockToolCalls([call]);
   // What it can do is what it was offered: a role that may not upload is not told of uploads.
   return mockText(

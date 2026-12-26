@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { parseRecordNumber } from "@orderpilot/shared";
+import { orderSourceOf } from "@orderpilot/shared";
 import type {
   OrderDirectory,
   OrderFactsSource,
@@ -29,7 +29,7 @@ export class CompositeOrderDirectory implements OrderDirectory {
   find(orderNo: string): Promise<OrderFacts | null> {
     // A parse, not a prefix test: `SO-0001` is a sample and
     // `SO-20261108-0001` is a stored order, though both start with `SO-`.
-    return parseRecordNumber(orderNo) === null
+    return orderSourceOf(orderNo) === "sample"
       ? this.samples.find(orderNo)
       : this.stored.find(orderNo);
   }

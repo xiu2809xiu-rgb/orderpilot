@@ -3,6 +3,7 @@ import { lazy } from "react";
 import { registerAction } from "@/lib/actions";
 import { defineFeature } from "../define";
 import { workflowRoutes } from "./routes";
+import { storedTasksApi } from "./storedTasks";
 
 registerAction({
   id: "workflows.inbox",
@@ -58,7 +59,7 @@ export default defineFeature({
       to: "/workflows",
       icon: Inbox,
       permission: "tasks.complete",
-      count: { api: "/workflows/tasks" },
+      count: { api: storedTasksApi() },
     },
   ],
   cues: [
@@ -66,38 +67,38 @@ export default defineFeature({
       id: "myTasks",
       roles: INBOX_TILE_ROLES,
       to: "/workflows",
-      api: "/workflows/tasks",
+      api: storedTasksApi(),
     },
     {
       id: "overdue",
       roles: [...INBOX_TILE_ROLES, "APPROVER"],
       to: "/workflows?overdue=true",
-      api: "/workflows/tasks?overdue=true",
+      api: storedTasksApi({ overdue: true }),
     },
     {
       id: "awaitingApproval",
       roles: ["APPROVER"],
       to: "/workflows?kind=APPROVE_SPR",
-      api: "/workflows/tasks?kind=APPROVE_SPR",
+      api: storedTasksApi({ kind: "APPROVE_SPR" }),
     },
     {
       id: "awaitingApproval",
       roles: ["MANAGEMENT"],
       to: "/workflows?role=APPROVER&kind=APPROVE_SPR",
-      api: "/workflows/inboxes/APPROVER/tasks?kind=APPROVE_SPR",
+      api: storedTasksApi({ role: "APPROVER", kind: "APPROVE_SPR" }),
       permission: "workflows.inboxes.any",
     },
     {
       id: "awaitingPayment",
       roles: ["FINANCE"],
       to: "/workflows?kind=CONFIRM_PAYMENT",
-      api: "/workflows/tasks?kind=CONFIRM_PAYMENT",
+      api: storedTasksApi({ kind: "CONFIRM_PAYMENT" }),
     },
     {
       id: "awaitingPayment",
       roles: ["MANAGEMENT"],
       to: "/workflows?role=FINANCE&kind=CONFIRM_PAYMENT",
-      api: "/workflows/inboxes/FINANCE/tasks?kind=CONFIRM_PAYMENT",
+      api: storedTasksApi({ role: "FINANCE", kind: "CONFIRM_PAYMENT" }),
       permission: "workflows.inboxes.any",
     },
   ],

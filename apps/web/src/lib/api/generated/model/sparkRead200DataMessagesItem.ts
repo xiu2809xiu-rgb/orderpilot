@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { SparkRead200DataMessagesItemErrorCode } from './sparkRead200DataMessagesItemErrorCode.ts';
+import type { SparkRead200DataMessagesItemOpensItem } from './sparkRead200DataMessagesItemOpensItem.ts';
 import type { SparkRead200DataMessagesItemProvider } from './sparkRead200DataMessagesItemProvider.ts';
 import type { SparkRead200DataMessagesItemRole } from './sparkRead200DataMessagesItemRole.ts';
 import type { SparkRead200DataMessagesItemSourcesItem } from './sparkRead200DataMessagesItemSourcesItem.ts';
@@ -26,6 +27,8 @@ export type SparkRead200DataMessagesItem = {
   status: SparkRead200DataMessagesItemStatus;
   text: string;
   sources: SparkRead200DataMessagesItemSourcesItem[];
+  /** @maxItems 3 */
+  opens: SparkRead200DataMessagesItemOpensItem[];
   steps: SparkRead200DataMessagesItemStepsItem[];
   /** @nullable */
   provider: SparkRead200DataMessagesItemProvider;

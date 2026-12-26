@@ -38,7 +38,7 @@ function cueOf(role: "SUPPORT", id: string) {
 }
 
 describe("a home tile that opens the Orders workspace", () => {
-  it("opens Orders with the same filter and counts what Orders shows", async () => {
+  it("opens Orders with the same filter and counts the stored orders it shows, with the samples named beside them (#703)", async () => {
     // Two orders entered here: Orders counts them as open, the tracker does not know them.
     stubApi({
       specs: [
@@ -48,8 +48,21 @@ describe("a home tile that opens the Orders workspace", () => {
       ],
     });
     renderAt(<CountTile cue={cueOf("SUPPORT", "openOrders")} />, "/");
-    const tile = await screen.findByRole("link", { name: /^Open orders\s*5$/ });
+    // Three of the four samples are open.
+    const tile = await screen.findByRole("link", {
+      name: /^Open orders\s*2\s*,\s*3 samples$/,
+    });
     expect(tile).toHaveAttribute("href", "/orders?open=true");
+  });
+
+  it("shows 0 while every order is a sample: a sample is never counted as an order (#703)", async () => {
+    stubApi({ specs: SPECS });
+    renderAt(<CountTile cue={cueOf("SUPPORT", "openOrders")} />, "/");
+    expect(
+      await screen.findByRole("link", {
+        name: /^Open orders\s*0\s*,\s*3 samples$/,
+      }),
+    ).toBeVisible();
   });
 });
 
@@ -57,9 +70,7 @@ describe("a home tile's label", () => {
   it("is the body tier, so that the hover fill and the tile light keep 4.5:1", async () => {
     stubApi({ specs: SPECS });
     renderAt(<CountTile cue={cueOf("SUPPORT", "openOrders")} />, "/");
-    const tile = await screen.findByRole("link", {
-      name: /^Open orders\s*\d+$/,
-    });
+    const tile = await screen.findByRole("link", { name: /^Open orders/ });
     // The class is on the label's wrapper, which also holds the arrow.
     expect(
       must(within(tile).getByText("Open orders").parentElement),

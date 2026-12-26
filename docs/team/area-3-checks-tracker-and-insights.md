@@ -75,11 +75,12 @@ D-1 landed. Everything below runs today on mock data built from the synthetic da
   | ------------------------------ | ----------------- | ------------------------------------------------------------------------ |
   | `GET /tracker/orders`          | `tracker.read`    | The tracker, with server-side paging, search, sort and an overdue filter |
   | `GET /tracker/orders/:orderNo` | `tracker.read`    | One order's timeline, check results and master-data matches              |
-  | `GET /exceptions`              | `exceptions.read` | The exceptions queue, newest first, with paging and search               |
+  | `GET /exceptions`              | `exceptions.read` | The exceptions queue, newest first: paging, search, state and source     |
   | `GET /insights/kpis`           | `insights.read`   | The five measures, labelled as lab estimates                             |
 
 - **Screens** (`exceptions/`, `insights/`), on the generated hooks and the common components, each with loading, empty, error with a trace id, and permission-denied states:
   - **The exceptions queue** (`/exceptions`): what differs, by how much, against which tolerance, and who should fix it.
+  - **Its number in the side menu** and on Home counts the open exceptions of stored orders only (`GET /exceptions?state=OPEN&source=stored`, [ADR 0036](../adr/0036-the-menu-is-declared-by-entries-and-planned-features-are-hidden.md)), so it is nothing until D-3 lists them. `source` is read from an exception's order number, so once your stored exceptions are in the list, the menu, the tile and the queue's head count them by themselves. `meta.samples` says how many samples match the same filters, and the queue names them beside its number.
   - **The KPI dashboard** (`/insights`): the five measures, labelled as mock lab estimates, with a lazy-loaded chart for each and a table view. Screenshots, light and dark, are in `docs/design/screenshots/area-3/`.
   - **The order tracker and an order's page** (`/order-tracker`, `/order-tracker/:orderNo`), as D-1 first built them, were retired (#269): Orders (area 1's feature, `/orders` and `/orders/:orderNo`) now shows the same list, the same timeline, check results and master-data matches, reading area 3's `/tracker/*` routes underneath. `tracker.read` stays the permission on those routes.
 - **Tests:** passing tests for the mock routes (unit, HTTP and component), and `it.todo` cases named for the MVP mismatch, tolerances, the exceptions flow and the KPI formulas in `domain/check-rules.todo.test.ts` and `insights/kpi-formulas.todo.test.ts`.

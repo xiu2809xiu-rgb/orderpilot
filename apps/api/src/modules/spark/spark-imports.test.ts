@@ -35,6 +35,8 @@ const ALLOWED_OUTSIDE: Readonly<Record<string, string>> = {
     "the registry Spark's offline script is added to",
   "modules/ai/ai-tool-permission.asker.js":
     "asks whether a role holds a permission, so a tool is offered only to a role that holds it",
+  "modules/ai/ai-refusal.auditor.js":
+    "writes the audit row of a place refused for permission, as the loop does for a refused call",
   "modules/documents/document-spark-read.service.js":
     "the one gate of Spark's reading of a person's own uploads: price rule, scope, origin, status and audit, and no write path",
   "modules/documents/documents.module.js":

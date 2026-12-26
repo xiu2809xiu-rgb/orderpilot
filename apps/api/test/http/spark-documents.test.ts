@@ -218,6 +218,7 @@ describe("Spark reads a person's own uploads", () => {
           "check_stock",
           "find_orders",
           "get_order",
+          "offer_to_open",
         ]);
       }
       expect(answer.steps).toEqual([]);

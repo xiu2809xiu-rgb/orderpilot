@@ -1,5 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { AiRefusalAuditor } from "../ai/ai-refusal.auditor.js";
 import { AiToolPermissionAsker } from "../ai/ai-tool-permission.asker.js";
+import type { AiCallContext } from "../ai/domain/ai-call-context.js";
 import type { ReadOnlyTool } from "../ai/domain/read-only-tool.js";
 import { DocumentSparkReadService } from "../documents/document-spark-read.service.js";
 import type { DocumentActor } from "../documents/document-types.js";
@@ -14,12 +16,14 @@ import {
 import { GET_DOCUMENT, getDocumentTool } from "./tools/get-document.tool.js";
 import { FIND_ORDERS, findOrdersTool } from "./tools/find-orders.tool.js";
 import { GET_ORDER, getOrderTool } from "./tools/get-order.tool.js";
+import { OFFER_TO_OPEN, offerToOpenTool } from "./tools/offer-to-open.tool.js";
 
 /** The names of Spark's tools: the run asks whether a refused call was one of these. */
 export const SPARK_TOOL_NAMES: readonly string[] = [
   CHECK_STOCK,
   FIND_ORDERS,
   GET_ORDER,
+  OFFER_TO_OPEN,
   FIND_DOCUMENTS,
   GET_DOCUMENT,
 ];
@@ -35,8 +39,9 @@ const DOCUMENT_TOOLS_PERMISSION = "documents.upload";
  * Makes Spark's tools for ONE question. They are read-only by construction
  * (`defineReadOnlyTool` has no write path) and each is bound to the run of
  * that question, so what it looked at lands in that answer's sources and
- * nowhere else. They hold three read services and nothing that writes: the
- * import guard of this module keeps it so.
+ * nowhere else. They hold three read services and nothing that writes a
+ * record: the import guard of this module keeps it so. The refusal auditor
+ * writes only the trail of a "no".
  */
 @Injectable()
 export class SparkToolset {
@@ -47,6 +52,7 @@ export class SparkToolset {
     private readonly documents: DocumentSparkReadService,
     @Inject(AiToolPermissionAsker)
     private readonly permissions: AiToolPermissionAsker,
+    @Inject(AiRefusalAuditor) private readonly refusals: AiRefusalAuditor,
   ) {}
 
   /**
@@ -58,18 +64,30 @@ export class SparkToolset {
   async forRun(
     run: SparkRun,
     actor: DocumentActor,
-    traceId: string,
+    call: AiCallContext,
   ): Promise<readonly ReadOnlyTool[]> {
     const tools = [
       checkStockTool(this.masterData, run),
       findOrdersTool(this.orders, run),
       getOrderTool(this.orders, run),
+      offerToOpenTool(
+        {
+          orders: this.orders,
+          masterData: this.masterData,
+          documents: this.documents,
+          permissions: this.permissions,
+          refusals: this.refusals,
+        },
+        run,
+        actor,
+        call,
+      ),
     ];
     const decision = await this.permissions.ask({
       actor: { userId: actor.userId, role: actor.role },
       permission: DOCUMENT_TOOLS_PERMISSION,
       toolName: "spark_document_tools",
-      traceId,
+      traceId: call.traceId,
     });
     if (!decision.allowed) return tools;
     return [

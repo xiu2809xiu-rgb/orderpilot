@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { pageQuerySchema } from "../envelope.js";
+import { orderSourceSchema } from "../order-source.js";
 import { recordRefSchema } from "../record-number.js";
 import { roleSchema } from "../roles.js";
 import { orderNoSchema } from "./common.js";
@@ -36,5 +37,8 @@ export const workflowReminderSchema = z.object({
 });
 export type WorkflowReminder = z.infer<typeof workflowReminderSchema>;
 
-export const remindersQuerySchema = pageQuerySchema;
+export const remindersQuerySchema = pageQuerySchema.extend({
+  /** Keeps the reminders of stored orders, or those of the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
+});
 export type RemindersQuery = z.infer<typeof remindersQuerySchema>;

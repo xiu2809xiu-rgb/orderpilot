@@ -18,7 +18,13 @@ describe("what the model is told about formatting", () => {
     expect(SPARK_INSTRUCTIONS).toContain("exactly as the tool returned them");
   });
 
+  it("says when to offer a place, that it opens nothing, and to write no address", () => {
+    expect(SPARK_INSTRUCTIONS).toContain("call offer_to_open");
+    expect(SPARK_INSTRUCTIONS).toContain("opens nothing and moves nobody");
+    expect(SPARK_INSTRUCTIONS).toContain("never write a web address or a path");
+  });
+
   it("has the version the cost report is keyed by moved on", () => {
-    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v4");
+    expect(SPARK_PROMPT_VERSION).toBe("spark-2026-12-v5");
   });
 });

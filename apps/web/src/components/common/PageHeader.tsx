@@ -20,6 +20,11 @@ interface PageHeaderProps {
   /** How many records the list holds, shown quietly beside the title. */
   total?: number;
   /**
+   * How many samples the list shows beside those records. They are named as
+   * samples and never added to `total`. None says nothing.
+   */
+  samples?: number;
+  /**
    * The list's one primary action. It becomes the button on the right, and
    * the N key runs it. Leave it out where no record is started from this page.
    */
@@ -45,6 +50,7 @@ export function PageHeader({
   intro,
   meta,
   total,
+  samples = 0,
   primaryAction,
   actions,
   headingLevel = 1,
@@ -73,6 +79,11 @@ export function PageHeader({
             <span className="sr-only">
               {t("header.total", { count: total })}
             </span>
+          </span>
+        ) : null}
+        {samples > 0 ? (
+          <span className="ph-count">
+            {t("header.samples", { count: samples })}
           </span>
         ) : null}
         {meta}

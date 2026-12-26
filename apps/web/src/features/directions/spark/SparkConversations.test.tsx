@@ -47,7 +47,7 @@ async function ask(user: User, dialog: HTMLElement, question: string) {
 }
 
 describe("the suggested questions", () => {
-  it("offers the stock and the waiting-orders questions, and no sales question, to a role that may read orders", async () => {
+  it("offers the stock, the waiting-orders and the open-a-page questions, and no sales question, to a role that may read orders", async () => {
     serveSpark();
     panel();
     const dialog = await openPanel();
@@ -60,6 +60,9 @@ describe("the suggested questions", () => {
       within(dialog).getByRole("button", {
         name: "Which orders are waiting for stock?",
       }),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("button", { name: "Open the orders page" }),
     ).toBeVisible();
     // Spark has no tool for sales history, so it is not offered as a question.
     expect(

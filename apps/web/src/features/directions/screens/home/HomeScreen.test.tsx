@@ -50,9 +50,30 @@ function task(
 }
 
 const TASKS = [
-  task("t1", "SEND_PI", "SO-0080", "Dunefall General Trading LLC", 120, -48),
-  task("t2", "REVIEW_FIELDS", "SO-0102", "Vellamar Network Stores", 80, -29),
-  task("t3", "SEND_PI", "SO-0085", "Indora Technology (Pvt) Ltd", 20, 19),
+  task(
+    "t1",
+    "SEND_PI",
+    "SO-20261102-0080",
+    "Dunefall General Trading LLC",
+    120,
+    -48,
+  ),
+  task(
+    "t2",
+    "REVIEW_FIELDS",
+    "SO-20261102-0102",
+    "Vellamar Network Stores",
+    80,
+    -29,
+  ),
+  task(
+    "t3",
+    "SEND_PI",
+    "SO-20261102-0085",
+    "Indora Technology (Pvt) Ltd",
+    20,
+    19,
+  ),
 ];
 
 const STEP_IDS = [
@@ -101,10 +122,19 @@ function stubApi(taskList = TASKS) {
       calls.push(`${method} ${url.pathname}`);
       if (url.pathname.endsWith("/workflows/tasks")) {
         const late = url.searchParams.get("overdue") === "true";
-        const rows = late ? taskList.filter((row) => row.overdue) : taskList;
+        // Every task here is of a stored order: there are no samples to answer with.
+        const samples = url.searchParams.get("source") === "sample";
+        const open = late ? taskList.filter((row) => row.overdue) : taskList;
+        const rows = samples ? [] : open;
         return reply({
           data: rows,
-          meta: { page: 1, pageSize: 50, total: rows.length, mock: true },
+          meta: {
+            page: 1,
+            pageSize: 50,
+            total: rows.length,
+            samples: 0,
+            mock: samples,
+          },
         });
       }
       if (url.pathname.endsWith("/tracker/flow")) {
@@ -202,17 +232,17 @@ describe("the home screen", () => {
     if (!section) throw new Error("Needs you has no section");
     const rows = await within(section).findAllByRole("listitem");
     expect(rows).toHaveLength(3);
-    expect(within(nth(rows, 0)).getByText("SO-0080")).toBeVisible();
+    expect(within(nth(rows, 0)).getByText("SO-20261102-0080")).toBeVisible();
     expect(within(nth(rows, 0)).getByText("2 days late")).toBeVisible();
     expect(
       within(nth(rows, 0)).getByRole("button", {
-        name: "Mark PI as sent for SO-0080",
+        name: "Mark PI as sent for SO-20261102-0080",
       }),
     ).toBeVisible();
     // A task one click cannot finish opens its order instead.
     expect(
       within(nth(rows, 1)).getByRole("link", {
-        name: "Open order for SO-0102",
+        name: "Open order for SO-20261102-0102",
       }),
     ).toBeVisible();
   });
@@ -331,7 +361,7 @@ describe("the home screen", () => {
     home();
     await user.click(
       await screen.findByRole("button", {
-        name: "Mark PI as sent for SO-0080",
+        name: "Mark PI as sent for SO-20261102-0080",
       }),
     );
     await waitFor(() => {
@@ -339,7 +369,7 @@ describe("the home screen", () => {
     });
     expect(
       await screen.findByText(
-        /^Marked the PI for SO-0080 as sent at \d\d:\d\d$/,
+        /^Marked the PI for SO-20261102-0080 as sent at \d\d:\d\d$/,
       ),
     ).toBeVisible();
   });
@@ -350,12 +380,12 @@ describe("the home screen", () => {
     home();
     await user.click(
       await screen.findByRole("button", {
-        name: "Mark PI as sent for SO-0080",
+        name: "Mark PI as sent for SO-20261102-0080",
       }),
     );
     expect(
       await screen.findByText(
-        /^Marked the PI for SO-0080 as sent at \d\d:\d\d$/,
+        /^Marked the PI for SO-20261102-0080 as sent at \d\d:\d\d$/,
       ),
     ).toBeVisible();
     // The role switcher signs the next person in and stays on this route.
@@ -367,7 +397,9 @@ describe("the home screen", () => {
     });
     await waitFor(() => {
       expect(
-        screen.queryByText(/^Marked the PI for SO-0080 as sent at \d\d:\d\d$/),
+        screen.queryByText(
+          /^Marked the PI for SO-20261102-0080 as sent at \d\d:\d\d$/,
+        ),
       ).toBeNull();
     });
   });

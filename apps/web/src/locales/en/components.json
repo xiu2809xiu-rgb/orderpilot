@@ -59,7 +59,10 @@
     "dismiss": "Close message"
   },
   "header": {
-    "total": "{{count}} records"
+    "total_one": "{{count}} record",
+    "total_other": "{{count}} records",
+    "samples_one": "{{count}} sample",
+    "samples_other": "{{count}} samples"
   },
   "section": {
     "actions": "Actions"

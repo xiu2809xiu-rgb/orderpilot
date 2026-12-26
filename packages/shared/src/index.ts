@@ -27,6 +27,7 @@ export * from "./order-attachments.js";
 export * from "./order-matches.js";
 export * from "./order-seed.js";
 export * from "./order.js";
+export * from "./order-source.js";
 export * from "./orders.js";
 export * from "./permissions.js";
 export * from "./person-availability.js";

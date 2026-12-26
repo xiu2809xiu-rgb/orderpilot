@@ -13,7 +13,9 @@ import type {
   ReadOnlyTool,
   ToolContext,
 } from "../../ai/domain/read-only-tool.js";
+import type { AiRefusalAuditor } from "../../ai/ai-refusal.auditor.js";
 import type { AiToolPermissionAsker } from "../../ai/ai-tool-permission.asker.js";
+import type { AiCallContext } from "../../ai/domain/ai-call-context.js";
 import type { DocumentSparkReadService } from "../../documents/document-spark-read.service.js";
 import type { DocumentActor } from "../../documents/document-types.js";
 import type { MasterDataService } from "../../master-data/master-data.service.js";
@@ -264,20 +266,31 @@ const toolsetFor = (orders: unknown, asker: AiToolPermissionAsker) =>
     orders as OrdersService,
     {} as unknown as DocumentSparkReadService,
     asker,
+    {} as unknown as AiRefusalAuditor,
   );
 
+const call: AiCallContext = {
+  feature: "spark",
+  promptVersion: "v",
+  classification: "confidential",
+  origin: "synthetic",
+  actor: { userId: "u-1", role: "SUPPORT" },
+  traceId: "t-1",
+};
+
 describe("the toolset", () => {
-  it("makes the five read-only tools for a role that may upload, each asking for one permission the route has", async () => {
+  it("makes the six read-only tools for a role that may upload, each asking for one permission the route has", async () => {
     const tools = await toolsetFor({}, asking("documents.upload")).forRun(
       new SparkRun(),
       support,
-      "t-1",
+      call,
     );
     expect(tools.map((tool) => tool.name)).toEqual([...SPARK_TOOL_NAMES]);
     expect(tools.map((tool) => tool.name)).toEqual([
       "check_stock",
       "find_orders",
       "get_order",
+      "offer_to_open",
       "find_documents",
       "get_document",
     ]);
@@ -285,21 +298,23 @@ describe("the toolset", () => {
       "orders.read",
       "orders.read",
       "orders.read",
+      "spark.use",
       "documents.read",
       "documents.read",
     ]);
   });
 
-  it("offers a role that may not upload the three tools only, so it never sees a document tool to be refused", async () => {
+  it("offers a role that may not upload the four other tools only, so it never sees a document tool to be refused", async () => {
     const tools = await toolsetFor({}, asking()).forRun(
       new SparkRun(),
       { ...support, role: "WAREHOUSE" },
-      "t-1",
+      call,
     );
     expect(tools.map((tool) => tool.name)).toEqual([
       "check_stock",
       "find_orders",
       "get_order",
+      "offer_to_open",
     ]);
   });
 
@@ -310,7 +325,7 @@ describe("the toolset", () => {
     );
     const first = new SparkRun();
     const second = new SparkRun();
-    const getFirst = (await toolset.forRun(first, support, "t-1"))[2];
+    const getFirst = (await toolset.forRun(first, support, call))[2];
     await getFirst?.execute({ orderNo: "SO-0001" }, context("SUPPORT"));
     expect(first.sources).toHaveLength(1);
     expect(second.sources).toHaveLength(0);

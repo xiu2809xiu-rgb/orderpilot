@@ -3,6 +3,10 @@
   "pastDue": "{{count}} past due",
   "pastDueAction_one": "Show the {{count}} past due order",
   "pastDueAction_other": "Show the {{count}} past due orders",
+  "pastDueSamples_one": "{{count}} sample past due",
+  "pastDueSamples_other": "{{count}} samples past due",
+  "pastDueSamplesAction_one": "Show the {{count}} sample past due",
+  "pastDueSamplesAction_other": "Show the {{count}} samples past due",
   "bulk": {
     "label": "Actions for the ticked orders",
     "selected_one": "{{count}} ticked",

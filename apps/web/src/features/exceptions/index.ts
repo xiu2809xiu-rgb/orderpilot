@@ -2,6 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import { lazy } from "react";
 import { registerAction } from "@/lib/actions";
 import { defineFeature } from "../define";
+import { OPEN_EXCEPTIONS_API } from "./openExceptions";
 
 registerAction({
   id: "exceptions.open",
@@ -27,7 +28,7 @@ export default defineFeature({
       label: "exceptions:menu.exceptions",
       to: "/exceptions?state=OPEN",
       icon: TriangleAlert,
-      count: { api: "/exceptions?state=OPEN" },
+      count: { api: OPEN_EXCEPTIONS_API },
     },
   ],
   cues: [
@@ -43,7 +44,7 @@ export default defineFeature({
         "AUDITOR",
       ],
       to: "/exceptions?state=OPEN",
-      api: "/exceptions?state=OPEN",
+      api: OPEN_EXCEPTIONS_API,
     },
   ],
   Page: lazy(() => import("./ExceptionsPage")),

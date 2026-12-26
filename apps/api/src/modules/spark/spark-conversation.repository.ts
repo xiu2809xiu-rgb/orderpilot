@@ -3,6 +3,7 @@ import type {
   PageQuery,
   SparkMessageRole,
   SparkMessageStatus,
+  SparkPlace,
   SparkSource,
   SparkStep,
 } from "@orderpilot/shared";
@@ -37,6 +38,7 @@ export interface StoredMessage {
   readonly status: SparkMessageStatus;
   readonly content: string;
   readonly sources: unknown;
+  readonly opens: unknown;
   readonly steps: unknown;
   readonly actorRole: string;
   readonly provider: string | null;
@@ -58,6 +60,7 @@ export interface NewMessage {
   readonly status: SparkMessageStatus;
   readonly content: string;
   readonly sources?: readonly SparkSource[];
+  readonly opens?: readonly SparkPlace[];
   readonly steps?: readonly SparkStep[];
   readonly actorRole: string;
   readonly provider?: string | null;
@@ -192,6 +195,7 @@ export class SparkConversationRepository {
           status: message.status,
           content: message.content,
           sources: [...(message.sources ?? [])],
+          opens: [...(message.opens ?? [])],
           steps: [...(message.steps ?? [])],
           actorRole: message.actorRole,
           provider: message.provider ?? null,
@@ -257,6 +261,7 @@ const toMessage = (row: MessageRow): StoredMessage => ({
   status: row.status,
   content: row.content,
   sources: row.sources,
+  opens: row.opens,
   steps: row.steps,
   actorRole: row.actorRole,
   provider: row.provider,
