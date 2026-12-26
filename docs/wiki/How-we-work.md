@@ -16,7 +16,7 @@ The short version. The full one is the [working agreement](https://github.com/xi
 3. **Commit small,** with Conventional Commits.
 4. **Open the pull request** from the template, with `Closes #N`, the acceptance criteria with evidence, and the real results of every command.
 5. **Get a review.** The reviewer of the day responds within one working day, and every thread is resolved.
-6. **Merge with a merge commit** once every required check is green. The branch is deleted, the issue closes, and the story moves to Done. The [Definition of Done](Definition-of-Done) is the full list.
+6. **Merge with a merge commit** once every required check is green. The branch is deleted, the issue closes, the story moves to Done, and the live site gets the change. The [Definition of Done](Definition-of-Done) is the full list.
 
 ## The board and the labels
 

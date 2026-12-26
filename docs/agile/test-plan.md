@@ -17,7 +17,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 | End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): 19 specs; E2E #3 in part |
 | Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story            |
 | Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                            |
-| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, Trivy P-13); ZAP P-24      |
+| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, P-13, P-24)                |
 
 `pnpm test` at the root runs every level that exists, and the verify job in CI runs it on every pull request. [Security testing](../security/security-testing.md) covers the security scans.
 
@@ -28,7 +28,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 | Local       | Windows 11 with Git Bash, and macOS. Node 24.22.0 and pnpm 12. PostgreSQL, Redis and MinIO in Docker                             | `local`   | Today (P-9)        |
 | CI          | GitHub Actions on `ubuntu-24.04`: the verify job (with PostgreSQL, Redis and MinIO from the compose file) and the security scans | `local`   | Today (P-6)        |
 | Docker      | The full stack with `docker compose up --build`, where the end-to-end tests run                                                  | `local`   | Today (P-13, P-14) |
-| Demo        | Amazon Lightsail in Singapore, behind Caddy, with OWASP ZAP against the live URL                                                 | `demo`    | Planned: P-24      |
+| Demo        | Amazon Lightsail in Singapore, behind Caddy, with OWASP ZAP against the live URL                                                 | `demo`    | Today (P-24)       |
 
 - `APP_ENV` is separate from `NODE_ENV`. Safety rules key off `APP_ENV=production`, so the demo can run `NODE_ENV=production` with demo data (P-8).
 - Tests never call a paid AI provider. They use the mock provider, which is the default (P-17).
@@ -386,6 +386,18 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A172 | A source with no SVG, an SVG with no source, or an SVG with no stamp | `check-diagrams.test.mjs`: exit 1, naming the file and the command to run                          |
 | A173 | A source changed after its SVG was drawn                             | Exit 1, naming the stale file (seen failing with the comparison always equal)                      |
 | A174 | The Prisma schema changed after the data model was drawn             | A warning that names `pnpm diagrams`, and exit 0                                                   |
+
+### The live site (platform, P-24)
+
+| #   | Case                                                             | Expected                                                                                | Level  | Status       |
+| --- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------ | ------------ |
+| L1  | The production file gives Redis no user of its own               | Refused: root cannot write to `/data` there, so the site would not start                | Script | Today (#697) |
+| L2  | The production file does not pass one of the AI limits or prices | Refused, naming the one that is missing                                                 | Script | Today (#699) |
+| L3  | `init-env.sh` runs when nothing is left to fill in               | It says `Nothing is empty.` and ends with 0                                             | Script | Today (#699) |
+| L4  | `backup.sh` runs and the backup bucket's line is missing         | It names `BACKUP_S3_BUCKET` and starts no container                                     | Script | Today (#699) |
+| L5  | The live site is checked after a release                         | Swagger is closed, with the API's own 404. An open page, or a 404 from nginx, fails     | Script | Today (#699) |
+| L6  | The database has no demo users                                   | On a server's first release a note says to run the seed. On a later one it is a failure | Script | Today (#699) |
+| L7  | The smoke test is given a flag it does not know                  | It names the flag and checks nothing                                                    | Script | Today (#699) |
 
 ### Platform and UI
 
