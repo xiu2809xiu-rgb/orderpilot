@@ -42,7 +42,7 @@ describe("monitoring over HTTP", () => {
       extraSpanProcessors: [new SimpleSpanProcessor({ exporter: spans })],
     });
     t = await createTestApp({ METRICS_TOKEN: TOKEN });
-    for (const role of ["APPROVER", "MANAGEMENT", "WAREHOUSE"] as const) {
+    for (const role of ["APPROVER", "WAREHOUSE"] as const) {
       sessions.set(role, await demoSignIn(t, role));
     }
   });
@@ -129,7 +129,7 @@ describe("monitoring over HTTP", () => {
       call(t, as(role), "get", `${API}/monitoring/ai-usage${query}`);
 
     it("is an honest empty report before the gateway writes anything", async () => {
-      const res = await get("MANAGEMENT");
+      const res = await get("APPROVER");
       expect(res.status).toBe(200);
       const report = aiUsageReportSchema.parse(res.body);
       expect(report.data.records).toEqual([]);
@@ -166,7 +166,7 @@ describe("monitoring over HTTP", () => {
           row("exception-triage", "0.0055", "error", 3),
         ],
       });
-      const res = await get("MANAGEMENT", "?pageSize=2");
+      const res = await get("APPROVER", "?pageSize=2");
       const report = aiUsageReportSchema.parse(res.body);
       expect(report.data.summary).toEqual({
         calls: 3,
@@ -200,7 +200,7 @@ describe("monitoring over HTTP", () => {
     ] as const)("%s answers labelled mock data", async (name, schema) => {
       const res = await call(
         t,
-        as("MANAGEMENT"),
+        as("APPROVER"),
         "get",
         `${API}/monitoring/${name}`,
       );
@@ -285,7 +285,7 @@ describe("monitoring over HTTP", () => {
     it("is rate limited more strictly than the rest of the API", async () => {
       const statuses: number[] = [];
       for (let i = 0; i < 35; i += 1) {
-        statuses.push((await post("MANAGEMENT", { events: [click] })).status);
+        statuses.push((await post("APPROVER", { events: [click] })).status);
       }
       // Earlier tests used some of the 30 allowed a minute, so find the first refusal.
       const first = statuses.indexOf(429);

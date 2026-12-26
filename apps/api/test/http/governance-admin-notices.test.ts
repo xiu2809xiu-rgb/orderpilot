@@ -76,6 +76,32 @@ describe("governance: the administrator widening its own role (#383)", () => {
   const noticeCount = async () => (await notices()).meta.total;
   const holds = (role: Role, permission: Permission) =>
     t.app.get(RolePermissionRepository).has(role, permission);
+  const permissionsOf = (role: Role) =>
+    t.app.get(RolePermissionRepository).permissionsOf(role);
+  /**
+   * A copy onto the administrator is accepted only from a source that holds
+   * no cell the administrator may never hold, and that keeps its roles.manage.
+   * Warehouse becomes one: tasks.complete comes off, and the administrator's
+   * own permissions go on, so the copy only adds. The auditor was this source
+   * until ADR 0058 step 5. Returns what puts Warehouse back.
+   */
+  const warehouseAsCopySource = async (also: readonly Permission[] = []) => {
+    const held = await permissionsOf("WAREHOUSE");
+    const given = [...(await permissionsOf("SYSTEM_ADMIN")), ...also].filter(
+      (permission) => !held.includes(permission),
+    );
+    expect((await set("WAREHOUSE", "tasks.complete", false)).status).toBe(200);
+    for (const permission of given) {
+      expect(
+        (await set("WAREHOUSE", permission, true)).status,
+        permission,
+      ).toBe(200);
+    }
+    return async () => {
+      for (const permission of given) await set("WAREHOUSE", permission, false);
+      await set("WAREHOUSE", "tasks.complete", true);
+    };
+  };
 
   describe("telling the approvers", () => {
     it("tells them when the administrator's role gains a permission, and the grant's row says so", async () => {
@@ -116,18 +142,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
     });
 
     it("tells them about a copy onto the administrator's role, with everything it gained", async () => {
-      // The auditor reads only; with the administrator's own four it becomes a
-      // source a copy onto the administrator accepts. At ADR 0058 step 6 the
-      // auditor retires, and this takes another read-only source.
-      const extra = [
-        "roles.manage",
-        "users.read",
-        "users.manage",
-        "settings.manage",
-      ];
-      for (const permission of extra) {
-        expect((await set("AUDITOR", permission, true)).status).toBe(200);
-      }
+      const restore = await warehouseAsCopySource();
       const before = new Set(
         (
           await call(t, as("SYSTEM_ADMIN"), "get", MATRIX).then(
@@ -141,11 +156,11 @@ describe("governance: the administrator widening its own role (#383)", () => {
         ).find((r) => r.role === "SYSTEM_ADMIN")?.permissions,
       );
       try {
-        expect((await copy("AUDITOR", "SYSTEM_ADMIN")).status).toBe(200);
+        expect((await copy("WAREHOUSE", "SYSTEM_ADMIN")).status).toBe(200);
         const notice = (await notices()).data[0];
         expect(notice).toMatchObject({
           kind: "admin-role-widened",
-          fromRole: "AUDITOR",
+          fromRole: "WAREHOUSE",
           read: false,
         });
         expect(notice?.permissions.length).toBeGreaterThan(0);
@@ -164,9 +179,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
             await set("SYSTEM_ADMIN", permission, false);
           }
         }
-        for (const permission of extra) {
-          await set("AUDITOR", permission, false);
-        }
+        await restore();
       }
     });
 
@@ -255,39 +268,28 @@ describe("governance: the administrator widening its own role (#383)", () => {
     });
 
     it("refuses a copy that would give the administrator's role either, audits it, and tells no one", async () => {
-      // The auditor with the administrator's own four is a source a copy onto
-      // the administrator accepts (see the copy notice above), so the only
-      // cell this copy breaks is the new lock.
-      const extra = [
-        "roles.manage",
-        "users.read",
-        "users.manage",
-        "settings.manage",
-      ];
-      const permissionsOf = (role: Role) =>
-        t.app.get(RolePermissionRepository).permissionsOf(role);
+      // Warehouse made a source a copy onto the administrator accepts (see
+      // the copy notice above), so the only cell this copy breaks is the new
+      // lock.
       for (const permission of [
         "spr.route",
         "documents.upload",
         "documents.review",
         "documents.delete",
       ] as const) {
-        const given = [...extra, permission];
-        for (const p of given) {
-          expect((await set("AUDITOR", p, true)).status).toBe(200);
-        }
+        const restore = await warehouseAsCopySource([permission]);
         const before = await permissionsOf("SYSTEM_ADMIN");
         const told = await noticeCount();
         try {
           expect(
-            (await copy("AUDITOR", "SYSTEM_ADMIN")).status,
+            (await copy("WAREHOUSE", "SYSTEM_ADMIN")).status,
             permission,
           ).toBe(409);
           const refused = (await auditEvents(t))
             .filter((e) => e.action === "governance.role.copy.refused")
             .at(-1);
           expect(refused?.changes, permission).toMatchObject({
-            fromRole: "AUDITOR",
+            fromRole: "WAREHOUSE",
             toRole: "SYSTEM_ADMIN",
             rule: "locked-cell",
             permission,
@@ -299,7 +301,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
           for (const p of await permissionsOf("SYSTEM_ADMIN")) {
             if (!before.includes(p)) await set("SYSTEM_ADMIN", p, false);
           }
-          for (const p of given) await set("AUDITOR", p, false);
+          await restore();
         }
       }
     });
@@ -308,7 +310,7 @@ describe("governance: the administrator widening its own role (#383)", () => {
       expect((await set("APPROVER", "approvals.decide", false)).status).toBe(
         409,
       );
-      expect((await copy("AUDITOR", "APPROVER")).status).toBe(409);
+      expect((await copy("WAREHOUSE", "APPROVER")).status).toBe(409);
       const refused = (await auditEvents(t)).filter((e) =>
         [
           "governance.permission.refused",
