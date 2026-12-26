@@ -86,6 +86,7 @@ describe("a Spark message", () => {
     status: "FAILED",
     text: "",
     sources: [],
+    opens: [],
     steps: [],
     provider: null,
     errorCode: "refused",
