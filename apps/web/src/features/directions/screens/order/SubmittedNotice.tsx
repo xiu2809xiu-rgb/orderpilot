@@ -69,7 +69,11 @@ export function SubmittedNotice({ detail }: { detail: SalesOrderDetail }) {
         </p>
         {mayEdit ? (
           <p className="max-w-prose text-muted-foreground">
-            {t("order.submitted.mistake")}
+            {t(
+              heldBy === null
+                ? "order.submitted.mistake"
+                : "order.submitted.heldMistake",
+            )}
           </p>
         ) : null}
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1">

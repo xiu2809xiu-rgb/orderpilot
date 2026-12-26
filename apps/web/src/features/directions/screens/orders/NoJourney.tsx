@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { hasPermission, useSessionStore } from "@/stores/session";
+import { stepsHref } from "../home/homeLinks";
 import { isInFlowHere, isTypedHere, type EntryFacts } from "./orderRow";
 
 /**
@@ -21,25 +22,25 @@ export function NoJourney({
   const mayRead = useSessionStore((state) =>
     hasPermission(state.session, "workflows.read"),
   );
-  if (refused) {
-    return (
-      <p className="fs-14 max-w-prose text-muted-foreground">
-        {t("order.trackerRefused")}
-      </p>
-    );
-  }
   if (isInFlowHere(row)) {
     return (
       <p className="fs-14 max-w-prose text-muted-foreground">
         {t("peek.noJourneyInFlow")}{" "}
         {mayRead ? (
           <Link
-            to={`/workflows/orders/${row.orderNo}`}
+            to={stepsHref(row.orderNo)}
             className="rounded-sm text-primary underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
           >
             {t("peek.seeSteps")}
           </Link>
         ) : null}
+      </p>
+    );
+  }
+  if (refused) {
+    return (
+      <p className="fs-14 max-w-prose text-muted-foreground">
+        {t("order.trackerRefused")}
       </p>
     );
   }

@@ -540,6 +540,11 @@ test.describe("Submit an order", () => {
       await expect(row).toBeVisible();
       await expect(row.getByText("Fields confirmed")).toBeVisible();
       await expect(row.getByText("Held at Product manager")).toBeVisible();
+      // The tracker does not know it, so its documents are not read, not clear.
+      await expect(
+        row.getByLabel("The tracker has not answered for this order yet."),
+      ).toBeVisible();
+      await expect(row.getByText("No issues")).toHaveCount(0);
       // The customer's cell opens the peek, as the orders spec does.
       await row.getByRole("cell").nth(2).click();
       const peek = page.getByRole("dialog");

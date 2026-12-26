@@ -16,10 +16,10 @@ const HELD: Row = {
   workflowStatus: "Fields confirmed",
 };
 
-const show = (row: Row) =>
+const show = (row: Row, refused = false) =>
   render(
     <MemoryRouter>
-      <NoJourney row={row} />
+      <NoJourney row={row} refused={refused} />
     </MemoryRouter>,
   );
 
@@ -36,6 +36,18 @@ describe("NoJourney", () => {
       screen.getByText(/follows only the demo orders for now/),
     ).toBeVisible();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("offers the steps of an order in the flow even to a role the tracker refuses (#616)", () => {
+    useSessionStore.setState({
+      status: "active",
+      session: sessionFor("SUPPORT"),
+    });
+    show(HELD, true);
+    expect(screen.getByRole("link", { name: "See its steps" })).toHaveAttribute(
+      "href",
+      `/workflows/orders/${HELD.orderNo}`,
+    );
   });
 
   it("keeps the words for an order no team holds", () => {

@@ -145,17 +145,18 @@ export function isInFlowHere(row: EntryFacts): boolean {
 }
 
 /**
- * An order the tracker and the flow have never heard of: a draft is still
- * being entered, a void one was dropped before it started, and a submitted one
- * no team holds is not in the tracker, which knows only the demo set. Asking
- * either would only collect a 404 and a console error. A submitted order that
- * has a status is asked again, by itself, once one arrives.
+ * An order the tracker has never heard of: a draft is still being entered, a
+ * void one was dropped before it started, and a submitted one is not in the
+ * tracker, which knows only the demo set, whether or not a team holds it.
+ * Asking would only collect a 404 and a console error, and no answer is not
+ * "no issues". Area 2's flow does know one a team holds: see `isInFlowHere`.
  */
 export function isUntracked(row: EntryFacts): boolean {
   return (
     row.captureState === "draft" ||
     row.captureState === "void" ||
-    isTypedHere(row)
+    isTypedHere(row) ||
+    isInFlowHere(row)
   );
 }
 

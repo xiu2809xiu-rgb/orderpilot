@@ -245,21 +245,20 @@ describe("what the page asks for", () => {
     );
   });
 
-  it("asks them when the order has a status", async () => {
+  it("asks the flow, and never the tracker, when the order has a status (#616)", async () => {
     const spec = { ...TYPED, workflowLabel: "Waiting for payment" };
     const calls = stubApi({ specs: [spec] });
     open(spec);
     await screen.findByRole("heading", { level: 1, name: NO });
     await waitFor(() => {
       expect(
-        calls.some((call) =>
-          call.startsWith(`GET /api/v1/tracker/orders/${NO}`),
-        ),
-      ).toBe(true);
-      expect(
         calls.some((call) => call.includes(`/workflows/orders/${NO}/flow`)),
       ).toBe(true);
     });
+    await screen.findByRole("table", { name: "Lines of the order" });
+    expect(
+      calls.filter((call) => call.includes("/tracker/orders/SO-")),
+    ).toEqual([]);
   });
 });
 
@@ -285,6 +284,27 @@ describe("the notice of a submitted order a team holds (prompt 020)", () => {
     await waitFor(() => {
       expect(region).toHaveFocus();
     });
+  });
+
+  it("tells a role that edits orders what a mistake means: Support may cancel it while it is short on stock", async () => {
+    stubApi({ specs: [HELD] });
+    markSubmittedFocus(NO);
+    const view = open(HELD);
+    const region = await heldNotice();
+    expect(
+      within(region).getByText(
+        /submitted by mistake: Support can cancel it on its steps page, but only while it is held for short stock\./,
+      ),
+    ).toBeVisible();
+    expect(region).not.toHaveTextContent(/OrderPilot cannot cancel it/);
+    view.unmount();
+
+    signIn("AUDITOR");
+    stubApi({ specs: [HELD] });
+    markSubmittedFocus(NO);
+    open(HELD);
+    const reader = await heldNotice();
+    expect(reader).not.toHaveTextContent(/submitted by mistake/);
   });
 
   it("is not shown on a later visit or after a reload", async () => {

@@ -151,11 +151,12 @@ describe("isUntracked and the stage word", () => {
     workflowStatus: string | null,
   ) => ({ captureState, source, workflowStatus });
 
-  it("is true for a stored submitted order with no status and false with one", () => {
+  it("is true for a stored submitted order, whether or not a team holds it", () => {
     expect(isUntracked(entry("submitted", "stored", null))).toBe(true);
+    // Area 2 runs it, but the tracker follows only the demo orders (#616).
     expect(
       isUntracked(entry("submitted", "stored", "Waiting for payment")),
-    ).toBe(false);
+    ).toBe(true);
     expect(isTypedHere(entry("submitted", "stored", null))).toBe(true);
     expect(
       isTypedHere(entry("submitted", "stored", "Waiting for payment")),

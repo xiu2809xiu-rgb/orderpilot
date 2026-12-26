@@ -49,11 +49,13 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
   // pending: the route would draw its skeleton, unmount this page, and mount
   // it again for ever.
   const detail = useOrdersOne(orderNo, { query: { retryOnMount: false } });
-  // A draft, a void order, or a submitted one that no team holds is not in
-  // the tracker or the flow: neither is asked, and the order's own facts and
-  // lines are the page. Until the order has answered nothing is asked either.
+  // The tracker knows only the demo orders, so an order entered here is not
+  // asked of it, and the order's own facts and lines are the page. Area 2's
+  // flow also knows one that a team holds. Until the order has answered,
+  // nothing is asked either.
   const known = detail.data?.data;
   const asksTracker = !detail.isPending && !(known && isUntracked(known));
+  const asksFlow = asksTracker || (known !== undefined && isInFlowHere(known));
   const { timeline, order, journey } = useOrderJourney(
     asksTracker ? orderNo : null,
   );
@@ -62,7 +64,7 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
     search: orderNo,
     pageSize: 5,
   });
-  const flow = useOrderFlow(orderNo, asksTracker);
+  const flow = useOrderFlow(orderNo, asksFlow);
   const action = useOrderAction(orderNo);
   const toConfirm =
     waiting.data?.data.some((row) => row.orderNo === orderNo) ?? false;
@@ -186,7 +188,7 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
             detail={found}
             timeline={events}
             toConfirm={toConfirm}
-            inWorkflow={asksTracker}
+            inWorkflow={asksFlow}
             typedHere={enteredHere}
           />
         </section>
