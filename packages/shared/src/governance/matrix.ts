@@ -35,7 +35,8 @@ export const DEFAULT_DATA_SCOPES: Record<Role, DataScope> = {
  * what the AI read from a document joined them in P-18 step 6: confirming a
  * field is work the system admin never does. Writing a customer message
  * joined them in P-87: it is the work of Support, and an administrator could
- * otherwise draft messages to customers under its own role.
+ * otherwise draft messages to customers under its own role. Sending one
+ * joined them in P-87 step 2, for the same reason.
  */
 export const NEVER_FOR_SYSTEM_ADMIN = [
   "approvals.decide",
@@ -49,6 +50,7 @@ export const NEVER_FOR_SYSTEM_ADMIN = [
   "documents.review",
   "documents.delete",
   "drafts.edit",
+  "drafts.send",
 ] as const satisfies readonly Permission[];
 
 /** Kept on the system admin role, so the matrix can always be edited. */

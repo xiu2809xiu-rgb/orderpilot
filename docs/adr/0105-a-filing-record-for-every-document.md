@@ -1,6 +1,6 @@
 # ADR 0105: A filing record for every document
 
-- **Status:** Proposed on 25 Dec 2026, for Richie. Question 1, and the name in question 4, are also Angelyn's (area 4), because they decide who may read whose documents.
+- **Status:** Accepted by Richie on 26 Dec 2026, with the default of each question below. Question 1, and the name in question 4, are also Angelyn's (area 4), because they decide who may read whose documents; until Angelyn names a permission the defaults hold.
 - **Date:** 2026-12-25
 - **Story:** [#230](https://github.com/xiu2809xiu-rgb/orderpilot/issues/230) (P-92), step 1 of 3. Step 2 (search in the API) and step 3 (the web grid) follow, after [ADR 0094](0094-the-documents-page-lists-a-persons-own-uploads.md) and [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md).
 
@@ -31,9 +31,11 @@
 
 ## What this step does not do
 
-No route, no query parameter, no web, no generated client change, no permission and no error code. It changes no masking, no audit writer and no permission matrix. Step 2 reads the filing and applies `maskAmount` of the governance module to the amount, and until Richie answers question 1 every read stays the caller's own uploads, as ADR 0094 says.
+No route, no query parameter, no web, no generated client change, no permission and no error code. It changes no masking, no audit writer and no permission matrix. Step 2 reads the filing and applies `maskAmount` of the governance module to the amount, and every read stays the caller's own uploads, as ADR 0094 says (question 1).
 
-## Open questions for Richie
+## Questions, answered on 26 Dec 2026
+
+Richie took the default of each. A later change of mind changes one decision, not the table.
 
 1. **Who may read whose documents.** Only Support uploads, so a cabinet that Finance, Warehouse or a Product Manager can search would show them nothing. Widening it contradicts ADR 0094 and ADR 0090 point 10, and needs a permission that only Angelyn names. Default: no widening. If it is widened, a role that may not see prices sees the amount masked with a reason and stays refused on the fields and the file.
 2. **Unconfirmed values.** Default: filed and searchable, shown as "read by AI, not confirmed". The alternative files only confirmed values, which makes "filed on arrival" mean the type and the uploader only.

@@ -2,8 +2,8 @@ import type { DraftStatus } from "@orderpilot/shared";
 import { DRAFT_OPEN_LIMIT } from "@orderpilot/shared";
 import { ConflictError } from "../../../common/domain-error.js";
 
-/** What a person may do to a draft that is not final. Sending is a later step. */
-export type DraftAction = "edit" | "discard";
+/** What a person may do to a draft that is not final. */
+export type DraftAction = "edit" | "discard" | "send";
 
 /** A move the lifecycle does not allow: the draft has already ended, or the person saw an older text. */
 export class DraftMoveRefusedError extends ConflictError {}
@@ -15,8 +15,8 @@ export class DraftMoveRefusedError extends ConflictError {}
  * status: the audit trail keeps each edit. The database says the same in its
  * trigger and CHECK constraints, as a second line of defence.
  *
- * Nothing here can reach SENT: a later step adds that move, for a person who
- * holds the permission to send, and the AI is never given it.
+ * SENT is reached only by `DraftSendService`, for a person who holds
+ * `drafts.send`, and never by the AI: no other code calls the "send" move.
  */
 export class DraftLifecycle {
   static readonly OPEN_LIMIT = DRAFT_OPEN_LIMIT;
@@ -30,6 +30,7 @@ export class DraftLifecycle {
           : "This draft was discarded and cannot be changed.",
       );
     }
+    if (action === "send") return "SENT";
     return action === "discard" ? "DISCARDED" : "DRAFT";
   }
 

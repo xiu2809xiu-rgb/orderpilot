@@ -39,6 +39,15 @@ import type {
   DraftsRead200,
   DraftsRead403,
   DraftsRead404,
+  DraftsSend200,
+  DraftsSend400,
+  DraftsSend403,
+  DraftsSend404,
+  DraftsSend409,
+  DraftsSend422,
+  DraftsSend429,
+  DraftsSend503,
+  DraftsSendBody,
   DraftsUpdate200,
   DraftsUpdate403,
   DraftsUpdate404,
@@ -437,6 +446,107 @@ export function useDraftsUpdate<TData = Awaited<ReturnType<typeof draftsUpdate>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDraftsUpdateQueryOptions(id,draftsUpdateBody,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Send a draft to the Mailpit test inbox only. Audited. The sent text is final
+ */
+export const draftsSend = (
+    id: string,
+    draftsSendBody: DraftsSendBody,
+ signal?: AbortSignal
+) => {
+
+
+      return apiMutator<DraftsSend200>(
+      {url: `/api/v1/drafts/${id}/send`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: draftsSendBody, signal
+    },
+      );
+    }
+
+
+
+
+export const getDraftsSendQueryKey = (id: string,
+    draftsSendBody?: DraftsSendBody,) => {
+    return [
+    'POST', `/api/v1/drafts/${id}/send`, draftsSendBody
+    ] as const;
+    }
+
+
+export const getDraftsSendQueryOptions = <TData = Awaited<ReturnType<typeof draftsSend>>, TError = ErrorType<DraftsSend400 | DraftsSend403 | DraftsSend404 | DraftsSend409 | DraftsSend422 | DraftsSend429 | DraftsSend503>>(id: string,
+    draftsSendBody: DraftsSendBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsSend>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDraftsSendQueryKey(id,draftsSendBody);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof draftsSend>>> = ({ signal }) => draftsSend(id,draftsSendBody, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof draftsSend>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DraftsSendQueryResult = NonNullable<Awaited<ReturnType<typeof draftsSend>>>
+export type DraftsSendQueryError = ErrorType<DraftsSend400 | DraftsSend403 | DraftsSend404 | DraftsSend409 | DraftsSend422 | DraftsSend429 | DraftsSend503>
+
+
+/** @summary Send a draft to the Mailpit test inbox only. Audited. The sent text is final */
+export function useDraftsSend<TData = Awaited<ReturnType<typeof draftsSend>>, TError = ErrorType<DraftsSend400 | DraftsSend403 | DraftsSend404 | DraftsSend409 | DraftsSend422 | DraftsSend429 | DraftsSend503>>(
+ id: string,
+    draftsSendBody: DraftsSendBody, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsSend>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof draftsSend>>,
+          TError,
+          Awaited<ReturnType<typeof draftsSend>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Send a draft to the Mailpit test inbox only. Audited. The sent text is final */
+export function useDraftsSend<TData = Awaited<ReturnType<typeof draftsSend>>, TError = ErrorType<DraftsSend400 | DraftsSend403 | DraftsSend404 | DraftsSend409 | DraftsSend422 | DraftsSend429 | DraftsSend503>>(
+ id: string,
+    draftsSendBody: DraftsSendBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsSend>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof draftsSend>>,
+          TError,
+          Awaited<ReturnType<typeof draftsSend>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Send a draft to the Mailpit test inbox only. Audited. The sent text is final */
+export function useDraftsSend<TData = Awaited<ReturnType<typeof draftsSend>>, TError = ErrorType<DraftsSend400 | DraftsSend403 | DraftsSend404 | DraftsSend409 | DraftsSend422 | DraftsSend429 | DraftsSend503>>(
+ id: string,
+    draftsSendBody: DraftsSendBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsSend>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Send a draft to the Mailpit test inbox only. Audited. The sent text is final */
+export function useDraftsSend<TData = Awaited<ReturnType<typeof draftsSend>>, TError = ErrorType<DraftsSend400 | DraftsSend403 | DraftsSend404 | DraftsSend409 | DraftsSend422 | DraftsSend429 | DraftsSend503>>(
+ id: string,
+    draftsSendBody: DraftsSendBody, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftsSend>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDraftsSendQueryOptions(id,draftsSendBody,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

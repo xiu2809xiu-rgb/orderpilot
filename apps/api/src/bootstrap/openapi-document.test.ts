@@ -64,6 +64,7 @@ describe("the OpenAPI document (what orval reads)", () => {
       "/api/v1/drafts",
       "/api/v1/drafts/{id}",
       "/api/v1/drafts/{id}/discard",
+      "/api/v1/drafts/{id}/send",
       "/api/v1/exceptions",
       "/api/v1/governance/ai-destinations",
       "/api/v1/governance/ai-destinations/check",
