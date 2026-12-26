@@ -14,6 +14,7 @@ export * from "./documents.js";
 export * from "./drafts.js";
 export * from "./envelope.js";
 export * from "./errors.js";
+export * from "./event-data.js";
 export * from "./events.js";
 export * from "./governance/index.js";
 export * from "./identity.js";
