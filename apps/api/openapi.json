@@ -20868,6 +20868,10 @@
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                           },
+                          "draftedByName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "draftedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -20878,6 +20882,10 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "editedByName": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "editedAt": {
                             "nullable": true,
@@ -20890,6 +20898,10 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "discardedByName": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "discardedAt": {
                             "nullable": true,
@@ -20906,6 +20918,10 @@
                             "type": "string",
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "sentByName": {
+                            "nullable": true,
+                            "type": "string"
                           },
                           "sentAt": {
                             "nullable": true,
@@ -20942,13 +20958,17 @@
                           "status",
                           "version",
                           "draftedById",
+                          "draftedByName",
                           "draftedAt",
                           "editedById",
+                          "editedByName",
                           "editedAt",
                           "discardedById",
+                          "discardedByName",
                           "discardedAt",
                           "discardReason",
                           "sentById",
+                          "sentByName",
                           "sentAt",
                           "sentMessageId",
                           "createdAt",
@@ -21278,6 +21298,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -21288,6 +21312,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -21300,6 +21328,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -21316,6 +21348,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -21352,13 +21388,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -21785,6 +21825,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -21795,6 +21839,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -21807,6 +21855,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -21823,6 +21875,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -21859,13 +21915,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -22182,6 +22242,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -22192,6 +22256,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -22204,6 +22272,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -22220,6 +22292,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -22256,13 +22332,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -22708,6 +22788,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -22718,6 +22802,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -22730,6 +22818,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -22746,6 +22838,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -22782,13 +22878,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",
@@ -23455,6 +23555,10 @@
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
+                        "draftedByName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "draftedAt": {
                           "type": "string",
                           "format": "date-time",
@@ -23465,6 +23569,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "editedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "editedAt": {
                           "nullable": true,
@@ -23477,6 +23585,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "discardedByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "discardedAt": {
                           "nullable": true,
@@ -23493,6 +23605,10 @@
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "sentByName": {
+                          "nullable": true,
+                          "type": "string"
                         },
                         "sentAt": {
                           "nullable": true,
@@ -23529,13 +23645,17 @@
                         "status",
                         "version",
                         "draftedById",
+                        "draftedByName",
                         "draftedAt",
                         "editedById",
+                        "editedByName",
                         "editedAt",
                         "discardedById",
+                        "discardedByName",
                         "discardedAt",
                         "discardReason",
                         "sentById",
+                        "sentByName",
                         "sentAt",
                         "sentMessageId",
                         "createdAt",

@@ -141,14 +141,22 @@ export const draftSchema = z.object({
   status: draftStatusSchema,
   version: z.int().min(1),
   draftedById: z.uuid(),
+  /**
+   * The display names of the people behind the ids, read when the answer is
+   * made. Each is null when nobody did that step, or the account is gone.
+   */
+  draftedByName: z.string().nullable(),
   draftedAt: z.iso.datetime(),
   editedById: z.uuid().nullable(),
+  editedByName: z.string().nullable(),
   editedAt: z.iso.datetime().nullable(),
   discardedById: z.uuid().nullable(),
+  discardedByName: z.string().nullable(),
   discardedAt: z.iso.datetime().nullable(),
   discardReason: z.string().nullable(),
   /** Set once, when a person sent it. The sent text is the draft's own text: it cannot change after. */
   sentById: z.uuid().nullable(),
+  sentByName: z.string().nullable(),
   sentAt: z.iso.datetime().nullable(),
   sentMessageId: z.string().nullable(),
   createdAt: z.iso.datetime(),

@@ -21,6 +21,7 @@ import { raceLost } from "./draft-race-lost.js";
 import { SendRefused } from "./draft-send-refused.js";
 import { DraftRepository, type StoredDraft } from "./draft.repository.js";
 import { draftOf } from "./draft.mapper.js";
+import { DraftViews } from "./draft-views.js";
 import { DraftContentGuard } from "./domain/draft-content-guard.js";
 import { draftDigest } from "./domain/draft-digest.js";
 import {
@@ -57,6 +58,7 @@ export class DraftSendService {
     @Inject(DraftRepository) private readonly drafts: DraftRepository,
     @Inject(DraftAuditor) private readonly auditor: DraftAuditor,
     @Inject(DraftAccess) private readonly access: DraftAccess,
+    @Inject(DraftViews) private readonly views: DraftViews,
     @Inject(Mailer) private readonly mailer: Mailer,
     @Inject(Database) private readonly database: Database,
     @Inject(AppConfig) private readonly config: AppConfig,
@@ -75,12 +77,15 @@ export class DraftSendService {
     // told apart in the log: the draft is then still a draft and the inbox
     // holds one copy (ADR 0104).
     const progress = { accepted: false };
+    // Read before the transaction, so that nothing is left that can fail once
+    // the message has gone. A send changes no other person on the row.
+    const names = await this.views.namesFor([current], [caller.userId]);
     try {
       const sent = await this.database.transaction(
         () => this.sendLocked(caller, id, input.version, progress),
         { timeoutMs: this.config.mail.timeoutMs + TRANSACTION_MARGIN_MS },
       );
-      return draftOf(sent);
+      return draftOf(sent, names);
     } catch (error) {
       throw await this.afterFailure(caller, current, error, progress.accepted);
     }

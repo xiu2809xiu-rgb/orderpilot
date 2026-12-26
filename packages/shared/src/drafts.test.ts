@@ -121,6 +121,16 @@ describe("the draft send body", () => {
     }
   });
 
+  it("carries a name beside each person's id, or null", () => {
+    for (const step of ["drafted", "edited", "discarded", "sent"] as const) {
+      const name = draftSchema.shape[`${step}ByName`];
+      expect(name.safeParse("A Person").success, step).toBe(true);
+      expect(name.safeParse(null).success, step).toBe(true);
+      expect(name.safeParse(undefined).success, step).toBe(false);
+      expect(Object.keys(draftSchema.shape), step).toContain(`${step}ById`);
+    }
+  });
+
   it("puts the three sent fields in the draft, and not the text that was sent", () => {
     const keys = Object.keys(draftSchema.shape);
     expect(keys).toEqual(
