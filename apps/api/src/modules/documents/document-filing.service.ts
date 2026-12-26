@@ -16,7 +16,7 @@ export interface FilingPage {
 }
 
 /**
- * The only writer of a document's filing (P-92, ADR 0105). A filing is derived
+ * The only writer of a document's filing (P-92, ADR 0109). A filing is derived
  * from the document's own rows and rebuilt here, never trusted: every code path
  * that changes a fact the filing holds calls `refresh` in the transaction that
  * changes it, so a filing can never disagree with the change that caused it.

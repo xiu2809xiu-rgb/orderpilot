@@ -1,4 +1,4 @@
--- P-92 step 1 (ADR 0105): the filing record of a document, a read model that the cabinet
+-- P-92 step 1 (ADR 0109): the filing record of a document, a read model that the cabinet
 -- searches. The field rows stay the truth; one writer rebuilds this row in the transaction of
 -- every change to a fact it holds. Prisma declares the tables and every index below, the
 -- trigram ones included, so a later migrate dev drops nothing.

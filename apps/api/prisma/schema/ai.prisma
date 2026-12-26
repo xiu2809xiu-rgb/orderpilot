@@ -237,7 +237,7 @@ model Document {
   extraction       DocumentExtraction?
   /// What reading the type of the document found (A-1, ADR 0095), once it was read.
   classification   DocumentClassification?
-  /// The filing record the cabinet searches (P-92, ADR 0105): a read model kept current by one writer.
+  /// The filing record the cabinet searches (P-92, ADR 0109): a read model kept current by one writer.
   filing           DocumentFiling?
 
   @@index([dedupeScope, createdAt])
@@ -400,7 +400,7 @@ model DocumentField {
   @@unique([extractionId, fieldId])
 }
 
-/// The cabinet record of a live document (P-92, ADR 0105): what to search it by.
+/// The cabinet record of a live document (P-92, ADR 0109): what to search it by.
 /// A read model, never the truth: the field rows stay the source, and one writer
 /// (DocumentFilingService) rebuilds this row in the transaction of every change
 /// to a fact it holds. The tombstone of a deleted upload keeps no filing. A value

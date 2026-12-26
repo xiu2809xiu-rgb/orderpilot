@@ -5,7 +5,7 @@
 ### by default, which needs no key. Sign in first (requests/auth.http, as a Support
 ### user), then paste the op_csrf cookie value below.
 ###
-### Every live document also has a filing record (P-92, ADR 0105): its type,
+### Every live document also has a filing record (P-92, ADR 0109): its type,
 ### company, PO number, document number, date, amount, uploader and order, kept
 ### current by the code that changes a document. No route reads it yet, so there
 ### is no request for it here. To rebuild every filing, for example after a

@@ -691,7 +691,7 @@ The decision is recorded in [ADR 0099](../adr/0099-an-order-from-a-confirmed-po.
 
 ## The filing record of a document (P-92)
 
-The decision is recorded in [ADR 0105](../adr/0105-a-filing-record-for-every-document.md). The code is under `apps/api/src/modules/documents/`.
+The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md). The code is under `apps/api/src/modules/documents/`.
 
 | Pattern                                | Where                                                                     | Why                                                                                                                                           |
 | -------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |

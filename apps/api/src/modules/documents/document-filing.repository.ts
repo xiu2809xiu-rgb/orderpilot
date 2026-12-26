@@ -49,7 +49,7 @@ function shapeOf(record: DocumentFilingRecord): FilingShape {
 }
 
 /**
- * The only place the two filing tables are read or written (P-92, ADR 0105),
+ * The only place the two filing tables are read or written (P-92, ADR 0109),
  * and written only through the one writer, DocumentFilingService. It reads and
  * writes through `Database.client`, so inside a transaction every call is part
  * of it and a rollback takes the filing with the change that caused it.
