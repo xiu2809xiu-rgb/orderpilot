@@ -70,7 +70,7 @@ These were not confirmed in the code or the issues.
 
 [ADR 0111](0111-domain-events-leave-through-an-outbox.md) (P-15, [#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)) publishes `document.confirmed` and `document.reopened` through an outbox, in the transaction of the change. Each line's `itemNo` and `matchStatus` are found after the confirm and before anyone sees the event. Two shapes changed:
 
-- **`currency`, `unitPrice` and `amount` can be null,** for exactly the types whose fields hold none, as decision 2 proposed for a packing list. The schema refuses a price that is missing where the type always has one.
+- **`currency`, `unitPrice` and `amount` can be null** where the type of the document has none, as decision 2 proposed for a packing list. The schema refuses a value the type never has, and the lack of one it always has. `amount` can also be null on a PO, a PI or an invoice that prints no amount for a line. Null never counts as a pass or a fail.
 - **`document.reopened` carries no values:** the document, its type, the version that was reopened, its order, when and by whom. Decision 4 needs nothing else.
 
 Nobody handles either event yet, so areas 2 and 3 can still change both shapes. What this ADR proposes for them is still a proposal. How to write a handler is in [domain-events.md](../architecture/domain-events.md).

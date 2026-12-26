@@ -51,8 +51,9 @@ What you can rely on:
 
 What we ask of you:
 
-- **Write to our own database and do nothing slower.** You have 5 seconds, or `timeoutMs`. For a model, a mail or Business Central, store a row and add a job with `Database.afterCommit`.
-- **Do not lock the record the event is about.** Whoever deletes that record holds its lock while it waits for you.
+- **Write to our own database and do nothing slower.** You have 5 seconds. For a model, a mail or Business Central, store a row and add a job with `Database.afterCommit`.
+- **Do not catch a database error and go on.** PostgreSQL has undone everything you wrote by then, so the run counts as failed. For a row that may be there already, use `upsert` or `createMany` with `skipDuplicates`.
+- **Write your audit row last.** Its writer holds one lock for the whole API until your commit.
 - **Never change the `name`.** It is stored with each event you handled. A new name is a new handler, which gets the waiting events again.
 - **Do not count on older events.** A new handler gets what is published or still waiting from then on. Read the records once for what came before.
 
@@ -78,8 +79,8 @@ await this.database.transaction(async () => {
 ```
 
 - `publish` throws outside a transaction, and when the data does not fit its schema. Your change then rolls back.
-- `revision` tells this event from an earlier one of the same name about the same record, such as the version the change gave it. The same three published twice are one event.
-- An event is not a log. Put in what a listener needs and leave the rest where it is. If it holds values of a record that can be deleted, delete it with the record: `EventPublisher.forget`.
+- `revision` tells this event from an earlier one of the same name about the same record, such as the version the change gave it. The same three published twice are one event, for as long as the first is kept: until 7 days after it was delivered.
+- An event is not a log. Put in what a listener needs and leave the rest where it is. If it holds values of a record that can be deleted, delete it with the record, as `DocumentEraseService` does: `EventPublisher.waitForHandlers` before you lock the record, `EventPublisher.forget` after.
 
 ## Test it
 
@@ -90,12 +91,13 @@ await this.database.transaction(async () => {
 The API logs an error with the event's id, its name, the handler and the class of the error. It never logs the data. The waiting events, oldest first:
 
 ```sql
-SELECT "sequence", "name", "subjectId", "attempts", "lastError", "nextAttemptAt"
+SELECT "sequence", "name", "subjectId", "completedAt", "attempts", "lastError", "nextAttemptAt"
 FROM "OutboxEvent" WHERE "deliveredAt" IS NULL ORDER BY "sequence";
 ```
 
-- `attempts` is 0 and `completedAt` is null: master data did not answer, so the lines have no items yet. The event is tried again every minute.
-- `attempts` grows: a handler throws. Repair it, and the event arrives by itself, at the latest an hour later.
+- `completedAt` is null and `attempts` grows: master data did not answer, so the lines have no items yet. The event arrives by itself, at the latest 5 minutes after master data is back.
+- `completedAt` is set and `attempts` grows: a handler throws, or the data no longer fits its schema. Repair it, and the event arrives by itself, at the latest an hour later.
+- `attempts` is 0: the event waits its turn. An older event of the same record is still waiting, or master data failed for another event a moment ago.
 - Nothing is delivered at all: `EVENT_DELIVERY_ENABLED` is `false`. Events are still stored, and go out once it is switched on.
 
 ## Not built yet
