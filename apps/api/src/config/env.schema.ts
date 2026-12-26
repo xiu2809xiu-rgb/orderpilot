@@ -258,6 +258,10 @@ export const envSchema = z
     // the unpacked caps and the deadline.
     DOCUMENT_READ_HEAP_MB: boundedInt(64, 4_096, 256),
 
+    // Delivering the domain events in the outbox (P-15, ADR 0111). Off, they
+    // are still stored, and wait there.
+    EVENT_DELIVERY_ENABLED: booleanFlag.default(true),
+
     // Pictures read by a vision model (ADR 0085). A picture or a scan over a
     // cap ends with its own reason, and is never cut. The long edge is also
     // held to the limit of the model's tier.
