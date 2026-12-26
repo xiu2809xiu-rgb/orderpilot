@@ -19,3 +19,14 @@ export type OrderSource = z.infer<typeof orderSourceSchema>;
 export function orderSourceOf(orderNo: string): OrderSource {
   return parseRecordNumber(orderNo) === null ? "sample" : "stored";
 }
+
+/**
+ * Which of the two a task is. Every sample task names its order: one that names
+ * none, such as a request raised from stock, is a stored record. The API counts
+ * by this and the screens label by it, so the two cannot disagree.
+ */
+export function taskSourceOf(task: {
+  readonly orderNo: string | null;
+}): OrderSource {
+  return task.orderNo === null ? "stored" : orderSourceOf(task.orderNo);
+}

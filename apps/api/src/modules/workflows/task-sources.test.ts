@@ -1,6 +1,7 @@
 import type {
   OrderSource,
   UnmaskedWorkflowTask,
+  WorkflowReminder,
   WorkflowTask,
 } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
@@ -49,13 +50,15 @@ const row = (n: number, orderRef: string): RoleTask => ({
   open: true,
 });
 
-/** The samples the read model lists, and the rows of the task table. */
+/** The samples the read model lists, the rows of the task table, and the reminders. */
 function serviceOver(
   samples: UnmaskedWorkflowTask[],
   rows: RoleTask[],
   described: (row: RoleTask) => UnmaskedWorkflowTask,
+  reminders: WorkflowReminder[] = [],
 ) {
   const model = {
+    remindersFor: () => Promise.resolve(reminders),
     tasksFor: () => Promise.resolve(samples),
     taskById: (id: string) =>
       Promise.resolve(samples.find((sample) => sample.id === id) ?? null),
@@ -130,5 +133,48 @@ describe("the tasks of stored orders, apart from the samples' (#703)", () => {
       "SUPPORT",
     );
     expect(meta).toMatchObject({ total: 1, samples: 0 });
+  });
+});
+
+describe("the reminders of stored orders, apart from the samples' (#703)", () => {
+  const reminder = (n: number, orderNo: string): WorkflowReminder => ({
+    id: idOf(n),
+    kind: "TASK_DUE",
+    stage: "scheduled",
+    orderNo,
+    message: "Send the PI",
+    toRole: "SUPPORT",
+    dueAt: AT.toISOString(),
+    remindAt: AT.toISOString(),
+    escalatesAt: null,
+    escalatedTo: null,
+  });
+  const over = (...orders: string[]) =>
+    serviceOver(
+      [],
+      [],
+      () => task(1),
+      orders.map((no, n) => reminder(n, no)),
+    );
+  const read = (service: WorkflowsService, source?: OrderSource) =>
+    service.reminders("SUPPORT", {
+      page: 1,
+      pageSize: 5,
+      ...(source ? { source } : {}),
+    });
+
+  it("counts none while only samples have reminders, and says how many they are", async () => {
+    const service = over("SO-0001", "SO-0002");
+    const stored = await read(service, "stored");
+    expect(stored.items).toEqual([]);
+    expect(stored.meta).toMatchObject({ total: 0, samples: 2 });
+    expect((await read(service)).meta).toMatchObject({ total: 2, samples: 2 });
+  });
+
+  it("counts a stored order's reminder as soon as there is one", async () => {
+    const service = over("SO-0001", "SO-20261227-0001");
+    const { items, meta } = await read(service, "stored");
+    expect(items.map((each) => each.orderNo)).toEqual(["SO-20261227-0001"]);
+    expect(meta).toMatchObject({ total: 1, samples: 1 });
   });
 });

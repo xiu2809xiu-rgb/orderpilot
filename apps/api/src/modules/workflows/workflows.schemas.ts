@@ -33,7 +33,7 @@ export const noticeListResponseSchema = pageEnvelope(workflowNoticeSchema);
 export const taskSlaListResponseSchema = dataEnvelope(z.array(taskSlaSchema));
 export const taskSlaResponseSchema = dataEnvelope(taskSlaSchema);
 export const handedTaskListResponseSchema = mockPageEnvelope(handedTaskSchema);
-export const reminderListResponseSchema = mockPageEnvelope(
+export const reminderListResponseSchema = mixedPageEnvelope(
   workflowReminderSchema,
 );
 /** A running order's flow is real, so `mock` is false for it, and true for a sample. */

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import {
   orderSourceOf,
+  taskSourceOf,
   type DocumentTypeConfig,
   type HandedTask,
   type InboxRole,
@@ -10,6 +11,7 @@ import {
   type UnmaskedOrderFlow,
   type PageMeta,
   type PageQuery,
+  type RemindersQuery,
   type Role,
   type SprDetail,
   type TasksQuery,
@@ -38,9 +40,9 @@ export interface Page<T> {
   readonly meta: PageMeta;
 }
 
-/** A page of tasks, with how many of the samples match the same filters. */
-export interface TaskPage {
-  readonly items: WorkflowTask[];
+/** A page of a list that holds samples too, with how many of them match the same filters. */
+export interface MixedPage<T> {
+  readonly items: T[];
   readonly meta: PageMeta & { readonly samples: number };
 }
 
@@ -64,12 +66,26 @@ function byUrgency(a: UnmaskedWorkflowTask, b: UnmaskedWorkflowTask): number {
 }
 
 /**
- * A task is as real as its order, so a task the machine opened on a sample is
- * a sample too. Every sample task names its order: one that names none, such as
- * a request raised from stock, is a stored record.
+ * The page the request asked for, and how many samples match beside it. A
+ * sample is always counted apart, so no screen can take one for work (#703).
  */
-function sourceOf(task: UnmaskedWorkflowTask): OrderSource {
-  return task.orderNo === null ? "stored" : orderSourceOf(task.orderNo);
+function pagedBySource<T>(
+  matching: readonly T[],
+  sourceOf: (row: T) => OrderSource,
+  sort: (a: T, b: T) => number,
+  query: PageQuery & { readonly source?: OrderSource | undefined },
+): MixedPage<T> {
+  const shown = matching.filter(
+    (row) => !query.source || sourceOf(row) === query.source,
+  );
+  const page = paged(shown.sort(sort), query);
+  return {
+    items: page.items,
+    meta: {
+      ...page.meta,
+      samples: matching.filter((row) => sourceOf(row) === "sample").length,
+    },
+  };
 }
 
 /**
@@ -108,14 +124,13 @@ export class WorkflowsService {
    * A role's tasks, filtered and paged on the server so a long inbox stays
    * quick. `viewer` is the role of the person asking, which decides what of
    * the money they see (#275): it differs from `role` when an inbox is read by
-   * someone who oversees it. The samples are always counted apart, so no
-   * screen can take them for work (#703).
+   * someone who oversees it.
    */
   async tasks(
     role: InboxRole,
     query: TasksQuery,
     viewer: Role,
-  ): Promise<TaskPage> {
+  ): Promise<MixedPage<WorkflowTask>> {
     const open = await this.openTasks(role);
     const matching = open.filter(
       (task) =>
@@ -123,16 +138,10 @@ export class WorkflowsService {
         (!query.kind || task.kind === query.kind) &&
         (!query.priority || task.priority === query.priority),
     );
-    const shown = matching.filter(
-      (task) => !query.source || sourceOf(task) === query.source,
-    );
-    const page = paged(shown.sort(byUrgency), query);
+    const page = pagedBySource(matching, taskSourceOf, byUrgency, query);
     return {
+      ...page,
       items: page.items.map((task) => toTaskView(task, viewer)),
-      meta: {
-        ...page.meta,
-        samples: matching.filter((task) => sourceOf(task) === "sample").length,
-      },
     };
   }
 
@@ -198,17 +207,18 @@ export class WorkflowsService {
 
   async reminders(
     role: InboxRole,
-    query: PageQuery,
-  ): Promise<Page<WorkflowReminder>> {
+    query: RemindersQuery,
+  ): Promise<MixedPage<WorkflowReminder>> {
     const all = await this.model.remindersFor(role);
     // As for the task: nobody should be chased over an SPR that has been dealt with.
     const gone =
       role === "APPROVER"
         ? await this.sprsNoLongerWithApprover(all.map((r) => r.orderNo))
         : new Set<string>();
-    const reminders = all.filter((r) => !gone.has(r.orderNo));
-    return paged(
-      [...reminders].sort((a, b) => a.remindAt.localeCompare(b.remindAt)),
+    return pagedBySource(
+      all.filter((r) => !gone.has(r.orderNo)),
+      (reminder) => orderSourceOf(reminder.orderNo),
+      (a, b) => a.remindAt.localeCompare(b.remindAt),
       query,
     );
   }

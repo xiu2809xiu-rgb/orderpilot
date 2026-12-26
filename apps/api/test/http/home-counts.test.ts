@@ -7,7 +7,10 @@ import {
   type Role,
 } from "@orderpilot/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { taskListResponseSchema } from "../../src/modules/workflows/workflows.schemas.js";
+import {
+  reminderListResponseSchema,
+  taskListResponseSchema,
+} from "../../src/modules/workflows/workflows.schemas.js";
 import { API, call, demoSignIn, type Browser } from "../support/auth.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
@@ -48,6 +51,8 @@ const LISTS: readonly (readonly [Role, string])[] = [
   ["LOGISTICS", "/tracker/orders?status=sample-ready-to-pick"],
   ["SUPPORT", "/exceptions?state=OPEN&source=stored"],
   ["SUPPORT", "/exceptions?state=OPEN&source=sample"],
+  ["SUPPORT", "/workflows/reminders?source=stored"],
+  ["SUPPORT", "/workflows/reminders?source=sample"],
   ["AUDITOR", "/audit/events"],
   ["AUDITOR", "/audit/events?refusalsOnly=true"],
   ["SYSTEM_ADMIN", "/users?active=true"],
@@ -213,13 +218,15 @@ describe("the home page's counts", () => {
   });
 
   it("says how many samples a list leaves out, and marks a list that holds any as mock (#703)", async () => {
-    for (const path of ["/workflows/tasks", "/exceptions?state=OPEN"]) {
+    for (const [path, schema] of [
+      ["/workflows/tasks", taskListResponseSchema],
+      ["/workflows/reminders", reminderListResponseSchema],
+      ["/exceptions?state=OPEN", exceptionQueueSchema],
+    ] as const) {
       const read = async (query: string) => {
         const res = await get("SUPPORT", withQuery(path, query));
         expect(res.status, res.text).toBe(200);
-        return path.startsWith("/exceptions")
-          ? exceptionQueueSchema.parse(res.body).meta
-          : taskListResponseSchema.parse(res.body).meta;
+        return schema.parse(res.body).meta;
       };
       const both = await read("pageSize=1");
       const stored = await read("pageSize=1&source=stored");
