@@ -33,7 +33,7 @@ describe("AppConfig.fromEnv", () => {
       corsOrigins: ["http://localhost:5173"],
       swaggerEnabled: true,
     });
-    expect(config.rateLimit).toEqual({ windowSeconds: 60, maxRequests: 300 });
+    expect(config.rateLimit).toEqual({ windowSeconds: 60, maxRequests: 1200 });
     expect(config.logLevel).toBe("info");
     expect(config.gitSha).toBeNull();
   });
