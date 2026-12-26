@@ -47,6 +47,8 @@ describe("the words of a tool step", () => {
     ["get_document", "ran", "Read your upload"],
     ["get_document", "refused", "Was not allowed to read your upload"],
     ["find_documents", "failed", "Could not list your uploads"],
+    ["offer_to_open", "ran", "Checked what you may open"],
+    ["offer_to_open", "failed", "Could not check that place"],
     ["made_up_tool", "ran", "Used a tool"],
     ["constructor", "failed", "A tool request failed"],
     ["__proto__", "refused", "A tool request was refused"],
