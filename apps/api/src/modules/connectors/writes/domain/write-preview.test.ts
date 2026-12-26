@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { customer, order, receive } from "./write-fixtures.js";
-import type { WriteCommand } from "./write-command.js";
+import {
+  customerCreateSchema,
+  expectedReceiptSchema,
+  purchaseLineSchema,
+  purchaseOrderCreateSchema,
+  purchaseOrderReceiveSchema,
+  type CustomerCreate,
+  type WriteCommand,
+} from "./write-command.js";
 import { HASH_VERSION, previewHashOf, renderPreview } from "./write-preview.js";
 
 const connector = {
@@ -44,52 +52,76 @@ describe("the hash of a write", () => {
       note(base(command));
       note(previewHashOf("another-connector", command));
     }
-    // Every field of each command, changed one at a time.
+    // One other value for every field a command may hold. A new field without a
+    // row here fails the comparison with its schema below.
+    const card: Required<Omit<CustomerCreate, "operation" | "currencyCode">> = {
+      displayName: "Other",
+      addressLine1: "2 Example Road",
+      addressLine2: "Unit 2",
+      city: "Other",
+      state: "Other",
+      country: "MY",
+      postalCode: "111111",
+      taxRegistrationNumber: "T-2",
+      paymentTermsCode: "60 DAYS",
+    };
+    const header = {
+      vendorNo: "V-0002",
+      orderDate: "2026-12-02",
+      expectedReceiptDate: "2026-12-30",
+    };
+    const line = { itemNo: "I-0009", quantity: "11", unitCost: "12.6" };
+    const fields = (value: object, ...more: string[]) =>
+      [...Object.keys(value), ...more].sort();
+    const inSchema = (shape: object) =>
+      Object.keys(shape)
+        .filter((key) => key !== "operation")
+        .sort();
+    // The only currency is USD, so its other value is none at all.
+    expect(fields(card, "currencyCode")).toEqual(
+      inSchema(customerCreateSchema.shape),
+    );
+    expect(fields(header, "lines")).toEqual(
+      inSchema(purchaseOrderCreateSchema.shape),
+    );
+    expect(fields(line)).toEqual(inSchema(purchaseLineSchema.shape));
+    expect(fields({}, "purchaseOrderNo", "expected")).toEqual(
+      inSchema(purchaseOrderReceiveSchema.shape),
+    );
+    expect(fields({}, "vendorNo", "lines")).toEqual(
+      inSchema(expectedReceiptSchema.shape),
+    );
+    expect(fields(line)).toEqual(
+      inSchema(expectedReceiptSchema.shape.lines.element.shape),
+    );
+
+    const each = (value: Record<string, string>) =>
+      Object.entries(value).map(([key, other]) => ({ [key]: other }));
+    const noCurrency = Object.fromEntries(
+      Object.entries(customer).filter(([key]) => key !== "currencyCode"),
+    ) as CustomerCreate;
+    const first = { itemNo: "I-0001", quantity: "10", unitCost: "12.5" };
+    expect(order.lines[0]).toEqual(first);
+    expect(receive.expected.lines).toEqual([first]);
     const changes: WriteCommand[] = [
-      { ...customer, displayName: "Other" },
-      { ...customer, addressLine1: "2 Example Road" },
-      { ...customer, city: "Other" },
-      { ...customer, country: "MY" },
-      { ...customer, postalCode: "111111" },
-      { ...customer, paymentTermsCode: "60 DAYS" },
-      { ...order, vendorNo: "V-0002" },
-      { ...order, orderDate: "2026-12-02" },
-      { ...order, expectedReceiptDate: "2026-12-30" },
-      {
+      ...each(card).map((change) => ({ ...customer, ...change })),
+      noCurrency,
+      ...each(header).map((change) => ({ ...order, ...change })),
+      { ...order, lines: [first] },
+      ...each(line).map((change) => ({
         ...order,
-        lines: [order.lines[0] ?? { itemNo: "I-0001", quantity: "1" }],
-      },
-      {
-        ...order,
-        lines: [
-          { itemNo: "I-0001", quantity: "11", unitCost: "12.5" },
-          ...order.lines.slice(1),
-        ],
-      },
-      {
-        ...order,
-        lines: [
-          { itemNo: "I-0001", quantity: "10", unitCost: "12.6" },
-          ...order.lines.slice(1),
-        ],
-      },
+        lines: [{ ...first, ...change }, ...order.lines.slice(1)],
+      })),
       { ...receive, purchaseOrderNo: "PO-0002" },
       { ...receive, expected: { ...receive.expected, vendorNo: "V-0002" } },
-      {
+      ...each(line).map((change) => ({
         ...receive,
-        expected: {
-          ...receive.expected,
-          lines: [{ itemNo: "I-0001", quantity: "9", unitCost: "12.5" }],
-        },
-      },
-      {
-        ...receive,
-        expected: {
-          ...receive.expected,
-          lines: [{ itemNo: "I-0001", quantity: "10", unitCost: "12.6" }],
-        },
-      },
+        expected: { ...receive.expected, lines: [{ ...first, ...change }] },
+      })),
     ];
+    // 9 fields of a card and its currency, 3 of an order's head, one line less,
+    // 3 of a line, 2 of a receipt's head and 3 of its line.
+    expect(changes).toHaveLength(22);
     for (const command of changes) note(base(command));
   });
 });
