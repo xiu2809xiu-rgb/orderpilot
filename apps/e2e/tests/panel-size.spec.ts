@@ -178,12 +178,20 @@ test.describe("The side panel's rows", () => {
   });
 });
 
+/** Words are measured in Geist, never in the font that stands in while it loads. */
+async function fontArrived(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.load('12px "Geist Variable"');
+  });
+}
+
 /**
  * The width left beside the words, below zero when an ellipsis cuts them. It
  * measures the words as they are drawn: `scrollWidth` is a whole number, and a
  * role cut by less than a pixel passed as one that fits.
  */
 async function roomBeside(words: Locator): Promise<number> {
+  await fontArrived(words.page());
   return words.evaluate((el) => {
     const drawn = document.createRange();
     drawn.selectNodeContents(el);
@@ -195,6 +203,7 @@ async function roomBeside(words: Locator): Promise<number> {
 
 /** The words and icons of the menu that is on the screen, as they are drawn. */
 async function measureWords(page: Page) {
+  await fontArrived(page);
   return page.evaluate(() => {
     const nav = [
       ...document.querySelectorAll<HTMLElement>(
