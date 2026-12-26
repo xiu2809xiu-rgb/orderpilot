@@ -11,6 +11,10 @@ import {
   SPARK_REFUSED_REPLY,
   SPARK_UNREADABLE_REPLY,
 } from "./spark-mock-answers.js";
+import {
+  SPARK_CANNOT_OPEN,
+  SPARK_CANNOT_OPEN_WITH_UPLOADS,
+} from "./spark-mock-open.js";
 import { sparkMockScript } from "./spark.mock-script.js";
 
 const fence = new DataFence("abc12345def67890");
@@ -406,5 +410,158 @@ describe("the uploads", () => {
       kind: "tool-calls",
       calls: [{ name: "get_document", input: { documentId: ID, page: 2 } }],
     });
+  });
+});
+
+describe("asked to open a place", () => {
+  const offered = ["offer_to_open"];
+  const withUploads = ["offer_to_open", "find_documents", "get_document"];
+  const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
+  const reply = (question: string, tools = offered) =>
+    sparkMockScript(contextOf([user(question)], [], tools));
+  const input = (question: string) => {
+    const said = reply(question);
+    if (said.kind !== "tool-calls") throw new Error(`no tool: ${question}`);
+    expect(said.calls).toHaveLength(1);
+    expect(said.calls[0]?.name, question).toBe("offer_to_open");
+    return said.calls[0]?.input;
+  };
+
+  it("asks for a page by the name the menu gives it", () => {
+    const pages: [string, string][] = [
+      ["Open the orders page", "orders"],
+      ["open orders", "orders"],
+      ["Go to my tasks", "tasks"],
+      ["Take me to the upload page", "upload"],
+      ["Open the documents page", "documents"],
+      ["Open exceptions", "exceptions"],
+      ["Open the customers page", "customers"],
+      ["Open vendors", "vendors"],
+      ["Open the items", "items"],
+      ["Take me to the KPIs", "measures"],
+      ["Open the users page", "users"],
+      ["Please open the roles page", "roles"],
+      ["Can you open the audit log?", "audit"],
+      ["Open monitoring", "monitoring"],
+      ["Open connectors", "connectors"],
+      ["Open settings", "settings"],
+      ["Go to Home", "home"],
+    ];
+    for (const [question, place] of pages) {
+      expect(input(question), question).toEqual({ place });
+    }
+  });
+
+  it("asks for a record by its number, and an order's tab by its name", () => {
+    expect(input("Open so-0001")).toEqual({ place: "order", id: "SO-0001" });
+    expect(input("Open SO-0001, the checks")).toEqual({
+      place: "order",
+      id: "SO-0001",
+      tab: "checks",
+    });
+    expect(input("Open the Activity tab of SO-20261108-0001")).toEqual({
+      place: "order",
+      id: "SO-20261108-0001",
+      tab: "activity",
+    });
+    expect(input("Take me to customer C-0001")).toEqual({
+      place: "customer",
+      id: "C-0001",
+    });
+    expect(input("Open item i-0007")).toEqual({ place: "item", id: "I-0007" });
+    expect(input("Go to vendor V-0002")).toEqual({
+      place: "vendor",
+      id: "V-0002",
+    });
+    expect(input(`Open document ${ID} page 2`)).toEqual({
+      place: "document",
+      id: ID,
+      page: 2,
+    });
+  });
+
+  it("leaves 'show', an order number alone and 'open' as a word to the rules that exist", () => {
+    for (const [question, name] of [
+      ["SO-0001", "get_order"],
+      ["Show me SO-0001", "get_order"],
+      ["Show me the latest orders", "find_orders"],
+      ["Which of the latest orders are open?", "find_orders"],
+    ] as const) {
+      expect(reply(question), question).toMatchObject({
+        kind: "tool-calls",
+        calls: [{ name }],
+      });
+    }
+  });
+
+  it("says what it can open for a place it does not know, naming uploads only to a person who has them", () => {
+    expect(textOf(reply("Open the pod bay doors"))).toBe(SPARK_CANNOT_OPEN);
+    expect(textOf(reply("Open the pod bay doors", withUploads))).toBe(
+      SPARK_CANNOT_OPEN_WITH_UPLOADS,
+    );
+    expect(SPARK_CANNOT_OPEN).not.toContain("upload");
+  });
+
+  it("lists the uploads and offers the newest, readable or not", () => {
+    const question = "Open my last upload";
+    expect(reply(question, withUploads)).toMatchObject({
+      kind: "tool-calls",
+      calls: [{ name: "find_documents", input: {} }],
+    });
+    const list = resultOf("find_documents", {
+      found: true,
+      more: false,
+      documents: [ID, "older"].map((id) => ({
+        id,
+        name: "a.pdf",
+        status: "READING",
+        pageCount: null,
+        uploadedAt: "t",
+        readable: false,
+      })),
+    });
+    expect(
+      sparkMockScript(contextOf([user(question)], [list], withUploads)),
+    ).toEqual({
+      kind: "tool-calls",
+      calls: [{ name: "offer_to_open", input: { place: "document", id: ID } }],
+    });
+  });
+
+  it("asks for the upload all the same without the upload tools, so the refusal is said", () => {
+    expect(input("Open my latest upload")).toEqual({ place: "document" });
+  });
+
+  const after = (value: unknown) =>
+    textOf(
+      sparkMockScript(
+        contextOf(
+          [user("Open the orders page")],
+          [resultOf("offer_to_open", value)],
+          offered,
+        ),
+      ),
+    );
+
+  it("says from the tool's result what the button opens, and that nothing was opened", () => {
+    const text = after({
+      offered: true,
+      label: "order SO-0001, Checks tab",
+      note: "n",
+    });
+    expect(text).toContain("open order SO-0001, Checks tab.");
+    expect(text).toContain("I have not opened anything");
+  });
+
+  it("says in words why there is no button", () => {
+    const why = (reason: string) =>
+      after({ offered: false, reason, message: "for the model" });
+    expect(why("no_access")).toBe(
+      "Your role may not open that, so I added no button.",
+    );
+    expect(why("not_found")).toContain("found nothing");
+    expect(why("needs_id")).toContain("by its number");
+    expect(why("too_many")).toContain("three buttons");
+    expect(after({ offered: true })).toBe(SPARK_UNREADABLE_REPLY);
   });
 });

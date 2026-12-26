@@ -258,3 +258,65 @@ describe("Spark offers to open a place", () => {
     ]);
   });
 });
+
+describe("Spark offers to open a place, answering through the offline mock", () => {
+  let t: TestApp;
+  let support: Browser;
+  let warehouse: Browser;
+
+  beforeAll(async () => {
+    await resetTestData();
+    t = await createTestApp({
+      DOCUMENT_UPLOADS_PER_HOUR: "500",
+      DOCUMENT_UPLOADS_PER_DAY: "5000",
+      SPARK_QUESTIONS_PER_MINUTE: "1000",
+    });
+    support = await demoSignIn(t, "SUPPORT");
+    warehouse = await demoSignIn(t, "WAREHOUSE");
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+
+  async function answerTo(browser: Browser, question: string) {
+    const id = await startConversation(t, browser);
+    return (await askOk(t, browser, id, question)).answer;
+  }
+
+  it("offers a page and an order's tab, and says that it opened nothing", async () => {
+    const page = await answerTo(support, "Open the orders page");
+    expect(page.status).toBe("OK");
+    expect(page.opens).toEqual([{ place: "orders" }]);
+    expect(page.steps).toEqual([{ tool: "offer_to_open", status: "ran" }]);
+    expect(page.sources).toEqual([]);
+    expect(page.text).toContain("I have not opened anything");
+    const tab = await answerTo(support, `Open ${ORDER}, the checks`);
+    expect(tab.opens).toEqual([{ place: "order", id: ORDER, tab: "checks" }]);
+  });
+
+  it("refuses the roles page to Warehouse in words, with no button", async () => {
+    const answer = await answerTo(warehouse, "Open the roles page");
+    expect(answer.status).toBe("OK");
+    expect(answer.opens).toEqual([]);
+    expect(answer.text).toBe(
+      "Your role may not open that, so I added no button.",
+    );
+  });
+
+  it("lists the person's uploads and offers the newest one", async () => {
+    const res = await postDocument(t, support, makePdf(randomUUID()), {
+      attested: true,
+      fileName: FILE_NAME,
+    });
+    expect(res.status, res.text).toBe(202);
+    const mine = (res.body as { data: { id: string } }).data.id;
+    const answer = await answerTo(support, "Open my last upload");
+    expect(answer.steps).toEqual([
+      { tool: "find_documents", status: "ran" },
+      { tool: "offer_to_open", status: "ran" },
+    ]);
+    expect(answer.opens).toEqual([
+      { place: "document", id: mine, name: FILE_NAME },
+    ]);
+  });
+});
