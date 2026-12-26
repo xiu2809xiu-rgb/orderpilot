@@ -236,6 +236,24 @@ describe("Spark offers to open a place", () => {
     expect(results[2]).toEqual(results[0]);
   });
 
+  it("does not blame the role for an upload nobody stated to be synthetic", async () => {
+    const res = await postDocument(t, support, makePdf(randomUUID()), {
+      attested: false,
+      fileName: FILE_NAME,
+    });
+    expect(res.status, res.text).toBe(202);
+    const real = (res.body as { data: { id: string } }).data.id;
+    const { requestId, answer, told } = await ask(support, [
+      { place: "document", id: real },
+    ]);
+    expect(told).toEqual([
+      expect.objectContaining({ offered: false, reason: "not_offered" }),
+    ]);
+    expect(answer.opens).toEqual([]);
+    expect(JSON.stringify(answer)).not.toContain(FILE_NAME);
+    expect(await rowsFor(requestId, "spark.document.offered")).toEqual([]);
+  });
+
   it("reads a message written before the column as offering nothing, and drops a place it no longer knows", async () => {
     const id = await startConversation(t, support);
     const messageId = randomUUID();

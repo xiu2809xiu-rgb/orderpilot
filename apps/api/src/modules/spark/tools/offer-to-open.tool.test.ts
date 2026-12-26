@@ -150,7 +150,7 @@ describe("offer_to_open, a page", () => {
     expect(await setup().offer({ place: "orders" })).toEqual({
       offered: true,
       label: "the Orders page",
-      note: "A button is under the answer. Nothing was opened.",
+      note: "It is offered under the answer. Nothing was opened.",
     });
   });
 
@@ -238,8 +238,15 @@ describe("offer_to_open, an upload", () => {
       ID,
       "t-1",
     );
-    const real = setup("SUPPORT", { kind: "refused" });
+    const real = setup("SUPPORT", { kind: "refused", reason: "real_origin" });
     expect(await real.offer({ place: "document", id: ID })).toMatchObject({
+      reason: "not_offered",
+    });
+    const hidden = setup("SUPPORT", {
+      kind: "refused",
+      reason: "price_hidden",
+    });
+    expect(await hidden.offer({ place: "document", id: ID })).toMatchObject({
       reason: "no_access",
     });
     expect([...none.run.opens, ...real.run.opens]).toEqual([]);
@@ -251,6 +258,26 @@ describe("offer_to_open, an upload", () => {
       reason: "not_found",
     });
     expect(t.deps.documents.openable).not.toHaveBeenCalled();
+  });
+
+  // The gate writes "offered" before it gives a name, so a button with no room must not reach it.
+  it("does not ask the gate about an upload there is no room to offer", async () => {
+    const t = setup();
+    for (const place of ["orders", "items", "tasks"]) await t.offer({ place });
+    expect(await t.offer({ place: "document", id: ID })).toMatchObject({
+      offered: false,
+      reason: "too_many",
+    });
+    expect(t.deps.documents.openable).not.toHaveBeenCalled();
+  });
+
+  it("still offers again an upload the full answer already holds", async () => {
+    const t = setup();
+    await t.offer({ place: "document", id: ID });
+    for (const place of ["orders", "items"]) await t.offer({ place });
+    expect(await t.offer({ place: "document", id: ID })).toMatchObject({
+      offered: true,
+    });
   });
 
   it("refuses a role that may not upload before the gate is asked, even without an id", async () => {

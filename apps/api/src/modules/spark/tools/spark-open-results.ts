@@ -7,8 +7,8 @@ import {
 } from "@orderpilot/shared";
 import { z } from "zod";
 
-// What offer_to_open hands the model: that a button is under the answer, with
-// a label of our own, or why there is none. A label is built from our words and
+// What offer_to_open hands the model: that the place is offered under the answer,
+// with a label of our own, or why it is not. A label is built from our words and
 // the record the server read, never from the model's.
 
 export const OPEN_REFUSALS = [
@@ -16,6 +16,7 @@ export const OPEN_REFUSALS = [
   "not_found",
   "needs_id",
   "too_many",
+  "not_offered",
 ] as const;
 export type OpenRefusal = (typeof OPEN_REFUSALS)[number];
 
@@ -34,7 +35,7 @@ export const openResultSchema = z.union([
 export type OpenResult = z.infer<typeof openResultSchema>;
 
 export const OPENED_NOTHING =
-  "A button is under the answer. Nothing was opened.";
+  "It is offered under the answer. Nothing was opened.";
 
 export const OPEN_REFUSAL_MESSAGES: Readonly<Record<OpenRefusal, string>> = {
   no_access: "The person's role may not open that, so no button was added.",
@@ -44,6 +45,8 @@ export const OPEN_REFUSAL_MESSAGES: Readonly<Record<OpenRefusal, string>> = {
     "Say which record: its number, or for an upload its id from find_documents. No button was added.",
   too_many:
     "The answer already holds three buttons, so this one was not added.",
+  not_offered:
+    "That upload does not count as synthetic demo data, so no button was added. The person's role is not the reason.",
 };
 
 /** The pages by the names the menu gives them. */

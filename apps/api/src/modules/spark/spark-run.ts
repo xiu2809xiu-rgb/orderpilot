@@ -3,6 +3,7 @@ import {
   sparkPlaceSchema,
   sparkSourceSchema,
   type SparkPlace,
+  type SparkPlaceName,
   type SparkSource,
   type SparkStep,
 } from "@orderpilot/shared";
@@ -92,6 +93,14 @@ export class SparkRun {
     if (this.placeList.length >= SPARK_MAX_OPENS) return "full";
     this.placeList.push(place);
     return "kept";
+  }
+
+  /** Whether a button for this record could still be kept, or one is there already. */
+  hasRoomFor(place: SparkPlaceName, id: string | undefined): boolean {
+    return (
+      this.placeList.length < SPARK_MAX_OPENS ||
+      this.placeList.some((have) => have.place === place && have.id === id)
+    );
   }
 
   noteStep(step: SparkStep): void {

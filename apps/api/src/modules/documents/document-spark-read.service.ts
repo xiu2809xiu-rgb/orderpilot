@@ -72,7 +72,11 @@ export type SparkDocumentRead =
 /** Whether Spark may offer to open one upload, and what it is called. Nothing of its content. */
 export type SparkDocumentOpen =
   | { readonly kind: "not_found" }
-  | { readonly kind: "refused" }
+  | {
+      readonly kind: "refused";
+      /** Told apart so that a data rule is never said to be the person's role. */
+      readonly reason: "price_hidden" | "real_origin";
+    }
   | {
       readonly kind: "openable";
       readonly id: string;
@@ -238,8 +242,7 @@ export class DocumentSparkReadService {
     traceId: string,
   ): Promise<SparkDocumentOpen> {
     const gated = await this.gated(actor, documentId, traceId);
-    if (gated.kind === "not_found") return gated;
-    if (gated.kind === "refused") return { kind: "refused" };
+    if (gated.kind !== "open") return gated;
     const { document } = gated;
     await this.auditor.offered(actor, document.id, traceId);
     return {

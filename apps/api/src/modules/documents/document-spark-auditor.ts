@@ -72,7 +72,11 @@ export class DocumentSparkAuditor {
     });
   }
 
-  /** Spark offered a button that opens one document, naming it. Fatal if it cannot be written. */
+  /**
+   * Spark was given one document's name to offer. Fatal if it cannot be written.
+   * It is written before the answer is stored, so it does not say that a button
+   * reached the person: the stored answer's `opens` says that.
+   */
   async offered(
     actor: DocumentActor,
     documentId: string,
@@ -83,7 +87,7 @@ export class DocumentSparkAuditor {
       action: "spark.document.offered",
       entityType: "Document",
       entityId: documentId,
-      summary: `Spark offered to open a document for ${actor.displayName}`,
+      summary: `Spark was given a document's name to offer to ${actor.displayName}`,
       changes: { documentId, demoSession: actor.demo },
       ip: null,
       traceId,

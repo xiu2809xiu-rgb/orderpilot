@@ -111,6 +111,10 @@ export function offerToOpenTool(
           return refusedOpen("no_access");
         }
       }
+      // An upload's gate audits the name it gives, so it is not asked for a button with no room.
+      if (name === "document" && !run.hasRoomFor(name, input.id)) {
+        return refusedOpen("too_many");
+      }
       const found = isSparkPage(name)
         ? { place: name }
         : await recordOf(deps, actor, name, input, context);
@@ -177,7 +181,9 @@ async function documentOf(
   if (!z.uuid().safeParse(id).success) return "not_found";
   const upload = await deps.documents.openable(actor, id, traceId);
   if (upload.kind === "not_found") return "not_found";
-  if (upload.kind === "refused") return "no_access";
+  if (upload.kind === "refused") {
+    return upload.reason === "price_hidden" ? "no_access" : "not_offered";
+  }
   const pages = upload.pageCount ?? 0;
   return {
     place: "document",

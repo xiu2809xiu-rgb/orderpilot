@@ -404,10 +404,14 @@ describe("DocumentSparkReadService.openable", () => {
 
   it("gives no name of an upload that was not stated to be synthetic, nor to a role that may not see prices", async () => {
     const real = setup({ document: record({ attested: false }) });
-    expect(await open(real)).toEqual({ kind: "refused" });
+    expect(await open(real)).toEqual({
+      kind: "refused",
+      reason: "real_origin",
+    });
     const warehouse = setup();
     expect(await open(warehouse, actor({ role: "WAREHOUSE" }))).toEqual({
       kind: "refused",
+      reason: "price_hidden",
     });
     expect(warehouse.documents.findById).not.toHaveBeenCalled();
   });

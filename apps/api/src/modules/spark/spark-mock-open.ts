@@ -17,6 +17,12 @@ import { documentsResultSchema } from "./tools/spark-tool-results.js";
 const OPEN_REQUEST =
   /^\s*(?:(?:please|can you|could you|would you)\s+)*(?:open|go to|take me to)\b/i;
 
+// "Open orders", with no article, is also what the home tile calls them. With
+// which ones named, it is the search the older rules answer, not an instruction.
+const OPEN_ORDERS =
+  /^\s*(?:(?:please|can you|could you|would you)\s+)*open\s+orders\b/i;
+const WHICH_ORDERS = /\bC-\d{4}\b|\b(?:short|waiting)\b[^.?!]*\bstock\b/i;
+
 const ORDER_NO = /\bSO-[0-9-]{3,20}\b/i;
 const ORDER_TAB = /\b(lines|documents|checks|activity|versions)\b/i;
 const UPLOAD_ID =
@@ -67,6 +73,7 @@ const place = (input: OpenInput): OpenTarget => ({ kind: "place", input });
 export function openTargetOf(question: string): OpenTarget | null {
   const verb = OPEN_REQUEST.exec(question);
   if (verb === null) return null;
+  if (OPEN_ORDERS.test(question) && WHICH_ORDERS.test(question)) return null;
   const named = question.slice(verb[0].length);
   const order = ORDER_NO.exec(named)?.[0];
   if (order !== undefined) {
@@ -109,6 +116,7 @@ const REFUSAL_SENTENCES: Readonly<Record<OpenRefusal, string>> = {
     "I found nothing with that number to open, so I added no button. I do not guess.",
   needs_id: "Tell me which one by its number, and I can offer to open it.",
   too_many: "There are already three buttons under this answer.",
+  not_offered: "I may not offer that upload, so I added no button.",
 };
 
 /** What the mock says once offer_to_open has answered: from its result alone. */
@@ -117,7 +125,8 @@ export function openSentenceOf(data: unknown): string {
   if (!parsed.success) return SPARK_UNREADABLE_REPLY;
   const result = parsed.data;
   if (!result.offered) return REFUSAL_SENTENCES[result.reason];
-  return `I added a button under this answer to open ${result.label}. I have not opened anything: press it when you are ready.`;
+  // The web draws a button only where this sign-in can open the place, so none is promised.
+  return `I offered to open ${result.label} under this answer. I have not opened anything.`;
 }
 
 /** The newest upload a listing names, readable or not: its page says which state it is in. */

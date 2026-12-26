@@ -494,6 +494,23 @@ describe("asked to open a place", () => {
     }
   });
 
+  // The home tile is called "Open orders": said with which ones, it is a search.
+  it("reads 'open orders' with which ones as the search it was, not as a button", () => {
+    for (const [question, search] of [
+      ["Open orders waiting for stock", { waitingForStock: true }],
+      ["Open orders short of stock", { waitingForStock: true }],
+      ["Open orders for C-0001", { customerNo: "C-0001" }],
+      ["Please open orders for customer C-0001", { customerNo: "C-0001" }],
+    ] as const) {
+      expect(reply(question), question).toMatchObject({
+        kind: "tool-calls",
+        calls: [{ name: "find_orders", input: search }],
+      });
+    }
+    expect(input("Can you open orders for me?")).toEqual({ place: "orders" });
+    expect(input("Open the orders page")).toEqual({ place: "orders" });
+  });
+
   it("says what it can open for a place it does not know, naming uploads only to a person who has them", () => {
     expect(textOf(reply("Open the pod bay doors"))).toBe(SPARK_CANNOT_OPEN);
     expect(textOf(reply("Open the pod bay doors", withUploads))).toBe(
@@ -549,8 +566,9 @@ describe("asked to open a place", () => {
       label: "order SO-0001, Checks tab",
       note: "n",
     });
-    expect(text).toContain("open order SO-0001, Checks tab.");
-    expect(text).toContain("I have not opened anything");
+    expect(text).toBe(
+      "I offered to open order SO-0001, Checks tab under this answer. I have not opened anything.",
+    );
   });
 
   it("says in words why there is no button", () => {
@@ -562,6 +580,10 @@ describe("asked to open a place", () => {
     expect(why("not_found")).toContain("found nothing");
     expect(why("needs_id")).toContain("by its number");
     expect(why("too_many")).toContain("three buttons");
+    // A data rule is not the role, which may open its own upload on the upload page.
+    expect(why("not_offered")).toBe(
+      "I may not offer that upload, so I added no button.",
+    );
     expect(after({ offered: true })).toBe(SPARK_UNREADABLE_REPLY);
   });
 });
