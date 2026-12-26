@@ -420,7 +420,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P28 | The mark the app shows, against the sheet that Spectra sent                   | The same points and colours, one file, no private data in the sheet | Component   | Today (#701)                |
 | P29 | The menu of Support, approver, Auditor and System admin at 1536x730           | 20 px names, 28 px icons, no name cut off, no scrolling             | End-to-end  | Today (#701)                |
 | P30 | The product's name, the rows and the signed-in person at 1536x730             | They start on one line, within 1 px, and the mark has loaded        | End-to-end  | Today (#701)                |
-| P31 | The longest role at 1280x800, and the approver's phone menu at 360x740        | The role shows whole; names stay 20 px and whole beside their count | End-to-end  | Today (#701)                |
+| P31 | The longest role at 1280 and 1440 px, and the phone menu at 360x740           | The role shows whole; names stay 20 px and whole beside their count | End-to-end  | Today (#701)                |
 | P32 | A name in the panel that is cut off, and one that is not                      | The first shows whole in a tooltip, the second has no tooltip       | Component   | Today (#701)                |
 
 ## 5. Entry and exit

@@ -293,15 +293,23 @@
   padding-inline: 0;
 }
 
-/* The panel's own width: 16 rem, and 18 rem from 1280 px, where the longest
-   role of the signed-in person then shows whole. 64 px is the collapsed rail. */
+/* The panel's own width: 16 rem, and 18 rem from 1400 px. At 1366 px, a common
+   laptop, 18 rem would leave the Orders table 22 px short and make it scroll
+   sideways. 64 px is the collapsed rail. */
 .dx-side-box {
   width: 16rem;
   transition: width var(--motion-slow) var(--ease-out);
 }
-@media (min-width: 80rem) {
+@media (min-width: 87.5rem) {
   .dx-side-box {
     width: 18rem;
+  }
+}
+/* In the narrower panel the account button gives up its arrows, so the longest
+   name and the longest role still show whole. */
+@media (max-width: 87.49rem) {
+  .dx-side-box .dx-person-arrows {
+    display: none;
   }
 }
 .dx-side-box[data-collapsed="true"] {

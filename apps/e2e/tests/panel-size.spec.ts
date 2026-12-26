@@ -263,18 +263,21 @@ test.describe("The side panel's words and icons (#701)", () => {
     expect(Math.abs(person.x - product.x)).toBeLessThanOrEqual(1);
   });
 
-  test("show the longest role whole beside the gear, from 1280 px", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await signInAs(page, "APPROVER");
-    await page.goto("/");
-    const role = page.locator(".dx-person .truncate").nth(1);
-    await expect(role).toHaveText("Management approver");
-    expect(
-      await role.evaluate((el) => el.scrollWidth - el.clientWidth),
-    ).toBeLessThanOrEqual(0);
-  });
+  // The panel is 16 rem at 1280 px and 18 rem at 1440 px.
+  for (const width of [1280, 1440]) {
+    test(`show the longest role whole beside the gear at ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await signInAs(page, "APPROVER");
+      await page.goto("/");
+      const role = page.locator(".dx-person .truncate").nth(1);
+      await expect(role).toHaveText("Management approver");
+      expect(
+        await role.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(0);
+    });
+  }
 
   test("keep the size in the phone menu, with room left to close it", async ({
     page,
@@ -363,14 +366,16 @@ test.describe("Settings and Help", () => {
     expect(page_.scroll).toBeLessThanOrEqual(page_.client);
   }
 
-  test("the longest demo name shows whole in the open panel", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await signInAs(page, "WAREHOUSE");
-    await page.goto("/");
-    await expectNameFits(page);
-  });
+  for (const width of [1280, 1440]) {
+    test(`the longest demo name shows whole in the open panel at ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await signInAs(page, "WAREHOUSE");
+      await page.goto("/");
+      await expectNameFits(page);
+    });
+  }
 
   test("the longest demo name shows whole in the phone drawer", async ({
     page,
