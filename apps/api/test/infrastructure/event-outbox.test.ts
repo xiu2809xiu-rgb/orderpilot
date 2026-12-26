@@ -28,9 +28,11 @@ import {
 } from "../../src/events/outbox.repository.js";
 import {
   confirmedData,
+  door,
   EVENT_NOW,
   MovableClock,
   reopenedData,
+  stillWaits,
 } from "../support/events.js";
 import { resetTestData } from "../support/reset.js";
 import {
@@ -47,26 +49,6 @@ import {
 const MINUTE = 60_000;
 const documentId = (n: number): string =>
   `0198f2c8-0000-7000-8000-${String(n).padStart(12, "0")}`;
-
-/** A door a test opens when it wants whoever waits behind it to go on. */
-function door() {
-  let open: () => void = () => undefined;
-  const opened = new Promise<void>((resolve) => {
-    open = resolve;
-  });
-  return { open, opened };
-}
-
-/** Whether a promise is still waiting after a moment in which it could have ended. */
-async function stillWaits(work: Promise<unknown>): Promise<boolean> {
-  const waiting = Symbol("waiting");
-  const moment = new Promise<symbol>((resolve) => {
-    setTimeout(() => {
-      resolve(waiting);
-    }, 400);
-  });
-  return (await Promise.race([work, moment])) === waiting;
-}
 
 describe("the outbox in PostgreSQL", () => {
   let t: TestContext;
@@ -286,6 +268,49 @@ describe("the outbox in PostgreSQL", () => {
     expect(await written("test.sound")).toEqual([keyOf(1)]);
   });
 
+  it("counts a handler that caught a database error as failed, because PostgreSQL has undone its work", async () => {
+    await publishAlone(1);
+    let broken = true;
+    const delivery = deliveryOf(
+      handler("test.careless", async () => {
+        if (!broken) return;
+        const noSuchEvent = documentId(99);
+        await database.client.eventDelivery
+          .create({
+            data: { eventId: noSuchEvent, handler: "x", handledAt: EVENT_NOW },
+          })
+          .catch(() => undefined);
+      }),
+    );
+    expect(await delivery.deliverDue()).toBe(0);
+    expect(await onlyRow()).toMatchObject({ attempts: 1, deliveredAt: null });
+    expect(await written("test.careless")).toEqual([]);
+
+    broken = false;
+    clock.forward(MINUTE);
+    expect(await delivery.deliverDue()).toBe(1);
+    expect(await written("test.careless")).toEqual([keyOf(1)]);
+  });
+
+  it("gives an event one try in a run, even when it is due again before the run has ended", async () => {
+    await publishAlone(1);
+    await publishAlone(2);
+    const tried: string[] = [];
+    const delivery = deliveryOf({
+      name: "test.slow",
+      event: "document.reopened",
+      handle: (event) => {
+        tried.push(event.subject.id);
+        // Longer than the wait after a first failure.
+        clock.forward(MINUTE + 1);
+        return Promise.reject(new Error("not yet"));
+      },
+    });
+    let turns = 0;
+    expect(await delivery.deliverDue(() => (turns += 1) <= 10)).toBe(0);
+    expect(tried).toEqual([documentId(1), documentId(2)]);
+  });
+
   it("holds back the later events of a record while an earlier one waits, and lets the other records go on", async () => {
     await publishAlone(1, 1);
     await publishAlone(1, 2);
@@ -424,6 +449,8 @@ describe("the outbox in PostgreSQL", () => {
     ).toBe("gone");
   });
 
+  const documentOne = { type: "document", id: documentId(1) };
+
   it("makes whoever erases a record wait for a handler that has started with its event", async () => {
     await publishAlone(1);
     const working = door();
@@ -435,18 +462,46 @@ describe("the outbox in PostgreSQL", () => {
       }),
     ).deliverDue();
     await working.opened;
-    const erase = database.transaction(() =>
-      publisher().forget("document.reopened", {
-        type: "document",
-        id: documentId(1),
-      }),
-    );
+    let handlersAreDone = false;
+    const erase = database.transaction(async () => {
+      await publisher().waitForHandlers("document.reopened", documentOne);
+      handlersAreDone = true;
+      await publisher().forget("document.reopened", documentOne);
+    });
     expect(await stillWaits(erase)).toBe(true);
+    expect(handlersAreDone).toBe(false);
     goOn.open();
     await Promise.all([run, erase]);
     expect(await prisma.client.outboxEvent.count()).toBe(0);
     expect(await written("test.handled")).toEqual([keyOf(1)]);
   });
+
+  it.each<{ ends: string; erases: boolean; handler: HandlingStart }>([
+    { ends: "erases it", erases: true, handler: "gone" },
+    { ends: "leaves it", erases: false, handler: "start" },
+  ])(
+    'lets no handler start while a record may be erased: "$handler" once that $ends',
+    async ({ erases, handler: found }) => {
+      await publishAlone(1);
+      const { id } = await onlyRow();
+      const held = door();
+      const goOn = door();
+      const erase = database.transaction(async () => {
+        await publisher().waitForHandlers("document.reopened", documentOne);
+        held.open();
+        await goOn.opened;
+        if (erases) await publisher().forget("document.reopened", documentOne);
+      });
+      await held.opened;
+      const start = database.transaction(() =>
+        outbox.startHandling(id, "test.handler", EVENT_NOW),
+      );
+      expect(await stillWaits(start)).toBe(true);
+      goOn.open();
+      await erase;
+      expect(await start).toBe(found);
+    },
+  );
 
   it("keeps a delivered event for 7 days, and one that waits for as long as it waits", async () => {
     await publishAlone(1);

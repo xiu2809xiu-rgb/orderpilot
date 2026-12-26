@@ -20,8 +20,9 @@ const subjectOf = (documentId: string): EventSubject => ({
 
 /**
  * Tells the other areas what happened to a document (P-15, ADR 0111). Each
- * method runs in the transaction of the change, under the document's lock, so
- * the event and the change commit or roll back together.
+ * method runs in the transaction of the change, and all but `beforeErase`
+ * under the document's lock, so the event and the change commit or roll back
+ * together.
  */
 @Injectable()
 export class DocumentEvents {
@@ -86,6 +87,14 @@ export class DocumentEvents {
       actorUserId: actor.userId,
       traceId: request.traceId,
     });
+  }
+
+  /** First step of an erase, before the document's lock: a handler at work on its values finishes, and may still take that lock. */
+  async beforeErase(documentId: string): Promise<void> {
+    await this.events.waitForHandlers(
+      "document.confirmed",
+      subjectOf(documentId),
+    );
   }
 
   /**

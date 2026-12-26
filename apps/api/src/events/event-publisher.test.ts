@@ -44,6 +44,7 @@ function setup(options: { open?: boolean; stored?: boolean } = {}) {
   const outbox = {
     add: vi.fn(() => Promise.resolve(options.stored ?? true)),
     forget: vi.fn(() => Promise.resolve(1)),
+    hold: vi.fn(() => Promise.resolve()),
   };
   const wakeUp = { send: vi.fn(() => Promise.resolve()) };
   const publisher = new EventPublisher(
@@ -98,8 +99,12 @@ describe("EventPublisher.publish", () => {
     await expect(
       t.publisher.forget("document.confirmed", subject),
     ).rejects.toThrow(RangeError);
+    await expect(
+      t.publisher.waitForHandlers("document.confirmed", subject),
+    ).rejects.toThrow(RangeError);
     expect(t.outbox.add).not.toHaveBeenCalled();
     expect(t.outbox.forget).not.toHaveBeenCalled();
+    expect(t.outbox.hold).not.toHaveBeenCalled();
   });
 
   it("throws on data its own schema refuses, so that the change rolls back with it", async () => {
@@ -130,9 +135,12 @@ describe("EventPublisher.publish", () => {
   });
 });
 
-describe("EventPublisher.forget", () => {
-  it("removes the events of one name about one record", async () => {
+describe("erasing a record with events", () => {
+  it("holds, then removes, the events of one name about one record", async () => {
     const t = setup();
+    await t.publisher.waitForHandlers("document.confirmed", subject);
+    expect(t.outbox.hold).toHaveBeenCalledWith("document.confirmed", subject);
+    expect(t.outbox.forget).not.toHaveBeenCalled();
     await t.publisher.forget("document.confirmed", subject);
     expect(t.outbox.forget).toHaveBeenCalledWith("document.confirmed", subject);
   });

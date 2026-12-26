@@ -23,10 +23,12 @@ import {
 import { EventDeliveryService } from "../../src/events/event-delivery.service.js";
 import { EventHandlers } from "../../src/events/event-handlers.js";
 import { OutboxRepository } from "../../src/events/outbox.repository.js";
+import { DocumentRepository } from "../../src/modules/documents/document.repository.js";
 import { PoMasterLists } from "../../src/modules/master-data/po-master-lists.js";
 import { API, auditEvents, call, type Browser } from "../support/auth.js";
 import { documentsHarness } from "../support/documents-review-harness.js";
 import { getDocument, prismaOf } from "../support/documents.js";
+import { door, stillWaits } from "../support/events.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -351,6 +353,39 @@ describe("the events of a document", () => {
     ]);
   });
 
+  it("deletes a document a handler is at work on after that handler, which may still take the document's lock", async () => {
+    const { browser, id, answer } = await confirmed();
+    await h.postReopen(browser, id, answer.documentVersion);
+    const atWork = door();
+    const goOn = door();
+    let sawStatus: string | undefined;
+    t.app.get(EventHandlers).register({
+      name: "test.locks-the-document",
+      event: "document.confirmed",
+      handle: async (event) => {
+        if (event.subject.id !== id) return;
+        atWork.open();
+        await goOn.opened;
+        // With the locks taken the other way round, PostgreSQL would end one of the two here.
+        const row = await t.app.get(DocumentRepository).lock(id);
+        sawStatus = row?.status;
+      },
+    });
+    const run = deliver();
+    await atWork.opened;
+    const deletion = call(t, browser, "delete", documentPath(id), {
+      csrf: true,
+    });
+    expect(await stillWaits(deletion)).toBe(true);
+    goOn.open();
+    const [res] = await Promise.all([deletion, run]);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(sawStatus).toBe("NEEDS_REVIEW");
+    expect((await stored(id)).map((row) => row.name)).toEqual([
+      "document.reopened",
+    ]);
+  });
+
   it("refuses the confirm itself when its event cannot be stored", async () => {
     const { browser, id, version } = await decided();
     vi.spyOn(t.app.get(OutboxRepository), "add").mockRejectedValueOnce(
@@ -366,7 +401,7 @@ describe("the events of a document", () => {
     await onlyEvent(id);
   });
 
-  it("holds the event back while master data cannot answer, and counts no failed try", async () => {
+  it("holds the event back while master data cannot answer, and hands it over once it can", async () => {
     // What the tests above left waiting goes out first, so the outage meets this event alone.
     await deliver();
     const { id } = await confirmed();
@@ -377,17 +412,20 @@ describe("the events of a document", () => {
     expect(deliveredOf(id)).toEqual([]);
     const waiting = await onlyEvent(id);
     expect(waiting).toMatchObject({
-      attempts: 0,
+      attempts: 1,
+      lastError: "Error",
       completedAt: null,
       deliveredAt: null,
     });
-    // Its claim runs out in a minute. The test does not wait for it.
+    // It is tried again in a minute. The test does not wait for that.
     await prismaOf(t).outboxEvent.update({
       where: { id: waiting.id },
       data: { nextAttemptAt: new Date(0) },
     });
     await deliver();
     expect(deliveredOf(id)).toHaveLength(1);
-    expect((await onlyEvent(id)).deliveredAt).not.toBeNull();
+    const done = await onlyEvent(id);
+    expect(done).toMatchObject({ attempts: 0, lastError: null });
+    expect(done.deliveredAt).not.toBeNull();
   });
 });

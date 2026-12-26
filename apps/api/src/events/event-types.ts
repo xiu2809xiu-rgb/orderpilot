@@ -33,8 +33,8 @@ export interface EventToPublish<Name extends PublishedEventName> {
  *
  * It writes to our own database and does nothing slower: a model, a mail or
  * another system is a row and a job, added with `Database.afterCommit`. It
- * never locks the record the event is about, because whoever deletes that
- * record holds its lock while it waits for the event.
+ * does not go on after a database error it caught, because PostgreSQL has
+ * undone everything it wrote by then: such a run counts as failed.
  */
 export interface EventHandler<
   Name extends PublishedEventName = PublishedEventName,
@@ -46,8 +46,7 @@ export interface EventHandler<
    */
   readonly name: string;
   readonly event: Name;
-  /** How long one run may take before it is rolled back and tried again. */
-  readonly timeoutMs?: number;
+  /** Has HANDLER_LIMIT_MS, then it is rolled back and tried again. */
   handle(event: EventOf<Name>): Promise<void>;
 }
 

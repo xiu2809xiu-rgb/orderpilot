@@ -7,7 +7,20 @@ import type { RedisService } from "../redis/redis.service.js";
 import { EventDeliveryJob } from "./event-delivery.job.js";
 import type { EventDeliveryService } from "./event-delivery.service.js";
 
+// No Redis here: these tests are about when the job looks, not about the queue.
+vi.mock("bullmq", () => ({
+  Worker: class {
+    on(): void {
+      // Nobody listens in these tests.
+    }
+    close(): Promise<void> {
+      return Promise.resolve();
+    }
+  },
+}));
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -26,7 +39,9 @@ function setup(
     {
       events: { deliveryEnabled: options.enabled ?? true },
     } as unknown as AppConfig,
-    {} as unknown as RedisService,
+    {
+      client: { duplicate: () => ({ on: vi.fn(), disconnect: vi.fn() }) },
+    } as unknown as RedisService,
     delivery as unknown as EventDeliveryService,
     { httpAdapter: options.server } as unknown as HttpAdapterHost,
   );
@@ -81,6 +96,22 @@ describe("EventDeliveryJob", () => {
       job.sweepOnce();
       expect(delivery.deliverDue).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("looks at the start and every minute, so a lost wake-up costs a minute, and no more once it is stopped", async () => {
+    vi.useFakeTimers();
+    const { job, delivery } = setup({ server: {} });
+    job.onApplicationBootstrap();
+    expect(delivery.deliverDue).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(delivery.deliverDue).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(delivery.deliverDue).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(delivery.deliverDue).toHaveBeenCalledTimes(3);
+    await job.stop();
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(delivery.deliverDue).toHaveBeenCalledTimes(3);
   });
 
   it("goes on after a sweep that failed, and logs the class of the error only", async () => {

@@ -61,9 +61,9 @@ function setup(stored: Row[]) {
     return Promise.resolve();
   };
   const outbox = {
-    claimNext: vi.fn((now: Date, until: Date) => {
+    claimNext: vi.fn((dueBy: Date, until: Date) => {
       const due = [...rows.values()].find(
-        (r) => r.deliveredAt === null && r.nextAttemptAt <= now,
+        (r) => r.deliveredAt === null && r.nextAttemptAt <= dueBy,
       );
       if (due) void change(due.id, { nextAttemptAt: until });
       return Promise.resolve(due?.id ?? null);
@@ -71,7 +71,7 @@ function setup(stored: Row[]) {
     find: vi.fn((id: string) => Promise.resolve(rows.get(id) ?? null)),
     complete: vi.fn((id: string, data: unknown, at: Date) =>
       rows.get(id)?.completedAt === null
-        ? change(id, { data, completedAt: at })
+        ? change(id, { data, completedAt: at, attempts: 0, lastError: null })
         : Promise.resolve(),
     ),
     startHandling: vi.fn((id: string, handler: string) => {
@@ -80,6 +80,7 @@ function setup(stored: Row[]) {
       notes.add(note);
       return Promise.resolve("start");
     }),
+    finishHandling: vi.fn(() => Promise.resolve()),
     markDelivered: vi.fn(async (id: string, at: Date) => {
       await change(id, { deliveredAt: at });
       return true;
@@ -168,6 +169,28 @@ describe("EventDeliveryService.deliverDue", () => {
     expect(some.now("event-3")?.deliveredAt).toBeNull();
   });
 
+  it("gives an event one try in a run, however long the run takes, so that it ends", async () => {
+    const t = setup([row(), row({ id: "event-2" }), row({ id: "event-3" })]);
+    // Each try takes a minute, so the first event is due again before the third had its turn.
+    const slow = () => {
+      t.clock.forward(MINUTE);
+      return fails();
+    };
+    const handler = handlerOf(
+      "checks.slow",
+      "document.reopened",
+      Array.from({ length: 20 }, () => slow),
+    );
+    t.handlers.register(handler);
+    let turns = 0;
+    await t.service.deliverDue(() => (turns += 1) <= 15);
+    expect(t.outbox.startHandling.mock.calls.map(([id]) => id)).toEqual([
+      "event-1",
+      "event-2",
+      "event-3",
+    ]);
+  });
+
   it("goes on to the next event when one was erased with its record after the claim", async () => {
     const t = setup([row(), row({ id: "event-2" })]);
     t.outbox.find.mockResolvedValueOnce(null);
@@ -238,37 +261,55 @@ describe("a handler that fails", () => {
     expect(logged).not.toContain("PO-IN-4807");
   });
 
-  it.each([
-    ["its own limit", 200],
-    ["the usual limit", undefined],
-  ])(
-    "is ended at %s when it never finishes, and the next one still runs",
-    async (_which, timeoutMs) => {
-      vi.useFakeTimers();
-      const t = setup([row()]);
-      const stuck = {
-        ...handlerOf("checks.stuck", "document.reopened", [
-          () => new Promise<void>(() => undefined),
-        ]),
-        ...(timeoutMs === undefined ? {} : { timeoutMs }),
-      };
-      const sound = handlerOf("tracker.sound", "document.reopened");
-      t.handlers.register(stuck);
-      t.handlers.register(sound);
+  it("is ended after its time when it never finishes, and the next one still runs", async () => {
+    vi.useFakeTimers();
+    const t = setup([row()]);
+    const stuck = handlerOf("checks.stuck", "document.reopened", [
+      () => new Promise<void>(() => undefined),
+    ]);
+    const sound = handlerOf("tracker.sound", "document.reopened");
+    t.handlers.register(stuck);
+    t.handlers.register(sound);
 
-      const run = t.service.deliverDue();
-      const limit = timeoutMs ?? HANDLER_LIMIT_MS;
-      await vi.advanceTimersByTimeAsync(limit - 1);
-      expect(sound.handle).not.toHaveBeenCalled();
-      await vi.advanceTimersByTimeAsync(1);
-      await expect(run).resolves.toBe(0);
-      expect(sound.handle).toHaveBeenCalledTimes(1);
-      expect(t.now()).toMatchObject({
-        attempts: 1,
-        lastError: "EventWorkTooSlowError",
-      });
-    },
-  );
+    const run = t.service.deliverDue();
+    await vi.advanceTimersByTimeAsync(HANDLER_LIMIT_MS - 1);
+    expect(sound.handle).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(run).resolves.toBe(0);
+    expect(sound.handle).toHaveBeenCalledTimes(1);
+    expect(t.now()).toMatchObject({
+      attempts: 1,
+      lastError: "EventWorkTooSlowError",
+    });
+  });
+
+  it("counts as failed when its transaction no longer stands, though it threw nothing itself", async () => {
+    const t = setup([row()]);
+    const handler = handlerOf("checks.first", "document.reopened");
+    t.handlers.register(handler);
+    t.outbox.finishHandling.mockRejectedValueOnce(new TypeError("aborted"));
+    await expect(t.service.deliverDue()).resolves.toBe(0);
+    expect(t.now()).toMatchObject({ attempts: 1, deliveredAt: null });
+    t.clock.forward(MINUTE);
+    await expect(t.service.deliverDue()).resolves.toBe(1);
+    expect(handler.handle).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts as failed even when it throws nothing a person could read", async () => {
+    const t = setup([row()]);
+    t.handlers.register(
+      handlerOf("checks.odd", "document.reopened", [
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a handler can do this, and it must not pass for a success
+        () => Promise.reject(undefined),
+      ]),
+    );
+    await expect(t.service.deliverDue()).resolves.toBe(0);
+    expect(t.now()).toMatchObject({
+      attempts: 1,
+      lastError: "NonError",
+      deliveredAt: null,
+    });
+  });
 });
 
 describe("a stored event that no handler can be given", () => {
@@ -287,8 +328,9 @@ describe("a stored event that no handler can be given", () => {
 });
 
 describe("an event that is completed later", () => {
-  const incomplete = () =>
+  const incomplete = (id = "event-1") =>
     row({
+      id,
       name: "document.confirmed",
       data: confirmedData(),
       completedAt: null,
@@ -355,27 +397,84 @@ describe("an event that is completed later", () => {
       () => Promise.resolve(confirmedData({ currency: null })),
     ],
   ])(
-    "waits a minute, and no longer each time, while the completer %s",
+    "waits while the completer %s: 1 minute, 2, 4, then 5 each time",
     async (_why, answer) => {
       const t = setup([incomplete()]);
       const completer = completerOf(answer);
       const handler = handlerOf("checks.first", "document.confirmed");
       t.handlers.completeWith(completer);
       t.handlers.register(handler);
-      for (const asked of [1, 2, 3]) {
+      for (const [failed, wait] of [1, 2, 4, 5, 5].entries()) {
         await expect(t.service.deliverDue()).resolves.toBe(0);
-        expect(completer.complete).toHaveBeenCalledTimes(asked);
-        expect(t.error).toHaveBeenCalledTimes(asked);
-        t.clock.forward(MINUTE);
+        expect(completer.complete).toHaveBeenCalledTimes(failed + 1);
+        expect(t.error).toHaveBeenCalledTimes(failed + 1);
+        expect(t.now()).toMatchObject({
+          attempts: failed + 1,
+          completedAt: null,
+          data: confirmedData(),
+          nextAttemptAt: new Date(t.clock.now().getTime() + wait * MINUTE),
+        });
+        t.clock.forward(wait * MINUTE);
       }
       expect(handler.handle).not.toHaveBeenCalled();
-      expect(t.now()).toMatchObject({
-        attempts: 0,
-        completedAt: null,
-        data: confirmedData(),
-      });
     },
   );
+
+  it("starts the count again once it is completed, so a handler that fails then waits a minute", async () => {
+    const t = setup([{ ...incomplete(), attempts: 6, lastError: "TypeError" }]);
+    t.handlers.completeWith(completerOf(() => Promise.resolve(found)));
+    t.handlers.register(
+      handlerOf("checks.first", "document.confirmed", [fails]),
+    );
+    await t.service.deliverDue();
+    expect(t.now()).toMatchObject({
+      attempts: 1,
+      nextAttemptAt: new Date(EVENT_NOW.getTime() + MINUTE),
+    });
+  });
+
+  it("asks a system that hangs once in a run, and lets the events that need no answer go on", async () => {
+    const t = setup([
+      incomplete("event-1"),
+      incomplete("event-2"),
+      incomplete("event-3"),
+      row({ id: "event-4" }),
+    ]);
+    // Twenty seconds each: asked for every event, the first would be due again after the third.
+    const completer = completerOf(() => {
+      t.clock.forward(20_000);
+      return Promise.reject(new TypeError("BC is down"));
+    });
+    t.handlers.completeWith(completer);
+    let turns = 0;
+    await expect(t.service.deliverDue(() => (turns += 1) <= 15)).resolves.toBe(
+      1,
+    );
+    expect(completer.complete).toHaveBeenCalledTimes(1);
+    expect(t.error).toHaveBeenCalledTimes(1);
+    expect(t.now("event-4")?.deliveredAt).not.toBeNull();
+    // Those that were not asked have not failed, and are due again in a minute.
+    for (const id of ["event-2", "event-3"]) {
+      expect(t.now(id)).toMatchObject({ attempts: 0, deliveredAt: null });
+    }
+  });
+
+  it("is not held up for long by another event that can never be completed", async () => {
+    const t = setup([incomplete("event-1"), incomplete("event-2")]);
+    const never = confirmedData({ orderNo: "SO-20261227-0009" });
+    t.rows.set("event-1", { ...incomplete("event-1"), data: never });
+    t.handlers.completeWith(
+      completerOf((data) =>
+        data.orderNo === null ? Promise.resolve(found) : fails(),
+      ),
+    );
+    for (let minute = 0; minute < 3; minute += 1) {
+      await t.service.deliverDue();
+      t.clock.forward(MINUTE);
+    }
+    expect(t.now("event-1")?.deliveredAt).toBeNull();
+    expect(t.now("event-2")?.deliveredAt).not.toBeNull();
+  });
 
   it("waits, and says so, when no module completes it", async () => {
     const t = setup([incomplete()]);

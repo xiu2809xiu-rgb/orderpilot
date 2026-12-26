@@ -14,8 +14,10 @@ import {
   CLAIM_MS,
   COMPLETER_LIMIT_MS,
   HANDLER_LIMIT_MS,
+  HANDLING_LIMIT_MS,
   KEEP_DELIVERED_MS,
   waitAfterFailures,
+  waitForCompleter,
 } from "./domain/delivery-policy.js";
 import { EventHandlers } from "./event-handlers.js";
 import type { EventCompleter, EventHandler } from "./event-types.js";
@@ -27,6 +29,12 @@ export class EventWorkTooSlowError extends Error {
     super(`${what} did not finish in time.`);
     this.name = "EventWorkTooSlowError";
   }
+}
+
+/** What one run has found out, so that the next event does not pay for it again. */
+interface DeliveryRun {
+  /** The events whose completer failed in this run. */
+  readonly notCompleted: Set<PublishedEventName>;
 }
 
 const later = (from: Date, ms: number): Date => new Date(from.getTime() + ms);
@@ -49,14 +57,23 @@ export class EventDeliveryService {
     @Inject(Clock) private readonly clock: Clock,
   ) {}
 
-  /** Delivers everything that is due, or stops early when `goOn` says so. Answers how many events are done. */
+  /**
+   * Delivers everything that is due, or stops early when `goOn` says so.
+   * Answers how many events are done.
+   *
+   * An event gets one try in a run: what becomes due while the run is on is
+   * left to the next one. Without that, a few slow events that fail would be
+   * due again before the run is past them, and it would never end.
+   */
   async deliverDue(goOn: () => boolean = () => true): Promise<number> {
+    const startedAt = this.clock.now();
+    const run: DeliveryRun = { notCompleted: new Set() };
     let delivered = 0;
     while (goOn()) {
-      const now = this.clock.now();
-      const id = await this.outbox.claimNext(now, later(now, CLAIM_MS));
+      const until = later(this.clock.now(), CLAIM_MS);
+      const id = await this.outbox.claimNext(startedAt, until);
       if (id === null) break;
-      if (await this.deliver(id)) delivered += 1;
+      if (await this.deliver(id, run)) delivered += 1;
     }
     return delivered;
   }
@@ -68,47 +85,95 @@ export class EventDeliveryService {
     );
   }
 
-  /** True when the event reached every handler. */
-  private async deliver(id: string): Promise<boolean> {
-    const stored = await this.outbox.find(id);
+  /** True when the event has reached every handler. */
+  private async deliver(id: string, run: DeliveryRun): Promise<boolean> {
+    const found = await this.outbox.find(id);
     // Its record was deleted after the claim, and the event with it.
+    if (found === null) return false;
+    const stored =
+      found.completedAt === null ? await this.complete(found, run) : found;
     if (stored === null) return false;
-    const failures = await this.failuresOf(stored);
-    if (failures === "waits") return false;
-    const [first] = failures;
-    if (first === undefined) {
-      return this.outbox.markDelivered(id, this.clock.now());
+    const event = await this.eventOf(stored);
+    if (event === null) return false;
+    const failures = await this.handToAll(event, stored);
+    if (failures.length > 0) {
+      await this.tryAgain(stored, failures[0], waitAfterFailures);
+      return false;
     }
-    const attempts = stored.attempts + 1;
-    await this.outbox.postpone(id, {
-      attempts,
-      nextAttemptAt: later(this.clock.now(), waitAfterFailures(attempts)),
-      lastError: errorNameOf(first),
-    });
-    return false;
+    return this.outbox.markDelivered(id, this.clock.now());
   }
 
-  /** What went wrong in this run: nothing, one error for each handler that failed, or an event that cannot be handed out yet. */
-  private async failuresOf(stored: StoredEvent): Promise<unknown[] | "waits"> {
-    let name: PublishedEventName;
-    let event: EventOf<PublishedEventName>;
+  /** The event as its schema reads it. Null for one that does not fit it, which waits like any failure. */
+  private async eventOf(
+    stored: StoredEvent,
+  ): Promise<EventOf<PublishedEventName> | null> {
     try {
-      name = publishedEventNameSchema.parse(stored.name);
-      event = this.read(name, stored);
+      return this.read(publishedEventNameSchema.parse(stored.name), stored);
     } catch (error) {
       this.logger.error(
         this.about(stored, { errorName: errorNameOf(error) }),
         "A stored event does not fit its schema, so no handler can be given it; it will be tried again",
       );
-      return [error];
+      await this.tryAgain(stored, error, waitAfterFailures);
+      return null;
     }
-    if (stored.completedAt === null) {
-      const completed = await this.completed(stored, event);
-      if (completed === null) return "waits";
-      event = completed;
+  }
+
+  /**
+   * The event with nothing missing, or null when it has to wait.
+   *
+   * One failure ends the asking for this run. The other system is most likely
+   * away for the next event too, and one that hangs would cost a time limit for
+   * each of them while the events that need no answer wait behind. Those not
+   * asked are due again in a minute.
+   */
+  private async complete(
+    stored: StoredEvent,
+    run: DeliveryRun,
+  ): Promise<StoredEvent | null> {
+    const event = await this.eventOf(stored);
+    if (event === null || run.notCompleted.has(event.name)) return null;
+    let data: EventData<PublishedEventName>;
+    try {
+      data = await this.askCompleter(event.name, event.data);
+    } catch (error) {
+      run.notCompleted.add(event.name);
+      this.logger.error(
+        this.about(stored, { errorName: errorNameOf(error) }),
+        "An event could not be completed; it waits and will be tried again",
+      );
+      await this.tryAgain(stored, error, waitForCompleter);
+      return null;
     }
+    await this.outbox.complete(stored.id, data, this.clock.now());
+    // Read again: another run may have stored its answer first, and that one counts.
+    return this.outbox.find(stored.id);
+  }
+
+  private async askCompleter<Name extends PublishedEventName>(
+    name: Name,
+    data: EventData<Name>,
+  ): Promise<EventData<Name>> {
+    const completer: EventCompleter<Name> | null =
+      this.handlers.completerOf(name);
+    if (completer === null) {
+      throw new RangeError(`The event ${name} has no completer.`);
+    }
+    const answer = await withDeadline(
+      completer.complete(data),
+      COMPLETER_LIMIT_MS,
+    );
+    if (!answer.done) throw new EventWorkTooSlowError(`Completing ${name}`);
+    return EVENT_DATA_SCHEMAS[name].parse(answer.value);
+  }
+
+  /** Every handler of the event gets it, even when one before it fails. Answers one error for each that did. */
+  private async handToAll<Name extends PublishedEventName>(
+    event: EventOf<Name>,
+    stored: StoredEvent,
+  ): Promise<unknown[]> {
     const failures: unknown[] = [];
-    for (const handler of this.handlers.of(name)) {
+    for (const handler of this.handlers.of(event.name)) {
       try {
         await this.hand(event, handler);
       } catch (error) {
@@ -130,7 +195,6 @@ export class EventDeliveryService {
     event: EventOf<Name>,
     handler: EventHandler<Name>,
   ): Promise<void> {
-    const limit = handler.timeoutMs ?? HANDLER_LIMIT_MS;
     await this.database.transaction(
       async () => {
         const start = await this.outbox.startHandling(
@@ -139,55 +203,33 @@ export class EventDeliveryService {
           this.clock.now(),
         );
         if (start !== "start") return;
-        const work = await withDeadline(handler.handle(event), limit);
+        const work = await withDeadline(
+          handler.handle(event),
+          HANDLER_LIMIT_MS,
+        );
         // Thrown inside the transaction, so what it did until now is undone.
         if (!work.done) throw new EventWorkTooSlowError(handler.name);
+        await this.outbox.finishHandling(
+          event.id,
+          handler.name,
+          this.clock.now(),
+        );
       },
-      // Room for the note and the commit: the limit above ends the work first.
-      { timeoutMs: limit * 2 },
+      { timeoutMs: HANDLING_LIMIT_MS },
     );
   }
 
-  /**
-   * The event with nothing missing. Null when it has to wait because its
-   * completer could not answer: the claim runs out in a minute, and the next
-   * run asks again. That is no failed try, so the wait never grows.
-   */
-  private async completed<Name extends PublishedEventName>(
+  private async tryAgain(
     stored: StoredEvent,
-    event: EventOf<Name>,
-  ): Promise<EventOf<Name> | null> {
-    let data: EventData<Name>;
-    try {
-      data = await this.askCompleter(event.name, event.data);
-    } catch (error) {
-      this.logger.error(
-        this.about(stored, { errorName: errorNameOf(error) }),
-        "An event could not be completed; it waits and will be tried again",
-      );
-      return null;
-    }
-    await this.outbox.complete(stored.id, data, this.clock.now());
-    // Read again: another run may have stored its answer first, and that one counts.
-    const again = await this.outbox.find(stored.id);
-    return again?.completedAt ? this.read(event.name, again) : null;
-  }
-
-  private async askCompleter<Name extends PublishedEventName>(
-    name: Name,
-    data: EventData<Name>,
-  ): Promise<EventData<Name>> {
-    const completer: EventCompleter<Name> | null =
-      this.handlers.completerOf(name);
-    if (completer === null) {
-      throw new RangeError(`The event ${name} has no completer.`);
-    }
-    const answer = await withDeadline(
-      completer.complete(data),
-      COMPLETER_LIMIT_MS,
-    );
-    if (!answer.done) throw new EventWorkTooSlowError(`Completing ${name}`);
-    return EVENT_DATA_SCHEMAS[name].parse(answer.value);
+    error: unknown,
+    waitAfter: (failures: number) => number,
+  ): Promise<void> {
+    const attempts = stored.attempts + 1;
+    await this.outbox.postpone(stored.id, {
+      attempts,
+      nextAttemptAt: later(this.clock.now(), waitAfter(attempts)),
+      lastError: errorNameOf(error),
+    });
   }
 
   private read<Name extends PublishedEventName>(

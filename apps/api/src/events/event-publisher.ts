@@ -61,6 +61,22 @@ export class EventPublisher {
   }
 
   /**
+   * First step of erasing a record whose events hold its values: waits for the
+   * handlers that are at work on them, and lets no other start until this
+   * transaction ends. Call it before you lock the record. A handler may need
+   * that lock too, and the two would then wait for each other.
+   *
+   * The wait can last HANDLING_LIMIT_MS, so give the transaction more time.
+   */
+  async waitForHandlers(
+    name: PublishedEventName,
+    subject: EventSubject,
+  ): Promise<void> {
+    this.mustBeInTransaction(name);
+    await this.outbox.hold(name, subject);
+  }
+
+  /**
    * Removes the events of one name about a record whose content is being
    * erased, in the transaction that erases it. For an event that holds values
    * of the record; one that names it and nothing else can stay.

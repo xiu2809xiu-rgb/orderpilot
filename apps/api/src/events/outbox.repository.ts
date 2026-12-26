@@ -68,14 +68,15 @@ export class OutboxRepository {
   }
 
   /**
-   * Claims the oldest event that is due and answers its id, or null when none
-   * is. The claim is its next attempt moved to `until`: no lock is held while
-   * the event is handled, and a run that dies gives it back by doing nothing.
+   * Claims the oldest event that was due at `dueBy` and answers its id, or null
+   * when none was. The claim is its next attempt moved to `until`: no
+   * transaction stays open for it, and a run that dies gives the event back by
+   * doing nothing.
    *
    * An event with an older one about the same record still waiting is not due,
    * so the events of one record are delivered in the order they happened.
    */
-  async claimNext(now: Date, until: Date): Promise<string | null> {
+  async claimNext(dueBy: Date, until: Date): Promise<string | null> {
     const rows = await this.database.client.$queryRaw<{ id: string }[]>`
       UPDATE "OutboxEvent"
       SET "nextAttemptAt" = ${until}
@@ -83,7 +84,7 @@ export class OutboxRepository {
         SELECT e."id"
         FROM "OutboxEvent" AS e
         WHERE e."deliveredAt" IS NULL
-          AND e."nextAttemptAt" <= ${now}
+          AND e."nextAttemptAt" <= ${dueBy}
           AND NOT EXISTS (
             SELECT 1
             FROM "OutboxEvent" AS older
@@ -104,7 +105,11 @@ export class OutboxRepository {
     return this.database.client.outboxEvent.findUnique({ where: { id } });
   }
 
-  /** Stores what the completer found. The first answer stays, so two runs at once end with one. */
+  /**
+   * Stores what the completer found. The first answer stays, so two runs at once
+   * end with one. The failed tries until now were the completer's, so a handler
+   * that fails after this starts from one.
+   */
   async complete(
     id: string,
     data: Readonly<Record<string, unknown>>,
@@ -112,7 +117,12 @@ export class OutboxRepository {
   ): Promise<void> {
     await this.database.client.outboxEvent.updateMany({
       where: { id, completedAt: null },
-      data: { data: data as Prisma.InputJsonObject, completedAt: at },
+      data: {
+        data: data as Prisma.InputJsonObject,
+        completedAt: at,
+        attempts: 0,
+        lastError: null,
+      },
     });
   }
 
@@ -143,6 +153,24 @@ export class OutboxRepository {
     return count === 1 ? "start" : "handled";
   }
 
+  /**
+   * Stamps the note with the time the work was done, as the last statement of
+   * the handler's transaction. It also proves that the transaction still
+   * stands. PostgreSQL gives one up at its first error, and a commit after that
+   * undoes everything without saying so: a handler that caught such an error
+   * would lose its work while the event counts as delivered. This throws then.
+   */
+  async finishHandling(
+    eventId: string,
+    handler: string,
+    at: Date,
+  ): Promise<void> {
+    await this.database.client.eventDelivery.update({
+      where: { eventId_handler: { eventId, handler } },
+      data: { handledAt: at },
+    });
+  }
+
   /** True when this call is the one that delivered it. */
   async markDelivered(id: string, at: Date): Promise<boolean> {
     const { count } = await this.database.client.outboxEvent.updateMany({
@@ -164,6 +192,17 @@ export class OutboxRepository {
       where: { id, deliveredAt: null },
       data: { ...after },
     });
+  }
+
+  /** Locks every event of one name about one record. It waits for a handler that has one, because of the key lock that one holds. */
+  async hold(name: PublishedEventName, subject: EventSubject): Promise<void> {
+    await this.database.client.$queryRaw`
+      SELECT "id" FROM "OutboxEvent"
+      WHERE "name" = ${name}
+        AND "subjectType" = ${subject.type}
+        AND "subjectId" = ${subject.id}
+      ORDER BY "sequence"
+      FOR UPDATE`;
   }
 
   /** Removes every event of one name about one record, delivered or not. */

@@ -22,6 +22,26 @@ export class MovableClock extends Clock {
   }
 }
 
+/** A door a test opens when it wants whoever waits behind it to go on. */
+export function door() {
+  let open: () => void = () => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { open, opened };
+}
+
+/** Whether a promise is still waiting after a moment in which it could have ended. */
+export async function stillWaits(work: Promise<unknown>): Promise<boolean> {
+  const waiting = Symbol("waiting");
+  const moment = new Promise<symbol>((resolve) => {
+    setTimeout(() => {
+      resolve(waiting);
+    }, 400);
+  });
+  return (await Promise.race([work, moment])) === waiting;
+}
+
 export function reopenedData(
   change: Partial<EventData<"document.reopened">> = {},
 ): EventData<"document.reopened"> {

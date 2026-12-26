@@ -6,6 +6,7 @@ import type {
 } from "@orderpilot/shared";
 import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import { Database } from "../../database/database.js";
+import { HANDLING_LIMIT_MS } from "../../events/domain/delivery-policy.js";
 import { DocumentClock } from "./document-clock.js";
 import { DocumentEvents } from "./document-events.js";
 import { DocumentFilingService } from "./document-filing.service.js";
@@ -22,6 +23,9 @@ import type {
 import { DocumentRepository } from "./document.repository.js";
 import { DocumentErasure } from "./domain/document-erasure.js";
 import { isInScope } from "./domain/document-scope.js";
+
+/** The usual 5 seconds of a transaction, after the longest wait for a handler of the document's events. */
+export const ERASE_LIMIT_MS = HANDLING_LIMIT_MS + 5_000;
 
 /** Who erases, and on whose behalf: the person who stored the upload, or the retention sweep. */
 interface Eraser {
@@ -46,10 +50,11 @@ type Outcome =
 
 /**
  * Deleting an upload (ADR 0090): the one code path of a person's delete and of
- * the retention sweep. One transaction takes the row's lock, judges its status,
- * removes the pages, the extraction and the fields, turns the row into a
- * tombstone (a new run and version, so a late job finds the row has moved) and
- * writes the audit row. After the commit the stored file is removed: a failed
+ * the retention sweep. One transaction waits for the handlers of the document's
+ * events (ADR 0111), takes the row's lock, judges its status, removes the
+ * pages, the extraction and the fields, turns the row into a tombstone (a new
+ * run and version, so a late job finds the row has moved) and writes the audit
+ * row. After the commit the stored file is removed: a failed
  * removal leaves the tombstone with no `objectDeletedAt`, and the sweep tries
  * again. The file goes after the commit so that a rolled-back delete never
  * loses a file whose row is still there.
@@ -131,6 +136,7 @@ export class DocumentEraseService {
   private async erase(id: string, by: Eraser): Promise<Outcome> {
     const outcome = await this.database.transaction(
       async (): Promise<Outcome> => {
+        await this.events.beforeErase(id);
         const row = await this.documents.lock(id);
         if (row === null) return { kind: "gone" };
         // Someone else's upload answers as an unknown id does, a deleted one included.
@@ -170,6 +176,7 @@ export class DocumentEraseService {
         );
         return { kind: "erased", before: row, at };
       },
+      { timeoutMs: ERASE_LIMIT_MS },
     );
     if (outcome.kind === "erased") {
       await this.removeObject(
