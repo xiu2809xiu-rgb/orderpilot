@@ -293,9 +293,13 @@ describe("the Checks tab", () => {
     const checks = within(tabs).getByRole("tab", { name: /^Checks\s*2$/ });
     await user.click(checks);
     const panel = await screen.findByRole("tabpanel", { name: /^Checks/ });
-    // One heading per check: the matches table, which used to add a third,
-    // moved to the Business Central verification checks instead.
-    expect(within(panel).getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    // One heading per check, then the matches section's own heading: a lookup
+    // is not a check, so it is neither in the tab's count nor among these two.
+    const headings = within(panel).getAllByRole("heading", { level: 3 });
+    expect(headings).toHaveLength(3);
+    expect(headings.at(-1)).toHaveTextContent(
+      "Customer and items matched on Business Central numbers",
+    );
     expect(within(panel).getByText("Rule customer")).toBeVisible();
     expect(within(panel).getByText("Rule quantity")).toBeVisible();
   });

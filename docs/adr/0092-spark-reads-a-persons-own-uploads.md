@@ -1,6 +1,6 @@
 # ADR 0092: Spark reads a person's own uploads, and shows the page it read
 
-- **Status:** Proposed on 17 Dec 2026, for Richie. Angelyn (area 4) reviews the data rules below, among them the existing default that an unset `DATA_ORIGIN` reads as synthetic outside production (a misspelled value stops the app at start, which a real-parser test holds): which uploads, what of them goes to a model, the masking of prices, the audit rows and the order they are written in.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to review the data rules below, among them the existing default that an unset `DATA_ORIGIN` reads as synthetic outside production (a misspelled value stops the app at start, which a real-parser test holds): which uploads, what of them goes to a model, the masking of prices, the audit rows and the order they are written in.
 - **Date:** 2026-12-17
 - **Story:** [#586](https://github.com/xiu2809xiu-rgb/orderpilot/issues/586), after [ADR 0060](0060-spark-and-its-read-only-tools.md) (Spark's tools and its sources), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md) (the origin rule), [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md) (a deleted upload is an unknown id) and [ADR 0091](0091-spark-answers-draw-a-built-in-markdown-subset.md) (links only from Spark's own sources, and Spark staying open).
 

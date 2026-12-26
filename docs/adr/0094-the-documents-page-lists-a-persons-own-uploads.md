@@ -1,6 +1,6 @@
 # ADR 0094: The Documents page lists a person's own uploads
 
-- **Status:** Proposed on 18 Dec 2026, for Richie. Angelyn (area 4) confirms the first decision, that the list applies no price rule.
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to confirm the first decision, that the list applies no price rule.
 - **Date:** 2026-12-18
 - **Story:** [#524](https://github.com/xiu2809xiu-rgb/orderpilot/issues/524), after [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md) (deleting an upload) and [ADR 0092](0092-spark-reads-a-persons-own-uploads.md) (the rule for a link to the review page).
 

@@ -85,6 +85,8 @@ export interface OrderSpec {
   entered?: "draft" | "submitted" | "void";
   /** The label area 2 reports for an entered order, when a team holds it. */
   workflowLabel?: string;
+  /** The team area 2 reports as holding an entered order, with its label. */
+  workflowOwner?: "SUPPORT" | "PRODUCT_MANAGER" | "FINANCE";
   /** The PO version a submitted order is at; 1 when it is not said. */
   poVersionNo?: number;
   /** How many items are short, when `shortBy` is set. The first is I-0190. */
@@ -168,6 +170,7 @@ function ordersRow(spec: OrderSpec, masked: boolean) {
     workflowStatus: spec.entered
       ? (spec.workflowLabel ?? null)
       : spec.status.label,
+    workflowOwnerRole: spec.entered ? (spec.workflowOwner ?? null) : null,
     amount: amount(spec.value, masked),
     currencyCode: "USD",
     shortage: spec.shortBy
@@ -298,6 +301,12 @@ export interface ApiOptions {
   ordersForbidden?: boolean;
   /** One order's page cannot be read: the server answers 500. */
   orderFails?: boolean;
+  /** What the matches route answers; without it the order has no rows. */
+  matches?: unknown;
+  /** The matches route answers 500. */
+  matchesFail?: boolean;
+  /** The matches route answers 403. */
+  matchesForbidden?: boolean;
   tasks?: unknown[];
   /** What the source read of an order answers: null for an order typed in or a sample. */
   source?: unknown;
@@ -420,6 +429,28 @@ export function stubApi(options: ApiOptions = {}): string[] {
       }
       if (path.endsWith("/tracker/flow")) {
         return reply({ data: FLOW, meta: { mock: true } });
+      }
+      const matchesOf = /\/orders\/(SO-[\w-]+)\/matches$/.exec(path);
+      if (matchesOf) {
+        if (options.matchesFail || options.matchesForbidden) {
+          const code = options.matchesFail ? "INTERNAL_ERROR" : "FORBIDDEN";
+          return reply(
+            {
+              error: {
+                code,
+                message: "x",
+                details: null,
+                traceId: options.matchesFail
+                  ? "trace-matches-500"
+                  : "trace-matches-403",
+              },
+            },
+            options.matchesFail ? 500 : 403,
+          );
+        }
+        return reply({
+          data: options.matches ?? { orderNo: matchesOf[1], rows: [] },
+        });
       }
       const timeline = /\/tracker\/orders\/(SO-[\w-]+)$/.exec(path);
       if (timeline) {

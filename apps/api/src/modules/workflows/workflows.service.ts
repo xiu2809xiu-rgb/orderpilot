@@ -27,6 +27,7 @@ import { maskFlow } from "./domain/flow-view.js";
 import { runningFlowOf } from "./running-flow.js";
 import { SprRecordRepository } from "./spr-record.repository.js";
 import { SprRoutingService } from "./spr-routing.service.js";
+import { StockCheckReader } from "./stock-check-reader.js";
 import { WorkflowReadModel } from "./workflow-read-model.js";
 import { WorkflowTaskRepository } from "./workflow-task.repository.js";
 
@@ -81,6 +82,9 @@ export class WorkflowsService {
     @Optional()
     @Inject(PiRecordRepository)
     private readonly pis?: PiRecordRepository,
+    @Optional()
+    @Inject(StockCheckReader)
+    private readonly stockChecks?: StockCheckReader,
   ) {}
 
   /**
@@ -216,7 +220,8 @@ export class WorkflowsService {
           reversals: sent.reversals,
         }
       : null;
-    return runningFlowOf(flow, view, payments, due, pi);
+    const stockCheck = (await this.stockChecks?.of(orderNo)) ?? null;
+    return { ...runningFlowOf(flow, view, payments, due, pi), stockCheck };
   }
 
   async spr(recordNo: string): Promise<SprDetail> {

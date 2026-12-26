@@ -105,6 +105,20 @@ test("each job also runs for what only it uses, and not for the other's", () => 
   });
 });
 
+test("a picture set runs neither job, and the code it shares with the tests runs one", () => {
+  for (const file of [
+    "apps/e2e/pictures/connectors.pictures.ts",
+    "apps/e2e/playwright.pictures.config.ts",
+    ".github/workflows/pictures.yml",
+  ]) {
+    assert.deepEqual(decide("pull_request", [file]), neither, file);
+  }
+  assert.deepEqual(decide("pull_request", ["apps/e2e/src/picture.ts"]), {
+    images: false,
+    e2e: true,
+  });
+});
+
 test("one input among many docs is enough", () => {
   assert.deepEqual(
     decide("pull_request", ["docs/a.md", "docs/b.png", "apps/api/src/x.ts"]),

@@ -243,3 +243,38 @@
   gap: 0.5rem;
   max-width: 28rem;
 }
+
+/* The matches section under the checks: a heading, one line of why, a table. */
+.od-order-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.od-order-matches-note {
+  max-width: var(--dx-measure);
+}
+
+.od-order-matches-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.od-match-name {
+  display: block;
+}
+
+.od-possible-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  list-style: none;
+}
+
+.od-possible {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
