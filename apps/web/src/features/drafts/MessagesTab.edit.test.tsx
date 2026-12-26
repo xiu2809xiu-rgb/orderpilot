@@ -156,25 +156,40 @@ describe("editing a message", () => {
     expect(requests.updated[0]).toMatchObject({ version: 3 });
   });
 
-  it("shows a message that was sent meanwhile as it is, and says the change was not saved", async () => {
-    const { card, user, subject, save, api } = await editing({
-      fail: { update: { status: 409, code: "CONFLICT" } },
-    });
-    await user.type(subject(), " mine");
-    api.drafts = [
-      draft({
-        status: "SENT",
-        sentByName: "Dev Menon",
-        sentAt: "2026-11-09T04:00:00.000Z",
-      }),
-    ];
-    await save();
-    expect(await within(card).findByRole("alert")).toHaveTextContent(
-      "This message was already sent, so your change was not saved.",
-    );
-    expect(screen.queryByRole("form")).toBeNull();
-    expect(within(card).getByText(/Sent by Dev Menon/)).toBeVisible();
-  });
+  it.each([
+    ["sent", "SENT", "This message was already sent", /Sent by Dev Menon/],
+    ["discarded", "DISCARDED", "This message was discarded", /Discarded by/],
+  ] as const)(
+    "keeps the typed text when someone else %s the message, until it is loaded again",
+    async (_word, status, words, history) => {
+      const { card, user, subject, save, api } = await editing({
+        fail: { update: { status: 409, code: "CONFLICT" } },
+      });
+      await user.type(subject(), " mine");
+      api.drafts = [
+        draft({
+          status,
+          ...(status === "SENT"
+            ? { sentByName: "Dev Menon", sentAt: "2026-11-09T04:00:00.000Z" }
+            : {
+                discardedByName: "Dev Menon",
+                discardedAt: "2026-11-09T04:00:00.000Z",
+              }),
+        }),
+      ];
+      await save();
+      const alert = await within(card).findByRole("alert");
+      expect(alert).toHaveTextContent(`${words}, so nothing was changed.`);
+      expect(alert).toHaveTextContent("what you typed is lost");
+      expect(subject()).toHaveValue("Update on your order PO-7731 mine");
+      await user.click(
+        within(alert).getByRole("button", { name: "Load it again" }),
+      );
+      expect(await within(card).findByText(history)).toBeVisible();
+      expect(screen.queryByRole("form")).toBeNull();
+      expect(within(card).queryByRole("alert")).toBeNull();
+    },
+  );
 
   it("keeps the typed text and offers to load it when no answer comes", async () => {
     const { card, user, subject, save } = await editing({
@@ -331,12 +346,17 @@ describe("editing a message", () => {
     expect(alert).toHaveTextContent(
       "This message was already sent, so nothing was changed.",
     );
-    expect(alert).toHaveTextContent("what you typed is lost");
+    const load = () =>
+      user.click(within(card).getByRole("button", { name: "Load it again" }));
+    await load();
+    await waitFor(() => {
+      expect(within(card).getByRole("alert")).toHaveTextContent(
+        "It could not be read just now.",
+      );
+    });
     expect(subject()).toHaveValue("Update on your order PO-7731 mine");
     api.fail = {};
-    await user.click(
-      within(alert).getByRole("button", { name: "Load it again" }),
-    );
+    await load();
     expect(await within(card).findByText(/Sent by Dev Menon/)).toBeVisible();
     expect(screen.queryByRole("form")).toBeNull();
   });

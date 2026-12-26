@@ -32,6 +32,12 @@ export function useCardProblem(id: string, onEnded: () => void) {
 
   async function fail(action: DraftAction, error: unknown): Promise<void> {
     const found = await problemOf(action, error, () => statusOfDraft(id));
+    if (hasEnded(found.kind) && action === "save") {
+      // What a person typed goes only by a press of theirs, so the message is
+      // read again when they ask for it, and the editor stays until then.
+      setProblem({ ...found, unread: true });
+      return;
+    }
     if (hasEnded(found.kind) || found.kind === "disabled") {
       // Shown as it is now. If that read fails, the card does not say it is.
       const read = await reload().then(

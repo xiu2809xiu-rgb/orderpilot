@@ -134,8 +134,6 @@
     },
     "save": {
       "moved": "Someone changed this message, so your change was not saved. Your text is still here. If you press Load it again, you see their version and what you typed is lost.",
-      "sent": "This message was already sent, so your change was not saved. It is shown as it was sent.",
-      "discarded": "This message was discarded, so your change was not saved.",
       "content": "Take out the bank details. They travel only on the proforma invoice.",
       "limited": "Too many requests. Wait a moment, then press Save again.",
       "forbidden": "You no longer have access to this, so your change was not saved.",

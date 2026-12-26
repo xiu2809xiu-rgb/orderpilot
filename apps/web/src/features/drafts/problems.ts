@@ -21,7 +21,7 @@ export interface Problem {
   action: DraftAction;
   kind: ProblemKind;
   traceId?: string | undefined;
-  /** The draft ended, and it could not be read to show how. */
+  /** The draft ended, and the card does not show it as it is now yet. */
   unread?: boolean;
 }
 
@@ -79,7 +79,7 @@ export function needsRead(problem: Problem): boolean {
   return problem.unread === true || needsReload(problem.kind);
 }
 
-/** The draft ended under the person's hands: it is read again at once. */
+/** The draft ended under the person's hands. */
 export function hasEnded(kind: ProblemKind): boolean {
   return kind === "sent" || kind === "discarded";
 }
