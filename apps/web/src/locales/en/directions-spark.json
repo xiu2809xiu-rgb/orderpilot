@@ -212,9 +212,9 @@
     "openDocumentNoPage": "Open the review page of {{name}}"
   },
   "opens": {
-    "label": "Places you can open",
+    "label": "Places Spark offered",
     "button": "Open {{what}}",
-    "unavailable": "There is no button for {{what}}: this session cannot open it.",
+    "unavailable": "Spark offered {{what}}, but it is not available in this sign-in, so there is no button.",
     "announce_one": "Button under the answer: {{list}}.",
     "announce_other": "Buttons under the answer: {{list}}.",
     "what": {

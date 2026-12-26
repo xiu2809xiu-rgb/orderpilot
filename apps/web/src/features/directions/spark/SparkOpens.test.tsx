@@ -180,9 +180,25 @@ describe("a button under an answer", () => {
     });
     const { dialog } = await answered({ opens: [{ place: "upload" }] });
     const line =
-      "There is no button for the Upload page: this session cannot open it.";
+      "Spark offered the Upload page, but it is not available in this sign-in, so there is no button.";
     expect(thread(dialog).getByText(line)).toBeVisible();
     expect(within(dialog).queryByRole("link", { name: /Upload/ })).toBeNull();
+  });
+
+  // An upload opens on the upload page, so it goes where that page goes.
+  it("is a plain line for an upload where the session has no upload page", async () => {
+    vi.stubEnv("DEV", false);
+    useSessionStore.setState({
+      status: "active",
+      session: { ...sessionFor("SUPPORT"), demo: false },
+    });
+    const { dialog } = await answered({
+      opens: [{ place: "document", id: UPLOAD_ID, name: "po.pdf" }],
+    });
+    const line =
+      "Spark offered your upload po.pdf, but it is not available in this sign-in, so there is no button.";
+    expect(thread(dialog).getByText(line)).toBeVisible();
+    expect(within(dialog).queryByRole("link", { name: /po\.pdf/ })).toBeNull();
   });
 
   it("is a plain line for a page the role may no longer open", async () => {
@@ -191,7 +207,7 @@ describe("a button under an answer", () => {
     const { dialog } = await answered({ opens: [{ place: "roles" }] });
     expect(
       thread(dialog).getByText(
-        "There is no button for the Roles page: this session cannot open it.",
+        "Spark offered the Roles page, but it is not available in this sign-in, so there is no button.",
       ),
     ).toBeVisible();
     expect(within(dialog).queryByRole("link", { name: /Roles/ })).toBeNull();
@@ -203,7 +219,7 @@ describe("a button under an answer", () => {
       sources: [{ kind: "item", id: "I-0025", label: "Item I-0025" }],
     });
     expect(
-      within(dialog).getByRole("list", { name: "Places you can open" }),
+      within(dialog).getByRole("list", { name: "Places Spark offered" }),
     ).toBeVisible();
     expect(within(dialog).getByText("Sources Spark looked at")).toBeVisible();
     expect(await axeViolations(dialog)).toEqual([]);
