@@ -197,7 +197,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Lint and format         | ESLint flat config from `packages/eslint-config` (type-aware, with jsx-a11y, failing on any warning), Prettier and commitlint (config-conventional)                             | Today                                |
 | Git hooks               | Commit message: commitlint. Pre-commit: licence-key guard, samples guard, secretlint, em-dash check and lint-staged. Pre-push: samples guard on every commit                    | Today                                |
 | Dependency updates      | Dependabot for npm, Actions and Docker base images, monthly on the 1st at 06:00 Singapore time, a 7-day cooldown, grouped                                                       | Today                                |
-| CI and scans            | GitHub Actions: `ci.yml` (verify), `security.yml` (Semgrep, gitleaks, OSV), `docker.yml` (Trivy over built and pulled images, and Trivy config) and `dast.yml` (ZAP)            | Today (P-6, P-13, P-24)              |
+| CI and scans            | GitHub Actions: `ci.yml` (verify), `security.yml` (Semgrep, gitleaks, OSV), `docker.yml` (Trivy: images, config), `dast.yml` (ZAP), and `pictures.yml` by hand (ADR 0107)       | Today (P-6, P-13, P-24)              |
 | Shared contracts        | `packages/shared`: zod schemas and types                                                                                                                                        | Today (P-7)                          |
 | API                     | NestJS in layers, with Swagger "OrderPilot API" at `/api/docs`                                                                                                                  | Today (P-8)                          |
 | Logging                 | pino with correlation ids                                                                                                                                                       | Today (P-8)                          |
@@ -396,7 +396,7 @@ Built with P-11, and restyled as Spectra in P-107:
    - what and why;
    - the acceptance criteria with evidence;
    - the real results of `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, plus `docker compose up --build` once it exists;
-   - for UI changes, screenshots in light and dark from a Docker build of the branch, saved in `docs/design/screenshots/<area>/`.
+   - for UI changes, screenshots in light and dark from a Docker build of the branch, saved in `docs/design/screenshots/<area>/`. GitHub can take them (`pictures.yml`, see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 4. **Each story brings its own pieces with it:**
    - its models and migration, tests, `.env.example` entries and `.http` request files;
    - an ADR when it makes a decision;
