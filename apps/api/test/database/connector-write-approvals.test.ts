@@ -8,6 +8,7 @@ import {
   vi,
 } from "vitest";
 import { DomainError } from "../../src/common/domain-error.js";
+import { Database } from "../../src/database/database.js";
 import { ConnectorError } from "../../src/modules/connectors/domain/system-connector.js";
 import { WriteFailure } from "../../src/modules/connectors/domain/writable-connector.js";
 import { previewHashOf } from "../../src/modules/connectors/writes/domain/write-preview.js";
@@ -342,9 +343,18 @@ describe("the permission check of the consumer", () => {
     );
     const deny = () => Promise.reject(denied);
     const before = await t.prisma.client.connectorWriteApproval.count();
+    const atPropose = info();
     await expect(
-      approvals.propose(customerCommand, person("SUPPORT"), info(), deny),
+      approvals.propose(customerCommand, person("SUPPORT"), atPropose, deny),
     ).rejects.toBe(denied);
+    const unproposed = await t.prisma.client.auditEvent.findFirst({
+      where: { traceId: atPropose.traceId },
+    });
+    expect(unproposed?.changes).toMatchObject({
+      reason: "not-permitted",
+      step: "propose",
+      previewHash: previewHashOf("business-central", customerCommand),
+    });
     expect(await t.prisma.client.connectorWriteApproval.count()).toBe(before);
 
     const { proposal, approver } = await approved();
@@ -375,6 +385,21 @@ describe("the permission check of the consumer", () => {
         step,
       });
     }
+  });
+});
+
+describe("a write inside a caller's transaction", () => {
+  it("is refused before anything is spent or sent, so the attempt is always committed before the call", async () => {
+    const { proposal, approver } = await approved();
+    await expect(
+      t.app
+        .get(Database)
+        .transaction(() =>
+          writes.execute(proposal.id, customerCommand, approver, info(), allow),
+        ),
+    ).rejects.toThrow("inside a transaction");
+    expect((await repository.findById(proposal.id))?.consumedAt).toBeNull();
+    expect(fake.grants).toHaveLength(0);
   });
 });
 

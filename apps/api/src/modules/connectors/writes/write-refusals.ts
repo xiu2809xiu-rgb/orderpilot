@@ -68,12 +68,12 @@ export class WriteRefusals {
     entityId: string,
     actor: WriteActor,
     info: WriteRequestInfo,
-    step: string,
+    extra: { readonly previewHash?: string; readonly step: string },
   ): Promise<void> {
     try {
       await authorise(actor);
     } catch (error) {
-      await this.record("not-permitted", entityId, actor, info, { step });
+      await this.record("not-permitted", entityId, actor, info, extra);
       throw error;
     }
   }

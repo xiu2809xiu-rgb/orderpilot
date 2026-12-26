@@ -62,13 +62,10 @@ export class WriteApprovalService {
     authorise: Authorise,
   ): Promise<Proposal> {
     const previewHash = previewHashOf(this.connector.id, command);
-    await this.refusals.authorised(
-      authorise,
+    await this.refusals.authorised(authorise, previewHash, proposer, info, {
       previewHash,
-      proposer,
-      info,
-      "propose",
-    );
+      step: "propose",
+    });
     if (!this.connector.writable) {
       return this.refusals.refuse(
         "write-unsupported",
@@ -136,7 +133,8 @@ export class WriteApprovalService {
     authorise: Authorise,
   ): Promise<void> {
     const step = decision === "approved" ? "approve" : "reject";
-    await this.refusals.authorised(authorise, id, person, info, step);
+    // Before the row is read, so a person who may not act learns nothing about it.
+    await this.refusals.authorised(authorise, id, person, info, { step });
     const row = await this.approvals.findById(id);
     if (row === null) {
       return this.refusals.refuse("unknown-approval", id, person, info, {

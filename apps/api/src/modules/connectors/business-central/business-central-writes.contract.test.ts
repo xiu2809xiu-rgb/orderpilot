@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { trace, type Tracer } from "@opentelemetry/api";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Secret } from "../../../common/secret.js";
 import { CachingConnector } from "../caching-connector.js";
 import { ConnectorError } from "../domain/system-connector.js";
@@ -461,8 +462,19 @@ describe("the adapter refuses a grant it cannot trust", () => {
     expect(since(mark)).toHaveLength(0);
   });
 
-  it("sends no secret or token in a log line", async () => {
+  it("sends no secret, token or value of the command in a log line or a span", async () => {
+    // The client takes its tracer when it is built, so the spy comes first.
+    const spans: string[] = [];
+    const spy = vi.spyOn(trace, "getTracer").mockReturnValue({
+      startSpan: (name: string) => ({
+        setAttribute: (key: string, value: unknown) => {
+          spans.push(`${name} ${key} ${String(value)}`);
+        },
+        end: () => undefined,
+      }),
+    } as unknown as Tracer);
     const { connector } = connect();
+    spy.mockRestore();
     warnings.length = 0;
     await connector.write(grantFor(customerCommand));
     front.failNext(1, 503);
@@ -473,7 +485,8 @@ describe("the adapter refuses a grant it cannot trust", () => {
       .find((h): h is string => typeof h === "string");
     expect(bearer).toBeDefined();
     const token = (bearer ?? "").replace("Bearer ", "");
-    for (const line of warnings) {
+    expect(spans.length).toBeGreaterThan(0);
+    for (const line of [...warnings, ...spans]) {
       expect(line).not.toContain(token);
       expect(line).not.toContain(mock.clientSecret);
       expect(line).not.toContain("Write Test Trading");
