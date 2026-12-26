@@ -11,6 +11,8 @@
 // 5. The migrate service runs `prisma migrate deploy` and then
 //    `dist/database/markers/record-migration-markers.js`, in that order, so a
 //    release records the audit events of what its migrations changed (#466).
+// 6. Redis runs as its own user. With every capability dropped, root cannot write
+//    to /data, so Redis restarts for ever and the api never starts.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -33,6 +35,7 @@ export function checkCompose(text) {
     .filter((line) => !line.trimStart().startsWith("#"));
 
   let service = "";
+  let redisUser = "";
   let inServices = false;
   for (const line of lines) {
     if (/^services:/.test(line)) inServices = true;
@@ -42,6 +45,8 @@ export function checkCompose(text) {
     if (inServices && /^\s+ports:/.test(line) && service !== "caddy") {
       problems.push(`${service} publishes a port; only caddy may`);
     }
+    const user = /^ {4}user:\s*(\S+)/.exec(line);
+    if (inServices && service === "redis" && user) redisUser = user[1] ?? "";
     const image = /^\s+image:\s*(\S+)/.exec(line);
     if (image?.[1]) {
       const ref = image[1];
@@ -51,6 +56,11 @@ export function checkCompose(text) {
         problems.push(`${service} image ${ref} is not pinned by digest`);
       }
     }
+  }
+  if (redisUser !== "redis") {
+    problems.push(
+      "redis must run as `user: redis`: root cannot write to /data here",
+    );
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");
