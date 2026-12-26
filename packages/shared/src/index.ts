@@ -23,6 +23,7 @@ export * from "./money.js";
 export * from "./monitoring/index.js";
 export * from "./operation-log.js";
 export * from "./order-attachments.js";
+export * from "./order-matches.js";
 export * from "./order-seed.js";
 export * from "./order.js";
 export * from "./orders.js";
