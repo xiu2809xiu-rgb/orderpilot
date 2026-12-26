@@ -21,6 +21,8 @@ export interface Problem {
   action: DraftAction;
   kind: ProblemKind;
   traceId?: string | undefined;
+  /** The draft ended, and it could not be read to show how. */
+  unread?: boolean;
 }
 
 /**
@@ -70,6 +72,11 @@ export async function problemOf(
 /** The draft on screen cannot be trusted until it is read again. */
 export function needsReload(kind: ProblemKind): boolean {
   return kind === "moved" || kind === "missing" || kind === "unknown";
+}
+
+/** Nothing is offered on the card until the message is read again. */
+export function needsRead(problem: Problem): boolean {
+  return problem.unread === true || needsReload(problem.kind);
 }
 
 /** The draft ended under the person's hands: it is read again at once. */

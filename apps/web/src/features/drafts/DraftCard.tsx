@@ -3,12 +3,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CardActions } from "./CardActions";
 import { CardAlert } from "./CardAlert";
+import { CardDialogs, type Asked } from "./CardDialogs";
 import { CardHeading } from "./CardHeading";
-import { DiscardDialog } from "./DiscardDialog";
 import { DraftBody } from "./DraftBody";
 import { DraftEditor } from "./DraftEditor";
-import { SendDialog } from "./SendDialog";
-import { needsReload } from "./problems";
+import { needsRead } from "./problems";
 import { useCardProblem } from "./useCardProblem";
 import { useDraftActions } from "./useDraftActions";
 import type { DraftRights } from "./useDraftRights";
@@ -45,10 +44,8 @@ export function DraftCard({
   const editButton = useRef<HTMLButtonElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
   const discardButton = useRef<HTMLButtonElement>(null);
-  const [sending, setSending] = useState<Draft | null>(null);
-  const [discarding, setDiscarding] = useState(false);
-  // Where focus goes once the editor or a dialog has gone.
-  const after = useRef<"heading" | "button">("button");
+  const [asked, setAsked] = useState<Asked | null>(null);
+  // Where focus goes once the editor has gone.
   const [focusOn, setFocusOn] = useState<"heading" | "edit" | null>(null);
   const [dirtyOf] = useState(() => (on: boolean) => {
     onDirty(draft.id, on);
@@ -75,17 +72,27 @@ export function DraftCard({
     onEditing(draft.id, false);
     setFocusOn(to);
   };
-  const askSend = () => {
+  const ask = (to: Asked["to"]) => () => {
     card.clear();
-    after.current = "button";
-    setSending(draft);
+    setAsked({ to, seen: draft });
   };
   const open = draft.status === "DRAFT";
   // Until it is read again nothing is offered, so nothing is sent blindly.
   const trusted =
     !card.problem ||
-    !(needsReload(card.problem.kind) || card.problem.kind === "forbidden");
+    !(needsRead(card.problem) || card.problem.kind === "forbidden");
   const act = open && !editing && trusted;
+  // Leaving the editor stores nothing, so it cannot make an unread message
+  // trusted: what went wrong stays until the message is read.
+  const leave = () => {
+    if (trusted) {
+      close("edit");
+      return;
+    }
+    onEditing(draft.id, false);
+    setFocusOn("heading");
+    if (card.problem && needsRead(card.problem)) void card.load();
+  };
   return (
     <article
       aria-labelledby={headingId}
@@ -101,9 +108,7 @@ export function DraftCard({
           onSaved={() => {
             close("edit");
           }}
-          onCancel={() => {
-            close("edit");
-          }}
+          onCancel={leave}
           onFailed={(error) => card.fail("save", error)}
         />
       ) : (
@@ -112,13 +117,16 @@ export function DraftCard({
       {card.problem ? (
         <CardAlert
           problem={card.problem}
+          editing={editing}
           loading={card.loading}
           onLoad={() => {
             void card.load().then((read) => {
               if (read) close("heading");
             });
           }}
-          onRetrySend={rights.send && sendingEnabled && open ? askSend : null}
+          onRetrySend={
+            rights.send && sendingEnabled && open ? ask("send") : null
+          }
         />
       ) : null}
       {markAsked && draft.status === "SENT" ? (
@@ -138,55 +146,28 @@ export function DraftCard({
               }
             : null
         }
-        onSend={act && rights.send && sendingEnabled ? askSend : null}
-        onDiscard={
-          act && rights.edit
-            ? () => {
-                card.clear();
-                after.current = "button";
-                setDiscarding(true);
-              }
-            : null
-        }
+        onSend={act && rights.send && sendingEnabled ? ask("send") : null}
+        onDiscard={act && rights.edit ? ask("discard") : null}
       />
-      {sending ? (
-        <SendDialog
-          draft={sending}
-          onClose={() => {
-            setSending(null);
-          }}
-          onSend={async () => {
-            await send
-              .mutateAsync(sending)
-              .catch((error: unknown) => card.fail("send", error));
-            after.current = "heading";
-            setSending(null);
-          }}
-          returnTo={() =>
-            after.current === "heading" ? heading.current : sendButton.current
-          }
-        />
-      ) : null}
-      {discarding ? (
-        <DiscardDialog
-          subject={draft.subject}
-          onClose={() => {
-            setDiscarding(false);
-          }}
-          onDiscard={async (reason) => {
-            await discard
-              .mutateAsync({ seen: draft, reason })
-              .catch((error: unknown) => card.fail("discard", error));
-            after.current = "heading";
-            setDiscarding(false);
-          }}
-          returnTo={() =>
-            after.current === "heading"
-              ? heading.current
-              : discardButton.current
-          }
-        />
-      ) : null}
+      <CardDialogs
+        asked={asked}
+        headingRef={heading}
+        sendRef={sendButton}
+        discardRef={discardButton}
+        onSend={async (seen) => {
+          await send
+            .mutateAsync(seen)
+            .catch((error: unknown) => card.fail("send", error));
+        }}
+        onDiscard={async (seen, reason) => {
+          await discard
+            .mutateAsync({ seen, reason })
+            .catch((error: unknown) => card.fail("discard", error));
+        }}
+        onClose={() => {
+          setAsked(null);
+        }}
+      />
     </article>
   );
 }

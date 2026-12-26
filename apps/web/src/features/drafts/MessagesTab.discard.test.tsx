@@ -19,13 +19,13 @@ describe("discarding a message", () => {
     api.drafts ??= [draft()];
     const requests = serveDrafts(api);
     const user = userEvent.setup();
-    renderMessages();
+    const { queries } = renderMessages();
     const card = await screen.findByRole("article");
     await user.click(within(card).getByRole("button", { name: "Discard" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Discard this message?",
     });
-    return { requests, user, card, dialog };
+    return { api, requests, user, card, dialog, queries };
   }
 
   it("asks once, starts on Keep it, and gives focus back when the message is kept", async () => {
@@ -75,5 +75,16 @@ describe("discarding a message", () => {
     expect(await within(card).findByRole("alert")).toHaveTextContent(
       "Someone changed this message, so it was not discarded.",
     );
+  });
+
+  it("discards the text the dialog was opened on, not one that arrived under it", async () => {
+    const { dialog, user, api, queries, requests } = await discarding();
+    api.drafts = [draft({ version: 9, subject: "Theirs" })];
+    await queries.refetchQueries();
+    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    await waitFor(() => {
+      expect(requests.discarded).toHaveLength(1);
+    });
+    expect(requests.discarded).toEqual([{ version: 3 }]);
   });
 });

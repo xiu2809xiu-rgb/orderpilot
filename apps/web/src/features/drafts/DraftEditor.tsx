@@ -98,7 +98,7 @@ export function DraftEditor({
   const submit = form.handleSubmit(async (values) => {
     const change = changesOf(seen, values);
     if (change === null) {
-      onSaved();
+      onCancel();
       return;
     }
     try {
@@ -175,7 +175,11 @@ export function DraftEditor({
           type="button"
           variant="ghost"
           className="max-sm:min-h-11"
-          onClick={onCancel}
+          aria-disabled={busy}
+          onClick={() => {
+            // A save on its way is not stopped by leaving, so the form stays.
+            if (!going.current) onCancel();
+          }}
         >
           {t("actions.cancel")}
         </Button>

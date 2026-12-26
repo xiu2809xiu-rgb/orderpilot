@@ -36,7 +36,14 @@ export function LeaveDialog({
         onOpenAutoFocus={focus.onOpenAutoFocus}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          returnTo()?.focus();
+          // A change of tab takes the field and the heading with it: the tab
+          // the person went to is what is left to stand on.
+          const target =
+            returnTo() ??
+            document.querySelector<HTMLElement>(
+              '[role="tab"][aria-selected="true"]',
+            );
+          target?.focus();
         }}
       >
         <DialogHeader className="text-left">

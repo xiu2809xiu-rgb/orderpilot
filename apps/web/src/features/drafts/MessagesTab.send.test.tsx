@@ -266,4 +266,48 @@ describe("sending a message", () => {
     expect(within(card).queryByRole("alert")).toBeNull();
     expect(requests.sent).toHaveLength(1);
   }, 30_000);
+
+  it("still offers no send after the person looks at another tab and comes back", async () => {
+    const { card, confirm, user } = await asking({ fail: { send: "network" } });
+    await confirm();
+    await within(card).findByRole("alert");
+    await user.click(screen.getByRole("tab", { name: /^Lines/ }));
+    await user.click(screen.getByRole("tab", { name: "Messages" }));
+    const again = await screen.findByRole("article");
+    expect(within(again).getByRole("alert")).toHaveTextContent(
+      "it is not known whether the message was sent",
+    );
+    expect(within(again).queryByRole("button", { name: "Send" })).toBeNull();
+    expect(
+      within(again).getByRole("button", { name: "Load it again" }),
+    ).toBeVisible();
+  });
+
+  it("does not say a sent message is shown as it is when it cannot be read", async () => {
+    const { card, confirm, user, api } = await asking();
+    api.drafts = [
+      draft({
+        status: "SENT",
+        sentByName: "Dev Menon",
+        sentAt: "2026-11-09T04:00:00.000Z",
+      }),
+    ];
+    api.fail = {
+      send: { status: 409, code: "CONFLICT" },
+      list: { status: 404, code: "NOT_FOUND" },
+    };
+    await confirm();
+    const alert = await within(card).findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "This message was already sent, so nothing was changed. Load it again to see it as it is now.",
+    );
+    for (const name of ["Edit", "Send", "Discard"]) {
+      expect(within(card).queryByRole("button", { name }), name).toBeNull();
+    }
+    api.fail = {};
+    await user.click(
+      within(alert).getByRole("button", { name: "Load it again" }),
+    );
+    expect(await within(card).findByText(/Sent by Dev Menon/)).toBeVisible();
+  });
 });

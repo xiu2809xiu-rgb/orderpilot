@@ -1,16 +1,19 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { CardProblem } from "./CardProblem";
-import { needsReload, type Problem } from "./problems";
+import { needsRead, type Problem } from "./problems";
 
 /** A card's own refusal, with the one button that helps. */
 export function CardAlert({
   problem,
+  editing,
   loading,
   onLoad,
   onRetrySend,
 }: {
   problem: Problem & { loadFailed?: boolean };
+  /** The typed text is still on the screen. */
+  editing: boolean;
   loading: boolean;
   onLoad: () => void;
   /** Null where sending again is not offered to this person. */
@@ -22,8 +25,19 @@ export function CardAlert({
     (problem.kind === "inbox" || problem.kind === "limited")
       ? onRetrySend
       : null;
-  const reload = needsReload(problem.kind);
-  const words = t(`problem.${problem.action}.${problem.kind}`);
+  const reload = needsRead(problem);
+  const said = () => {
+    if (problem.unread) {
+      const ended = t(`problem.unread.${problem.kind}`);
+      return editing ? `${ended} ${t("problem.typed")}` : ended;
+    }
+    // The editor's words speak of typed text, which is gone once it closed.
+    if (problem.action === "save" && !editing && reload) {
+      return t(`problem.left.${problem.kind}`);
+    }
+    return t(`problem.${problem.action}.${problem.kind}`);
+  };
+  const words = said();
   return (
     <CardProblem
       text={problem.loadFailed ? `${words} ${t("problem.loadFailed")}` : words}

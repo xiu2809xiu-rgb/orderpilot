@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
 import {
   draft,
+  gate,
   loadPageWords,
   renderMessages,
   serveDrafts,
@@ -131,7 +132,7 @@ describe("editing a message", () => {
     await save();
     const alert = await within(card).findByRole("alert");
     expect(alert).toHaveTextContent("Someone changed this message");
-    expect(alert).toHaveTextContent("what you typed will be lost");
+    expect(alert).toHaveTextContent("what you typed is lost");
     expect(subject()).toHaveValue("Update on your order PO-7731 mine");
     await user.click(
       within(alert).getByRole("button", { name: "Load it again" }),
@@ -222,5 +223,135 @@ describe("editing a message", () => {
     await user.click(screen.getByRole("tab", { name: /^Lines/ }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.state.location.search).toBe("?tab=lines");
+  });
+
+  it("stays open on Cancel while a save is on its way", async () => {
+    const { hold, open } = gate();
+    const { user, subject, save, requests } = await editing({ hold });
+    await user.type(subject(), " mine");
+    await save();
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await user.click(cancel);
+    expect(subject()).toHaveValue("Update on your order PO-7731 mine");
+    expect(cancel).toHaveAttribute("aria-disabled", "true");
+    open();
+    expect(await screen.findByText("Message saved")).toBeVisible();
+    expect(requests.updated).toHaveLength(1);
+  });
+
+  it.each([
+    ["Cancel", ""],
+    ["Save with nothing changed", " mine"],
+  ])(
+    "reads a message left unknown before it offers anything, after %s",
+    async (press, undo) => {
+      const { card, user, subject, save, api } = await editing({
+        fail: { update: "network" },
+      });
+      await user.type(subject(), " mine");
+      await save();
+      await within(card).findByRole("alert");
+      api.fail = { list: { status: 404, code: "NOT_FOUND" } };
+      if (undo === "") {
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+      } else {
+        await user.type(subject(), "{Backspace>5/}");
+        await save();
+      }
+      expect(screen.queryByRole("form")).toBeNull();
+      await waitFor(() => {
+        expect(within(card).getByRole("alert")).toHaveTextContent(
+          "It could not be read just now.",
+        );
+      });
+      expect(within(card).getByRole("alert")).toHaveTextContent(
+        "It is not known whether your change was saved. Load it again to see what is stored.",
+      );
+      for (const name of ["Edit", "Send", "Discard"]) {
+        expect(within(card).queryByRole("button", { name }), name).toBeNull();
+      }
+      expect(within(card).getByRole("heading")).toHaveFocus();
+      api.fail = {};
+      await user.click(
+        within(card).getByRole("button", { name: "Load it again" }),
+      );
+      expect(
+        await within(card).findByRole("button", { name: "Edit" }),
+      ).toBeVisible();
+      expect(within(card).queryByRole("alert")).toBeNull();
+    },
+  );
+
+  it("shows the newer text on Cancel after someone else changed the message", async () => {
+    const { card, user, subject, save, api } = await editing({
+      fail: { update: { status: 409, code: "CONFLICT" } },
+    });
+    await user.type(subject(), " mine");
+    api.drafts = [draft({ version: 4, subject: "Theirs" })];
+    await save();
+    await within(card).findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(await within(card).findByText("Theirs")).toBeVisible();
+    expect(within(card).queryByRole("alert")).toBeNull();
+  });
+
+  it("gives no buttons back on Cancel once a save was refused for want of access", async () => {
+    const { card, user, subject, save } = await editing({
+      fail: { update: { status: 403, code: "FORBIDDEN" } },
+    });
+    await user.type(subject(), " mine");
+    await save();
+    await within(card).findByRole("alert");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(within(card).getByRole("alert")).toHaveTextContent(
+      "You no longer have access to this",
+    );
+    expect(within(card).queryByRole("button", { name: "Send" })).toBeNull();
+  });
+
+  it("keeps the typed text when the message was sent but cannot be read yet", async () => {
+    const { card, user, subject, save, api } = await editing({
+      fail: { update: { status: 409, code: "CONFLICT" } },
+    });
+    await user.type(subject(), " mine");
+    api.drafts = [
+      draft({
+        status: "SENT",
+        sentByName: "Dev Menon",
+        sentAt: "2026-11-09T04:00:00.000Z",
+      }),
+    ];
+    api.fail = {
+      update: { status: 409, code: "CONFLICT" },
+      list: { status: 404, code: "NOT_FOUND" },
+    };
+    await save();
+    const alert = await within(card).findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "This message was already sent, so nothing was changed.",
+    );
+    expect(alert).toHaveTextContent("what you typed is lost");
+    expect(subject()).toHaveValue("Update on your order PO-7731 mine");
+    api.fail = {};
+    await user.click(
+      within(alert).getByRole("button", { name: "Load it again" }),
+    );
+    expect(await within(card).findByText(/Sent by Dev Menon/)).toBeVisible();
+    expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("puts focus on the tab the person left for", async () => {
+    const { user, subject } = await editing();
+    await user.type(subject(), " unsaved");
+    await user.click(screen.getByRole("tab", { name: /^Lines/ }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: /Leave/,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("tab", { name: /^Lines/ })).toHaveFocus();
+    });
   });
 });
