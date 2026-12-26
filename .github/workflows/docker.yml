@@ -84,7 +84,7 @@ jobs:
         with:
           source: .
           files: docker-compose.yml
-          targets: minio,migrate,api,web,mock-template
+          targets: minio,migrate,api,web,mock-template,mock-business-central
           load: true
           set: |
             minio.cache-from=type=gha,scope=minio
@@ -122,6 +122,7 @@ jobs:
             orderpilot/api-migrate:local \
             orderpilot/web:local \
             orderpilot/mock-template:local \
+            orderpilot/mock-business-central:local \
             "$(docker compose config --images | grep '^orderpilot/minio:')"; do
             echo "::group::$image"
             "$RUNNER_TEMP/trivy" image --scanners vuln --ignorefile .trivyignore \

@@ -1,9 +1,9 @@
 import {
-  PO_DOCUMENT_FIELD_KINDS,
+  DOCUMENT_FIELD_KINDS,
   documentValueCodeOf,
   documentValueSchemaFor,
   type DocumentValueCode,
-  type PoDocumentFieldKey,
+  type DocumentFieldKey,
 } from "@orderpilot/shared";
 import { ValueNormaliser } from "./value-normaliser.js";
 
@@ -25,12 +25,12 @@ export type CorrectedValue =
 export class CorrectionValue {
   constructor(private readonly normaliser = new ValueNormaliser()) {}
 
-  check(key: PoDocumentFieldKey, typed: string): CorrectedValue {
+  check(key: DocumentFieldKey, typed: string): CorrectedValue {
     const shape = documentValueSchemaFor(key).safeParse(typed);
     if (!shape.success)
       return { ok: false, code: documentValueCodeOf(shape.error) };
 
-    const kind = PO_DOCUMENT_FIELD_KINDS[key];
+    const kind = DOCUMENT_FIELD_KINDS[key];
     const reading = this.normaliser.read(kind, typed);
     if (!reading.ok) return { ok: false, code: reading.problem };
     // "$" alone reads as US dollars, flagged: a person typing it has not said which dollar.

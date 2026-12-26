@@ -46,7 +46,7 @@ export function SparkPageButton({
         aria-controls={region}
         // aria-disabled and not disabled: a disabled button drops focus in some browsers.
         aria-disabled={loading}
-        className="w-fit pointer-coarse:min-h-11 aria-disabled:cursor-progress aria-disabled:opacity-50"
+        className="w-fit pointer-coarse:min-h-11 aria-disabled:cursor-progress"
         onClick={() => {
           if (loading) return;
           setState(open ? "none" : "loading");

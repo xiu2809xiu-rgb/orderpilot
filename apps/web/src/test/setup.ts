@@ -24,7 +24,7 @@ configure({ asyncUtilTimeout: 5_000 });
 // Tests that name no handler keep their own fetch stubs: bypass lets anything
 // unhandled through, and a stub replaces the patched fetch anyway.
 beforeAll(async () => {
-  server.listen({ onUnhandledRequest: "bypass" });
+  server.listen({ onUnhandledFrame: "bypass" });
   await i18nReady;
   // The common components read this namespace; load it so tests render at once.
   await i18n.loadNamespaces(["components", "gallery"]);

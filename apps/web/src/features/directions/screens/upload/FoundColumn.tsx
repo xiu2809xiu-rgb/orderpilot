@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
+import { isReadable } from "@orderpilot/shared";
 import type { DocumentsFields200Data } from "@/lib/api/generated/model";
+import { DocumentTypeCard } from "./DocumentTypeCard";
 import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
 import { FieldsProgress } from "./FieldsProgress";
 import type { FoundField } from "./foundFields";
 import { FoundFieldList } from "./FoundFieldList";
 import { FoundLines } from "./FoundLines";
 import { ConfirmDocument } from "./ConfirmDocument";
+import { ReadAsNote } from "./ReadAsNote";
 import { useTranslation } from "react-i18next";
 import { droppedLines, type Progress } from "./reviewState";
-import type { RowReview } from "./reviewTypes";
+import { effectiveType, type RowReview } from "./reviewTypes";
 import type { Selection } from "./useFieldSelection";
 
 /** What a person who may decide gets beside the list. Absent, the list is only read. */
@@ -32,6 +35,7 @@ export interface Decisions {
  * that may not decide is told who does.
  */
 export function FoundColumn({
+  documentId,
   query,
   result,
   retry,
@@ -40,7 +44,9 @@ export function FoundColumn({
   onRevealed,
   decisions,
   readOnlyNote,
+  onShowType,
 }: {
+  documentId: string;
   query: { isError: boolean; error: unknown };
   result: DocumentsFields200Data | undefined;
   retry: () => void;
@@ -49,14 +55,42 @@ export function FoundColumn({
   onRevealed: (what: "row", n: number) => void;
   decisions: Decisions | null;
   readOnlyNote: boolean;
+  /** Turns the page to where the type was read from. */
+  onShowType: (page: number, segmentId: string | null) => void;
 }) {
   const { t } = useTranslation("directions-intake");
   if (query.isError)
     return <FieldsFailed error={query.error} onRetry={retry} />;
   if (!result) return <FieldsLoading />;
-  if (result.fields.length === 0) return <FieldsEmpty />;
+  // The fields are served only while the type to act on is the type they were read as, so that type is the one that stands.
+  const readType = result.classification
+    ? effectiveType(result.classification)
+    : "CUSTOMER_PO";
+  // The type comes first: it is the first thing a person decides, and the fields below are read as that type.
+  const typeCard = result.classification ? (
+    <div className="mb-3">
+      <DocumentTypeCard
+        documentId={documentId}
+        documentVersion={result.documentVersion}
+        classification={result.classification}
+        canDecide={decisions !== null}
+        fieldsMissing={false}
+        readAs={isReadable(readType) ? readType : null}
+        notAPo={result.warnings.includes("not_a_po")}
+        onShow={onShowType}
+      />
+    </div>
+  ) : null;
+  if (result.fields.length === 0)
+    return (
+      <>
+        {typeCard}
+        <FieldsEmpty />
+      </>
+    );
   return (
     <>
+      {typeCard}
       {decisions ? (
         <div className="mb-3">
           <FieldsProgress progress={decisions.progress} />
@@ -66,6 +100,7 @@ export function FoundColumn({
           {t("found.noDecide")}
         </p>
       ) : null}
+      <ReadAsNote type={readType} fields={result.fields} />
       <FoundFieldList
         fields={result.fields}
         selection={selection}

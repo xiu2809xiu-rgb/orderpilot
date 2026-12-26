@@ -1,0 +1,46 @@
+# Extraction harness: Mock AI on the demo, hold-out and Chromium POs
+
+Synthetic demo data. This run reads POs with the Mock AI rules, which were written and tuned on these templates. Its score shows that the harness works and guards against regressions. It is not a measure of accuracy on real documents. The 95% target is measured only when a person runs a real model through the app (`pnpm eval:app`).
+
+Gate: PASS (target 95.0% of fields, no confident wrong or invented value, every part number, quantity, unit price and currency right).
+
+Scored: every field the ground truth holds. Not scored: fields the ground truth does not hold, the scanned PO (it needs the vision step), and the 6 documents that are not POs. Lines are compared by position. Empty values count as missed. Money and quantity are compared as exact decimals, with no tolerance.
+
+| Group | Documents | Fields right | Mean per document | Required fields right | Match-critical right | Confident faults | Documents all right |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| All documents | 46 | 973 of 984 (98.9%) | 98.9% | 469 of 469 | 331 of 331 | 0 | 35 |
+| Demo POs | 5 | 99 of 100 (99.0%) | 99.0% | 47 of 47 | 32 of 32 | 0 | 4 |
+| Hold-out POs | 40 | 845 of 855 (98.8%) | 98.8% | 409 of 409 | 289 of 289 | 0 | 30 |
+| Chromium-printed PO (not made by our generator) | 1 | 29 of 29 (100.0%) | 100.0% | 13 of 13 | 10 of 10 | 0 | 1 |
+| Layout boxed | 11 | 236 of 236 (100.0%) | 100.0% | 113 of 113 | 80 of 80 | 0 | 11 |
+| Layout branded | 11 | 236 of 236 (100.0%) | 100.0% | 113 of 113 | 80 of 80 | 0 | 11 |
+| Layout chromium | 1 | 29 of 29 (100.0%) | 100.0% | 13 of 13 | 10 of 10 | 0 | 1 |
+| Layout letter | 11 | 230 of 241 (95.4%) | 95.3% | 116 of 116 | 83 of 83 | 0 | 0 |
+| Layout table | 12 | 242 of 242 (100.0%) | 100.0% | 114 of 114 | 78 of 78 | 0 | 12 |
+
+| Field kind | Fields right |
+| --- | --- |
+| address | 81 of 92 (88.0%) |
+| currency | 46 of 46 (100.0%) |
+| date | 92 of 92 (100.0%) |
+| money | 238 of 238 (100.0%) |
+| quantity | 95 of 95 (100.0%) |
+| text | 421 of 421 (100.0%) |
+
+Documents whose number of lines differs from the truth: 0. Values invented for fields the truth lacks: 0 (reported, not part of the headline).
+
+## Fields not right
+- demo/po-letter-so-0119: billTo (missed)
+- holdout/holdout-po-letter-so-0010: billTo (missed)
+- holdout/holdout-po-letter-so-0017: billTo (missed)
+- holdout/holdout-po-letter-so-0037: billTo (missed)
+- holdout/holdout-po-letter-so-0044: billTo (missed)
+- holdout/holdout-po-letter-so-0045: billTo (missed)
+- holdout/holdout-po-letter-so-0048: billTo (missed)
+- holdout/holdout-po-letter-so-0052: billTo (missed)
+- holdout/holdout-po-letter-so-0053: billTo (missed)
+- holdout/holdout-po-letter-so-0056: billTo (missed)
+- holdout/holdout-po-letter-so-0059: billTo (missed)
+
+## Invented values
+None.

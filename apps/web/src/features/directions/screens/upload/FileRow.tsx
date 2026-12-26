@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ProgressBar } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { FileType } from "@/components/kit/FileType";
-import { sizeText } from "./sizeText";
+import { sizeText } from "@/lib/sizeText";
 import type { UploadRow } from "./useUploads";
 
 /** What the preview will do with a ready file, said before any reading starts. */

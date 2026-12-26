@@ -1,9 +1,10 @@
 # The whole stack: PostgreSQL (with pgvector), Redis, MinIO and Mailpit, then the
-# migrations and the seed, then the API, the worker and the web app. Every port,
-# name and password comes from the root .env (copy .env.example to .env), with
-# the same safe defaults, so `docker compose up --build` works on a fresh clone,
-# with no .env at all. Grafana's otel-lgtm and the mock services are extra, under
-# the profiles "observability" and "mocks": they start only when asked for.
+# migrations, their audit events and the seed, then the API, the worker and the
+# web app. Every port, name and password comes from the root .env (copy
+# .env.example to .env), with the same safe defaults, so `docker compose up
+# --build` works on a fresh clone, with no .env at all. Grafana's otel-lgtm and
+# the mock services are extra, under the profiles "observability" and "mocks":
+# they start only when asked for.
 #
 #   docker compose up --build       everything; the app opens on STACK_WEB_PORT
 #   pnpm stack:up                   only the four stores, for `pnpm dev`
@@ -47,6 +48,9 @@ x-app-env: &app-env
   S3_CREATE_BUCKET: ${S3_CREATE_BUCKET:-true}
   SMTP_HOST: mailpit
   SMTP_PORT: 1025
+  # Bare names stay unset when the .env has no line for them (P-87 step 2).
+  SMTP_FROM:
+  SMTP_TIMEOUT_MS:
   # Off unless the .env sets them.
   METRICS_TOKEN:
   SENTRY_DSN:
@@ -78,6 +82,24 @@ x-app-env: &app-env
   AI_BEDROCK_ACCESS_KEY_ID:
   AI_BEDROCK_SECRET_ACCESS_KEY:
   AI_BEDROCK_SESSION_TOKEN:
+  # Where master data comes from (P-20): synthetic unless the .env says
+  # business-central. The api and the worker get the same names. Bare names
+  # stay unset when the .env has no line for them.
+  MASTER_DATA_SOURCE: ${MASTER_DATA_SOURCE:-synthetic}
+  BC_API_URL:
+  BC_TOKEN_URL:
+  BC_TENANT_ID:
+  BC_ENVIRONMENT:
+  BC_COMPANY:
+  BC_CLIENT_ID:
+  BC_CLIENT_SECRET:
+  BC_SCOPE:
+  BC_TIMEOUT_MS:
+  BC_MAX_ATTEMPTS:
+  BC_OPERATION_DEADLINE_MS:
+  BC_MAX_ROWS:
+  BC_CACHE_SECONDS:
+  BC_IS_MOCK:
   # Spark (P-95): what the stored data is, and its question limits. The origin
   # must reach the container, or "real" in the .env would be ignored and Spark
   # would declare real data synthetic. It is passed as it is, with no default
@@ -205,7 +227,8 @@ services:
       timeout: 3s
       retries: 20
 
-  # One shot: applies the migrations, then the seed, which is safe to run again.
+  # One shot: applies the migrations, writes the audit events of what they changed
+  # (#466), then the seed. Each step is safe to run again.
   # The API and the worker start only after it has exited with 0.
   migrate:
     build:
@@ -270,10 +293,10 @@ services:
       api:
         condition: service_healthy
 
-  # The template the mock services start from (docker/mock). P-19 adds
-  # mock-business-central beside it. Off unless asked for, and only reached over the
-  # compose network:
-  #   docker compose --profile mocks up -d --build mock-template
+  # The template the mock services start from (docker/mock), and the mock
+  # Business Central (P-19) built from it. Off unless asked for, and only reached
+  # over the compose network:
+  #   docker compose --profile mocks up -d --build mock-template mock-business-central
   mock-template:
     <<: *hardened
     profiles: ["mocks"]
@@ -283,6 +306,24 @@ services:
       args:
         SERVICE: mock-template
     image: orderpilot/mock-template:local
+
+  # The mock of Business Central's API v2.0 (docs/api/mock-systems.md), served
+  # from packages/synthetic-data, in memory, labelled "Mock" in every answer. No
+  # port is published: another container reaches it at http://mock-business-central:8090.
+  # Its client id and secret are made up and protect nothing. The image's own
+  # health check (docker/mock/Dockerfile) is the one compose waits for.
+  mock-business-central:
+    <<: *hardened
+    profiles: ["mocks"]
+    build:
+      context: .
+      dockerfile: docker/mock/Dockerfile
+      args:
+        SERVICE: mock-business-central
+    image: orderpilot/mock-business-central:local
+    environment:
+      MOCK_BC_CLIENT_ID: ${MOCK_BC_CLIENT_ID:-orderpilot-mock-client}
+      MOCK_BC_CLIENT_SECRET: ${MOCK_BC_CLIENT_SECRET:-mock-secret-not-a-real-secret}
 
   # Traces, metrics and logs in one container (ADR 0021): the OpenTelemetry
   # collector, Tempo, Prometheus, Loki and Grafana. Off unless asked for:

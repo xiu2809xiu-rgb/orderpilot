@@ -57,6 +57,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);

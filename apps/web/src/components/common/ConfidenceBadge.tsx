@@ -2,6 +2,7 @@ import { confidenceBand } from "@orderpilot/shared";
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
+import { formatPercent } from "@/lib/format";
 import { StatusBadge } from "./StatusBadge";
 
 interface ConfidenceBadgeProps {
@@ -31,7 +32,7 @@ export function ConfidenceBadge({
 }: ConfidenceBadgeProps) {
   const { t } = useTranslation("components");
   const band = confidenceBand(confidence);
-  const percent = `${String(Math.round(confidence * 100))}%`;
+  const percent = formatPercent(confidence);
   return (
     <span
       className="inline-flex flex-wrap items-center gap-1"

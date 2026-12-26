@@ -19,6 +19,7 @@ import {
 } from "../../src/modules/ai/llm-gateway.js";
 import { MockLlmProvider } from "../../src/modules/ai/providers/mock-llm-provider.js";
 import { MockScriptRegistry } from "../../src/modules/ai/providers/mock-scripts.js";
+import { FunctionAiDestinationPolicy } from "./policies.js";
 
 // The gateway with fakes for everything it calls, shared by its own tests and
 // by the tests of features that go through it for real. Moved out of
@@ -116,6 +117,8 @@ export class ScriptedProvider extends LlmProvider {
   }
 }
 
+type DailyFigure = { calls: number; costUsd: string } | "unreadable";
+
 export interface Options {
   readonly provider?: LlmProvider;
   readonly decision?: { allowed: boolean; rule: string; reason: string };
@@ -123,10 +126,21 @@ export interface Options {
   readonly inTransaction?: boolean;
   readonly allowTools?: boolean;
   readonly limits?: Partial<AiGatewayLimits>;
-  /** What today's real use reads as, or "unreadable" for a store that throws. Default: nothing used. */
-  readonly daily?: { calls: number; costUsd: string } | "unreadable";
+  /**
+   * What today's real use reads as, or "unreadable" for a store that throws.
+   * Default: nothing used. A list answers one figure for each check the
+   * gateway makes, in order, and the last repeats: a run's two calls can then
+   * meet different days (ADR 0096, S19).
+   */
+  readonly daily?: DailyFigure | readonly DailyFigure[];
   /** The audit write of a limit refusal fails. */
   readonly limitAuditFails?: boolean;
+}
+
+function isFigureList(
+  figures: DailyFigure | readonly DailyFigure[],
+): figures is readonly DailyFigure[] {
+  return Array.isArray(figures);
 }
 
 export function harness(options: Options = {}) {
@@ -149,15 +163,12 @@ export function harness(options: Options = {}) {
 
   const gateway = new LlmGateway(
     provider,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-    {
-      decide: (request) => {
-        decisions.push(request);
-        return options.policyThrows
-          ? Promise.reject(new Error("policy store down"))
-          : Promise.resolve(decision);
-      },
-    },
+    new FunctionAiDestinationPolicy((request) => {
+      decisions.push(request);
+      return options.policyThrows
+        ? Promise.reject(new Error("policy store down"))
+        : Promise.resolve(decision);
+    }),
     {
       record: (entry) => {
         rows.push(entry);
@@ -200,8 +211,14 @@ export function harness(options: Options = {}) {
     database,
     {
       today: (nowMs) => {
+        const figures = options.daily ?? { calls: 0, costUsd: "0.0000" };
+        const daily: DailyFigure = isFigureList(figures)
+          ? (figures[Math.min(dailyReads.length, figures.length - 1)] ?? {
+              calls: 0,
+              costUsd: "0.0000",
+            })
+          : figures;
         dailyReads.push(nowMs);
-        const daily = options.daily ?? { calls: 0, costUsd: "0.0000" };
         return daily === "unreadable"
           ? Promise.reject(new Error("usage store down"))
           : Promise.resolve({ dayStart: new Date(0), ...daily });

@@ -174,12 +174,12 @@ pnpm --filter @orderpilot/web test       # component and unit tests
 
 ### The full stack in Docker
 
-`docker compose up --build` builds and starts everything, on a fresh clone with no `.env` at all: the four stores, then the migrations and the seed, then the API, the worker and the web app, each waiting until what it needs is healthy. The first build takes a few minutes, because MinIO compiles from source; later builds reuse the cache. [ADR 0031](docs/adr/0031-docker-and-the-deployment-target.md) explains the images.
+`docker compose up --build` builds and starts everything, on a fresh clone with no `.env` at all: the four stores, then the migrations, their audit events and the seed, then the API, the worker and the web app, each waiting until what it needs is healthy. The first build takes a few minutes, because MinIO compiles from source; later builds reuse the cache. [ADR 0031](docs/adr/0031-docker-and-the-deployment-target.md) explains the images.
 
 - Open <http://localhost:8080> (`STACK_WEB_PORT`) and sign in as any role. nginx serves the production build and hands `/api/` to the API, which has no host port of its own.
 - `pnpm stack:smoke` checks the running stack as a browser would: the security headers, the SPA fallback, caching, the proxy and a demo sign-in.
 - It shares the stores with `pnpm dev`, and none of its ports clash, so both can run at once.
-- The mock services start only when asked: `docker compose --profile mocks up -d --build mock-template`.
+- The mock services start only when asked: `docker compose --profile mocks up -d --build mock-template mock-business-central`.
 - Screenshots for a pull request come from this stack (CLAUDE.md, rule 3).
 
 ### Run the end-to-end tests

@@ -1,6 +1,10 @@
-import { DOCUMENT_BLOCKING_WARNINGS } from "@orderpilot/shared";
+import {
+  DOCUMENT_BLOCKING_WARNINGS,
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
+} from "@orderpilot/shared";
 import type { FoundField } from "./foundFields";
 import { lineOf, nameKey } from "./foundFields";
+import type { Translate } from "@/lib/translate";
 
 export interface LineState {
   readonly lineIndex: number;
@@ -16,15 +20,14 @@ export const restoreId = (lineIndex: number) =>
   `found-restore-${String(lineIndex)}`;
 export const CONFIRM_DOCUMENT_ID = "found-confirm-document";
 export const CONFIRMED_HEADING_ID = "found-confirmed-heading";
+/** Where focus goes when the only thing left is the type: the card that holds its buttons. */
+export const TYPE_CARD_ID = "document-type-card";
 
 export const isDecided = (field: FoundField) =>
   field.review.status !== "PENDING";
 
 /** The words of a field's name and line, shared by the row, the live region and the buttons. */
-export const labelOf = (
-  field: FoundField,
-  t: (key: string, options?: Record<string, unknown>) => string,
-) => {
+export const labelOf = (field: FoundField, t: Translate) => {
   const name = t(nameKey(field.key));
   const line = lineOf(field);
   return line === null ? name : t("found.act.nameLine", { name, line });
@@ -36,6 +39,11 @@ export const midSentence = (label: string) =>
     ? `${label.slice(0, 1).toLowerCase()}${label.slice(1)}`
     : label;
 
+/** Money a document asks for is never confirmed as read: the server's copy of this rule reads the same list. */
+const ALWAYS_DECIDED: ReadonlySet<string> = new Set(
+  DOCUMENT_KEYS_A_PERSON_DECIDES,
+);
+
 /**
  * True when the server will not confirm the document until a person decides
  * this field: it is unsure, required, read from hidden text, or has no value.
@@ -45,6 +53,7 @@ export const midSentence = (label: string) =>
 export const needsPerson = (field: FoundField) =>
   field.uncertain ||
   field.required ||
+  ALWAYS_DECIDED.has(field.key) ||
   field.review.mustBeTyped ||
   field.value === null ||
   field.value === "";
@@ -70,11 +79,26 @@ export interface Progress {
   /** Clear, optional, undecided fields that Confirm the document confirms as read. */
   readonly asRead: number;
   readonly lineKept: boolean;
+  /** The type of the document is still a draft: it counts as one more thing a person must decide. */
+  readonly typeLeft: boolean;
+  /**
+   * The document has a type to decide at all. A decided one then counts as
+   * decided, so pressing Confirm type moves "0 of 11" to "1 of 11", not to
+   * "0 of 10".
+   */
+  readonly typed: boolean;
 }
+
+/** True when the document has a type that nobody has decided. */
+export const typeLeftOf = (
+  classification: { decision: unknown } | null | undefined,
+) => classification?.decision === null;
 
 export function progressOf(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
+  typeLeft = false,
+  typed = typeLeft,
 ): Progress {
   const dropped = droppedLines(lineStates);
   const kept = fields.filter((field) => !isDropped(field, dropped));
@@ -86,6 +110,8 @@ export function progressOf(
     left,
     asRead: kept.filter((f) => !isDecided(f) && !needsPerson(f)).length,
     lineKept: kept.some((field) => field.lineIndex !== null),
+    typeLeft,
+    typed,
   };
 }
 
@@ -114,9 +140,10 @@ export function nextTarget(
   fields: readonly FoundField[],
   lineStates: readonly LineState[],
   from: FoundField | null,
+  typeLeft = false,
 ): string {
   const { left } = progressOf(fields, lineStates);
-  if (left.length === 0) return CONFIRM_DOCUMENT_ID;
+  if (left.length === 0) return typeLeft ? TYPE_CARD_ID : CONFIRM_DOCUMENT_ID;
   const order = listOrder(fields);
   const at = from ? order.findIndex((field) => field.id === from.id) : -1;
   const ids = new Set(left.map((field) => field.id));

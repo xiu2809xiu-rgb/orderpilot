@@ -1,5 +1,8 @@
 import { resolve } from "node:path";
 import { z } from "zod";
+import type { InvoiceModelAnswer } from "../../src/modules/documents/domain/extraction/invoice-wire-schema.js";
+import type { PackingListModelAnswer } from "../../src/modules/documents/domain/extraction/packing-list-wire-schema.js";
+import type { PiModelAnswer } from "../../src/modules/documents/domain/extraction/pi-wire-schema.js";
 import type {
   PoModelAnswer,
   ModelCell,
@@ -80,18 +83,9 @@ export function oracleAnswer(
   truth: DemoTruth,
   pages: readonly IndexedPage[],
 ): PoModelAnswer {
-  const cell = (key: string, lineIndex: number | null): ModelCell => {
-    const field = truth.fields.find(
-      (f) => f.key === key && f.lineIndex === lineIndex,
-    );
-    return field === undefined
-      ? null
-      : { text: field.text, at: idsOf(field, pages), certainty: "clear" };
-  };
-  const lineCount = truth.fields.reduce(
-    (most, f) => Math.max(most, (f.lineIndex ?? -1) + 1),
-    0,
-  );
+  const cell = (key: string, lineIndex: number | null): ModelCell =>
+    truthCell(truth, pages, key, lineIndex);
+  const lineCount = linesOf(truth);
   return {
     header: {
       customerName: cell("customerName", null),
@@ -113,6 +107,125 @@ export function oracleAnswer(
       unitPrice: cell("lines.unitPrice", n),
       amount: cell("lines.amount", n),
     })),
+    totals: {
+      subtotal: cell("subtotal", null),
+      tax: cell("tax", null),
+      freight: cell("freight", null),
+      total: cell("total", null),
+    },
+    warnings: [],
+  };
+}
+
+/** One field of the truth as a sure reader would cite it, or null when the truth has none. */
+export function truthCell(
+  truth: DemoTruth,
+  pages: readonly IndexedPage[],
+  key: string,
+  lineIndex: number | null,
+): ModelCell {
+  const field = truth.fields.find(
+    (f) => f.key === key && f.lineIndex === lineIndex,
+  );
+  return field === undefined
+    ? null
+    : { text: field.text, at: idsOf(field, pages), certainty: "clear" };
+}
+
+const linesOf = (truth: DemoTruth): number =>
+  truth.fields.reduce((most, f) => Math.max(most, (f.lineIndex ?? -1) + 1), 0);
+
+/** The same perfect reader for a packing list: its own keys only, cartons and weights are not read. */
+export function packingListOracleAnswer(
+  truth: DemoTruth,
+  pages: readonly IndexedPage[],
+): PackingListModelAnswer {
+  const cell = (key: string, lineIndex: number | null): ModelCell =>
+    truthCell(truth, pages, key, lineIndex);
+  return {
+    header: {
+      packingListNumber: cell("packingListNumber", null),
+      packingListDate: cell("packingListDate", null),
+      poNumber: cell("poNumber", null),
+      customerName: cell("customerName", null),
+      shipTo: cell("shipTo", null),
+    },
+    lines: Array.from({ length: linesOf(truth) }, (_, n) => ({
+      partNumber: cell("lines.partNumber", n),
+      description: cell("lines.description", n),
+      quantity: cell("lines.quantity", n),
+    })),
+    totals: { totalQuantity: cell("totalQuantity", null) },
+    warnings: [],
+  };
+}
+
+const pricedLines = (
+  cell: (key: string, lineIndex: number | null) => ModelCell,
+  count: number,
+) =>
+  Array.from({ length: count }, (_, n) => ({
+    partNumber: cell("lines.partNumber", n),
+    description: cell("lines.description", n),
+    quantity: cell("lines.quantity", n),
+    unitPrice: cell("lines.unitPrice", n),
+    amount: cell("lines.amount", n),
+  }));
+
+/** The same perfect reader for a proforma invoice: its own keys only, the bank box is not read. */
+export function piOracleAnswer(
+  truth: DemoTruth,
+  pages: readonly IndexedPage[],
+): PiModelAnswer {
+  const cell = (key: string, lineIndex: number | null): ModelCell =>
+    truthCell(truth, pages, key, lineIndex);
+  return {
+    header: {
+      piNumber: cell("piNumber", null),
+      piDate: cell("piDate", null),
+      validUntil: cell("validUntil", null),
+      poNumber: cell("poNumber", null),
+      customerName: cell("customerName", null),
+      billTo: cell("billTo", null),
+      shipTo: cell("shipTo", null),
+      incoterms: cell("incoterms", null),
+      paymentTerms: cell("paymentTerms", null),
+      currency: cell("currency", null),
+    },
+    lines: pricedLines(cell, linesOf(truth)),
+    totals: {
+      subtotal: cell("subtotal", null),
+      tax: cell("tax", null),
+      freight: cell("freight", null),
+      total: cell("total", null),
+      amountDue: cell("amountDue", null),
+      balanceDue: cell("balanceDue", null),
+    },
+    warnings: [],
+  };
+}
+
+/** The same perfect reader for an invoice. */
+export function invoiceOracleAnswer(
+  truth: DemoTruth,
+  pages: readonly IndexedPage[],
+): InvoiceModelAnswer {
+  const cell = (key: string, lineIndex: number | null): ModelCell =>
+    truthCell(truth, pages, key, lineIndex);
+  return {
+    header: {
+      invoiceNumber: cell("invoiceNumber", null),
+      invoiceDate: cell("invoiceDate", null),
+      dueDate: cell("dueDate", null),
+      poNumber: cell("poNumber", null),
+      customerName: cell("customerName", null),
+      billTo: cell("billTo", null),
+      shipTo: cell("shipTo", null),
+      incoterms: cell("incoterms", null),
+      paymentTerms: cell("paymentTerms", null),
+      currency: cell("currency", null),
+    },
+    lines: pricedLines(cell, linesOf(truth)),
     totals: {
       subtotal: cell("subtotal", null),
       tax: cell("tax", null),

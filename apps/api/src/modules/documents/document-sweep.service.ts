@@ -10,6 +10,7 @@ import { Database } from "../../database/database.js";
 import {
   EXTRACTING_GRACE_MS,
   fieldsJobIdOf,
+  FIELDS_CALLS_PER_RUN,
   fieldsRunLimitMs,
   READING_LIMIT_MS,
   UPLOADED_GRACE_MS,
@@ -167,7 +168,7 @@ export class DocumentSweepService {
    * AI_TIMEOUT_MS lengthens it.
    */
   private async timeOutFields(now: Date): Promise<number> {
-    const limit = fieldsRunLimitMs(this.config.ai);
+    const limit = fieldsRunLimitMs(this.config.ai, FIELDS_CALLS_PER_RUN);
     const rows = await this.documents.extractingClaimedSince(
       new Date(now.getTime() - limit),
       BATCH,

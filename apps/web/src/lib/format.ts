@@ -20,6 +20,14 @@ export function formatMoney(value: string, currency = "USD"): string {
 }
 
 /**
+ * "92%" from a confidence of 0.92, rounded to a whole percent. The type card's badge and
+ * its sentence both use it, so the two never show a different number.
+ */
+export function formatPercent(ratio: number): string {
+  return `${String(Math.round(ratio * 100))}%`;
+}
+
+/**
  * "1,234" from a quantity such as "1234.00", and "2.5" from "2.50". Regrouped
  * as text, like an amount: nothing is parsed, so nothing is rounded.
  */

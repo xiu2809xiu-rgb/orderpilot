@@ -120,6 +120,10 @@ export function documentView(
       : WITH_PAGES.includes(status)
         ? { pages: 1, segments: 12, characters: 240, hidden: 0 }
         : null;
+  const fieldsRead =
+    "fieldsRead" in over
+      ? over.fieldsRead === true
+      : status === "NEEDS_REVIEW" || status === "CONFIRMED";
   return {
     id: STORED_ID,
     name: "po.pdf",
@@ -135,7 +139,20 @@ export function documentView(
     canRetry: false,
     // The server always says; a picture being read by a model has one.
     vision: null,
+    // A document read before the type step (A-1, ADR 0095) has no type, and its fields are stored once it rests for review.
+    documentVersion: 1,
+    classification: null,
+    // The order made from it, once there is one (P-55).
+    orderNo: null,
+    fieldsRead: status === "NEEDS_REVIEW" || status === "CONFIRMED",
     ...over,
+    // The type the stored fields were read as: a customer PO unless a test says otherwise (A-2).
+    fieldsReadAs:
+      "fieldsReadAs" in over
+        ? over.fieldsReadAs
+        : fieldsRead
+          ? "CUSTOMER_PO"
+          : null,
     counts,
   };
 }

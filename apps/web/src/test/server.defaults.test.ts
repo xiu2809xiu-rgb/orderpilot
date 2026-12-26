@@ -36,3 +36,13 @@ describe("the test server's own answer for Spark's recent conversations", () => 
     });
   });
 });
+
+describe("the test server's own answer for where an order came from", () => {
+  it("answers null: the order was typed in", async () => {
+    const answer = await fetch(
+      `${BASE}/orders/SO-20261224-0001/source-document`,
+    );
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ data: null });
+  });
+});

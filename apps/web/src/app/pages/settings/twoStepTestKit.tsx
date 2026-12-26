@@ -23,6 +23,7 @@ export const OFF: TwoStepStatus = {
   enabledAt: null,
   recoveryCodesLeft: null,
   lastLockedAt: null,
+  resetNotice: null,
 };
 
 export const ON: TwoStepStatus = {

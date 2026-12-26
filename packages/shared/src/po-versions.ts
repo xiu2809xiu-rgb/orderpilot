@@ -15,7 +15,6 @@ import { decimalStringSchema } from "./money.js";
 import {
   SHIPMENT_BEFORE_ORDER_MESSAGE,
   createSalesOrderFields,
-  createSalesOrderSchema,
   salesOrderDetailSchema,
   salesOrderLineSchema,
   shipmentIsBeforeOrder,
@@ -31,7 +30,12 @@ export const PO_VERSION_STALE_PATH = "currentPoVersionNo";
 export const PO_VERSION_STATE_PATH = "captureState";
 
 /** Preview takes the body of a new order: it is the PO as the customer sent it again. */
-export const previewPoVersionSchema = createSalesOrderSchema;
+// Built from the fields, not from createSalesOrderSchema: a revision never makes
+// an order from a document, so it must not accept `sourceDocument`.
+export const previewPoVersionSchema = createSalesOrderFields.refine(
+  (body) => !shipmentIsBeforeOrder(body.orderDate, body.shipmentDate),
+  { path: ["shipmentDate"], error: SHIPMENT_BEFORE_ORDER_MESSAGE },
+);
 export type PreviewPoVersionBody = z.infer<typeof previewPoVersionSchema>;
 
 /**

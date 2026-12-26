@@ -1,0 +1,38 @@
+## Document types: the Mock AI's title rules on synthetic documents (a regression check, not a measure of a model)
+
+70 of 70 right (100.0%).
+
+This figure is not independent. The Mock AI's title rules were written on these templates, and the 15 hold-out documents that are not POs share one layout, so they differ by data only. The figure shows that the harness and the rules work and that nothing has regressed. It says nothing about a real model or about real documents. A real model's figure is a person's alone, through `pnpm eval:app --types`.
+
+Promptfoo's own pass flag is not the verdict. The gate lines of this report are, and the field part above this section does not count these cases.
+
+The field part above says that the documents that are not POs are not scored for fields. Their type is scored here.
+
+Type gate: PASS (target 95.0% of types, no wrong type at 0.9 confidence or more, every type present, no error).
+
+| Type | Documents | Right | Recall | Given this type | Precision |
+| --- | --- | --- | --- | --- | --- |
+| CUSTOMER_PO | 46 documents | 46 | 100.0% | 46 | 100.0% |
+| PROFORMA_INVOICE | 8 documents | 8 | 100.0% | 8 | 100.0% |
+| SALES_INVOICE | 6 documents | 6 | 100.0% | 6 | 100.0% |
+| PACKING_LIST | 7 documents | 7 | 100.0% | 7 | 100.0% |
+| AWB | 1 document | 1 | 100.0% | 1 | 100.0% |
+| BILL_OF_LADING | 1 document | 1 | 100.0% | 1 | 100.0% |
+| OTHER | 1 document | 1 | 100.0% | 1 | 100.0% |
+
+| Set | Documents | Right |
+| --- | --- | --- |
+| demo | 11 documents | 11 |
+| holdout | 55 documents | 55 |
+| fixture | 4 documents | 4 |
+
+Right types given under 0.9 confidence (reported, not gated): 0.
+
+### Types mixed up
+None.
+
+### Right types given under 0.9 confidence
+None.
+
+### Wrong types given at 0.9 confidence or more
+None.

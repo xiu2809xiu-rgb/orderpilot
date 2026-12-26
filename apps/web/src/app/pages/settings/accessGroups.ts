@@ -1,8 +1,6 @@
-/** The words of the page, as the caller's `t` gives them. */
-export type Translate = (
-  key: string,
-  options?: { defaultValue?: string },
-) => string;
+import type { Translate } from "@/lib/translate";
+
+export type { Translate };
 
 export interface AccessGroup {
   id: string;
@@ -68,6 +66,11 @@ const GROUPS: readonly GroupDef[] = [
     // Asking Spark only opens the conversation: what an answer shows is still
     // decided by the permission each of its tools needs (ADR 0060).
     permissions: ["spark.use"],
+  },
+  {
+    id: "messages",
+    style: "verbs",
+    permissions: ["drafts.read", "drafts.edit", "drafts.send"],
   },
   {
     id: "payments",

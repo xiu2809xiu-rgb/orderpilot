@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AuditService } from "../../audit/audit.service.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import type { DocumentActor, DocumentRecord } from "./document-types.js";
+import { FixedDocumentClock } from "../../../test/support/clock.js";
 
 const NOW = new Date("2026-12-14T08:00:00.000Z");
 const ID = "0198a3c2-4b1e-7c4a-9f10-2d3e4f5a6b7c";
@@ -29,10 +30,7 @@ function setup() {
       return Promise.resolve();
     },
   } as unknown as AuditService;
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- an abstract DI token used as an interface: a cast to it is stripped by no-unnecessary-type-assertion
-  const auditor = new DocumentAuditor(audit, {
-    now: () => NOW,
-  });
+  const auditor = new DocumentAuditor(audit, new FixedDocumentClock(NOW));
   return { auditor, rows };
 }
 
@@ -40,6 +38,7 @@ describe("the audit rows of reading a document's fields", () => {
   it("writes document.fields-read as the document reader, with counts and the model, and no value or name", async () => {
     const { auditor, rows } = setup();
     await auditor.fieldsRead(document, "trace-1", {
+      readAs: "PACKING_LIST",
       fields: 21,
       toCheck: 3,
       lines: 2,
@@ -58,12 +57,51 @@ describe("the audit rows of reading a document's fields", () => {
         documentId: ID,
         runNo: 2,
         uploadedById: "u1",
+        readAs: "PACKING_LIST",
         fields: 21,
         toCheck: 3,
         lines: 2,
         mock: true,
         model: "mock-llm-1",
         promptVersion: "extract-po/3",
+      },
+    });
+    expect(JSON.stringify(rows)).not.toContain("a-private-name");
+  });
+
+  it("writes document.classified as the document reader, with codes and counts only (A-1)", async () => {
+    const { auditor, rows } = setup();
+    await auditor.classified(document, "trace-c", {
+      type: "PACKING_LIST",
+      certainty: "clear",
+      confidence: 0.95,
+      uncertain: false,
+      reasons: ["found_where_pointed", "text_read_by_model"],
+      evidence: "exact",
+      fieldsNext: false,
+      mock: true,
+      model: "mock-llm-1",
+      promptVersion: "classify-document/1",
+    });
+    expect(rows[0]).toMatchObject({
+      actor: { kind: "system", name: "document-reader" },
+      action: "document.classified",
+      entityId: ID,
+      traceId: "trace-c",
+      changes: {
+        documentId: ID,
+        runNo: 2,
+        uploadedById: "u1",
+        type: "PACKING_LIST",
+        certainty: "clear",
+        confidence: 0.95,
+        uncertain: false,
+        reasons: "found_where_pointed,text_read_by_model",
+        evidence: "exact",
+        fieldsNext: false,
+        mock: true,
+        model: "mock-llm-1",
+        promptVersion: "classify-document/1",
       },
     });
     expect(JSON.stringify(rows)).not.toContain("a-private-name");

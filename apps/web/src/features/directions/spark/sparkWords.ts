@@ -7,11 +7,9 @@ import {
 } from "@orderpilot/shared";
 import { parseSparkText, plainTextOf } from "./sparkMarkdown";
 import type { Problem, Turn } from "./sparkTurns";
+import type { Translate } from "@/lib/translate";
 
-export type Translate = (
-  key: string,
-  options?: Record<string, unknown>,
-) => string;
+export type { Translate };
 
 // A Map and not an object: a tool name is the server's record of what the
 // model asked for, so it may be any text, and an object would answer for

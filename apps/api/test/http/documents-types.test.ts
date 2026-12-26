@@ -86,9 +86,11 @@ const rowsOf = async (t: TestApp, action: string) =>
 
 const PO_SHEET = {
   name: "PO",
+  // The title row is what the type reader goes by (A-1, ADR 0095): a sheet with none is OTHER.
   rows: [
+    ["Purchase order"],
     ["Part", "Qty", "Price"],
-    ["SYN-1001", 4, { formula: "B2*2.5", cached: 10 }],
+    ["SYN-1001", 4, { formula: "B3*2.5", cached: 10 }],
   ],
 };
 
@@ -165,12 +167,13 @@ describe("uploading each kind of file, and reading it", () => {
     expect(done.steps.map((s) => [s.key, s.state])).toEqual([
       ["stored", "done"],
       ["read", "done"],
+      ["type", "done"],
       ["fields", "done"],
     ]);
     expect(done.counts).toEqual({
       pages: 2,
-      segments: 7,
-      characters: 23 + 11,
+      segments: 8,
+      characters: 14 + 23 + 11,
       hidden: 0,
     });
     const rows = await prismaOf(t).documentPage.findMany({
@@ -180,7 +183,7 @@ describe("uploading each kind of file, and reading it", () => {
     expect(
       rows.map((r) => [r.pageNo, r.widthPt, r.heightPt, r.rotation]),
     ).toEqual([
-      [1, 3, 2, 0],
+      [1, 3, 3, 0],
       [2, 1, 1, 0],
     ]);
     const segments = rows[0]?.segments as {
@@ -190,16 +193,17 @@ describe("uploading each kind of file, and reading it", () => {
       box: number[];
     }[];
     expect(segments.map((s) => [s.id, s.row, s.text])).toEqual([
-      ["s1", 0, "Part"],
-      ["s2", 0, "Qty"],
-      ["s3", 0, "Price"],
-      ["s4", 1, "SYN-1001"],
-      ["s5", 1, "4"],
+      ["s1", 0, "Purchase order"],
+      ["s2", 1, "Part"],
+      ["s3", 1, "Qty"],
+      ["s4", 1, "Price"],
+      ["s5", 2, "SYN-1001"],
+      ["s6", 2, "4"],
       // The cached value, not the formula.
-      ["s6", 1, "10"],
+      ["s7", 2, "10"],
     ]);
     // The column is the box's left edge in sheet widths: the third column of three.
-    expect(segments[5]?.box).toEqual([0.66667, 0.5, 0.33333, 0.5]);
+    expect(segments[6]?.box).toEqual([0.66667, 0.66667, 0.33333, 0.33333]);
     const [audit] = (await rowsOf(t, "document.read")).filter(
       (e) => e.entityId === id,
     );
@@ -217,7 +221,7 @@ describe("uploading each kind of file, and reading it", () => {
       .parse(fields.body)
       .data.fields.find((f) => f.key === "lines.partNumber");
     expect(part).toMatchObject({ value: "SYN-1001", page: 1 });
-    expect(part?.box).toEqual([0, 0.5, 0.33333, 0.5]);
+    expect(part?.box).toEqual([0, 0.66667, 0.33333, 0.33333]);
   });
 
   it("reads a CSV into one page, and answers its pages without the words", async () => {
@@ -261,7 +265,7 @@ describe("uploading each kind of file, and reading it", () => {
     ]);
     const id = await accept(book, XLSX, "hidden.xlsx");
     const done = await waitFor(t, support, id, AFTER_READ);
-    expect(done.counts).toMatchObject({ pages: 2, segments: 7, hidden: 1 });
+    expect(done.counts).toMatchObject({ pages: 2, segments: 8, hidden: 1 });
     const res = await call(t, support, "get", `${API}/documents/${id}/pages`);
     const flagged = documentPagesResponseSchema
       .parse(res.body)

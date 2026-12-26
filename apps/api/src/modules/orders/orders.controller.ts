@@ -19,7 +19,12 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import {
+  attachDocumentSchema,
   createSalesOrderSchema,
+  orderAttachmentListResponseSchema,
+  orderAttachmentResponseSchema,
+  orderSeedResponseSchema,
+  orderSourceResponseSchema,
   navisionNoSchema,
   patchSalesOrderSchema,
   salesOrderListSchema,
@@ -27,6 +32,7 @@ import {
   salesOrderResponseSchema,
   submitSalesOrderSchema,
   voidSalesOrderSchema,
+  type AttachDocumentBody,
   type CreateSalesOrderBody,
   type PatchSalesOrderBody,
   type SalesOrderQuery,
@@ -34,18 +40,28 @@ import {
   type VoidSalesOrderBody,
 } from "@orderpilot/shared";
 import type { Request } from "express";
+import { z } from "zod";
 import type { AuthContext } from "../../auth/auth-context.js";
 import { Auth, RequirePermission } from "../../auth/decorators.js";
 import { openApiQuery, openApiSchema } from "../../common/openapi.js";
 import { requestIdOf } from "../../common/request-id.js";
 import { ZodValidationPipe } from "../../common/zod-validation.pipe.js";
+import { OrderAttachmentService } from "./order-attachment.service.js";
+import { OrderSeedService } from "./order-seed.service.js";
+import { OrderSourceReadService } from "./order-source-read.service.js";
 import { OrdersService } from "./orders.service.js";
 import { OrdersWriteService, type WriteInfo } from "./orders-write.service.js";
 
 const orderNoParam = new ZodValidationPipe(navisionNoSchema);
+const documentIdParam = new ZodValidationPipe(z.uuid());
 
-function infoOf(req: Request): WriteInfo {
-  return { ip: req.ip ?? null, traceId: requestIdOf(req) };
+/** The request's place and the sign-in's family: a document is its uploader's own by scope. */
+function infoOf(req: Request, auth?: AuthContext): WriteInfo {
+  return {
+    ip: req.ip ?? null,
+    traceId: requestIdOf(req),
+    ...(auth ? { demo: auth.demo, sessionId: auth.sessionId } : {}),
+  };
 }
 
 /**
@@ -60,6 +76,11 @@ export class OrdersController {
   constructor(
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(OrdersWriteService) private readonly writes: OrdersWriteService,
+    @Inject(OrderSeedService) private readonly seeds: OrderSeedService,
+    @Inject(OrderSourceReadService)
+    private readonly sources: OrderSourceReadService,
+    @Inject(OrderAttachmentService)
+    private readonly attachments: OrderAttachmentService,
   ) {}
 
   @Get()
@@ -78,6 +99,66 @@ export class OrdersController {
     return {
       data: page.items,
       meta: { page: page.page, pageSize: page.pageSize, total: page.total },
+    };
+  }
+
+  // Two segments, so the one-segment `:orderNo` route below cannot take it.
+  @Get("from-document/:documentId")
+  @RequirePermission("orders.create")
+  @ApiParam({ name: "documentId", schema: { type: "string", format: "uuid" } })
+  @ApiOperation({
+    summary:
+      "The seed of an order from a confirmed customer PO: the confirmed values, matched to Business Central numbers. Nothing is written",
+  })
+  @ApiOkResponse({ schema: openApiSchema(orderSeedResponseSchema) })
+  async seed(
+    @Param("documentId", documentIdParam) documentId: string,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.seeds.forDocument(
+        { actor: auth.user, ...infoOf(req, auth) },
+        documentId,
+      ),
+    };
+  }
+
+  @Get(":orderNo/source-document")
+  @ApiParam({ name: "orderNo", schema: { type: "string" } })
+  @ApiOperation({
+    summary:
+      "The customer PO an order was made from, or null for an order typed in. Only its uploader gets the document id and file name",
+  })
+  @ApiOkResponse({ schema: openApiSchema(orderSourceResponseSchema) })
+  async source(
+    @Param("orderNo", orderNoParam) orderNo: string,
+    @Auth() auth: AuthContext,
+  ) {
+    return {
+      data: await this.sources.read(orderNo, auth.user, {
+        demo: auth.demo,
+        sessionId: auth.sessionId,
+      }),
+    };
+  }
+
+  @Get(":orderNo/attachments")
+  @ApiParam({ name: "orderNo", schema: { type: "string" } })
+  @ApiOperation({
+    summary:
+      "The files attached to an order, with their states. Only a file's uploader gets its id and name",
+  })
+  @ApiOkResponse({ schema: openApiSchema(orderAttachmentListResponseSchema) })
+  async attachmentsOf(
+    @Param("orderNo", orderNoParam) orderNo: string,
+    @Auth() auth: AuthContext,
+  ) {
+    return {
+      data: await this.attachments.list(orderNo, auth.user, {
+        demo: auth.demo,
+        sessionId: auth.sessionId,
+      }),
     };
   }
 
@@ -108,7 +189,33 @@ export class OrdersController {
     @Auth() auth: AuthContext,
     @Req() req: Request,
   ) {
-    return { data: await this.writes.create(body, auth.user, infoOf(req)) };
+    return {
+      data: await this.writes.create(body, auth.user, infoOf(req, auth)),
+    };
+  }
+
+  @Post(":orderNo/attachments")
+  @RequirePermission("orders.edit", "documents.upload")
+  @ApiParam({ name: "orderNo", schema: { type: "string" } })
+  @ApiOperation({
+    summary:
+      "Attach a file the person uploaded (POST /documents) to a draft or submitted order. One audited step",
+  })
+  @ApiBody({ schema: openApiSchema(attachDocumentSchema) })
+  @ApiCreatedResponse({ schema: openApiSchema(orderAttachmentResponseSchema) })
+  async attach(
+    @Param("orderNo", orderNoParam) orderNo: string,
+    @Body(new ZodValidationPipe(attachDocumentSchema))
+    body: AttachDocumentBody,
+    @Auth() auth: AuthContext,
+    @Req() req: Request,
+  ) {
+    return {
+      data: await this.attachments.attach(orderNo, body, {
+        actor: auth.user,
+        ...infoOf(req, auth),
+      }),
+    };
   }
 
   @Patch(":orderNo")
@@ -149,7 +256,12 @@ export class OrdersController {
     @Req() req: Request,
   ) {
     return {
-      data: await this.writes.voidDraft(orderNo, body, auth.user, infoOf(req)),
+      data: await this.writes.voidDraft(
+        orderNo,
+        body,
+        auth.user,
+        infoOf(req, auth),
+      ),
     };
   }
 

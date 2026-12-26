@@ -8,16 +8,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatDayTime } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
+import { OrderFromDocument } from "./OrderFromDocument";
 import { CONFIRMED_HEADING_ID } from "./reviewState";
 
 /**
  * The top of a confirmed document: who confirmed it and when, the plain
  * sentence that no order has been made from it, and Reopen. The heading takes
  * focus when the person has just confirmed, and the list below is read-only
- * with its final values. Reopen asks nothing: it takes the document back to
+ * with its final values. Once an order is made from the document Reopen is gone
+ * and the order is named. Reopen asks nothing: it takes the document back to
  * review with every decision kept, and the page says so.
  */
 export function ConfirmedHead({
+  documentId,
+  orderNo,
+  isCustomerPo,
   by,
   at,
   busy,
@@ -25,6 +30,10 @@ export function ConfirmedHead({
   refusal,
   onReopen,
 }: {
+  documentId: string;
+  /** The order made from the document, or null. An order closes Reopen. */
+  orderNo: string | null;
+  isCustomerPo: boolean;
   by: string | null;
   at: string | null;
   busy: boolean;
@@ -54,8 +63,12 @@ export function ConfirmedHead({
           {t("found.confirmedView.when", { time: formatDayTime(at) })}
         </AlertDescription>
       ) : null}
-      <AlertDescription>{t("found.confirmedView.noOrder")}</AlertDescription>
-      {canReopen ? (
+      <OrderFromDocument
+        documentId={documentId}
+        orderNo={orderNo}
+        isCustomerPo={isCustomerPo}
+      />
+      {canReopen && orderNo === null ? (
         <AlertAction className="flex-col items-start">
           <p className="fs-14 text-muted-foreground">
             {t("found.confirmedView.reopenNote")}

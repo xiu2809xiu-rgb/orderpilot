@@ -20,9 +20,7 @@ export function AccessCard() {
   const { t } = useTranslation(["settings", "common", "governance"]);
   const session = useSessionStore((state) => state.session);
   if (!session) return null;
-  const groups = describeAccess(session.permissions, (key, options) =>
-    t(key, options),
-  );
+  const groups = describeAccess(session.permissions, t);
   return (
     <Section
       title={t("account.access.title")}

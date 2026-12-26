@@ -218,7 +218,7 @@ describe("a picture read by a vision model", () => {
     );
     expect(page?.changes).toMatchObject({
       page: 1,
-      clear: 13,
+      clear: 14,
       faint: 3,
       unsure: 0,
       promptVersion: "read-page/1",

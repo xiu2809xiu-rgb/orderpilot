@@ -12,5 +12,6 @@ export type DocumentsRead200DataStepsItemKey = typeof DocumentsRead200DataStepsI
 export const DocumentsRead200DataStepsItemKey = {
   stored: 'stored',
   read: 'read',
+  type: 'type',
   fields: 'fields',
 } as const;

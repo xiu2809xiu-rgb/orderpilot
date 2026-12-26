@@ -6,7 +6,7 @@ import {
   masterDataItems,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { useSessionStore } from "@/stores/session";
-import { closeNames } from "./closeNames";
+import { closeNames } from "@orderpilot/shared";
 
 /** Enough to find a record by typing a few characters, short enough to scan. */
 const RESULTS = 10;

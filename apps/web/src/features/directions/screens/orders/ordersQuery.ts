@@ -9,7 +9,7 @@ import {
   LIFECYCLE_STAGES,
   stageTabOf,
   type LifecycleStageTab,
-} from "@/features/order-tracker/trackerParams";
+} from "./trackerParams";
 import { isHeldUp, isOpen, positionOf, type OrderRow } from "./orderRow";
 
 /** The four views across the top of the workspace. */

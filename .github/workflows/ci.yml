@@ -27,8 +27,10 @@ jobs:
     name: Lint, typecheck, test, build
     runs-on: ubuntu-24.04
     # MinIO is built from source (docker/minio), which takes a few minutes on a
-    # cold cache.
-    timeout-minutes: 25
+    # cold cache. Over ten runs in Dec 2026 the job took 16 to 25 minutes and its
+    # Test step 12 to 19, with the runner more than the code deciding (#663), so
+    # the limit leaves room for a slow runner: a timeout means something is stuck.
+    timeout-minutes: 40
     outputs:
       e2e: ${{ steps.inputs.outputs.e2e }}
     steps:
@@ -104,6 +106,11 @@ jobs:
 
       - name: Every CODEOWNERS path exists
         run: pnpm check:codeowners
+
+      # Reads the stamps only, with no browser. The data model sources it regenerates
+      # from the Prisma schema only warn (ADR 0103).
+      - name: Diagrams are current
+        run: pnpm diagrams:check
 
       # Type-aware ESLint over the whole repository needs more than 2 GB of
       # heap, and V8 sizes its default heap from the machine's memory. The
@@ -199,9 +206,9 @@ jobs:
 
       # The app images build once, in the background, while pnpm and Chromium
       # install. Only these three: MinIO is the image just loaded from the cache,
-      # and `up --build` would compile it again. The migrate service applies the migrations and the seed, and
-      # the API starts only after it exits with 0, so a healthy stack is a
-      # seeded one.
+      # and `up --build` would compile it again. The migrate service applies the
+      # migrations, their audit events and the seed, and the API starts only
+      # after it exits with 0, so a healthy stack is a seeded one.
       # A private runner starts with about 13 GB free, and building the images
       # ran out of it (ADR 0040). The chain first deletes toolchains this job
       # never uses, which frees about 21 GB while the installs run in front.

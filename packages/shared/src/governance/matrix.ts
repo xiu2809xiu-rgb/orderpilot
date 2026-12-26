@@ -33,7 +33,10 @@ export const DEFAULT_DATA_SCOPES: Record<Role, DataScope> = {
  * Routing an SPR and taking in a document joined the list in #383: an
  * administrator could otherwise give them to its own role alone. Deciding
  * what the AI read from a document joined them in P-18 step 6: confirming a
- * field is work the system admin never does.
+ * field is work the system admin never does. Writing a customer message
+ * joined them in P-87: it is the work of Support, and an administrator could
+ * otherwise draft messages to customers under its own role. Sending one
+ * joined them in P-87 step 2, for the same reason.
  */
 export const NEVER_FOR_SYSTEM_ADMIN = [
   "approvals.decide",
@@ -46,6 +49,8 @@ export const NEVER_FOR_SYSTEM_ADMIN = [
   "documents.upload",
   "documents.review",
   "documents.delete",
+  "drafts.edit",
+  "drafts.send",
 ] as const satisfies readonly Permission[];
 
 /** Kept on the system admin role, so the matrix can always be edited. */
@@ -69,7 +74,7 @@ export const LOCKED_CELLS: readonly LockedCell[] = [
     permission,
     kind: "never",
     reason:
-      "The system admin configures the platform and never does the work itself: approving, paying, routing an SPR, taking in a document or entering an order.",
+      "The system admin configures the platform and never does the work itself: approving, paying, routing an SPR, taking in a document, entering an order or writing a customer message.",
   })),
   ...ALWAYS_FOR_SYSTEM_ADMIN.map((permission): LockedCell => ({
     role: "SYSTEM_ADMIN",

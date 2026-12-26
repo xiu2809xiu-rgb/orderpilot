@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 import { server } from "@/test/server";
 import { fieldsView, foundField } from "./fieldsHarness";
 import type { FoundField } from "./foundFields";
+import type { Classification } from "./reviewTypes";
 import { documentView, STORED_ID as ID } from "./uploadHarness";
 
 /**
@@ -118,6 +119,10 @@ export interface ReviewStand {
   fail: Answer | null;
   /** Milliseconds each decision takes, so a test can press twice while one is on its way. */
   delay: number;
+  /** The type of the document, as the fields answer carries it. Null for a document read before the type step. */
+  classification: Classification | null;
+  /** The order made from the document, as the fields answer carries it. */
+  orderNo: string | null;
   /** The last typed value the server was sent: for a test that holds it never reached anything else. */
   lastValue: string | null;
 }
@@ -167,7 +172,9 @@ export function serveConfirmed(): ReviewStand {
 }
 
 export function serveReview(
-  over: Partial<Pick<ReviewStand, "fields" | "warnings" | "status">> = {},
+  over: Partial<
+    Pick<ReviewStand, "fields" | "warnings" | "status" | "classification">
+  > = {},
 ): ReviewStand {
   const stand: ReviewStand = {
     fields: (over.fields ?? REVIEW_FIELDS).map((f) => structuredClone(f)),
@@ -185,6 +192,8 @@ export function serveReview(
     fail: null,
     delay: 0,
     lastValue: null,
+    classification: over.classification ?? null,
+    orderNo: null,
   };
   const wait = () =>
     stand.delay > 0
@@ -208,6 +217,8 @@ export function serveReview(
     lineStates: stand.lines,
     confirmedAt: stand.confirmedAt,
     confirmedById: stand.confirmedById,
+    classification: stand.classification,
+    orderNo: stand.orderNo,
   });
 
   server.use(
@@ -331,6 +342,13 @@ export function serveReview(
       const body = (await request.json()) as { documentVersion: number };
       if (body.documentVersion !== stand.version) {
         return refuse(stale("documentVersion"));
+      }
+      if (stand.classification?.decision === null) {
+        return refuse({
+          status: 409,
+          code: "CONFLICT",
+          message: "type_left",
+        });
       }
       const dropped = new Set(
         stand.lines.filter((l) => l.dropped).map((l) => l.lineIndex),

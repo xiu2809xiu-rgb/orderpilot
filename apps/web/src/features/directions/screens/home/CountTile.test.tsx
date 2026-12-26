@@ -37,7 +37,7 @@ function cueOf(role: "SUPPORT", id: string) {
   return found.cue;
 }
 
-describe("a home tile whose list is the tracker's", () => {
+describe("a home tile that opens the Orders workspace", () => {
   it("opens Orders with the same filter and counts what Orders shows", async () => {
     // Two orders entered here: Orders counts them as open, the tracker does not know them.
     stubApi({
@@ -50,24 +50,6 @@ describe("a home tile whose list is the tracker's", () => {
     renderAt(<CountTile cue={cueOf("SUPPORT", "openOrders")} />, "/");
     const tile = await screen.findByRole("link", { name: /^Open orders\s*5$/ });
     expect(tile).toHaveAttribute("href", "/orders?open=true");
-  });
-
-  it("keeps the tracker's address and total for a role that may not read orders", async () => {
-    stubApi({ specs: SPECS });
-    // A role that has the tile but not orders.read keeps the tracker's page.
-    const session = sessionFor("SUPPORT");
-    useSessionStore.setState({
-      status: "active",
-      session: {
-        ...session,
-        permissions: session.permissions.filter((p) => p !== "orders.read"),
-      },
-    });
-    const found = cuesFor(session).find(({ cue }) => cue.id === "openOrders");
-    if (!found) throw new Error("no tile");
-    renderAt(<CountTile cue={found.cue} />, "/");
-    const tile = await screen.findByRole("link", { name: /^Open orders\s*4$/ });
-    expect(tile).toHaveAttribute("href", "/order-tracker?open=true");
   });
 });
 

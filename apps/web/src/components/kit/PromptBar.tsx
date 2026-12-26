@@ -175,7 +175,7 @@ export function PromptBar({
           aria-label={busy ? stopLabel : sendLabel}
           disabled={!busy && !canSend}
           onClick={busy ? onStop : send}
-          className="inline-flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40 pointer-coarse:size-11"
+          className="inline-flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:bg-disabled disabled:text-disabled-foreground pointer-coarse:size-11"
           style={{ borderRadius: "var(--radius-control)" }}
         >
           <SendGlyph busy={busy} />

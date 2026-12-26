@@ -1,4 +1,7 @@
-import type { DocumentFieldReason } from "@orderpilot/shared";
+import type {
+  DocumentFieldReason,
+  ReadableDocumentType,
+} from "@orderpilot/shared";
 import { PoCrossChecks } from "../extraction/cross-checks.js";
 import type { ReviewField } from "./field-review.js";
 
@@ -16,6 +19,11 @@ import type { ReviewField } from "./field-review.js";
  *
  * A dropped line is out of the totals and out of its own check. A check that
  * cannot run says nothing is cleared: it never counts as a pass.
+ *
+ * The checks follow the type the fields were read as (A-2, ADR 0096). A PO, a
+ * proforma invoice and an invoice price their lines alike, and a proforma
+ * invoice adds its due split. A packing list has its quantity sum. A type with
+ * no checks clears nothing, which is the safe side.
  */
 export class DecidedChecks {
   constructor(private readonly checks = new PoCrossChecks()) {}
@@ -24,6 +32,7 @@ export class DecidedChecks {
   cleared(
     fields: readonly ReviewField[],
     droppedLines: readonly number[],
+    readAs: ReadableDocumentType,
   ): ReadonlyMap<string, readonly DocumentFieldReason[]> {
     const result = new Map<string, DocumentFieldReason[]>();
     const clear = (
@@ -52,6 +61,18 @@ export class DecidedChecks {
         ),
       ),
     ].sort((a, b) => a - b);
+
+    const customer = at("customerName", null);
+    const clearCustomer = () => {
+      if (!this.checks.namesSupplier(decided(customer))) {
+        clear(customer, "customer_is_supplier");
+      }
+    };
+    if (readAs === "PACKING_LIST") {
+      clearCustomer();
+      this.clearQuantitySum(at, decided, kept, clear);
+      return result;
+    }
 
     for (const line of kept) {
       const numbers = [
@@ -91,11 +112,82 @@ export class DecidedChecks {
         for (const field of amounts) clear(field, "total_does_not_add_up");
       }
     }
-
-    const customer = at("customerName", null);
-    if (!this.checks.namesSupplier(decided(customer))) {
-      clear(customer, "customer_is_supplier");
-    }
+    if (readAs === "PROFORMA_INVOICE") this.clearDueSplit(at, decided, clear);
+    // Last, as it has always been: the order of a PO's cleared list is kept.
+    clearCustomer();
     return result;
+  }
+
+  /**
+   * A proforma invoice's due split: the decided amount due now and balance
+   * against the decided total. A line is never involved, so a dropped line
+   * changes nothing here.
+   */
+  private clearDueSplit(
+    at: (
+      key: ReviewField["key"],
+      line: number | null,
+    ) => ReviewField | undefined,
+    decided: (field: ReviewField | undefined) => string | null,
+    clear: (
+      field: ReviewField | undefined,
+      reason: DocumentFieldReason,
+    ) => void,
+  ): void {
+    const due = at("amountDue", null);
+    const balance = at("balanceDue", null);
+    const [dueValue, balanceValue, totalValue] = [
+      decided(due),
+      decided(balance),
+      decided(at("total", null)),
+    ];
+    if (dueValue === null || balanceValue === null || totalValue === null) {
+      return;
+    }
+    const sums = this.checks.addsUp([dueValue, balanceValue], {
+      subtotal: null,
+      tax: null,
+      freight: null,
+      total: totalValue,
+    });
+    if (sums.total === null) return;
+    for (const field of [due, balance]) {
+      if (sums.total) clear(field, "due_does_not_add_up");
+      clear(field, "due_not_checked");
+    }
+  }
+
+  /**
+   * A packing list's one sum: the decided quantities of the kept lines against
+   * the decided total quantity. It prices nothing, so a line is never cleared
+   * as multiplying.
+   */
+  private clearQuantitySum(
+    at: (
+      key: ReviewField["key"],
+      line: number | null,
+    ) => ReviewField | undefined,
+    decided: (field: ReviewField | undefined) => string | null,
+    kept: readonly number[],
+    clear: (
+      field: ReviewField | undefined,
+      reason: DocumentFieldReason,
+    ) => void,
+  ): void {
+    const quantities = kept.map((line) => at("lines.quantity", line));
+    const total = at("totalQuantity", null);
+    const sums = this.checks.addsUp(quantities.map(decided), {
+      subtotal: null,
+      tax: null,
+      freight: null,
+      total: decided(total),
+    });
+    if (sums.linesComparedWith === null || sums.total === null) return;
+    if (sums.total) clear(total, "total_does_not_add_up");
+    clear(total, "total_not_checked");
+    // The quantities were wrong against what is printed only if that very check failed.
+    if (sums.total) {
+      for (const field of quantities) clear(field, "total_does_not_add_up");
+    }
   }
 }

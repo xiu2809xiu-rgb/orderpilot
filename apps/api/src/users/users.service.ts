@@ -2,9 +2,10 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { UserListQuery } from "@orderpilot/shared";
 import { AuditService } from "../audit/audit.service.js";
 import type { AuthContext } from "../auth/auth-context.js";
-import type { Page } from "../common/repository.js";
+import { RolePermissionRepository } from "../auth/role-permission.repository.js";
 import { AppConfig } from "../config/app-config.js";
 import { Database } from "../database/database.js";
+import { AccountNoticeRepository } from "../modules/governance/account-notice.repository.js";
 import { RefreshTokenRepository } from "../sessions/refresh-token.repository.js";
 import { TwoStepRepository } from "../two-step/two-step.repository.js";
 import {
@@ -12,9 +13,15 @@ import {
   assertNotSelfForReset,
   assertResetAllowedHere,
   isSelf,
+  resetAllowedHere,
 } from "./domain/user-rules.js";
 import { UserRepository, type UserRecord } from "./user.repository.js";
-import type { TwoStepReset, UserView } from "./users.schemas.js";
+import type {
+  TwoStepReset,
+  UserListItem,
+  UserListMeta,
+  UserView,
+} from "./users.schemas.js";
 
 export interface RequestInfo {
   readonly ip: string | null;
@@ -43,11 +50,35 @@ export class UsersService {
     @Inject(Database) private readonly database: Database,
     @Inject(TwoStepRepository) private readonly twoStep: TwoStepRepository,
     @Inject(AppConfig) private readonly config: AppConfig,
+    @Inject(RolePermissionRepository)
+    private readonly matrix: RolePermissionRepository,
+    @Inject(AccountNoticeRepository)
+    private readonly notices: AccountNoticeRepository,
   ) {}
 
-  async list(query: UserListQuery): Promise<Page<UserView>> {
+  /**
+   * A page of users, with what the Reset two-step button needs (#388). Only a
+   * reader who manages users learns who has two-step on: to anyone else, a list
+   * of accounts with no second step is a list of targets, so they get null.
+   */
+  async list(
+    query: UserListQuery,
+    reader: AuthContext,
+  ): Promise<{ items: UserListItem[]; meta: UserListMeta }> {
     const page = await this.users.list(query);
-    return { items: page.items.map(toView), meta: page.meta };
+    const on = (await this.matrix.has(reader.user.role, "users.manage"))
+      ? await this.twoStep.activeAmong(page.items.map((user) => user.id))
+      : null;
+    return {
+      items: page.items.map((user) => ({
+        ...toView(user),
+        twoStepOn: on === null ? null : on.has(user.id),
+      })),
+      meta: {
+        ...page.meta,
+        resetAvailable: resetAllowedHere(this.config.isProduction),
+      },
+    };
   }
 
   async get(id: string): Promise<UserView> {
@@ -122,9 +153,10 @@ export class UsersService {
    * This is user administration, like disabling: it gives the administrator no
    * permission to approve, pay or post. It does let an administrator who knows
    * a person's password sign in as them with no second step, so every reset is
-   * audited and shows in the person's own history (ADR 0068). That is why it is
-   * off in production, before anything is read or changed, until the person is
-   * told (issue 390).
+   * audited and shows in the person's own history (ADR 0068), and the person is
+   * told on their Account page (#390). It stays off in production, before
+   * anything is read or changed, because that page alone may not reach them
+   * (#615).
    */
   async resetTwoStep(
     id: string,
@@ -186,6 +218,9 @@ export class UsersService {
         ip: info.ip,
         traceId: info.traceId,
       });
+      // In this transaction, so a reset never commits without telling the
+      // person (#390). Area 4 owns what the notice says.
+      await this.notices.recordTwoStepReset(id, actor.user.role);
       return { wasOn: true, sessionsEnded };
     });
   }

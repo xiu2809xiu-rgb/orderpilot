@@ -117,6 +117,7 @@ describe("command palette", () => {
       "Roles",
       "Audit log",
       "Monitoring",
+      "Connectors",
       "Settings",
       "Help and words",
     ]);

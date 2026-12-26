@@ -11,7 +11,10 @@ export function PrimaryButton({ action }: { action: PrimaryAction }) {
   const Icon = action.icon ?? Plus;
   const content = (
     <>
-      <Icon aria-hidden="true" />
+      <Icon
+        aria-hidden="true"
+        className={action.busy ? "motion-safe:animate-spin" : undefined}
+      />
       {action.label}
       <kbd
         aria-hidden="true"
@@ -30,9 +33,12 @@ export function PrimaryButton({ action }: { action: PrimaryAction }) {
   }
   return (
     <Button
-      onClick={action.onRun}
+      onClick={action.busy ? undefined : action.onRun}
       disabled={action.disabled}
+      aria-disabled={action.busy ? true : undefined}
+      aria-busy={action.busy ? true : undefined}
       aria-keyshortcuts="N"
+      className="aria-disabled:cursor-wait aria-disabled:opacity-70"
     >
       {content}
     </Button>

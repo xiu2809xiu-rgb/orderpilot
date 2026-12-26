@@ -9,6 +9,7 @@ import {
   SUPPLIER_CAPTIONS,
   type LabelTarget,
 } from "./po-rule-words.js";
+import { PO_VOCABULARY, type RuleVocabulary } from "./rule-vocabulary.js";
 import {
   wordsOf,
   type LabelMatcher,
@@ -83,6 +84,7 @@ export class ValueFinder {
     private readonly inTable: (page: number, row: number) => boolean,
     /** Where the item table starts, or null when there is none. */
     private readonly tableTop: TableEdge | null,
+    private readonly vocabulary: RuleVocabulary = PO_VOCABULARY,
   ) {}
 
   /** Every label of a field outside the item table, in reading order. */
@@ -91,7 +93,11 @@ export class ValueFinder {
       const label = this.labels.of(piece);
       if (label?.target !== target) return [];
       if (this.inTable(piece.page, piece.row)) return [];
-      if (label.bare && target === "poNumber" && !this.aboveTable(piece)) {
+      if (
+        label.bare &&
+        target === this.vocabulary.bareNumber.target &&
+        !this.aboveTable(piece)
+      ) {
         return [];
       }
       return [{ piece, label }];
@@ -128,7 +134,9 @@ export class ValueFinder {
         ? null
         : this.candidate(kind, label.rest, [piece.id], piece, base, own);
     }
-    if (label.bare && target === "poNumber") return null;
+    if (label.bare && target === this.vocabulary.bareNumber.target) {
+      return null;
+    }
     const right = this.board.rightOf(piece);
     if (right !== null && this.usable(right, kind, target) !== null) {
       return this.fromPiece(right, kind, target, base);
@@ -224,6 +232,9 @@ export class ValueFinder {
     const count = wordCount(text);
     switch (target) {
       case "poNumber":
+      case "piNumber":
+      case "invoiceNumber":
+      case "packingListNumber":
       case "customerNumber":
         return /\d/.test(text) && count <= 3 && text.length <= 40;
       case "incoterms": {
