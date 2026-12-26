@@ -17,4 +17,4 @@ Taken on 27 Dec 2026 by the pictures workflow ([run 51999715313](https://github.
 | A sent message, with who drafted, edited and sent it                         | 1440 by 1300 |                                           | [dark](drafts-6-sent-1440-dark.png)     |
 | The same on a phone                                                          | 390 by 1600  | [light](drafts-6-sent-390-light.png)      |                                         |
 
-The set takes its pictures one after another on one sample order, and a sent message stays. So later pictures show earlier messages below the one they are about. Every address is on a reserved test domain, and every message went to the Mailpit test inbox of that run.
+The pictures of the messages are taken one after another on one sample order, and a sent message stays, so later pictures show earlier messages below the one they are about. The two of an order short of stock are of another order. Every address is on a reserved test domain, and every message went to the Mailpit test inbox of that run.
