@@ -32,6 +32,8 @@ import {
   pictureCapsOf,
 } from "./document-vision.service.js";
 import { DocumentUploadService } from "./document-upload.service.js";
+import { DocumentFilingRepository } from "./document-filing.repository.js";
+import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentRepository } from "./document.repository.js";
 import { CLASSIFY_DOCUMENT_FEATURE } from "./domain/extraction/classify-prompt.js";
 import { EXTRACT_INVOICE_FEATURE } from "./domain/extraction/invoice-prompt.js";
@@ -68,6 +70,8 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
   providers: [
     { provide: DocumentClock, useClass: SystemDocumentClock },
     DocumentRepository,
+    DocumentFilingRepository,
+    DocumentFilingService,
     DocumentAuditor,
     DocumentReviewAuditor,
     DocumentDeleteAuditor,
