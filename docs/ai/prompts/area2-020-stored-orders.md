@@ -109,3 +109,12 @@ Richie's review of #616 (22 Dec) and Angelyn's (23 Dec), both at `ae5a356f`, ask
 Then `main` is merged into #500's branch, and that branch into this one. Conflicts keep both sides, and generated files are generated again, never merged by hand.
 
 **Tests:** each fix gets a test that fails before it, and each rule is broken on purpose once to show that a test catches it.
+
+## Review fixes: as built
+
+All eight points are built as planned, with these notes:
+
+- **A sample's cancel now answers an audited 409, not 404.** That follows from point 6: the cancel goes through `transition`, so it treats a sample exactly as the stock check does. An unknown order still answers 404.
+- **A regression found after `main` was merged in.** `main` had moved the task links into one shared place, which sent the two stock tasks on My tasks to the order page, where there is no stock-check panel. Two page tests failed on it. The card opens the steps page for them again.
+- **Seven rules broken on purpose,** each caught by a test: the tracker question for a row in the flow, the held notice's words, the hold guard, the script's audit row, a 404 before the role in the cancel, "refused" before "in the flow", and the page not asking the flow route.
+- **In a browser (26 Dec),** against this branch's build running outside Docker, because the MinIO image could not be built on this PC. The full run of 209 tests was not clean: 174 passed, 18 failed and 17 did not run. The first tests hung while the pages would not load, and others stopped on a slow page or on the focus below. Run again, 34 of those 35 passed. The last one passed 5 times in 6: after an item is picked in the new order form, the quantity box sometimes does not take the focus. This branch changes neither that form nor that step of the test. CI's run on the Docker build is the check that counts.
