@@ -2,7 +2,7 @@
 
 - **Status:** Accepted on 16 Dec 2026: Richie chose Neon, the US$12 Lightsail plan and the domain, and asked how the AWS deployment works. The lead made the technical calls below.
 - **Date:** 2026-12-17
-- **Story:** [#53](https://github.com/xiu2809xiu-rgb/orderpilot/issues/53) (P-24), part 1: the files, the workflow and the runbook. Part 2 ([#552](https://github.com/xiu2809xiu-rgb/orderpilot/issues/552)), the scans, is the section "Part 2: the scans" below.
+- **Story:** [#53](https://github.com/xiu2809xiu-rgb/orderpilot/issues/53) (P-24), part 1: the files, the workflow and the runbook. Part 2 ([#552](https://github.com/xiu2809xiu-rgb/orderpilot/issues/552)), the scans, is the section "Part 2: the scans" below. Part 3 is what the first deploy showed ([#697](https://github.com/xiu2809xiu-rgb/orderpilot/issues/697), [#699](https://github.com/xiu2809xiu-rgb/orderpilot/issues/699)).
 - **Amends:** item 7 of [ADR 0031](0031-docker-and-the-deployment-target.md) (`APP_ENV=production` on the server) and the consequence of [ADR 0011](0011-s3-compatible-document-storage.md) that the demo keeps documents in MinIO.
 
 ## Context
@@ -39,7 +39,21 @@ The brief asks for a live demo on Amazon Lightsail in Singapore over HTTPS, depl
 15. **The pulled images are their own job, which reports and does not fail.** Trivy reads every image named in `docker-compose.yml` and `infra/deploy/docker-compose.prod.yml` from the registry, once each (`scripts/ci/pulled-images.mjs`), except Grafana's `otel-lgtm`, which runs only on a developer's machine. The first run found 248 fixable HIGH or CRITICAL findings in six of the seven image references, and Caddy and PostgreSQL had no newer build: a job that failed on them would stay red whatever we did, and a red job nobody can fix is soon ignored. So the findings go to the log and the Security tab, where each closes when an image moves to a fixed build or is dismissed there with a reason. Dependabot proposes newer images for the local stack monthly; the server's images, pinned by digest, are moved by hand. It is not a required check. It runs weekly, by hand, and when a compose file, `.trivyignore`, `docker.yml` or the list script changes, so a pull request that moves an image shows what the move fixes.
 16. **Code scanning gets one run per job.** Outside pull requests, each Trivy image job writes SARIF for every image and merges them into one run under one category (`trivy-built-images`, `trivy-pulled-images`; `scripts/ci/merge-sarif.mjs`). With one category per job, every upload replaces the last, so a fixed finding closes and a new image tag leaves no category behind. A rule's help text is then the first image's, as Trivy itself does within one image; each alert's message names its own package. A failed upload does not fail the job. Only these two jobs get `security-events: write`.
 
+## Part 3: what the first deploy showed (26 and 27 Dec 2026)
+
+Richie made the accounts, and [orderpilotapp.com](https://orderpilotapp.com) went live on 26 Dec 2026. The images were pushed to GHCR and pulled by the server with the run's own token, and the migrations ran against Neon's direct URL, as decisions 2 and 10 expected. Four things needed a change.
+
+17. **Redis runs as its own user** (`user: redis`). Every container drops all capabilities, so root inside the Redis container could not write to `/data`, which belongs to the `redis` user. The append-only file could not be opened, the container restarted for ever, and the API never started. `check-deploy-files.mjs` refuses the production file without the line.
+18. **The smoke test is told what the live site keeps closed.** Swagger is off there, so `stack-smoke.mjs --swagger-off` checks that `/api/docs` and `/api/docs-json` answer with the API's own 404. Without the flag it still demands that Swagger opens, as CI's stack does.
+19. **Only a server's first release may have no demo users.** The seed is run by hand after that release (decision 7), so the smoke test would always fail on it. The workflow asks `deploy.sh status` whether a previous release is recorded. If none is, an empty database is a note and a warning that says to run the seed. On every later release it is a failure, because then the demo's users are gone.
+20. **The daily AI limits and the AI prices are passed with no default.** Compose forwards a name written without a value only when the server's `.env` sets it, so the schema's own defaults still hold (200 calls and US$5.00 a day, and a price of 0). `check-deploy-files.mjs` refuses the file when one of the six names is missing, because a name that is not passed is ignored without a word. The provider stays the mock.
+
+Two scripts ended without a word on the server. `init-env.sh` did so when nothing was left to fill in, and `backup.sh` would have done so when its bucket's line was missing: `grep` answers 1 when it finds nothing, and `set -euo pipefail` took that for a failure. Both now say what they found, and `server-scripts.test.mjs` runs them.
+
 ## Alternatives considered
+
+- **Turning Swagger on for the live site,** so the smoke test passes as it was: rejected, the API's full description is not something a public demo needs to show.
+- **Running the seed in the deploy workflow:** rejected, a deploy must never touch the demo's data (decision 7).
 
 - **PostgreSQL in a container on the server:** rejected, memory, and backups become ours to run.
 - **Blue-green on one 2 GB server:** rejected, two copies of the API do not fit.

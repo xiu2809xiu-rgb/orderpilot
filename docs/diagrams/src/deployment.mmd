@@ -1,5 +1,5 @@
 ---
-title: "Deployment, local and on AWS. The AWS side is written, not live (P-24)."
+title: "Deployment, local and on AWS. The AWS side is the live site (P-24)."
 ---
 flowchart TB
   subgraph local["Local: Docker Compose, project orderpilot, ports on 127.0.0.1"]
@@ -15,7 +15,7 @@ flowchart TB
     l_obs["profile observability:<br/>otel-lgtm"]
   end
 
-  subgraph aws["AWS, Singapore. Written, not live (P-24, ADR 0086)"]
+  subgraph aws["AWS, Singapore: orderpilotapp.com (P-24, ADR 0086)"]
     direction TB
     ghcr["GitHub Container Registry<br/>images tagged with the commit"]
     internet["Browser"]
@@ -45,5 +45,3 @@ flowchart TB
   gha -->|"ssh"| vm
   ghcr -->|"pull"| vm
 
-  classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
-  class internet,caddy,a_web,a_api,a_worker,a_redis,a_migrate,a_backup,neon,docs3,bak3,ghcr,gha planned

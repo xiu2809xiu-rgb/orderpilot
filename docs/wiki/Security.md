@@ -18,17 +18,10 @@ The repository is private, so GitHub's private vulnerability reporting is not av
 - `pnpm audit --audit-level high` in the verify job.
 - Semgrep (the default, TypeScript, React, Node and OWASP Top 10 rules), gitleaks across the full history and an OSV dependency scan, each a required check.
 - Trivy over every image we build, and Trivy config over every Dockerfile, each a required check.
+- Trivy over the images the stacks pull (PostgreSQL, Redis, Mailpit and the live site's), weekly and by hand. It reports and does not fail.
+- An OWASP ZAP baseline scan of the live site, every Monday and by hand.
 
 GitHub's secret scanning, push protection and private vulnerability reporting are off, because the repository is private. gitleaks and secretlint cover the first two.
-
-## What later stories bring
-
-These do not run yet.
-
-| Control                                                            | Story |
-| ------------------------------------------------------------------ | ----- |
-| OWASP ZAP baseline scan of the live URL, weekly and on demand      | P-24  |
-| Trivy over the images the stack pulls (PostgreSQL, Redis, Mailpit) | P-24  |
 
 ## The rules for everyone
 

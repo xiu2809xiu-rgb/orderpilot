@@ -1,22 +1,24 @@
 # Deploying the live demo
 
-Status: **written, not live yet.** The files exist (P-24 part 1). Nothing runs until Richie has done sections 1 to 8. The decisions are in [ADR 0086](adr/0086-the-deployment.md), the files in [`infra/deploy/`](../infra/deploy/README.md).
+Status: **live since 26 Dec 2026** at [orderpilotapp.com](https://orderpilotapp.com). Every merge to `main` deploys it. The decisions are in [ADR 0086](adr/0086-the-deployment.md), the files in [`infra/deploy/`](../infra/deploy/README.md).
 
 The live demo holds synthetic data only. Never put a real Spectra document, a real bank detail or a key in Git, a chat or a workflow log. The screens of AWS, Neon, Cloudflare and GitHub change from time to time, so a button may be named a little differently from the one here.
 
 ## What you will have
 
-| Part      | Choice                                                                     |
-| --------- | -------------------------------------------------------------------------- |
-| Server    | Amazon Lightsail, Singapore, Ubuntu 24.04, US$12 plan (2 GB, 2 vCPU)       |
-| Database  | Neon, region `aws-ap-southeast-1`                                          |
-| Documents | A Lightsail bucket in Singapore                                            |
-| Queue     | Redis in a container on the server                                         |
-| HTTPS     | Caddy, for `orderpilotapp.com`, or an `sslip.io` name of the IP until then |
-| Images    | GitHub Container Registry (GHCR), the last five versions of each           |
-| Deploys   | `.github/workflows/deploy.yml`, after CI passes on `main`                  |
+| Part      | Choice                                                               |
+| --------- | -------------------------------------------------------------------- |
+| Server    | Amazon Lightsail, Singapore, Ubuntu 24.04, US$12 plan (2 GB, 2 vCPU) |
+| Database  | Neon, region `aws-ap-southeast-1`                                    |
+| Documents | A Lightsail bucket in Singapore                                      |
+| Queue     | Redis in a container on the server                                   |
+| HTTPS     | Caddy, for `orderpilotapp.com`                                       |
+| Images    | GitHub Container Registry (GHCR), the last five versions of each     |
+| Deploys   | `.github/workflows/deploy.yml`, after CI passes on `main`            |
 
 ## Setting up, once
+
+Richie did this for `orderpilotapp.com` on 26 Dec 2026. Follow it again only for a new server.
 
 ### 1. The Lightsail server
 
@@ -55,9 +57,18 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 
    It installs Docker, turns on the host firewall, fail2ban, automatic security updates and a 2 GB swap file, makes the `deploy` user, turns off SSH passwords and root login, and installs the backup timer. It prints no secret. You may run it again.
 
-4. From your PC, check you can log in as the new user: `ssh -i "$env:USERPROFILE\.ssh\orderpilot_deploy" deploy@<IP>`.
+   The browser SSH window can drop after the bootstrap, as it did on 26 Dec 2026. The server is fine: go on from PowerShell with the deploy key, as in the next step.
+
+4. From your PC, in PowerShell, check that the deploy key works. This prints an empty list of containers:
+
+   ```
+   ssh -i "$env:USERPROFILE\.ssh\orderpilot_deploy" deploy@<IP> "docker ps"
+   ```
+
+   Every command below that runs as `deploy` can be sent this way, in quotes after the address. The bootstrap gives this key no terminal, so an editor such as `nano` does not open with it. To edit a file, sign in as `ubuntu` with the instance's default key from section 1: `ssh -i <default key> ubuntu@<IP>`.
+
 5. Get the server's host key, which GitHub will pin: on your PC run `ssh-keyscan -t ed25519 <IP>` and keep the one line it prints (for section 7). Compare its fingerprint with the one the browser SSH shows if you want to be sure.
-6. On the server as `deploy`, write the settings file: `bash /opt/orderpilot/init-env.sh`. It makes `/opt/orderpilot/.env` (mode 600) with generated secrets that are never shown, and lists the names you still have to fill in. Leave it open for the next sections: `nano /opt/orderpilot/.env`.
+6. On the server as `deploy`, write the settings file: `bash /opt/orderpilot/init-env.sh`. It makes `/opt/orderpilot/.env` (mode 600) with generated secrets that are never shown, and lists the names you still have to fill in. Open it as `ubuntu` and leave it open for the next sections: `sudo -u deploy nano /opt/orderpilot/.env`.
 
 ### 3. Neon (the database)
 
@@ -87,7 +98,18 @@ The live demo holds synthetic data only. Never put a real Spectra document, a re
 
 ### 6. The rest of the server's `.env`
 
-In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). For the AI, `AI_PROVIDER=mock` is the default and needs no key. To use a real provider, add its key line yourself in an editor (for example `GEMINI_API_KEY=` and the value) and set `AI_PROVIDER`. The live demo holds synthetic data only. Then `bash init-env.sh` again: it must say `Nothing is empty.` Check the file with `docker compose --env-file .env -f docker-compose.prod.yml config -q`, which prints nothing when all is well.
+In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). Leave `SWAGGER_ENABLED=false`: the smoke test checks that Swagger is closed. Then `bash init-env.sh` again: it must say `Nothing is empty.` Check the file with `docker compose --env-file .env -f docker-compose.prod.yml config -q`, which prints nothing when all is well.
+
+For the AI, `AI_PROVIDER=mock` is the default. It needs no key and costs nothing. A real provider costs money, so these lines go in together, typed in the editor by the person who pays:
+
+| Name                                                                        | What to set                                                                                                                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_PROVIDER` and its key, for example `GEMINI_API_KEY`                     | The provider and the key. Never paste the key into chat                                                                                                             |
+| `AI_PRICE_INPUT_USD_PER_MTOK`, `AI_PRICE_OUTPUT_USD_PER_MTOK`               | What the provider charges for a million tokens, in US dollars. Without them every call counts as 0, so the dollar limit never stops anything                        |
+| `AI_VISION_PRICE_INPUT_USD_PER_MTOK`, `AI_VISION_PRICE_OUTPUT_USD_PER_MTOK` | Only when `AI_VISION_MODEL` is another model with other prices. Set both or neither: with one of them the API does not start                                        |
+| `AI_DAILY_CALL_LIMIT`, `AI_DAILY_COST_LIMIT_USD`                            | Only to change the daily ceiling, which is 200 calls and 5.00 US dollars ([ADR 0089](adr/0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md)). 0 stops them |
+
+The new values count once the `api` and the `worker` have been made again: with the next deploy, or with `docker compose --env-file .env -f docker-compose.prod.yml up -d api worker`. The live demo holds synthetic data only, whichever provider answers.
 
 ### 7. GitHub
 
@@ -103,20 +125,26 @@ In `/opt/orderpilot/.env` set `DEPLOY_DOMAIN` (section 5). For the AI, `AI_PROVI
 
 3. Repository **Settings, Secrets and variables, Actions, Variables**: `DEPLOY_DOMAIN` = the name from section 5 (no `https://`). It is a repository variable, not an environment one, because the weekly ZAP scan reads it too, and it is not a secret.
 4. In the same place: `DEPLOY_ENABLED` = `true`. Do this last: until it is `true`, Deploy and the ZAP scan skip.
-5. GHCR: the first run makes the images private packages of the repository's owner. The images carry a source label that links each package to the repository, so the run's own token can push and pull them. This is not confirmed until the first run: if the push or the pull is refused, open the package's settings on GitHub and add the repository under Manage Actions access.
+5. GHCR: the first run makes the images private packages of the repository's owner. The images carry a source label that links each package to the repository, so the run's own token can push and pull them: the first run did both. If a push or a pull is ever refused, open the package's settings on GitHub and add the repository under Manage Actions access.
 
 ### 8. The first deploy
 
 1. Run **Actions, Deploy, Run workflow** on `main` (or merge a pull request). Watch it: build and push, copy files, release, smoke test.
-2. **The database starts empty.** After the first release succeeds, run the seed once, as `deploy` on the server. It is meant to be safe to run again, but that is not checked on a database holding edited data, so run it only on this first empty database:
+2. **The database starts empty.** The first release's smoke test therefore leaves out the sign-in. It prints a note, and a warning on the run's page, that says to run the seed. After that release succeeds, run the seed once, as `deploy` on the server. It is meant to be safe to run again, but that is not checked on a database holding edited data, so run it only on this first empty database:
 
    ```
    cd /opt/orderpilot
    docker compose --env-file .env -f docker-compose.prod.yml --profile tools run --rm migrate node dist/database/seed/seed.js
    ```
 
-3. Open `https://<DEPLOY_DOMAIN>`, choose a role and look around. Tell Richie, then the README gets its live link.
-4. If the smoke test fails on the database, the pooled URL may not suit the app. Say so, and the app will be pointed at the direct URL (ADR 0086).
+3. Check it again with the demo users in place, from the repository on your PC. Every line must start with `ok`:
+
+   ```
+   node scripts/stack-smoke.mjs https://<DEPLOY_DOMAIN> --swagger-off
+   ```
+
+4. Open `https://<DEPLOY_DOMAIN>`, choose a role and look around.
+5. If the smoke test fails on the database, the pooled URL may not suit the app. Say so, and the app will be pointed at the direct URL (ADR 0086).
 
 ### 9. Check the nightly backup
 
@@ -126,7 +154,11 @@ On the server, `sudo systemctl start orderpilot-backup.service`, then `systemctl
 
 ### Deploy
 
-Merge to `main`. When CI passes, Deploy runs by itself. By hand: **Actions, Deploy, Run workflow, release**.
+Merge to `main`. When CI passes, Deploy runs by itself, so **every merge reaches the live site**. By hand: **Actions, Deploy, Run workflow, release**. When two merges come close together, only the newest is deployed, and it holds both.
+
+The run's last step is the smoke test. It opens the live site from outside, checks that Swagger is closed, and signs in with a demo user. A red smoke test does not take the site down, and nothing is rolled back because of it: read its log and fix what it names.
+
+**A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.
 
 A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red.
 

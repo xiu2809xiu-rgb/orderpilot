@@ -1,6 +1,6 @@
 # Security policy
 
-OrderPilot is a student project, and all its data is synthetic. It runs on our machines and in Docker. A live demo on a cloud server is written but not live yet ([docs/deploy.md](docs/deploy.md)), and it too holds synthetic data only. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
+OrderPilot is a student project, and all its data is synthetic. It runs on our machines, in Docker, and as a live demo at [orderpilotapp.com](https://orderpilotapp.com) ([docs/deploy.md](docs/deploy.md)), which holds synthetic data only too. We still want to hear about anything that looks wrong: an exposed key, a weak setting, or anything in this repository that should not be here.
 
 ## How to report
 
@@ -37,7 +37,7 @@ We are a student team, so we reply as soon as we can. There is no bug bounty. On
 | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Trivy over the images both stacks pull, reporting fixable HIGH or CRITICAL findings | `Pulled images` in `docker.yml`: weekly, by hand, and when a compose file changes |
 | Trivy's image findings in the repository's Security tab                             | Both Trivy image jobs upload SARIF outside pull requests                          |
-| OWASP ZAP baseline scan of the live demo, weekly and on demand                      | `dast.yml`, written, and off until the demo is live                               |
+| OWASP ZAP baseline scan of the live demo, weekly and on demand                      | `dast.yml`, on since the demo went live: Mondays at 07:00 Singapore time          |
 
 [Security testing](docs/security/security-testing.md) says what runs where and how we triage findings.
 
