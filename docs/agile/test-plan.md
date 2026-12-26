@@ -472,7 +472,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | --- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------- | --------------------------- |
 | P1  | A required environment variable is missing                                    | Start-up fails with a message that names the file to create         | Unit        | Today (P-8)                 |
 | P2  | Any error from the API                                                        | One envelope: `{ error: { code, message, details, traceId } }`      | Integration | Today (P-8)                 |
-| P3  | A database write succeeds but the process stops before its event is published | The outbox publishes it exactly once after restart                  | Integration | Planned: P-15               |
+| P3  | A database write succeeds but the process stops before its event is published | The outbox publishes it exactly once after restart                  | Integration | Today (P-15)                |
 | P4  | A page is loading, empty, partial, failed, or not permitted                   | Each state is shown; a failure offers retry and shows the `traceId` | Component   | Partly: P-12                |
 | P5  | Every page, in light and dark                                                 | No axe violations at WCAG 2.2 AA, and full keyboard use             | End-to-end  | Partly: P-14 (light only)   |
 | P6  | The session ends while a form has unsaved input                               | The input is kept, and the user signs back in                       | Component   | Today (P-11)                |
@@ -508,6 +508,11 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P36 | The page's answer is newer than the menu's count, and then older              | The menu takes the page's size; then the page asks again            | Component   | Today (#703)                |
 | P37 | The window is hidden for a while, and then in front again                     | No request while it is hidden; one as soon as it is in front        | Component   | Today (#703)                |
 | P38 | The bell, My tasks, Reminders and Home when only samples are left             | No number and nothing waiting; the samples stand apart, named       | Component   | Today (#703)                |
+| P39 | One of two handlers of an event fails                                         | Its writes are undone, and only that one runs again, a minute later | Integration | Today (P-15)                |
+| P40 | Two deliveries of the outbox run at the same time                             | Each handler gets each event once                                   | Integration | Today (P-15)                |
+| P41 | A document is confirmed, reopened and confirmed again                         | Three events, handed over in that order                             | Integration | Today (P-15)                |
+| P42 | Business Central hangs while events wait for the items of their lines         | The events that need nothing from it go on; the others follow later | Unit        | Today (P-15)                |
+| P43 | A document is deleted while a handler works on its event                      | The delete waits for it, then takes the events with values along    | Integration | Today (P-15)                |
 
 ## 5. Entry and exit
 
