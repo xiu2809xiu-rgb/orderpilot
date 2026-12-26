@@ -1,6 +1,6 @@
 # ADR 0102: Hub-and-spoke integration
 
-- **Status:** Accepted for the framework, the offline connector, the read path of the Business Central adapter, the cache for cards, the narrow stock read, the `Connector` row, the connectors page and the write path (P-20 steps 1 to 3b). The removal of the hybrid is a later step of the same story and is not decided here.
+- **Status:** Accepted for the framework, the offline connector, the read path of the Business Central adapter, the cache for cards, the narrow stock read, the `Connector` row, the connectors page and the write path (P-20 steps 1 to 3b, the whole story).
 - **Date:** 2026-12-24 (decisions 1 to 6); amended 2026-12-25 (decisions 7 to 16, 17 to 22 for step 3a, and 23 to 29 for step 3b)
 - **Story:** [#35](https://github.com/xiu2809xiu-rgb/orderpilot/issues/35) (P-20). It builds on [ADR 0008](0008-nestjs-layered-modules.md) (layers), [ADR 0048](0048-business-central-replaces-navision-in-our-words.md) (Business Central, in our words) and [ADR 0101](0101-mock-external-systems.md) (the mock service).
 
@@ -8,7 +8,7 @@
 
 - OrderPilot sits beside Business Central. The app reads items, customers, vendors, bank accounts and stock through one port, `MASTER_DATA_READER`, whose only source is the synthetic set.
 - P-19 added a mock service that speaks Business Central's wire format. Something between the app and any system must hold the quirks of that system, so the rest of the app never learns them.
-- The design for the whole story was reviewed and found too large for one pull request, so it is built in steps. Step 1 (decisions 1 to 6) brought the framework and the offline connector, with no network, no HTTP client and no new variable. Step 2 (decisions 7 to 16) brings the read path of the Business Central adapter. Step 3a (decisions 17 to 22) brings what a person can see and what the read path costs: a cache for cards, the narrow stock read, the `Connector` row, the connectors page and the held-out label. The write path, which needs its own approval record, and the removal of the hybrid come later.
+- The design for the whole story was reviewed and found too large for one pull request, so it is built in steps. Step 1 (decisions 1 to 6) brought the framework and the offline connector, with no network, no HTTP client and no new variable. Step 2 (decisions 7 to 16) brings the read path of the Business Central adapter. Step 3a (decisions 17 to 22) brings what a person can see and what the read path costs: a cache for cards, the narrow stock read, the `Connector` row, the connectors page and the held-out label. Step 3b (decisions 23 to 29) brings the write path, which needs its own approval record.
 
 ## Decisions
 
@@ -77,7 +77,7 @@ At the default seed and date the adapter's `qtyOnSalesOrder` differs from the of
 
 - Nothing a person sees changes: the same screens, the same numbers, the same masking. A test shows the new reader equals the old one for every method, order included.
 - The later adapter is one more class behind the same interface, built by the same factory from the same kind of settings.
-- Still to come in P-20 after step 3b: the removal of the hybrid.
+- The source stays a hybrid, by design (decision 5): sales orders, purchase orders, SPRs and last agreed prices come from OrderPilot's own set. Reading one of them from Business Central is a new record kind, and a kind comes with the story that needs it (decision 1). Mail messages come with A-5 ([#68](https://github.com/xiu2809xiu-rgb/orderpilot/issues/68)).
 - Step 2: with `MASTER_DATA_SOURCE=business-central`, stock for 36 items differs from the offline figure at the default seed and date, which is the honest effect of reading the system of record. With the default `synthetic` nothing changes.
 - The mock can drift from Business Central, because it follows Microsoft's reference as we know it. The contract tests prove the adapter against the mock and its realistic front, not against a tenant.
 - Nothing is cached in step 2, so a figure is never stale. Stock and bank accounts should never be cached.
