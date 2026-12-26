@@ -262,13 +262,11 @@ export class RealisticFront {
       query.delete("$filter");
     const target = `${this.upstream}/api/v2.0/${rest}${query.size > 0 ? `?${query.toString()}` : ""}`;
     const method = req.method ?? "GET";
-    const forwarded: Record<string, string> = {
+    const contentType = req.headers["content-type"];
+    const forwarded = {
       authorization: req.headers.authorization ?? "",
+      ...(contentType === undefined ? {} : { "content-type": contentType }),
     };
-    for (const name of ["content-type", "if-match"]) {
-      const value = req.headers[name];
-      if (typeof value === "string") forwarded[name] = value;
-    }
     const answer = await fetch(target, {
       method,
       headers: forwarded,

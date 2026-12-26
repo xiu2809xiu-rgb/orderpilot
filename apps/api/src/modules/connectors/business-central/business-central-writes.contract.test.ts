@@ -535,7 +535,7 @@ describe("what the adapter sends is what the mock's own schemas accept", () => {
 });
 
 describe("the extended front", () => {
-  it("forwards the method, the content type, if-match and the body, and relays a 204", async () => {
+  it("forwards the method, the content type and the body, and relays a 204", async () => {
     const { connector } = connect();
     const [item] = mock.dataset.items;
     const made = await connector.write(
@@ -560,9 +560,5 @@ describe("the extended front", () => {
     const action = posts(since(mark))[0];
     expect(action?.path.endsWith("Microsoft.NAV.receiveAndInvoice")).toBe(true);
     expect(action?.headers["content-type"]).toBe("application/json");
-    const answer = await fetch(`${front.apiUrl}/companies`, {
-      headers: { "if-match": "*" },
-    });
-    expect(answer.status).toBe(401);
   });
 });
