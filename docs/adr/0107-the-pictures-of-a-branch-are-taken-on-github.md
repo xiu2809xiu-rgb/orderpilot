@@ -30,6 +30,6 @@
 
 ## Consequences
 
-- GitHub offers a hand-started workflow only once it is on `main`. A change to the workflow itself is tried on a short-lived branch whose copy also starts on a push.
+- GitHub offers a hand-started workflow only once it is on `main`, and runs the copy that the chosen branch holds, so a branch from before needs `main` merged in first. A change to the workflow itself is tried on a short-lived branch whose copy also starts on a push.
 - The pictures come from Chromium on Linux, which draws text a pixel or two wider than on Windows. They look like what CI tests, not like one person's screen.
 - Every run builds the stack again. Two trial runs on 26 Dec 2026 took 5 min 44 s and 6 min 6 s, and about 10 seconds of each was the pictures.

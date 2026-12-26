@@ -202,7 +202,7 @@ pnpm e2e
 A UI change shows pictures in light and dark from a Docker build of its branch. GitHub can take them, so your laptop does not have to build the stack ([ADR 0107](docs/adr/0107-the-pictures-of-a-branch-are-taken-on-github.md)).
 
 1. Add a set: `apps/e2e/pictures/<set>.pictures.ts`. Copy `connectors.pictures.ts`: sign in, open the page, say with `expect` what must be on the screen, then `await picture("a-name")`. Each set is taken in light and in dark. The page scrolls in a panel of its own, so give a long page a taller `viewport`.
-2. Push the branch and start the workflow on it, with `source=business-central` for the mock of Business Central:
+2. Push the branch and start the workflow on it, with `source=business-central` for the mock of Business Central. An older branch needs `main` merged in first, so that it holds the workflow:
 
    ```sh
    gh workflow run pictures.yml --ref <your branch> -f set=<set> -f source=synthetic
@@ -215,7 +215,7 @@ A UI change shows pictures in light and dark from a Docker build of its branch. 
    gh run download <run id> --name pictures-<set>-<source> --dir <folder>
    ```
 
-Against a stack that is up on this machine, `pnpm --filter @orderpilot/e2e pictures <set>` takes the same set into `apps/e2e/pictures-out/`, which Git ignores.
+Against a stack that is up on this machine, `pnpm --filter @orderpilot/e2e pictures <set>` takes the same set into `apps/e2e/pictures-out/`, which Git ignores. Set `PICTURE_SOURCE=business-central` too when that stack reads the mock, so the files are named for it.
 
 ### Trying a client sample
 
