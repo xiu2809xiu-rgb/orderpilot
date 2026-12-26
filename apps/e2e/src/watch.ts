@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { followRequests } from "./quiet.js";
 
 /** The name the init script reports CSP violations to. */
 export const CSP_BINDING = "__orderpilotCspViolation";
@@ -18,6 +19,7 @@ const RESOURCE_STATUS = "Failed to load resource: the server responded";
 export async function watchPage(page: Page): Promise<void> {
   const problems: string[] = [];
   watched.set(page, problems);
+  followRequests(page);
   await page.exposeBinding(CSP_BINDING, (_source, text: unknown) => {
     problems.push(`CSP violation: ${String(text)}`);
   });

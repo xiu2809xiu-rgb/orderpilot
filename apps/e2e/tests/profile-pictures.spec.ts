@@ -12,6 +12,7 @@ import {
   expect,
   expectRefused,
   test,
+  untilQuiet,
 } from "../src/index.js";
 import { flatPng } from "../src/flat-png.js";
 import { ORIGIN } from "../src/env.js";
@@ -162,7 +163,7 @@ test("a person sends a picture and it waits for review, shown to nobody else", a
   await expect(
     page.getByRole("button", { name: "Account menu" }),
   ).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
   expect(imageRequests).toEqual([]);
 });
 

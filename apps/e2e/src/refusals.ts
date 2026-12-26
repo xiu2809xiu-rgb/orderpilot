@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, request, type Page } from "@playwright/test";
 import { errorEnvelopeSchema, HEADERS, type Role } from "@orderpilot/shared";
 import { apiUrl, ORIGIN } from "./env.js";
+import { untilQuiet } from "./quiet.js";
 import { csrfToken, sessionFor, type StoredSession } from "./session.js";
 
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -62,7 +63,7 @@ export async function expectNoButton(
   name: string | RegExp,
   role: "button" | "link" | "menuitem" = "button",
 ): Promise<void> {
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
   await expect(page.locator("main")).toBeVisible();
   await expect(page.getByRole(role, { name })).toHaveCount(0);
 }

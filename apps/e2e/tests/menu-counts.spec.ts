@@ -15,6 +15,8 @@ import {
 // An open list puts its own size into the menu's number, so each number is read
 // first on a page that does not list those records: there the menu has only what
 // it asked for itself. That is Home for the exceptions, and Items for the tasks.
+// The live updates tell of a change within seconds (live-updates.spec.ts). They
+// are cut off in the test that waits, so that it proves the way without them.
 
 /** The first number in what an element shows. An entry with nothing waiting shows none, which is 0. */
 async function numberIn(target: Locator): Promise<number> {
@@ -98,6 +100,7 @@ test.describe("The numbers in the side menu (#703)", () => {
     page,
   }) => {
     const first = await submitNewOrder();
+    await page.route("**/api/v1/live", (route) => route.abort());
     // The page's own clock, so that half a minute of waiting takes no time.
     await page.clock.install();
     await signInAs(page, "PRODUCT_MANAGER");

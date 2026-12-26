@@ -1,6 +1,6 @@
 import type { Role } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
-import { expect, signInAs } from "../src/index.js";
+import { expect, signInAs, untilQuiet } from "../src/index.js";
 import { test } from "../src/picture.js";
 
 // The side menu (#701): Spectra's mark, and the larger text and icons, on a
@@ -10,7 +10,7 @@ async function openHome(page: Page, role: Role) {
   await signInAs(page, role);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
 }
 
 const windows: { name: string; role: Role; width: number; height: number }[] = [
@@ -50,7 +50,7 @@ test.describe("on a phone", () => {
   test("the sign-in page", async ({ page, picture }) => {
     await page.goto("/login");
     await expect(page.getByText("OrderPilot").first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await untilQuiet(page);
     await picture("sign-in-390");
   });
 });
@@ -58,6 +58,6 @@ test.describe("on a phone", () => {
 test("the sign-in page", async ({ page, picture }) => {
   await page.goto("/login");
   await expect(page.getByText("OrderPilot").first()).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
   await picture("sign-in-1440");
 });
