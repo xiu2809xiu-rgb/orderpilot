@@ -12,8 +12,9 @@ import {
 // Issue #703: the numbers in the side menu are of stored records, each is the
 // number of the page it opens, and they change without a reload. The demo's own
 // orders (SO-0001) are samples: they are named beside a number, never in it.
-// Both tests start on Home: an open list puts its own size into the menu's
-// number, and on Home the menu has only what it asked for itself.
+// An open list puts its own size into the menu's number, so each number is read
+// first on a page that does not list those records: there the menu has only what
+// it asked for itself. That is Home for the exceptions, and Items for the tasks.
 
 /** The first number in what an element shows. An entry with nothing waiting shows none, which is 0. */
 async function numberIn(target: Locator): Promise<number> {
@@ -48,11 +49,14 @@ const openFromMenu = (page: Page, entry: string) =>
     .filter({ hasText: entry })
     .click();
 
-/** How many of a role's tasks are of stored orders, told apart here by the order's number. */
-async function storedTasks(role: Role): Promise<number> {
+/** A role's tasks of stored orders and of the samples, told apart here by the order's number. */
+async function tasksOf(
+  role: Role,
+): Promise<{ stored: number; samples: number }> {
   const all = await callAs(role, "GET", "/workflows/tasks?pageSize=200");
   const rows = (all.body as { data: { orderNo: string | null }[] }).data;
-  return rows.filter((row) => taskSourceOf(row) === "stored").length;
+  const stored = rows.filter((row) => taskSourceOf(row) === "stored").length;
+  return { stored, samples: rows.length - stored };
 }
 
 test.describe("The numbers in the side menu (#703)", () => {
@@ -97,16 +101,26 @@ test.describe("The numbers in the side menu (#703)", () => {
     // The page's own clock, so that half a minute of waiting takes no time.
     await page.clock.install();
     await signInAs(page, "PRODUCT_MANAGER");
-    await page.goto("/");
-    // A jump of the clock also ends the requests on their way, so none before Home is there.
-    await expect(tileNamed(page, "My tasks")).toBeVisible();
+    await page.goto("/master-data/items");
+    // A jump of the clock also ends the requests on their way, so none before the page is there.
+    await expect(page.locator("main tbody tr").first()).toBeVisible();
     // Another spec may submit an order at any moment, so both sides are asked again.
     await expect(async () => {
-      const stored = await storedTasks("PRODUCT_MANAGER");
+      const { stored, samples } = await tasksOf("PRODUCT_MANAGER");
+      const menu = await menuSays(page, "My tasks");
+      if (menu !== stored) await page.clock.fastForward("00:31");
+      expect(samples, "the demo has sample tasks").toBeGreaterThan(0);
+      expect(stored).toBeGreaterThan(0);
+      expect(menu).toBe(stored);
+    }).toPass({ timeout: 20_000 });
+
+    await openFromMenu(page, "Home");
+    await expect(tileNamed(page, "My tasks")).toBeVisible();
+    await expect(async () => {
+      const { stored } = await tasksOf("PRODUCT_MANAGER");
       const menu = await menuSays(page, "My tasks");
       const tile = await tileSays(page, "My tasks");
       if (menu !== stored) await page.clock.fastForward("00:31");
-      expect(stored).toBeGreaterThan(0);
       expect(menu).toBe(stored);
       expect(tile).toBe(stored);
     }).toPass({ timeout: 20_000 });
