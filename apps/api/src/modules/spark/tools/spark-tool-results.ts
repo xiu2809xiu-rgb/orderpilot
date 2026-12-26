@@ -44,7 +44,7 @@ function head(text: string, end: number): string {
   return last >= 0xd800 && last <= 0xdbff ? part.slice(0, -1) : part;
 }
 
-const cut = (text: string): string =>
+export const cut = (text: string): string =>
   text.length > TEXT_CUT ? `${head(text, TEXT_CUT - 1)}…` : text;
 
 /** Money as the model gets it: a value, or the fact that the person's role may not see one. */

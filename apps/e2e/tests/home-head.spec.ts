@@ -57,6 +57,28 @@ test.describe("Home's head", () => {
     expect(clipped).toBe(false);
   });
 
+  // Issue #703: a tile names the samples under its figure. Beside the figure,
+  // "106 samples" wrapped in one tile and "22 samples" did not in the next, so
+  // the figures stood at two heights.
+  test("keeps the figures of the tiles on one line, whatever number of samples stands under them", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1536, height: 730 });
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    const tiles = page
+      .getByRole("region", { name: "Your numbers" })
+      .getByRole("link");
+    await expect(tiles).toHaveCount(5);
+    const tops = await tiles
+      .locator(".fs-28")
+      .evaluateAll((figures) =>
+        figures.map((figure) => figure.getBoundingClientRect().top),
+      );
+    expect(tops).toHaveLength(5);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
+  });
+
   test("at 768 puts the numbers under the greeting", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await signInAs(page, "SUPPORT");

@@ -1854,6 +1854,15 @@
               "type": "string",
               "enum": ["high", "normal", "low"]
             }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
           }
         ],
         "responses": {
@@ -2143,11 +2152,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -2158,7 +2177,7 @@
             }
           }
         },
-        "summary": "The caller's own task inbox (mock data)",
+        "summary": "The caller's own task inbox: the tasks of stored orders and of the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -2721,6 +2740,15 @@
             }
           },
           {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
+          },
+          {
             "name": "role",
             "required": true,
             "in": "path",
@@ -3017,11 +3045,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3032,7 +3070,7 @@
             }
           }
         },
-        "summary": "Any role's task inbox, for roles that oversee (mock data)",
+        "summary": "Any role's task inbox, for roles that oversee: the tasks of stored orders and of the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -3060,6 +3098,15 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 200
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
             }
           }
         ],
@@ -3228,11 +3275,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3243,7 +3300,7 @@
             }
           }
         },
-        "summary": "The caller's own reminders (mock data)",
+        "summary": "The caller's own reminders: those of stored orders and of the samples, or one of the two (source). None is on a stored order yet",
         "tags": ["Workflows"]
       }
     },
@@ -3629,6 +3686,15 @@
             }
           },
           {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
+          },
+          {
             "name": "role",
             "required": true,
             "in": "path",
@@ -3803,11 +3869,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -3818,7 +3894,7 @@
             }
           }
         },
-        "summary": "Any role's reminders, for roles that oversee (mock data)",
+        "summary": "Any role's reminders, for roles that oversee: those of stored orders and of the samples, or one of the two (source)",
         "tags": ["Workflows"]
       }
     },
@@ -14208,6 +14284,15 @@
               "type": "string",
               "enum": ["OPEN", "RESOLVED", "ALL"]
             }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["sample", "stored"]
+            }
           }
         ],
         "responses": {
@@ -14337,11 +14422,21 @@
                           "maximum": 9007199254740991
                         },
                         "mock": {
-                          "type": "boolean",
-                          "enum": [true]
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
                         }
                       },
-                      "required": ["page", "pageSize", "total", "mock"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "mock",
+                        "samples"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -14352,7 +14447,7 @@
             }
           }
         },
-        "summary": "The exceptions queue, newest first, a page at a time. Mock data",
+        "summary": "The exceptions queue, newest first, a page at a time. Every row is a sample until a check runs on a stored order",
         "tags": ["Exceptions"]
       }
     },
@@ -24464,6 +24559,68 @@
                                   "additionalProperties": false
                                 }
                               },
+                              "opens": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "place": {
+                                      "type": "string",
+                                      "enum": [
+                                        "home",
+                                        "tasks",
+                                        "orders",
+                                        "upload",
+                                        "documents",
+                                        "exceptions",
+                                        "customers",
+                                        "vendors",
+                                        "items",
+                                        "measures",
+                                        "users",
+                                        "roles",
+                                        "audit",
+                                        "monitoring",
+                                        "connectors",
+                                        "settings",
+                                        "order",
+                                        "item",
+                                        "customer",
+                                        "vendor",
+                                        "document"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "maxLength": 64,
+                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "tab": {
+                                      "type": "string",
+                                      "enum": [
+                                        "lines",
+                                        "documents",
+                                        "checks",
+                                        "activity",
+                                        "versions"
+                                      ]
+                                    },
+                                    "page": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9999
+                                    }
+                                  },
+                                  "required": ["place"],
+                                  "additionalProperties": false
+                                }
+                              },
                               "steps": {
                                 "type": "array",
                                 "items": {
@@ -24543,6 +24700,7 @@
                               "status",
                               "text",
                               "sources",
+                              "opens",
                               "steps",
                               "provider",
                               "errorCode",
@@ -24985,6 +25143,68 @@
                                 "additionalProperties": false
                               }
                             },
+                            "opens": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "place": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "tasks",
+                                      "orders",
+                                      "upload",
+                                      "documents",
+                                      "exceptions",
+                                      "customers",
+                                      "vendors",
+                                      "items",
+                                      "measures",
+                                      "users",
+                                      "roles",
+                                      "audit",
+                                      "monitoring",
+                                      "connectors",
+                                      "settings",
+                                      "order",
+                                      "item",
+                                      "customer",
+                                      "vendor",
+                                      "document"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "tab": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lines",
+                                      "documents",
+                                      "checks",
+                                      "activity",
+                                      "versions"
+                                    ]
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9999
+                                  }
+                                },
+                                "required": ["place"],
+                                "additionalProperties": false
+                              }
+                            },
                             "steps": {
                               "type": "array",
                               "items": {
@@ -25064,6 +25284,7 @@
                             "status",
                             "text",
                             "sources",
+                            "opens",
                             "steps",
                             "provider",
                             "errorCode",
@@ -25136,6 +25357,68 @@
                                 "additionalProperties": false
                               }
                             },
+                            "opens": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "place": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "tasks",
+                                      "orders",
+                                      "upload",
+                                      "documents",
+                                      "exceptions",
+                                      "customers",
+                                      "vendors",
+                                      "items",
+                                      "measures",
+                                      "users",
+                                      "roles",
+                                      "audit",
+                                      "monitoring",
+                                      "connectors",
+                                      "settings",
+                                      "order",
+                                      "item",
+                                      "customer",
+                                      "vendor",
+                                      "document"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "tab": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lines",
+                                      "documents",
+                                      "checks",
+                                      "activity",
+                                      "versions"
+                                    ]
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9999
+                                  }
+                                },
+                                "required": ["place"],
+                                "additionalProperties": false
+                              }
+                            },
                             "steps": {
                               "type": "array",
                               "items": {
@@ -25215,6 +25498,7 @@
                             "status",
                             "text",
                             "sources",
+                            "opens",
                             "steps",
                             "provider",
                             "errorCode",

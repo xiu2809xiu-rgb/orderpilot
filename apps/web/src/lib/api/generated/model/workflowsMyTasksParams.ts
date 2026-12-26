@@ -8,6 +8,7 @@
 import type { WorkflowsMyTasksKind } from './workflowsMyTasksKind.ts';
 import type { WorkflowsMyTasksOverdue } from './workflowsMyTasksOverdue.ts';
 import type { WorkflowsMyTasksPriority } from './workflowsMyTasksPriority.ts';
+import type { WorkflowsMyTasksSource } from './workflowsMyTasksSource.ts';
 
 export type WorkflowsMyTasksParams = {
   /**
@@ -23,4 +24,5 @@ export type WorkflowsMyTasksParams = {
   overdue?: WorkflowsMyTasksOverdue;
   kind?: WorkflowsMyTasksKind;
   priority?: WorkflowsMyTasksPriority;
+  source?: WorkflowsMyTasksSource;
 };

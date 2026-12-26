@@ -1,41 +1,41 @@
-import { taskKindSchema } from "@orderpilot/shared";
+import { taskKindSchema, type WorkflowTask } from "@orderpilot/shared";
 import { CircleCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import {
+  DemoBadge,
   EmptyState,
   FilterChips,
   PageHeader,
-  SectionCard,
   type FilterChip,
   type TableFilters,
 } from "@/components/common";
 import { ToggleChip } from "@/components/common/data-table/Field";
 import { Button } from "@/components/ui/button";
-import {
-  useWorkflowsInboxTasks,
-  useWorkflowsMyTasks,
-} from "@/lib/api/generated/endpoints/workflows/workflows";
 import { HandedToYou } from "./HandedToYou";
+import { InboxSection } from "./InboxSection";
 import { MockBadges } from "./MockBadges";
-import { QueryBoundary } from "./QueryBoundary";
 import { RolePicker } from "./RolePicker";
 import { TaskCard } from "./TaskCard";
 import { useInboxRole } from "./useInboxRole";
+import { useTaskLists } from "./useTaskList";
 import { WorkflowNav } from "./WorkflowNav";
 
-/** The task inbox: a role's own, or any role's for the roles that oversee. */
+/**
+ * The task inbox: a role's own, or any role's for the roles that oversee. The
+ * tasks of stored orders come first and are the page's number, which is the
+ * number in the menu. The samples stand apart below, under their own name.
+ */
 export default function WorkflowsPage() {
-  const { t } = useTranslation(["workflows", "common"]);
+  // A row words its task from "directions-home", as Home does. Loaded here, it
+  // arrives while the page first loads; left to the rows, it would hide a page
+  // already on screen for a moment when they arrive.
+  const { t } = useTranslation(["workflows", "common", "directions-home"]);
   const { role, mayPick, other, setRole } = useInboxRole();
   const [search, setSearch] = useSearchParams();
   const overdueOnly = search.get("overdue") === "true";
   const asked = taskKindSchema.safeParse(search.get("kind"));
   const kind = asked.success ? asked.data : undefined;
-  const params = {
-    ...(overdueOnly ? { overdue: "true" as const } : {}),
-    ...(kind ? { kind } : {}),
-  };
 
   function setFilters(filters: TableFilters) {
     setSearch(
@@ -58,15 +58,16 @@ export default function WorkflowsPage() {
     ...(kind ? [{ id: "kind", label: t(`task.kinds.${kind}`) }] : []),
   ];
 
-  const mine = useWorkflowsMyTasks(params, {
-    query: { enabled: !other && role !== undefined },
+  const { stored, samples } = useTaskLists({
+    role,
+    other,
+    overdue: overdueOnly,
+    kind,
   });
-  const theirs = useWorkflowsInboxTasks(role ?? "SUPPORT", params, {
-    query: { enabled: other },
-  });
-  const query = other ? theirs : mine;
-  const tasks = query.data?.data ?? [];
   const roleName = role ? t(`roles.${role}`, { ns: "common" }) : "";
+  const card = (task: WorkflowTask) => (
+    <TaskCard task={task} touch={role === "WAREHOUSE"} />
+  );
 
   return (
     <div className="dx-sheet-wide dx-page">
@@ -76,10 +77,13 @@ export default function WorkflowsPage() {
         description={
           other ? t("inbox.otherDescription") : t("inbox.ownDescription")
         }
-        meta={<MockBadges mock={query.data?.meta.mock} />}
-        {...(query.isPending || query.isError
+        meta={<MockBadges mock={stored.data?.meta.mock} />}
+        {...(stored.isPending || stored.isError
           ? {}
-          : { total: query.data.meta.total })}
+          : {
+              total: stored.data.meta.total,
+              samples: stored.data.meta.samples,
+            })}
       />
       <WorkflowNav />
       <HandedToYou />
@@ -93,26 +97,26 @@ export default function WorkflowsPage() {
           description={t("inbox.noInboxDescription")}
         />
       ) : (
-        <SectionCard
-          title={
-            other
-              ? t("inbox.forRole", { role: roleName })
-              : t("inbox.waitingOnYou")
-          }
-          work
-          actions={
-            <ToggleChip
-              checked={overdueOnly}
-              onCheckedChange={(checked) => {
-                setFilters({ ...filters, overdue: checked });
-              }}
-            >
-              {t("inbox.overdueOnly")}
-            </ToggleChip>
-          }
-        >
-          <QueryBoundary query={query}>
-            {tasks.length === 0 ? (
+        <>
+          <InboxSection
+            title={
+              other
+                ? t("inbox.forRole", { role: roleName })
+                : t("inbox.waitingOnYou")
+            }
+            actions={
+              <ToggleChip
+                checked={overdueOnly}
+                onCheckedChange={(checked) => {
+                  setFilters({ ...filters, overdue: checked });
+                }}
+              >
+                {t("inbox.overdueOnly")}
+              </ToggleChip>
+            }
+            query={stored}
+            row={card}
+            empty={
               <EmptyState
                 icon={CircleCheck}
                 title={t("inbox.emptyTitle")}
@@ -135,19 +139,19 @@ export default function WorkflowsPage() {
                   ) : undefined
                 }
               />
-            ) : (
-              <ul className="divide-y divide-border">
-                {tasks.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    touch={role === "WAREHOUSE"}
-                  />
-                ))}
-              </ul>
-            )}
-          </QueryBoundary>
-        </SectionCard>
+            }
+          />
+          {stored.data && stored.data.meta.samples > 0 ? (
+            <InboxSection
+              title={t("samples.title")}
+              description={t("samples.tasks")}
+              actions={<DemoBadge kind="mock" />}
+              query={samples}
+              row={card}
+              empty={null}
+            />
+          ) : null}
+        </>
       )}
     </div>
   );

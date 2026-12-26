@@ -130,7 +130,9 @@
     "noInbox": "Your role has no task inbox, so there is nothing to remind you about.",
     "failed": "Could not load your reminders.",
     "due": "Due {{date}}",
-    "seeAll": "See all ({{count}})"
+    "seeAll": "See all ({{count}})",
+    "seeSamples_one": "See the {{count}} sample",
+    "seeSamples_other": "See the {{count}} samples"
   },
   "userMenu": {
     "label": "Account menu:",

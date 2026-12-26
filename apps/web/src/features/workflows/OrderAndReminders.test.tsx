@@ -278,12 +278,39 @@ describe("reminders", () => {
         escalatedTo: "APPROVER",
       },
     ],
-    meta: {
-      page: 1,
-      pageSize: 25,
-      total: 1,
-      mock: true,
-    },
+    meta: { page: 1, pageSize: 100, total: 1, samples: 0, mock: false },
+  });
+
+  it("puts the samples' reminders under their own heading, and counts only the stored orders' (#703)", async () => {
+    const [first] = reminders.data;
+    if (!first) throw new Error("no reminder");
+    server.use(
+      getWorkflowsMyRemindersMockHandler(({ request }) =>
+        new URL(request.url).searchParams.get("source") === "sample"
+          ? {
+              data: [
+                { ...first, id: "00000000-0000-4000-8000-0000000000b2" },
+                { ...first, id: "00000000-0000-4000-8000-0000000000b3" },
+              ],
+              meta: { ...reminders.meta, total: 2, samples: 2, mock: true },
+            }
+          : { ...reminders, meta: { ...reminders.meta, samples: 2 } },
+      ),
+    );
+    const { container } = renderWorkflowPage(<RemindersPage />, {
+      role: "LOGISTICS",
+      route: "/",
+      path: "/",
+    });
+    const samples = await screen.findByRole("region", { name: "Samples" });
+    expect(await within(samples).findAllByRole("listitem")).toHaveLength(2);
+    const work = screen.getByRole("region", {
+      name: "Reminders for Logistics",
+    });
+    expect(within(work).getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("1 record")).toBeInTheDocument();
+    expect(screen.getByText("2 samples")).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
   });
 
   it("shows what is due, its stage and where it was passed up to", async () => {
@@ -352,12 +379,7 @@ describe("reminders", () => {
       getWorkflowsMyRemindersMockHandler(
         getWorkflowsMyRemindersResponseMock({
           data: [],
-          meta: {
-            page: 1,
-            pageSize: 25,
-            total: 0,
-            mock: true,
-          },
+          meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: false },
         }),
       ),
     );
@@ -378,7 +400,7 @@ describe("reminders", () => {
         asked.push(params.role);
         return getWorkflowsMyRemindersResponseMock({
           data: [],
-          meta: { page: 1, pageSize: 25, total: 0, mock: true },
+          meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: false },
         });
       }),
     );
@@ -409,7 +431,7 @@ describe("what has been sent to you", () => {
       getWorkflowsMyRemindersMockHandler(
         getWorkflowsMyRemindersResponseMock({
           data: [],
-          meta: { page: 1, pageSize: 25, total: 0, mock: true },
+          meta: { page: 1, pageSize: 100, total: 0, samples: 0, mock: false },
         }),
       ),
     );

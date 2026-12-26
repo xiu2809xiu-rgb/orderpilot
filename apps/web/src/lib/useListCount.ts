@@ -1,19 +1,48 @@
 import { apiPath } from "@orderpilot/shared";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { apiClient } from "@/lib/api/instance";
 
-const listSchema = z.object({ meta: z.object({ total: z.number() }) });
+// A list that holds samples beside stored records says how many match. The
+// others say nothing about samples, because they have none.
+const listSchema = z.object({
+  meta: z.object({ total: z.number(), samples: z.number().default(0) }),
+});
 
-/** The list's own total, so a count cannot disagree with the page it opens. */
-async function countOf(api: string, signal: AbortSignal): Promise<number> {
+/** What a list says about its size. */
+export interface ListCount {
+  /** The list's own total, so a count cannot disagree with the page it opens. */
+  readonly total: number;
+  /** The samples behind the same filters. They are never part of a count of work. */
+  readonly samples: number;
+}
+
+/**
+ * A count changes when anyone works, so it asks again by itself: every half
+ * minute while the window is in front, and when the person comes back to it.
+ */
+export const KEEP_FRESH = {
+  refetchInterval: 30_000,
+  refetchOnWindowFocus: true,
+} as const;
+
+async function countOf(api: string, signal: AbortSignal): Promise<ListCount> {
   const joiner = api.includes("?") ? "&" : "?";
   const body = await apiClient.request<unknown>({
     method: "GET",
     url: apiPath(`${api}${joiner}pageSize=1`),
     signal,
   });
-  return listSchema.parse(body).meta.total;
+  return listSchema.parse(body).meta;
+}
+
+/** One key for one list: whoever asks about it shares the answer. */
+export function listCountQuery(api: string) {
+  return queryOptions({
+    queryKey: ["list-count", api],
+    queryFn: ({ signal }) => countOf(api, signal),
+    ...KEEP_FRESH,
+  });
 }
 
 /**
@@ -25,8 +54,18 @@ async function countOf(api: string, signal: AbortSignal): Promise<number> {
  */
 export function useListCount(api: string, enabled = true) {
   return useQuery({
-    queryKey: ["list-count", api],
-    queryFn: ({ signal }) => countOf(api, signal),
+    ...listCountQuery(api),
     enabled,
+    select: (count) => count.total,
   });
+}
+
+/** How many samples the same list leaves out, from the same request. */
+export function useSampleCount(api: string, enabled = true): number {
+  const samples = useQuery({
+    ...listCountQuery(api),
+    enabled,
+    select: (count) => count.samples,
+  });
+  return samples.data ?? 0;
 }

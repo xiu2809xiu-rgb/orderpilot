@@ -16,7 +16,8 @@ import { useOrderLinks } from "./homeLinks";
  * production build draws no purchase row at all, as the old home did; a
  * developer who turns planned features on sees its nine steps without counts
  * and the reason, rather than invented ones. A role that may not read the
- * tracker has no such section at all.
+ * tracker has no such section at all. The tracker follows only the sample
+ * orders for now, and the sentence above the steps says so.
  */
 export function Flows() {
   const { t } = useTranslation("directions-home");
@@ -25,6 +26,9 @@ export function Flows() {
   const links = useOrderLinks();
   const flow = useTrackerFlow({ query: { enabled: access.tracker } });
   if (!access.tracker) return null;
+  // When the tracker follows stored orders too, its `mock` is no longer always
+  // true and this line stops compiling: the sentence must then tell them apart.
+  flow.data?.meta.mock satisfies true | undefined;
   const steps = flow.data?.data.steps ?? [];
   const most = Math.max(0, ...steps.map((step) => step.count));
   const busiest = steps.find((step) => most > 0 && step.count === most);

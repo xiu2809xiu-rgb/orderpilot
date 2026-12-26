@@ -691,3 +691,16 @@ The decision is recorded in [ADR 0099](../adr/0099-an-order-from-a-confirmed-po.
 | Link table, plain ids           | `orders/order-attachment.repository.ts`                                                 | An attachment links two ids with no relation into documents; a unique index makes one document one link, and a void deletes them            |
 | Two requests, one audited step  | `orders/order-attachment.service.ts`, `useAttachFile.ts`                                | The upload keeps its rules; the attach only links, under the document's lock then the order's; a stored file is never uploaded twice        |
 | Name for the owner only         | `order-attachment.service.ts`, `attachmentModel.ts`                                     | The server gives the id and name to the uploader only, and the web draws a link only for them                                               |
+
+## The filing record of a document (P-92)
+
+The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-document.md). The code is under `apps/api/src/modules/documents/`.
+
+| Pattern                                | Where                                                                     | Why                                                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read model with one writer             | `document-filing.service.ts`, `document-filing.repository.ts`             | A table made to be searched is rebuilt from the field rows in the transaction of each change, by one class, and never trusted on its own      |
+| Pure record class, private constructor | `domain/document-filing-record.ts`                                        | `DocumentFilingRecord.of(facts)` holds every rule (type, keys, dates, amounts, parts) with no Nest and no Prisma, so a test computes it fresh |
+| Join the open transaction              | `Database.client` in `document-filing.repository.ts`                      | The service passes no transaction: a rollback of the change takes its filing with it                                                          |
+| Write only when different              | `DocumentFilingRepository.save`                                           | A rebuild changes no row that is already right, so `updatedAt` means the facts changed and the refile script is safe to run again             |
+| Drift test from scratch                | `test/support/document-filing-drift.ts`, `documents-filing-drift.test.ts` | Facts are read through the repositories, not the writer's loader, and each flow also states literal values                                    |
+| Trigram index declared in the schema   | `DocumentFiling` and `DocumentFilingPart` in `ai.prisma`                  | `ops: raw("gin_trgm_ops")` keeps the index in Prisma's own model, so `migrate dev` never drops it                                             |

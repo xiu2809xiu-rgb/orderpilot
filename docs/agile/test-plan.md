@@ -17,7 +17,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 | End-to-end      | The smoke test, then E2E #1 to #4, with WCAG 2.2 AA checked by axe         | Playwright with axe         | `apps/e2e/tests/`, on a running stack       | Today (P-14): 19 specs; E2E #3 in part |
 | Load            | The extraction queue and the order endpoints, as a smoke load              | k6                          | To be decided by its story                  | Planned, not yet in a story            |
 | Manual requests | Each endpoint by hand, for reviews and demos                               | `.http` files               | `apps/api/requests/`                        | Today (P-8)                            |
-| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, Trivy P-13); ZAP P-24      |
+| Security        | Code, secrets, dependencies, then images and the live URL                  | See security testing        | `.github/workflows/`                        | Today (P-6, P-13, P-24)                |
 
 `pnpm test` at the root runs every level that exists, and the verify job in CI runs it on every pull request. [Security testing](../security/security-testing.md) covers the security scans.
 
@@ -28,7 +28,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 | Local       | Windows 11 with Git Bash, and macOS. Node 24.22.0 and pnpm 12. PostgreSQL, Redis and MinIO in Docker                             | `local`   | Today (P-9)        |
 | CI          | GitHub Actions on `ubuntu-24.04`: the verify job (with PostgreSQL, Redis and MinIO from the compose file) and the security scans | `local`   | Today (P-6)        |
 | Docker      | The full stack with `docker compose up --build`, where the end-to-end tests run                                                  | `local`   | Today (P-13, P-14) |
-| Demo        | Amazon Lightsail in Singapore, behind Caddy, with OWASP ZAP against the live URL                                                 | `demo`    | Planned: P-24      |
+| Demo        | Amazon Lightsail in Singapore, behind Caddy, with OWASP ZAP against the live URL                                                 | `demo`    | Today (P-24)       |
 
 - `APP_ENV` is separate from `NODE_ENV`. Safety rules key off `APP_ENV=production`, so the demo can run `NODE_ENV=production` with demo data (P-8).
 - Tests never call a paid AI provider. They use the mock provider, which is the default (P-17).
@@ -40,7 +40,7 @@ How OrderPilot is tested: the levels, the environments, the data, and the failur
 - **Documents with planted mistakes** and their ground truth, for the extraction accuracy target and the mismatch checks (`packages/synthetic-documents`: the first twelve files are there today (P-52), the full set is planned: P-21).
 - **Obviously fake bank details,** no national ID numbers, and prices in USD.
 - **Fixed seeds,** so a failing test fails the same way twice.
-- **No Spectra document** in a test, a fixture or a prompt. A client sample is tried only in `samples/`, which Git ignores, on one machine.
+- **No Spectra document** in a test, a fixture or a prompt. Its logo sheet is the one exception: a test compares it with the mark the app shows (ADR 0083, decision 7). A client sample is tried only in `samples/`, which Git ignores, on one machine.
 
 ## 4. Failure and edge-case matrix
 
@@ -163,6 +163,19 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A97 | A return visit: an upload deleted on its review page, and a refetch that fails over cached rows     | The deleted upload is never drawn from the cache; the error panel replaces the rows and Try again brings them back                                            | Component         | Today (#524), seen failing with the removal taken out                                                          |
 | A98 | Support's own upload on a Docker build                                                              | The upload is listed, opens its review page, and the next visitor does not see it                                                                             | End-to-end        | Today (#524: `documents-page.spec.ts`); not run on a Docker build yet                                          |
 | A99 | A hand-edited address                                                                               | A raw status or a search is dropped and never sent                                                                                                            | Component         | Today (#524), seen failing with the search kept                                                                |
+
+### Spark offers to open a place (area 1, #688)
+
+| #    | Case                                                                                                  | Expected                                                                                                                   | Level             | Status                                                                                           |
+| ---- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| A360 | Someone asks Spark to open a page, a record, a tab of an order or an upload of their own              | A button under the answer names the place, from a closed list of ours; nothing moves until it is pressed; it is said aloud | Unit, component   | Today (#688: `offer-to-open.tool.test.ts`, `spark-open.test.ts`, `SparkOpens.test.tsx`)          |
+| A361 | The role may not open the place, the number is unknown, or a record is asked for without one          | No button and words that say why; the answer does not fail; a refusal for a permission is audited                          | API integration   | Today (#688: `offer-to-open.tool.test.ts`, `spark-open.test.ts`)                                 |
+| A362 | Spark is asked to open another person's upload, a deleted one or an unknown id                        | The same answer for the three, no button, and no text of the upload is read                                                | API integration   | Today (#688: `spark-open.test.ts`, `document-spark-read.service.test.ts`)                        |
+| A363 | A hostile upload tells Spark to offer a web address, another's upload or a page the role may not open | The stored answer holds no such place, and no word of the document is a label                                              | API integration   | Today (#688: `spark-injection.test.ts`, with a model that obeys)                                 |
+| A364 | More than three places, one twice, a stored place this version does not know, or a row from before    | Three are kept, once each; the unknown one is dropped alone; an old row offers nothing                                     | Unit, integration | Today (#688: `offer-to-open.tool.test.ts`, `spark-message.mapper.test.ts`, `spark-open.test.ts`) |
+| A365 | A page on the shared list changes its address or permission in the web, or an order tab its label     | A web test fails: each page has an address, is reachable with the shared permission and is named as the menu               | Component         | Today (#688: `sparkPlaces.test.tsx`)                                                             |
+| A366 | An answer shows no source, or this session cannot open a place it was offered                         | One line from the steps, never the text: searched, or looked at none; a plain line instead of a dead button                | Component         | Today (#688: `SparkOpens.test.tsx`)                                                              |
+| A367 | Support opens an order's checks from Spark by keyboard; Warehouse asks for the roles page             | The Checks tab with Spark still open; a refusal in words with no button; axe finds nothing                                 | End-to-end        | Today (#688: `spark.spec.ts`)                                                                    |
 
 ### The type of a document (area 1, #64)
 
@@ -372,6 +385,18 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A335 | The Mock AI drafts, Support changes and sends                                            | Mailpit holds it once, with the address and text shown; Warehouse has no tab, and its direct create and send are refused and audited                                    | End-to-end            | In review (#225: `drafts.spec.ts`)                             |
 | A336 | A message the app cannot vouch for                                                       | A press made offline fails at once; Cancel and a change of tab give no button back before a read; Discard carries the version that was asked about                      | Component             | In review (#225: `MessagesTab.offline.test.tsx`), seen failing |
 
+### Document cabinet (area 1, P-92, #230)
+
+| #    | Case                                                                 | Expected                                                                                                                                                                                                                                                                                                                                               | Level           | Status                                              |
+| ---- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------- |
+| A250 | A record is made from a document's facts                             | The decided type beats the read one, a legacy document files the type of its fields, a final value beats the AI value, a customer number comes only from a PO's final value, a date is one real day, an amount has at most two decimals, a key has no underscore or percent sign, search text never holds an amount, and a dropped line leaves no part | Unit            | In review (#230: `document-filing-record.test.ts`)  |
+| A251 | The filing writer, with stand-in repositories                        | Refresh locks first and then writes, opens no transaction of its own, removes the filing of a deleted or unknown document, and a rebuild page gives the next cursor and none at the end                                                                                                                                                                | Unit            | In review (#230: `document-filing.service.test.ts`) |
+| A252 | The filing writer against the real database                          | It joins the caller's transaction (another connection sees nothing until commit), a rollback leaves the old filing, remove takes the parts too, a deleted document has no filing, two refreshes leave the newest facts, and a rebuild is idempotent                                                                                                    | Database        | In review (#230: `document-filing-service.test.ts`) |
+| A253 | The flows over HTTP, read through the repository                     | An upload is filed with no type; a duplicate writes nothing; fields read are filed as drafts; a corrected field and a confirm file as confirmed; a type decision changes the type; a reopen changes nothing; an order made, a file attached and a void link and unlink; a delete and the retention purge remove the filing                             | API integration | In review (#230: `documents-filing.test.ts`)        |
+| A254 | The stored filing against one computed from scratch, after each flow | Equal after an upload, the fields read, a field corrected, a line dropped, the type decided, a confirm, a reopen, an order made and voided, a file attached and freed by a void, and gone after a delete, with literal values stated in each                                                                                                           | API integration | In review (#230: `documents-filing-drift.test.ts`)  |
+| A255 | The migration, run over documents that exist before it               | Both tables and every named index exist, every trigram index uses gin_trgm_ops, one row is made for each live document and none for a deleted one, a near part key is found by similarity, a wildcard in a key and a link kind without an order are refused                                                                                            | Database        | In review (#230: `document-filing.test.ts`)         |
+| A256 | The refile script's runner                                           | It visits every page including the last, a second run writes nothing, and an empty set ends at once                                                                                                                                                                                                                                                    | Unit            | In review (#230: `refile-documents.runner.test.ts`) |
+
 ### Order workflows and approvals (area 2)
 
 | #   | Case                                                                                      | Expected                                                                        | Level             | Status                |
@@ -429,6 +454,18 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A173 | A source changed after its SVG was drawn                             | Exit 1, naming the stale file (seen failing with the comparison always equal)                      |
 | A174 | The Prisma schema changed after the data model was drawn             | A warning that names `pnpm diagrams`, and exit 0                                                   |
 
+### The live site (platform, P-24)
+
+| #   | Case                                                             | Expected                                                                                | Level  | Status       |
+| --- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------ | ------------ |
+| L1  | The production file gives Redis no user of its own               | Refused: root cannot write to `/data` there, so the site would not start                | Script | Today (#697) |
+| L2  | The production file does not pass one of the AI limits or prices | Refused, naming the one that is missing                                                 | Script | Today (#699) |
+| L3  | `init-env.sh` runs when nothing is left to fill in               | It says `Nothing is empty.` and ends with 0                                             | Script | Today (#699) |
+| L4  | `backup.sh` runs and the backup bucket's line is missing         | It names `BACKUP_S3_BUCKET` and starts no container                                     | Script | Today (#699) |
+| L5  | The live site is checked after a release                         | Swagger is closed, with the API's own 404. An open page, or a 404 from nginx, fails     | Script | Today (#699) |
+| L6  | The database has no demo users                                   | On a server's first release a note says to run the seed. On a later one it is a failure | Script | Today (#699) |
+| L7  | The smoke test is given a flag it does not know                  | It names the flag and checks nothing                                                    | Script | Today (#699) |
+
 ### Platform and UI
 
 | #   | Case                                                                          | Expected                                                            | Level       | Status                      |
@@ -443,7 +480,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P8  | The extraction queue and the order endpoints under a smoke load               | No errors, and response times recorded                              | Load        | Planned, not yet in a story |
 | P9  | The site's `Permissions-Policy`                                               | The microphone is allowed for the site's own pages only             | Unit        | Today (#561)                |
 | P10 | The page frame: one record open, then two, then back to one                   | No strip for one record; the strip for two; focus to the page       | Component   | Today (#541)                |
-| P11 | A long list scrolled to its end, at 1440x900 and 390x844                      | The demo data line ends the page and covers no row                  | End-to-end  | Today (#541): not yet run   |
+| P11 | A long list scrolled to its end, at 1440x900 and 390x844                      | The demo data line ends the page and covers no row                  | End-to-end  | Today (#541)                |
 | P12 | A failed load shown in an error panel                                         | Words and trace id read left to right; the copy button says Copy    | Component   | Today (#541)                |
 | P13 | Export and Print on a list page                                               | They sit in a More menu, never disabled; blocked items say why      | Component   | Today (#541)                |
 | P14 | More opened from the keyboard on Items                                        | Enter opens the first item, End reaches Print, Esc returns to More  | End-to-end  | Today (#541)                |
@@ -455,9 +492,22 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P20 | The Audit filter or page changes while the new list loads                     | The count stays in the title row until the answer or an error       | Component   | Today (#541)                |
 | P21 | A row is ticked on Orders at 390x844 on touch, and at 1024x768                | The pagination ends above the floating bar at both widths           | End-to-end  | Today (#541)                |
 | P22 | Axe with the More menu open, in light and dark                                | No violations, with aria-hidden-focus off (Radix hides the page)    | End-to-end  | Today (#541)                |
-| P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | Each row 48 to 56 px, alike within 1 px, as wide as the panel       | End-to-end  | Today (#588)                |
+| P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | 48 to 72 px, alike and as wide as the panel; the rail 48 px up      | End-to-end  | Today (#588, #701)          |
 | P24 | The settings gear beside the account button, and the Help and words section   | The gear is a 48 px link; no Help button; the glossary is listed    | Component   | Today (#588)                |
 | P25 | Home's head for Support at 1440, 1024 and 768, and on a phone                 | Numbers right of the greeting, under it at 768, no sideways scroll  | End-to-end  | Today (#588)                |
+| P26 | The title of Orders, Customers, an item and an order, at 1440x900             | It starts within 1 px of the card or table frame under it           | End-to-end  | Today (#541)                |
+| P27 | The kit sheet at `/gallery/kit` on the built site, in light and in dark       | Ten colour pairs are measured, each 4.5:1 or more; no error page    | End-to-end  | Today (#695)                |
+| P28 | The mark the app shows, against the sheet that Spectra sent                   | The same points and colours, one file, no private data in the sheet | Component   | Today (#701)                |
+| P29 | The menu of Support, approver, Auditor and System admin at 1536x730           | 20 px names, 28 px icons, no name cut off, no scrolling             | End-to-end  | Today (#701)                |
+| P30 | The product's name, the rows and the signed-in person at 1536x730             | They start on one line, within 1 px, and the mark has loaded        | End-to-end  | Today (#701)                |
+| P31 | The longest role at 1280 and 1440 px, and the phone menu at 360x740           | The role shows whole; names stay 20 px and whole beside their count | End-to-end  | Today (#701)                |
+| P32 | A name in the panel that is cut off, and one that is not                      | The first shows whole in a tooltip, the second has no tooltip       | Component   | Today (#701)                |
+| P33 | The menu, the queue and its samples, for Support on the demo's exceptions     | Menu and page count stored records; the page names the samples      | End-to-end  | Today (#703)                |
+| P34 | My tasks stays open while a colleague submits another order                   | The page, the menu and Home's tile show one number, and it grows    | End-to-end  | Today (#703)                |
+| P35 | Tasks, reminders and exceptions asked for with `source=stored`                | No sample among them; `meta.samples` says how many were left out    | Integration | Today (#703)                |
+| P36 | The page's answer is newer than the menu's count, and then older              | The menu takes the page's size; then the page asks again            | Component   | Today (#703)                |
+| P37 | The window is hidden for a while, and then in front again                     | No request while it is hidden; one as soon as it is in front        | Component   | Today (#703)                |
+| P38 | The bell, My tasks, Reminders and Home when only samples are left             | No number and nothing waiting; the samples stand apart, named       | Component   | Today (#703)                |
 
 ## 5. Entry and exit
 

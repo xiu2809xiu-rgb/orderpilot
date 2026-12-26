@@ -3,6 +3,7 @@
 export { callAs } from "./api.js";
 export { checkPage, SIZES, WCAG_TAGS } from "./check-page.js";
 export { BASE_URL, apiUrl } from "./env.js";
+export { submitNewOrder } from "./orders.js";
 export { expect, test, type E2eOptions } from "./fixtures.js";
 export { expectNoButton, expectRefused, type Method } from "./refusals.js";
 export { SMOKE_PAGES, type SmokePage } from "./roles.js";

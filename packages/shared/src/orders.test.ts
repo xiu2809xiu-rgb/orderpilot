@@ -7,6 +7,7 @@ import {
   createSalesOrderFields,
   createSalesOrderSchema,
   existingOrderOf,
+  orderSourceOf,
   patchSalesOrderSchema,
   submitSalesOrderSchema,
   voidSalesOrderSchema,
@@ -296,5 +297,14 @@ describe("createSalesOrderSchema with a source document", () => {
 
   it("leaves the shared fields without it, so a PO revision body never grows it", () => {
     expect("sourceDocument" in createSalesOrderFields.shape).toBe(false);
+  });
+});
+
+describe("orderSourceOf", () => {
+  it("knows a stored order by its record number, and takes any other for a sample", () => {
+    expect(orderSourceOf("SO-20261227-0001")).toBe("stored");
+    for (const sample of ["SO-0001", "SO-2026", "SO-", "PO-7788", ""]) {
+      expect(orderSourceOf(sample), sample).toBe("sample");
+    }
   });
 });

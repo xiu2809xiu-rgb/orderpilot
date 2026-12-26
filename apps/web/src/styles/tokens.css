@@ -166,7 +166,7 @@
   --dx-panel-edge: 0.5rem;
   --dx-entry-pad: 0.75rem;
   --dx-entry-radius: 999px;
-  --dx-group-size: var(--type-14);
+  --dx-group-size: var(--type-16);
   --dx-group-weight: 600;
   --dx-group-tracking: 0.01em;
   --dx-group-colour: var(--muted-foreground);

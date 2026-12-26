@@ -106,7 +106,31 @@ function pageNamed(name: string): ListPage {
 
 const TOLERANCE = 1;
 
-async function open(page: Page, entry: ListPage): Promise<number | undefined> {
+/** What a list's answer says about its size. */
+interface ListSize {
+  /** The stored records: the number beside the title. */
+  readonly records: number;
+  /** The demo's samples, which the head names apart (#703). */
+  readonly samples: number;
+}
+
+function sizeOf(url: string, body: unknown): ListSize {
+  const { data, meta } = body as {
+    data: { source?: string }[];
+    meta: { total: number; samples?: number };
+  };
+  // Orders mark each of their rows, and the page asks for all of them at once.
+  // Tasks and exceptions say how many samples match, whatever was asked for.
+  const samples =
+    meta.samples ?? data.filter((row) => row.source === "sample").length;
+  const storedOnly = new URL(url).searchParams.get("source") === "stored";
+  return { records: storedOnly ? meta.total : meta.total - samples, samples };
+}
+
+async function open(
+  page: Page,
+  entry: ListPage,
+): Promise<ListSize | undefined> {
   await signInAs(page, entry.role);
   const listed = entry.list
     ? page.waitForResponse(
@@ -119,8 +143,8 @@ async function open(page: Page, entry: ListPage): Promise<number | undefined> {
   await page.goto(entry.path);
   await expect(page.locator("main h1").first()).toBeVisible();
   if (!listed) return undefined;
-  const body = (await (await listed).json()) as { meta: { total: number } };
-  return body.meta.total;
+  const answer = await listed;
+  return sizeOf(answer.url(), await answer.json());
 }
 
 /** The controls of the head's buttons and the toolbar's tools, measured. */
@@ -148,20 +172,30 @@ test.describe("One head and one toolbar row", () => {
     test(`${entry.name}: the head has one title, its count and its pill`, async ({
       page,
     }) => {
-      const total = await open(page, entry);
+      const size = await open(page, entry);
       await expect(page.locator("main h1")).toHaveCount(1);
       const title = page.locator("main .ph-title").first();
       await expect(title).toBeVisible();
       const pills = await title.locator("[data-kind]").count();
       expect(pills).toBeLessThanOrEqual(1);
       if (entry.pill) expect(pills).toBe(1);
-      if (entry.list) {
+      if (size) {
         // The number is the list request's own total, not a count of something else.
         await expect(
           title.locator(".ph-count > [aria-hidden='true']"),
-        ).toHaveText((total ?? 0).toLocaleString("en"));
+        ).toHaveText(size.records.toLocaleString("en"));
+        if (size.samples > 0) {
+          await expect(
+            title.getByText(
+              `${String(size.samples)} ${size.samples === 1 ? "sample" : "samples"}`,
+              { exact: true },
+            ),
+          ).toBeVisible();
+        }
         // A list that holds nothing would show a stale "0" as happily as a true one.
-        if (entry.name !== "My tasks") expect(total).toBeGreaterThan(0);
+        if (entry.name !== "My tasks") {
+          expect(size.records + size.samples).toBeGreaterThan(0);
+        }
       } else {
         await expect(title.locator(".ph-count")).toHaveCount(0);
       }
@@ -238,12 +272,11 @@ test.describe("The same, on touch at 390 px", () => {
       expect(overflow).toBeLessThanOrEqual(0);
       if (entry.pill) {
         // The pill's words wrap inside it: the pill is not wider than the head.
-        const pill = await page
-          .locator("main .ph-title [data-kind]")
-          .first()
-          .boundingBox();
-        expect(pill).not.toBeNull();
-        expect((pill?.x ?? 0) + (pill?.width ?? 0)).toBeLessThanOrEqual(391);
+        const pill = page.locator("main .ph-title [data-kind]").first();
+        await expect(pill).toBeVisible();
+        const box = await pill.boundingBox();
+        if (!box) throw new Error("the pill is not drawn");
+        expect(box.x + box.width).toBeLessThanOrEqual(391);
       }
     });
   }
@@ -272,6 +305,12 @@ for (const size of [
         name: "Actions for the ticked orders",
       });
       await expect(bar).toBeVisible();
+      // Ticking a row also opens the order's log above the pagination, and the
+      // log grows when its entries arrive. A scroll before that ends too high,
+      // with the pagination pushed under the bar.
+      const log = page.getByRole("region", { name: /^Operation log: / });
+      await expect(log).toBeVisible();
+      await expect(log.getByRole("status")).toHaveCount(0);
       // Scroll whatever holds the list all the way down.
       await page.locator(".od-foot").evaluate((foot) => {
         for (let node: Element | null = foot; node; node = node.parentElement) {
