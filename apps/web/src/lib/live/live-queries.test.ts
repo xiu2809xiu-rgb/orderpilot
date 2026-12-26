@@ -48,10 +48,10 @@ describe("what a query is about, by the address it reads", () => {
     ],
     ["one order", getOrdersOneQueryKey("SO-1"), ["orders"], "tell"],
     [
-      "the files of an order",
+      "the files of an order, whose states go on by themselves",
       getOrdersAttachmentsOfQueryKey("SO-1"),
       ["orders"],
-      "tell",
+      "refresh",
     ],
     [
       "an order form filled from a document",

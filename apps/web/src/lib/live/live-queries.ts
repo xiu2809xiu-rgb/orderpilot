@@ -47,6 +47,9 @@ const ALSO_REFRESHED = [
   HISTORY,
 ];
 
+/** The files of a record: a list below it that is only read, and that goes on while a new file is being read. */
+const FILES_OF_A_RECORD = "/attachments";
+
 /** Lists that are decided on where they stand: a switch or a button in the row itself. */
 const DECIDED_IN_THE_LIST = ["/governance/matrix", "/profile-pictures"];
 
@@ -87,6 +90,7 @@ export function whenChanged(query: Query): WhenChanged {
   if (
     LIVE_LIST_NAMES.some((list) => address === `/${list}`) ||
     ALSO_REFRESHED.some((root) => isUnder(address, root)) ||
+    address.endsWith(FILES_OF_A_RECORD) ||
     // Its page is made to change while somebody looks at it.
     asksByItself(query)
   ) {

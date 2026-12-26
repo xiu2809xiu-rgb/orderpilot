@@ -54,8 +54,8 @@ test.describe("What a colleague does", () => {
     const line = page.waitForRequest("**/api/v1/live");
     await signInAs(page, "PRODUCT_MANAGER");
     await page.goto("/workflows");
-    const main = page.locator("main");
-    await expect(main.locator("tbody tr").first()).toBeVisible();
+    const waiting = page.getByRole("region", { name: "Waiting on you" });
+    await expect(waiting.getByRole("listitem").first()).toBeVisible();
     await line;
     await untilQuiet(page);
     const document = await page.evaluateHandle(() => window.document);
@@ -71,7 +71,7 @@ test.describe("What a colleague does", () => {
     // the other, each there within eight seconds, cannot come from that.
     for (let orders = 1; orders <= 3; orders += 1) {
       const orderNo = await submitNewOrder();
-      await expect(main.getByText(orderNo).first()).toBeVisible({
+      await expect(waiting.getByText(orderNo).first()).toBeVisible({
         timeout: 8_000,
       });
       await expect.poll(count).toBeGreaterThanOrEqual(before + orders);
