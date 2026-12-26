@@ -3,6 +3,7 @@ import { ConflictError, NotFoundError } from "../../common/domain-error.js";
 import type { Database } from "../../database/database.js";
 import type { DocumentDeleteAuditor } from "./document-delete-auditor.js";
 import { DocumentEraseService } from "./document-erase.service.js";
+import type { DocumentFilingService } from "./document-filing.service.js";
 import type { DocumentStore } from "./document-store.js";
 import type {
   DocumentActor,
@@ -82,6 +83,12 @@ function setup(
     }),
     refused: vi.fn(() => Promise.resolve()),
   };
+  const filing = {
+    remove: vi.fn(() => {
+      calls.push("filing-removed");
+      return Promise.resolve();
+    }),
+  };
   const database = {
     transaction: async (work: () => Promise<unknown>) => {
       calls.push("begin");
@@ -96,8 +103,9 @@ function setup(
     auditor as unknown as DocumentDeleteAuditor,
     new FixedDocumentClock(NOW),
     database as unknown as Database,
+    filing as unknown as DocumentFilingService,
   );
-  return { service, documents, store, auditor, calls };
+  return { service, documents, store, auditor, calls, filing };
 }
 
 describe("DocumentEraseService.deleteOwn", () => {
@@ -107,6 +115,7 @@ describe("DocumentEraseService.deleteOwn", () => {
     expect(t.calls).toEqual([
       "begin",
       "erase-content",
+      "filing-removed",
       "audit-deleted",
       "commit",
       "delete-file",

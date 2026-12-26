@@ -8,9 +8,10 @@
 // `{ code, label }` with a code this package does not enumerate.
 
 import { z } from "zod";
-import { pageMetaSchema } from "./envelope.js";
+import { mixedPageEnvelope, pageMetaSchema } from "./envelope.js";
 import { decimalStringSchema } from "./money.js";
 import { documentTypeSchema } from "./order.js";
+import { orderSourceSchema } from "./order-source.js";
 import { roleSchema } from "./roles.js";
 
 /** Stamped on every response that is not computed from real events yet. */
@@ -424,10 +425,12 @@ export const exceptionQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   /** Leave out for the open ones: the queue is the work waiting. ALL keeps every state. */
   state: z.enum([...EXCEPTION_STATES, "ALL"]).optional(),
+  /** Keeps the exceptions of stored orders, or those of the samples. Leave out for both. */
+  source: orderSourceSchema.optional(),
 });
 export type ExceptionQuery = z.infer<typeof exceptionQuerySchema>;
 
-export const exceptionQueueSchema = mockPageEnvelope(exceptionSchema);
+export const exceptionQueueSchema = mixedPageEnvelope(exceptionSchema);
 
 // ---- The five KPIs ----------------------------------------------------------
 

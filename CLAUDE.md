@@ -8,7 +8,7 @@ This file and [`AGENTS.md`](AGENTS.md) are the source of truth. This file holds 
 - **Richie, the team lead, builds the base for every area.** When it is done, each owner takes over their own area and the team works sprint by sprint, by tasks.
 - **Every piece is merged the normal way:** one story, one issue, one branch, one pull request, green checks.
 - **Kiro is only the IDE.** Don't use Kiro specs, steering or hooks.
-- **Spectra's documents never go into Git.**
+- **Spectra's documents never go into Git.** Its logo is the one exception: Spectra gave it to us to use ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md), decision 7).
 - **Richie's ERP notes.** Richie studied a third-party ERP and may add domain notes in his own words under [`docs/research/`](docs/research/README.md). Use them for realism: document types, fields, numbering and statuses. Never ask for, open, commit or send to an AI service any screenshot or data from that ERP.
 
 **Status words.** "Today" means it is in the repository now. "Planned" names the story that brings it. Until that story merges the thing does not exist, so never describe it as if it did.
@@ -123,7 +123,7 @@ OrderPilot is an AI-assisted order-automation layer **beside** Business Central,
 - Every extracted field keeps its confidence and source. AI output is a draft until a person confirms it.
 - Match customers, vendors and items on their Business Central numbers, never on names. A look-alike name is shown as a possible match.
 - Open business rules are configuration until Spectra confirms them: the PI sequence and the approver group's limits, which are switchable and have none set. There is no delegation or substitute: any one of the three approvers decides. The SPR trigger is settled: a person raises it from stock and run rate.
-- Spectra's files stay on Richie's PC (`orderpilot-context` and `samples/`), never in Git and never on a public demo site. On 16 Dec 2026 Richie lifted the condition of a written OK (A-31, ADR 0083): our coding tools may read them, and they may be tried with a cloud AI service that does not train on inputs, from one machine. Inside the app, area 4's policy keeps refusing real data until Angelyn reviews a change.
+- Spectra's files stay on Richie's PC (`orderpilot-context` and `samples/`), never in Git and never on a public demo site, except its logo (ADR 0083, decision 7). On 16 Dec 2026 Richie lifted the condition of a written OK (A-31, ADR 0083): our coding tools may read them, and they may be tried with a cloud AI service that does not train on inputs, from one machine. Inside the app, area 4's policy keeps refusing real data until Angelyn reviews a change.
 
 ### Targets
 
@@ -220,7 +220,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Mock ERP                | `services/mock-business-central`: an API v2.0 mock in memory behind a stub of OAuth client credentials (no new dependency), labelled "Mock" wherever it's used                  | Today (P-19)                         |
 | Integration             | A `SystemConnector` framework, a Business Central adapter on the mock, a connectors page, a card cache, and writes that need a preview and approval; offline takes none         | Today (P-20 steps 1 to 3b)           |
 | 3D                      | Blender scripts, glTF Transform, and React Three Fiber with drei and postprocessing                                                                                             | Planned: P-23                        |
-| Deployment              | Amazon Lightsail in Singapore, Caddy for HTTPS, images on GHCR, and OWASP ZAP against the live URL                                                                              | Written, not live (P-24)             |
+| Deployment              | Amazon Lightsail in Singapore, Caddy for HTTPS, images on GHCR, and OWASP ZAP against the live URL                                                                              | Live since 26 Dec 2026 (P-24)        |
 | Slides                  | Marp                                                                                                                                                                            | Planned: P-25                        |
 | Monitoring              | OpenTelemetry (API 1.10.0, SDK 3.1.2) for traces and metrics, `/metrics` with prom-client 15.1.3, and an `AnalyticsTracker` class                                               | Today (G-1)                          |
 | Generated API client    | orval 8.52.0 turns the API's OpenAPI spec into typed TanStack Query hooks and MSW 3.0.10 mocks, used by every area base                                                         | Today (P-26, ADR 0019)               |
@@ -252,7 +252,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | `samples/`                       | Client samples tried on one machine. Git-ignored except its README. The ignore rule and the README exist                                                                                                                                                                                                                                                                                    | Today                                             |
 | `assets-src/3d/`                 | Parametric Blender scripts                                                                                                                                                                                                                                                                                                                                                                  | Planned: P-23                                     |
 | `docker/`                        | The Dockerfiles that are not an app's own: MinIO built from source (`docker/minio`) and the mock services (`docker/mock`)                                                                                                                                                                                                                                                                   | Today (P-13)                                      |
-| `infra/deploy/`                  | The server bootstrap, Caddy, `docker-compose.prod.yml` and backups                                                                                                                                                                                                                                                                                                                          | Planned: P-24                                     |
+| `infra/deploy/`                  | The server bootstrap, Caddy, `docker-compose.prod.yml` and backups                                                                                                                                                                                                                                                                                                                          | Today (P-24)                                      |
 | `.github/`                       | Issue forms, the pull request template, `CODEOWNERS`, `labels.json`, `rulesets/main.json` and workflows                                                                                                                                                                                                                                                                                     | Today                                             |
 
 Today's root files are `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.gitignore`, `.node-version`, `.dockerignore`, `.trivyignore`, `docker-compose.yml` and `docker-compose.samples.yml`.
@@ -408,7 +408,7 @@ Built with P-11, and restyled as Spectra in P-107:
    - Synthetic data only.
    - Licence keys live only in `apps/web/.env.local`, and AI keys only in the root `.env`. Richie puts them there himself.
    - Never print, echo or ask for a key in chat.
-8. **The repository is public, by Richie's choice of 16 Dec 2026** ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md); it was private from 5 Nov, ADR 0040). Anyone can read it, so no key, no Spectra file or figure, and no paid UI kit source goes into it.
+8. **The repository is public, by Richie's choice of 16 Dec 2026** ([ADR 0083](docs/adr/0083-the-repository-is-public-again.md); it was private from 5 Nov, ADR 0040). Anyone can read it, so no key, no Spectra file or figure other than its logo, and no paid UI kit source goes into it.
 9. **Ask Richie first** before anything destructive or irreversible, and before any change to this plan.
 10. **Honesty:** run the commands and report their real results. If something cannot be done, say so and propose the nearest alternative.
 
@@ -419,6 +419,7 @@ Built with P-11, and restyled as Spectra in P-107:
 - `Docker images` and `End-to-end smoke` skip when a change touches none of their inputs, which counts as passed ([ADR 0039](docs/adr/0039-heavy-ci-jobs-skip-by-job-condition.md)). Never put a path filter on a workflow that holds a required check: its check would stay pending for ever.
 - One approving review plus code-owner review is switched on at T-9, only on Richie's yes.
 - Never force push and never commit straight to `main`.
+- **Every merge to `main` deploys the live site**, [orderpilotapp.com](https://orderpilotapp.com), once CI passes and while the repository variable `DEPLOY_ENABLED` is `true` ([ADR 0086](docs/adr/0086-the-deployment.md)). A change that needs a new setting passes it in `infra/deploy/docker-compose.prod.yml` in the same pull request. If the app cannot start without it, Richie puts it in the server's `.env` before the merge.
 - Release tags are `v0.1-proposal`, `v0.2-technical-review` and `v1.0-final`, each after a feature freeze.
 
 ### Time

@@ -52,6 +52,10 @@ function build(state: "DRAFT" | "VOID" | null, orderNo: string | null = null) {
         steps.push("document-lock");
         return Promise.resolve({ orderNo });
       },
+      fileAttached: () => {
+        steps.push("filing");
+        return Promise.resolve();
+      },
       describeAttached: () =>
         Promise.resolve({ state: "uploaded", mine: true, fileName: "a.pdf" }),
     } as unknown as DocumentOrderSource,
@@ -76,6 +80,7 @@ describe("OrderAttachmentService", () => {
       "document-lock",
       "order-lock",
       "insert",
+      "filing",
       "audit:order.attachment-added",
     ]);
   });

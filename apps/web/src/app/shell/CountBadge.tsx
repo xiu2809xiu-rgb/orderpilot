@@ -14,7 +14,8 @@ const countBadge = cva(
       },
       size: {
         sm: "fs-12 h-5 min-w-5",
-        md: "fs-14 h-6 min-w-6",
+        // The menu's: it stands beside 20 px text.
+        lg: "fs-16 h-8 min-w-8 px-2",
       },
     },
     defaultVariants: { tone: "accent", size: "sm" },

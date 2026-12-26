@@ -239,6 +239,8 @@ model Document {
   extraction       DocumentExtraction?
   /// What reading the type of the document found (A-1, ADR 0095), once it was read.
   classification   DocumentClassification?
+  /// The filing record the cabinet searches (P-92, ADR 0109): a read model kept current by one writer.
+  filing           DocumentFiling?
 
   @@index([dedupeScope, createdAt])
   @@index([uploadedById, createdAt])
@@ -398,4 +400,69 @@ model DocumentField {
   fieldVersion Int                 @default(1)
 
   @@unique([extractionId, fieldId])
+}
+
+/// The cabinet record of a live document (P-92, ADR 0109): what to search it by.
+/// A read model, never the truth: the field rows stay the source, and one writer
+/// (DocumentFilingService) rebuilds this row in the transaction of every change
+/// to a fact it holds. The tombstone of a deleted upload keeps no filing. A value
+/// is the final value of a person if there is one, else the AI draft, and
+/// valuesConfirmed says which. The trigram indexes need pg_trgm (migration
+/// 20261031000200_extensions).
+model DocumentFiling {
+  documentId      String               @id @db.Uuid
+  document        Document             @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// A word of CLASSIFIED_DOCUMENT_TYPES: the decided type, else the read one, else the type of the fields. Null while unread.
+  docType         String?
+  typeDecided     Boolean              @default(false)
+  /// A Business Central number, only from the confirmed customer number of a customer PO, never from a name.
+  customerNo      String?
+  /// Display and search only: a name is never a key.
+  companyName     String?
+  poNo            String?
+  /// poNo lower case, letters and digits only (filingKey).
+  poKey           String?
+  documentNo      String?
+  documentNoKey   String?
+  documentDate    DateTime?            @db.Date
+  amount          Decimal?             @db.Decimal(18, 2)
+  currency        String?              @db.VarChar(3)
+  valuesConfirmed Boolean              @default(false)
+  /// No relation, as uploadedById on the document.
+  storedById      String               @db.Uuid
+  /// The read scope of the document: "user:<id>" or "family:<id>".
+  dedupeScope     String
+  orderNo         String?
+  /// MADE_FROM or ATTACHED, set exactly when orderNo is.
+  orderLinkKind   String?
+  /// Always null until the vendor PO exists (P-101).
+  vendorPoNo      String?
+  /// Lower case labels only: file name, company, PO number, document number, type word, order. Never an amount or page text.
+  searchText      String
+  filedAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime             @default(now()) @updatedAt @db.Timestamptz(3)
+  parts           DocumentFilingPart[]
+
+  @@index([dedupeScope, documentDate], map: "DocumentFiling_dedupeScope_documentDate_idx")
+  @@index([storedById, documentDate], map: "DocumentFiling_storedById_documentDate_idx")
+  @@index([dedupeScope, docType], map: "DocumentFiling_dedupeScope_docType_idx")
+  @@index([dedupeScope, customerNo], map: "DocumentFiling_dedupeScope_customerNo_idx")
+  @@index([orderNo], map: "DocumentFiling_orderNo_idx")
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentFiling_searchText_trgm_idx")
+  @@index([poKey(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentFiling_poKey_trgm_idx")
+  @@index([documentNoKey(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentFiling_documentNoKey_trgm_idx")
+}
+
+/// One distinct part number of a filed document, for fuzzy part-number search.
+/// No quantity and no price, so masking never touches it. The primary key starts
+/// with the document, so it also serves the lookup by document.
+model DocumentFilingPart {
+  documentId String         @db.Uuid
+  filing     DocumentFiling @relation(fields: [documentId], references: [documentId], onDelete: Cascade)
+  partNo     String
+  /// partNo in the filingKey form.
+  partKey    String
+
+  @@id([documentId, partKey])
+  @@index([partKey(ops: raw("gin_trgm_ops"))], type: Gin, map: "DocumentFilingPart_partKey_trgm_idx")
 }

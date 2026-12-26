@@ -24,7 +24,11 @@ export type ModuleId = (typeof MODULES)[number];
 
 /** A number beside a menu entry: the total of a list that holds waiting work. */
 export interface MenuCount {
-  /** The API list after `/api/v1`, with the same filters as the entry's `to`. */
+  /**
+   * The API list after `/api/v1`, with the same filters as the entry's `to`.
+   * Where the list holds samples too, it asks for `source=stored`: a number in
+   * the menu is work, and the page says beside its own how many are samples.
+   */
   api: string;
   /** What the list needs, when that is more than the entry needs. */
   permission?: Permission;
@@ -55,7 +59,8 @@ export interface MenuEntry {
  * A tile on a role's home page. Its label is `tiles.<id>` in the `home`
  * namespace. Plain data, so no feature's code joins the entry bundle. `to` and
  * `api` carry the same filters, because the tile's count is the `meta.total`
- * of that list: it cannot disagree with the page it opens.
+ * of that list: it cannot disagree with the page it opens. As in the menu, a
+ * list that holds samples too is asked for its stored records.
  */
 export interface FeatureCue {
   id: string;

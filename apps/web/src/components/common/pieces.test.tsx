@@ -225,6 +225,19 @@ describe("page layout and states", () => {
     expect(within(card).getByRole("button", { name: "Add" })).toBeVisible();
   });
 
+  it("names the samples beside the count of a list, and never adds them to it", () => {
+    const { rerender } = render(
+      <PageHeader title="Exceptions" total={2} samples={13} />,
+    );
+    expect(screen.getByText("2 records")).toBeInTheDocument();
+    expect(screen.getByText("13 samples")).toBeVisible();
+    rerender(<PageHeader title="Exceptions" total={1} samples={1} />);
+    expect(screen.getByText("1 record")).toBeInTheDocument();
+    expect(screen.getByText("1 sample")).toBeVisible();
+    rerender(<PageHeader title="Customers" total={64} />);
+    expect(screen.queryByText(/sample/)).toBeNull();
+  });
+
   it("puts the one primary last in the head, as a link with its N hint when it has an href", () => {
     render(
       <MemoryRouter>

@@ -22,8 +22,8 @@ interface BlockSectionProps<T> {
   /** A row's content; the section lays the rows out. */
   row: (item: T) => ReactNode;
   empty: { title: string; description: string };
-  /** The whole list, when there is more than the rows shown. */
-  viewAll?: { to: string; total: number };
+  /** The whole list, when there is more than the rows shown. `samples` says that is all it holds. */
+  viewAll?: { to: string; total: number; samples?: boolean };
 }
 
 /**
@@ -68,7 +68,9 @@ export function BlockSection<T>({
                   to={viewAll.to}
                   className="inline-flex items-center font-medium text-ring underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
                 >
-                  {t("block.viewAll", { total: viewAll.total })}
+                  {viewAll.samples
+                    ? t("block.viewSamples", { count: viewAll.total })
+                    : t("block.viewAll", { total: viewAll.total })}
                 </Link>
               </p>
             ) : null}

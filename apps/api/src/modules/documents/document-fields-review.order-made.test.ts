@@ -3,6 +3,7 @@ import { ConflictError } from "../../common/domain-error.js";
 import type { Database } from "../../database/database.js";
 import { FixedDocumentClock } from "../../../test/support/clock.js";
 import type { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import type { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
 import type { DocumentQueue } from "./document-queue.js";
 import type { DocumentReviewAuditor } from "./document-review-auditor.js";
@@ -57,6 +58,7 @@ function setup(row: Partial<DocumentRecord>) {
     new FixedDocumentClock(new Date("2026-12-24T08:00:00.000Z")),
     database as unknown as Database,
     {} as unknown as DocumentQueue,
+    {} as unknown as DocumentFilingService,
   );
   return { service, documents, auditor };
 }

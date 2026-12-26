@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
 import {
   contrast,
+  describeColour,
   flatten,
   groundAt,
   parseBlooms,
@@ -260,6 +261,61 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
       const ms = Number.parseFloat(must(t[name]));
       expect(ms, name).toBeGreaterThanOrEqual(150);
       expect(ms, name).toBeLessThanOrEqual(250);
+    }
+  });
+});
+
+/**
+ * The tokens as a production build writes them. It shortens a translucent
+ * colour: `rgb(9 34 57 / 0.1)` leaves the build as `#0922391a`.
+ */
+function asBuilt(t: Tokens): Tokens {
+  const pair = (n: number) => n.toString(16).padStart(2, "0");
+  const shorten = (value: string) =>
+    value.replace(
+      /rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/g,
+      (_match, r: string, g: string, b: string, a: string) =>
+        `#${[r, g, b].map((v) => pair(Number(v))).join("")}${pair(Math.round(Number(a) * 255))}`,
+    );
+  return Object.fromEntries(
+    Object.entries(t).map(([name, value]) => [name, shorten(value)]),
+  );
+}
+
+describe("the tokens in a production build (#695)", () => {
+  it.each(SCHEMES)(
+    "gives every text of the %s scheme the contrast it has in the source",
+    (scheme) => {
+      const source = of(scheme);
+      const built = asBuilt(source);
+      // The kit sheet reads the tokens from the built page. If nothing were
+      // shortened here, the comparison below would prove nothing.
+      expect(built.card).toMatch(/^#[\da-f]{8}$/);
+      expect(built["ground-image"]).toMatch(/#[\da-f]{8}, transparent/);
+      expect(built["ground-image"]).not.toContain("rgb(");
+      for (const [text, chain] of textPairs()) {
+        const ratio = (t: Tokens) => {
+          const under = surface(t, chain);
+          return contrast(flatten(parseColor(must(t[text])), under), under);
+        };
+        const from = ratio(source);
+        // An alpha is kept in 255 steps, so the last digits may differ.
+        expect(
+          Math.abs(ratio(built) - from) / from,
+          `${text} on ${chain.join(" over ")}`,
+        ).toBeLessThan(0.01);
+      }
+    },
+  );
+
+  it("reads the short forms with their transparency, and still refuses what is no colour", () => {
+    expect(parseColor("#fff3")).toEqual({ r: 255, g: 255, b: 255, a: 0.2 });
+    expect(parseColor("#0E7C8680")).toMatchObject({ r: 14, g: 124, b: 134 });
+    expect(parseColor("#0E7C8680").a).toBeCloseTo(0.5, 2);
+    expect(parseColor("#0e7c86").a).toBe(1);
+    expect(describeColour("#ffffffdb")).toBe("#ffffff at 86%");
+    for (const wrong of ["#ff", "#fffff", "#fffffff", "#fffffffff", "teal"]) {
+      expect(() => parseColor(wrong), wrong).toThrow("Not a colour");
     }
   });
 });

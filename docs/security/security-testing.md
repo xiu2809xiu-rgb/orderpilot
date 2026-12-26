@@ -39,10 +39,10 @@ The licence-key guard reads the real values from `apps/web/.env.local` on your m
 
 ### In CI, weekly and when their inputs change (not required)
 
-| Workflow     | Job           | What it does                                                                                                                                                                                                         | Status                        |
-| ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `docker.yml` | Pulled images | Trivy over the images the two stacks pull, read from `docker-compose.yml` and `infra/deploy/docker-compose.prod.yml` by `scripts/ci/pulled-images.mjs`, reporting fixable HIGH and CRITICAL findings without failing | Today (P-24)                  |
-| `dast.yml`   | ZAP baseline  | OWASP ZAP's baseline scan of the live demo, from an image pinned by digest: a spider, the AJAX spider and passive checks only. The reports are kept 30 days; warnings do not fail it                                 | Written; off until it is live |
+| Workflow     | Job           | What it does                                                                                                                                                                                                         | Status                     |
+| ------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `docker.yml` | Pulled images | Trivy over the images the two stacks pull, read from `docker-compose.yml` and `infra/deploy/docker-compose.prod.yml` by `scripts/ci/pulled-images.mjs`, reporting fixable HIGH and CRITICAL findings without failing | Today (P-24)               |
+| `dast.yml`   | ZAP baseline  | OWASP ZAP's baseline scan of the live demo, from an image pinned by digest: a spider, the AJAX spider and passive checks only. The reports are kept 30 days; warnings do not fail it                                 | Today: Mondays and by hand |
 
 Pulled images runs every Monday at 06:45 Singapore time, by hand, and on a pull request or merge that changes a compose file, `.trivyignore`, `docker.yml` or the list script. It reports and does not fail: a finding in someone else's image is fixed only by moving to a newer build. Dependabot proposes newer images for `docker-compose.yml` monthly; the server's images, pinned by digest in `infra/deploy/`, are moved by hand. Its first run, on 17 Dec 2026, found 248 fixable HIGH or CRITICAL findings (14 CRITICAL) in six of the seven image references; only the AWS CLI was clean. Caddy 2.11.9 and PostgreSQL 18.7 had no newer build that day; Redis, Mailpit and pgvector had newer ones, which [#554](https://github.com/xiu2809xiu-rgb/orderpilot/issues/554) moves to. Grafana's `otel-lgtm` is left out: it runs only on a developer's machine, under a compose profile. The ZAP scan runs every Monday at 07:00 and by hand, once the repository variables `DEPLOY_ENABLED` and `DEPLOY_DOMAIN` are set.
 
@@ -50,21 +50,21 @@ Outside pull requests (a merge to `main`, the weekly run, a run by hand), both T
 
 ### On GitHub
 
-| Control                                                                                      | Status                                                                                                                   |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Dependabot alerts and security updates                                                       | Today, reading `pnpm-lock.yaml` from P-5                                                                                 |
-| Dependabot version updates, monthly on the 1st at 06:00 SGT                                  | Today (P-5), monthly since P-81                                                                                          |
-| Secret scanning with push protection                                                         | Stopped on 5 Nov 2026, when the repository went private (P-81)                                                           |
-| Private vulnerability reporting                                                              | Stopped on 5 Nov 2026 (P-81). Problems go to Richie, or to Angelyn (`angelynnmr`) when he is away, as `SECURITY.md` says |
-| The `Protect main` ruleset, with seven required checks: the six above and `End-to-end smoke` | Today. `check-ruleset.mjs` compares it with `.github/rulesets/main.json`                                                 |
+| Control                                                                                      | Status                                                                     |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Dependabot alerts and security updates                                                       | Today, reading `pnpm-lock.yaml` from P-5                                   |
+| Dependabot version updates, monthly on the 1st at 06:00 SGT                                  | Today (P-5), monthly since P-81                                            |
+| Secret scanning with push protection                                                         | Today. It was off while the repository was private, from 5 Nov 2026 (P-81) |
+| Private vulnerability reporting                                                              | Today, on the Security tab. `SECURITY.md` also says who to tell directly   |
+| The `Protect main` ruleset, with seven required checks: the six above and `End-to-end smoke` | Today. `check-ruleset.mjs` compares it with `.github/rulesets/main.json`   |
 
 ### Later
 
-| Control                                                                       | Status        |
-| ----------------------------------------------------------------------------- | ------------- |
-| End-to-end tests with axe, and `expectRefused` for server-side refusals       | Today (P-14)  |
-| E2E #3's own spec: a direct call refused, and the refusal in the audit viewer | Today (F-8)   |
-| Lighthouse at each release                                                    | Planned: P-24 |
+| Control                                                                       | Status       |
+| ----------------------------------------------------------------------------- | ------------ |
+| End-to-end tests with axe, and `expectRefused` for server-side refusals       | Today (P-14) |
+| E2E #3's own spec: a direct call refused, and the refusal in the audit viewer | Today (F-8)  |
+| Lighthouse at each release                                                    | Planned      |
 
 ## Triage
 
@@ -96,9 +96,9 @@ None today. The last accepted finding, GHSA-g3hv-75wg-m249 (minimatch below 11.0
 
 When a finding is accepted or dismissed, record it here in a table with these columns: Finding, Tool, Outcome, Reason, Recorded, Review.
 
-## Since the repository went private
+## Private for a while, and public again
 
-Richie made the repository private on 5 Nov 2026 ([ADR 0040](../adr/0040-what-going-private-changed.md)). As planned, GitHub secret scanning, push protection and private vulnerability reporting stopped. gitleaks, secretlint and Semgrep keep covering secrets and code, and none of our scans uploads to code scanning, so nothing else changed. The `Protect main` ruleset is still active on GitHub Pro, and `.github/rulesets/main.json` needed no change: `check-ruleset.mjs` finds no drift.
+Richie made the repository private on 5 Nov 2026 ([ADR 0040](../adr/0040-what-going-private-changed.md)) and public again in December ([ADR 0083](../adr/0083-the-repository-is-public-again.md)). GitHub's secret scanning, push protection and private vulnerability reporting were off while it was private and are on again. gitleaks, secretlint and Semgrep covered secrets and code the whole time, and still do. The `Protect main` ruleset stayed active, and `check-ruleset.mjs` compares it with `.github/rulesets/main.json`.
 
 ## The deploy workflow (P-24 part 1)
 

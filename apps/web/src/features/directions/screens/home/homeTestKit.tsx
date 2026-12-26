@@ -1,8 +1,9 @@
-import type {
-  MaskedField,
-  Permission,
-  Role,
-  WorkflowTask,
+import {
+  taskSourceOf,
+  type MaskedField,
+  type Permission,
+  type Role,
+  type WorkflowTask,
 } from "@orderpilot/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
@@ -62,7 +63,7 @@ export const HIDDEN_PRICE: MaskedField = {
 
 let counter = 0;
 
-/** A task as the API sends it. Pass only what a case is about. */
+/** A stored order's task as the API sends it. Pass only what a case is about. */
 export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
   counter += 1;
   const id = `00000000-0000-4000-8000-${String(counter).padStart(12, "0")}`;
@@ -71,7 +72,7 @@ export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
     kind: "PACK_ORDER",
     title: "Pack the order",
     assigneeRole: "WAREHOUSE",
-    orderNo: `SO-${String(7 + counter).padStart(4, "0")}`,
+    orderNo: `SO-20261102-${String(7 + counter).padStart(4, "0")}`,
     ref: null,
     status: "OPEN",
     createdAt: iso(-48),
@@ -85,10 +86,14 @@ export function makeTask(overrides: Partial<WorkflowTask> = {}): WorkflowTask {
   };
 }
 
-export function page<T>(items: readonly T[], total = items.length) {
+export function page<T>(
+  items: readonly T[],
+  total = items.length,
+  samples = 0,
+) {
   return {
     data: items,
-    meta: { page: 1, pageSize: 25, total, mock: true },
+    meta: { page: 1, pageSize: 25, total, samples, mock: true },
   };
 }
 
@@ -226,12 +231,17 @@ export function serveHome(api: HomeApi = {}): Served {
     http.get("*/api/v1/workflows/tasks", ({ request }) => {
       served.calls.push(`GET ${new URL(request.url).pathname}`);
       if (api.tasksStatus) return fail(api.tasksStatus);
-      const url = new URL(request.url);
-      const rows =
-        url.searchParams.get("overdue") === "true"
+      const asked = new URL(request.url).searchParams;
+      const matching =
+        asked.get("overdue") === "true"
           ? open().filter((task) => task.overdue)
           : open();
-      return HttpResponse.json(page(rows));
+      // The two sources apart, and how many samples match, as the API answers.
+      const from = (source: string) =>
+        matching.filter((task) => taskSourceOf(task) === source);
+      const source = asked.get("source");
+      const rows = source ? from(source) : matching;
+      return HttpResponse.json(page(rows, rows.length, from("sample").length));
     }),
     http.post("*/api/v1/workflows/tasks/:id/complete", ({ params }) => {
       served.calls.push(`POST complete ${String(params.id)}`);

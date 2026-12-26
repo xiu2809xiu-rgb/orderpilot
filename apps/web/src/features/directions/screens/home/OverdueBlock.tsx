@@ -39,7 +39,12 @@ export function OverdueBlock({
         title: tHome("overdue.emptyTitle"),
         description: tHome("overdue.emptyDescription"),
       }}
-      viewAll={{ to: ALL, total: query.data?.meta.total ?? 0 }}
+      viewAll={{
+        to: ALL,
+        total: query.data?.meta.total ?? 0,
+        // The tracker follows only the sample orders for now.
+        samples: query.data?.meta.mock ?? false,
+      }}
       row={(order) => (
         <HomeRow
           title={order.status.label}
