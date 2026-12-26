@@ -13,6 +13,7 @@ import type { LiveChannel, LiveListener } from "./live-channel.js";
 import { GATHER_MS } from "./live-stream.js";
 import {
   LiveStreams,
+  MOST_PER_ACCOUNT,
   MOST_PER_SESSION,
   MOST_STREAMS,
   STREAM_HEADERS,
@@ -33,6 +34,8 @@ class FakeAnswer extends EventEmitter {
   headers: Record<string, string> = {};
   flushed = false;
   over = false;
+  /** Whether the page has left, as Node keeps it. */
+  destroyed = false;
   readonly written: string[] = [];
 
   status(code: number): this {
@@ -66,10 +69,10 @@ class FakeAnswer extends EventEmitter {
   }
 }
 
-function person(sessionId = "session-1"): AuthContext {
+function person(sessionId = "session-1", id = "person-1"): AuthContext {
   return {
     user: {
-      id: "person-1",
+      id,
       email: "support@example.test",
       displayName: "Sample Support",
       role: "SUPPORT",
@@ -203,14 +206,56 @@ describe("LiveStreams.open", () => {
     expect(openNow()).toBe(MOST_PER_SESSION + 1);
   });
 
+  it("opens nothing for a page that left while the guards were at work, and lets no other one go for it", async () => {
+    const { streams, access, open, openNow } = setup();
+    const own: FakeAnswer[] = [];
+    for (let n = 0; n < MOST_PER_SESSION; n += 1) own.push(await open());
+    access.listsFor.mockClear();
+    const answer = new FakeAnswer();
+    answer.destroyed = true;
+    await streams.open(person(), answer as unknown as Response);
+    expect(answer.flushed).toBe(false);
+    expect(access.listsFor).not.toHaveBeenCalled();
+    expect(openNow()).toBe(MOST_PER_SESSION);
+    expect(own.some((page) => page.over)).toBe(false);
+  });
+
   it("refuses the page after the last one it has room for", async () => {
     const { open } = setup();
     for (let n = 0; n < MOST_STREAMS; n += 1) {
-      await open(person(`session-${String(n)}`));
+      await open(person(`session-${String(n)}`, `person-${String(n)}`));
     }
+    expect(await refusalOf(open(person("one-more", "one-more")))).toBe(
+      "UPSTREAM_UNAVAILABLE",
+    );
+  });
+
+  it("refuses an account that has its share already, however often it signed in, and still takes the others", async () => {
+    const { open, openNow } = setup();
+    for (let n = 0; n < MOST_PER_ACCOUNT; n += 1) {
+      await open(person(`session-${String(n % 10)}`));
+    }
+    expect(openNow()).toBe(MOST_PER_ACCOUNT);
     expect(await refusalOf(open(person("one-more")))).toBe(
       "UPSTREAM_UNAVAILABLE",
     );
+    expect(openNow()).toBe(MOST_PER_ACCOUNT);
+    const other = await open(person("session-1", "person-2"));
+    expect(other.over).toBe(false);
+  });
+
+  it("takes a browser that has its share of pages even when the account has too: its oldest one makes room", async () => {
+    const { open, openNow } = setup();
+    const oldest = await open();
+    for (let n = 1; n < MOST_PER_ACCOUNT; n += 1) {
+      const browser = n < MOST_PER_SESSION ? 1 : 2 + (n % 7);
+      await open(person(`session-${String(browser)}`));
+    }
+    expect(openNow()).toBe(MOST_PER_ACCOUNT);
+    const next = await open();
+    expect(oldest.over).toBe(true);
+    expect(next.over).toBe(false);
+    expect(openNow()).toBe(MOST_PER_ACCOUNT);
   });
 
   it("forgets a page that has gone", async () => {

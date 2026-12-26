@@ -26,6 +26,13 @@ export const MOST_PER_SESSION = 8;
 /** What one process holds open. A page that is refused asks every 30 seconds instead, as it always has. */
 export const MOST_STREAMS = 500;
 
+/**
+ * Nor can one account take all of those, by signing in many times. It is no
+ * small number, because the demo accounts are shared by everyone who looks at
+ * the demo.
+ */
+export const MOST_PER_ACCOUNT = 50;
+
 export const STREAM_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
   // no-transform: a proxy that compressed the answer would hold its messages back.
@@ -78,8 +85,11 @@ export class LiveStreams implements OnModuleInit, OnModuleDestroy {
 
   /** Answers a page's request and keeps the answer open. It throws before it has written anything. */
   async open(auth: AuthContext, res: Response): Promise<void> {
-    if (this.closing || this.streams.size >= MOST_STREAMS) throw unavailable();
+    // It left while the guards were at work, and nothing would tell of that again.
+    if (res.destroyed) return;
+    if (this.closing) throw unavailable();
     this.makeRoomFor(auth.sessionId);
+    if (this.isFullFor(auth.user.id)) throw unavailable();
     const stream = this.add(auth, res);
     try {
       // It is on the list by now, and hears. So a sign-out or a change of
@@ -123,6 +133,12 @@ export class LiveStreams implements OnModuleInit, OnModuleDestroy {
       (stream) => stream.auth.sessionId === sessionId,
     );
     if (own.length >= MOST_PER_SESSION) own[0]?.end();
+  }
+
+  private isFullFor(userId: string): boolean {
+    if (this.streams.size >= MOST_STREAMS) return true;
+    const own = [...this.streams].filter(({ auth }) => auth.user.id === userId);
+    return own.length >= MOST_PER_ACCOUNT;
   }
 
   private written(tables: ReadonlySet<TableName>): void {

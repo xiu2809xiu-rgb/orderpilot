@@ -15,7 +15,7 @@ import { LiveController } from "./live.controller.js";
  * Live updates (P-15 step 2, ADR 0111): an open page is told which lists have
  * changed. A module has nothing to do for it: `Database` says which tables a
  * stored change wrote. How a new table joins in is in
- * docs/architecture/domain-events.md.
+ * docs/architecture/live-updates.md.
  */
 @Module({
   imports: [SessionsModule, UsersModule, MonitoringModule],
