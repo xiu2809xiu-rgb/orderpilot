@@ -44,7 +44,7 @@ Each document lists the fields OrderPilot reads, and the Business Central field 
 
 - **From:** a Product Manager, who is also the purchase manager at Spectra. It is raised from stock on hand and the last three months' run rate, not from one order's shortfall (the planned story P-61 moves the pre-fill; today it still comes from an order). **Format today:** unknown; we have asked for the form (request 1). In OrderPilot it is a record of its own, numbered like `SPR-20261102-0001`.
 - **Routed by:** a coordinator, a Support user, to the group of three management approvers. Any one of them decides, and there is no substitute. A reminder goes to the whole group after 24 hours.
-- **Becomes:** an approval task, then a vendor PO draft, which the Product Manager places (planned: the thin purchase flow, A-20). Where the vendor makes Spectra use its own portal, the portal's reference is recorded instead.
+- **Becomes:** an approval task, then a vendor PO draft, which the Product Manager or Support places (planned: the thin purchase flow, A-20; who places it is assumed, A-51). Where the vendor makes Spectra use its own portal, the portal's reference is recorded instead.
 
 | Field                                 | Business Central field it relates to                      |
 | ------------------------------------- | --------------------------------------------------------- |
