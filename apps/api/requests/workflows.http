@@ -5,6 +5,7 @@
 ### and Undo works. A restart forgets it, and an order's status never changes.
 @baseUrl = http://localhost:3000
 @csrf = paste the op_csrf cookie value here after signing in
+@storedOrderNo = paste the number of an order you submitted here, such as SO-20261226-0001
 
 ### The caller's own task inbox (a role with an inbox). Filter with ?overdue=true, ?priority=high or ?kind=CONFIRM_PAYMENT.
 GET {{baseUrl}}/api/v1/workflows/tasks?page=1&pageSize=25
@@ -96,3 +97,23 @@ X-CSRF-Token: {{csrf}}
   "escalateAfterMinutes": 0,
   "escalateToRole": "MANAGEMENT"
 }
+
+### An order submitted here (POST /orders/:orderNo/submit) waits for its stock check.
+### The product manager answers it. False holds the order until the customer revises the PO.
+POST {{baseUrl}}/api/v1/workflows/orders/{{storedOrderNo}}/stock-check
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "stockCoversOrder": false }
+
+### Take the answer back, while nothing has followed it. It lifts the short-stock hold too.
+POST {{baseUrl}}/api/v1/workflows/orders/{{storedOrderNo}}/stock-check/undo
+X-CSRF-Token: {{csrf}}
+
+### Support cancels an order held for short stock alone, with a reason. It cannot be undone.
+### Any other role gets 403 and an audit row, a sample or an order not held that way 409.
+POST {{baseUrl}}/api/v1/workflows/orders/{{storedOrderNo}}/cancel
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "reason": "The customer will not revise the PO." }

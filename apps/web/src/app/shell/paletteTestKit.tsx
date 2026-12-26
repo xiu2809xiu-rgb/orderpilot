@@ -47,6 +47,7 @@ export const orderRow = (
   orderDate: "2026-11-14",
   shipmentDate: null,
   workflowStatus: status,
+  workflowOwnerRole: null,
   amount: price,
   currencyCode: "USD",
   shortage: null,

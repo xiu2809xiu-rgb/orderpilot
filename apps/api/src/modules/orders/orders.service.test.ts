@@ -58,7 +58,11 @@ function service(
             .filter((no) => no in held)
             .map((no) => [
               no,
-              { status: { code: "Received", label: held[no] } },
+              {
+                status: { code: "Received", label: held[no] },
+                ownerRole: "PRODUCT_MANAGER",
+                open: held[no] !== "Cancelled",
+              },
             ]),
         ),
       );
@@ -267,7 +271,7 @@ describe("the orders service", () => {
     const submitted = (no: string, patch: Partial<OrderFacts> = {}) =>
       facts({ orderNo: no, captureState: "submitted", ...patch });
 
-    it("gives a submitted stored order the workflow's label, and null when the workflow does not hold it", async () => {
+    it("gives a submitted stored order the workflow's label and the team that holds it, and null for both when the workflow does not hold it", async () => {
       const { svc } = service(
         [submitted("SO-20261108-0010"), submitted("SO-20261108-0011")],
         {},
@@ -282,10 +286,32 @@ describe("the orders service", () => {
         "SO-20261108-0010": "PO received",
         "SO-20261108-0011": null,
       });
+      expect(
+        Object.fromEntries(
+          page.items.map((r) => [r.orderNo, r.workflowOwnerRole]),
+        ),
+      ).toEqual({
+        "SO-20261108-0010": "PRODUCT_MANAGER",
+        "SO-20261108-0011": null,
+      });
       const held = await svc.one("SO-20261108-0010", "SUPPORT");
       expect(held.workflowStatus).toBe("PO received");
+      expect(held.workflowOwnerRole).toBe("PRODUCT_MANAGER");
       const free = await svc.one("SO-20261108-0011", "SUPPORT");
       expect(free.workflowStatus).toBeNull();
+      expect(free.workflowOwnerRole).toBeNull();
+    });
+
+    it("names no team for an order the workflow has finished with, while its label stays", async () => {
+      const { svc } = service(
+        [submitted("SO-20261108-0010")],
+        {},
+        {},
+        { "SO-20261108-0010": "Cancelled" },
+      );
+      const done = await svc.one("SO-20261108-0010", "SUPPORT");
+      expect(done.workflowStatus).toBe("Cancelled");
+      expect(done.workflowOwnerRole).toBeNull();
     });
 
     it("asks the workflow once for the submitted stored orders of the page it shows, and not at all when there is none", async () => {

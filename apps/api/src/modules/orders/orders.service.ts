@@ -88,8 +88,9 @@ export class OrdersService {
   }
 
   /**
-   * Area 2's label for the submitted stored orders among these entries, null
-   * where its workflow holds none (ADR 0073). Area 1 only reads. It runs on
+   * Area 2's label for the submitted stored orders among these entries, and
+   * the team that holds each, null where its workflow holds none (ADR 0073).
+   * Both come from one answer of the reader. Area 1 only reads. It runs on
    * the page being shown, after filter, sort and paging, because nothing
    * filters or sorts on the label, so the one query is bounded by the page
    * size. It must not run before `entries` builds its set of live orders,
@@ -106,19 +107,22 @@ export class OrdersService {
       .map(({ facts }) => facts.orderNo);
     if (submitted.length === 0) return [...entries];
     const held = await this.workflow.statusOfMany(submitted);
-    return entries.map((entry) =>
-      entry.facts.source === "stored" &&
-      entry.facts.captureState === "submitted"
-        ? {
-            ...entry,
-            facts: {
-              ...entry.facts,
-              workflowStatus:
-                held.get(entry.facts.orderNo)?.status.label ?? null,
-            },
-          }
-        : entry,
-    );
+    return entries.map((entry) => {
+      if (
+        entry.facts.source !== "stored" ||
+        entry.facts.captureState !== "submitted"
+      ) {
+        return entry;
+      }
+      const report = held.get(entry.facts.orderNo);
+      return {
+        ...entry,
+        facts: { ...entry.facts, workflowStatus: report?.status.label ?? null },
+        // The report names a team to ask even for a cancelled or closed order,
+        // but no team holds one.
+        workflowOwnerRole: report?.open ? report.ownerRole : null,
+      };
+    });
   }
 
   /** The names of the customers on the rows being shown, from master data by number. */
@@ -149,6 +153,7 @@ export class OrdersService {
       orderDate: facts.orderDate,
       shipmentDate: facts.shipmentDate,
       workflowStatus: facts.workflowStatus,
+      workflowOwnerRole: entry.workflowOwnerRole ?? null,
       amount: this.masking.amount(role, facts.total),
       currencyCode: facts.currencyCode,
       shortage: shortages[0] ?? null,
