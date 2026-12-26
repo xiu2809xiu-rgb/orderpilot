@@ -401,7 +401,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P8  | The extraction queue and the order endpoints under a smoke load               | No errors, and response times recorded                              | Load        | Planned, not yet in a story |
 | P9  | The site's `Permissions-Policy`                                               | The microphone is allowed for the site's own pages only             | Unit        | Today (#561)                |
 | P10 | The page frame: one record open, then two, then back to one                   | No strip for one record; the strip for two; focus to the page       | Component   | Today (#541)                |
-| P11 | A long list scrolled to its end, at 1440x900 and 390x844                      | The demo data line ends the page and covers no row                  | End-to-end  | Today (#541): not yet run   |
+| P11 | A long list scrolled to its end, at 1440x900 and 390x844                      | The demo data line ends the page and covers no row                  | End-to-end  | Today (#541)                |
 | P12 | A failed load shown in an error panel                                         | Words and trace id read left to right; the copy button says Copy    | Component   | Today (#541)                |
 | P13 | Export and Print on a list page                                               | They sit in a More menu, never disabled; blocked items say why      | Component   | Today (#541)                |
 | P14 | More opened from the keyboard on Items                                        | Enter opens the first item, End reaches Print, Esc returns to More  | End-to-end  | Today (#541)                |
@@ -416,6 +416,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | Each row 48 to 56 px, alike within 1 px, as wide as the panel       | End-to-end  | Today (#588)                |
 | P24 | The settings gear beside the account button, and the Help and words section   | The gear is a 48 px link; no Help button; the glossary is listed    | Component   | Today (#588)                |
 | P25 | Home's head for Support at 1440, 1024 and 768, and on a phone                 | Numbers right of the greeting, under it at 768, no sideways scroll  | End-to-end  | Today (#588)                |
+| P26 | The title of Orders, Customers, an item and an order, at 1440x900             | It starts within 1 px of the card or table frame under it           | End-to-end  | Today (#541)                |
 
 ## 5. Entry and exit
 
