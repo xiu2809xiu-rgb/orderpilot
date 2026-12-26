@@ -111,7 +111,7 @@ describe("AuditPage", () => {
     await i18n.loadNamespaces(["audit", "governance", "list-page"]);
   });
   beforeEach(() => {
-    signIn("AUDITOR");
+    signIn("SYSTEM_ADMIN");
     server.use(
       getAuditViewerListMockHandler(page([event()])),
       optionsHandler(),
@@ -435,7 +435,7 @@ describe("EntityOperationLog", () => {
   }
 
   it("feeds the operation log from the entity's events", async () => {
-    signIn("AUDITOR");
+    signIn("SYSTEM_ADMIN");
     const seen: URL[] = [];
     server.use(
       getAuditViewerListMockHandler((info) => {
@@ -791,7 +791,7 @@ describe("the audit table, folded for the demo", () => {
     await i18n.loadNamespaces(["audit", "components"]);
   });
   beforeEach(() => {
-    signIn("AUDITOR");
+    signIn("SYSTEM_ADMIN");
   });
   const USER_ID = "0194f3a0-0000-7000-8000-0000000000aa";
 

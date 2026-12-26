@@ -40,6 +40,19 @@ function signIn(role: (typeof ROLES)[number]) {
   useSessionStore.getState().setSession(sessionFor(role));
 }
 
+/**
+ * A role that may read the matrix but not change it. No default role is one
+ * after ADR 0058's cut, so Warehouse's defaults are given roles.read, as the
+ * server's tests give a read for the test.
+ */
+function signInReadOnly() {
+  const session = sessionFor("WAREHOUSE");
+  useSessionStore.getState().setSession({
+    ...session,
+    permissions: [...session.permissions, "roles.read"],
+  });
+}
+
 function Address() {
   return <output aria-label="Address">{useLocation().search}</output>;
 }
@@ -151,7 +164,7 @@ describe("GovernancePage", () => {
   });
 
   it("is read-only for a role without roles.manage", async () => {
-    signIn("AUDITOR");
+    signInReadOnly();
     renderPage();
     const cell = await screen.findByRole("switch", {
       name: "Read orders for Warehouse",
@@ -161,7 +174,7 @@ describe("GovernancePage", () => {
   });
 
   it("tells a read-only role it may read, and names what changing needs in words", async () => {
-    signIn("AUDITOR");
+    signInReadOnly();
     renderPage();
     expect(await screen.findByText("Read only")).toBeInTheDocument();
     expect(
@@ -172,7 +185,7 @@ describe("GovernancePage", () => {
   });
 
   it("offers only the tabs the role may open, and opens the matrix for a link to another", async () => {
-    signIn("AUDITOR");
+    signInReadOnly();
     renderPage("/governance?tab=users");
     const tabs = await screen.findByRole("tablist");
     expect(within(tabs).queryByRole("tab", { name: "Users" })).toBeNull();
@@ -488,7 +501,7 @@ describe("GovernancePage", () => {
     });
 
     it("lets a read-only role search as well", async () => {
-      signIn("AUDITOR");
+      signInReadOnly();
       renderPage();
       await search("draft orders");
       await waitFor(() => {
