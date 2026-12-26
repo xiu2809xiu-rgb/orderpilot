@@ -5,6 +5,7 @@ import {
   draftCreateSchema,
   draftDiscardSchema,
   draftListQuerySchema,
+  draftListResponseSchema,
   draftSchema,
   draftSendSchema,
   draftUpdateSchema,
@@ -146,6 +147,21 @@ describe("the other draft shapes", () => {
   it("discards at a version, with an optional short reason", () => {
     expect(draftDiscardSchema.safeParse({ version: 2 }).success).toBe(true);
     expect(draftDiscardSchema.safeParse({ reason: "x" }).success).toBe(false);
+  });
+
+  it("answers a list with whether sending works here, and not without it", () => {
+    const meta = { page: 1, pageSize: 25, total: 0 };
+    for (const sendingEnabled of [true, false]) {
+      expect(
+        draftListResponseSchema.parse({
+          data: [],
+          meta: { ...meta, sendingEnabled },
+        }).meta.sendingEnabled,
+      ).toBe(sendingEnabled);
+    }
+    expect(draftListResponseSchema.safeParse({ data: [], meta }).success).toBe(
+      false,
+    );
   });
 
   it("lists with the page query and three filters", () => {

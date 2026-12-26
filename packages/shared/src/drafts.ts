@@ -5,7 +5,7 @@
 // sender are read from the stored row, never from the request.
 
 import { z } from "zod";
-import { dataEnvelope, pageEnvelope, pageQuerySchema } from "./envelope.js";
+import { dataEnvelope, pageMetaSchema, pageQuerySchema } from "./envelope.js";
 import { aiProviderSettingSchema } from "./ai.js";
 
 /** What a draft is about. Only ORDER has kinds today; SPR is named so a later story adds its kinds. */
@@ -165,4 +165,12 @@ export const draftSchema = z.object({
 export type Draft = z.infer<typeof draftSchema>;
 
 export const draftResponseSchema = dataEnvelope(draftSchema);
-export const draftListResponseSchema = pageEnvelope(draftSchema);
+/** The page's numbers, and whether this server can send at all (false: no send button). */
+export const draftListMetaSchema = pageMetaSchema.extend({
+  sendingEnabled: z.boolean(),
+});
+export type DraftListMeta = z.infer<typeof draftListMetaSchema>;
+export const draftListResponseSchema = z.object({
+  data: z.array(draftSchema),
+  meta: draftListMetaSchema,
+});

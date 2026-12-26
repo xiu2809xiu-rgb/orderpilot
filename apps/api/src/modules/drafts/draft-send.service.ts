@@ -64,6 +64,11 @@ export class DraftSendService {
     @Inject(AppConfig) private readonly config: AppConfig,
   ) {}
 
+  /** Whether a send can work here at all, for the list. Only this class holds the port. */
+  get sendingEnabled(): boolean {
+    return this.mailer.sendingEnabled;
+  }
+
   async send(
     caller: DraftCaller,
     id: string,

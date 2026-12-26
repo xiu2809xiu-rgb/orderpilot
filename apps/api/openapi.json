@@ -20994,9 +20994,17 @@
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9007199254740991
+                        },
+                        "sendingEnabled": {
+                          "type": "boolean"
                         }
                       },
-                      "required": ["page", "pageSize", "total"],
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "sendingEnabled"
+                      ],
                       "additionalProperties": false
                     }
                   },
@@ -21151,7 +21159,7 @@
             }
           }
         },
-        "summary": "Draft messages, newest first, optionally for one order or in one status",
+        "summary": "Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here",
         "tags": ["Drafts"]
       },
       "post": {

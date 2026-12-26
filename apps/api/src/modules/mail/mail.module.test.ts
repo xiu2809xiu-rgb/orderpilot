@@ -43,4 +43,9 @@ describe("MailModule", () => {
   it("binds the Mailpit adapter in local, with the host unset", async () => {
     expect(await mailerFor(baseEnv())).toBeInstanceOf(MailpitMailer);
   });
+
+  it("says sending works with the Mailpit adapter and not with the refusing one", async () => {
+    expect((await mailerFor(baseEnv())).sendingEnabled).toBe(true);
+    expect((await mailerFor(production({}))).sendingEnabled).toBe(false);
+  });
 });
