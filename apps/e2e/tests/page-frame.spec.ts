@@ -5,6 +5,15 @@ import { expect, signInAs, SIZES, test } from "../src/index.js";
 // in a browser: "Synthetic demo data" is part of the page, after the content,
 // so it never covers the last row, and a fill list page still scrolls once.
 
+/**
+ * Waits for the records. A loading table draws placeholder rows, which are
+ * swapped out under a test that measures or scrolls them; only a record's row
+ * holds a link.
+ */
+async function recordsAreIn(page: Page): Promise<void> {
+  await expect(page.locator("main tbody a").first()).toBeVisible();
+}
+
 test.describe("The Synthetic demo data line", () => {
   for (const size of SIZES) {
     test(`${String(size.width)}x${String(size.height)}: it is after the content and covers no row`, async ({
@@ -13,7 +22,7 @@ test.describe("The Synthetic demo data line", () => {
       await page.setViewportSize(size);
       await signInAs(page, "SUPPORT");
       await page.goto("/master-data/customers");
-      await expect(page.locator("main tbody tr").first()).toBeVisible();
+      await recordsAreIn(page);
       const mark = page.getByTestId("demo-mark");
       await expect(mark).toBeAttached();
       // The line is in the page's own scroll, not beside it.
@@ -59,7 +68,7 @@ test.describe("The Synthetic demo data line", () => {
   test("Orders: the line is the end of the one scroll", async ({ page }) => {
     await signInAs(page, "SUPPORT");
     await page.goto("/orders?source=sample");
-    await expect(page.locator("main tbody tr").first()).toBeVisible();
+    await recordsAreIn(page);
     const mark = page.getByTestId("demo-mark");
     await expect(mark).toBeAttached();
     await page.locator("main").evaluate((main) => {
