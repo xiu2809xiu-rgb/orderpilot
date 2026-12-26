@@ -310,11 +310,15 @@
       "hidden": "Hidden: {{reason}}",
       "viewException": "View exception"
     },
+    "messages": {
+      "loading": "Loading the messages"
+    },
     "tabs": {
       "label": "Order details",
       "lines": "Lines",
       "documents": "Documents",
       "checks": "Checks",
+      "messages": "Messages",
       "activity": "Activity",
       "versions": "Versions",
       "checksTotal_one": "{{count}} check",

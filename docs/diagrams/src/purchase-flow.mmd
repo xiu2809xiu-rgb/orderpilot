@@ -13,7 +13,7 @@ flowchart TB
   l5["LOGISTICS<br/>5. Arranges a forwarder<br/>Planned: P-102"]
   w6["WAREHOUSE<br/>6. Checks the goods against the invoice,<br/>packing list and AWB or BL<br/>Planned: P-103"]
   w7["No role named yet<br/>7. Goods received into Business Central<br/>Planned: P-103 and P-20, with a preview"]
-  s8["SUPPORT<br/>8. Tells the customer<br/>Planned: P-87 drafts"]
+  s8["SUPPORT<br/>8. Tells the customer<br/>Today: P-87 order update on the sales order,<br/>sent to the test inbox only"]
   f9["FINANCE<br/>9. Pays the vendor on the due date<br/>Planned: P-104, records only, no real payment"]
 
   p1 --> s2 --> a2 --> s3 --> p3 -.-> v4 --> f4 -.-> l5 -.-> w6 -.-> w7 -.-> s8 -.-> f9
@@ -23,7 +23,7 @@ flowchart TB
   classDef differs fill:#fff3cd,stroke:#b58900,color:#111
   classDef planned stroke-dasharray: 6 4,fill:#f4f4f4,stroke:#666,color:#222
   classDef outside fill:#eef4ee,stroke:#4f6f4f,color:#111
-  class a2,f4 built
+  class a2,f4,s8 built
   class p1,s2,p3 differs
-  class s3,a2r,l5,w6,w7,s8,f9 planned
+  class s3,a2r,l5,w6,w7,f9 planned
   class v4 outside

@@ -22,13 +22,34 @@ export interface MutatorConfig {
  */
 export const SPARK_ANSWER_TIMEOUT_MS = 180_000;
 
-const SPARK_ASK_PATH = /^\/api\/v1\/spark\/conversations\/[^/]+\/messages$/;
+/**
+ * A send waits for the mail server: the API gives one send up to 15 seconds
+ * and five more for the record, so the app waits longer than that. Giving up
+ * sooner would leave the person not knowing whether it went.
+ */
+export const DRAFT_SEND_TIMEOUT_MS = 30_000;
 
-/** The generated code cannot pass a timeout, so the one slow route is found here. */
+const SPARK_ASK_PATH = /^\/api\/v1\/spark\/conversations\/[^/]+\/messages$/;
+const DRAFT_SEND_PATH = /^\/api\/v1\/drafts\/[^/]+\/send$/;
+
+/** A draft the AI writes waits for a model, as Spark's answer does. */
+function asksTheModel(config: MutatorConfig): boolean {
+  if (SPARK_ASK_PATH.test(config.url)) return true;
+  const { data } = config;
+  return (
+    config.url === "/api/v1/drafts" &&
+    typeof data === "object" &&
+    data !== null &&
+    "mode" in data &&
+    data.mode === "ai"
+  );
+}
+
+/** The generated code cannot pass a timeout, so the slow routes are found here. */
 function timeoutOf(config: MutatorConfig): number | undefined {
-  return config.method === "POST" && SPARK_ASK_PATH.test(config.url)
-    ? SPARK_ANSWER_TIMEOUT_MS
-    : undefined;
+  if (config.method !== "POST") return undefined;
+  if (DRAFT_SEND_PATH.test(config.url)) return DRAFT_SEND_TIMEOUT_MS;
+  return asksTheModel(config) ? SPARK_ANSWER_TIMEOUT_MS : undefined;
 }
 
 /**

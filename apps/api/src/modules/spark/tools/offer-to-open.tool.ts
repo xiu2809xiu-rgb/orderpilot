@@ -1,8 +1,8 @@
 import {
+  isSparkPage,
   SPARK_ORDER_TABS,
-  SPARK_PAGES,
   SPARK_PLACE_NAMES,
-  SPARK_RECORDS,
+  sparkPlaceNeeds,
   type SparkPlace,
   type SparkRecordName,
 } from "@orderpilot/shared";
@@ -21,7 +21,6 @@ import type { MasterDataService } from "../../master-data/master-data.service.js
 import type { OrdersService } from "../../orders/orders.service.js";
 import type { SparkRun } from "../spark-run.js";
 import {
-  isSparkPage,
   offeredOpen,
   refusedOpen,
   type OpenRefusal,
@@ -90,8 +89,7 @@ export function offerToOpenTool(
     inputSchema,
     async execute(input, context): Promise<OpenResult> {
       const name = input.place;
-      const needs = isSparkPage(name) ? SPARK_PAGES[name] : SPARK_RECORDS[name];
-      if (needs !== null) {
+      for (const needs of sparkPlaceNeeds(input)) {
         const decision = await deps.permissions.ask({
           actor: context.actor,
           permission: needs,

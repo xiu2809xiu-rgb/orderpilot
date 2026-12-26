@@ -1,7 +1,5 @@
 import {
-  SPARK_PAGES,
-  SPARK_RECORDS,
-  type Permission,
+  isSparkPage,
   type SparkPageName,
   type SparkPlace,
   type SparkPlaceName,
@@ -32,9 +30,6 @@ export const PAGE_ADDRESSES: Readonly<Record<SparkPageName, string>> = {
   settings: "/settings",
 };
 
-const isPage = (name: SparkPlaceName): name is SparkPageName =>
-  Object.hasOwn(SPARK_PAGES, name);
-
 /** The review page of one upload, at a page of it when one is named. */
 export function documentAddress(id: string, page: number | undefined): string {
   const at = page === undefined ? "" : `&page=${String(page)}`;
@@ -54,7 +49,7 @@ export function placeAddress({
   tab,
   page,
 }: SparkPlace): string {
-  if (isPage(place)) return PAGE_ADDRESSES[place];
+  if (isSparkPage(place)) return PAGE_ADDRESSES[place];
   switch (place) {
     case "order":
       return `${orderAddress(id)}${tab === undefined ? "" : `?tab=${tab}`}`;
@@ -68,9 +63,6 @@ export function placeAddress({
   }
 }
 
-export const placePermission = (name: SparkPlaceName): Permission | null =>
-  isPage(name) ? SPARK_PAGES[name] : SPARK_RECORDS[name];
-
 /** The upload page is a demo part, so a session may hold the permission and not have it. */
 export const onUploadPage = (name: SparkPlaceName): boolean =>
   name === "upload" || name === "document";
@@ -78,7 +70,7 @@ export const onUploadPage = (name: SparkPlaceName): boolean =>
 /** What a place is called, as the menu and the page itself call it. */
 export function placeWords(t: Translate, place: SparkPlace): string {
   const { place: name, id, tab, page } = place;
-  if (isPage(name)) {
+  if (isSparkPage(name)) {
     return t("opens.what.page", { name: t(`opens.page.${name}`) });
   }
   if (name === "document") {

@@ -464,6 +464,11 @@ describe("asked to open a place", () => {
       id: "SO-20261108-0001",
       tab: "activity",
     });
+    expect(input("Open the messages of SO-0001")).toEqual({
+      place: "order",
+      id: "SO-0001",
+      tab: "messages",
+    });
     expect(input("Take me to customer C-0001")).toEqual({
       place: "customer",
       id: "C-0001",

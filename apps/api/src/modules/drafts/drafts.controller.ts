@@ -97,7 +97,7 @@ export class DraftsController {
   @Get()
   @ApiOperation({
     summary:
-      "Draft messages, newest first, optionally for one order or in one status",
+      "Draft messages, newest first, optionally for one order or in one status. meta.sendingEnabled says whether sending works here",
   })
   @openApiQuery(draftListQuerySchema)
   @ApiOkResponse({ schema: openApiSchema(draftListResponseSchema) })
@@ -113,7 +113,12 @@ export class DraftsController {
     const { items, total } = await this.drafts.list(callerOf(auth, req), query);
     return {
       data: items,
-      meta: { page: query.page, pageSize: query.pageSize, total },
+      meta: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total,
+        sendingEnabled: this.sender.sendingEnabled,
+      },
     };
   }
 

@@ -9,6 +9,7 @@ import {
   SPARK_PAGES,
   SPARK_RECORD_NAMES,
   SPARK_RECORDS,
+  sparkPlaceNeeds,
   type Permission,
   type SparkPageName,
   type SparkRecordName,
@@ -17,6 +18,7 @@ import { RequirePermission } from "@/app/guards";
 import { buildRoutes } from "@/app/router";
 import { useUploadEntry } from "@/app/shell/demoParts";
 import type { MenuEntry } from "@/features/define";
+import { tabsFor } from "@/features/directions/screens/order/orderTabList";
 import { allFeatures, reachableFeatures } from "@/features/registry";
 import i18n from "@/i18n";
 import { useSessionStore } from "@/stores/session";
@@ -146,6 +148,19 @@ describe("the pages Spark may offer", () => {
       const key = `directions-orders:order.tabs.${tab}`;
       expect(i18n.exists(key)).toBe(true);
       expect(i18n.t(`directions-spark:opens.tab.${tab}`)).toBe(i18n.t(key));
+    },
+  );
+
+  it.each(SPARK_ORDER_TABS)(
+    "the order tab %s is drawn for whoever holds what the shared list says",
+    (tab) => {
+      const needs = sparkPlaceNeeds({ place: "order", tab });
+      for (const role of holders(SPARK_RECORDS.order)) {
+        const session = sessionFor(role);
+        expect(tabsFor(session).includes(tab), role).toBe(
+          needs.every((one) => session.permissions.includes(one)),
+        );
+      }
     },
   );
 });

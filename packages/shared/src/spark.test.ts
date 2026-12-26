@@ -3,6 +3,7 @@ import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from "./permissions.js";
 import { ROLES } from "./roles.js";
 import {
   SPARK_ERROR_CODES,
+  SPARK_ORDER_TABS,
   SPARK_QUESTION_MAX_LENGTH,
   sparkAskSchema,
   sparkCreateConversationSchema,
@@ -12,6 +13,7 @@ import {
   SPARK_PLACE_NAMES,
   SPARK_RECORD_NAMES,
   SPARK_RECORDS,
+  sparkPlaceNeeds,
   sparkPlaceSchema,
 } from "./spark.js";
 
@@ -137,6 +139,21 @@ describe("a place Spark may offer to open", () => {
     ).toBe(true);
   });
 
+  it("needs the permission of its page, and for the Messages tab of an order that of the tab too", () => {
+    expect(sparkPlaceNeeds({ place: "home" })).toEqual([]);
+    expect(sparkPlaceNeeds({ place: "audit" })).toEqual(["audit.read"]);
+    expect(sparkPlaceNeeds({ place: "order" })).toEqual(["orders.read"]);
+    for (const tab of SPARK_ORDER_TABS) {
+      expect(sparkPlaceNeeds({ place: "order", tab }), tab).toEqual(
+        tab === "messages" ? ["orders.read", "drafts.read"] : ["orders.read"],
+      );
+    }
+    // Only an order has tabs, so a tab beside anything else asks for nothing.
+    expect(sparkPlaceNeeds({ place: "item", tab: "messages" })).toEqual([
+      "orders.read",
+    ]);
+  });
+
   it("refuses a name that is not on the list, so an address is never a place", () => {
     for (const place of ["https://example.test/", "/orders", "messages"]) {
       expect(accepts({ place }), place).toBe(false);
@@ -161,7 +178,7 @@ describe("a place Spark may offer to open", () => {
     expect(accepts({ place: "order" })).toBe(false);
     expect(accepts({ place: "orders", id: "SO-0001" })).toBe(false);
     expect(accepts({ place: "item", id: "I-0001", tab: "lines" })).toBe(false);
-    expect(accepts({ place: "order", id: "SO-0001", tab: "messages" })).toBe(
+    expect(accepts({ place: "order", id: "SO-0001", tab: "payments" })).toBe(
       false,
     );
     expect(accepts({ place: "order", id: "SO-0001", page: 2 })).toBe(false);

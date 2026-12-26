@@ -5,6 +5,7 @@ import {
   draftCreateSchema,
   draftDiscardSchema,
   draftListQuerySchema,
+  draftListResponseSchema,
   draftSchema,
   draftSendSchema,
   draftUpdateSchema,
@@ -121,6 +122,16 @@ describe("the draft send body", () => {
     }
   });
 
+  it("carries a name beside each person's id, or null", () => {
+    for (const step of ["drafted", "edited", "discarded", "sent"] as const) {
+      const name = draftSchema.shape[`${step}ByName`];
+      expect(name.safeParse("A Person").success, step).toBe(true);
+      expect(name.safeParse(null).success, step).toBe(true);
+      expect(name.safeParse(undefined).success, step).toBe(false);
+      expect(Object.keys(draftSchema.shape), step).toContain(`${step}ById`);
+    }
+  });
+
   it("puts the three sent fields in the draft, and not the text that was sent", () => {
     const keys = Object.keys(draftSchema.shape);
     expect(keys).toEqual(
@@ -136,6 +147,21 @@ describe("the other draft shapes", () => {
   it("discards at a version, with an optional short reason", () => {
     expect(draftDiscardSchema.safeParse({ version: 2 }).success).toBe(true);
     expect(draftDiscardSchema.safeParse({ reason: "x" }).success).toBe(false);
+  });
+
+  it("answers a list with whether sending works here, and not without it", () => {
+    const meta = { page: 1, pageSize: 25, total: 0 };
+    for (const sendingEnabled of [true, false]) {
+      expect(
+        draftListResponseSchema.parse({
+          data: [],
+          meta: { ...meta, sendingEnabled },
+        }).meta.sendingEnabled,
+      ).toBe(sendingEnabled);
+    }
+    expect(draftListResponseSchema.safeParse({ data: [], meta }).success).toBe(
+      false,
+    );
   });
 
   it("lists with the page query and three filters", () => {
