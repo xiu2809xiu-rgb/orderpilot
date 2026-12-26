@@ -1,4 +1,4 @@
-import { ArrowUpRight, Hourglass, Package } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Hourglass, Package } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BlurFade } from "@/components/kit/BlurFade";
 import { suggestionsFor, type SuggestionId } from "./suggestions";
@@ -9,7 +9,11 @@ interface SparkEmptyProps {
   onAsk: (question: string) => void;
 }
 
-const ICONS = { stock: Package, waiting: Hourglass } as const;
+const ICONS = {
+  stock: Package,
+  waiting: Hourglass,
+  open: ClipboardList,
+} as const;
 
 /**
  * What the panel shows before the first question: what Spark is for, and the

@@ -1,10 +1,13 @@
 import {
+  SPARK_MAX_OPENS,
   aiProviderSettingSchema,
   sparkErrorCodeSchema,
+  sparkPlaceSchema,
   sparkSourceSchema,
   sparkStepSchema,
   type SparkConversation,
   type SparkMessage,
+  type SparkPlace,
   type SparkSource,
 } from "@orderpilot/shared";
 import type {
@@ -23,6 +26,20 @@ export function sourcesOf(stored: unknown): SparkSource[] {
     const parsed = sparkSourceSchema.safeParse(item);
     return parsed.success ? [parsed.data] : [];
   });
+}
+
+/**
+ * The places of a stored answer, one by one: a place this version no longer
+ * knows is dropped alone, so an old answer never breaks its conversation.
+ */
+export function opensOf(stored: unknown): SparkPlace[] {
+  if (!Array.isArray(stored)) return [];
+  return stored
+    .flatMap((item: unknown) => {
+      const parsed = sparkPlaceSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    })
+    .slice(0, SPARK_MAX_OPENS);
 }
 
 /** What a person reads of a stored conversation. */
@@ -51,6 +68,7 @@ export function messageOf(stored: StoredMessage): SparkMessage {
     status: stored.status,
     text: stored.content,
     sources: sourcesOf(stored.sources),
+    opens: opensOf(stored.opens),
     steps: sparkStepSchema.array().catch([]).parse(stored.steps),
     provider:
       provider.success && stored.model !== null && stored.mock !== null

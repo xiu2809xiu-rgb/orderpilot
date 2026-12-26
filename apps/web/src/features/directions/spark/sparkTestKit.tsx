@@ -33,6 +33,7 @@ export function message(over: Partial<SparkMessage> = {}): SparkMessage {
     status: "OK",
     text: "",
     sources: [],
+    opens: [],
     steps: [],
     provider: { provider: "mock", model: "mock-llm", mock: true },
     errorCode: null,
