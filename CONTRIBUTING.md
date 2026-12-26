@@ -170,7 +170,7 @@ pnpm --filter @orderpilot/web test       # component and unit tests
 - **Ports:** `WEB_PORT` (default 5173) and `API_PORT` (default 3000) are in [`.env.example`](.env.example). Vite reads only those two names from the root `.env`.
 - **Demo sign-in:** with `DEMO_MODE=true` (the default in `.env.example`), the login page lists the nine roles. Without the API running, the page loads but cannot sign in.
 - **Where things are:** each area's screens go in `apps/web/src/features/<feature>/`; the shell, router and guards are in `src/app/`; text is in `src/locales/en/`. [ADR 0013](docs/adr/0013-the-web-stack.md) explains the layout.
-- **Screenshots** for a pull request come from `apps/web/scripts/screenshots.mjs`, which still needs Playwright installed outside the repository (the top of the file says how). Moving it onto `apps/e2e` is in the backlog (P-79).
+- **Pictures** for a pull request come from a Docker build of your branch: [Take the pictures of a screen](#take-the-pictures-of-a-screen). `apps/web/scripts/screenshots.mjs` is the older way, from fixtures, and P-79 settles what becomes of it.
 
 ### The full stack in Docker
 
@@ -180,7 +180,7 @@ pnpm --filter @orderpilot/web test       # component and unit tests
 - `pnpm stack:smoke` checks the running stack as a browser would: the security headers, the SPA fallback, caching, the proxy and a demo sign-in.
 - It shares the stores with `pnpm dev`, and none of its ports clash, so both can run at once.
 - The mock services start only when asked: `docker compose --profile mocks up -d --build mock-template mock-business-central`.
-- Screenshots for a pull request come from this stack (CLAUDE.md, rule 3).
+- Pictures for a pull request come from this stack (CLAUDE.md, rule 3), on GitHub or here: [Take the pictures of a screen](#take-the-pictures-of-a-screen).
 
 ### Run the end-to-end tests
 
@@ -196,6 +196,26 @@ pnpm e2e
 - `E2E_BASE_URL=http://localhost:5173 pnpm e2e` runs them against `pnpm dev` or any other stack instead.
 - `pnpm e2e -- -g "Auditor"` runs only the tests whose title matches. `pnpm --filter @orderpilot/e2e e2e:report` opens the last report.
 - Never run them against the live demo: they sign in as every role and leave audit events.
+
+### Take the pictures of a screen
+
+A UI change shows pictures in light and dark from a Docker build of its branch. GitHub can take them, so your laptop does not have to build the stack ([ADR 0107](docs/adr/0107-the-pictures-of-a-branch-are-taken-on-github.md)).
+
+1. Add a set: `apps/e2e/pictures/<set>.pictures.ts`. Copy `connectors.pictures.ts`: sign in, open the page, say with `expect` what must be on the screen, then `await picture("a-name")`. Each set is taken in light and in dark. The page scrolls in a panel of its own, so give a long page a taller `viewport`.
+2. Push the branch and start the workflow on it, with `source=business-central` for the mock of Business Central:
+
+   ```sh
+   gh workflow run pictures.yml --ref <your branch> -f set=<set> -f source=synthetic
+   gh run list --workflow pictures.yml --limit 1
+   ```
+
+3. When the run is done, fetch the pictures into a folder outside the repository, look at each one, and copy those the pull request shows into `docs/design/screenshots/<area>/`. Give the name: without it `gh` also tries Docker's build record, which it cannot unpack.
+
+   ```sh
+   gh run download <run id> --name pictures-<set>-<source> --dir <folder>
+   ```
+
+Against a stack that is up on this machine, `pnpm --filter @orderpilot/e2e pictures <set>` takes the same set into `apps/e2e/pictures-out/`, which Git ignores.
 
 ### Trying a client sample
 

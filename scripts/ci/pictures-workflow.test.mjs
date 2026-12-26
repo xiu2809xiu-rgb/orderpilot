@@ -46,13 +46,14 @@ test("it may read the repository and nothing else, and holds no secret", () => {
   assert.match(code, /persist-credentials: false/);
 });
 
-test("what a person typed never lands in a script", () => {
-  const typed = lines.filter((line) => line.includes("inputs."));
-  assert.ok(typed.length >= 5);
-  for (const line of typed) {
+// Not only the two inputs: a branch's name is typed by a person too.
+test("no expression lands in a script, so nothing a person typed does", () => {
+  const filled = lines.filter((line) => line.includes("${{"));
+  assert.ok(filled.length >= 6);
+  for (const line of filled) {
     assert.match(
       line,
-      /^(?:run-name| {2}group| {6}PICTURE_(?:SET|SOURCE)| {10}name): /,
+      /^(?:run-name| {2}group| {6}(?:GIT_SHA|PICTURE_SET|PICTURE_SOURCE)| {10}name): /,
     );
   }
 });
