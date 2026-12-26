@@ -1,6 +1,6 @@
 # ADR 0095: A model reads the type of a document before its fields
 
-- **Status:** Proposed on 22 Dec 2026, for Richie. Angelyn (area 4) reviews the new route and the new audit actions (decision 11).
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn (area 4) is still asked to review the new route and the new audit actions (decision 11).
 - **Date:** 2026-12-22
 - **Story:** [#64](https://github.com/xiu2809xiu-rgb/orderpilot/issues/64), step 4 of plan [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486). It builds on [ADR 0076](0076-reading-the-text-of-a-stored-pdf.md), [ADR 0078](0078-evidence-capped-confidence.md), [ADR 0079](0079-a-second-job-reads-the-fields-through-the-ai-gateway.md), [ADR 0084](0084-a-person-decides-what-the-ai-read-from-a-document.md), [ADR 0085](0085-a-vision-model-reads-a-photo-or-a-scan.md), [ADR 0087](0087-the-handoff-from-a-confirmed-document-to-the-checks.md), [ADR 0089](0089-a-daily-call-and-cost-ceiling-on-real-ai-providers.md) and [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md).
 

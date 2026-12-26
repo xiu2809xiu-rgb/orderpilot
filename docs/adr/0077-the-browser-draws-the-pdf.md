@@ -1,6 +1,6 @@
 # ADR 0077: The browser draws the PDF
 
-- **Status:** Proposed. Drawing the page is area 1's. Richie accepts or declines it in review, and Angelyn is asked to look at the price rule on the file route (decision 6) and its audit row (decision 7).
+- **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to look at the price rule on the file route (decision 6) and its audit row (decision 7).
 - **Date:** 2026-12-11
 - **Story:** [#490](https://github.com/xiu2809xiu-rgb/orderpilot/issues/490), P-18 step 3 (plan: [#486](https://github.com/xiu2809xiu-rgb/orderpilot/issues/486), after [ADR 0075](0075-uploading-a-persons-own-pdf.md) and [ADR 0076](0076-reading-the-text-of-a-stored-pdf.md))
 
