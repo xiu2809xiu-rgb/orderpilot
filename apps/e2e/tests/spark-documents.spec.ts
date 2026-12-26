@@ -100,6 +100,32 @@ test("Support asks Spark about their upload, sees the page it read, and follows 
   await expect(
     page.getByRole("img", { name: `Page 1 of ${NAME}` }).first(),
   ).toBeVisible({ timeout: 15_000 });
+
+  // #688: asked to open the upload, Spark offers a button that names it, and
+  // the long name wraps inside the panel.
+  const field = dialog.getByRole("textbox", { name: "Ask Spark" });
+  await field.fill("Open my last upload");
+  await field.press("Enter");
+  const button = dialog.getByRole("link", {
+    name: `Open your upload ${NAME}`,
+  });
+  await expect(button).toBeVisible({ timeout: 30_000 });
+  await expect(button).toHaveAttribute(
+    "href",
+    /\/upload\?document=[0-9a-f-]{36}$/,
+  );
+  const buttonBox = await button.boundingBox();
+  if (buttonBox === null) throw new Error("No box for the button.");
+  expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(
+    panel.x + panel.width,
+  );
+  expect(
+    await conversation.evaluate((list) => list.scrollWidth - list.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  await checkPage(page);
+  await button.click();
+  await expect(page).toHaveURL(/\/upload\?document=[0-9a-f-]{36}$/);
+  await expect(dialog).toBeVisible();
 });
 
 test("a Warehouse user is not offered the tools, so Spark says it cannot answer", async ({

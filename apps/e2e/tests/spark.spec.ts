@@ -432,4 +432,29 @@ test.describe("Spark offers to open a place", () => {
     await expect(thread.getByRole("link", { name: /^Open / })).toHaveCount(0);
     expect(await axeOfPanel(page)).toEqual([]);
   });
+
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test("the suggested question gives a button 44 px tall, and a tap closes Spark on the page", async ({
+      page,
+    }) => {
+      await signInAs(page, "SUPPORT", { fresh: true });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Spark", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Spark" });
+      await dialog
+        .getByRole("button", { name: "Open the orders page" })
+        .click();
+      const button = dialog.getByRole("link", { name: "Open the Orders page" });
+      await expect(button).toBeVisible();
+      const box = await button.boundingBox();
+      if (box === null) throw new Error("The button has no box.");
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await button.tap();
+      await expect(page).toHaveURL(/\/orders$/);
+      await expect(dialog).toBeHidden();
+      await expect(page.locator("#main")).toBeFocused();
+    });
+  });
 });
