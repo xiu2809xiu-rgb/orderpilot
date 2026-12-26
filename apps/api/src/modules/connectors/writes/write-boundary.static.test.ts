@@ -53,7 +53,8 @@ describe("a reader cannot write", () => {
   });
 
   it("lets nothing but the gate issue a grant", () => {
-    expect(mentioning(src, "issueApprovedWrite(")).toEqual([
+    // The bare name, so an import under another name is seen too.
+    expect(mentioning(src, "issueApprovedWrite")).toEqual([
       "modules/connectors/writes/approval-gate.ts",
       "modules/connectors/writes/domain/approved-write.ts",
     ]);

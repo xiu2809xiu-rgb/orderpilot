@@ -340,7 +340,7 @@ const receiveCommand: WriteCommand = {
   purchaseOrderNo: "PO-0001",
   expected: {
     vendorNo: "V-0001",
-    lines: [{ itemNo: "I-0001", quantity: "1" }],
+    lines: [{ itemNo: "I-0001", quantity: "1", unitCost: "1" }],
   },
 };
 const orderCommand: WriteCommand = {
@@ -379,7 +379,31 @@ describe("CachingConnector: a write drops what was kept", () => {
     expect(inner.reads.filter((r) => r.kind === "vendors")).toHaveLength(1);
   });
 
-  it("forgets the vendors, items and stock after a receipt", async () => {
+  // Stock is never kept, but reads at the same moment share one answer, so a
+  // write must part the callers after it from a read that began before it.
+  it.each([
+    ["an order", orderCommand],
+    ["a receipt", receiveCommand],
+  ])(
+    "does not share a stock read that began before %s was written",
+    async (_name, command) => {
+      const { inner, cache } = writer();
+      let open: () => void = () => undefined;
+      inner.gate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      const before = cache.read("stockLevels");
+      const shared = cache.read("stockLevels");
+      expect(inner.reads).toHaveLength(1);
+      await cache.write(grantOf(command));
+      const after = cache.read("stockLevels");
+      expect(inner.reads).toHaveLength(2);
+      open();
+      await Promise.all([before, shared, after]);
+    },
+  );
+
+  it("forgets the vendors and items after a receipt", async () => {
     const { inner, cache } = writer();
     await cache.read("vendors");
     await cache.read("items");
@@ -440,7 +464,7 @@ describe("CachingConnector: a write drops what was kept", () => {
     expect(inner.reads.filter((r) => r.kind === "customers")).toHaveLength(2);
   });
 
-  it("drops the items and stock after an order is created", async () => {
+  it("drops the items after an order is created", async () => {
     const { inner, cache } = writer();
     await cache.read("items");
     await cache.write(grantOf(orderCommand));
