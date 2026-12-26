@@ -18,6 +18,7 @@ export const LIVE_LISTS = {
   documents: "documents.read",
   exceptions: "exceptions.read",
   drafts: "drafts.read",
+  "master-data": "orders.read",
   users: "users.read",
   connectors: "settings.manage",
   "governance/matrix": "roles.read",

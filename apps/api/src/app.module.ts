@@ -12,6 +12,7 @@ import { ConfigModule } from "./config/config.module.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { EventsModule } from "./events/events.module.js";
 import { HealthModule } from "./health/health.module.js";
+import { LiveModule } from "./live/live.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
 import { AnalyticsModule } from "./modules/analytics/analytics.module.js";
 import { AuditViewerModule } from "./modules/audit/audit-viewer.module.js";
@@ -68,6 +69,7 @@ export class AppModule {
         RedisModule,
         QueueModule,
         EventsModule,
+        LiveModule,
         StorageModule,
         AuditModule,
         SystemModule,
