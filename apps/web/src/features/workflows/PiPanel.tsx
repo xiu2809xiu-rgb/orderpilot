@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, toast } from "@/components/common";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { CONTROL_SKIN } from "@/components/ui/controlSkin";
 import { Label } from "@/components/ui/label";
@@ -86,6 +87,7 @@ export function PiPanel({
       {canReissue && pi.reissuable ? (
         open ? (
           <form noValidate onSubmit={submit} className="space-y-s2">
+            <UnsentText holds={reason.trim() !== ""} />
             <div className="space-y-1">
               <Label htmlFor="pi-reason">{t("pi.reason")}</Label>
               <textarea

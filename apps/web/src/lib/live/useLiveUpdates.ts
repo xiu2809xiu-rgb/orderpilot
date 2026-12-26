@@ -24,7 +24,9 @@ export function useLiveUpdates(): HeldChanges {
   useEffect(() => {
     if (personId === undefined) return;
     const person = watchPerson();
-    const refresher = new LiveRefresher(client, held, person.busy);
+    const refresher = new LiveRefresher(client, held, person.busy, () =>
+      apiClient.catchUp(),
+    );
     const disconnect = keepConnected({
       open: (signal) =>
         apiClient.stream(LIVE_PATH, { mediaType: "text/event-stream", signal }),

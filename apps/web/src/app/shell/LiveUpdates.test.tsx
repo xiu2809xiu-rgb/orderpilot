@@ -1,12 +1,13 @@
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
+import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api/instance";
 import { registerDirtyForm } from "@/lib/dirty-forms";
+import { FIRST_MS } from "@/lib/live/live-refresher";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
@@ -20,10 +21,13 @@ import { PageRegion } from "./PageRegion";
 const ORDER = ["/api/v1/orders/SO-1"];
 const LIST = ["/api/v1/orders"];
 const SHOW = { name: "Show the latest" };
+const CLOSE = { name: "Close this notice" };
 const NOTICE = "Something on this page has changed.";
 
 let quantity = 10;
 let rows = 1;
+/** Under whose name the page has asked for the order. */
+const askedAs: (string | undefined)[] = [];
 const lines: Line[] = [];
 const line = () => must(lines.at(-1));
 
@@ -37,7 +41,10 @@ function Form({ record }: { record: { quantity: number } }) {
 function Page() {
   const order = useQuery({
     queryKey: ORDER,
-    queryFn: () => Promise.resolve({ quantity }),
+    queryFn: () => {
+      askedAs.push(useSessionStore.getState().session?.user.role);
+      return Promise.resolve({ quantity });
+    },
   });
   const list = useQuery({
     queryKey: LIST,
@@ -98,6 +105,7 @@ async function change(to: number) {
 beforeEach(() => {
   quantity = 10;
   rows = 1;
+  askedAs.length = 0;
   lines.length = 0;
   vi.spyOn(Math, "random").mockReturnValue(0);
   useSessionStore.getState().setSession(sessionFor("SUPPORT"));
@@ -147,13 +155,18 @@ describe("a page that has changed while somebody reads it", () => {
     );
     await user.click(screen.getByRole("button", SHOW));
     expect(spoken).toHaveTextContent("The page now shows the latest.");
+
+    // A page whose next change was not wanted does not show the latest.
+    await change(14);
+    await user.click(screen.getByRole("button", CLOSE));
+    expect(spoken).toBeEmptyDOMElement();
   });
 
   it("can be closed, and comes back for the next change", async () => {
     const user = userEvent.setup();
     await renderPage();
     await change(12);
-    await user.click(screen.getByRole("button", { name: "Close this notice" }));
+    await user.click(screen.getByRole("button", CLOSE));
     expect(screen.queryByTestId("page-changed")).toBeNull();
     expect(screen.getByText("Quantity 10")).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveFocus();
@@ -189,7 +202,50 @@ describe("a page that has changed while somebody reads it", () => {
   });
 });
 
+describe("the question about what is not saved", () => {
+  it("goes with its notice, and the next one starts without it", async () => {
+    const user = userEvent.setup();
+    const { client } = await renderPage();
+    const forget = registerDirtyForm(() => true);
+    try {
+      await change(12);
+      await user.click(screen.getByRole("button", SHOW));
+      expect(
+        screen.getByRole("button", { name: "Keep working" }),
+      ).toBeInTheDocument();
+    } finally {
+      forget();
+    }
+    // In place of an answer the person saves, and their page moves on by itself.
+    act(() => {
+      client.setQueryData(ORDER, { quantity });
+    });
+    expect(screen.queryByTestId("page-changed")).toBeNull();
+
+    await change(14);
+    expect(screen.getByRole("button", CLOSE)).toBeInTheDocument();
+  });
+});
+
 describe("a list that has changed", () => {
+  it("waits with its new rows while a menu is open, so that none moves under a press", async () => {
+    await renderPage();
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    document.body.append(menu);
+    try {
+      rows = 2;
+      line().tell("orders");
+      await new Promise((resolve) => setTimeout(resolve, 2 * FIRST_MS));
+      expect(screen.getByText("Rows 1")).toBeInTheDocument();
+    } finally {
+      menu.remove();
+    }
+    expect(
+      await screen.findByText("Rows 2", {}, { timeout: 4_000 }),
+    ).toBeInTheDocument();
+  });
+
   it("shows its new rows by itself, and says nothing", async () => {
     await renderPage();
     rows = 2;
@@ -229,6 +285,34 @@ describe("the line to the server", () => {
     await waitFor(() => {
       expect(lines).toHaveLength(2);
     });
+  });
+
+  it("asks for nothing under the name of somebody who is no longer signed in", async () => {
+    document.cookie = "op_csrf=first";
+    apiClient.markSessionStarted();
+    try {
+      await renderPage();
+      await waitFor(() => {
+        expect(askedAs).toEqual(["SUPPORT"]);
+      });
+      // Somebody else signs in at another tab, and the cookies are theirs from now on.
+      document.cookie = "op_csrf=second";
+      server.use(
+        http.get("*/api/v1/auth/me", () =>
+          HttpResponse.json({ data: sessionFor("FINANCE") }),
+        ),
+      );
+      line().tell("orders");
+      await waitFor(
+        () => {
+          expect(askedAs.length).toBeGreaterThan(1);
+        },
+        { timeout: 4_000 },
+      );
+      expect(askedAs).toEqual(["SUPPORT", "FINANCE"]);
+    } finally {
+      document.cookie = "op_csrf=; max-age=0";
+    }
   });
 
   it("stays the same when the session is only refreshed", async () => {

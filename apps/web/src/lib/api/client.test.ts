@@ -425,6 +425,73 @@ describe("ApiClient beside another tab of the same browser", () => {
   });
 });
 
+describe("ApiClient.catchUp, for what asks by itself", () => {
+  const other = sessionFor("FINANCE");
+
+  /** A tab that knows one session, and the cookies every tab of the browser shares. */
+  function signedIn(responses: (() => Response | Promise<Response>)[]) {
+    const cookies: Record<string, string> = { op_csrf: "first" };
+    const made = setup(responses, cookies);
+    made.client.markSessionStarted();
+    return { ...made, cookies };
+  }
+
+  it("asks nothing while the session is the one this tab knows", async () => {
+    const { client, fetchMock } = signedIn([]);
+    expect(await client.catchUp()).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks once who is signed in after another tab renewed the session, and spends no refresh token", async () => {
+    const { client, fetchMock, cookies, onSessionRefreshed } = signedIn([
+      () => reply(200, { data: session }),
+    ]);
+    cookies.op_csrf = "second";
+    expect(await client.catchUp()).toBe(true);
+    expect(await client.catchUp()).toBe(true);
+    expect(asked(fetchMock)).toEqual(["/auth/me"]);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(session);
+  });
+
+  it("tells the app of somebody else who signed in at another tab, before it answers", async () => {
+    const { client, cookies, onSessionRefreshed } = signedIn([
+      () => reply(200, { data: other }),
+    ]);
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(true);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it("does not know when nobody answers, and finds out the next time", async () => {
+    const { client, cookies, onSessionEnded, onSessionRefreshed } = signedIn([
+      () => Promise.reject<Response>(new TypeError("Failed to fetch")),
+      () => reply(200, { data: other }),
+    ]);
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(false);
+    expect(onSessionEnded).not.toHaveBeenCalled();
+    expect(await client.catchUp()).toBe(true);
+    expect(onSessionRefreshed).toHaveBeenCalledExactlyOnceWith(other);
+  });
+
+  it("ends the session when another tab signed out", async () => {
+    const { client, cookies, onSessionEnded } = signedIn([
+      () => reply(401, errorBody("SESSION_EXPIRED")),
+    ]);
+    delete cookies.op_csrf;
+    expect(await client.catchUp()).toBe(false);
+    expect(onSessionEnded).toHaveBeenCalledOnce();
+  });
+
+  it("has nothing to catch up with once this tab has signed out", async () => {
+    const { client, fetchMock, cookies } = signedIn([]);
+    client.markSessionEnded();
+    cookies.op_csrf = "theirs";
+    expect(await client.catchUp()).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe("ApiClient raw bodies", () => {
   const mine = {
     approved: null,

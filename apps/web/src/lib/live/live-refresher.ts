@@ -42,6 +42,7 @@ export class LiveRefresher {
   readonly #client: QueryClient;
   readonly #held: HeldChanges;
   readonly #busy: () => boolean;
+  readonly #catchUp: () => Promise<boolean>;
   /** Active queries that may be out of date. */
   readonly #waiting = new Set<Query>();
   readonly #asking = new Set<Query>();
@@ -56,10 +57,13 @@ export class LiveRefresher {
     held: HeldChanges,
     /** Whether a person is in the middle of something a list must not change under. */
     busy: () => boolean,
+    /** Makes sure that this page belongs to the person who asks. False when that could not be found out. */
+    catchUp: () => Promise<boolean>,
   ) {
     this.#client = client;
     this.#held = held;
     this.#busy = busy;
+    this.#catchUp = catchUp;
     this.#unsubscribe = client.getQueryCache().subscribe((event) => {
       this.#onQueryEvent(event);
     });
@@ -120,6 +124,15 @@ export class LiveRefresher {
   }
 
   async #round(): Promise<void> {
+    // The cookies are the browser's and not this tab's. Once somebody else has
+    // signed in at another tab, the answers are for them, and so must the page be.
+    if (!(await this.#catchUp())) {
+      // This counts as a round, or a server that is away would be asked every second.
+      this.#rounds -= 1;
+      this.#schedule();
+      return;
+    }
+    if (this.#stopped.signal.aborted) return;
     const due = this.#due();
     if (due.length > 0) {
       this.#rounds -= 1;

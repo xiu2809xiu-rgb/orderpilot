@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import {
   CLASSIFIED_DOCUMENT_TYPES,
@@ -57,6 +58,7 @@ export function TypeChange({
   const warns = noteWords !== null;
   return (
     <div className="flex flex-col items-start gap-2">
+      <UnsentText holds={picked !== null && picked !== standing} />
       <label htmlFor={TYPE_SELECT_ID} className="fs-14 font-medium">
         {t("type.actions.selectLabel")}
       </label>

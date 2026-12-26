@@ -38,12 +38,13 @@ async function askedAgainAfter(
   orderNo: string,
   change: () => Promise<unknown>,
 ) {
-  const answer = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === `/api/v1/orders/${orderNo}`,
-  );
   await change();
-  await (await answer).finished();
+  // Only now: a request that left before the change says nothing about it. The
+  // page is told a quarter of a second after the change is stored, or later.
+  const request = await page.waitForRequest(
+    (sent) => new URL(sent.url()).pathname === `/api/v1/orders/${orderNo}`,
+  );
+  await (await request.response())?.finished();
 }
 
 test.describe("What a colleague does", () => {
@@ -68,11 +69,12 @@ test.describe("What a colleague does", () => {
     const before = await count();
 
     // The list also asks by itself, every half minute. Three orders one after
-    // the other, each there within eight seconds, cannot come from that.
+    // the other, each there within 14 seconds, cannot come from that. It mostly
+    // takes one or two, but a page that was told of much lately takes its time.
     for (let orders = 1; orders <= 3; orders += 1) {
       const orderNo = await submitNewOrder();
       await expect(waiting.getByText(orderNo).first()).toBeVisible({
-        timeout: 8_000,
+        timeout: 14_000,
       });
       await expect.poll(count).toBeGreaterThanOrEqual(before + orders);
     }

@@ -59,6 +59,14 @@ export function LiveUpdates({ onShown }: LiveUpdatesProps) {
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState("");
   const open = latest !== 0 && latest !== closed;
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    // A notice begins with nothing of the one before it: not its question, and
+    // not its last word, which would be read out again when this one closes.
+    setAsking(false);
+    if (open) setSaid("");
+  }
 
   function show(sure: boolean) {
     if (!sure && anyFormDirty()) {

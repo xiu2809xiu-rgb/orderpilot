@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, toast } from "@/components/common";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { CONTROL_SKIN } from "@/components/ui/controlSkin";
 import { Label } from "@/components/ui/label";
@@ -160,6 +161,7 @@ export function SprDecisionForm({
       className="space-y-s2"
     >
       {handedToYou}
+      <UnsentText holds={comment.trim() !== ""} />
       <div className="space-y-1">
         <Label htmlFor="spr-comment">{t("spr.comment")}</Label>
         <textarea

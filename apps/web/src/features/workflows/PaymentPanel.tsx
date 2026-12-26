@@ -8,6 +8,7 @@ import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, toast } from "@/components/common";
 import { NativeSelect } from "@/components/common/data-table/Field";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +38,9 @@ export function PaymentPanel({
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState("");
+  const typed = [amount, reference, paidOn].join(" ").trim();
+  // The form keeps showing a payment it has sent.
+  const [sent, setSent] = useState("");
   const [invalid, setInvalid] = useState(false);
   const queryClient = useQueryClient();
   const confirm = useMutation({
@@ -69,7 +73,12 @@ export function PaymentPanel({
     const ready =
       Number(amount) > 0 && reference.trim() !== "" && paidOn !== "";
     setInvalid(!ready);
-    if (ready) confirm.mutate();
+    if (!ready) return;
+    confirm.mutate(undefined, {
+      onSuccess: () => {
+        setSent(typed);
+      },
+    });
   }
 
   return (
@@ -116,6 +125,7 @@ export function PaymentPanel({
           noValidate
           className="space-y-s2 border-t pt-s3"
         >
+          <UnsentText holds={typed !== "" && typed !== sent} />
           <h3 className="font-medium">{t("payment.form.heading")}</h3>
           <div className="grid gap-s2 sm:grid-cols-2">
             <div className="space-y-1">

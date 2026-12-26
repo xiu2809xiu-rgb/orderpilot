@@ -138,6 +138,8 @@ export class ApiClient {
   readonly #options: ApiClientOptions;
   #sessionStarted = false;
   #sessionEnded = false;
+  /** The CSRF token of the session this tab knows of. Another one in the cookie came by another tab. */
+  #known: string | undefined;
   #refreshing: Promise<Renewal> | null = null;
 
   constructor(options: ApiClientOptions = {}) {
@@ -152,12 +154,14 @@ export class ApiClient {
   markSessionStarted(): void {
     this.#sessionStarted = true;
     this.#sessionEnded = false;
+    this.#known = this.#readCookie(COOKIES.csrf);
   }
 
   /** Back to a fresh page load: nothing started, nothing ended. For tests. */
   reset(): void {
     this.#sessionStarted = false;
     this.#sessionEnded = false;
+    this.#known = undefined;
     this.#refreshing = null;
   }
 
@@ -165,6 +169,7 @@ export class ApiClient {
   markSessionEnded(): void {
     this.#sessionStarted = false;
     this.#sessionEnded = true;
+    this.#known = undefined;
   }
 
   /**
@@ -296,6 +301,23 @@ export class ApiClient {
       this.#refreshing = null;
     });
     return this.#refreshing;
+  }
+
+  /**
+   * For something that asks by itself and must be sure who it asks for. All
+   * tabs of a browser share the cookies, so since this tab last heard who is
+   * signed in, another one may have renewed the session, or signed somebody
+   * else in. Then it asks, and `onSessionRefreshed` tells the app. False when
+   * there was no answer, or nobody is signed in any more.
+   */
+  async catchUp(): Promise<boolean> {
+    if (
+      this.#known === undefined ||
+      this.#known === this.#readCookie(COOKIES.csrf)
+    ) {
+      return true;
+    }
+    return (await this.refresh(this.#known)).outcome === "renewed";
   }
 
   async #renew(token: string | undefined): Promise<Renewal> {

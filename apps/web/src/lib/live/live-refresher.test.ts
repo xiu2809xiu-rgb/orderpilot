@@ -24,6 +24,8 @@ let client: QueryClient;
 let held: HeldChanges;
 let refresher: LiveRefresher;
 let working = false;
+/** Whether it is known who is signed in. */
+const catchUp = vi.fn<() => Promise<boolean>>();
 
 /** A page that shows a query: what it asks, what it shows, and every state it went through. */
 function page(
@@ -77,7 +79,8 @@ beforeEach(() => {
   client = new QueryClient();
   client.mount();
   held = new HeldChanges(client);
-  refresher = new LiveRefresher(client, held, () => working);
+  catchUp.mockReset().mockResolvedValue(true);
+  refresher = new LiveRefresher(client, held, () => working, catchUp);
 });
 
 afterEach(() => {
@@ -86,6 +89,62 @@ afterEach(() => {
   client.clear();
   vi.useRealTimers();
   vi.restoreAllMocks();
+});
+
+describe("who the answers are for", () => {
+  it("is known before anything is asked for", async () => {
+    let answer: (known: boolean) => void = () => undefined;
+    catchUp.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    refresher.told(["orders"]);
+    await firstRound();
+    await lookAgain();
+    expect(catchUp).toHaveBeenCalledOnce();
+    expect(list.ask).not.toHaveBeenCalled();
+    answer(true);
+    await settle();
+    expect(list.shows()).toEqual(["a", "b"]);
+  });
+
+  it("is asked about again when there was no answer, and no more often than a list", async () => {
+    catchUp.mockResolvedValue(false);
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    refresher.told(["orders"]);
+    await vi.advanceTimersByTimeAsync(6 * NEXT_ROUND_MS);
+    expect(list.ask).not.toHaveBeenCalled();
+    expect(catchUp.mock.calls.length).toBeGreaterThan(ROUNDS_AT_ONCE);
+    expect(catchUp.mock.calls.length).toBeLessThanOrEqual(ROUNDS_AT_ONCE + 6);
+
+    catchUp.mockResolvedValue(true);
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS + FIRST_MS);
+    expect(list.shows()).toEqual(["a", "b"]);
+  });
+
+  it("does not matter any more once the page belongs to the next person", async () => {
+    let answer: (known: boolean) => void = () => undefined;
+    catchUp.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    refresher.told(["orders"]);
+    await firstRound();
+    refresher.stop();
+    answer(true);
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(list.ask).not.toHaveBeenCalled();
+  });
 });
 
 describe("a list that has changed", () => {
