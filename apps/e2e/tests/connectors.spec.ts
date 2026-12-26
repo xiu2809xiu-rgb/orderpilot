@@ -21,6 +21,9 @@ test.describe("Connectors", () => {
     ).toBeVisible();
     await expect(page.getByText("Mock", { exact: true })).toBeVisible();
     await expect(page.getByText("Up", { exact: true })).toBeVisible();
+    // The default source is the synthetic set, which takes no writes.
+    await expect(page.getByText("Writes:")).toBeVisible();
+    await expect(page.getByText("not available")).toBeVisible();
     const kinds = page.getByRole("table", {
       name: "Which records are read through this connector",
     });

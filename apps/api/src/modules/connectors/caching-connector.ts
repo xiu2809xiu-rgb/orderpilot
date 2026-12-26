@@ -1,4 +1,11 @@
 import type { Clock } from "../../common/clock.js";
+import {
+  WriteFailure,
+  isWritable,
+  type WritableConnector,
+  type WriteResult,
+} from "./domain/writable-connector.js";
+import type { ApprovedWrite } from "./writes/domain/approved-write.js";
 import type {
   ConnectorHealth,
   RecordKind,
@@ -8,6 +15,8 @@ import type {
   StockBasis,
   SystemConnector,
 } from "./domain/system-connector.js";
+import { ConnectorError } from "./domain/system-connector.js";
+import type { WriteCommand } from "./writes/domain/write-command.js";
 
 /** The lists a person edits rarely and that no decision hangs on to the second. */
 const CARD_KINDS: ReadonlySet<RecordKind> = new Set([
@@ -48,11 +57,12 @@ function frozen<T>(records: readonly T[]): readonly T[] {
  * A failed read keeps nothing, and an expired entry is dropped before the
  * refresh, so a failed refresh can never serve what was there before.
  */
-export class CachingConnector implements SystemConnector {
+export class CachingConnector implements WritableConnector {
   readonly id: string;
   readonly label: string;
   readonly mock: boolean;
   readonly stockBasis: StockBasis;
+  readonly writable: boolean;
 
   private readonly ttlMs: number;
   private readonly kept = new Map<RecordKind, Kept>();
@@ -69,6 +79,7 @@ export class CachingConnector implements SystemConnector {
     this.label = inner.label;
     this.mock = inner.mock;
     this.stockBasis = inner.stockBasis;
+    this.writable = isWritable(inner);
     this.ttlMs = ttlSeconds * 1000;
   }
 
@@ -111,6 +122,48 @@ export class CachingConnector implements SystemConnector {
   /** Never kept and never shared: the connector keeps its own short memory of it. */
   health(): Promise<ConnectorHealth> {
     return this.inner.health();
+  }
+
+  /**
+   * A write goes to the connector as it is. Afterwards what it could have
+   * changed is forgotten, including reads in flight that began before it, so
+   * the next caller asks the source. A write that was refused or never sent
+   * changed nothing; every other end (done, partial, unknown) may have.
+   */
+  async write(grant: ApprovedWrite): Promise<WriteResult> {
+    if (!isWritable(this.inner))
+      throw new ConnectorError("write-refused", false);
+    try {
+      const result = await this.inner.write(grant);
+      this.forgetAfter(grant.command);
+      return result;
+    } catch (error) {
+      const changedNothing =
+        error instanceof WriteFailure &&
+        (error.outcome === "rejected" || error.outcome === "not-sent");
+      // A grant refused before sending is a ConnectorError and changed nothing too.
+      if (!(error instanceof ConnectorError) && !changedNothing) {
+        this.forgetAfter(grant.command);
+      }
+      throw error;
+    }
+  }
+
+  private forgetAfter(command: WriteCommand): void {
+    switch (command.operation) {
+      case "customer.create":
+        this.invalidate("customers");
+        break;
+      case "purchase-order.create":
+        this.invalidate("stockLevels");
+        this.invalidate("items");
+        break;
+      case "purchase-order.receive":
+        this.invalidate("stockLevels");
+        this.invalidate("items");
+        this.invalidate("vendors");
+        break;
+    }
   }
 
   /** Drops what was kept and forgets reads in flight, so the next caller asks the source. */

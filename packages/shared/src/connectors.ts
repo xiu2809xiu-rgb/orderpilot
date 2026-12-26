@@ -31,6 +31,8 @@ export const connectorSummarySchema = z.object({
   label: z.string().min(1),
   source: connectorSourceSchema,
   mock: z.boolean(),
+  /** Whether the connector writes at all, and then only after a preview and an approval. */
+  writes: z.enum(["after-approval", "none"]),
   status: connectorStatusSchema,
   /** A fixed phrase, or null before any check. */
   detail: z.string().nullable(),
