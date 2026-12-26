@@ -243,10 +243,11 @@ describe("the request Spark sends through the gateway", () => {
       "find_orders",
       "get_document",
       "get_order",
+      "offer_to_open",
     ]);
   });
 
-  it("offers three tools, none about uploads, to a role without documents.upload", async () => {
+  it("offers four tools, none that reads uploads, to a role without documents.upload", async () => {
     const manager = await demoSignIn(t, "PRODUCT_MANAGER");
     const id = await startConversation(t, manager);
     await askOk(t, manager, id, "What is the weather in Colombo?");
@@ -255,6 +256,7 @@ describe("the request Spark sends through the gateway", () => {
       "check_stock",
       "find_orders",
       "get_order",
+      "offer_to_open",
     ]);
   });
 });

@@ -24336,6 +24336,68 @@
                                   "additionalProperties": false
                                 }
                               },
+                              "opens": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "place": {
+                                      "type": "string",
+                                      "enum": [
+                                        "home",
+                                        "tasks",
+                                        "orders",
+                                        "upload",
+                                        "documents",
+                                        "exceptions",
+                                        "customers",
+                                        "vendors",
+                                        "items",
+                                        "measures",
+                                        "users",
+                                        "roles",
+                                        "audit",
+                                        "monitoring",
+                                        "connectors",
+                                        "settings",
+                                        "order",
+                                        "item",
+                                        "customer",
+                                        "vendor",
+                                        "document"
+                                      ]
+                                    },
+                                    "id": {
+                                      "type": "string",
+                                      "maxLength": 64,
+                                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "tab": {
+                                      "type": "string",
+                                      "enum": [
+                                        "lines",
+                                        "documents",
+                                        "checks",
+                                        "activity",
+                                        "versions"
+                                      ]
+                                    },
+                                    "page": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9999
+                                    }
+                                  },
+                                  "required": ["place"],
+                                  "additionalProperties": false
+                                }
+                              },
                               "steps": {
                                 "type": "array",
                                 "items": {
@@ -24415,6 +24477,7 @@
                               "status",
                               "text",
                               "sources",
+                              "opens",
                               "steps",
                               "provider",
                               "errorCode",
@@ -24857,6 +24920,68 @@
                                 "additionalProperties": false
                               }
                             },
+                            "opens": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "place": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "tasks",
+                                      "orders",
+                                      "upload",
+                                      "documents",
+                                      "exceptions",
+                                      "customers",
+                                      "vendors",
+                                      "items",
+                                      "measures",
+                                      "users",
+                                      "roles",
+                                      "audit",
+                                      "monitoring",
+                                      "connectors",
+                                      "settings",
+                                      "order",
+                                      "item",
+                                      "customer",
+                                      "vendor",
+                                      "document"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "tab": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lines",
+                                      "documents",
+                                      "checks",
+                                      "activity",
+                                      "versions"
+                                    ]
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9999
+                                  }
+                                },
+                                "required": ["place"],
+                                "additionalProperties": false
+                              }
+                            },
                             "steps": {
                               "type": "array",
                               "items": {
@@ -24936,6 +25061,7 @@
                             "status",
                             "text",
                             "sources",
+                            "opens",
                             "steps",
                             "provider",
                             "errorCode",
@@ -25008,6 +25134,68 @@
                                 "additionalProperties": false
                               }
                             },
+                            "opens": {
+                              "maxItems": 3,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "place": {
+                                    "type": "string",
+                                    "enum": [
+                                      "home",
+                                      "tasks",
+                                      "orders",
+                                      "upload",
+                                      "documents",
+                                      "exceptions",
+                                      "customers",
+                                      "vendors",
+                                      "items",
+                                      "measures",
+                                      "users",
+                                      "roles",
+                                      "audit",
+                                      "monitoring",
+                                      "connectors",
+                                      "settings",
+                                      "order",
+                                      "item",
+                                      "customer",
+                                      "vendor",
+                                      "document"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "maxLength": 64,
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "tab": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lines",
+                                      "documents",
+                                      "checks",
+                                      "activity",
+                                      "versions"
+                                    ]
+                                  },
+                                  "page": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9999
+                                  }
+                                },
+                                "required": ["place"],
+                                "additionalProperties": false
+                              }
+                            },
                             "steps": {
                               "type": "array",
                               "items": {
@@ -25087,6 +25275,7 @@
                             "status",
                             "text",
                             "sources",
+                            "opens",
                             "steps",
                             "provider",
                             "errorCode",

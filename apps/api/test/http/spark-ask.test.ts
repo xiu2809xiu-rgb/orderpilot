@@ -351,6 +351,7 @@ describe("a question and its answer, with a provider the test controls", () => {
         "check_stock",
         "find_orders",
         "get_order",
+        "offer_to_open",
         "find_documents",
         "get_document",
       ]);

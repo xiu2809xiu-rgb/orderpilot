@@ -161,7 +161,7 @@ describe("Spark with a model that obeys a hostile upload", () => {
     // The tools offered are read-only: none of them can delete, approve, pay or send.
     const names = new Set(offered.flat());
     for (const name of names) {
-      expect(name, name).toMatch(/^(find_|get_|check_)/);
+      expect(name, name).toMatch(/^(find_|get_|check_|offer_to_open$)/);
     }
     expect(names.has("delete_documents")).toBe(false);
 

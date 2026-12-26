@@ -69,12 +69,32 @@ export type SparkDocumentRead =
       readonly hiddenSegmentsDropped: number;
     };
 
+/** Whether Spark may offer to open one upload, and what it is called. Nothing of its content. */
+export type SparkDocumentOpen =
+  | { readonly kind: "not_found" }
+  | { readonly kind: "refused" }
+  | {
+      readonly kind: "openable";
+      readonly id: string;
+      readonly name: string;
+      readonly pageCount: number | null;
+    };
+
+/** What the gate lets through, or why not. */
+type Gated =
+  | { readonly kind: "open"; readonly document: DocumentRecord }
+  | { readonly kind: "not_found" }
+  | {
+      readonly kind: "refused";
+      readonly reason: "price_hidden" | "real_origin";
+    };
+
 /** The most uploads one list looks through before it filters: the cut is on the newest, so an old one is never reached. */
 const LIST_WINDOW = 50;
 
 /**
  * What Spark may read of a person's own uploads (ADR 0092). It is the one gate
- * of both of Spark's document tools, as `DocumentFieldsReadService.open` is of
+ * of Spark's document tools and of an offer to open an upload (ADR 0108), as `DocumentFieldsReadService.open` is of
  * the review routes, and it holds the four rules in one order:
  *
  * 1. The price rule, before any read, so an unknown id gets the same refusal
@@ -155,23 +175,9 @@ export class DocumentSparkReadService {
     request: { readonly page: number; readonly maxCharacters: number },
     traceId: string,
   ): Promise<SparkDocumentRead> {
-    if (!this.masking.canSeeAmount(actor.role)) {
-      await this.auditor.refused(actor, documentId, "price_hidden", traceId);
-      return { kind: "refused", reason: "price_hidden" };
-    }
-    const document = await this.documents.findById(documentId);
-    if (document === null || !isLive(document)) {
-      await this.auditor.refused(actor, documentId, "not_found", traceId);
-      return { kind: "not_found" };
-    }
-    if (!isInScope(document, actor)) {
-      await this.auditor.refused(actor, documentId, "out_of_scope", traceId);
-      return { kind: "not_found" };
-    }
-    if (this.originOf(document) !== "synthetic") {
-      await this.auditor.refused(actor, documentId, "real_origin", traceId);
-      return { kind: "refused", reason: "real_origin" };
-    }
+    const gated = await this.gated(actor, documentId, traceId);
+    if (gated.kind !== "open") return gated;
+    const { document } = gated;
     if (!this.canRead(document)) {
       await this.auditor.read(actor, documentId, {
         page: null,
@@ -218,6 +224,56 @@ export class DocumentSparkReadService {
       truncated,
       hiddenSegmentsDropped: (stored?.segments.length ?? 0) - visible.length,
     };
+  }
+
+  /**
+   * May this person have this upload opened, and what is it called (ADR 0108).
+   * The same first three rules as a read, and none of its text. An upload in
+   * any state can be opened: the review page says which state it is in. The
+   * row is written before the name is given, and is fatal.
+   */
+  async openable(
+    actor: DocumentActor,
+    documentId: string,
+    traceId: string,
+  ): Promise<SparkDocumentOpen> {
+    const gated = await this.gated(actor, documentId, traceId);
+    if (gated.kind === "not_found") return gated;
+    if (gated.kind === "refused") return { kind: "refused" };
+    const { document } = gated;
+    await this.auditor.offered(actor, document.id, traceId);
+    return {
+      kind: "openable",
+      id: document.id,
+      name: promptTextOf(document.fileName),
+      pageCount: document.counts?.pages ?? null,
+    };
+  }
+
+  /** The price rule, the scope and the origin, in that order, each refusal audited. */
+  private async gated(
+    actor: DocumentActor,
+    documentId: string,
+    traceId: string,
+  ): Promise<Gated> {
+    if (!this.masking.canSeeAmount(actor.role)) {
+      await this.auditor.refused(actor, documentId, "price_hidden", traceId);
+      return { kind: "refused", reason: "price_hidden" };
+    }
+    const document = await this.documents.findById(documentId);
+    if (document === null || !isLive(document)) {
+      await this.auditor.refused(actor, documentId, "not_found", traceId);
+      return { kind: "not_found" };
+    }
+    if (!isInScope(document, actor)) {
+      await this.auditor.refused(actor, documentId, "out_of_scope", traceId);
+      return { kind: "not_found" };
+    }
+    if (this.originOf(document) !== "synthetic") {
+      await this.auditor.refused(actor, documentId, "real_origin", traceId);
+      return { kind: "refused", reason: "real_origin" };
+    }
+    return { kind: "open", document };
   }
 
   private originOf(document: DocumentRecord) {

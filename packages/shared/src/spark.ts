@@ -232,6 +232,8 @@ export const sparkMessageSchema = z.object({
   status: sparkMessageStatusSchema,
   text: z.string(),
   sources: z.array(sparkSourceSchema),
+  /** The places the answer offers to open, each behind a button the person presses. */
+  opens: z.array(sparkPlaceSchema).max(SPARK_MAX_OPENS),
   steps: z.array(sparkStepSchema),
   provider: sparkProviderSchema.nullable(),
   errorCode: sparkErrorCodeSchema.nullable(),

@@ -72,6 +72,24 @@ export class DocumentSparkAuditor {
     });
   }
 
+  /** Spark offered a button that opens one document, naming it. Fatal if it cannot be written. */
+  async offered(
+    actor: DocumentActor,
+    documentId: string,
+    traceId: string,
+  ): Promise<void> {
+    await this.audit.record({
+      actor: { kind: "user", userId: actor.userId, role: actor.role },
+      action: "spark.document.offered",
+      entityType: "Document",
+      entityId: documentId,
+      summary: `Spark offered to open a document for ${actor.displayName}`,
+      changes: { documentId, demoSession: actor.demo },
+      ip: null,
+      traceId,
+    });
+  }
+
   /** Spark was not given a document. Written every time, never sampled; a failed write is logged only. */
   async refused(
     actor: DocumentActor,
