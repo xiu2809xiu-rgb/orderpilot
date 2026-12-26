@@ -205,7 +205,7 @@ describe("the Orders workspace", () => {
     expect(within(nth(rows, 0)).getByText("SO-0002")).toBeVisible();
 
     await user.click(
-      screen.getByRole("button", { name: "Show the 1 past due order" }),
+      screen.getByRole("button", { name: "Show the 1 past due sample" }),
     );
     rows = await bodyRows();
     expect(rows).toHaveLength(1);
@@ -213,6 +213,31 @@ describe("the Orders workspace", () => {
     expect(
       screen.queryByRole("list", { name: "Filters in force" }),
     ).not.toHaveTextContent("Beta Stores");
+  });
+
+  it("counts the stored orders beside the title, under the filters in force, and names the samples apart (#703)", async () => {
+    const draft = { ...nth(SPECS, 1), entered: "draft" as const };
+    stubApi({
+      specs: [
+        ...SPECS,
+        { ...draft, orderNo: "SO-20261102-0001" },
+        { ...draft, orderNo: "SO-20261102-0002" },
+      ],
+    });
+    const user = userEvent.setup();
+    // Home's Open orders tile opens this address and shows the same two numbers.
+    open("?open=true");
+    expect(await bodyRows()).toHaveLength(5);
+    const head = screen.getByRole("heading", {
+      level: 1,
+      name: "Orders",
+    }).parentElement;
+    expect(head).toHaveTextContent("2 records");
+    expect(head).toHaveTextContent("3 samples");
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(await bodyRows()).toHaveLength(6);
+    expect(head).toHaveTextContent("2 records");
+    expect(head).toHaveTextContent("4 samples");
   });
 
   it("opens already filtered from the links the home screen and the tracker use", async () => {

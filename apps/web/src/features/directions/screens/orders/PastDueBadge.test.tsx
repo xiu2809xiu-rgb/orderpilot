@@ -32,6 +32,32 @@ describe("the past-due badge beside the title", () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
+  it("says that they are samples when only samples are late, and counts the stored orders alone otherwise (#703)", () => {
+    const { rerender } = render(
+      <PastDueBadge
+        count={0}
+        samples={37}
+        pressed={false}
+        onToggle={vi.fn()}
+      />,
+    );
+    const samples = screen.getByRole("button", {
+      name: "Show the 37 past due samples",
+    });
+    expect(samples).toHaveTextContent("37 samples past due");
+    rerender(
+      <PastDueBadge
+        count={1}
+        samples={37}
+        pressed={false}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Show the 1 past due order" }),
+    ).toHaveTextContent("1 past due");
+  });
+
   it("reads as pressed once its own filter is the one in force, from wherever it was set", () => {
     render(<PastDueBadge count={21} pressed onToggle={vi.fn()} />);
     expect(

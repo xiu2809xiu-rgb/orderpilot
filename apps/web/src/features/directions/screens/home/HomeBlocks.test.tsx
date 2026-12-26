@@ -67,7 +67,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
       ),
     ).toBe(true);
     expect(
-      within(section).getByRole("link", { name: "View all (21)" }),
+      within(section).getByRole("link", { name: "View all 21 samples" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
   });
 

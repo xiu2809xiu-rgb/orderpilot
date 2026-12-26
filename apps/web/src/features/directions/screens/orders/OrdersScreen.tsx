@@ -44,11 +44,14 @@ export default function OrdersScreen() {
     <div className="od-page">
       <PageHeader
         title={t("title")}
-        {...(status === "ready" ? { total: w.data.total } : {})}
+        {...(status === "ready"
+          ? { total: w.shown.stored, samples: w.shown.samples }
+          : {})}
         meta={
           status === "ready" ? (
             <PastDueBadge
-              count={w.late}
+              count={w.late.stored}
+              samples={w.late.samples}
               pressed={w.query.overdue}
               onToggle={() => {
                 // On: every other filter clears too, so the count this pill

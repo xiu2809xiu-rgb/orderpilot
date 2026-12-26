@@ -1,4 +1,4 @@
-import type { WorkflowTask } from "@orderpilot/shared";
+import { taskSourceOf, type WorkflowTask } from "@orderpilot/shared";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { formatDay } from "@/lib/format";
@@ -20,14 +20,18 @@ import { enterProps, useFirstView } from "./entrance";
 import { TimelineGroup } from "./TimelineGroup";
 import type { TimelineEntry } from "./timelineModel";
 
-/** The order and customer under a task's title, as the list above shows them. */
+/** The order and customer under a task's title, and that it is a sample when it is one. */
 function OrderLine({ task }: { task: WorkflowTask }) {
-  const customer = task.customerName ? ` · ${task.customerName}` : "";
+  const { t } = useTranslation("directions-home");
+  const parts = [
+    task.orderNo ?? "",
+    ...(task.customerName ? [task.customerName] : []),
+    ...(taskSourceOf(task) === "sample" ? [t("timeline.sample")] : []),
+  ];
   return (
-    <TimelineDate
-      quiet
-      dateTime={undefined}
-    >{`${task.orderNo ?? ""}${customer}`}</TimelineDate>
+    <TimelineDate quiet dateTime={undefined}>
+      {parts.join(" · ")}
+    </TimelineDate>
   );
 }
 

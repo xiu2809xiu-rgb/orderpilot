@@ -17,8 +17,8 @@ function reminder(index: number): WorkflowReminder {
     id: `00000000-0000-4000-8000-0000000002${String(index).padStart(2, "0")}`,
     kind: "PAYMENT_DUE",
     stage: "scheduled",
-    orderNo: `SO-00${String(10 + index)}`,
-    message: `Payment due for SO-00${String(10 + index)}`,
+    orderNo: `SO-20261102-00${String(10 + index)}`,
+    message: `Payment due for SO-20261102-00${String(10 + index)}`,
     toRole: "FINANCE",
     dueAt: "2026-11-03T09:00:00Z",
     remindAt: "2026-11-02T09:00:00Z",
@@ -37,7 +37,7 @@ describe("the bell", () => {
       http.get("*/api/v1/workflows/reminders", () =>
         HttpResponse.json({
           data: [1, 2, 3, 4, 5].map(reminder),
-          meta: { page: 1, pageSize: 5, total: 7, mock: true },
+          meta: { page: 1, pageSize: 5, total: 7, samples: 0, mock: false },
         }),
       ),
     );
@@ -47,8 +47,10 @@ describe("the bell", () => {
     });
     fireEvent.click(bell);
     expect(
-      await screen.findByRole("link", { name: /Payment due for SO-0011/ }),
-    ).toHaveAttribute("href", "/orders/SO-0011");
+      await screen.findByRole("link", {
+        name: /Payment due for SO-20261102-0011/,
+      }),
+    ).toHaveAttribute("href", "/orders/SO-20261102-0011");
     expect(screen.getAllByRole("link", { name: /Payment due/ })).toHaveLength(
       5,
     );
@@ -56,6 +58,32 @@ describe("the bell", () => {
       "href",
       "/workflows/reminders",
     );
+  });
+
+  it("never counts a sample: it asks for stored orders, and links to the samples (#703)", async () => {
+    const sources: (string | null)[] = [];
+    server.use(
+      http.get("*/api/v1/workflows/reminders", ({ request }) => {
+        sources.push(new URL(request.url).searchParams.get("source"));
+        return HttpResponse.json({
+          data: [],
+          meta: { page: 1, pageSize: 5, total: 0, samples: 15, mock: false },
+        });
+      }),
+    );
+    open("SUPPORT");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Notifications" }),
+    );
+    expect(await screen.findByText("No reminders right now.")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "See the 15 samples" }),
+    ).toHaveAttribute("href", "/workflows/reminders");
+    // No number on the bell: 15 is not work.
+    expect(
+      screen.getByRole("button", { name: "Notifications", hidden: true }),
+    ).toHaveTextContent("");
+    expect(sources).toEqual(["stored"]);
   });
 
   it("says plainly that a role with no inbox has nothing to be reminded of", async () => {
@@ -81,7 +109,7 @@ describe("the bell", () => {
       http.get("*/api/v1/workflows/reminders", () =>
         HttpResponse.json({
           data: [1, 2].map(reminder),
-          meta: { page: 1, pageSize: 5, total: 2, mock: true },
+          meta: { page: 1, pageSize: 5, total: 2, samples: 0, mock: false },
         }),
       ),
       http.get("*/api/v1/governance/notices", () =>
@@ -122,7 +150,7 @@ describe("the bell", () => {
       http.get("*/api/v1/workflows/reminders", () =>
         HttpResponse.json({
           data: [],
-          meta: { page: 1, pageSize: 5, total: 0, mock: true },
+          meta: { page: 1, pageSize: 5, total: 0, samples: 0, mock: false },
         }),
       ),
       http.get("*/api/v1/governance/notices", () => {

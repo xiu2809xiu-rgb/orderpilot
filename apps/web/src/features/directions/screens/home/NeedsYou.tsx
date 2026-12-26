@@ -1,4 +1,4 @@
-import type { WorkflowTask } from "@orderpilot/shared";
+import { taskSourceOf, type WorkflowTask } from "@orderpilot/shared";
 import { Inbox } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -21,7 +21,8 @@ const SHOWN = 5;
  * first, each with its timer and one action. The rows arrive once when the
  * screen is first seen, then stay still: a list someone works in never moves.
  * Past five tasks the rest are counted, with a link to the inbox; five keep
- * the section from filling the page.
+ * the section from filling the page. Samples fill the places the work leaves
+ * free, under a heading of their own, and are counted apart from it.
  */
 export function NeedsYou({
   home,
@@ -34,7 +35,26 @@ export function NeedsYou({
 }) {
   const { t } = useTranslation("directions-home");
   const shown = home.tasks.slice(0, SHOWN);
-  const hidden = Math.max(0, home.total - shown.length);
+  const work = shown.filter((task) => taskSourceOf(task) === "stored");
+  const samples = shown.slice(work.length);
+  const more = Math.max(0, home.total - work.length);
+  const moreSamples = Math.max(0, home.samples - samples.length);
+  // `from` is the place of the first row in `shown`, which the focus follows.
+  const rows = (tasks: readonly WorkflowTask[], from: number) => (
+    <AnimatedList stagger={0.03} className="-my-3 divide-y divide-border">
+      {tasks.map((task, index) => (
+        <NeedRow
+          key={task.id}
+          task={task}
+          busy={completion.isBusy(task)}
+          onComplete={() => {
+            focus.followNext(task, from + index);
+            completion.complete(task);
+          }}
+        />
+      ))}
+    </AnimatedList>
+  );
 
   return (
     <HomeSection title={t("needs.title")} work className="min-w-0">
@@ -48,30 +68,38 @@ export function NeedsYou({
             />
           ) : (
             <>
-              <AnimatedList
-                stagger={0.03}
-                className="-my-3 divide-y divide-border"
-              >
-                {shown.map((task: WorkflowTask, index) => (
-                  <NeedRow
-                    key={task.id}
-                    task={task}
-                    busy={completion.isBusy(task)}
-                    onComplete={() => {
-                      focus.followNext(task, index);
-                      completion.complete(task);
-                    }}
-                  />
-                ))}
-              </AnimatedList>
-              {hidden > 0 ? (
+              {work.length > 0 ? (
+                rows(work, 0)
+              ) : (
+                <p className="fs-14 text-muted-foreground">
+                  {t("needs.empty.title")}
+                </p>
+              )}
+              {samples.length > 0 ? (
+                <>
+                  <h3 className="dx-block-title mt-6 mb-4">
+                    {t("needs.samples")}
+                  </h3>
+                  {rows(samples, work.length)}
+                </>
+              ) : null}
+              {more + moreSamples > 0 ? (
                 <p className="fs-14 mt-4 flex flex-wrap items-center justify-between gap-x-4 border-t border-border pt-3 text-muted-foreground">
-                  {t("needs.more", { count: hidden })}
+                  <span className="flex flex-wrap gap-x-4">
+                    {more > 0 ? (
+                      <span>{t("needs.more", { count: more })}</span>
+                    ) : null}
+                    {moreSamples > 0 ? (
+                      <span>
+                        {t("needs.moreSamples", { count: moreSamples })}
+                      </span>
+                    ) : null}
+                  </span>
                   <Link
                     to="/workflows"
                     className="inline-flex items-center font-medium text-ring underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
                   >
-                    {t("needs.viewAll", { total: home.total })}
+                    {t("needs.viewAll")}
                   </Link>
                 </p>
               ) : null}

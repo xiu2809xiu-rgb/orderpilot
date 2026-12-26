@@ -22,8 +22,11 @@ import {
  * money on a payment shown whole, and the link to the whole inbox.
  */
 // Warehouse receives its tasks with the prices masked (#275).
-const PACK = makeTask({ orderNo: "SO-0100", amount: HIDDEN_PRICE });
-const SECOND = makeTask({ orderNo: "SO-0101" });
+const PACK = makeTask({ orderNo: "SO-20261102-0100", amount: HIDDEN_PRICE });
+const SECOND = makeTask({ orderNo: "SO-20261102-0101" });
+
+// A sample order's task: work to look at, never work that waits.
+const SAMPLE = makeTask({ orderNo: "SO-0004" });
 
 function needs() {
   return screen.getByRole("region", { name: "Needs you" });
@@ -90,7 +93,7 @@ describe("the home page of a role with an inbox", () => {
     const served = serveHome({ tasks: [PACK] });
     const { container } = renderHome("WAREHOUSE");
     const action = await screen.findByRole("button", {
-      name: "Mark as packed for SO-0100",
+      name: "Mark as packed for SO-20261102-0100",
     });
     await waitFor(() => {
       expect(tile(/My tasks/)).toHaveTextContent("1");
@@ -110,7 +113,7 @@ describe("the home page of a role with an inbox", () => {
       expect(tile(/My tasks/)).toHaveTextContent("0");
     });
     const toast = useToastStore.getState().items.at(-1);
-    expect(toast?.message).toBe("Marked SO-0100 as packed");
+    expect(toast?.message).toBe("Marked SO-20261102-0100 as packed");
     expect(toast?.description).toBe(
       "Support makes the invoice and packing list next.",
     );
@@ -122,7 +125,9 @@ describe("the home page of a role with an inbox", () => {
     const served = serveHome({ tasks: [PACK] });
     renderHome("WAREHOUSE");
     await user.click(
-      await screen.findByRole("button", { name: "Mark as packed for SO-0100" }),
+      await screen.findByRole("button", {
+        name: "Mark as packed for SO-20261102-0100",
+      }),
     );
     await screen.findByText("Nothing needs you right now");
     await user.click(await screen.findByRole("button", { name: "Undo" }));
@@ -130,7 +135,7 @@ describe("the home page of a role with an inbox", () => {
       expect(served.calls).toContain(`POST undo ${PACK.id}`);
     });
     const back = await screen.findByRole("button", {
-      name: "Mark as packed for SO-0100",
+      name: "Mark as packed for SO-20261102-0100",
     });
     await waitFor(() => {
       expect(back).toHaveFocus();
@@ -142,13 +147,17 @@ describe("the home page of a role with an inbox", () => {
     serveHome({ tasks: [PACK, SECOND] });
     renderHome("WAREHOUSE");
     await user.click(
-      await screen.findByRole("button", { name: "Mark as packed for SO-0100" }),
+      await screen.findByRole("button", {
+        name: "Mark as packed for SO-20261102-0100",
+      }),
     );
     // Found again inside the wait: the refetch can draw the row anew, so the
     // button found before it is not always the one that ends up focused.
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Mark as packed for SO-0101" }),
+        screen.getByRole("button", {
+          name: "Mark as packed for SO-20261102-0101",
+        }),
       ).toHaveFocus();
     });
   });
@@ -158,7 +167,9 @@ describe("the home page of a role with an inbox", () => {
     serveHome({ tasks: [PACK] });
     renderHome("WAREHOUSE");
     await user.click(
-      await screen.findByRole("button", { name: "Mark as packed for SO-0100" }),
+      await screen.findByRole("button", {
+        name: "Mark as packed for SO-20261102-0100",
+      }),
     );
     await screen.findByText("Nothing needs you right now");
     await waitFor(() => {
@@ -172,12 +183,12 @@ describe("the home page of a role with an inbox", () => {
     serveHome({ tasks: [PACK] });
     renderHome("WAREHOUSE");
     const action = await screen.findByRole("button", {
-      name: "Mark as packed for SO-0100",
+      name: "Mark as packed for SO-20261102-0100",
     });
     expect(action.className).toContain("pointer-coarse:min-h-11");
-    expect(screen.getByRole("link", { name: "SO-0100" }).className).toContain(
-      "pointer-coarse:min-h-11",
-    );
+    expect(
+      screen.getByRole("link", { name: "SO-20261102-0100" }).className,
+    ).toContain("pointer-coarse:min-h-11");
   });
 
   // The approver decides on the stock, the cover and the amount, and says why,
@@ -186,7 +197,7 @@ describe("the home page of a role with an inbox", () => {
     const approval = makeTask({
       kind: "APPROVE_SPR",
       assigneeRole: "APPROVER",
-      orderNo: "SO-0200",
+      orderNo: "SO-20261102-0200",
       ref: { recordNo: "SPR-20261102-0001", navisionNo: null },
     });
     const served = serveHome({ tasks: [approval] });
@@ -195,7 +206,7 @@ describe("the home page of a role with an inbox", () => {
       await screen.findByRole("link", { name: "Approve SPR-20261102-0001" }),
     ).toHaveAttribute("href", "/workflows/sprs/SPR-20261102-0001");
     const review = await screen.findByRole("link", {
-      name: "Review for SO-0200",
+      name: "Review for SO-20261102-0200",
     });
     expect(review).toHaveAttribute("href", "/workflows/sprs/SPR-20261102-0001");
     expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
@@ -206,14 +217,14 @@ describe("the home page of a role with an inbox", () => {
     const approval = makeTask({
       kind: "APPROVE_SPR",
       assigneeRole: "APPROVER",
-      orderNo: "SO-0201",
+      orderNo: "SO-20261102-0201",
       ref: null,
     });
     serveHome({ tasks: [approval] });
     renderHome("APPROVER");
     expect(
-      await screen.findByRole("link", { name: "Review for SO-0201" }),
-    ).toHaveAttribute("href", "/orders/SO-0201");
+      await screen.findByRole("link", { name: "Review for SO-20261102-0201" }),
+    ).toHaveAttribute("href", "/orders/SO-20261102-0201");
   });
 
   // The money a person confirms must be there whole, in the row, and never
@@ -223,7 +234,7 @@ describe("the home page of a role with an inbox", () => {
     const payment = makeTask({
       kind: "CONFIRM_PAYMENT",
       assigneeRole: "FINANCE",
-      orderNo: "SO-0300",
+      orderNo: "SO-20261102-0300",
       amount: price("10607.54"),
       expectedPayment: {
         paymentType: "prepayment",
@@ -244,33 +255,90 @@ describe("the home page of a role with an inbox", () => {
     expect(needs().querySelector(".overflow-x-auto, [data-scroll]")).toBeNull();
     expect(
       within(row).getByRole("link", {
-        name: "Enter payment details for SO-0300",
+        name: "Enter payment details for SO-20261102-0300",
       }),
-    ).toHaveAttribute("href", "/workflows/orders/SO-0300");
+    ).toHaveAttribute("href", "/workflows/orders/SO-20261102-0300");
     await user.click(
       within(row).getByRole("link", {
-        name: "Enter payment details for SO-0300",
+        name: "Enter payment details for SO-20261102-0300",
       }),
     );
-    expect(served.calls).not.toContain("POST payment SO-0300");
+    expect(served.calls).not.toContain("POST payment SO-20261102-0300");
   });
 
   it("shows five rows, counts the rest and links to the whole inbox when there are more tasks than rows", async () => {
     const many = Array.from({ length: 11 }, (_, index) =>
-      makeTask({ orderNo: `SO-${String(500 + index)}` }),
+      makeTask({ orderNo: `SO-20261102-0${String(500 + index)}` }),
     );
     serveHome({ tasks: many });
     renderHome("WAREHOUSE");
     expect(await screen.findByText("6 more waiting")).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "View all 11 tasks" }),
+      screen.getByRole("link", { name: "View all tasks" }),
     ).toHaveAttribute("href", "/workflows");
     expect(within(needs()).getAllByRole("listitem")).toHaveLength(5);
   });
 
+  it("puts a sample's task after the work, under its own heading, and never counts it (#703)", async () => {
+    // The sample is due earlier, and still never stands above work.
+    const late = { ...SAMPLE, dueAt: "2020-01-01T00:00:00.000Z" };
+    serveHome({ tasks: [late, PACK] });
+    const { container } = renderHome("WAREHOUSE");
+    expect(
+      await within(needs()).findByRole("heading", { name: "Samples" }),
+    ).toBeVisible();
+    const actions = within(needs()).getAllByRole("button", {
+      name: /^Mark as packed for/,
+    });
+    expect(actions.map((action) => action.getAttribute("aria-label"))).toEqual([
+      "Mark as packed for SO-20261102-0100",
+      "Mark as packed for SO-0004",
+    ]);
+    await waitFor(() => {
+      expect(tile(/^My tasks\s*1\s*,\s*1 sample$/)).toBeVisible();
+    });
+    const timeline = screen.getByRole("region", { name: "My timeline" });
+    expect(
+      within(timeline).getByText(
+        "SO-0004 · Synthetic Harbour Traders · Sample",
+      ),
+    ).toBeVisible();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("says nothing waits while only samples are left, and still lists them (#703)", async () => {
+    serveHome({ tasks: [SAMPLE] });
+    renderHome("WAREHOUSE");
+    expect(
+      await within(needs()).findByText("Nothing needs you right now"),
+    ).toBeVisible();
+    expect(within(needs()).getAllByRole("listitem")).toHaveLength(1);
+    await waitFor(() => {
+      expect(tile(/^My tasks\s*0\s*,\s*1 sample$/)).toBeVisible();
+    });
+  });
+
+  it("gives the five rows to the work, and says how many samples it leaves out (#703)", async () => {
+    const work = Array.from({ length: 5 }, (_, index) =>
+      makeTask({ orderNo: `SO-20261102-0${String(400 + index)}` }),
+    );
+    const samples = Array.from({ length: 3 }, (_, index) =>
+      makeTask({ orderNo: `SO-000${String(5 + index)}` }),
+    );
+    serveHome({ tasks: [...samples, ...work] });
+    renderHome("WAREHOUSE");
+    expect(await screen.findByText("3 more samples")).toBeVisible();
+    expect(within(needs()).getAllByRole("listitem")).toHaveLength(5);
+    expect(within(needs()).queryByText(/SO-000/)).toBeNull();
+    expect(screen.queryByText(/more waiting/)).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "View all tasks" }),
+    ).toHaveAttribute("href", "/workflows");
+  });
+
   it("lists all five rows with no link to the inbox when exactly five wait", async () => {
     const five = Array.from({ length: 5 }, (_, index) =>
-      makeTask({ orderNo: `SO-${String(600 + index)}` }),
+      makeTask({ orderNo: `SO-20261102-0${String(600 + index)}` }),
     );
     serveHome({ tasks: five });
     renderHome("WAREHOUSE");
@@ -283,18 +351,22 @@ describe("the home page of a role with an inbox", () => {
   it("keeps focus on the next row when more tasks wait than rows", async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 7 }, (_, index) =>
-      makeTask({ orderNo: `SO-${String(700 + index)}` }),
+      makeTask({ orderNo: `SO-20261102-0${String(700 + index)}` }),
     );
     serveHome({ tasks: many });
     renderHome("WAREHOUSE");
     await user.click(
-      await screen.findByRole("button", { name: "Mark as packed for SO-702" }),
+      await screen.findByRole("button", {
+        name: "Mark as packed for SO-20261102-0702",
+      }),
     );
     // A guard on the focus rule, not proof of the row count: focus lands on
     // the next row's action when more tasks wait than are shown.
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Mark as packed for SO-703" }),
+        screen.getByRole("button", {
+          name: "Mark as packed for SO-20261102-0703",
+        }),
       ).toHaveFocus();
     });
   });

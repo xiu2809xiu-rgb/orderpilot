@@ -6,7 +6,7 @@ import { GradientText } from "@/components/kit/GradientText";
 import { SpotlightCard } from "@/components/kit/SpotlightCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { FeatureCue } from "@/features/define";
-import { useListCount } from "@/lib/useListCount";
+import { useListCount, useSampleCount } from "@/lib/useListCount";
 import { useOrdersCount } from "../orders/useOrdersCount";
 
 /**
@@ -22,18 +22,21 @@ const LABEL = "fs-14 min-w-0 text-muted-foreground";
  * disagree with the page behind it. A tile that opens the Orders workspace
  * counts what Orders shows instead: Orders joins the order itself with the
  * tracker and carries filters (open, overdue, a document to confirm) no
- * single server endpoint answers on its own. It counts up the first time it
- * is seen, and shows the value at once for a person who asks for reduced
- * motion. A count that fails keeps its place, says so and offers a retry; the
- * rest of the page stays up.
+ * single server endpoint answers on its own. The figure is of stored records;
+ * the samples the list shows beside them are named in small words, never added
+ * to it. It counts up the first time it is seen, and shows the value at once
+ * for a person who asks for reduced motion. A count that fails keeps its place,
+ * says so and offers a retry; the rest of the page stays up.
  */
 export function CountTile({ cue }: { cue: FeatureCue }) {
   const { t } = useTranslation("home");
   const label = t(`tiles.${cue.id}`);
   const inOrders = cue.to.startsWith("/orders");
-  const tracker = useListCount(cue.api, !inOrders);
+  const list = useListCount(cue.api, !inOrders);
+  const listSamples = useSampleCount(cue.api, !inOrders);
   const orders = useOrdersCount(cue.to.split("?")[1] ?? "", inOrders);
-  const count = inOrders ? orders : tracker;
+  const count = inOrders ? orders : list;
+  const samples = inOrders ? orders.samples : listSamples;
 
   if (count.isPending) {
     return (
@@ -90,10 +93,19 @@ export function CountTile({ cue }: { cue: FeatureCue }) {
             aria-hidden="true"
           />
         </span>
-        <span className="fs-28 numeral font-semibold">
-          <GradientText>
-            <NumberTicker value={count.data} />
-          </GradientText>
+        <span className="flex flex-wrap items-baseline gap-x-2">
+          <span className="fs-28 numeral font-semibold">
+            <GradientText>
+              <NumberTicker value={count.data} />
+            </GradientText>
+          </span>
+          {samples > 0 ? (
+            <span className="fs-12 numeral text-muted-foreground">
+              {/* A pause, so that "2" and "13 samples" are not read as one number. */}
+              <span className="sr-only">, </span>
+              {t("tiles.samples", { count: samples })}
+            </span>
+          ) : null}
         </span>
       </Link>
     </SpotlightCard>

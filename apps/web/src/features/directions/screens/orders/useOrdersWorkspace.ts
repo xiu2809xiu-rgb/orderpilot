@@ -11,6 +11,7 @@ import { orderColumns } from "./orderColumns";
 import { fitColumns, useFit } from "./orderFit";
 import type { OrderRow } from "./orderRow";
 import {
+  countSources,
   countStages,
   countViews,
   filterOrders,
@@ -159,8 +160,12 @@ export function useOrdersWorkspace() {
     showMine,
     /** The view in force: Needs me falls back to All for a role with no tasks. */
     view: query.view === "mine" && !showMine ? ("all" as const) : query.view,
+    /** What the filters show, counted as Home's tiles count it. */
+    shown: countSources(filtered),
     /** Past due, over every order, for the line under the title. */
-    late: data.rows.filter((row) => row.overdue?.overdue === true).length,
+    late: countSources(
+      data.rows.filter((row) => row.overdue?.overdue === true),
+    ),
   };
 }
 

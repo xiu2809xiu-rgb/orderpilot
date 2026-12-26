@@ -84,7 +84,7 @@ describe("a role with an inbox that may decide approvals and read the tracker", 
     expect(pair).not.toBeNull();
     expect(pair?.contains(section)).toBe(false);
     expect(
-      within(section).getByRole("link", { name: "View all (21)" }),
+      within(section).getByRole("link", { name: "View all 21 samples" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
   });
 
