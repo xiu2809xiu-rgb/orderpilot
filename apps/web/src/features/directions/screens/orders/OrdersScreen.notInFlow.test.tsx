@@ -86,7 +86,7 @@ describe("an order typed in here that no team holds", () => {
     });
   });
 
-  it("shows the workflow's label, and asks the tracker, once a team holds it", async () => {
+  it("shows the workflow's label, and still never asks the tracker, once a team holds it", async () => {
     const calls = stubApi({
       specs: [{ ...TYPED, workflowLabel: "Waiting for payment" }],
     });
@@ -98,13 +98,62 @@ describe("an order typed in here that no team holds", () => {
     expect(within(row).getByText("Waiting for payment")).toBeVisible();
     expect(within(row).queryByText("Not in the order flow")).toBeNull();
     await user.click(within(row).getByText(TYPED.customerName));
-    await screen.findByRole("dialog");
-    await waitFor(() => {
+    const peek = await screen.findByRole("dialog");
+    expect(
+      await within(peek).findByText(/follows only the demo orders for now/),
+    ).toBeVisible();
+    expect(
+      calls.filter((call) => call.includes("/tracker/orders/SO-")),
+    ).toEqual([]);
+  });
+
+  it("never says No issues for an order the tracker does not know, whoever holds it (#616)", async () => {
+    const held = {
+      ...TYPED,
+      orderNo: "SO-20261108-0003",
+      workflowLabel: "Fields confirmed",
+      workflowOwner: "PRODUCT_MANAGER" as const,
+    };
+    stubApi({ specs: [TYPED, held] });
+    open();
+    for (const { orderNo } of [TYPED, held]) {
+      const link = await screen.findByRole("link", { name: orderNo });
+      const row = link.closest("tr");
+      if (!row) throw new Error("no row");
+      expect(within(row).queryByText("No issues")).toBeNull();
       expect(
-        calls.some((call) =>
-          call.startsWith(`GET /api/v1/tracker/orders/${TYPED.orderNo}`),
+        within(row).getByLabelText(
+          "The tracker has not answered for this order yet.",
         ),
-      ).toBe(true);
+      ).toBeVisible();
+    }
+  });
+
+  it("names the team that holds it in the row and the peek, and the peek links to its steps (prompt 020)", async () => {
+    stubApi({
+      specs: [
+        {
+          ...TYPED,
+          workflowLabel: "Fields confirmed",
+          workflowOwner: "PRODUCT_MANAGER",
+        },
+      ],
     });
+    const user = userEvent.setup();
+    open();
+    const link = await screen.findByRole("link", { name: TYPED.orderNo });
+    const row = link.closest("tr");
+    if (!row) throw new Error("no row");
+    expect(within(row).getByText("Held at Product manager")).toBeVisible();
+    expect(within(row).queryByText(/Nobody/)).toBeNull();
+    await user.click(within(row).getByText(TYPED.customerName));
+    const peek = await screen.findByRole("dialog");
+    expect(await within(peek).findByText("Product manager")).toBeVisible();
+    expect(
+      await within(peek).findByText(/follows only the demo orders for now/),
+    ).toBeVisible();
+    expect(
+      within(peek).getByRole("link", { name: "See its steps" }),
+    ).toHaveAttribute("href", `/workflows/orders/${TYPED.orderNo}`);
   });
 });

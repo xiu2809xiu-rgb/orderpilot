@@ -44,6 +44,7 @@ const order = (
   orderDate: "2026-11-10",
   shipmentDate: null,
   workflowStatus: null,
+  workflowOwnerRole: null,
   amount: {
     field: "item.unitPrice",
     classification: "confidential",
@@ -150,11 +151,12 @@ describe("isUntracked and the stage word", () => {
     workflowStatus: string | null,
   ) => ({ captureState, source, workflowStatus });
 
-  it("is true for a stored submitted order with no status and false with one", () => {
+  it("is true for a stored submitted order, whether or not a team holds it", () => {
     expect(isUntracked(entry("submitted", "stored", null))).toBe(true);
+    // Area 2 runs it, but the tracker follows only the demo orders (#616).
     expect(
       isUntracked(entry("submitted", "stored", "Waiting for payment")),
-    ).toBe(false);
+    ).toBe(true);
     expect(isTypedHere(entry("submitted", "stored", null))).toBe(true);
     expect(
       isTypedHere(entry("submitted", "stored", "Waiting for payment")),
@@ -172,5 +174,48 @@ describe("isUntracked and the stage word", () => {
   it("says an order entered here is not in the order flow, and keeps Not started for a sample", () => {
     expect(stageWordKey({ source: "stored" })).toBe("cells.notInFlow");
     expect(stageWordKey({ source: "sample" })).toBe("cells.notStarted");
+  });
+});
+
+describe("who holds an order the tracker does not know (prompt 020)", () => {
+  const stored = (patch: Partial<SalesOrderRow> = {}) =>
+    order("SO-20261213-0003", {
+      source: "stored",
+      captureState: "submitted",
+      workflowStatus: "Fields confirmed",
+      workflowOwnerRole: "PRODUCT_MANAGER",
+      ...patch,
+    });
+  const join = (orders: SalesOrderRow[], tracker: TrackerOrder[] = []) =>
+    joinOrders({ orders, tracker, toConfirm: new Set(), flow: FLOW });
+
+  it("takes the team from area 2's workflow when the tracker has no row", () => {
+    const [row] = join([stored()]);
+    expect(row?.ownerRole).toBe("PRODUCT_MANAGER");
+    expect(row?.status).toBeNull();
+  });
+
+  it("keeps the tracker's team when the tracker has one", () => {
+    const [row] = join(
+      [stored()],
+      [tracked("SO-20261213-0003", "c", { ownerRole: "APPROVER" })],
+    );
+    expect(row?.ownerRole).toBe("APPROVER");
+  });
+
+  it("counts an order a team holds as open, and a cancelled one, which nobody holds, as finished", () => {
+    const [held, cancelled] = join([
+      stored(),
+      stored({ workflowStatus: "Cancelled", workflowOwnerRole: null }),
+    ]);
+    expect(held && isOpen(held)).toBe(true);
+    expect(cancelled && isOpen(cancelled)).toBe(false);
+  });
+
+  it("names nobody for an order no team holds", () => {
+    const [row] = join([
+      stored({ workflowStatus: null, workflowOwnerRole: null }),
+    ]);
+    expect(row?.ownerRole).toBeNull();
   });
 });

@@ -28,7 +28,8 @@ interface State {
   name: string;
   row: OrderRow;
   /** The same order as the page reads it. */
-  found: Pick<SalesOrderDetail, "source" | "captureState" | "workflowStatus">;
+  found: Pick<SalesOrderDetail, "source" | "captureState" | "workflowStatus"> &
+    Partial<Pick<SalesOrderDetail, "workflowOwnerRole">>;
   /** The tracker's timeline, for the orders the tracker knows. */
   order?: Pick<OrderTimeline, "ownerRole" | "status">;
   word: string;
@@ -99,13 +100,31 @@ const STATES: State[] = [
       source: "stored",
       captureState: "submitted",
       workflowStatus: "Waiting for payment",
+      ownerRole: "FINANCE",
     }),
     found: {
       source: "stored",
       captureState: "submitted",
       workflowStatus: "Waiting for payment",
+      workflowOwnerRole: "FINANCE",
     },
-    word: "Not set",
+    word: "Finance",
+  },
+  {
+    name: "a stored order that was cancelled",
+    row: makeRow({
+      ...none,
+      source: "stored",
+      captureState: "submitted",
+      workflowStatus: "Cancelled",
+    }),
+    found: {
+      source: "stored",
+      captureState: "submitted",
+      workflowStatus: "Cancelled",
+      workflowOwnerRole: null,
+    },
+    word: "Nobody",
   },
 ];
 
