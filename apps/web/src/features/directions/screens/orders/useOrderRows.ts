@@ -4,6 +4,7 @@ import {
   useTrackerFlow,
   useTrackerList,
 } from "@/lib/api/generated/endpoints/tracker/tracker";
+import { KEEP_FRESH } from "@/lib/useListCount";
 import { joinOrders, type OrderRow } from "./orderRow";
 
 /** The most the API gives at once. A list this long is read whole, so every view and count is exact. */
@@ -21,11 +22,15 @@ const keep = (enabled: boolean) => ({
  * tab's number is always what it opens. A role that cannot read the tracker
  * still gets its orders, with the tracker's columns empty. With `enabled`
  * false nothing is requested: the home page's counts ask only when a tile
- * opens this list.
+ * opens this list. The orders themselves ask again on their own, because other
+ * people enter them; the tracker holds only the samples, which do not move.
  */
 export function useOrderRows(enabled = true) {
   const KEEP = keep(enabled);
-  const orders = useOrdersList({ pageSize: LOADED }, KEEP);
+  const orders = useOrdersList(
+    { pageSize: LOADED },
+    { query: { ...KEEP.query, ...KEEP_FRESH } },
+  );
   const tracker = useTrackerList({ pageSize: LOADED }, KEEP);
   const toConfirm = useTrackerList(
     { documentToConfirm: "true", pageSize: LOADED },

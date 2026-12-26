@@ -482,6 +482,12 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P30 | The product's name, the rows and the signed-in person at 1536x730             | They start on one line, within 1 px, and the mark has loaded        | End-to-end  | Today (#701)                |
 | P31 | The longest role at 1280 and 1440 px, and the phone menu at 360x740           | The role shows whole; names stay 20 px and whole beside their count | End-to-end  | Today (#701)                |
 | P32 | A name in the panel that is cut off, and one that is not                      | The first shows whole in a tooltip, the second has no tooltip       | Component   | Today (#701)                |
+| P33 | The menu, the queue and its samples, for Support on the demo's exceptions     | Menu and page count stored records; the page names the samples      | End-to-end  | Today (#703)                |
+| P34 | My tasks stays open while a colleague submits another order                   | The page, the menu and Home's tile show one number, and it grows    | End-to-end  | Today (#703)                |
+| P35 | Tasks, reminders and exceptions asked for with `source=stored`                | No sample among them; `meta.samples` says how many were left out    | Integration | Today (#703)                |
+| P36 | The page's answer is newer than the menu's count, and then older              | The menu takes the page's size; then the page asks again            | Component   | Today (#703)                |
+| P37 | The window is hidden for a while, and then in front again                     | No request while it is hidden; one as soon as it is in front        | Component   | Today (#703)                |
+| P38 | The bell, My tasks, Reminders and Home when only samples are left             | No number and nothing waiting; the samples stand apart, named       | Component   | Today (#703)                |
 
 ## 5. Entry and exit
 

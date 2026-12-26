@@ -33,9 +33,7 @@ describe("a home count tile and its press", () => {
   it("is one link inside a card that answers a press and keeps the ring out", async () => {
     stubApi({ specs: SPECS });
     renderAt(<CountTile cue={cue()} />, "/");
-    const link = await screen.findByRole("link", {
-      name: /^Open orders\s*\d+$/,
-    });
+    const link = await screen.findByRole("link", { name: /^Open orders/ });
     const face = link.parentElement;
     expect(face).toHaveClass("kit-press-face");
     expect(face?.parentElement).toHaveAttribute("data-pulse", "off");

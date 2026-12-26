@@ -31,7 +31,10 @@
     "actionOn": "{{action}} for {{order}}",
     "openOrder": "Open order",
     "more": "{{count}} more waiting",
-    "viewAll": "View all {{total}} tasks",
+    "moreSamples_one": "{{count}} more sample",
+    "moreSamples_other": "{{count}} more samples",
+    "samples": "Samples",
+    "viewAll": "View all tasks",
     "sprTask": {
       "APPROVE_SPR": "Approve {{recordNo}}"
     },
@@ -69,6 +72,7 @@
     }
   },
   "timeline": {
+    "sample": "Sample",
     "title": "My timeline",
     "intro": "What you finished, what you are on, and what comes next.",
     "summaryNone": "Nothing is waiting, so there is nothing to clear.",
@@ -109,7 +113,7 @@
     "title": "Orders in each step",
     "sales": "Sales orders",
     "purchase": "Purchase orders",
-    "summary": "{{count}} open sales orders. The busiest step is {{step}}.",
+    "summary": "{{count}} open sample orders. The busiest step is {{step}}.",
     "step": {
       "busiest": "Busiest step",
       "other": "Step"
@@ -124,6 +128,8 @@
   },
   "block": {
     "viewAll": "View all ({{total}})",
+    "viewSamples_one": "View the {{count}} sample",
+    "viewSamples_other": "View all {{count}} samples",
     "actionOn": "{{action}}: {{record}}",
     "refused": {
       "event": "Event {{sequence}}"
