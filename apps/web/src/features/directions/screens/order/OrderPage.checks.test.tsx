@@ -1,16 +1,26 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Role } from "@orderpilot/shared";
+import type { ReactElement } from "react";
 import { ChecksTab } from "./ChecksTab";
 import {
   checksTabHooks,
   checksWith,
+  ORDER,
   price,
   quantity,
   unitPricePlace,
   type Check,
 } from "./checksTabTestKit";
+import { renderWithToasts } from "./orderPageTestKit";
 import { isPriceCheck } from "./priceChecks";
+import { stubApi } from "../orders/ordersTestKit";
+
+/** The tab needs a query client and a stubbed API, because its matches section asks for itself. */
+function render(element: ReactElement) {
+  stubApi();
+  return renderWithToasts(element, "/");
+}
 
 /**
  * The Checks tab for a role whose prices are masked. The tracker sends every
@@ -185,6 +195,7 @@ describe("the PO version a check ran on", () => {
   const draw = (currentPoVersionNo: number | null, checks: Check[]) =>
     render(
       <ChecksTab
+        orderNo={ORDER}
         checks={checks}
         priceMask={null}
         typedHere={false}
@@ -216,6 +227,7 @@ describe("the PO version a check ran on", () => {
   it("says typed-in orders are not checked, including every PO version, for a revised order", () => {
     const view = render(
       <ChecksTab
+        orderNo={ORDER}
         checks={[]}
         priceMask={null}
         typedHere
@@ -227,8 +239,10 @@ describe("the PO version a check ran on", () => {
         "Orders typed in here are not checked, and that includes every PO version of this order. Checks run on documents that have been read.",
       ),
     ).toBeVisible();
-    view.rerender(
+    view.unmount();
+    render(
       <ChecksTab
+        orderNo={ORDER}
         checks={[]}
         priceMask={null}
         typedHere
