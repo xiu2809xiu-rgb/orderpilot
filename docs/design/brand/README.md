@@ -14,4 +14,4 @@
 
 ## How this copy was made
 
-The file Spectra sent also held the private data of the design program it was drawn in, with a person's name and other drawings, and a thumbnail. This repository is public, so those were left out. The page, its fonts and its drawing commands are unchanged: drawn at twice its size, the copy and the original do not differ in a single pixel. A test refuses a sheet that brings the private data back.
+The file Spectra sent also held data that its design program keeps for itself, and a thumbnail. Neither is part of the logo and this repository is public, so both were left out. The page, its fonts and its drawing commands are unchanged: drawn at twice its size, the copy and the original do not differ in a single pixel. A test refuses a sheet that brings the private data back.

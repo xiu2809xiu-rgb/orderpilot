@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
-  <!-- Spectra's own mark, point for point from docs/design/brand/spectra-logos.pdf. Never redraw or recolour it: brandMark.test.ts compares the two. -->
+  <!-- Spectra's own mark, point for point from docs/design/brand/spectra-logos.pdf. Never redraw or recolour it: Logo.test.tsx compares the two. -->
   <rect width="160" height="160" rx="36" fill="#ffffff"/>
   <g transform="translate(26.2255 15.436)">
     <path fill="#515151" d="M0 76.3028 L0 98.3998 L53.343 129.1278 L107.549 98.0538 L107.549 64.9088 L54.206 33.6628 L30.383 47.4738 L42.64 55.0688 L53.774 49.1998 L94.602 73.0228 L94.602 90.2858 L53.774 113.9358 L12.602 89.5958 L12.602 83.8988 Z"/>
