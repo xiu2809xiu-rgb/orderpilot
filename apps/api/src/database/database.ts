@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { errorNameOf } from "../common/error-name.js";
 import type { Prisma } from "../generated/prisma/client.js";
-import { PrismaService } from "./prisma.service.js";
+import { PrismaService, type TableName } from "./prisma.service.js";
 
 /** What a repository queries: the client, or the open transaction. */
 export type DbClient = Prisma.TransactionClient;
@@ -10,10 +10,15 @@ export type DbClient = Prisma.TransactionClient;
 /** Work that must not start before the commit, such as adding a job to a queue. */
 export type AfterCommit = () => Promise<void>;
 
+/** Told which tables a change wrote, once it is stored. */
+export type WrittenListener = (tables: ReadonlySet<TableName>) => void;
+
 interface OpenTransaction {
   readonly client: DbClient;
   /** Filled while the work runs, and run in this order once it has committed. */
   readonly afterCommit: AfterCommit[];
+  /** The tables the work has changed so far. */
+  readonly written: Set<TableName>;
 }
 
 /**
@@ -30,8 +35,15 @@ interface OpenTransaction {
 export class Database {
   private readonly logger = new Logger(Database.name);
   private readonly open = new AsyncLocalStorage<OpenTransaction>();
+  private readonly writtenListeners: WrittenListener[] = [];
 
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {
+    prisma.noteWrites((table) => {
+      const open = this.open.getStore();
+      if (open === undefined) this.tellWritten(new Set([table]));
+      else open.written.add(table);
+    });
+  }
 
   /** The open transaction if there is one, else the shared client. */
   get client(): DbClient {
@@ -58,10 +70,12 @@ export class Database {
   ): Promise<T> {
     if (this.inTransaction) return work();
     const afterCommit: AfterCommit[] = [];
+    const written = new Set<TableName>();
     const result = await this.prisma.client.$transaction(
-      (client) => this.open.run({ client, afterCommit }, work),
+      (client) => this.open.run({ client, afterCommit, written }, work),
       options?.timeoutMs === undefined ? {} : { timeout: options.timeoutMs },
     );
+    if (written.size > 0) this.tellWritten(written);
     for (const next of afterCommit) await this.runAfterCommit(next);
     return result;
   }
@@ -81,9 +95,32 @@ export class Database {
     open.afterCommit.push(work);
   }
 
+  /**
+   * Calls `listener` after every change that is stored, with the tables it
+   * wrote: once for a transaction, and never for one that rolled back. It
+   * covers every module, those that know nothing of the listener too.
+   */
+  onWritten(listener: WrittenListener): void {
+    this.writtenListeners.push(listener);
+  }
+
   /** Cheap round trip for the readiness check. */
   async ping(): Promise<void> {
     await this.prisma.client.$queryRaw`SELECT 1`;
+  }
+
+  /** The change is stored by now, so a listener that throws must not make it look like a failure. */
+  private tellWritten(tables: ReadonlySet<TableName>): void {
+    for (const listener of this.writtenListeners) {
+      try {
+        listener(tables);
+      } catch (error) {
+        this.logger.error(
+          { errorName: errorNameOf(error) },
+          "A listener for written tables failed; the change itself is stored",
+        );
+      }
+    }
   }
 
   private async runAfterCommit(work: AfterCommit): Promise<void> {
