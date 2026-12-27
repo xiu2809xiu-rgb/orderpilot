@@ -1,0 +1,37 @@
+[
+ {
+  "id": 9403,
+  "file": "apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/extraction/pi-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/po-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/invoice-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/packing-list-rule-reader.test.ts"
+  ],
+  "from": 11553,
+  "to": 11578,
+  "put": "",
+  "line": 332,
+  "what": "an address that starts in the label's own piece ends at its first line",
+  "was": "first.piece !== label && "
+ },
+ {
+  "id": 24,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-review.test.ts"
+  ],
+  "from": 5158,
+  "to": 5163,
+  "put": "true",
+  "line": 144,
+  "what": "false to true",
+  "was": "false"
+ }
+]
