@@ -72,20 +72,29 @@ const styleOf = (target: Locator, name: string) =>
   );
 
 /** How much of the row at the end of a scrolling list is in sight: 0 is none of it, 1 all. */
-const lastRowInSight = (list: Locator) =>
-  list.evaluate((el) => {
+const lastRowInSight = (list: Locator, rows: string) =>
+  list.evaluate((el, each) => {
     const end = el.getBoundingClientRect().bottom;
-    for (const row of el.querySelectorAll("[role=option]")) {
+    for (const row of el.querySelectorAll(each)) {
       const { top, bottom, height } = row.getBoundingClientRect();
       if (top <= end && bottom > end) return (end - top) / height;
     }
     return 1;
-  });
+  }, rows);
 
 /** A list that goes on says so by ending in the middle of a row, where the words are. */
-async function expectToGoOn(list: Locator) {
-  await expect.poll(() => lastRowInSight(list)).toBeGreaterThan(0.35);
-  expect(await lastRowInSight(list)).toBeLessThan(0.65);
+async function expectToGoOn(list: Locator, rows = "[role=option]") {
+  await expect.poll(() => lastRowInSight(list, rows)).toBeGreaterThan(0.35);
+  expect(await lastRowInSight(list, rows)).toBeLessThan(0.65);
+}
+
+/** The list behind Columns, once it has come in. */
+async function openColumns(page: Page, how: "click" | "tap") {
+  await page.getByRole("button", { name: /^Columns/ })[how]();
+  const list = page.getByRole("list", { name: "Show and order columns" });
+  await expect(list.getByRole("listitem")).toHaveCount(11);
+  await untilQuiet(page);
+  return list;
 }
 
 /** Whether the line that shows where the keyboard is stands round a row. */
@@ -259,6 +268,14 @@ test.describe("a dropdown on a laptop", () => {
     await expectToGoOn(listOf(page));
   });
 
+  test("shows the eleven columns of the items at once", async ({ page }) => {
+    await openItems(page);
+    const list = await openColumns(page, "click");
+    expect(
+      await list.evaluate((el) => el.scrollHeight - el.clientHeight),
+    ).toBeLessThanOrEqual(0);
+  });
+
   test("closes alone: the other filters or the question it stands in stay open", async ({
     page,
   }) => {
@@ -401,6 +418,9 @@ test.describe("on a phone", () => {
     expect(dots.width).toBeGreaterThanOrEqual(44 - SAME);
     expect(dots.height).toBeGreaterThanOrEqual(44 - SAME);
     expect(dots.right).toBeLessThanOrEqual(PHONE.viewport.width);
+
+    // Its columns are more than a phone shows, and the list says so.
+    await expectToGoOn(await openColumns(page, "tap"), "li");
   });
 });
 
