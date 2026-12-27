@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,9 +7,8 @@ import { useToastStore } from "@/components/common/toast";
 import { PictureChoiceError } from "@/lib/pictures/prepare-picture";
 import { stubImage } from "@/test/fakeImage";
 import { axeViolations } from "@/test/axe";
-import { errorBody, sessionFor } from "@/test/fixtures";
+import { errorBody } from "@/test/fixtures";
 import { server } from "@/test/server";
-import { useSessionStore } from "@/stores/session";
 import { PictureEditor } from "./PictureEditor";
 import {
   answerMine,
@@ -108,23 +107,6 @@ describe("choosing and sending a picture", () => {
     ]) {
       expect(screen.getByText(words)).toBeInTheDocument();
     }
-  });
-
-  it("says in a demo session, and only there, that the role's account is shared", async () => {
-    const shared = "Everyone who signs in as this role can see it too.";
-    answerMine(emptyPicture());
-    renderSettings(<PictureEditor imageFailed={false} />);
-    await chooseAFile();
-    expect(await screen.findByText(shared)).toBeInTheDocument();
-    act(() => {
-      useSessionStore
-        .getState()
-        .setSession({ ...sessionFor("SUPPORT"), demo: false });
-    });
-    expect(
-      screen.getByRole("button", { name: "Send for review" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(shared)).toBeNull();
   });
 
   it("drops the chosen picture on Cancel, sends nothing, and puts focus back on the choose button", async () => {

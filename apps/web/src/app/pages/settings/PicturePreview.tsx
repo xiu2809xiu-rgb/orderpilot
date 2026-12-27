@@ -13,12 +13,9 @@ import type { PictureUpload } from "./usePictureUpload";
 export function PicturePreview({
   upload,
   limit,
-  shared,
 }: {
   upload: PictureUpload;
   limit: number;
-  /** A demo account: everybody who signs in as the role is the owner. */
-  shared: boolean;
 }) {
   const { t } = useTranslation("settings");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -57,7 +54,6 @@ export function PicturePreview({
         <div className="fs-14 max-w-prose text-muted-foreground">
           <p>{t("account.picture.previewDevice")}</p>
           <p>{t("account.picture.previewReview")}</p>
-          {shared ? <p>{t("account.picture.previewShared")}</p> : null}
         </div>
         {refusal === null ? null : (
           <PictureRefusalAlert refusal={refusal} limit={limit} />

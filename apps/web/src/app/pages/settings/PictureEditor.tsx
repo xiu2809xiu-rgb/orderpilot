@@ -125,11 +125,7 @@ export function PictureEditor({ imageFailed }: { imageFailed: boolean }) {
             </AlertDescription>
           </Alert>
         ) : null}
-        <PicturePreview
-          upload={upload}
-          limit={uploads.limit}
-          shared={session.demo}
-        />
+        <PicturePreview upload={upload} limit={uploads.limit} />
       </div>
       {live && removing ? (
         <Suspense fallback={null}>
