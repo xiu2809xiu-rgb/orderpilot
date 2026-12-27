@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
+- **Amended:** 27 Dec 2026 ([#723](https://github.com/xiu2809xiu-rgb/orderpilot/issues/723)) by [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md): decision 2. Home has no tiles any more. A menu entry still declares its count itself, and `useListCount` still holds the one query key for a list.
 - **Story:** P-39, module navigation showing only what is real (issue 125). Amended by #703, at the end
 
 ## Context
@@ -33,7 +34,7 @@ The sidebar grouped one entry per feature under four headings, with Home and Set
 Story [#703](https://github.com/xiu2809xiu-rgb/orderpilot/issues/703). Once the site was live, Richie asked for numbers that are real and update by themselves. Until then every exception the menu counted was a sample, My tasks added the samples' tasks to the stored ones, and a number could stay old until the page was loaded again.
 
 1. **A count is of stored records.** The lists of tasks, reminders and exceptions take `source=stored` or `source=sample`, as the Orders list does ([ADR 0046](0046-orders-samples-and-stored-rows.md)). A record is as real as its order: `orderSourceOf` in `packages/shared` reads the order's number, and a task that names no order is stored. The API decides, and the screens label by the same function.
-2. **The samples are named, never added.** The three lists say in `meta.samples` how many samples match the same filters. A page's head and a Home tile name them beside the number, a bell with nothing else to show links to them, and My tasks and Reminders list them apart, under a heading that calls them samples. The menu and the rail's dot leave them out.
+2. **The samples are named, never added.** The three lists say in `meta.samples` how many samples match the same filters. A page's head names them, and so did Home's tiles until [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md), beside the number, a bell with nothing else to show links to them, and My tasks and Reminders list them apart, under a heading that calls them samples. The menu and the rail's dot leave them out.
 3. **A count and its page are one number.** Both ask the same list. An open page writes its size into the count, and a newer count that differs makes the page ask again (`useCountInStep`).
 4. **A count asks again by itself:** every 30 seconds while its tab is in front, when the person comes back to the tab, and after their own change. A hidden tab asks nothing, and since #716 neither does one in front that nobody has used for half an hour ([ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md)).
 

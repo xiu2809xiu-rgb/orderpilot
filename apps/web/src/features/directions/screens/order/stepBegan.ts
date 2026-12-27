@@ -7,12 +7,11 @@ interface RecordedStep {
 
 /**
  * The step of the journey's nine (1 to 9, the tracker's order) that each step
- * of the workflow's record finishes. It follows the mapping of task kinds in
- * `screens/home/timelineModel.ts`: confirming the fields belongs to taking in
+ * of the workflow's record finishes: confirming the fields belongs to taking in
  * the PO, an SPR approval to the stock step, and both the invoice and the
- * shipping documents to the documents step, which is where Home puts the task
- * that adds them. Packing is step 5. A key that is not here is not a step this
- * page can place, so it is ignored: the record may gain steps before this does.
+ * shipping documents to the documents step. Packing is step 5. A key that is
+ * not here is not a step this page can place, so it is ignored: the record may
+ * gain steps before this does.
  */
 const POSITION_OF_STEP: ReadonlyMap<string, number> = new Map([
   ["po-received", 1],

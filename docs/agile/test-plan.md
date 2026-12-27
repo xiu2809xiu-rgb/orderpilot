@@ -494,6 +494,10 @@ Each row is a case some test must cover. The story is the one that brings the te
 | L5  | The live site is checked after a release                         | Swagger is closed, with the API's own 404. An open page, or a 404 from nginx, fails     | Script | Today (#699) |
 | L6  | The database has no demo users                                   | On a server's first release a note says to run the seed. On a later one it is a failure | Script | Today (#699) |
 | L7  | The smoke test is given a flag it does not know                  | It names the flag and checks nothing                                                    | Script | Today (#699) |
+| L8  | A release does not start, and no release was ever recorded       | The version that ran before is started again, and the script ends with an error         | Script | Today (#721) |
+| L9  | The first release that works, on a server started by hand        | It records the version that ran as the one to go back to, and keeps its images          | Script | Today (#721) |
+| L10 | A release on a server where nothing answers yet                  | It records that there is nothing to go back to                                          | Script | Today (#721) |
+| L11 | A release whose images or migrations fail                        | What runs is not restarted, and the tag of the last release is back in `.env`           | Script | Today (#721) |
 
 ### Platform and UI
 
@@ -523,7 +527,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P22 | Axe with the More menu open, in light and dark                                | No violations, with aria-hidden-focus off (Radix hides the page)    | End-to-end  | Today (#541)                |
 | P23 | The side panel's rows for Support at 1440x900 and 1024x768, and in the rail   | 48 to 72 px, alike and as wide as the panel; the rail 48 px up      | End-to-end  | Today (#588, #701)          |
 | P24 | The settings gear beside the account button, and the Help and words section   | The gear is a 48 px link; no Help button; the glossary is listed    | Component   | Today (#588)                |
-| P25 | Home's head for Support at 1440, 1024 and 768, and on a phone                 | Numbers right of the greeting, under it at 768, no sideways scroll  | End-to-end  | Today (#588)                |
+| P25 | Home at 1440, 1280, 1024 and 768, and on a phone                              | Each value whole and near its words, and nothing scrolls sideways   | End-to-end  | Today (#588)                |
 | P26 | The title of Orders, Customers, an item and an order, at 1440x900             | It starts within 1 px of the card or table frame under it           | End-to-end  | Today (#541)                |
 | P27 | The kit sheet at `/gallery/kit` on the built site, in light and in dark       | Ten colour pairs are measured, each 4.5:1 or more; no error page    | End-to-end  | Today (#695)                |
 | P28 | The mark the app shows, against the sheet that Spectra sent                   | The same points and colours, one file, no private data in the sheet | Component   | Today (#701)                |
@@ -532,11 +536,11 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P31 | The longest role at 1280 and 1440 px, and the phone menu at 360x740           | The role shows whole; names stay 20 px and whole beside their count | End-to-end  | Today (#701)                |
 | P32 | A name in the panel that is cut off, and one that is not                      | The first shows whole in a tooltip, the second has no tooltip       | Component   | Today (#701)                |
 | P33 | The menu, the queue and its samples, for Support on the demo's exceptions     | Menu and page count stored records; the page names the samples      | End-to-end  | Today (#703)                |
-| P34 | My tasks stays open while a colleague submits another order                   | The page, the menu and Home's tile show one number, and it grows    | End-to-end  | Today (#703)                |
+| P34 | My tasks stays open while a colleague submits another order                   | The page and the menu show one number, and it grows                 | End-to-end  | Today (#703)                |
 | P35 | Tasks, reminders and exceptions asked for with `source=stored`                | No sample among them; `meta.samples` says how many were left out    | Integration | Today (#703)                |
 | P36 | The page's answer is newer than the menu's count, and then older              | The menu takes the page's size; then the page asks again            | Component   | Today (#703)                |
 | P37 | The window is hidden for a while, and then in front again                     | No request while it is hidden; one as soon as it is in front        | Component   | Today (#703)                |
-| P38 | The bell, My tasks, Reminders and Home when only samples are left             | No number and nothing waiting; the samples stand apart, named       | Component   | Today (#703)                |
+| P38 | The bell, My tasks and Reminders when only samples are left                   | No number and nothing waiting; the samples stand apart, named       | Component   | Today (#703)                |
 | P39 | One of two handlers of an event fails                                         | Its writes are undone, and only that one runs again, a minute later | Integration | Today (P-15)                |
 | P40 | Two deliveries of the outbox run at the same time                             | Each handler gets each event once                                   | Integration | Today (P-15)                |
 | P41 | A document is confirmed, reopened and confirmed again                         | Three events, handed over in that order                             | Integration | Today (P-15)                |
@@ -563,6 +567,10 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P62 | A page is left open and nobody uses it for half an hour                       | It asks for nothing, says so, and catches up once somebody is back  | End-to-end  | Today (#716)                |
 | P63 | A tab is left open for a day                                                  | It stops renewing its session                                       | Unit        | Today (#716)                |
 | P64 | The server's file asks Docker to check /health/ready again                    | The check of the deployment files refuses it                        | Unit        | Today (#716)                |
+| P65 | Home for every role: with tasks, with none, and while they load               | One large thing first, and one filled button at the most            | Component   | Today (#723)                |
+| P66 | A double click on the button of the task in hand                              | One task is done, and the next one is neither done nor opened       | Component   | Today (#723)                |
+| P67 | Home while its tasks cannot be loaded, or may not be read                     | The error with its trace id, or why, and the rest of the page       | Component   | Today (#723)                |
+| P68 | Home when only samples are left                                               | The task, each line and the link to the rest say that they are      | Component   | Today (#723)                |
 
 ## 5. Entry and exit
 

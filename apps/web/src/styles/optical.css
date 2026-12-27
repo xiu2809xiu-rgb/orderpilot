@@ -42,14 +42,6 @@
       (0.5lh - var(--optical-cap-gap)) * var(--optical-keep, 1)
     );
   }
-
-  /* An icon that sat on the first line of trimmed text (it had mt-0.5, which
-     centres a 16 px icon on a 20 px line) moves up with the letters: the
-     margin it had, less the trim. Without it the icon would end up 5 px below
-     the capitals it belongs to. */
-  .icon-after-trim {
-    margin-top: calc(0.125rem - (0.5lh - var(--optical-cap-gap)));
-  }
 }
 
 /* HEADINGS: start where the content below starts.

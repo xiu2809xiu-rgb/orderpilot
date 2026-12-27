@@ -1,5 +1,5 @@
-/* The one look of tabs: a glass strip with a pill for each tab, and a glowing
-   pill under the one that is open. It is the strip of the Orders views, so
+/* The one look of tabs: a strip with a pill for each tab, and a tinted pill
+   with a thin edge under the one that is open. It is the strip of the Orders views, so
    every set of tabs in the app reads as the same control. Plain rules with
    no layer, so they sit above Tailwind's utilities. Repeats .od-views and
    .od-view of orders.css. */

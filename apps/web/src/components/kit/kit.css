@@ -212,8 +212,8 @@
    springs back. Only transform moves: the wrapper (.kit-press) never does, so
    the link's hit box stays put. The tint is the pressed state that needs no
    motion, so it stays when motion is off. It is an inset shadow over the
-   card's own fill and sheen, not a new background colour, which would make
-   the glass see-through while pressed. At rest the face has no transform
+   card's own fill, not a new background colour, which would show the ground
+   through a tint while pressed. At rest the face has no transform
    at all, which keeps its text sharp. */
 .kit-press {
   perspective: 600px;

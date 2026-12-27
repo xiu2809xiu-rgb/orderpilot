@@ -9,7 +9,7 @@ import {
   SectionCardSkeleton,
   TableSkeleton,
 } from "./skeletons";
-import { RowSkeletons } from "@/features/directions/screens/home/RowSkeletons";
+import { LineBones } from "@/features/directions/screens/home/HomeBones";
 import { BoardState } from "@/features/directions/screens/orders/BoardState";
 import { OrdersSkeleton } from "@/features/directions/screens/orders/OrdersSkeleton";
 import { InsightsSkeleton } from "@/features/insights/InsightsSkeleton";
@@ -90,7 +90,7 @@ describe("table and list skeletons stay still", () => {
   });
 
   it("the rows of a list on Home", () => {
-    expectStill(render(<RowSkeletons rows={2} />).container, 6);
+    expectStill(render(<LineBones rows={2} />).container, 2);
   });
 
   it("the rows of the orders table, while the head and filters shimmer", () => {

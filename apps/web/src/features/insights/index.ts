@@ -8,7 +8,6 @@ registerAction({
   label: "quickActions.kpis",
   icon: ChartColumn,
   permission: "insights.read",
-  quick: true,
   keywords: ["measures", "numbers"],
   run: ({ navigate }) => {
     navigate("/insights");
@@ -29,6 +28,5 @@ export default defineFeature({
       icon: ChartColumn,
     },
   ],
-  cues: [],
   Page: lazy(() => import("./InsightsPage")),
 });

@@ -1,32 +1,20 @@
-import type { ReactNode } from "react";
-import { BlurFade } from "@/components/kit/BlurFade";
 import { formatLongDay } from "@/lib/format";
 import { opticalStyle } from "@/lib/opticalEdge";
 
 /**
- * The head of Home: the same markup as the shared PageHeader, so it looks and
- * reads the same, with its first view added. The greeting and the date arrive
- * with a short blur and rise, then the line under them (when its numbers are
- * known). Its figures are the true ones from the first frame: a count that
- * runs while a person reads the line shows them wrong numbers. The buttons are
- * not wrapped: they are there and usable from the first frame.
+ * The head of Home: the greeting and the date, small, because the first thing
+ * to look at is the task under them.
  */
-export function HomeHeader({
-  title,
-  actions,
-}: {
-  title: string;
-  actions?: ReactNode;
-}) {
+export function HomeHeader({ title }: { title: string }) {
   return (
     <header className="dx-page-head">
-      <BlurFade offset={8} blur={4}>
-        <h1 className="dx-title optical-start" style={opticalStyle(title)}>
-          {title}
-        </h1>
-        <p className="dx-title-context">{formatLongDay(new Date())}</p>
-      </BlurFade>
-      {actions ? <div className="dx-page-actions">{actions}</div> : null}
+      <h1
+        className="dx-title home-greeting optical-start"
+        style={opticalStyle(title)}
+      >
+        {title}
+      </h1>
+      <p className="dx-title-context">{formatLongDay(new Date())}</p>
     </header>
   );
 }

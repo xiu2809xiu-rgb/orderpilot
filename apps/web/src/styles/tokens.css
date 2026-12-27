@@ -1,16 +1,14 @@
-/* Design tokens: Spectra, "the aurora" (P-107). A navy ground with teal and
-   cyan blooms (a pale aqua sky in light) and work on glass over it. Colours
-   are hex or rgb() so the contrast test (tokens.test.ts) can read them.
-   Components use these names through Tailwind, never raw values. Panels that
-   carry a table or a form use --panel-strong, which is opaque enough for
-   4.5:1 text over any part of the ground (the test measures it). Dark is the
-   hero scheme. */
+/* Design tokens: Spectra, calm (ADR 0114). One plain ground, opaque cards
+   with a thin line for an edge, and one teal accent, used where it says
+   something. Colours are hex or rgb() so the contrast test (tokens.test.ts)
+   can read them. Components use these names through Tailwind, never raw
+   values. */
 
 :root {
   /* Light scheme */
-  --background: #f2f9fa;
+  --background: #f7f9fb;
   --foreground: #0b2239;
-  --card: rgb(255 255 255 / 0.86);
+  --card: #ffffff;
   --card-foreground: #0b2239;
   --popover: #ffffff;
   --popover-foreground: #0b2239;
@@ -48,31 +46,16 @@
   --sidebar-accent: rgb(14 124 134 / 0.14);
   --sidebar-accent-foreground: #0b2239;
 
-  --panel: rgb(255 255 255 / 0.82);
-  --panel-strong: rgb(255 255 255 / 0.92);
-  --panel-filter: blur(18px) saturate(140%);
+  --panel: #ffffff;
+  --panel-strong: #ffffff;
+  --panel-filter: none;
   --panel-border: rgb(9 34 57 / 0.1);
-  /* A pale aqua sky with teal and sky blooms that can be seen. */
-  --ground-image:
-    radial-gradient(65% 60% at 4% 2%, rgb(14 124 134 / 0.5), transparent 75%),
-    radial-gradient(
-      55% 55% at 100% 6%,
-      rgb(56 160 230 / 0.42),
-      transparent 75%
-    ),
-    radial-gradient(
-      60% 55% at 14% 100%,
-      rgb(14 124 134 / 0.38),
-      transparent 75%
-    ),
-    radial-gradient(
-      45% 50% at 100% 92%,
-      rgb(56 160 230 / 0.3),
-      transparent 75%
-    ),
-    radial-gradient(50% 45% at 58% 42%, rgb(46 200 214 / 0.22), transparent 75%);
-  --glow: 0 8px 28px rgb(14 124 134 / 0.18);
-  --shadow-card: 0 1px 2px rgb(9 34 57 / 0.06), 0 8px 24px rgb(9 34 57 / 0.06);
+  /* The ground is one colour, with no picture on it. */
+  --ground-image: none;
+  /* No light round a surface. It stands in lists of shadows, where "none" is
+     not allowed, so it is a shadow that draws nothing. */
+  --glow: 0 0 0 transparent;
+  --shadow-card: 0 1px 2px rgb(9 34 57 / 0.05);
   --shadow-pop: 0 12px 40px rgb(9 34 57 / 0.18);
 
   /* Seven type sizes and no more: 12, 14, 16, 18, 20, 28 and 32 px. Tailwind's
@@ -112,19 +95,14 @@
   --spring-pop-stiffness: 400;
   --spring-pop-damping: 28;
 
-  /* Structure. Spectra works on glass over the aurora: cards blur what is
-     behind them, 16 px corners, a highlight along the top edge and a faint
-     glowing border. The panel and the bar float as glass too. */
+  /* Structure. A card is a plain surface: 16 px corners, a thin line for an
+     edge, no sheen and no blur. The side panel and the bar are the same. */
   --dx-card-bg: var(--card);
   --dx-card-work-bg: var(--panel-strong);
-  --dx-card-sheen: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.45),
-    transparent 38%
-  );
-  --dx-card-border: 1px solid rgb(14 124 134 / 0.28);
-  --dx-card-shadow: inset 0 1px 0 #ffffff, 0 8px 28px rgb(14 124 134 / 0.16);
-  --dx-card-filter: blur(18px) saturate(140%);
+  --dx-card-sheen: none;
+  --dx-card-border: 1px solid var(--border);
+  --dx-card-shadow: 0 1px 2px rgb(9 34 57 / 0.04);
+  --dx-card-filter: none;
   --dx-card-pad: var(--space-3);
   /* The page rhythm (docs/design/design-system.md). The head binds to its
      content at 24 px; major blocks stand 32 px apart; cards side by side and
@@ -171,15 +149,10 @@
   --dx-group-tracking: 0.01em;
   --dx-group-colour: var(--muted-foreground);
   --dx-hover-bg: rgb(14 124 134 / 0.1);
-  --dx-current-bg: rgb(14 124 134 / 0.16);
-  --dx-current-image: linear-gradient(
-    100deg,
-    rgb(14 124 134 / 0.22),
-    rgb(56 160 230 / 0.14)
-  );
+  --dx-current-bg: rgb(14 124 134 / 0.1);
+  --dx-current-image: none;
   --dx-current-fg: var(--foreground);
-  --dx-current-shadow:
-    inset 0 0 0 1px rgb(14 124 134 / 0.36), 0 4px 16px rgb(14 124 134 / 0.22);
+  --dx-current-shadow: inset 0 0 0 1px rgb(14 124 134 / 0.24);
   --dx-bar-btn-border: rgb(9 34 57 / 0.2);
   --dx-bar-btn-bg: rgb(255 255 255 / 0.55);
   --dx-bar-btn-hover: rgb(14 124 134 / 0.14);
@@ -190,9 +163,9 @@
 .dark {
   --background: #06162b;
   --foreground: #f1fbfb;
-  --card: rgb(10 24 40 / 0.7);
+  --card: #0b1e33;
   --card-foreground: #f1fbfb;
-  --popover: #0a1c30;
+  --popover: #0b1e33;
   --popover-foreground: #f1fbfb;
   --primary: #2ee6d6;
   --primary-foreground: #04121c;
@@ -218,57 +191,24 @@
   --border-strong: rgb(255 255 255 / 0.2);
   --input: #5f8a95;
   --ring: #2ee6d6;
-  --sidebar: #0a1c30;
+  --sidebar: #0b1e33;
   --sidebar-foreground: #b3ccd1;
   --sidebar-border: rgb(255 255 255 / 0.1);
   --sidebar-accent: rgb(46 230 214 / 0.18);
   --sidebar-accent-foreground: #f1fbfb;
 
-  --panel: rgb(10 24 40 / 0.72);
-  --panel-strong: rgb(10 24 40 / 0.88);
+  --panel: #0b1e33;
+  --panel-strong: #0b1e33;
   --panel-border: rgb(255 255 255 / 0.1);
-  /* The aurora: large blooms of teal and cyan, a touch of indigo (15% or
-     less), over deep navy. They show in the margins and through the glass. */
-  --ground-image:
-    radial-gradient(70% 65% at 4% 4%, rgb(14 124 134 / 0.85), transparent 75%),
-    radial-gradient(
-      55% 60% at 100% 100%,
-      rgb(46 230 214 / 0.6),
-      transparent 75%
-    ),
-    radial-gradient(50% 55% at 92% 2%, rgb(91 108 255 / 0.15), transparent 75%),
-    radial-gradient(45% 55% at 0% 62%, rgb(34 196 210 / 0.42), transparent 75%),
-    radial-gradient(
-      50% 45% at 62% 38%,
-      rgb(14 124 134 / 0.38),
-      transparent 75%
-    ),
-    radial-gradient(80% 60% at 40% 100%, #0a2a43, transparent 75%);
-  --glow: 0 0 24px rgb(46 230 214 / 0.35);
-  --shadow-card:
-    0 0 0 1px rgb(255 255 255 / 0.06), 0 8px 24px rgb(0 0 0 / 0.25);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06);
   --shadow-pop: 0 12px 40px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.1);
 
-  --dx-card-sheen: linear-gradient(
-    180deg,
-    rgb(255 255 255 / 0.1),
-    transparent 38%
-  );
-  --dx-card-border: 1px solid rgb(46 230 214 / 0.22);
-  --dx-card-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2), 0 0 28px rgb(46 230 214 / 0.1),
-    0 12px 32px rgb(0 0 0 / 0.25);
+  --dx-card-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
   --dx-title-from: #2ee6d6;
   --dx-title-to: #5eb4ff;
   --dx-hover-bg: rgb(255 255 255 / 0.07);
-  --dx-current-bg: rgb(46 230 214 / 0.16);
-  --dx-current-image: linear-gradient(
-    100deg,
-    rgb(46 230 214 / 0.3),
-    rgb(91 108 255 / 0.2)
-  );
-  --dx-current-shadow:
-    inset 0 0 0 1px rgb(46 230 214 / 0.42), 0 0 20px rgb(46 230 214 / 0.28);
+  --dx-current-bg: rgb(46 230 214 / 0.12);
+  --dx-current-shadow: inset 0 0 0 1px rgb(46 230 214 / 0.28);
   --dx-bar-btn-border: rgb(255 255 255 / 0.2);
   --dx-bar-btn-bg: rgb(255 255 255 / 0.06);
   --dx-bar-btn-hover: rgb(46 230 214 / 0.16);
@@ -278,7 +218,7 @@
    theme the page itself is in, so these are the two schemes' main values
    written out once more. They are used for those drawings only. */
 .pv-light {
-  --pv-ground: #f2f9fa;
+  --pv-ground: #f7f9fb;
   --pv-side: #ffffff;
   --pv-card: #ffffff;
   --pv-line: rgb(9 34 57 / 0.16);

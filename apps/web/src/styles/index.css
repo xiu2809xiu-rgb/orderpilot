@@ -99,7 +99,7 @@
 
   body {
     @apply bg-background font-sans text-sm text-foreground antialiased;
-    /* The aurora is the ground every page sits on. */
+    /* One plain colour is the ground every page sits on (ADR 0114). */
     background-image: var(--ground-image, none);
     background-attachment: fixed;
   }

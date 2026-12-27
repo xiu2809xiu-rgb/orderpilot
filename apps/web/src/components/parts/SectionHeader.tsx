@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 import "./parts.css";
 
 /**
- * The heading of a block that is not itself a card: "Needs you", "My
- * timeline". It is plain, on the ground. A count sits beside the title in
- * tabular figures, and the actions that belong to the block sit to the right.
+ * The heading of a block that is not itself a card. It is plain, on the
+ * ground. A count sits beside the title in tabular figures, and the actions
+ * that belong to the block sit to the right.
  */
 export function SectionHeader({
   title,

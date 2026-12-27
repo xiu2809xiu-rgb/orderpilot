@@ -6,8 +6,6 @@ import { Inbox } from "lucide-react";
 import { HttpResponse, http } from "msw";
 import { MemoryRouter } from "react-router";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CountTile } from "@/features/directions/screens/home/CountTile";
-import { storedTasksApi } from "@/features/workflows/storedTasks";
 import i18n from "@/i18n";
 import { allFeatures } from "@/features/registry";
 import { axeViolations } from "@/test/axe";
@@ -256,31 +254,6 @@ describe("the side panel", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(calls.exceptions).toBe(0);
-  });
-
-  it("shares one request between a home tile and the menu count", async () => {
-    const calls = serve({ tasks: 6, exceptions: 0 });
-    renderIn(
-      "SUPPORT",
-      <>
-        <SidePanel collapsed={false} />
-        <CountTile
-          cue={{
-            id: "myTasks",
-            roles: ["SUPPORT"],
-            to: "/workflows",
-            api: storedTasksApi(),
-          }}
-        />
-      </>,
-    );
-    expect(
-      await screen.findByRole("link", { name: /^My tasks\s*6\s*waiting$/ }),
-    ).toBeVisible();
-    expect(
-      await screen.findByRole("link", { name: /^My tasks\s*6$/ }),
-    ).toBeVisible();
-    expect(calls.tasks).toBe(1);
   });
 
   it("asks for the stored records alone, so a sample is never counted as work (#703)", async () => {

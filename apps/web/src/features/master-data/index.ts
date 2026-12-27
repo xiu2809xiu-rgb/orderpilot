@@ -54,7 +54,6 @@ export default defineFeature({
       icon: Package,
     },
   ],
-  cues: [],
   Page: lazy(() => import("./MasterDataPage")),
   children: masterDataRoutes,
 });

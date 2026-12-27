@@ -6,14 +6,12 @@
   },
   "actions": {
     "newOrder": "New order",
-    "upload": "Upload a PO",
-    "explain": "Upload a PO for Spark to read, or type a new order in by hand."
+    "upload": "Upload a PO"
   },
   "needs": {
-    "title": "Needs you",
     "empty": {
       "title": "Nothing needs you right now",
-      "description": "New tasks appear here as soon as an order reaches your step."
+      "description": "New tasks appear here by themselves."
     },
     "kind": {
       "REVIEW_FIELDS": "Confirm the fields read from the PO",
@@ -28,19 +26,23 @@
       "RECOUNT_CARTONS": "Recount the cartons",
       "ADD_SHIPPING_DOCUMENTS": "Add the shipping documents"
     },
+    "for": {
+      "REVIEW_FIELDS": "Confirm the PO from {{customer}}",
+      "CHECK_STOCK": "Check the stock for {{customer}}",
+      "REQUEST_PO_REVISION": "Ask {{customer}} for a revised PO",
+      "SEND_PI": "Send the PI to {{customer}}",
+      "CONFIRM_PAYMENT": "Confirm the payment from {{customer}}",
+      "PACK_ORDER": "Pack the order for {{customer}}",
+      "RECOUNT_CARTONS": "Recount the cartons for {{customer}}",
+      "ADD_SHIPPING_DOCUMENTS": "Add the shipping documents for {{customer}}"
+    },
     "actionOn": "{{action}} for {{order}}",
     "openOrder": "Open order",
-    "more": "{{count}} more waiting",
-    "moreSamples_one": "{{count}} more sample",
-    "moreSamples_other": "{{count}} more samples",
-    "samples": "Samples",
-    "viewAll": "View all tasks",
     "sprTask": {
       "APPROVE_SPR": "Approve {{recordNo}}"
     },
     "raiseSpr": "Raise the SPR for {{orderNo}}",
     "sprShort": "{{quantity}} short: {{item}}",
-    "sprRef": "SPR {{recordNo}}",
     "actions": {
       "REVIEW_FIELDS": "Open order",
       "CHECK_STOCK": "Check stock",
@@ -72,73 +74,53 @@
     }
   },
   "timeline": {
-    "sample": "Sample",
     "title": "My timeline",
-    "intro": "What you finished, what you are on, and what comes next.",
-    "summaryNone": "Nothing is waiting, so there is nothing to clear.",
+    "now": "Now",
+    "next": "Next",
+    "sample": "Sample",
+    "all_one": "All {{count}} task",
+    "all_other": "All {{count}} tasks",
+    "allSamples_one": "All {{count}} sample task",
+    "allSamples_other": "All {{count}} sample tasks",
     "done": {
       "title": "Done today",
-      "hint": "A task you finish with a button on Home or on an order's page appears here with the time. Payments and SPR decisions are recorded on their own pages.",
-      "empty": "Nothing marked done here yet today.",
-      "at": "{{what}} at {{time}}"
-    },
-    "now": {
-      "title": "Now",
-      "waiting_hours": "Waiting {{count}} h",
-      "waiting_days_one": "Waiting {{count}} day",
-      "waiting_days_other": "Waiting {{count}} days",
-      "waiting_minutes": "Waiting {{count}} min",
-      "pastUsual": "Past the usual time for this step"
-    },
-    "next": {
-      "title": "Next",
-      "empty": "No more tasks are queued behind this one.",
-      "expectedDay": "Expected done by {{day}}",
-      "pastUsual": "Past its usual time. {{usual}}.",
-      "noEstimate": "No usual time for this step in the data"
-    },
-    "basis": "Estimate from how long this step took on the last {{orders}} orders.",
-    "failed": "Your timeline comes back when your tasks load.",
-    "summary": "The last task is due {{last}}."
-  },
-  "measures": {
-    "title": "Your numbers",
-    "trend": {
-      "byHand": "Was {{value}} {{unit}} by hand"
-    },
-    "lab": "Lab estimate: {{note}}",
-    "five": "Spectra's five measures"
+      "empty": "Nothing yet.",
+      "at": "{{what}} at {{time}}",
+      "all": "Show all {{count}}",
+      "fewer": "Show fewer"
+    }
   },
   "flows": {
     "title": "Orders in each step",
-    "sales": "Sales orders",
-    "purchase": "Purchase orders",
-    "summary": "{{count}} open sample orders. The busiest step is {{step}}.",
-    "step": {
-      "busiest": "Busiest step",
-      "other": "Step"
-    },
-    "stepNo": "Step {{n}}",
+    "samples_one": "{{count}} sample order",
+    "samples_other": "{{count}} sample orders",
     "orders_one": "{{count}} order",
     "orders_other": "{{count}} orders",
-    "purchaseNote": "Purchase orders are not in the tracker, so these steps show no counts."
-  },
-  "shortcuts": {
-    "title": "Shortcuts"
+    "busiest": "busiest step",
+    "short": {
+      "poIn": "PO received",
+      "stock": "Stock check",
+      "pi": "PI sent",
+      "payment": "Payment",
+      "pack": "Packing",
+      "documents": "Invoice",
+      "forwarder": "Forwarder",
+      "customerTold": "Customer told",
+      "awbAndPermit": "AWB/BL"
+    }
   },
   "block": {
     "viewAll": "View all ({{total}})",
     "viewSamples_one": "View the {{count}} sample",
     "viewSamples_other": "View all {{count}} samples",
     "actionOn": "{{action}}: {{record}}",
-    "refused": {
-      "event": "Event {{sequence}}"
-    },
     "rules": {
       "emptyTitle": "No rule is waiting",
       "emptyDescription": "Every business rule has been confirmed by Spectra."
     },
     "overdue": {
+      "lead_one": "{{orderNo}} is {{count}} day late",
+      "lead_other": "{{orderNo}} is {{count}} days late",
       "late_one": "{{count}} day late",
       "late_other": "{{count}} days late"
     }

@@ -1,10 +1,10 @@
 /* The page-change name (app/shell/PageWipe.tsx), from Azri's "Broadcast Wipe"
    demo with its band taken out: when the page changes, the new page's name
    glides across the clear strip under the top bar, to the right of the title.
-   It sits above the aurora and below everything else, so it never passes over
+   It sits above the ground and below everything else, so it never passes over
    a word or takes a click. */
 
-/* Keeps the name behind every part of the page but in front of the aurora,
+/* Keeps the name behind every part of the page but in front of the ground,
    which is the body's own background. */
 body {
   isolation: isolate;

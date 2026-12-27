@@ -10,7 +10,7 @@
     "withOrderPilot": "With OrderPilot",
     "definition": "Draft definition",
     "chartTitle": "By hand against OrderPilot",
-    "chartDescription": "One chart for each measure, because each has its own unit.",
+    "chartDescription": "Each measure has its own unit. The dashed line is its target.",
     "chartLabel": "{{label}}: {{manual}} by hand, {{withOrderPilot}} with OrderPilot, in {{unit}}",
     "tableToggle": "Show as a table",
     "chartToggle": "Show as charts",
@@ -22,6 +22,7 @@
     "loadingChart": "Loading the charts"
   },
   "trend": {
+    "title": "Last 12 weeks",
     "label": "{{weeks}} weeks, from {{from}} to {{to}} {{unit}}"
   }
 }

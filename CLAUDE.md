@@ -356,6 +356,7 @@ The API is NestJS, in layers ([ADR 0008](docs/adr/0008-nestjs-layered-modules.md
 These apply to all screens.
 
 - **The bar:** Linear or Stripe-dashboard quality, calm and trustworthy.
+- **One thing first ([ADR 0114](docs/adr/0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md)):** each part of a page shows one main thing, the most important first, with room around it. A plain background, one accent colour only where it matters, thin lines, one shared left edge, no decorative lines, and few small explanations.
 - **Layout:**
   - design tokens only;
   - the same page anatomy everywhere: header, then filters and actions, then content;
@@ -376,9 +377,9 @@ These apply to all screens.
 - **Banned:** lorem ipsum, "John Doe", emoji used as icons, mixed icon sets (Lucide only), centred body text, and more than one primary button per view.
 - **Performance:** route-level code splitting, with 3D and charts lazy-loaded; pagination and an index for every query; LCP under 2.5 s; Lighthouse 90 or more at each release.
 
-Built with P-11, and restyled as Spectra in P-107:
+Built with P-11, restyled as Spectra in P-107, and made plain in #723:
 
-- **Design tokens:** Spectra: a navy ground with teal and cyan aurora blooms (a pale aqua sky in light); glass panels; a teal accent; light and dark themes; an 8-pt spacing grid; radius and motion values; the Geist font, with tabular numbers.
+- **Design tokens:** Spectra: one plain ground (near white, or a deep navy in dark); opaque cards with a thin edge; a teal accent; light and dark themes; an 8-pt spacing grid; radius and motion values; the Geist font, with tabular numbers.
 - **UI sources until P-22 sets up the Pro kits:** shadcn/ui; Magic UI (free); React Bits (free, `@react-bits`); ReUI's free components, only if they install without the licence key.
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) says how to add a component.
