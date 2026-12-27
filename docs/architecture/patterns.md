@@ -73,6 +73,8 @@ The named patterns used in the code, where each one lives, and why it earns its 
 | Settings row                | `components/parts/SettingRow.tsx`                                                  | A label, one plain line and a control in one shape, so every settings card reads alike                                    | #349  |
 | Registry (keys)             | `app/shell/shortcutRegistry.ts`                                                    | The handlers, the Help panel and Settings read one list of keys, so what is shown is what works                           | #349  |
 | Shared store                | `app/shell/panelCollapsedStore.ts`, `app/shell/useSignOut.tsx`                     | The bar and Settings change the side panel and sign out through one store and one hook, so they agree                     | #349  |
+| Mutual exclusion            | `apps/web/src/lib/api/one-tab.ts` (`oneTabAtATime`)                                | A refresh token works once, so on https one tab of a browser renews at a time, and the next one sees that it was done     | #706  |
+| Registry (kept lists)       | `apps/web/src/lib/keptLists.ts` (`onForgetKeptLists`)                              | A change of role empties lists it does not know, so the first bundle need not load them                                   | #706  |
 | Release pointer, rollback   | `infra/deploy/deploy.sh`                                                           | The previous tag is started again on a failure; not blue-green                                                            | P-24  |
 
 ## Layers

@@ -284,7 +284,7 @@ If a hook stops you, it says why and what to do. When it refuses a push to `main
 
 **The sign-in page has no role buttons.** `DEMO_MODE` is not `true` in your `.env`. A `.env` copied before 1 November 2026 has `DEMO_MODE=false`. Set it to `true` and restart `pnpm dev`.
 
-**The web app says 502 on sign-in.** The API is not answering: it is starting, it stopped, or `API_PORT` in `.env` is not the port the API listens on. Look at the `pnpm dev` output for `Nest application successfully started`, or for the error that stopped it.
+**The web app says 502 on sign-in, or "OrderPilot cannot be reached".** Somebody who was signed in already sees the second. The API is not answering: it is starting, it stopped, or `API_PORT` in `.env` is not the port the API listens on. Look at the `pnpm dev` output for `Nest application successfully started`, or for the error that stopped it.
 
 **The API restarts when you have changed nothing (Windows).** It should not any more. Windows can report a file as changed when it is only read, and `node --watch` restarted the API every time it loaded a module. `pnpm dev` restarts the API only when a built file was really rewritten, and it prints which one. If you still see restarts with no edit, copy the lines that say why into the issue.
 

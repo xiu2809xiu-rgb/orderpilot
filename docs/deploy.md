@@ -162,7 +162,7 @@ The run's last step is the smoke test. It opens the live site from outside, chec
 
 **A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.
 
-A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red.
+A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
 
 **Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later.
 

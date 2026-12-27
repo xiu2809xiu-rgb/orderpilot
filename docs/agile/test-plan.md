@@ -513,6 +513,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P41 | A document is confirmed, reopened and confirmed again                         | Three events, handed over in that order                             | Integration | Today (P-15)                |
 | P42 | Business Central hangs while events wait for the items of their lines         | The events that need nothing from it go on; the others follow later | Unit        | Today (P-15)                |
 | P43 | A document is deleted while a handler works on its event                      | The delete waits for it, then takes the events with values along    | Integration | Today (P-15)                |
+| P44 | The server is away while the app opens, or while a page renews its session    | Nobody is signed out: the app asks again, and an open page stays    | End-to-end  | Today (#706)                |
+| P45 | Two tabs open together with an access token that has ended                    | One refresh token is spent, and both stay signed in                 | End-to-end  | Today (#706)                |
+| P46 | A tab is frozen in the middle of a renewal, and others wait behind it         | They pass it after 35 seconds and take turns among themselves       | Unit        | Today (#706)                |
 
 ## 5. Entry and exit
 
