@@ -35,6 +35,7 @@ beforeEach(() => {
 });
 
 const FROM_CUSTOMER = "/orders/new?customer=C-0003";
+const FROM_PO = "/orders/new?document=0b1d0c1e-7a52-4a37-9a5e-1f8a7a4f0d11";
 const customer = () => screen.findByRole("combobox", { name: /^Customer$/ });
 const poNumber = () => screen.getByRole("textbox", { name: /PO number/ });
 const save = () => screen.getByRole("button", { name: /^Save$/ });
@@ -43,16 +44,41 @@ type Answer = Response | Promise<Response>;
 
 /** Answers the customer's record, and counts how often it is asked for. */
 function answerCustomer(
-  reply: () => Answer = () => HttpResponse.json(customerRecord()),
+  reply: (no: string) => Answer = () => HttpResponse.json(customerRecord()),
 ) {
   const reads = { count: 0 };
   server.use(
-    http.get("*/api/v1/master-data/customers/:no", () => {
+    http.get("*/api/v1/master-data/customers/:no", ({ params }) => {
       reads.count += 1;
-      return reply();
+      return reply(String(params.no));
     }),
   );
   return reads;
+}
+
+/** Holds a read back until the function it gives is called. The answer is the next handler's. */
+function holdBack(path: string) {
+  const held = Promise.withResolvers<undefined>();
+  server.use(
+    http.get(path, async () => {
+      await held.promise;
+    }),
+  );
+  return () => {
+    held.resolve(undefined);
+  };
+}
+
+/** Notes every address that is asked for while `during` runs. */
+async function askedWhile(during: () => Promise<unknown>): Promise<string[]> {
+  const asked: string[] = [];
+  const note = ({ request }: { request: Request }) => {
+    asked.push(new URL(request.url).pathname);
+  };
+  server.events.on("request:start", note);
+  await during();
+  server.events.removeListener("request:start", note);
+  return asked;
 }
 
 describe("a new order opened from a customer's page", () => {
@@ -148,39 +174,55 @@ describe("a new order opened from a customer's page", () => {
     });
     expect(await customer()).toHaveValue("");
   });
+
+  it("has the right customer again when the browser goes back to another one's form", async () => {
+    fakeServer();
+    const reads = answerCustomer((no) =>
+      HttpResponse.json(
+        customerRecord(no === "C-0004" ? { no, name: "Other Traders" } : {}),
+      ),
+    );
+    const { router } = renderOrders(FROM_CUSTOMER);
+    await customer();
+    await act(() => router.navigate("/orders/new?customer=C-0004"));
+    expect(await customer()).toHaveValue("C-0004  Other Traders");
+    // The first one is known by now, so no waiting page stands between the two forms.
+    await act(() => router.navigate(-1));
+    await waitFor(async () => {
+      expect(await customer()).toHaveValue("C-0003  Synthetic Traders");
+    });
+    expect(reads.count).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe("a new order that waits for its customer", () => {
-  it("draws no form before the customer is there", async () => {
-    const { requests } = fakeServer();
-    const held = Promise.withResolvers<undefined>();
-    answerCustomer(async () => {
-      await held.promise;
-      return HttpResponse.json(customerRecord());
-    });
+  it.each([
+    ["the customer is", "*/api/v1/master-data/customers/:no"],
+    // They say whether the role may see a price.
+    ["the items are", "*/api/v1/master-data/items"],
+  ])("draws no form before %s there", async (_, path) => {
+    fakeServer();
+    answerCustomer();
+    const letGo = holdBack(path);
     const { client } = renderOrders(FROM_CUSTOMER);
     await waitFor(() => {
-      expect(requests.itemReads).toBe(1);
       expect(client.isFetching()).toBe(1);
     });
     // What an answer changes is drawn a moment after it came.
     await act(() => new Promise((passed) => setTimeout(passed, 20)));
+    expect(client.isFetching()).toBe(1);
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
     expect(screen.queryByRole("combobox")).toBeNull();
-    held.resolve(undefined);
+    letGo();
     expect(await customer()).toHaveValue("C-0003  Synthetic Traders");
   });
 
   it("asks for no customer when the address names none", async () => {
     fakeServer();
-    const asked: string[] = [];
-    const note = ({ request }: { request: Request }) => {
-      asked.push(new URL(request.url).pathname);
-    };
-    server.events.on("request:start", note);
-    renderOrders("/orders/new");
-    await customer();
-    server.events.removeListener("request:start", note);
+    const asked = await askedWhile(async () => {
+      renderOrders("/orders/new");
+      await customer();
+    });
     expect(asked).toEqual(["/api/v1/master-data/items"]);
   });
 
@@ -252,15 +294,22 @@ describe("a new order whose customer cannot be read", () => {
     expect(reads.count).toBe(0);
   });
 
-  it("asks nothing for a role that may not start an order", async () => {
-    fakeServer();
-    const reads = answerCustomer();
-    renderOrders(FROM_CUSTOMER, "WAREHOUSE");
-    expect(
-      await screen.findByText("Your role may read orders but not start them."),
-    ).toBeVisible();
-    expect(reads.count).toBe(0);
-  });
+  it.each([
+    ["a customer", FROM_CUSTOMER],
+    ["a confirmed PO", FROM_PO],
+  ])(
+    "asks nothing for a role that may not start an order, when the address names %s",
+    async (_, path) => {
+      fakeServer();
+      const asked = await askedWhile(async () => {
+        renderOrders(path, "WAREHOUSE");
+        await screen.findByText(
+          "Your role may read orders but not start them.",
+        );
+      });
+      expect(asked).toEqual([]);
+    },
+  );
 });
 
 describe("a new order from a confirmed PO", () => {
@@ -274,9 +323,7 @@ describe("a new order from a confirmed PO", () => {
         return HttpResponse.json(errorBody("NOT_FOUND"), { status: 404 });
       }),
     );
-    renderOrders(
-      "/orders/new?customer=C-0003&document=0b1d0c1e-7a52-4a37-9a5e-1f8a7a4f0d11",
-    );
+    renderOrders(`${FROM_PO}&customer=C-0003`);
     await waitFor(() => {
       expect(seeds).toBe(1);
     });

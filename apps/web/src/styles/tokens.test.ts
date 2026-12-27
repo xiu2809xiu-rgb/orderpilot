@@ -81,6 +81,8 @@ function textPairs(): [string, string[]][] {
   // stage rail's second line and the small print sit on it in the faint tier.
   pairs.push(["faint-foreground", ["accent", "panel-strong"]]);
   pairs.push(["faint-foreground", ["dx-hover-bg", "panel-strong"]]);
+  // A link in a record's table takes this ink on the row under the pointer.
+  pairs.push(["accent-foreground", ["dx-hover-bg", "panel-strong"]]);
   pairs.push(["primary-foreground", ["primary"]]);
   pairs.push(["avatar-foreground", ["avatar-fill"]]);
   pairs.push(["destructive-foreground", ["destructive"]]);

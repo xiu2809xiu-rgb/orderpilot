@@ -227,6 +227,19 @@ describe("what is on order for an item, cell by cell", () => {
     expect(await heads(ORDERS)).toEqual(["No.", "Expected"]);
     expect(await heads(SPRS)).toEqual(["SPR", "Quantity"]);
   });
+
+  it("an SPR's line on a phone ends with the purchase order's number when nobody says how that stands", async () => {
+    onAPhone();
+    const placed = spr("SPR-0014", {
+      status: "approved",
+      navisionNo: "PO-0035",
+    });
+    server.use(getMasterDataItemMockHandler(itemRecord({ sprs: [placed] })));
+    renderAt(ITEM);
+    expect(await screen.findByText(/^for SO-0012/)).toHaveTextContent(
+      /, needed by 5 Nov 2026, PO-0035$/,
+    );
+  });
 });
 
 describe("the lists of a vendor, cell by cell", () => {

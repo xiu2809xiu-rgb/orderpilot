@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { WCAG_TAGS } from "./check-page.js";
 
 /** The edges of a scrolling region, over all of it, and the ring of a press, over the whole window. */
@@ -39,14 +39,19 @@ async function showWholePage(page: Page): Promise<void> {
  * words that the page's own scroller has out of sight: it calls them
  * "incomplete", which nobody would read. So the window grows to the whole page,
  * the two layers that lie over words on purpose are taken away, and a last look
- * makes sure that no word is left out.
+ * makes sure that no word is left out. The pointer can rest on something
+ * meanwhile, such as a row of a table: the light of that row takes contrast
+ * from its words, which no still page shows.
  */
 export async function expectNoAxeFaults(
   page: Page,
   inside: string,
+  underThePointer?: Locator,
 ): Promise<void> {
   const size = page.viewportSize();
   await showWholePage(page);
+  // Not before: the page moves under the pointer while its window grows.
+  await underThePointer?.hover();
   await page.addStyleTag({
     content: `${OVER_THE_WORDS} { display: none !important; }`,
   });

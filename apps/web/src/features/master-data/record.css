@@ -212,12 +212,21 @@
   background: var(--dx-hover-bg);
 }
 
+/* What scrolls sideways goes under the first cell, so that one is never clear. */
 .rec-table td.sticky {
   background: var(--dx-card-work-bg);
 }
 
 .rec-table tbody tr:hover > td.sticky {
-  background: var(--dx-hover-bg);
+  background:
+    linear-gradient(var(--dx-hover-bg), var(--dx-hover-bg)),
+    var(--dx-card-work-bg);
+}
+
+/* The accent is too pale for words on the light of that row (4.3:1), so a link
+   takes the darker one there, which is made for a tinted ground. */
+.rec-table tbody tr:hover a {
+  color: var(--accent-foreground);
 }
 
 /* On a phone the first cell carries how the row stands under its number, and

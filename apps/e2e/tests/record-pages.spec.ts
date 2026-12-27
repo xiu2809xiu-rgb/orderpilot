@@ -405,17 +405,24 @@ test.describe("A role that may not see amounts", () => {
 });
 
 test.describe("The accessibility rules", () => {
+  /** The first row that holds a link, whose colour has the least to give. */
+  const linkedRow = (page: Page) =>
+    page
+      .locator("main tbody tr")
+      .filter({ has: page.getByRole("link") })
+      .first();
+
   for (const scheme of ["light", "dark"] as const) {
     for (const records of ALL) {
-      test(`${records.what} and its list pass in ${scheme}, with every fold open`, async ({
+      test(`${records.what} and its list pass in ${scheme}, with every fold open and the pointer on a row`, async ({
         page,
       }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await openList(page, records);
-        await expectNoAxeFaults(page, "main");
+        await expectNoAxeFaults(page, "main", linkedRow(page));
         await openFirst(page, records);
         await openFolds(page);
-        await expectNoAxeFaults(page, "main");
+        await expectNoAxeFaults(page, "main", linkedRow(page));
       });
     }
   }
