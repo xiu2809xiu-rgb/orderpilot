@@ -8,6 +8,9 @@ import { test } from "../src/picture.js";
 // and the states of that page that a person only meets with a picture or an
 // availability of their own. What a test changes it puts back.
 
+/** A phone: its scroll bar lies over the page, where a narrow window's takes room. */
+const PHONE = { hasTouch: true, isMobile: true } as const;
+
 async function open(page: Page, role: Role, section: string) {
   await signInAs(page, role);
   await page.goto(`/settings?section=${section}`);
@@ -45,25 +48,29 @@ test.describe("on a laptop", () => {
   }
 });
 
-test.describe("the Account page at other widths", () => {
-  for (const { size, viewport } of [
-    { size: "1440-whole", viewport: { width: 1440, height: 2000 } },
-    { size: "1920", viewport: { width: 1920, height: 1080 } },
-    { size: "1024", viewport: { width: 1024, height: 768 } },
-    { size: "820", viewport: { width: 820, height: 1180 } },
-    { size: "390", viewport: { width: 390, height: 844 } },
-    { size: "390-whole", viewport: { width: 390, height: 2900 } },
-  ]) {
-    test(size, async ({ page, picture }) => {
-      await page.setViewportSize(viewport);
+for (const { size, device } of [
+  { size: "1440-whole", device: { viewport: { width: 1440, height: 2000 } } },
+  { size: "1920", device: { viewport: { width: 1920, height: 1080 } } },
+  { size: "1024", device: { viewport: { width: 1024, height: 768 } } },
+  { size: "820", device: { viewport: { width: 820, height: 1180 } } },
+  { size: "390", device: { viewport: { width: 390, height: 844 }, ...PHONE } },
+  {
+    size: "390-whole",
+    device: { viewport: { width: 390, height: 2900 }, ...PHONE },
+  },
+]) {
+  test.describe(`the Account page at ${size}`, () => {
+    test.use(device);
+
+    test("as it opens", async ({ page, picture }) => {
       await open(page, "SUPPORT", "account");
       await picture(`settings-support-account-${size}`);
     });
-  }
-});
+  });
+}
 
 test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 844 }, ...PHONE });
 
   for (const section of ["appearance", "help"]) {
     test(section, async ({ page, picture }) => {
