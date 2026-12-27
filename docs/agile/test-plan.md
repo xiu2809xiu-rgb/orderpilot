@@ -539,7 +539,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P63 | A tab is left open for a day                                                  | It stops renewing its session                                       | Unit        | Today (#716)                |
 | P64 | The server's file asks Docker to check /health/ready again                    | The check of the deployment files refuses it                        | Unit        | Today (#716)                |
 | P65 | Home for every role: with tasks, with none, and while they load               | One large thing first, and one filled button at the most            | Component   | Today (#723)                |
-| P66 | A double click on the button of the task in hand                              | One task is done: the next one's button waits 0.6 seconds           | Component   | Today (#723)                |
+| P66 | A double click on the button of the task in hand                              | One task is done, and the next one is neither done nor opened       | Component   | Today (#723)                |
 | P67 | Home while its tasks cannot be loaded, or may not be read                     | The error with its trace id, or why, and the rest of the page       | Component   | Today (#723)                |
 | P68 | Home when only samples are left                                               | The task, each line and the link to the rest say that they are      | Component   | Today (#723)                |
 

@@ -1,6 +1,6 @@
 # Home as one timeline, on a plain ground (#723)
 
-Taken on 27 Dec 2026 by the pictures workflow from Docker builds of `feat/area1-home-one-timeline`, with the seeded synthetic data and the Mock AI. "Before" is b6b687d4, which adds only the picture set to `main` ([run 52080663900](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52080663900)). "After" is efac3aa7 ([run 52095322431](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52095322431)). The commits after it change nothing that these pictures show: documents, one browser test and, from `main`, the deploy script with its tests.
+Taken on 27 Dec 2026 by the pictures workflow from Docker builds of `feat/area1-home-one-timeline`, with the seeded synthetic data and the Mock AI. "Before" is b6b687d4, which adds only the picture set to `main` ([run 52080663900](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52080663900)). "After" is efac3aa7 ([run 52095322431](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52095322431)). The commits after it change nothing that these pictures show: what only the old tiles read, the second press of a double click on a link, documents, tests and, from `main`, the deploy script.
 
 ## Home
 

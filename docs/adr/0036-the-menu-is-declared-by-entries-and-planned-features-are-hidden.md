@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-02
+- **Amended:** 27 Dec 2026 ([#723](https://github.com/xiu2809xiu-rgb/orderpilot/issues/723)) by [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md): decision 2. Home has no tiles any more. A menu entry still declares its count itself, and `useListCount` still holds the one query key for a list.
 - **Story:** P-39, module navigation showing only what is real (issue 125). Amended by #703, at the end
 
 ## Context
