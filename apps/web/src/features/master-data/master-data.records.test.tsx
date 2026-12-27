@@ -11,77 +11,23 @@ import {
   getMasterDataVendorMockHandler,
   getMasterDataVendorsMockHandler,
 } from "@/lib/api/generated/endpoints/master-data/master-data.msw";
-import type {
-  MasterDataCustomer200,
-  MasterDataVendor200,
-} from "@/lib/api/generated/model";
 import locale from "@/locales/en/master-data.json";
 import { axeViolations } from "@/test/axe";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
+  customerOrder,
+  customerRecord,
   filters,
   hidden,
   itemList,
   load,
+  purchaseOrder,
   renderAt,
   row,
   shortItem,
-  shown,
+  vendorRecord,
 } from "./masterDataTestKit";
-
-const vendorDetail = {
-  data: {
-    no: "V-0001",
-    name: "Synthetic Vendor One",
-    currencyCode: "USD",
-    paymentTermsCode: "30 DAYS",
-    balanceLcy: shown("vendor.balanceLcy", "1200.00"),
-    bankAccounts: [],
-    openPurchaseOrders: [],
-    items: [],
-  },
-  meta: { mock: true },
-} as MasterDataVendor200;
-
-const customerDetail = (patch: Record<string, unknown> = {}) =>
-  ({
-    data: {
-      no: "C-0003",
-      name: "Synthetic Traders",
-      countryRegionCode: "IN",
-      currencyCode: "USD",
-      paymentTermsCode: "30% DEPOSIT",
-      addressLine1: "12 Synthetic Road",
-      addressLine2: "",
-      city: "Mumbai",
-      state: "Maharashtra",
-      postalCode: "400001",
-      taxRegistrationNumber: "INZZ00000000001",
-      creditLimitLcy: shown("customer.creditLimitLcy", "108000.00"),
-      balanceLcy: shown("customer.balanceLcy", "34107.09"),
-      openOrders: [
-        {
-          orderNo: "SO-0031",
-          externalDocumentNo: "PO-IN-4301",
-          orderDate: "2026-11-02",
-          shipmentDate: null,
-          status: "Packing",
-          amount: shown("order.amount", "5000.00"),
-        },
-      ],
-      overdueOrders: [
-        {
-          orderNo: "SO-0024",
-          externalDocumentNo: "PO-IN-4261",
-          daysOverdue: 11,
-          step: "Bill of lading",
-          dueDate: "2026-10-22",
-        },
-      ],
-      ...patch,
-    },
-    meta: { mock: true },
-  }) as MasterDataCustomer200;
 
 describe("a record's heading", () => {
   it("leads an item with its name, and puts its number in a badge that copies it", async () => {
@@ -102,7 +48,7 @@ describe("a record's heading", () => {
 
   it("does the same for a customer and a vendor", async () => {
     await load();
-    server.use(getMasterDataCustomerMockHandler(customerDetail()));
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
     const first = renderAt("/master-data/customers/C-0003");
     expect(
       await screen.findByRole("heading", {
@@ -115,7 +61,7 @@ describe("a record's heading", () => {
     ).toHaveTextContent("C-0003");
     first.unmount();
 
-    server.use(getMasterDataVendorMockHandler(vendorDetail));
+    server.use(getMasterDataVendorMockHandler(vendorRecord()));
     renderAt("/master-data/vendors/V-0001");
     expect(
       await screen.findByRole("heading", {
@@ -138,7 +84,8 @@ describe("stock words", () => {
     const labels = screen
       .getAllByText(/^(On hand|On sales orders|On purchase orders|Available)$/)
       .slice(0, 4)
-      .map((element) => element.textContent);
+      // Without the sign of the sum, which only a sighted person needs.
+      .map((element) => element.textContent.replace(/^[-+=]/, ""));
     expect(labels).toEqual([
       "On hand",
       "On sales orders",
@@ -149,7 +96,7 @@ describe("stock words", () => {
     expect(screen.queryByText("Inventory")).toBeNull();
   });
 
-  it("uses them in the list's columns, with Available after the three it comes from", async () => {
+  it("uses them in the list's columns, where the mark and its figure come before what is on hand", async () => {
     await load();
     server.use(
       getMasterDataFiltersMockHandler(filters),
@@ -160,8 +107,12 @@ describe("stock words", () => {
     const heads = screen
       .getAllByRole("columnheader")
       .map((cell) => cell.textContent);
-    expect(heads).toContain("On hand");
-    expect(heads.indexOf("On hand")).toBeLessThan(heads.indexOf("Available"));
+    const at = heads.indexOf("Availability");
+    expect(heads.slice(at, at + 3)).toEqual([
+      "Availability",
+      "Available",
+      "On hand",
+    ]);
     expect(heads).not.toContain("Stock");
   });
 
@@ -176,15 +127,19 @@ describe("stock words", () => {
 });
 
 describe("the rule behind Short", () => {
-  it("is one press from the mark on an item's page, with the mouse or the keyboard", async () => {
+  it("is one press from the mark, in the head of the list's Availability column", async () => {
     await load();
-    server.use(getMasterDataItemMockHandler(shortItem));
+    server.use(
+      getMasterDataFiltersMockHandler(filters),
+      getMasterDataItemsMockHandler(itemList([row("I-0004", "short")])),
+    );
     const user = userEvent.setup();
-    renderAt("/master-data/items/I-0004");
-    const rule = await screen.findByRole("button", {
-      name: "How Short and Low are decided",
-    });
-    rule.focus();
+    renderAt("/master-data/items");
+    await screen.findByText("Synthetic switch I-0004");
+    const head = screen.getByRole("columnheader", { name: /Availability/ });
+    within(head)
+      .getByRole("button", { name: "How Short and Low are decided" })
+      .focus();
     await user.keyboard("{Enter}");
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -203,57 +158,24 @@ describe("the rule behind Short", () => {
       ),
     ).toBeVisible();
   });
-
-  it("is not offered beside an item that is fine", async () => {
-    await load();
-    server.use(
-      getMasterDataItemMockHandler({
-        ...shortItem,
-        data: { ...shortItem.data, availability: "ok" as const },
-      }),
-    );
-    renderAt("/master-data/items/I-0004");
-    await screen.findByRole("heading", { level: 1 });
-    expect(
-      screen.queryByRole("button", { name: "How Short and Low are decided" }),
-    ).toBeNull();
-  });
-
-  it("sits in the Availability column's head on the list", async () => {
-    await load();
-    server.use(
-      getMasterDataFiltersMockHandler(filters),
-      getMasterDataItemsMockHandler(itemList([row("I-0004", "short")])),
-    );
-    renderAt("/master-data/items");
-    await screen.findByText("Synthetic switch I-0004");
-    const head = screen.getByRole("columnheader", { name: /Availability/ });
-    expect(
-      within(head).getByRole("button", {
-        name: "How Short and Low are decided",
-      }),
-    ).toBeVisible();
-  });
 });
 
 describe("payment terms", () => {
   it("read as words on a customer's page, and a code that is not known stays as it is", async () => {
     await load();
-    server.use(getMasterDataCustomerMockHandler(customerDetail()));
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
     const first = renderAt("/master-data/customers/C-0003");
-    expect(await screen.findByText("30% deposit")).toBeVisible();
+    expect(await screen.findByText("30% deposit")).toBeInTheDocument();
     expect(screen.queryByText("30% DEPOSIT")).toBeNull();
     first.unmount();
 
-    const odd = customerDetail();
     server.use(
-      getMasterDataCustomerMockHandler({
-        ...odd,
-        data: { ...odd.data, paymentTermsCode: "NET 45 EOM" },
-      }),
+      getMasterDataCustomerMockHandler(
+        customerRecord({ paymentTermsCode: "NET 45 EOM" }),
+      ),
     );
     renderAt("/master-data/customers/C-0003");
-    expect(await screen.findByText("NET 45 EOM")).toBeVisible();
+    expect(await screen.findByText("NET 45 EOM")).toBeInTheDocument();
   });
 
   it("read as words in the customers list", async () => {
@@ -287,6 +209,7 @@ describe("a column that is hidden for the role", () => {
     currencyCode: "USD",
     paymentTermsCode: "30 DAYS",
     openPurchaseOrders: 1,
+    overduePurchaseOrders: 0,
     itemsSupplied: 2,
     balanceLcy: hidden("vendor.balanceLcy", "role"),
   });
@@ -341,23 +264,16 @@ describe("a column that is hidden for the role", () => {
 
   it("does the same for a vendor's purchase order totals", async () => {
     await load();
-    const po = (no: string) => ({
-      no,
-      orderDate: "2026-11-02",
-      expectedReceiptDate: "2026-11-20",
-      lines: 1,
-      outstandingQuantity: "10",
-      total: hidden("purchaseOrder.total", "price"),
-      sprRecordNo: null,
-    });
+    const total = hidden("purchaseOrder.total", "price");
     server.use(
-      getMasterDataVendorMockHandler({
-        ...vendorDetail,
-        data: {
-          ...vendorDetail.data,
-          openPurchaseOrders: [po("PO-0001"), po("PO-0002")],
-        },
-      }),
+      getMasterDataVendorMockHandler(
+        vendorRecord({
+          openPurchaseOrders: [
+            purchaseOrder("PO-0001", { total }),
+            purchaseOrder("PO-0002", { total }),
+          ],
+        }),
+      ),
     );
     renderAt("/master-data/vendors/V-0001", "WAREHOUSE");
     await screen.findByText("PO-0001");
@@ -367,20 +283,15 @@ describe("a column that is hidden for the role", () => {
     expect(screen.getAllByText("Hidden for your role")).toHaveLength(2);
   });
 
-  it("does the same for the amounts of a customer's open orders", async () => {
+  it("does the same for the values of a customer's orders", async () => {
     await load();
+    const amount = hidden("order.amount", "price");
     server.use(
       getMasterDataCustomerMockHandler(
-        customerDetail({
-          openOrders: [
-            {
-              orderNo: "SO-0031",
-              externalDocumentNo: "PO-IN-4301",
-              orderDate: "2026-11-02",
-              shipmentDate: null,
-              status: "Packing",
-              amount: hidden("order.amount", "price"),
-            },
+        customerRecord({
+          orders: [
+            customerOrder("SO-0031", { amount }),
+            customerOrder("SO-0032", { amount }),
           ],
         }),
       ),
@@ -388,8 +299,9 @@ describe("a column that is hidden for the role", () => {
     renderAt("/master-data/customers/C-0003", "WAREHOUSE");
     await screen.findByRole("link", { name: "SO-0031" });
     expect(
-      screen.getByRole("button", { name: "Why is Amount hidden?" }),
+      screen.getByRole("button", { name: "Why is Value hidden?" }),
     ).toBeVisible();
+    expect(screen.getAllByText("Hidden for your role")).toHaveLength(2);
   });
 
   it("leaves a column alone when the role can read it", async () => {
@@ -407,60 +319,94 @@ describe("a column that is hidden for the role", () => {
   });
 });
 
-describe("a customer's open orders", () => {
-  it("lists them, each linked to the order's own page, with one link to all of the customer's orders", async () => {
+describe("a customer's orders", () => {
+  const table = () =>
+    screen.findByRole("table", {
+      name: "Open orders of this customer",
+    });
+
+  it("stand in one list, the late one with what is late, each linked to its own page", async () => {
     await load();
-    server.use(getMasterDataCustomerMockHandler(customerDetail()));
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
     const view = renderAt("/master-data/customers/C-0003");
-    const section = (
-      await screen.findByRole("heading", { name: "Open orders" })
-    ).closest("section");
-    if (!section) throw new Error("no section");
-    expect(
-      within(section).getByRole("link", { name: "SO-0031" }),
-    ).toHaveAttribute("href", "/orders/SO-0031");
-    expect(
-      within(section).getByRole("link", { name: "All orders of C-0003" }),
-    ).toHaveAttribute("href", "/orders?customer=C-0003");
-    expect(
-      within(section).getByText("1 order with goods still to ship."),
-    ).toBeVisible();
-    expect(screen.queryByText(/tracker/i)).toBeNull();
-    expect(screen.getByRole("link", { name: "SO-0024" })).toHaveAttribute(
+    const [, late, next] = within(await table()).getAllByRole("row");
+    expect(must(late)).toHaveTextContent(
+      /SO-0024.*11 days late Bill of lading/,
+    );
+    expect(must(next)).toHaveTextContent(/SO-0031.*Packing/);
+    expect(must(next)).not.toHaveTextContent("late");
+    expect(screen.getAllByRole("table")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "SO-0031" })).toHaveAttribute(
       "href",
-      "/orders/SO-0024",
+      "/orders/SO-0031",
     );
     expect(
-      screen.getByRole("link", { name: "See them in Orders" }),
-    ).toHaveAttribute("href", "/orders?customer=C-0003&overdue=true");
+      screen.getByRole("link", { name: "See all in Orders" }),
+    ).toHaveAttribute("href", "/orders?customer=C-0003");
     expect(await axeViolations(view.container)).toEqual([]);
   });
 
-  it("says so when there are none, and still links to all the customer's orders", async () => {
+  it("have no currency column: every price is in USD and says so", async () => {
+    await load();
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
+    renderAt("/master-data/customers/C-0003");
+    const heads = within(await table())
+      .getAllByRole("columnheader")
+      .map((head) => head.textContent);
+    expect(heads).toEqual([
+      "Order",
+      "Customer PO",
+      "Status",
+      "Ship date",
+      "Value",
+    ]);
+    expect(screen.getAllByText("USD 5,000.00")).toHaveLength(2);
+  });
+
+  it("say so when there are none, and the way to all of them stays", async () => {
     await load();
     server.use(
-      getMasterDataCustomerMockHandler(
-        customerDetail({ openOrders: [], overdueOrders: [] }),
-      ),
+      getMasterDataCustomerMockHandler(customerRecord({ orders: [] })),
     );
     renderAt("/master-data/customers/C-0003");
     expect(
       await screen.findByText("This customer has no open orders."),
     ).toBeVisible();
     expect(
-      screen.getByRole("link", { name: "All orders of C-0003" }),
+      screen.getByRole("heading", { level: 2, name: "Nothing to ship" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "See all in Orders" }),
     ).toBeVisible();
   });
 
-  it("opens an item's orders on the order's own page too", async () => {
+  it("start from the customer: New order opens the form for it, by its number", async () => {
+    await load();
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
+    renderAt("/master-data/customers/C-0003");
+    expect(
+      await screen.findByRole("link", { name: /^New order/ }),
+    ).toHaveAttribute("href", "/orders/new?customer=C-0003");
+  });
+
+  it("offer no New order to a role that may not start one", async () => {
+    await load();
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
+    renderAt("/master-data/customers/C-0003", "WAREHOUSE");
+    await table();
+    expect(screen.queryByRole("link", { name: /New order/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /New order/ })).toBeNull();
+  });
+
+  it("open from an item's page on the order's own page too", async () => {
     await load();
     server.use(getMasterDataItemMockHandler(shortItem));
     renderAt("/master-data/items/I-0004");
-    await screen.findByRole("heading", { level: 1 });
-    const links = screen.getAllByRole("link", { name: "SO-0012" });
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      expect(link).toHaveAttribute("href", "/orders/SO-0012");
-    }
+    expect(
+      await screen.findByRole("link", { name: "SO-0012" }),
+    ).toHaveAttribute("href", "/orders/SO-0012");
+    expect(
+      screen.getByRole("link", { name: "Synthetic Traders" }),
+    ).toHaveAttribute("href", "/master-data/customers/C-0003");
   });
 });

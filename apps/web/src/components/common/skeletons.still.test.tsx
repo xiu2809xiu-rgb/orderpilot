@@ -130,8 +130,8 @@ describe("page, card and tile skeletons shimmer", () => {
     expectShimmer(render(<InsightsSkeleton />).container, 5 + 5);
   });
 
-  it("the facts block and the sections of a master-data record", () => {
-    // Header (2), the facts block (1), two section cards of a head and four lines (10).
-    expectShimmer(render(<RecordSkeleton />).container, 2 + 1 + 10);
+  it("the three layers of a master-data record", () => {
+    // Header (2), what matters now (1), its list of a head and four lines (5), the folded lines (1).
+    expectShimmer(render(<RecordSkeleton />).container, 2 + 1 + 5 + 1);
   });
 });

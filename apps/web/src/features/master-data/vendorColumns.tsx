@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { VendorDetail } from "@orderpilot/shared";
 import { RecordLink, type MaskReason } from "@/components/common";
 import { formatDay, formatQuantity } from "@/lib/format";
+import { ExpectedOn } from "./ExpectedOn";
 import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { AvailableFigure, MaskedMoney, QuietDash } from "./pieces";
 import type { RecordColumn } from "./RecordTable";
@@ -35,26 +36,23 @@ export function purchaseOrderColumns(
             cell: (po: PurchaseOrder) => (
               <SprNumber recordNo={po.sprRecordNo} />
             ),
+            phone: "hidden" as const,
           },
         ]
       : []),
+    {
+      id: "expected",
+      header: t("vendor.orders.expected"),
+      cell: (po) => (
+        <ExpectedOn date={po.expectedReceiptDate} daysLate={po.daysOverdue} />
+      ),
+    },
     {
       id: "orderDate",
       header: t("vendor.orders.orderDate"),
       cell: (po) => formatDay(po.orderDate),
       kind: "date",
-    },
-    {
-      id: "expected",
-      header: t("vendor.orders.expected"),
-      cell: (po) => formatDay(po.expectedReceiptDate),
-      kind: "date",
-    },
-    {
-      id: "lines",
-      header: t("vendor.orders.lines"),
-      cell: (po) => po.lines,
-      kind: "number",
+      phone: "hidden",
     },
     {
       id: "quantity",
@@ -74,6 +72,7 @@ export function purchaseOrderColumns(
       cell: (po) =>
         totalReason ? <QuietDash /> : <MaskedMoney field={po.total} />,
       kind: "money",
+      phone: "hidden",
     },
   ];
 }
@@ -98,11 +97,13 @@ export function suppliedItemColumns(
       id: "description",
       header: t("vendor.items.description"),
       cell: (item) => item.description,
+      phone: "under",
     },
     {
       id: "vendorItemNo",
       header: t("vendor.items.vendorItemNo"),
       cell: (item) => <span className="font-mono">{item.vendorItemNo}</span>,
+      phone: "hidden",
     },
     {
       id: "available",

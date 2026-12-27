@@ -70,48 +70,7 @@ export function itemColumns(
       sortable: true,
     },
     {
-      id: "partNumber",
-      header: t("items.columns.partNumber"),
-      cell: (row) => <span className="font-mono">{row.partNumber}</span>,
-      exportValue: (row) => row.partNumber,
-    },
-    {
-      id: "brand",
-      header: t("items.columns.brand"),
-      cell: (row) => row.brand,
-      exportValue: (row) => row.brand,
-      sortable: true,
-      // The description starts with the brand, and the brand filter says it too.
-      defaultHidden: true,
-    },
-    {
-      id: "category",
-      header: t("items.columns.category"),
-      cell: (row) => t(`categories.${row.category}`),
-      exportValue: (row) => t(`categories.${row.category}`),
-      // The category filter already says it; Columns brings it back.
-      defaultHidden: true,
-    },
-    quantity("inventory", t("items.columns.inventory")),
-    // Shown on request: Available already nets them, and hiding them lets the
-    // vendor column fit a laptop screen.
-    {
-      ...quantity("qtyOnSalesOrder", t("items.columns.qtyOnSalesOrder")),
-      defaultHidden: true,
-    },
-    {
-      ...quantity("qtyOnPurchOrder", t("items.columns.qtyOnPurchOrder")),
-      defaultHidden: true,
-    },
-    {
-      id: "availableStock",
-      header: t("items.columns.availableStock"),
-      cell: (row) => formatQuantity(row.availableStock),
-      exportValue: (row) => Number(row.availableStock),
-      kind: "number",
-      sortable: true,
-    },
-    {
+      // Third, so that a phone shows it in the row's first cell.
       id: "availability",
       header: t("items.columns.availability"),
       // Where the mark is, so is the rule that gives it.
@@ -123,6 +82,21 @@ export function itemColumns(
       ),
       cell: (row) => <AvailabilityBadge availability={row.availability} />,
       exportValue: (row) => t(`availability.${row.availability}`),
+    },
+    {
+      id: "availableStock",
+      header: t("items.columns.availableStock"),
+      cell: (row) => formatQuantity(row.availableStock),
+      exportValue: (row) => Number(row.availableStock),
+      kind: "number",
+      sortable: true,
+    },
+    quantity("inventory", t("items.columns.inventory")),
+    {
+      id: "partNumber",
+      header: t("items.columns.partNumber"),
+      cell: (row) => <span className="font-mono">{row.partNumber}</span>,
+      exportValue: (row) => row.partNumber,
     },
     {
       id: "unitPrice",
@@ -152,6 +126,33 @@ export function itemColumns(
         </RecordLink>
       ),
       exportValue: (row) => `${row.vendorNo} ${row.vendorName}`,
+    },
+    {
+      id: "brand",
+      header: t("items.columns.brand"),
+      cell: (row) => row.brand,
+      exportValue: (row) => row.brand,
+      sortable: true,
+      // The description starts with the brand, and the brand filter says it too.
+      defaultHidden: true,
+    },
+    {
+      id: "category",
+      header: t("items.columns.category"),
+      cell: (row) => t(`categories.${row.category}`),
+      exportValue: (row) => t(`categories.${row.category}`),
+      // The category filter already says it; Columns brings it back.
+      defaultHidden: true,
+    },
+    // Shown on request: Available already nets them, and hiding them lets the
+    // vendor column fit a laptop screen.
+    {
+      ...quantity("qtyOnSalesOrder", t("items.columns.qtyOnSalesOrder")),
+      defaultHidden: true,
+    },
+    {
+      ...quantity("qtyOnPurchOrder", t("items.columns.qtyOnPurchOrder")),
+      defaultHidden: true,
     },
   ];
 }

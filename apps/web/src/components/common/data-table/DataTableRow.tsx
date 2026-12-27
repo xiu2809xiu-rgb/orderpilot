@@ -7,6 +7,7 @@ import {
   absorbedOnPhone,
   ACTIONS_CELL,
   cellClass,
+  PHONE,
   SUMMARY_COLUMNS,
 } from "./cells";
 import { firstSticky } from "./DataTableHead";
@@ -17,9 +18,6 @@ import {
   type RowActionsColumn,
   type TableSelection,
 } from "./types";
-
-/** Below 768 px a table scrolls sideways, so the first column carries what tells rows apart. */
-const PHONE = "(max-width: 767px)";
 
 type RowEvent = MouseEvent<HTMLTableRowElement>;
 

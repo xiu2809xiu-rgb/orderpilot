@@ -1,10 +1,14 @@
 import { useTranslation } from "react-i18next";
 import type { ItemDetail } from "@orderpilot/shared";
-import { RecordLink, SectionCard, StatusBadge } from "@/components/common";
+import { StatusBadge } from "@/components/common";
+import { Fold } from "@/components/parts/Fold";
 import { formatDay, formatQuantity } from "@/lib/format";
+import { ExpectedOn } from "./ExpectedOn";
+import { OrderNumber } from "./OrderNumber";
 import { MaskedMoney } from "./pieces";
 import { RecordTable, type RecordColumn } from "./RecordTable";
 import { SprNumber } from "./SprNumber";
+import "./record.css";
 
 type PurchaseLine = ItemDetail["purchaseLines"][number];
 type Spr = ItemDetail["sprs"][number];
@@ -15,9 +19,10 @@ const SPR_TONE = {
   approved: "success",
 } as const;
 
-/** What is on its way for this item: open purchase orders, then the item's SPRs. */
+/** What is on its way for an item: its open purchase orders and its SPRs, each behind a line, and only when there are some. */
 export function ItemSupply({ item }: { item: ItemDetail }) {
   const { t } = useTranslation("master-data");
+  const { purchaseLines, sprs } = item;
   const purchaseColumns: RecordColumn<PurchaseLine>[] = [
     {
       id: "no",
@@ -28,18 +33,24 @@ export function ItemSupply({ item }: { item: ItemDetail }) {
       id: "spr",
       header: t("item.purchases.spr"),
       cell: (line) => <SprNumber recordNo={line.sprRecordNo} />,
+      phone: "hidden",
+    },
+    {
+      id: "expected",
+      header: t("item.purchases.expected"),
+      cell: (line) => (
+        <ExpectedOn
+          date={line.expectedReceiptDate}
+          daysLate={line.daysOverdue}
+        />
+      ),
     },
     {
       id: "orderDate",
       header: t("item.purchases.orderDate"),
       cell: (line) => formatDay(line.orderDate),
       kind: "date",
-    },
-    {
-      id: "expected",
-      header: t("item.purchases.expected"),
-      cell: (line) => formatDay(line.expectedReceiptDate),
-      kind: "date",
+      phone: "hidden",
     },
     {
       id: "quantity",
@@ -52,6 +63,7 @@ export function ItemSupply({ item }: { item: ItemDetail }) {
       header: t("item.purchases.unitCost"),
       cell: (line) => <MaskedMoney field={line.unitCost} />,
       kind: "money",
+      phone: "hidden",
     },
   ];
   const sprColumns: RecordColumn<Spr>[] = [
@@ -68,43 +80,34 @@ export function ItemSupply({ item }: { item: ItemDetail }) {
           {t(`item.sprs.statuses.${spr.status}`)}
         </StatusBadge>
       ),
+      phone: "under",
     },
     {
       id: "order",
       header: t("item.sprs.order"),
-      cell: (spr) => (
-        <RecordLink
-          to={`/orders/${spr.orderNo}`}
-          className="font-mono text-primary underline-offset-4 hover:underline"
-        >
-          {spr.orderNo}
-        </RecordLink>
-      ),
+      cell: (spr) => <OrderNumber orderNo={spr.orderNo} />,
+      phone: "hidden",
     },
     {
       id: "requestedBy",
       header: t("item.sprs.requestedBy"),
       cell: (spr) => spr.requestedBy,
+      phone: "hidden",
     },
     {
       id: "needBy",
       header: t("item.sprs.needBy"),
       cell: (spr) => formatDay(spr.needBy),
       kind: "date",
-    },
-    {
-      id: "quantity",
-      header: t("item.sprs.quantity"),
-      cell: (spr) => formatQuantity(spr.quantity),
-      kind: "number",
+      phone: "hidden",
     },
     {
       id: "navisionNo",
       header: t("item.sprs.navisionNo"),
       cell: (spr) =>
         spr.navisionNo ? (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono">{spr.navisionNo}</span>
+          <span className="rec-state">
+            <span className="font-mono">{spr.navisionNo}</span>{" "}
             {spr.purchaseOrderStatus ? (
               <StatusBadge
                 tone={
@@ -116,34 +119,43 @@ export function ItemSupply({ item }: { item: ItemDetail }) {
             ) : null}
           </span>
         ) : null,
-      wrap: true,
+      phone: "hidden",
+    },
+    {
+      id: "quantity",
+      header: t("item.sprs.quantity"),
+      cell: (spr) => formatQuantity(spr.quantity),
+      kind: "number",
     },
   ];
   return (
     <>
-      <SectionCard
-        title={t("item.purchases.title", { count: item.purchaseLines.length })}
-        description={t("item.purchases.description", {
-          total: formatQuantity(item.qtyOnPurchOrder),
-        })}
-      >
-        <RecordTable
-          caption={t("item.purchases.caption")}
-          columns={purchaseColumns}
-          rows={item.purchaseLines}
-          rowKey={(line) => line.purchaseOrderNo}
-          emptyText={t("item.purchases.empty")}
-        />
-      </SectionCard>
-      <SectionCard title={t("item.sprs.title", { count: item.sprs.length })}>
-        <RecordTable
-          caption={t("item.sprs.caption")}
-          columns={sprColumns}
-          rows={item.sprs}
-          rowKey={(spr) => spr.recordNo}
-          emptyText={t("item.sprs.empty")}
-        />
-      </SectionCard>
+      {purchaseLines.length > 0 ? (
+        <Fold
+          summary={t("item.purchases.title", { count: purchaseLines.length })}
+        >
+          <div className="rec-fold-parts">
+            <RecordTable
+              caption={t("item.purchases.caption")}
+              columns={purchaseColumns}
+              rows={purchaseLines}
+              rowKey={(line) => line.purchaseOrderNo}
+            />
+          </div>
+        </Fold>
+      ) : null}
+      {sprs.length > 0 ? (
+        <Fold summary={t("item.sprs.title", { count: sprs.length })}>
+          <div className="rec-fold-parts">
+            <RecordTable
+              caption={t("item.sprs.caption")}
+              columns={sprColumns}
+              rows={sprs}
+              rowKey={(spr) => spr.recordNo}
+            />
+          </div>
+        </Fold>
+      ) : null}
     </>
   );
 }

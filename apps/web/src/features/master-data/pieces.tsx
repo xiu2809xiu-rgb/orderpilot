@@ -1,7 +1,6 @@
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink } from "react-router";
 import type { ItemAvailability, MaskedField } from "@orderpilot/shared";
 import {
   MaskedValue,
@@ -18,33 +17,6 @@ const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 /** "India" from "IN". */
 export function countryName(code: string): string {
   return COUNTRY_NAMES.of(code) ?? code;
-}
-
-const TABS = ["items", "customers", "vendors"] as const;
-
-/** Items, Customers and Vendors. Links, not tabs: each is its own page with its own address. */
-export function MasterDataTabs() {
-  const { t } = useTranslation("master-data");
-  return (
-    <nav aria-label={t("tabs.label")} className="flex gap-1 border-b">
-      {TABS.map((tab) => (
-        <NavLink
-          key={tab}
-          to={`/master-data/${tab}`}
-          className={({ isActive }) =>
-            cn(
-              "-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium",
-              isActive
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )
-          }
-        >
-          {t(`tabs.${tab}`)}
-        </NavLink>
-      ))}
-    </nav>
-  );
 }
 
 /** An amount the server may have masked. A masked one has no value to show. */
@@ -147,10 +119,10 @@ export interface KeyFact {
   wrap?: boolean;
 }
 
-/** The facts under a record's header, on one card, label over value as on the order page. */
+/** Facts of a record that few people need, label over value as on the order page. */
 export function KeyFacts({ facts }: { facts: readonly KeyFact[] }) {
   return (
-    <dl className="rec-facts dx-card">
+    <dl className="rec-facts">
       {facts.map((fact) => (
         <div
           key={fact.id}

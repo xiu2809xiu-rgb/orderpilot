@@ -1,110 +1,62 @@
 import type { TFunction } from "i18next";
 import type { CustomerDetail } from "@orderpilot/shared";
-import { RecordLink, StatusBadge, type MaskReason } from "@/components/common";
+import type { MaskReason } from "@/components/common";
 import { formatDay } from "@/lib/format";
 import { MaskedColumnHeader } from "./MaskedColumnHeader";
+import { OrderNumber } from "./OrderNumber";
+import { OrderState } from "./OrderState";
 import { MaskedMoney, QuietDash } from "./pieces";
 import type { RecordColumn } from "./RecordTable";
 
-type OpenOrder = CustomerDetail["openOrders"][number];
-type OverdueOrder = CustomerDetail["overdueOrders"][number];
+type CustomerOrder = CustomerDetail["orders"][number];
 
-/** An order's number, linked to the order's own page. */
-const orderLink = (orderNo: string) => (
-  <RecordLink
-    to={`/orders/${orderNo}`}
-    className="font-mono font-medium text-primary underline-offset-4 hover:underline"
-  >
-    {orderNo}
-  </RecordLink>
-);
-
-/** An amount the role cannot read in any row is said once, in the header. */
-export function openOrderColumns(
+/** A value the role cannot read in any row is said once, in the header. */
+export function customerOrderColumns(
   t: TFunction,
-  amountReason: MaskReason | null,
-): RecordColumn<OpenOrder>[] {
+  valueReason: MaskReason | null,
+): RecordColumn<CustomerOrder>[] {
   return [
     {
       id: "order",
-      header: t("customer.open.order"),
-      cell: (order) => orderLink(order.orderNo),
+      header: t("customer.orders.order"),
+      cell: (order) => <OrderNumber orderNo={order.orderNo} />,
     },
     {
       id: "po",
-      header: t("customer.open.po"),
+      header: t("customer.orders.po"),
       cell: (order) => (
         <span className="font-mono">{order.externalDocumentNo}</span>
       ),
+      phone: "hidden",
     },
     {
       id: "status",
-      header: t("customer.open.status"),
-      cell: (order) => <StatusBadge>{order.status}</StatusBadge>,
+      header: t("customer.orders.status"),
+      cell: (order) => (
+        <OrderState status={order.status} overdue={order.overdue} />
+      ),
+      phone: "under",
     },
     {
-      id: "orderDate",
-      header: t("customer.open.orderDate"),
-      cell: (order) => formatDay(order.orderDate),
-      kind: "date",
-    },
-    {
-      id: "shipmentDate",
-      header: t("customer.open.shipmentDate"),
+      id: "shipDate",
+      header: t("customer.orders.shipDate"),
       cell: (order) =>
         order.shipmentDate ? formatDay(order.shipmentDate) : "",
       kind: "date",
+      phone: "hidden",
     },
     {
-      id: "amount",
-      header: t("customer.open.amount"),
-      headerContent: amountReason ? (
+      id: "value",
+      header: t("customer.orders.value"),
+      headerContent: valueReason ? (
         <MaskedColumnHeader
-          label={t("customer.open.amount")}
-          reason={amountReason}
+          label={t("customer.orders.value")}
+          reason={valueReason}
         />
       ) : undefined,
       cell: (order) =>
-        amountReason ? <QuietDash /> : <MaskedMoney field={order.amount} />,
+        valueReason ? <QuietDash /> : <MaskedMoney field={order.amount} />,
       kind: "money",
-    },
-  ];
-}
-
-export function overdueOrderColumns(
-  t: TFunction,
-): RecordColumn<OverdueOrder>[] {
-  return [
-    {
-      id: "order",
-      header: t("customer.overdue.order"),
-      cell: (order) => orderLink(order.orderNo),
-    },
-    {
-      id: "po",
-      header: t("customer.overdue.po"),
-      cell: (order) => (
-        <span className="font-mono">{order.externalDocumentNo}</span>
-      ),
-    },
-    {
-      id: "late",
-      header: t("customer.overdue.late"),
-      cell: (order) => (
-        <StatusBadge tone="danger">
-          {t("customer.overdue.days", { count: order.daysOverdue })}
-        </StatusBadge>
-      ),
-    },
-    {
-      id: "reason",
-      header: t("customer.overdue.reason"),
-      cell: (order) =>
-        t("customer.overdue.due", {
-          step: order.step,
-          date: formatDay(order.dueDate),
-        }),
-      wrap: true,
     },
   ];
 }
