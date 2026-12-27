@@ -51,6 +51,8 @@ export type Outcome = { ok: true } | { ok: false; refusal: Refusal } | null;
 export function useFieldReview(
   documentId: string,
   onFocus: (id: string) => void,
+  /** The person has who gets paid open: Confirm the document cannot take focus. */
+  payeeOpened: boolean,
 ) {
   const { t } = useTranslation("directions-intake");
   const client = useQueryClient();
@@ -117,6 +119,7 @@ export function useFieldReview(
         client,
         documentId,
         classification?.decision?.type ?? null,
+        payeeOpened,
       ),
     );
 
@@ -177,12 +180,17 @@ export function useFieldReview(
           documentVersion,
           fields: data.fields.map((f) => (f.id === decided.id ? decided : f)),
         }));
-        if (cleared.length > 0) void refetch();
-        // Whom it is made out to says whose paper it is.
-        else if (MADE_OUT_TO_FIELDS.includes(field.key)) void askPayee();
+        const say = () => {
+          said(t(`found.live.${spoken}`, { label: labelOf(field, t) }));
+        };
         const data = current();
         if (data) finish(data);
-        said(t(`found.live.${spoken}`, { label: labelOf(field, t) }));
+        // The next press never waits for these: only the count of what is left does.
+        if (cleared.length > 0) void refetch().then(say);
+        // Whom it is made out to says whose paper it is.
+        else if (MADE_OUT_TO_FIELDS.includes(field.key))
+          void askPayee().then(say);
+        else say();
       },
     );
   }
@@ -292,13 +300,16 @@ export function useFieldReview(
               s.lineIndex === lineIndex ? { ...s, dropped } : s,
             ),
           }));
-          if (cleared.length > 0) void refetch();
+          const say = () => {
+            said(
+              t(dropped ? "found.live.dropped" : "found.live.restored", {
+                line: lineIndex + 1,
+              }),
+            );
+          };
           onFocus(dropped ? restoreId(lineIndex) : dropId(lineIndex));
-          said(
-            t(dropped ? "found.live.dropped" : "found.live.restored", {
-              line: lineIndex + 1,
-            }),
-          );
+          if (cleared.length > 0) void refetch().then(say);
+          else say();
         },
       );
     },

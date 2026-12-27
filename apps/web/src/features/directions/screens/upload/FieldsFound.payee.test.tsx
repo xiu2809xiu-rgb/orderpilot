@@ -1,7 +1,10 @@
 import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { must } from "@/test/must";
+import { server } from "@/test/server";
 import {
   decidedVendor,
   ownPaper,
@@ -21,6 +24,7 @@ import {
 } from "./reviewMount";
 import { classification } from "./typeHarness";
 import type { Payee } from "./payeeState";
+import { STORED_ID } from "./uploadHarness";
 
 beforeAll(loadWords);
 beforeEach(() => {
@@ -129,6 +133,57 @@ describe("who gets paid, on the review page", () => {
     expect(review.calls.confirm).toBe(1);
   });
 
+  it.each([
+    ["the vendor that stands", decidedVendor, "Change who gets paid"],
+    ["our own paper", ownPaper, "It is a vendor's"],
+  ])(
+    "holds Confirm the document back while a person is changing %s, until they save or cancel",
+    async (_what, payee, change) => {
+      const user = userEvent.setup();
+      const { review, stand } = serveInvoice(payee());
+      mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
+      await user.click(await button("Confirm PO number"));
+      await waitFor(() => {
+        expect(confirmDocument()).toBeEnabled();
+      });
+
+      await user.click(await button(change));
+      expect(confirmDocument()).toBeDisabled();
+      expect(confirmDocument()).toHaveAccessibleDescription(
+        "Save or cancel who gets paid first.",
+      );
+      expect(screen.getByText("Still to decide: who gets paid.")).toBeVisible();
+      await user.click(await button("Cancel"));
+      expect(confirmDocument()).toBeEnabled();
+
+      await user.click(await button(change));
+      const vendor = await screen.findByRole("combobox", {
+        name: /Vendor in Business Central/,
+      });
+      await user.clear(vendor);
+      await user.type(vendor, "V-0003");
+      await user.click(await screen.findByRole("option", { name: /V-0003/ }));
+      await user.click(await button("Save who gets paid"));
+      await waitFor(() => {
+        expect(confirmDocument()).toBeEnabled();
+      });
+      expect(stand.payee.decision?.vendorNo).toBe("V-0003");
+      await user.click(confirmDocument());
+      await liveSays("The document is confirmed.");
+      expect(review.calls.confirm).toBe(1);
+    },
+  );
+
+  it("takes focus from the last field to the answer that is open, not to a button that cannot be used", async () => {
+    const user = userEvent.setup();
+    serveInvoice(decidedVendor());
+    mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
+    await user.click(await button("Change who gets paid"));
+    await user.click(await button("Confirm PO number"));
+    await liveSays("PO number confirmed. 1 left.");
+    expect(card()).toHaveFocus();
+  });
+
   it("asks nobody about our own paper: it is not counted, and holds nothing back", async () => {
     const user = userEvent.setup();
     serveInvoice(ownPaper());
@@ -181,6 +236,77 @@ describe("who gets paid, on the review page", () => {
     await screen.findByRole("form", { name: "The vendor that gets paid" });
     expect(stand.asked).toBe(2);
     expect(confirmDocument()).toBeDisabled();
+    // What is read out counts the question that this opened.
+    await liveSays("Customer name corrected. 1 left.");
+  });
+
+  it("asks again once the type is changed and changed back", async () => {
+    const user = userEvent.setup();
+    const { review, stand } = serveInvoice(decidedVendor());
+    server.use(
+      http.put("*/api/v1/documents/:id/type", async ({ request }) => {
+        const { type } = (await request.json()) as { type: "PACKING_LIST" };
+        review.version += 1;
+        review.classification = classification({
+          decision: { ...DECIDED, type },
+        });
+        return HttpResponse.json({
+          data: {
+            documentId: STORED_ID,
+            status: "NEEDS_REVIEW",
+            documentVersion: review.version,
+            classification: review.classification,
+            fieldsStarted: false,
+          },
+        });
+      }),
+    );
+    mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
+    const changeTo = async (type: string) => {
+      await user.click(await button("Change type"));
+      await user.selectOptions(
+        screen.getByLabelText("Type of the document"),
+        type,
+      );
+      await user.click(await button("Save type"));
+    };
+    await button("Change who gets paid");
+    expect(stand.asked).toBe(1);
+    await changeTo("PACKING_LIST");
+    await waitFor(() => {
+      expect(card()).toBeNull();
+    });
+    // Meanwhile somebody else answered for another vendor.
+    stand.payee = decidedVendor({
+      decision: { ...must(stand.payee.decision), vendorNo: "V-0003" },
+    });
+    await changeTo("PROFORMA_INVOICE");
+    expect(await screen.findByText("V-0003")).toBeVisible();
+  });
+
+  it("says that the document was confirmed elsewhere when a save comes too late", async () => {
+    const user = userEvent.setup();
+    const { review, stand } = serveInvoice(payeeView());
+    mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
+    await user.click(await button("Use vendor V-0001 Norvale Distribution"));
+    review.status = "CONFIRMED";
+    stand.payee = decidedVendor();
+    stand.fail = {
+      status: 409,
+      code: "CONFLICT",
+      details: [{ path: "documentVersion", message: "not_in_review" }],
+    };
+    await user.click(await button("Save who gets paid"));
+    expect(await screen.findByText("V-0001")).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This document is not waiting for review.",
+    );
+    expect(
+      screen.queryByRole("button", { name: "Confirm the document" }),
+    ).toBeNull();
+    await waitFor(() => {
+      expect(card()).toHaveFocus();
+    });
   });
 
   it("leaves the rest of the review usable when the question cannot be asked", async () => {

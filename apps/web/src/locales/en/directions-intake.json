@@ -599,7 +599,8 @@
       "wait": "Saving your decision.",
       "typeLeft": "Decide the document's type first.",
       "notReadAs": "The fields of this document were not read as this type.",
-      "payeeLeft": "Say who gets paid first."
+      "payeeLeft": "Say who gets paid first.",
+      "payeeOpen": "Save or cancel who gets paid first."
     },
     "readAs": {
       "noDue": "No amount due now is printed on this proforma invoice.",
@@ -763,7 +764,7 @@
       },
       "typing": {
         "read": "Another one is printed {{where}}.",
-        "several": "More than one is printed. Type the one to pay into.",
+        "several": "The page can be read more than one way. Type the one to pay into.",
         "picture": "An AI read one from the picture. Type what you see.",
         "none": "None was found. Type what you see."
       },
@@ -802,13 +803,13 @@
     "check": {
       "match": {
         "badge": "Same bank details",
-        "text": "The bank details on this page are the ones on record for this vendor."
+        "text": "The bank details given for this document are the ones on record for this vendor."
       },
       "differs": {
         "badge": "Different bank details",
         "text_one": "The {{list}} is not the one on record for this vendor.",
         "text_other": "The {{list}} are not the ones on record for this vendor.",
-        "next": "When you confirm the document, this vendor's payments go on hold until Finance has checked the change."
+        "next": "When you confirm the document, this vendor's payments go on hold until Finance and a second approver have cleared the change."
       },
       "noDetails": {
         "badge": "No bank details",
@@ -817,7 +818,7 @@
     },
     "hold": {
       "badge": "Payments on hold",
-      "text": "This vendor's payments are on hold until Finance has checked its bank details."
+      "text": "This vendor's payments are on hold until Finance and a second approver have cleared its bank details."
     },
     "live": {
       "saved": "Saved: {{name}} gets paid."

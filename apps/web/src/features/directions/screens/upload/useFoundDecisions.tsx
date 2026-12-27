@@ -31,7 +31,7 @@ export function useFoundDecisions(
     (state) => state.session?.permissions.includes("documents.review") ?? false,
   );
   const ask = useFocusTo();
-  const review = useFieldReview(documentId, ask);
+  const review = useFieldReview(documentId, ask, payee === "open");
   const [editing, setEditing] = useState<string | null>(null);
   const fields = result?.fields ?? [];
   const warnings = result?.warnings ?? [];

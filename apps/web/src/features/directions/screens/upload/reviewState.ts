@@ -74,9 +74,15 @@ export const isDropped = (
 
 /**
  * Who the document asks to be paid: still to decide, decided, or null when
- * nobody has to say, as on every kind of document but a proforma invoice.
+ * nobody has to say, as on every kind of document but a proforma invoice. It is
+ * `open` while a person changes the answer that stands: confirming the document
+ * then would send off the old one and drop what they typed.
  */
-export type PayeeProgress = "left" | "decided" | null;
+export type PayeeProgress = "left" | "open" | "decided" | null;
+
+/** Whether that question waits for the person: nobody has answered it, or they are changing the answer. */
+export const payeeWaits = (payee: PayeeProgress) =>
+  payee === "left" || payee === "open";
 
 /** The questions about the document itself, which count beside its fields. */
 export interface Questions {
@@ -104,7 +110,7 @@ export const questionsOf = (
 
 /** How many of those questions still wait for a person. */
 export const questionsLeft = ({ typeLeft, payee }: Questions) =>
-  Number(typeLeft) + Number(payee === "left");
+  Number(typeLeft) + Number(payeeWaits(payee));
 
 export interface Progress extends Questions {
   /** Fields that need a person, on the lines that are kept. */
@@ -166,7 +172,7 @@ export function nextTarget(
   const { left } = progressOf(fields, lineStates);
   if (left.length === 0) {
     if (questions.typeLeft) return TYPE_CARD_ID;
-    return questions.payee === "left" ? PAYEE_CARD_ID : CONFIRM_DOCUMENT_ID;
+    return payeeWaits(questions.payee) ? PAYEE_CARD_ID : CONFIRM_DOCUMENT_ID;
   }
   const order = listOrder(fields);
   const at = from ? order.findIndex((field) => field.id === from.id) : -1;

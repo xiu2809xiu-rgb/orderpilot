@@ -15,7 +15,7 @@ import {
   type PayeeFormValues,
 } from "./payeeForm";
 import { PayeeDetailField } from "./PayeeDetailField";
-import type { Payee } from "./payeeState";
+import { PAYEE_FORM_ID, type Payee } from "./payeeState";
 import { PayeeVendorField } from "./PayeeVendorField";
 
 /**
@@ -52,7 +52,12 @@ export function PayeeVendorForm({
     serverPaths: PAYEE_FORM_PATHS,
   });
   return (
-    <FormShell form={form} aria-label={t("payee.form.name")} className="w-full">
+    <FormShell
+      form={form}
+      id={PAYEE_FORM_ID}
+      aria-label={t("payee.form.name")}
+      className="w-full"
+    >
       <PayeeVendorField form={form} printedName={payee.printedName} />
       <div className="flex flex-col gap-3">
         <div>

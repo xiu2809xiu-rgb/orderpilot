@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { labelOf, midSentence, type Progress } from "./reviewState";
+import { labelOf, midSentence, payeeWaits, type Progress } from "./reviewState";
 
 /** How many names of the fields still to decide the line gives before it counts the rest. */
 const NAMED = 3;
@@ -14,7 +14,7 @@ export function FieldsProgress({ progress }: { progress: Progress }) {
   const { t } = useTranslation("directions-intake");
   const names = [
     ...(progress.typeLeft ? [t("found.progress.type")] : []),
-    ...(progress.payee === "left" ? [t("found.progress.payee")] : []),
+    ...(payeeWaits(progress.payee) ? [t("found.progress.payee")] : []),
     ...progress.left.map((field) => midSentence(labelOf(field, t))),
   ];
   const shown = names.slice(0, NAMED).join(", ");

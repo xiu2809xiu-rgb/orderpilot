@@ -1,12 +1,14 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Role } from "@orderpilot/shared";
 import { vi } from "vitest";
 import { useDocumentPayeeRead } from "@/lib/api/generated/endpoints/documents/documents";
 import { createQueryClient } from "@/lib/query";
 import { PayeeCard } from "./PayeeCard";
+import type { PayeeOpened } from "./payeeState";
 import { signIn } from "./reviewMount";
 import { STORED_ID as ID } from "./uploadHarness";
 
@@ -26,11 +28,12 @@ function CardOverItsQuestion({
   onShow,
 }: CardOptions) {
   const query = useDocumentPayeeRead(ID, { query: { retry: false } });
+  const [opened, setOpened] = useState<PayeeOpened>(null);
   return (
     <PayeeCard
       documentId={ID}
       documentVersion={query.data?.data.documentVersion ?? 1}
-      query={query}
+      question={{ query, opened, onOpen: setOpened }}
       canDecide={canDecide}
       confirmed={confirmed}
       onShow={onShow}

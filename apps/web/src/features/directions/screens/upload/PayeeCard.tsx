@@ -1,16 +1,24 @@
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, LoadingState } from "@/components/common";
 import { PayeeAnswer } from "./PayeeAnswer";
-import type { Payee } from "./payeeState";
+import type { Payee, PayeeOpened } from "./payeeState";
 import { PAYEE_CARD_ID } from "./reviewState";
 import { useFocusTo } from "./useFocusTo";
 
-/** The question as the page asked the server for it. */
-export interface PayeeQuery {
-  readonly data: { readonly data: Payee } | undefined;
-  readonly error: unknown;
-  readonly isError: boolean;
-  readonly refetch: () => Promise<unknown>;
+/**
+ * The question on its page: as the server was asked for it, and what the person
+ * has open over the answer that stands. The page keeps the second, because
+ * Confirm the document waits for it.
+ */
+export interface PayeeQuestion {
+  readonly query: {
+    readonly data: { readonly data: Payee } | undefined;
+    readonly error: unknown;
+    readonly isError: boolean;
+    readonly refetch: () => Promise<unknown>;
+  };
+  readonly opened: PayeeOpened;
+  readonly onOpen: (opened: PayeeOpened) => void;
 }
 
 /**
@@ -24,14 +32,14 @@ export interface PayeeQuery {
 export function PayeeCard({
   documentId,
   documentVersion,
-  query,
+  question: { query, opened, onOpen },
   canDecide,
   confirmed,
   onShow,
 }: {
   documentId: string;
   documentVersion: number;
-  query: PayeeQuery;
+  question: PayeeQuestion;
   /** The person may decide (Support) and the document is waiting for review. */
   canDecide: boolean;
   confirmed: boolean;
@@ -59,6 +67,8 @@ export function PayeeCard({
           documentId={documentId}
           documentVersion={documentVersion}
           payee={payee}
+          opened={opened}
+          onOpen={onOpen}
           canDecide={canDecide}
           confirmed={confirmed}
           onShow={onShow}

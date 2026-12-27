@@ -13,7 +13,7 @@ import { FoundColumn } from "./FoundColumn";
 import { FoundPage } from "./FoundPage";
 import { ModelReadBanner } from "./ModelReadBanner";
 import { ModelReadLines } from "./ModelReadLines";
-import { payeeProgressOf } from "./payeeState";
+import { payeeProgressOf, type PayeeOpened } from "./payeeState";
 import { useFoundDecisions } from "./useFoundDecisions";
 import { isSheetName } from "./uploadRules";
 import { useFieldSelection } from "./useFieldSelection";
@@ -54,6 +54,7 @@ export function FieldsFound({
   const payee = useDocumentPayeeRead(document.id, {
     query: { enabled: asksToBePaid(type), retry: false },
   });
+  const [payeeOpened, setPayeeOpened] = useState<PayeeOpened>(null);
   const [line, setLine] = useState<string | null>(null);
   const { selection, page, setPage, choose, revealed } =
     useFieldSelection(startPage);
@@ -71,7 +72,12 @@ export function FieldsFound({
     document.id,
     result,
     confirmed,
-    payeeProgressOf(type, payee.data?.data, payee.isError),
+    payeeProgressOf(
+      type,
+      payee.data?.data,
+      payee.isError,
+      payeeOpened !== null,
+    ),
   );
   if (!document.counts) return null;
 
@@ -156,7 +162,11 @@ export function FieldsFound({
             onRevealed={revealed}
             decisions={decide.decisions}
             readOnlyNote={!decide.can && !confirmed}
-            payee={payee}
+            payee={{
+              query: payee,
+              opened: payeeOpened,
+              onOpen: setPayeeOpened,
+            }}
             confirmed={confirmed}
             // A sheet draws no page, so there is nothing to turn to.
             onShow={

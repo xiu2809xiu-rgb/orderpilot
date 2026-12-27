@@ -8,7 +8,7 @@ import type { FoundField } from "./foundFields";
 import { FoundFieldList } from "./FoundFieldList";
 import { FoundLines } from "./FoundLines";
 import { ConfirmDocument } from "./ConfirmDocument";
-import { PayeeCard, type PayeeQuery } from "./PayeeCard";
+import { PayeeCard, type PayeeQuestion } from "./PayeeCard";
 import { ReadAsNote } from "./ReadAsNote";
 import { useTranslation } from "react-i18next";
 import { droppedLines, type Progress } from "./reviewState";
@@ -58,8 +58,8 @@ export function FoundColumn({
   onRevealed: (what: "row", n: number) => void;
   decisions: Decisions | null;
   readOnlyNote: boolean;
-  /** Who a proforma invoice asks to be paid, as the page asked for it. */
-  payee: PayeeQuery;
+  /** Who a proforma invoice asks to be paid, and whether a person has that answer open. */
+  payee: PayeeQuestion;
   confirmed: boolean;
   /** Turns the page to where the type, or a bank detail, was read from. Absent for a file that draws no page. */
   onShow?: (page: number, segmentId: string | null) => void;
@@ -103,7 +103,7 @@ export function FoundColumn({
           <PayeeCard
             documentId={documentId}
             documentVersion={result.documentVersion}
-            query={payee}
+            question={payee}
             canDecide={decisions !== null}
             confirmed={confirmed}
             onShow={onShow}

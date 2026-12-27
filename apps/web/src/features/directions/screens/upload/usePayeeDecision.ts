@@ -42,7 +42,11 @@ export function usePayeeDecision(documentId: string) {
   const readKey = getDocumentsReadQueryKey(documentId);
   const fieldsKey = getDocumentsFieldsQueryKey(documentId);
   const inFlight = useRef(false);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  /** The answer that was refused last, and why. */
+  const [refused, setRefused] = useState<{
+    issuer: DocumentPayeeDecideBody["issuer"];
+    refusal: Refusal;
+  } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const { mutateAsync, isPending, reset } = useMutation({
     mutationFn: (body: DocumentPayeeDecideBody) =>
@@ -70,14 +74,15 @@ export function usePayeeDecision(documentId: string) {
   };
 
   async function decide(body: DocumentPayeeDecideBody): Promise<void> {
-    setRefusal(null);
+    setRefused(null);
     try {
       const answer = await mutateAsync(body);
       keep(answer);
       setAnnouncement(saidOf(answer.data));
     } catch (error) {
-      const refused = refusalOf("document", "payee", error).code !== null;
-      if (refused || isConflict(error)) {
+      const refusal = refusalOf("document", "payee", error);
+      setRefused({ issuer: body.issuer, refusal });
+      if (refusal.code !== null || isConflict(error)) {
         await Promise.all(
           [payeeKey, readKey, fieldsKey].map((queryKey) =>
             client.invalidateQueries({ queryKey }),
@@ -94,20 +99,19 @@ export function usePayeeDecision(documentId: string) {
 
   return {
     busy: isPending,
-    refusal,
+    refused,
     announcement,
     clearRefusal: () => {
-      setRefusal(null);
+      setRefused(null);
     },
-    /** Our own paper: true once it is saved. A refusal is kept for the card to say. */
+    /** Our own paper: true once it is saved. The card says a refusal. */
     decideOwn: async (documentVersion: number): Promise<boolean> => {
       if (inFlight.current) return false;
       inFlight.current = true;
       try {
         await decide({ issuer: "OWN", documentVersion });
         return true;
-      } catch (error) {
-        setRefusal(refusalOf("document", "payee", error));
+      } catch {
         return false;
       } finally {
         inFlight.current = false;

@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
 import {
+  decidedVendor,
   notPrinted,
   payeeDetail,
   payeeView,
@@ -71,7 +72,7 @@ describe("which vendor gets paid", () => {
     ]);
     expect(screen.getByText("Same bank details")).toBeVisible();
     expect(said()).toBe(
-      "Saved: Norvale Distribution gets paid. The bank details on this page are the ones on record for this vendor.",
+      "Saved: Norvale Distribution gets paid. The bank details given for this document are the ones on record for this vendor.",
     );
   });
 
@@ -246,7 +247,7 @@ describe("a bank detail of a vendor's paper", () => {
     expect(
       await screen.findByRole("textbox", { name: /Account number/ }),
     ).toHaveAccessibleDescription(
-      /^More than one is printed\. Type the one to pay into\./,
+      /^The page can be read more than one way\. Type the one to pay into\./,
     );
     expect(
       screen.getByRole("textbox", { name: /SWIFT code/ }),
@@ -307,6 +308,42 @@ describe("a save that does not go through", () => {
     await user.click(await press(SAVE));
     await press("Change who gets paid");
     expect(stand.bodies.map((body) => body.documentVersion)).toEqual([1, 4]);
+  });
+
+  it("says why once somebody else's answer took the form away, and takes focus to what stands now", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    stand.payee = decidedVendor({ documentVersion: 4 });
+    await user.click(await press(SAVE));
+    expect(await press("Change who gets paid")).toBeVisible();
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(screen.getAllByRole("alert").map((one) => one.textContent)).toEqual([
+      "This document was changed elsewhere. Here is its current state.",
+    ]);
+    await waitFor(() => {
+      expect(document.getElementById("document-payee-card")).toHaveFocus();
+    });
+    // Nothing of it is left once the person goes on.
+    await user.click(await press("Change who gets paid"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says a refusal once, in the form, for as long as the form is there", async () => {
+    const stand = servePayee(decidedVendor());
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await press("Change who gets paid"));
+    stand.payee = { ...stand.payee, documentVersion: 4 };
+    await user.click(await press(SAVE));
+    const form = await screen.findByRole("form", {
+      name: "The vendor that gets paid",
+    });
+    const alert = await within(form).findByRole("alert");
+    expect(screen.getAllByRole("alert")).toEqual([alert]);
+    await user.click(await press("Cancel"));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("says a fault in the app's words with its trace id", async () => {

@@ -1,16 +1,18 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { PayeeDecided } from "./PayeeDecided";
 import { PayeeVendorForm } from "./PayeeVendorForm";
 import {
   PAYEE_CHANGE_ID,
+  PAYEE_FORM_ID,
   PAYEE_OWN_ID,
   payeeStageOf,
   type Payee,
+  type PayeeOpened,
 } from "./payeeState";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { PAYEE_CARD_ID } from "./reviewState";
+import type { PayeeFormSent } from "./payeeForm";
 import { useFocusTo } from "./useFocusTo";
 import { usePayeeDecision } from "./usePayeeDecision";
 
@@ -26,6 +28,8 @@ export function PayeeAnswer({
   documentId,
   documentVersion,
   payee,
+  opened,
+  onOpen,
   canDecide,
   confirmed,
   onShow,
@@ -33,6 +37,8 @@ export function PayeeAnswer({
   documentId: string;
   documentVersion: number;
   payee: Payee;
+  opened: PayeeOpened;
+  onOpen: (opened: PayeeOpened) => void;
   canDecide: boolean;
   confirmed: boolean;
   onShow?: (page: number, segmentId: string | null) => void;
@@ -40,23 +46,36 @@ export function PayeeAnswer({
   const { t } = useTranslation("directions-intake");
   const focus = useFocusTo();
   const decide = usePayeeDecision(documentId);
-  /** What the person opened over the answer that stands. */
-  const [open, setOpen] = useState<"ask" | "vendor" | null>(null);
   const stage = payeeStageOf(payee);
   const billsUs = payee.suggested === "VENDOR";
   // The customer may be corrected to Spectra while the question is open: then only a vendor is left to pick.
-  const opened = open === "ask" && billsUs ? "vendor" : open;
-  const shown = (canDecide ? opened : null) ?? stage;
+  const over = opened === "ask" && billsUs ? "vendor" : opened;
+  const shown = (canDecide ? over : null) ?? stage;
+  const formShown = canDecide && shown === "vendor";
+  // The form says why its own save was refused, for as long as it is there.
+  const refused =
+    formShown && decide.refused?.issuer === "VENDOR" ? null : decide.refused;
 
   const openVendor = () => {
     decide.clearRefusal();
-    setOpen("vendor");
+    onOpen("vendor");
     focus(PAYEE_CARD_ID);
   };
   const close = () => {
     decide.clearRefusal();
-    setOpen(null);
+    onOpen(null);
     focus(PAYEE_CHANGE_ID, PAYEE_CARD_ID);
+  };
+  const saveVendor = async (values: PayeeFormSent) => {
+    try {
+      await decide.decideVendor(values, documentVersion);
+    } catch (error) {
+      // Somebody else's answer can take the form away: then focus goes to the
+      // card. A form cannot take focus itself, so one that is still there keeps
+      // its own, at the field that was refused.
+      focus(PAYEE_FORM_ID, PAYEE_CARD_ID);
+      throw error;
+    }
   };
   const vendorButton = (words: string) => (
     <Button
@@ -94,7 +113,7 @@ export function PayeeAnswer({
           ) : null}
           <PayeeVendorForm
             payee={payee}
-            onSave={(values) => decide.decideVendor(values, documentVersion)}
+            onSave={saveVendor}
             onSaved={close}
             onCancel={stage === "vendor" ? undefined : close}
             onShow={onShow}
@@ -129,7 +148,7 @@ export function PayeeAnswer({
               {t("payee.ask.own")}
             </Button>
             {vendorButton(t("payee.ask.vendor"))}
-            {open === "ask" ? (
+            {opened === "ask" ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -158,7 +177,7 @@ export function PayeeAnswer({
               openVendor();
               return;
             }
-            setOpen("ask");
+            onOpen("ask");
             focus(PAYEE_OWN_ID, PAYEE_CARD_ID);
           }}
           className="pointer-coarse:h-11"
@@ -166,9 +185,9 @@ export function PayeeAnswer({
           {t("payee.actions.change")}
         </Button>
       ) : null}
-      {decide.refusal ? (
+      {refused ? (
         <ReviewRefusal
-          refusal={decide.refusal}
+          refusal={refused.refusal}
           fields={[]}
           warnings={[]}
           id="found-payee-refusal"

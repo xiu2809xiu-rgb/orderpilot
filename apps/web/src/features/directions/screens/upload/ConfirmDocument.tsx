@@ -40,11 +40,13 @@ export function ConfirmDocument({
       ? t("found.confirm.typeLeft")
       : progress.payee === "left"
         ? t("found.confirm.payeeLeft")
-        : progress.left.length > 0
-          ? t("found.confirm.left", { count: progress.left.length })
-          : !progress.lineKept
-            ? t("found.confirm.noLine")
-            : null;
+        : progress.payee === "open"
+          ? t("found.confirm.payeeOpen")
+          : progress.left.length > 0
+            ? t("found.confirm.left", { count: progress.left.length })
+            : !progress.lineKept
+              ? t("found.confirm.noLine")
+              : null;
   return (
     <div className="flex flex-col items-start gap-2 border-t border-border px-3 py-3">
       <Button

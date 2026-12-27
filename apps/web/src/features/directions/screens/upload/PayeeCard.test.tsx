@@ -205,7 +205,7 @@ describe("a vendor's proforma invoice, once somebody said into which account", (
     expect(screen.getByText("Same bank details")).toBeVisible();
     expect(
       screen.getByText(
-        "The bank details on this page are the ones on record for this vendor.",
+        "The bank details given for this document are the ones on record for this vendor.",
       ),
     ).toBeVisible();
     expect(screen.queryByText("Payments on hold")).toBeNull();
@@ -240,7 +240,7 @@ describe("a vendor's proforma invoice, once somebody said into which account", (
     expect(await screen.findByText("Different bank details")).toBeVisible();
     expect(
       screen.getByText(
-        "The account number is not the one on record for this vendor. When you confirm the document, this vendor's payments go on hold until Finance has checked the change.",
+        "The account number is not the one on record for this vendor. When you confirm the document, this vendor's payments go on hold until Finance and a second approver have cleared the change.",
       ),
     ).toBeVisible();
   });
@@ -264,7 +264,7 @@ describe("a vendor's proforma invoice, once somebody said into which account", (
     expect(screen.getByText("Payments on hold")).toBeVisible();
     expect(
       screen.getByText(
-        "This vendor's payments are on hold until Finance has checked its bank details.",
+        "This vendor's payments are on hold until Finance and a second approver have cleared its bank details.",
       ),
     ).toBeVisible();
     expect(screen.queryByText(/When you confirm/)).toBeNull();
