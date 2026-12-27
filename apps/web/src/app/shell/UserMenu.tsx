@@ -51,8 +51,6 @@ export function UserMenu({
             <UserAvatar
               name={user.displayName}
               pictureId={picture?.approved?.id}
-              className="size-9"
-              textClassName="fs-14"
             />
             {/* The name and the role are the visible text, so they are part of
               the button's name too (WCAG 2.5.3, label in name). */}

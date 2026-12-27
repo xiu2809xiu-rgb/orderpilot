@@ -28,8 +28,7 @@ export function WaitingPicture({
         <UserAvatar
           name={session?.user.displayName ?? ""}
           pictureId={picture.id}
-          className="size-16"
-          textClassName="fs-18"
+          size={64}
           onImageStatus={setStatus}
         />
       </div>
