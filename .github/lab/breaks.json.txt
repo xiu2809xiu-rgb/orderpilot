@@ -1,0 +1,92 @@
+[
+ {
+  "id": 9201,
+  "file": "apps/web/src/features/directions/screens/home/homeAccess.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeAdded.test.tsx",
+   "src/features/directions/screens/home/HomeRoles.test.tsx"
+  ],
+  "from": 1635,
+  "to": 1683,
+  "put": "",
+  "line": 41,
+  "what": "the overdue part without the right to decide",
+  "was": "    permissions.includes(\"approvals.decide\") &&\n"
+ },
+ {
+  "id": 9202,
+  "file": "apps/web/src/features/directions/screens/home/homeAccess.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeAdded.test.tsx",
+   "src/features/directions/screens/home/HomeRoles.test.tsx"
+  ],
+  "from": 1635,
+  "to": 1723,
+  "put": "    permissions.includes(\"approvals.decide\")",
+  "line": 41,
+  "what": "the overdue part without the right to read the tracker",
+  "was": "    permissions.includes(\"approvals.decide\") &&\n    permissions.includes(\"tracker.read\")"
+ },
+ {
+  "id": 9203,
+  "file": "apps/web/src/features/directions/screens/home/homeAccess.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeAdded.test.tsx",
+   "src/features/directions/screens/home/HomeRoles.test.tsx"
+  ],
+  "from": 1756,
+  "to": 1835,
+  "put": "  if (main === \"rules\") return \"refused\";",
+  "line": 46,
+  "what": "the refused part without the right to read the audit trail",
+  "was": "  if (main === \"rules\" && permissions.includes(\"audit.read\")) return \"refused\";"
+ },
+ {
+  "id": 9204,
+  "file": "apps/web/src/features/directions/screens/home/homeAccess.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeAdded.test.tsx",
+   "src/features/directions/screens/home/HomeRoles.test.tsx"
+  ],
+  "from": 1730,
+  "to": 1766,
+  "put": "    return null;\n  }\n  if (main",
+  "line": 44,
+  "what": "nobody gets a part besides the main one",
+  "was": "    return \"overdue\";\n  }\n  if (main"
+ },
+ {
+  "id": 9205,
+  "file": "apps/web/src/features/directions/screens/home/homeAccess.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeAdded.test.tsx",
+   "src/features/directions/screens/home/HomeRoles.test.tsx"
+  ],
+  "from": 1756,
+  "to": 1836,
+  "put": "",
+  "line": 46,
+  "what": "the refused part is never added",
+  "was": "  if (main === \"rules\" && permissions.includes(\"audit.read\")) return \"refused\";\n"
+ },
+ {
+  "id": 9206,
+  "file": "apps/web/src/features/directions/screens/home/homeAccess.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeAdded.test.tsx",
+   "src/features/directions/screens/home/HomeRoles.test.tsx"
+  ],
+  "from": 1065,
+  "to": 1144,
+  "put": "  return \"overdue\";",
+  "line": 24,
+  "what": "whoever reads the audit trail gets the overdue orders",
+  "was": "  if (permissions.includes(\"audit.read\")) return \"refused\";\n  return \"overdue\";"
+ }
+]
