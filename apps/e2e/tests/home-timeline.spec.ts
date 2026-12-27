@@ -160,15 +160,18 @@ test.describe("Home on a laptop", () => {
     await button.hover();
     const tip = page.locator('[data-slot="tooltip-content"]');
     await expect(tip).toBeVisible();
-    const over = await tip.boundingBox();
-    const from = await button.boundingBox();
-    expect(over?.x ?? NaN).toBeGreaterThanOrEqual(
-      (from?.x ?? NaN) + (from?.width ?? NaN),
-    );
-    const first = await day(page).locator(".home-line").first().boundingBox();
-    expect((over?.y ?? NaN) + (over?.height ?? NaN)).toBeLessThanOrEqual(
-      first?.y ?? NaN,
-    );
+    // The tip is drawn first and moved to its button a frame later.
+    await expect(async () => {
+      const over = await tip.boundingBox();
+      const from = await button.boundingBox();
+      const first = await day(page).locator(".home-line").first().boundingBox();
+      expect(over?.x ?? NaN).toBeGreaterThanOrEqual(
+        (from?.x ?? NaN) + (from?.width ?? NaN),
+      );
+      expect((over?.y ?? NaN) + (over?.height ?? NaN)).toBeLessThanOrEqual(
+        first?.y ?? NaN,
+      );
+    }).toPass({ timeout: 5_000 });
   });
 
   test("the nine steps stand side by side, and no name is cut off", async ({
