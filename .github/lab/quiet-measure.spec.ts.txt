@@ -1,0 +1,35 @@
+import { appendFileSync } from "node:fs";
+import { expect, signInAs, test, untilQuiet } from "../src/index.js";
+
+// Not a test of the repository: it leaves one page open and in front, as a
+// person who has gone to lunch does, and notes what the page asks for.
+const OUT = process.env.QUIET_OUT ?? "lab-out";
+const MINUTES = Number(process.env.QUIET_MINUTES ?? "200");
+
+test("a page is used and then left open", async ({ page }) => {
+  test.setTimeout(0);
+  const note = (what: string) => {
+    appendFileSync(`${OUT}/page.log`, `${new Date().toISOString()} ${what}\n`);
+  };
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/")) note(`${request.method()} ${url.pathname}`);
+  });
+  await signInAs(page, "SUPPORT");
+  await page.goto("/orders");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await untilQuiet(page);
+  await page.mouse.move(500, 400);
+  note("LAST USE");
+  const rests = page.getByTestId("page-rests");
+  for (let minute = 1; minute <= MINUTES; minute += 1) {
+    await page.waitForTimeout(60_000);
+    if (minute % 10 === 0) note(`minute ${minute}: ${(await rests.isVisible()) ? "rests" : "is awake"}`);
+  }
+  await page.mouse.move(300, 300);
+  note("BACK");
+  await expect(rests).toHaveCount(0);
+  await page.waitForTimeout(5_000);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  note("END");
+});
