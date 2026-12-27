@@ -3,10 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CustomerRow, VendorRow } from "@orderpilot/shared";
+import { toCsv } from "@/components/common/data-table/export/csv";
+import i18n from "@/i18n";
 import { getMasterDataFiltersMockHandler } from "@/lib/api/generated/endpoints/master-data/master-data.msw";
 import { axeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { itemColumns } from "./itemColumns";
 import {
   filters,
   load,
@@ -18,6 +21,7 @@ import {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const customer = (no: string, overdueOrders: number): CustomerRow => ({
@@ -66,6 +70,40 @@ const heads = () => {
 };
 const order = (query: URLSearchParams | undefined) =>
   `${String(query?.get("sort"))} ${String(query?.get("direction"))}`;
+
+/** Presses every head that sorts, and says what the server was asked for each time. */
+async function sortByEach(asked: URLSearchParams[]) {
+  const user = userEvent.setup();
+  const orders: string[] = [];
+  for (const head of screen.getAllByTitle(/^Sort by /)) {
+    const before = asked.length;
+    await user.click(head);
+    await waitFor(() => {
+      expect(asked.length).toBeGreaterThan(before);
+    });
+    orders.push(order(asked.at(-1)));
+  }
+  return orders;
+}
+
+/** The lines of the CSV file that the list's More menu makes. */
+async function csvOfTheList() {
+  const user = userEvent.setup();
+  const made = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+  vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+  // The page downloads through a link of its own, which jsdom would follow.
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue(undefined);
+  await user.click(screen.getByRole("button", { name: "More" }));
+  await user.click(
+    await screen.findByRole("menuitem", { name: "Export as CSV" }),
+  );
+  await waitFor(() => {
+    expect(made).toHaveBeenCalledOnce();
+  });
+  const file = must(made.mock.calls[0])[0];
+  expect(file).toBeInstanceOf(Blob);
+  return (await (file as Blob).text()).split("\r\n");
+}
 
 describe("the customers list", () => {
   it("asks for the late ones first, and marks only them", async () => {
@@ -124,6 +162,34 @@ describe("the customers list", () => {
     expect(within(first).getByText("Synthetic Traders C-0009")).toBeVisible();
     expect(within(first).getByText("1 late")).toBeVisible();
   });
+
+  it("marks a late one in red, and sorts by what the server can sort", async () => {
+    await load();
+    const asked = answer("customers", [customer("C-0009", 2)]);
+    renderAt("/master-data/customers");
+    expect(await screen.findByText("2 late")).toHaveAttribute(
+      "data-tone",
+      "danger",
+    );
+    expect(await sortByEach(asked)).toEqual([
+      "no asc",
+      "name asc",
+      "overdueOrders asc",
+      "openOrders asc",
+    ]);
+  });
+
+  it("exports every column that is on screen", async () => {
+    await load();
+    answer("customers", [customer("C-0009", 2), customer("C-0001", 0)]);
+    renderAt("/master-data/customers");
+    await screen.findByText("2 late");
+    expect(await csvOfTheList()).toEqual([
+      "No.,Name,Late,To ship,Country,Payment terms",
+      "C-0009,Synthetic Traders C-0009,2,4,India,Prepaid",
+      "C-0001,Synthetic Traders C-0001,0,4,India,Prepaid",
+    ]);
+  });
 });
 
 describe("the vendors list", () => {
@@ -154,6 +220,35 @@ describe("the vendors list", () => {
     await screen.findByText("Synthetic Vendor V-0002");
     expect(order(asked[0])).toBe("overduePurchaseOrders asc");
   });
+
+  it("marks a late one in red, and sorts by what the server can sort", async () => {
+    await load();
+    const asked = answer("vendors", [vendor("V-0002", 1)]);
+    renderAt("/master-data/vendors");
+    expect(await screen.findByText("1 late")).toHaveAttribute(
+      "data-tone",
+      "danger",
+    );
+    expect(await sortByEach(asked)).toEqual([
+      "no asc",
+      "name asc",
+      "overduePurchaseOrders asc",
+      "openPurchaseOrders asc",
+      "itemsSupplied asc",
+      "balanceLcy asc",
+    ]);
+  });
+
+  it("exports every column that is on screen", async () => {
+    await load();
+    answer("vendors", [vendor("V-0002", 1)]);
+    renderAt("/master-data/vendors");
+    await screen.findByText("1 late");
+    expect(await csvOfTheList()).toEqual([
+      "No.,Name,Late,Open POs,Items supplied,Payment terms,Balance",
+      "V-0002,Synthetic Vendor V-0002,1,3,25,30 days,1200.00",
+    ]);
+  });
 });
 
 describe("the items list", () => {
@@ -174,6 +269,56 @@ describe("the items list", () => {
       "On hand",
       "Part number",
       "Price",
+    ]);
+    // A long description is cut to fit, so the whole of it shows on hover.
+    expect(screen.getByText("Synthetic switch I-0004")).toHaveAttribute(
+      "title",
+      "Synthetic switch I-0004",
+    );
+    expect(await sortByEach(asked)).toEqual([
+      "no asc",
+      "description asc",
+      "availableStock asc",
+      "inventory asc",
+      "unitPrice asc",
+    ]);
+  });
+
+  it("exports what is on screen, and the columns that Columns brings back too once they are", async () => {
+    await load();
+    answer("items", [row("I-0004", "short")]);
+    renderAt("/master-data/items");
+    await screen.findByText("Synthetic switch I-0004");
+    const heads =
+      "No.,Description,Availability,Available,On hand,Part number,Price";
+    const words =
+      "I-0004,Synthetic switch I-0004,Short,46,120,PN-I-0004,250.00";
+    expect(await csvOfTheList()).toEqual([heads, words]);
+
+    const columns = itemColumns(i18n.getFixedT("en", "master-data"), false);
+    expect(toCsv(columns, [row("I-0004", "short")]).split("\r\n")).toEqual([
+      `${heads},Vendor,Brand,Category,On sales orders,On purchase orders`,
+      `${words},V-0001 Synthetic Vendor One,Synthetic Brand,Networking,80,6`,
+    ]);
+    // The ones that wait behind Columns, and which of all of them sort.
+    const names = (keep: (column: (typeof columns)[number]) => unknown) =>
+      columns.filter(keep).map((column) => column.id);
+    expect(names((column) => column.defaultHidden)).toEqual([
+      "vendor",
+      "brand",
+      "category",
+      "qtyOnSalesOrder",
+      "qtyOnPurchOrder",
+    ]);
+    expect(names((column) => column.sortable)).toEqual([
+      "no",
+      "description",
+      "availableStock",
+      "inventory",
+      "unitPrice",
+      "brand",
+      "qtyOnSalesOrder",
+      "qtyOnPurchOrder",
     ]);
   });
 });

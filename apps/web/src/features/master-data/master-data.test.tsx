@@ -459,22 +459,6 @@ describe("an item", () => {
       screen.getByRole("link", { name: "Synthetic Vendor One" }),
     ).toHaveAttribute("href", "/master-data/vendors/V-0001");
   });
-
-  it("says plainly when Business Central has no such item", async () => {
-    await load();
-    server.use(
-      http.get("*/api/v1/master-data/items/:no", () =>
-        HttpResponse.json(errorBody("NOT_FOUND", "trace-missing-1"), {
-          status: 404,
-        }),
-      ),
-    );
-    renderAt("/master-data/items/I-9999");
-    expect(await screen.findByText("No such item")).toBeVisible();
-    expect(
-      screen.getByText("Business Central has no item numbered I-9999."),
-    ).toBeVisible();
-  });
 });
 
 describe("a vendor", () => {

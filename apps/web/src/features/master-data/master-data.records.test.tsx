@@ -1,7 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { LOW_STOCK_THRESHOLD } from "@orderpilot/shared";
+import { runPrimaryAction } from "@/components/common";
 import {
   getMasterDataCustomerMockHandler,
   getMasterDataCustomersMockHandler,
@@ -13,6 +15,7 @@ import {
 } from "@/lib/api/generated/endpoints/master-data/master-data.msw";
 import locale from "@/locales/en/master-data.json";
 import { axeViolations } from "@/test/axe";
+import { errorBody } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
@@ -75,6 +78,65 @@ describe("a record's heading", () => {
     expect(
       screen.getByRole("button", { name: "Copy vendor number V-0001" }),
     ).toHaveTextContent("V-0001");
+  });
+});
+
+describe.each([
+  {
+    what: "an item",
+    list: "Items",
+    path: "/master-data/items",
+    no: "I-0004",
+    name: "Synthetic switch I-0004",
+    found: getMasterDataItemMockHandler(shortItem),
+    title: "No such item",
+    words: "Business Central has no item numbered I-9999.",
+    missing: "I-9999",
+  },
+  {
+    what: "a customer",
+    list: "Customers",
+    path: "/master-data/customers",
+    no: "C-0003",
+    name: "Synthetic Traders",
+    found: getMasterDataCustomerMockHandler(customerRecord()),
+    title: "No such customer",
+    words: "Business Central has no customer numbered C-9999.",
+    missing: "C-9999",
+  },
+  {
+    what: "a vendor",
+    list: "Vendors",
+    path: "/master-data/vendors",
+    no: "V-0001",
+    name: "Synthetic Vendor One",
+    found: getMasterDataVendorMockHandler(vendorRecord()),
+    title: "No such vendor",
+    words: "Business Central has no vendor numbered V-9999.",
+    missing: "V-9999",
+  },
+])("the page of $what", ({ list, path, no, name, found, ...unknown }) => {
+  const wayBack = () => screen.getByRole("link", { name: list });
+
+  it("has the way back to its list above it", async () => {
+    await load();
+    server.use(found);
+    renderAt(`${path}/${no}`);
+    await screen.findByRole("heading", { level: 1, name });
+    expect(wayBack()).toHaveAttribute("href", path);
+  });
+
+  it("names a number that Business Central does not know, and keeps the way back", async () => {
+    await load();
+    server.use(
+      http.get(`*/api/v1${path}/:no`, () =>
+        HttpResponse.json(errorBody("NOT_FOUND"), { status: 404 }),
+      ),
+    );
+    renderAt(`${path}/${unknown.missing}`);
+    expect(await screen.findByText(unknown.title)).toBeVisible();
+    expect(screen.getByText(unknown.words)).toBeVisible();
+    expect(wayBack()).toHaveAttribute("href", path);
   });
 });
 
@@ -427,6 +489,19 @@ describe("a customer's orders", () => {
     ).toHaveAttribute("href", "/orders/new?customer=C-0003");
   });
 
+  it("start by the key N too, which the shell hands to the page's one action", async () => {
+    await load();
+    server.use(getMasterDataCustomerMockHandler(customerRecord()));
+    renderAt("/master-data/customers/C-0003");
+    await table();
+    await waitFor(() => {
+      expect(runPrimaryAction()).toBe(true);
+    });
+    expect(
+      await screen.findByText("Order form at /orders/new?customer=C-0003"),
+    ).toBeVisible();
+  });
+
   it("offer no New order to a role that may not start one", async () => {
     await load();
     server.use(getMasterDataCustomerMockHandler(customerRecord()));
@@ -434,6 +509,7 @@ describe("a customer's orders", () => {
     await table();
     expect(screen.queryByRole("link", { name: /New order/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /New order/ })).toBeNull();
+    expect(runPrimaryAction()).toBe(false);
   });
 
   it("open from an item's page on the order's own page too", async () => {

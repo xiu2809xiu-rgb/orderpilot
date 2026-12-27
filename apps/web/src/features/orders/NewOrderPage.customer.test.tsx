@@ -39,8 +39,12 @@ const customer = () => screen.findByRole("combobox", { name: /^Customer$/ });
 const poNumber = () => screen.getByRole("textbox", { name: /PO number/ });
 const save = () => screen.getByRole("button", { name: /^Save$/ });
 
+type Answer = Response | Promise<Response>;
+
 /** Answers the customer's record, and counts how often it is asked for. */
-function answerCustomer(reply = () => HttpResponse.json(customerRecord())) {
+function answerCustomer(
+  reply: () => Answer = () => HttpResponse.json(customerRecord()),
+) {
   const reads = { count: 0 };
   server.use(
     http.get("*/api/v1/master-data/customers/:no", () => {
@@ -146,6 +150,62 @@ describe("a new order opened from a customer's page", () => {
   });
 });
 
+describe("a new order that waits for its customer", () => {
+  it("draws no form before the customer is there", async () => {
+    const { requests } = fakeServer();
+    const held = Promise.withResolvers<undefined>();
+    answerCustomer(async () => {
+      await held.promise;
+      return HttpResponse.json(customerRecord());
+    });
+    const { client } = renderOrders(FROM_CUSTOMER);
+    await waitFor(() => {
+      expect(requests.itemReads).toBe(1);
+      expect(client.isFetching()).toBe(1);
+    });
+    // What an answer changes is drawn a moment after it came.
+    await act(() => new Promise((passed) => setTimeout(passed, 20)));
+    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    held.resolve(undefined);
+    expect(await customer()).toHaveValue("C-0003  Synthetic Traders");
+  });
+
+  it("asks for no customer when the address names none", async () => {
+    fakeServer();
+    const asked: string[] = [];
+    const note = ({ request }: { request: Request }) => {
+      asked.push(new URL(request.url).pathname);
+    };
+    server.events.on("request:start", note);
+    renderOrders("/orders/new");
+    await customer();
+    server.events.removeListener("request:start", note);
+    expect(asked).toEqual(["/api/v1/master-data/items"]);
+  });
+
+  it("offers another try when the items cannot be read, and then has the customer", async () => {
+    const user = userEvent.setup();
+    fakeServer();
+    answerCustomer();
+    server.use(
+      http.get(
+        "*/api/v1/master-data/items",
+        () =>
+          HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-items-1"), {
+            status: 500,
+          }),
+        { once: true },
+      ),
+    );
+    renderOrders(FROM_CUSTOMER);
+    expect(await screen.findByRole("alert")).toHaveTextContent("trace-items-1");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await customer()).toHaveValue("C-0003  Synthetic Traders");
+  });
+});
+
 describe("a new order whose customer cannot be read", () => {
   it.each([
     ["is not there", 404, "NOT_FOUND"],
@@ -157,7 +217,8 @@ describe("a new order whose customer cannot be read", () => {
       const reads = answerCustomer(() =>
         HttpResponse.json(errorBody(code), { status }),
       );
-      renderOrders(FROM_CUSTOMER);
+      // Other reads are tried again. This one is only a start, so the form does not wait for it twice.
+      renderOrders(FROM_CUSTOMER, "SUPPORT", [], 1);
       expect(await customer()).toHaveValue("");
       expect(screen.queryByRole("alert")).toBeNull();
       expect(reads.count).toBe(1);

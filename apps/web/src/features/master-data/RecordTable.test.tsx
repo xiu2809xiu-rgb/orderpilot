@@ -61,16 +61,18 @@ describe("a record's list", () => {
       "SO-1",
       "SO-2",
     ]);
+    // The room that a second line needs is not kept where there is none.
+    expect(screen.getByRole("table")).not.toHaveAttribute("data-stacked");
+    expect(document.querySelector(".rec-under")).toBeNull();
   });
 
   it("puts a column under the first one on a phone, and leaves out what can wait", () => {
     onAPhone();
     show();
     expect(heads()).toEqual(["Order", "Value"]);
-    expect(firstCells().map((cell) => cell.textContent)).toEqual([
-      "SO-1Packing",
-      "SO-2Paid",
-    ]);
+    expect(screen.getAllByRole("cell").map((cell) => cell.textContent)).toEqual(
+      ["SO-1Packing", "USD 5.00", "SO-2Paid", "USD 7.00"],
+    );
     expect(screen.queryByText("4 Dec 2026")).toBeNull();
     // Nothing scrolls any more, so nothing has to stay in place.
     expect(must(firstCells()[0]).className).not.toContain("sticky");
@@ -133,6 +135,13 @@ describe("a record's list", () => {
     ]);
     expect(heads()).toEqual(["Order", "Ship date"]);
     expect(must(firstCells()[0]).className).toContain("sticky");
+    // Only the first one: the others pass under it.
+    const [, day] = screen.getAllByRole("cell");
+    expect(must(day)).toHaveTextContent("4 Dec 2026");
+    expect(must(day).className).not.toContain("sticky");
+    const [order, date] = screen.getAllByRole("columnheader");
+    expect(must(order).className).toContain("left-0");
+    expect(must(date).className).not.toContain("left-0");
   });
 
   it("says in one sentence that there is nothing, and draws no table", () => {

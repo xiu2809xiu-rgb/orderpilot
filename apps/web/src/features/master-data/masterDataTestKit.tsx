@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { vi } from "vitest";
 import i18n from "@/i18n";
 import type {
@@ -252,6 +252,12 @@ export function onAPhone() {
   }));
 }
 
+/** Stands in for the order form, and says how it was asked for. */
+function OrderForm() {
+  const { pathname, search } = useLocation();
+  return <p>{`Order form at ${pathname}${search}`}</p>;
+}
+
 export function renderAt(path: string, role: Role = "SUPPORT") {
   useSessionStore.getState().setSession(sessionFor(role));
   const client = new QueryClient({
@@ -273,6 +279,7 @@ export function renderAt(path: string, role: Role = "SUPPORT") {
             path="/master-data/customers/:no"
             element={<CustomerDetailPage />}
           />
+          <Route path="/orders/new" element={<OrderForm />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
