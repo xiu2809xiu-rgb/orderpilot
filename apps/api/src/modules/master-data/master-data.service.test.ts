@@ -503,6 +503,17 @@ describe("vendors over the mock", () => {
       ["short", "low", "ok"].indexOf(i.availability),
     );
     expect(ranks).toEqual([...ranks].sort());
+    // By number within each of the three, whatever order the source gives.
+    const backwards = Object.assign(
+      new MockBusinessCentralMasterData(() => dataset),
+      { items: async () => [...(await reader.items())].reverse() },
+    );
+    const again = new MasterDataService(
+      backwards,
+      samples,
+      at(`${dataset.asOf}T04:00:00.000Z`),
+    );
+    expect((await again.vendor(row.no, "FINANCE")).items).toEqual(items);
     // 23:59 in Singapore on the day it was expected, and one minute later.
     const lateAt = async (moment: string) => {
       const day = await new MasterDataService(

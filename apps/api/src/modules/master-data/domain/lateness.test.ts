@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { byExpected, byLateness, deliveryDaysOverdue } from "./lateness.js";
+import {
+  byExpected,
+  byLateness,
+  byNeed,
+  deliveryDaysOverdue,
+} from "./lateness.js";
 
 const po = (
   expectedReceiptDate: string,
@@ -60,6 +65,34 @@ describe("which order comes first", () => {
       "SO-5",
       "SO-3",
       "SO-4",
+    ]);
+    // Whichever of two is asked about first, the same one comes first.
+    for (const [at, first] of orders.entries()) {
+      for (const later of orders.slice(at + 1)) {
+        expect(byLateness(first, later)).toBeLessThan(0);
+        expect(byLateness(later, first)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("puts the orders an item is short for before the late ones, and a covered one among the rest", () => {
+    const line = (
+      state: "waiting" | "covered" | null,
+      ...said: Parameters<typeof order>
+    ) => ({ ...order(...said), shortfall: state && { state } });
+    const lines = [
+      line(null, "SO-6", 0, "2027-01-06"),
+      line("covered", "SO-3", 0, "2027-01-05"),
+      line(null, "SO-5", 9, "2027-02-01"),
+      line("waiting", "SO-4", 0, "2027-01-20"),
+      line("waiting", "SO-7", 1, "2027-01-30"),
+    ];
+    expect(lines.sort(byNeed).map((o) => o.orderNo)).toEqual([
+      "SO-7",
+      "SO-4",
+      "SO-5",
+      "SO-3",
+      "SO-6",
     ]);
   });
 

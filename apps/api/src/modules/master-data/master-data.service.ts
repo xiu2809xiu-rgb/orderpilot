@@ -30,6 +30,7 @@ import { SAMPLE_RULES, mask } from "../governance/domain/masking.js";
 import {
   byExpected,
   byLateness,
+  byNeed,
   deliveryDaysOverdue,
 } from "./domain/lateness.js";
 import {
@@ -147,16 +148,6 @@ function purchaseStatus(
 ): MasterDataPurchaseOrder["status"] | null {
   if (!navisionNo) return null;
   return purchaseOrders.find((po) => po.no === navisionNo)?.status ?? null;
-}
-
-/** The orders an item is short for first, then the late ones, then what ships soonest. */
-function byNeed(
-  a: ItemDetail["orderLines"][number],
-  b: ItemDetail["orderLines"][number],
-): number {
-  const waits = (line: typeof a): number =>
-    line.shortfall?.state === "waiting" ? 1 : 0;
-  return waits(b) - waits(a) || byLateness(a, b);
 }
 
 /** The open lines holding an item, each with why it is short, if it is. */

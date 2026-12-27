@@ -42,3 +42,14 @@ export function byLateness(a: RankedOrder, b: RankedOrder): number {
     a.orderNo.localeCompare(b.orderNo, "en")
   );
 }
+
+interface NeedingOrder extends RankedOrder {
+  readonly shortfall: { readonly state: "waiting" | "covered" } | null;
+}
+
+/** The orders an item is short for first, then the late ones, then what ships soonest. */
+export function byNeed(a: NeedingOrder, b: NeedingOrder): number {
+  const waits = ({ shortfall }: NeedingOrder): number =>
+    shortfall?.state === "waiting" ? 1 : 0;
+  return waits(b) - waits(a) || byLateness(a, b);
+}
