@@ -70,7 +70,15 @@ export function HomeTimeline({
         {t("timeline.title")}
       </h2>
       <HomePart group title={t("timeline.now")}>
-        <div className="home-entry home-now">
+        <div
+          className="home-entry home-now"
+          // Stopped here and not at the button, because a task's button may be a link.
+          onClickCapture={(event) => {
+            if (settled()) return;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
           <HomeQuery query={home.list} loading={<LeadBones />}>
             {now ? (
               <NowTask
@@ -79,7 +87,6 @@ export function HomeTimeline({
                 busy={completion.isBusy(now)}
                 filled={filled}
                 onComplete={() => {
-                  if (!settled()) return;
                   focus.followNext(now);
                   completion.complete(now);
                 }}

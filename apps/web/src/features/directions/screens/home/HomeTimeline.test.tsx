@@ -444,6 +444,45 @@ describe("a task done from the timeline", () => {
     });
   });
 
+  // The next task's button may be a link, which would take the person off the page.
+  it("does not open the next task's page on a double click either", async () => {
+    const sent = makeTask({
+      kind: "SEND_PI",
+      assigneeRole: "SUPPORT",
+      orderNo: "SO-20261102-0110",
+      dueAt: inHours(-49),
+    });
+    const served = serveHome({
+      tasks: [
+        sent,
+        makeTask({
+          kind: "REVIEW_FIELDS",
+          assigneeRole: "SUPPORT",
+          orderNo: "SO-20261102-0111",
+          dueAt: inHours(-26),
+        }),
+      ],
+    });
+    renderHome("SUPPORT");
+    const next = () =>
+      screen.findByRole("link", { name: "Open order for SO-20261102-0111" });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Mark PI as sent for SO-20261102-0110",
+      }),
+    );
+    fireEvent.click(await next());
+    await readIt();
+    expect(served.done).toEqual([sent.id]);
+    // Home is still there, and a moment later the same press opens the order.
+    fireEvent.click(await next());
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("region", { name: "My timeline" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   it("can be done at once when the page opens: nothing has been replaced yet", async () => {
     const served = serveHome({ tasks: [PACK] });
     renderHome("WAREHOUSE");
