@@ -285,13 +285,13 @@ describe("the Orders workspace", () => {
   });
 
   it.each([
-    ["SUPPORT", /^Needs me/, 1],
+    ["SUPPORT", "mine", /^Needs me/, 1],
     // An address from somebody with tasks: a view this role has no tab for would mark none.
-    ["MANAGEMENT", /^All/, 4],
-    ["SUPPORT", /^Held up/, 2, "held"],
+    ["MANAGEMENT", "mine", /^All/, 4],
+    ["SUPPORT", "held", /^Held up/, 2],
   ] as const)(
-    "marks the view of the address for %s: %s",
-    async (role, name, rows, view = "mine") => {
+    "marks the view of the address for %s with view=%s: %s",
+    async (role, view, name, rows) => {
       useSessionStore.setState({
         status: "active",
         session: sessionFor(role),
