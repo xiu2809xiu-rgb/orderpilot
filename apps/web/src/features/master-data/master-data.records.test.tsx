@@ -21,7 +21,10 @@ import {
   filters,
   hidden,
   itemList,
+  itemRecord,
   load,
+  onAPhone,
+  purchaseLine,
   purchaseOrder,
   renderAt,
   row,
@@ -275,12 +278,47 @@ describe("a column that is hidden for the role", () => {
         }),
       ),
     );
+    const why = { name: "Why is Total hidden?" };
+    const view = renderAt("/master-data/vendors/V-0001", "WAREHOUSE");
+    await screen.findByText("PO-0001");
+    expect(screen.getByRole("button", why)).toBeVisible();
+    expect(screen.getAllByText("Hidden for your role")).toHaveLength(2);
+    view.unmount();
+
+    // A phone leaves the column out, and says the same once under the rows.
+    onAPhone();
     renderAt("/master-data/vendors/V-0001", "WAREHOUSE");
     await screen.findByText("PO-0001");
+    expect(screen.queryByRole("columnheader", { name: /Total/ })).toBeNull();
+    expect(screen.getByRole("button", why)).toBeVisible();
+    expect(screen.queryByText("Hidden for your role")).toBeNull();
+  });
+
+  it("does the same for the unit costs of an item's purchase orders", async () => {
+    await load();
+    const unitCost = hidden("item.unitCost", "price");
+    server.use(
+      getMasterDataItemMockHandler(
+        itemRecord({
+          purchaseLines: [
+            purchaseLine({ unitCost }),
+            purchaseLine({ purchaseOrderNo: "PO-0050", unitCost }),
+          ],
+        }),
+      ),
+    );
+    renderAt("/master-data/items/I-0004", "SUPPORT");
+    await screen.findByText("2 open purchase orders");
+    const table = screen.getByRole("table", {
+      name: "Open purchase orders for this item",
+    });
     expect(
-      screen.getByRole("button", { name: "Why is Total hidden?" }),
-    ).toBeVisible();
-    expect(screen.getAllByText("Hidden for your role")).toHaveLength(2);
+      within(table).getAllByRole("button", {
+        name: "Why is Unit cost hidden?",
+      }),
+    ).toHaveLength(1);
+    expect(within(table).getAllByText("Hidden for your role")).toHaveLength(2);
+    expect(within(table).queryByRole("img", { name: "Hidden" })).toBeNull();
   });
 
   it("does the same for the values of a customer's orders", async () => {

@@ -9,7 +9,7 @@ import {
   type MaskReason,
   type StatusFamily,
 } from "@/components/common";
-import { formatQuantity } from "@/lib/format";
+import { formatMoney, formatQuantity } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
@@ -17,6 +17,11 @@ const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 /** "India" from "IN". */
 export function countryName(code: string): string {
   return COUNTRY_NAMES.of(code) ?? code;
+}
+
+/** An amount as text, or null when the server kept it back. */
+export function amountOf(field: MaskedField): string | null {
+  return field.masked || field.value === null ? null : formatMoney(field.value);
 }
 
 /** An amount the server may have masked. A masked one has no value to show. */

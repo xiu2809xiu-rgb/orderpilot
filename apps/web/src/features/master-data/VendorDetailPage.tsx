@@ -13,7 +13,7 @@ import { RecordNumber } from "./RecordNumber";
 import { BackToList, RecordSheet, RecordState } from "./RecordState";
 import { SideFigure } from "./SideFigure";
 import { VendorBank } from "./VendorBank";
-import { purchaseOrderColumns } from "./vendorColumns";
+import { purchaseOrderColumns, purchaseOrderPhoneText } from "./vendorColumns";
 import { VendorItems } from "./VendorItems";
 import { vendorLead } from "./vendorLead";
 
@@ -48,6 +48,7 @@ function VendorRecord({ vendor }: { vendor: VendorDetail }) {
         )}
         rows={orders}
         rowKey={(po) => po.no}
+        phoneText={purchaseOrderPhoneText(t)}
         emptyText={t("vendor.orders.empty")}
       />
       <RecordFolds>

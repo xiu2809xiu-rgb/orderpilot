@@ -430,6 +430,11 @@
     max-width: none;
   }
 
+  /* A list without filters has no button beside its search, and the empty column would still cost its gap. */
+  .dt-filters > :first-child:has(+ .dt-tools) {
+    grid-column: 1 / -1;
+  }
+
   .dt-panel-toggle {
     display: inline-flex;
   }

@@ -18,6 +18,8 @@
     "hidden": "Hidden",
     "whyHidden": "Why is {{column}} hidden?",
     "hiddenCell": "Hidden for your role",
+    "ordered": "ordered {{date}}",
+    "each": "{{amount}} each",
     "late": "{{count}} late",
     "daysLate_one": "{{count}} day late",
     "daysLate_other": "{{count}} days late"
@@ -147,6 +149,11 @@
       "needBy": "Need by",
       "quantity": "Quantity",
       "navisionNo": "Purchase order",
+      "line": "for {{order}}, requested by {{person}}, needed by {{date}}",
+      "lineEnd": {
+        "open": "{{po}} on order",
+        "received": "{{po}} received"
+      },
       "purchaseOrder": {
         "open": "On order",
         "received": "Received"

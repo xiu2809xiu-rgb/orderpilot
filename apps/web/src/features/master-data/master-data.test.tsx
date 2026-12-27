@@ -20,6 +20,7 @@ import {
   itemList,
   itemRecord,
   load,
+  onAPhone,
   purchaseLine,
   purchaseOrder,
   renderAt,
@@ -356,6 +357,55 @@ describe("an item", () => {
     expect(must(next)).not.toHaveTextContent("late");
   });
 
+  it("says on a phone what its purchase orders and SPRs say on a laptop", async () => {
+    onAPhone();
+    await load();
+    server.use(
+      getMasterDataItemMockHandler(
+        itemRecord({
+          purchaseLines: [
+            purchaseLine({ sprRecordNo: "SPR-0009" }),
+            purchaseLine({
+              purchaseOrderNo: "PO-0050",
+              unitCost: hidden("item.unitCost", "role"),
+            }),
+          ],
+          sprs: (["open", "received", null] as const).map(
+            (purchaseOrderStatus, at) => ({
+              recordNo: `SPR-001${String(at)}`,
+              navisionNo: at === 2 ? null : "PO-0033",
+              purchaseOrderStatus,
+              orderNo: "SO-0012",
+              status: "approved" as const,
+              quantity: "100",
+              needBy: "2026-11-05",
+              requestedBy: "Synthetic Manager",
+            }),
+          ),
+        }),
+      ),
+    );
+    renderAt("/master-data/items/I-0004", "FINANCE");
+    await screen.findByText("2 open purchase orders");
+    const firstCells = (name: string) =>
+      within(screen.getByRole("table", { name, hidden: true }))
+        .getAllByRole("row", { hidden: true })
+        .slice(1)
+        .map((row) => row.querySelector("td")?.textContent);
+    expect(firstCells("Open purchase orders for this item")).toEqual([
+      "PO-0041SPR-0009300 units, USD 12.00 each, ordered 20 Oct 2026",
+      // A cost that the role may not see is not spoken of.
+      "PO-0050300 units, ordered 20 Oct 2026",
+    ]);
+    const rest =
+      "for SO-0012, requested by Synthetic Manager, needed by 5 Nov 2026";
+    expect(firstCells("SPRs for this item")).toEqual([
+      `SPR-0010Approved${rest}, PO-0033 on order`,
+      `SPR-0011Approved${rest}, PO-0033 received`,
+      `SPR-0012Approved${rest}`,
+    ]);
+  });
+
   // A column empty on every row says nothing; a number from an SPR opens it.
   it("shows the SPR of its purchase orders only when one came from an SPR", async () => {
     const user = userEvent.setup();
@@ -538,6 +588,40 @@ describe("a vendor", () => {
     );
     renderAt("/master-data/vendors/V-0001");
     expect(await screen.findByText("1 item supplied")).toBeVisible();
+  });
+
+  it("says on a phone what its purchase orders say on a laptop", async () => {
+    onAPhone();
+    await load();
+    server.use(
+      getMasterDataVendorMockHandler(
+        vendorRecord({
+          openPurchaseOrders: [
+            purchaseOrder("PO-0001"),
+            purchaseOrder("PO-0002", {
+              sprRecordNo: "SPR-20261102-0001",
+              total: hidden("item.unitCost", "role"),
+            }),
+          ],
+        }),
+      ),
+    );
+    renderAt("/master-data/vendors/V-0001");
+    const table = await screen.findByRole("table", {
+      name: "Open purchase orders for this vendor",
+    });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((head) => head.textContent),
+    ).toEqual(["No.", "Expected"]);
+    const [, first, second] = within(table).getAllByRole("row");
+    expect(must(first)).toHaveTextContent(
+      "PO-0001120 units, USD 2,400.00, ordered 2 Nov 2026",
+    );
+    expect(must(second)).toHaveTextContent(
+      "PO-0002SPR-20261102-0001120 units, ordered 2 Nov 2026",
+    );
   });
 
   // A column empty on every row says nothing; a number from an SPR opens it.

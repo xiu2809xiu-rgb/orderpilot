@@ -1,8 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { must } from "@/test/must";
 import { load, onAPhone } from "./masterDataTestKit";
-import { RecordTable, type RecordColumn } from "./RecordTable";
+import {
+  RecordTable,
+  type RecordColumn,
+  type RecordTableProps,
+} from "./RecordTable";
 
 beforeAll(load);
 afterEach(() => {
@@ -30,7 +34,7 @@ const ROWS: Row[] = [
 const show = (
   columns: RecordColumn<Row>[] = COLUMNS,
   rows: Row[] = ROWS,
-  emptyText?: string,
+  more: Partial<RecordTableProps<Row>> = {},
 ) =>
   render(
     <RecordTable
@@ -38,7 +42,7 @@ const show = (
       columns={columns}
       rows={rows}
       rowKey={(row) => row.no}
-      {...(emptyText === undefined ? {} : { emptyText })}
+      {...more}
     />,
   );
 const heads = () =>
@@ -72,6 +76,55 @@ describe("a record's list", () => {
     expect(must(firstCells()[0]).className).not.toContain("sticky");
   });
 
+  it("says on a phone what the columns that are left out would, under the first cell", () => {
+    const phoneText = ({ day }: Row) => `ships ${day}`;
+    show(COLUMNS, ROWS, { phoneText });
+    expect(screen.queryByText("ships 4 Dec 2026")).toBeNull();
+    cleanup();
+
+    onAPhone();
+    show(COLUMNS, ROWS, { phoneText });
+    expect(firstCells().map((cell) => cell.textContent)).toEqual([
+      "SO-1Packingships 4 Dec 2026",
+      "SO-2Paidships 9 Dec 2026",
+    ]);
+    cleanup();
+
+    // Without a column to draw there, the words alone go under the cell.
+    show(
+      COLUMNS.filter((column) => column.phone !== "under"),
+      ROWS,
+      { phoneText },
+    );
+    expect(must(firstCells()[0]).textContent).toBe("SO-1ships 4 Dec 2026");
+    expect(screen.getByRole("table")).toHaveAttribute("data-stacked");
+  });
+
+  it("keeps what the head of a column says when a phone leaves the column out", () => {
+    const columns = COLUMNS.map((column) =>
+      column.kind === "money"
+        ? { ...column, headerContent: "Value is hidden" }
+        : column,
+    );
+    const below = () => screen.queryByText("Value is hidden");
+    show(columns);
+    expect(must(below()).closest("th")).not.toBeNull();
+    cleanup();
+
+    onAPhone();
+    show(columns);
+    expect(must(below()).closest("th")).not.toBeNull();
+    cleanup();
+
+    show(
+      columns.map((column) =>
+        column.kind === "money" ? { ...column, phone: "hidden" } : column,
+      ),
+    );
+    expect(heads()).toEqual(["Order"]);
+    expect(must(below()).closest("table")).toBeNull();
+  });
+
   it("keeps the first column in view where a phone has to scroll", () => {
     onAPhone();
     show([
@@ -83,7 +136,7 @@ describe("a record's list", () => {
   });
 
   it("says in one sentence that there is nothing, and draws no table", () => {
-    show(COLUMNS, [], "This customer has no open orders.");
+    show(COLUMNS, [], { emptyText: "This customer has no open orders." });
     expect(screen.getByText("This customer has no open orders.")).toBeVisible();
     expect(screen.queryByRole("table")).toBeNull();
   });

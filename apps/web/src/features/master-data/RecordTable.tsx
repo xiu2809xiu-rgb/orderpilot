@@ -20,7 +20,11 @@ import "./record.css";
 export interface RecordColumn<Row> {
   id: string;
   header: string;
-  /** Replaces the plain header text, for a head that carries a control. `header` still names the column. */
+  /**
+   * Replaces the plain header text, for a head that carries a control, such as
+   * why its amounts are hidden. `header` still names the column. On a phone
+   * the head of a column that is left out stands under the rows.
+   */
   headerContent?: ReactNode;
   cell: (row: Row) => ReactNode;
   kind?: ColumnKind;
@@ -28,8 +32,9 @@ export interface RecordColumn<Row> {
   wrap?: boolean;
   /**
    * What a phone does with the column, so that the table fits it: draws the
-   * cell under the row's first one, or leaves it to the record's own page. A
-   * cell that goes under has to make sense without its header.
+   * cell under the row's first one, or leaves it out. A cell that goes under
+   * has to make sense without its header. What is left out has to stand on the
+   * page that the row's first cell leads to, or in the table's `phoneText`.
    */
   phone?: "under" | "hidden";
 }
@@ -39,6 +44,11 @@ export interface RecordTableProps<Row> {
   columns: readonly RecordColumn<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
+  /**
+   * One quiet line under a row's first cell on a phone, for rows that lead to
+   * no page of their own: it says what the columns that are left out say.
+   */
+  phoneText?: (row: Row) => string;
   /** Says that there are no rows, and what that means. Left out where the table is drawn only with rows. */
   emptyText?: string;
 }
@@ -54,6 +64,7 @@ export function RecordTable<Row>({
   columns,
   rows,
   rowKey,
+  phoneText,
   emptyText,
 }: RecordTableProps<Row>) {
   const { t } = useTranslation("master-data");
@@ -65,6 +76,11 @@ export function RecordTable<Row>({
   const under = stacked
     ? columns.filter((column) => column.phone === "under")
     : [];
+  const leftOut = stacked
+    ? columns.filter((column) => column.phone === "hidden")
+    : [];
+  const line = stacked ? phoneText : undefined;
+  const hasMore = under.length > 0 || line !== undefined;
   // A table that fits has nothing to scroll past its first column.
   const kept = (position: number) => position === 0 && !stacked;
   return (
@@ -72,7 +88,7 @@ export function RecordTable<Row>({
       <Table
         aria-labelledby={captionId}
         className="rec-table"
-        data-stacked={under.length > 0 || undefined}
+        data-stacked={hasMore || undefined}
       >
         <caption id={captionId} className="sr-only">
           {caption}
@@ -101,11 +117,14 @@ export function RecordTable<Row>({
                   className={cellClass(column, kept(position))}
                 >
                   {column.cell(row)}
-                  {position === 0 && under.length > 0 ? (
+                  {position === 0 && hasMore ? (
                     <div className="rec-under">
                       {under.map((below) => (
                         <div key={below.id}>{below.cell(row)}</div>
                       ))}
+                      {line ? (
+                        <p className="rec-under-line">{line(row)}</p>
+                      ) : null}
                     </div>
                   ) : null}
                 </TableCell>
@@ -114,6 +133,13 @@ export function RecordTable<Row>({
           ))}
         </TableBody>
       </Table>
+      {leftOut.map(({ id, headerContent }) =>
+        headerContent ? (
+          <div key={id} className="rec-left-out">
+            {headerContent}
+          </div>
+        ) : null,
+      )}
     </ScrollRegion>
   );
 }

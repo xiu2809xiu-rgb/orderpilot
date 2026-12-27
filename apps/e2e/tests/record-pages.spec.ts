@@ -37,16 +37,14 @@ const VENDORS: Records = {
   needs: lateIn,
 };
 
-const ALL: readonly Records[] = [
-  CUSTOMERS,
-  VENDORS,
-  {
-    kind: "items",
-    what: "An item's page",
-    role: "PRODUCT_MANAGER",
-    needs: (row) => (row.includes("Short") ? 2 : Number(/\bLow\b/.test(row))),
-  },
-];
+const ITEMS: Records = {
+  kind: "items",
+  what: "An item's page",
+  role: "PRODUCT_MANAGER",
+  needs: (row) => (row.includes("Short") ? 2 : Number(/\bLow\b/.test(row))),
+};
+
+const ALL: readonly Records[] = [CUSTOMERS, VENDORS, ITEMS];
 
 const LAPTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = {
@@ -147,6 +145,20 @@ const tightMarks = (page: Page) =>
         });
       })
       .map((mark) => mark.textContent),
+  );
+
+/** What the rows of the page's tables say, cell by cell, and whether their first cell leads anywhere. */
+const rowsOf = (page: Page) =>
+  page.locator("main tbody tr").evaluateAll((rows) =>
+    rows.map((row) => {
+      const cells = [...row.querySelectorAll("td")];
+      return {
+        leads: cells[0]?.querySelector("a") !== null,
+        cells: cells.map((cell) =>
+          cell.innerText.replace(/\s+/g, " ").trim().toLowerCase(),
+        ),
+      };
+    }),
   );
 
 /** Every piece of text on the page except its title, with the size it is drawn in. */
@@ -277,6 +289,57 @@ for (const [size, use] of [
     });
   });
 }
+
+test.describe("On a phone nothing gets lost", () => {
+  // FINANCE reads every amount and may not open an SPR.
+  for (const records of [VENDORS, ITEMS]) {
+    test(`${records.what}: a row that leads to no page of its own says what it says on a laptop`, async ({
+      page,
+    }) => {
+      await openFirst(page, { ...records, role: "FINANCE" });
+      await openFolds(page);
+      const wide = await rowsOf(page);
+      expect(wide.filter((row) => !row.leads).length).toBeGreaterThan(0);
+
+      await page.setViewportSize(PHONE.viewport);
+      await expect(page.locator("main .rec-under-line").first()).toBeVisible();
+      const narrow = (await rowsOf(page)).map((row) => row.cells.join(" "));
+      expect(narrow).toHaveLength(wide.length);
+      const lost = wide.flatMap((row, at) =>
+        row.leads
+          ? []
+          : row.cells.filter((cell) => !narrow[at]?.includes(cell)),
+      );
+      expect(lost).toEqual([]);
+    });
+  }
+
+  test("A vendor's page still says why its totals are hidden", async ({
+    page,
+  }) => {
+    await openFirst(page, { ...VENDORS, role: "SUPPORT" });
+    const why = page.getByRole("button", { name: "Why is Total hidden?" });
+    await expect(why).toHaveCount(1);
+    await page.setViewportSize(PHONE.viewport);
+    await expect(page.locator("main .rec-under-line").first()).toBeVisible();
+    await expect(why).toHaveCount(1);
+    await why.click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "Prices are hidden unless your role works with pricing.",
+    );
+  });
+
+  test("A list without filters gives its search the whole row", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE.viewport);
+    await openList(page, VENDORS);
+    const search = await boxOf(page.getByRole("searchbox", { name: "Search" }));
+    const list = await boxOf(page.locator("main [role='region']"));
+    expect(Math.abs(search.x - list.x)).toBeLessThanOrEqual(SAME);
+    expect(Math.abs(search.right - list.right)).toBeLessThanOrEqual(SAME);
+  });
+});
 
 test.describe("New order on a customer's page", () => {
   test("starts with that customer, and what is typed there stays that customer's", async ({
