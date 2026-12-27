@@ -66,7 +66,8 @@ async function expectFloats(page: Page, panel: Locator) {
     if (!overlay) return null;
     const { width, height } = overlay.getBoundingClientRect();
     const { backgroundColor } = getComputedStyle(overlay);
-    return { width, height, clear: backgroundColor.endsWith(", 0)") };
+    // "rgba(0, 0, 0, 0)" or "oklab(0 0 0 / 0)": a colour with nothing of it left.
+    return { width, height, clear: /[,/] 0\)$/.test(backgroundColor) };
   });
   expect(dimmed).toEqual({ ...size, clear: false });
 }
