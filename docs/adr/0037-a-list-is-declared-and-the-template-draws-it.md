@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-03
+- **Amended:** 28 Dec 2026 ([#726](https://github.com/xiu2809xiu-rgb/orderpilot/issues/726)) by [ADR 0116](0116-an-orders-side-panel-leads-with-its-problem-and-the-list-keeps-one-filters-button.md): on Orders the filter bar is one Filters button beside the search. The other lists keep the bar.
 - **Story:** P-44, the list template: filter bar, action bar and status chip (issue 140)
 
 ## Context

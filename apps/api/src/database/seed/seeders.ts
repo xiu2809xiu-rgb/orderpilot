@@ -9,6 +9,7 @@ import { AuditEventRepository } from "../../audit/audit-event.repository.js";
 import { AuditService } from "../../audit/audit.service.js";
 import { MigrationMarkerAuditor } from "../../audit/migration-marker.auditor.js";
 import { seedApprovalSetups } from "../../modules/governance/approval-setup-seed.js";
+import { seedVendorBankBaselines } from "../../modules/governance/bank-baseline-seed.js";
 import { seedRolePermissions } from "../../modules/governance/role-permission-seed.js";
 import { seedWorkflows } from "../../modules/workflows/workflows-seed.js";
 import { ObjectStorage } from "../../storage/object-storage.js";
@@ -177,6 +178,18 @@ const syntheticData: Seeder = {
   },
 };
 
+/**
+ * What each vendor's bank account is known to be, sealed, so that a changed one
+ * on a proforma invoice holds the payment from the first paper on (ADR 0050).
+ * Without it a vendor's record is stored when a person first picks that vendor.
+ */
+const vendorBankDetails: Seeder = {
+  name: "vendor bank details",
+  run(app) {
+    return seedVendorBankBaselines(app);
+  },
+};
+
 /** Area 2's sample rows: the sales flow, document settings, instances, tasks and reminders. */
 const workflowSamples: Seeder = {
   name: "workflows",
@@ -213,6 +226,7 @@ export const SEEDERS: readonly Seeder[] = [
   demoUsers,
   approvalSetups,
   syntheticData,
+  vendorBankDetails,
   workflowSamples,
   migrationMarkers,
 ];

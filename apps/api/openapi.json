@@ -28744,6 +28744,683 @@
         "tags": ["Documents"]
       }
     },
+    "/api/v1/documents/{id}/payee": {
+      "get": {
+        "operationId": "DocumentPayee_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "suggested": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["OWN", "VENDOR"]
+                        },
+                        "printedName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              },
+                              "found": {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "several",
+                                  "picture",
+                                  "unclear",
+                                  "none"
+                                ]
+                              },
+                              "page": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "box": {
+                                "nullable": true,
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "segmentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "given": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": ["READ", "TYPED", "NONE"]
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "found",
+                              "page",
+                              "box",
+                              "segmentIds",
+                              "given",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "decision": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "issuer": {
+                              "type": "string",
+                              "enum": ["OWN", "VENDOR"]
+                            },
+                            "vendorNo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "vendorName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "decidedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "decidedById": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "issuer",
+                            "vendorNo",
+                            "vendorName",
+                            "decidedAt",
+                            "decidedById"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "left": {
+                          "type": "boolean"
+                        },
+                        "check": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "enum": ["match", "no-details", "differs"]
+                            },
+                            "differingFields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              }
+                            }
+                          },
+                          "required": ["outcome", "differingFields"],
+                          "additionalProperties": false
+                        },
+                        "openHolds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "documentVersion",
+                        "suggested",
+                        "printedName",
+                        "details",
+                        "decision",
+                        "left",
+                        "check",
+                        "openHolds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who one of your own proforma invoices asks to be paid: whose paper it looks like, where each bank detail is printed, what a person decided, and how a vendor's details compare with the stored ones. Never a bank detail in full: the last four at most, and only for a role that may see them. 403 for a role that may not see prices, 404 for someone else's document, 409 while its type is not a proforma invoice",
+        "tags": ["Documents"]
+      },
+      "put": {
+        "operationId": "DocumentPayee_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "issuer": {
+                        "type": "string",
+                        "enum": ["OWN"]
+                      },
+                      "documentVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": ["issuer", "documentVersion"],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "issuer": {
+                        "type": "string",
+                        "enum": ["VENDOR"]
+                      },
+                      "documentVersion": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 2147483647
+                      },
+                      "vendorNo": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "details": {
+                        "type": "object",
+                        "properties": {
+                          "bankAccountNo": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["READ"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["TYPED"]
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": ["how", "value"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["NONE"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "swiftCode": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["READ"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["TYPED"]
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": ["how", "value"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["NONE"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "iban": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["READ"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["TYPED"]
+                                  },
+                                  "value": {
+                                    "type": "string",
+                                    "maxLength": 100
+                                  }
+                                },
+                                "required": ["how", "value"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "how": {
+                                    "type": "string",
+                                    "enum": ["NONE"]
+                                  }
+                                },
+                                "required": ["how"],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "required": ["bankAccountNo", "swiftCode", "iban"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "issuer",
+                      "documentVersion",
+                      "vendorNo",
+                      "details"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "documentId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "documentVersion": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "suggested": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": ["OWN", "VENDOR"]
+                        },
+                        "printedName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              },
+                              "found": {
+                                "type": "string",
+                                "enum": [
+                                  "read",
+                                  "several",
+                                  "picture",
+                                  "unclear",
+                                  "none"
+                                ]
+                              },
+                              "page": {
+                                "nullable": true,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "box": {
+                                "nullable": true,
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "minItems": 4,
+                                "maxItems": 4
+                              },
+                              "segmentIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "given": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": ["READ", "TYPED", "NONE"]
+                              },
+                              "value": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "field": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "classification": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "internal",
+                                      "confidential",
+                                      "restricted"
+                                    ]
+                                  },
+                                  "masked": {
+                                    "type": "boolean"
+                                  },
+                                  "value": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "role",
+                                      "bankDetails",
+                                      "price",
+                                      "policy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "field",
+                                  "classification",
+                                  "masked",
+                                  "value",
+                                  "reason"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "found",
+                              "page",
+                              "box",
+                              "segmentIds",
+                              "given",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "decision": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "issuer": {
+                              "type": "string",
+                              "enum": ["OWN", "VENDOR"]
+                            },
+                            "vendorNo": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "vendorName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "decidedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "decidedById": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            }
+                          },
+                          "required": [
+                            "issuer",
+                            "vendorNo",
+                            "vendorName",
+                            "decidedAt",
+                            "decidedById"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "left": {
+                          "type": "boolean"
+                        },
+                        "check": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "outcome": {
+                              "type": "string",
+                              "enum": ["match", "no-details", "differs"]
+                            },
+                            "differingFields": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["bankAccountNo", "swiftCode", "iban"]
+                              }
+                            }
+                          },
+                          "required": ["outcome", "differingFields"],
+                          "additionalProperties": false
+                        },
+                        "openHolds": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "documentId",
+                        "documentVersion",
+                        "suggested",
+                        "printedName",
+                        "details",
+                        "decision",
+                        "left",
+                        "check",
+                        "openHolds"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Decide whose paper your own proforma invoice is: Spectra's own, or a vendor's by its Business Central number, with each bank detail taken as printed, typed, or not on the paper. Confirming the document hands a vendor's details to the bank-detail check. The same decision again answers 200 and writes nothing. 400 for a vendor that does not exist, for a detail in the wrong form, and for an answer the page itself contradicts; 403 without documents.review or for a role that may not see prices; 404 for someone else's document; 409 for a stale version, a document not in review, or one that asks nobody to be paid",
+        "tags": ["Documents"]
+      }
+    },
     "/api/v1/users": {
       "get": {
         "operationId": "Users_list",

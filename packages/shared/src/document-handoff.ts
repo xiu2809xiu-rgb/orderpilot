@@ -105,6 +105,13 @@ export const documentConfirmedDataSchema = z
     confirmedById: z.uuid(),
     /** Null when the document names no order at the time it is confirmed. */
     orderNo: z.string().min(1).nullable(),
+    /**
+     * The vendor whose paper it is, by Business Central number (#633). Null for
+     * every other document: our own papers and a customer's PO. A consumer that
+     * compares a PI with a customer's PO leaves a vendor's out. The default is
+     * for an event stored before this field was there.
+     */
+    vendorNo: z.string().min(1).nullable().default(null),
     currency: z.string().length(3).nullable(),
     lines: z.array(confirmedDocumentLineSchema),
     fields: z.array(confirmedDocumentFieldSchema),

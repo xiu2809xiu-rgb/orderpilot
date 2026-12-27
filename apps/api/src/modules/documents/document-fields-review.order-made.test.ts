@@ -6,8 +6,10 @@ import type { DocumentEvents } from "./document-events.js";
 import type { DocumentFieldsReadService } from "./document-fields-read.service.js";
 import type { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsReviewService } from "./document-fields-review.service.js";
+import type { DocumentPayeeService } from "./document-payee.service.js";
 import type { DocumentQueue } from "./document-queue.js";
 import type { DocumentReviewAuditor } from "./document-review-auditor.js";
+import { DocumentReviewRunner } from "./document-review-runner.js";
 import type {
   DocumentActor,
   DocumentRecord,
@@ -54,15 +56,21 @@ function setup(row: Partial<DocumentRecord>) {
   const database = {
     transaction: <T>(work: () => Promise<T>) => work(),
   };
+  const runner = new DocumentReviewRunner(
+    database as unknown as Database,
+    documents as unknown as DocumentRepository,
+    auditor as unknown as DocumentReviewAuditor,
+  );
   const service = new DocumentFieldsReviewService(
     documents as unknown as DocumentRepository,
     gate as unknown as DocumentFieldsReadService,
     auditor as unknown as DocumentReviewAuditor,
     new FixedDocumentClock(NOW),
-    database as unknown as Database,
+    runner,
     {} as unknown as DocumentQueue,
     {} as unknown as DocumentFilingService,
     events as unknown as DocumentEvents,
+    {} as unknown as DocumentPayeeService,
   );
   return { service, documents, auditor, events, document };
 }

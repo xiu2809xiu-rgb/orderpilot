@@ -339,9 +339,12 @@ describe("the order page", () => {
     expect(screen.queryByText(/no open task/)).toBeNull();
   });
 
-  it.each(["draft", "void"] as const)(
+  it.each([
+    ["draft", /The steps start once this order is submitted/],
+    ["void", /dropped before it was submitted, so it has no steps/],
+  ] as const)(
     "does not ask the tracker or the workflow about a %s order, and still shows its facts and lines",
-    async (entered) => {
+    async (entered, noSteps) => {
       const calls = stubApi({
         specs: [{ ...nth(SPECS, 1), orderNo: "SO-9001", entered }],
         flowDocuments: [],
@@ -353,11 +356,7 @@ describe("the order page", () => {
       expect(
         await screen.findByRole("table", { name: "Lines of the order" }),
       ).toBeVisible();
-      expect(
-        screen.getByText(
-          "This order has no journey yet: the tracker does not know it.",
-        ),
-      ).toBeVisible();
+      expect(screen.getByText(noSteps)).toBeVisible();
       // Each of those would answer 404 and leave an error in the console.
       expect(
         calls.filter((call) => call.includes("/tracker/orders/SO-")),

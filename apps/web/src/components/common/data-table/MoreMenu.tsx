@@ -72,7 +72,8 @@ export function MoreMenu({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" data-tool="more" hidden={hidden}>
             <Ellipsis aria-hidden="true" />
-            {t("table.more")}
+            {/* A box of its own: a narrow toolbar hides the word from the eye and keeps the name. */}
+            <span>{t("table.more")}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

@@ -1,5 +1,5 @@
-/* The Orders workspace and the order page of the prototype. Imported by both
-   screens and their skeletons, only by the lazy preview. */
+/* The Orders workspace and an order's page. Imported by both screens and their
+   skeletons. */
 
 /* ---- The workspace frame: the head and filters stay, the table scrolls ---- */
 .od-page {
@@ -62,12 +62,23 @@
   flex: 1;
 }
 
+/* The views at the left, the search and two buttons at the right, in one row
+   while the page has room for them. The rules below ask this row how wide it is
+   and not the window, because the side panel can be folded. */
 .od-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-1);
+  container: od-top / inline-size;
+  gap: var(--space-2);
+}
+
+/* A strip of views longer than the page is wide scrolls inside its own edge.
+   Without this it is as wide as its words and runs out of the window. */
+.od-top > [data-slot="tabs"] {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* The bulk-action bar floats over the bottom centre of the screen, the way
@@ -125,9 +136,22 @@
 
 .od-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/* Too narrow for both: the views have a row, and the search fills the next. */
+@container od-top (max-width: 55.99rem) {
+  .od-toolbar {
+    flex-basis: 100%;
+  }
+
+  .od-toolbar .od-search {
+    max-width: none;
+  }
 }
 
 .od-count-line {
@@ -223,35 +247,7 @@
     height: 2.75rem;
   }
 }
-/* ---- Filters: each with its label in view ---- */
-.od-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-1);
-}
-
-/* The filter panel is only a wrapper on a wide screen, and a disclosure on a phone. */
-.od-filter-panel {
-  display: contents;
-}
-
-.od-filter-toggle {
-  display: none;
-}
-
-.od-field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.od-field-label {
-  color: var(--muted-foreground);
-  font-weight: 500;
-}
-
+/* ---- The search, and what is in force ---- */
 .od-control {
   height: 2.25rem;
   font-size: var(--type-14);
@@ -264,9 +260,9 @@
 }
 .od-search {
   position: relative;
-  display: block;
-  width: 17rem;
-  max-width: 100%;
+  min-width: 0;
+  max-width: 17rem;
+  flex: 1;
 }
 
 .od-search > svg {
@@ -282,20 +278,7 @@
 
 .od-search input {
   padding-left: 2.125rem;
-}
-
-.od-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* The status chips in their popover: they wrap, and each keeps its own width. */
-.od-status-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  text-overflow: ellipsis;
 }
 
 .od-count {
@@ -341,9 +324,11 @@
   border-color: var(--ring);
 }
 
+/* Alone on a second row it stands on the edge the pills stand on. */
 .od-clear {
   min-height: 1.75rem;
-  padding-inline: 0.5rem;
+  margin-inline-start: -0.25rem;
+  padding-inline: 0.25rem;
   color: var(--muted-foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -699,61 +684,11 @@
   text-decoration: none;
 }
 
-/* ---- The side peek ---- */
-.od-peek-head {
-  gap: 0.25rem;
-  padding: 1.25rem 3rem 1rem 1.5rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.od-peek-step {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.od-peek-step > span {
-  margin-right: auto;
-}
-
-.od-peek-body {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  min-height: 0;
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-}
-
-.od-peek-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.od-peek-title {
-  margin-top: 0.5rem;
-  font-weight: 600;
-}
-
-.od-peek-foot {
-  border-top: 1px solid var(--border);
-  padding: 1rem 1.5rem;
-}
-
-.od-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.875rem 1.25rem;
-}
-
+/* ---- The order page ---- */
 .od-fact dd {
   margin-top: 0.125rem;
 }
 
-/* ---- The order page ---- */
 .od-order .od-back {
   margin: 0 0 0.5rem -0.5rem;
   color: var(--muted-foreground);
@@ -919,12 +854,6 @@
 .od-now-stage {
   margin-block: 0.125rem 0.25rem;
   font-weight: 600;
-}
-
-.od-ship-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
 }
 
 .od-ship {
@@ -1375,55 +1304,26 @@
   font-size: var(--type-14);
 }
 
-/* ---- Phones: the search and a Filters button share the first row, and the rest folds ---- */
+/* ---- Phones: the views in one strip, then the search and two buttons in one row ---- */
 @media (max-width: 47.99rem) {
-  .od-filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .od-filters .od-search {
-    width: 100%;
-  }
-
-  .od-filter-toggle {
-    display: inline-flex;
-  }
-
-  .od-filter-panel {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .od-top {
     gap: 0.75rem;
   }
 
-  .od-filter-panel[data-open="false"] {
+  /* Four views and their counts fit one 358 px strip without their pictures,
+     with room for a longer count or two. Two classes each: the look every strip
+     has (components/ui/tabs.css) has one, and may be loaded after this file. */
+  .od-top .od-views {
+    gap: 0;
+  }
+
+  .od-top .od-view {
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+
+  .od-view-name > svg {
     display: none;
-  }
-
-  .od-filter-panel .od-field > button,
-  .od-filter-panel .od-field [data-slot="select-trigger"] {
-    width: 100%;
-  }
-
-  .od-filter-panel .od-toggles {
-    grid-column: 1 / -1;
-  }
-
-  .od-top > [data-slot="tabs"] {
-    width: 100%;
-  }
-
-  /* Four views and their counts do not fit one 358 px strip, so they take two even columns. */
-  .od-views {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    border-radius: 1.25rem;
-  }
-
-  .od-view {
-    justify-content: space-between;
   }
 }
 /* On a phone the page scrolls as a whole and the table takes the height of its rows. */
@@ -1522,26 +1422,47 @@
     gap: 0.5rem;
   }
 
-  /* Four tools do not fit one row of a 358 px column: two by two reads as one block. */
   .od-toolbar {
     display: grid;
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
-  .od-toolbar > * {
-    min-width: 0;
+  /* The search takes what the two buttons leave, so More is its three dots
+     here. Its word is still its name: only the eye loses it. */
+  .od-toolbar > [data-tool="more"] {
+    position: relative;
+    padding: 0;
+    aspect-ratio: 1;
+  }
+
+  .od-toolbar > [data-tool="more"] > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* A failed export or a print's progress reads across the whole row. */
-  .od-toolbar > [data-tool="more"]:nth-child(odd),
   .od-toolbar > .lp-tool-note {
     grid-column: 1 / -1;
   }
+}
 
-  .od-toolbar button {
-    width: 100%;
-    justify-content: center;
+/* The narrowest phones, and a page zoomed in to four times its size: the search
+   has a row to itself, or nobody could read what they type. */
+@container od-top (max-width: 20rem) {
+  .od-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .od-toolbar > .od-search {
+    grid-column: 1 / -1;
+  }
+
+  .od-toolbar > [aria-haspopup="dialog"] {
+    justify-self: start;
   }
 }
 /* Focus stays visible. The strips and scroll boxes above set their own box

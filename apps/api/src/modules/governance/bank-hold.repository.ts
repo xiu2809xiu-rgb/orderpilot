@@ -13,6 +13,10 @@ import type {
   BaselineAccount,
 } from "./domain/bank-comparison.js";
 import type { BankField, SealedBankDetails } from "./domain/bank-details.js";
+import {
+  sealedAsJson,
+  sealedBankDetailsSchema,
+} from "./domain/sealed-bank-details.js";
 import type {
   HoldResolution,
   VerificationOutcome,
@@ -78,21 +82,11 @@ export type BankHoldQuery = PageQuery & {
   readonly vendorNo?: string | undefined;
 };
 
-const sealedField = z
-  .object({ fingerprint: z.string(), masked: z.string() })
-  .nullable();
-const sealedSchema = z.object({
-  bankAccountNo: sealedField,
-  swiftCode: sealedField,
-  iban: sealedField,
-});
 const masksSchema = z.object({
   bankAccountNo: z.string().nullable(),
   swiftCode: z.string().nullable(),
   iban: z.string().nullable(),
 });
-/** Prisma's Json input takes plain object types, which parsing gives back. */
-const asJson = (sealed: SealedBankDetails) => sealedSchema.parse(sealed);
 const WITH_VERIFICATIONS = {
   verifications: {
     orderBy: [{ recordedAt: "asc" as const }, { id: "asc" as const }],
@@ -126,7 +120,7 @@ export class BankHoldRepository extends BaseRepository<BankHoldRecord, string> {
     });
     return rows.map((row) => ({
       accountCode: row.accountCode,
-      sealed: sealedSchema.parse(row.sealed),
+      sealed: sealedBankDetailsSchema.parse(row.sealed),
     }));
   }
 
@@ -141,7 +135,7 @@ export class BankHoldRepository extends BaseRepository<BankHoldRecord, string> {
         {
           vendorNo,
           accountCode,
-          sealed: asJson(sealed),
+          sealed: sealedAsJson(sealed),
           setBy: "vendor-record",
         },
       ],
@@ -158,8 +152,8 @@ export class BankHoldRepository extends BaseRepository<BankHoldRecord, string> {
   ): Promise<void> {
     await this.database.client.vendorBankBaseline.upsert({
       where: { vendorNo_accountCode: { vendorNo, accountCode } },
-      create: { vendorNo, accountCode, sealed: asJson(sealed), setBy },
-      update: { sealed: asJson(sealed), setBy },
+      create: { vendorNo, accountCode, sealed: sealedAsJson(sealed), setBy },
+      update: { sealed: sealedAsJson(sealed), setBy },
     });
   }
 
@@ -234,7 +228,7 @@ export class BankHoldRepository extends BaseRepository<BankHoldRecord, string> {
         ...hold,
         status: "open",
         differingFields: [...hold.differingFields],
-        proposed: asJson(hold.proposed),
+        proposed: sealedAsJson(hold.proposed),
       },
       include: WITH_VERIFICATIONS,
     });
@@ -286,7 +280,7 @@ function toRecord(
     changedByUserId: row.changedByUserId,
     differingFields: row.differingFields as BankField[],
     beforeMasks: masksSchema.parse(row.beforeMasks),
-    proposed: sealedSchema.parse(row.proposed),
+    proposed: sealedBankDetailsSchema.parse(row.proposed),
     openedAt: row.openedAt,
     resolution: row.resolution as HoldResolution | null,
     clearedAt: row.clearedAt,

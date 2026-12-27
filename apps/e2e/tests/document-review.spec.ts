@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Page } from "@playwright/test";
-import { checkPage, expect, signInAs, test } from "../src/index.js";
+import {
+  checkPage,
+  decideTheFields,
+  expect,
+  signInAs,
+  test,
+} from "../src/index.js";
 
 // P-18, step 6b (#521): a Support user decides what the reader found in their
 // own PO. They confirm one field, correct one, mark a line "Not a line", decide
@@ -25,53 +30,6 @@ function typedFor(label: string): string {
   if (label.includes("quantity")) return "12";
   if (/price|amount|total|subtotal|tax|freight/.test(label)) return "10.00";
   return "Checked by a person";
-}
-
-/**
- * Decides every field that still needs a person, following focus the way a
- * keyboard user does: after each answer focus lands on the next field's
- * Confirm, or its Edit when the value has to be typed, and after the last one
- * Confirm the document can be used.
- *
- * Focus stays on the button just pressed until its answer is saved, then moves
- * on, and after the last field it moves to Confirm the document. So the walk
- * waits for a field's button other than the last one pressed, and presses that
- * button by its name: pressing whatever has focus once confirmed the whole
- * document in CI, when focus reached Confirm the document between two reads.
- * `pressed` is the name of the button pressed just before the walk.
- */
-async function decideTheRest(page: Page, pressed: string) {
-  const confirmDocument = page.getByRole("button", {
-    name: "Confirm the document",
-  });
-  const focusedName = async () =>
-    (await page.locator(":focus").getAttribute("aria-label")) ?? "";
-  let last = pressed;
-  for (let step = 0; step < 80; step++) {
-    let next = "";
-    await expect
-      .poll(
-        async () => {
-          next = "";
-          if (await confirmDocument.isEnabled()) return "done";
-          const name = await focusedName();
-          if (/^(Confirm|Edit) /.test(name) && name !== last) next = name;
-          return next === "" ? "waiting" : "next";
-        },
-        { message: "focus on the next field's Confirm or Edit" },
-      )
-      .not.toBe("waiting");
-    if (next === "") break;
-    last = next;
-    await page.getByRole("button", { name: next, exact: true }).click();
-    if (next.startsWith("Edit ")) {
-      await page
-        .getByRole("textbox", { name: /^Value of / })
-        .fill(typedFor(next.toLowerCase()));
-      await page.keyboard.press("Enter");
-    }
-  }
-  await expect(confirmDocument).toBeEnabled();
 }
 
 test("a Support user confirms and corrects the fields of their own PO, confirms the document, reloads and reopens it", async ({
@@ -145,12 +103,7 @@ test("a Support user confirms and corrects the fields of their own PO, confirms 
 
   // Restore leaves focus on its line: a press on the next field's Confirm
   // starts the walk, and from there focus leads.
-  const start = list
-    .getByRole("button", { name: /^Confirm (?!the document)/ })
-    .first();
-  const started = (await start.getAttribute("aria-label")) ?? "";
-  await start.click();
-  await decideTheRest(page, started);
+  await decideTheFields(page, typedFor);
   await expect(page.getByText(/will be confirmed as read\.$/)).toBeVisible();
   await checkPage(page);
   await page.getByRole("button", { name: "Confirm the document" }).click();

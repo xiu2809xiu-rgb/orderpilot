@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Database } from "../../database/database.js";
 import { DocumentFilingRepository } from "./document-filing.repository.js";
+import { DocumentPayeeRepository } from "./document-payee.repository.js";
 import { DocumentRepository } from "./document.repository.js";
 import { isLive } from "./domain/document-erasure.js";
 import {
@@ -30,6 +31,8 @@ export class DocumentFilingService {
     @Inject(DocumentRepository) private readonly documents: DocumentRepository,
     @Inject(DocumentFilingRepository)
     private readonly filings: DocumentFilingRepository,
+    @Inject(DocumentPayeeRepository)
+    private readonly payees: DocumentPayeeRepository,
   ) {}
 
   /**
@@ -106,6 +109,7 @@ export class DocumentFilingService {
       droppedLines: extraction?.droppedLines ?? [],
       madeOrderNo: document.orderNo,
       attachedOrderNo: await this.filings.attachedOrderOf(documentId),
+      vendorName: (await this.payees.vendorOf(document))?.vendorName ?? null,
     };
     return this.filings.save(DocumentFilingRecord.of(facts));
   }

@@ -10,8 +10,8 @@ export type JourneyState = "done" | "now" | "later";
  * The order's overall health, for the full rail's colour: critical (red)
  * when it is overdue, warning (amber) when something holds it but it is not
  * yet late, normal (teal/emerald) otherwise. Only the order page's full rail
- * reads this; a list row and the side peek's vertical rail keep their own
- * plain colour, whatever tone is passed.
+ * reads this; a list row and the vertical rail keep their own plain colour,
+ * whatever tone is passed.
  */
 export type RailTone = "normal" | "warning" | "critical";
 

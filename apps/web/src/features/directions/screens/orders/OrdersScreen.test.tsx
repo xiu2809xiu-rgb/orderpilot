@@ -9,11 +9,21 @@ import {
   it,
   vi,
 } from "vitest";
+import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
 import OrdersScreen from "./OrdersScreen";
-import { loadNamespaces, nth, renderAt, SPECS, stubApi } from "./ordersTestKit";
+import {
+  loadNamespaces,
+  nth,
+  openFilters,
+  pressFold,
+  renderAt,
+  showOrders,
+  SPECS,
+  stubApi,
+} from "./ordersTestKit";
 
 const open = (query = "") => renderAt(<OrdersScreen />, `/orders${query}`);
 
@@ -72,28 +82,17 @@ describe("the Orders workspace", () => {
     ).toHaveAttribute("href", "/orders/SO-0001");
   });
 
-  it("leaves Held at and the ship date off the Columns menu, which could not turn on a column neither ever draws", async () => {
+  it("leaves Held at and the ship date off the choice of columns, which could not turn on a column neither ever draws", async () => {
     stubApi();
     const user = userEvent.setup();
     open();
     await bodyRows();
-    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await openFilters(user);
+    await pressFold(user, "Columns");
     expect(screen.queryByRole("checkbox", { name: "Held at" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Ship date" })).toBeNull();
     // A column the window can actually draw is still there.
     expect(screen.getByRole("checkbox", { name: "Order age" })).toBeVisible();
-  });
-
-  it("sorts by the ship date from the Sort menu, with no column header of its own to click", async () => {
-    stubApi();
-    const user = userEvent.setup();
-    open();
-    await bodyRows();
-    await user.click(screen.getByRole("button", { name: "Sort" }));
-    await user.click(screen.getByRole("menuitem", { name: "Ship date" }));
-    expect(
-      await screen.findByRole("button", { name: "Sort: Ship date" }),
-    ).toBeVisible();
   });
 
   it("draws the floating bulk-action bar after the table, so a tab walk reaches it last", async () => {
@@ -175,7 +174,9 @@ describe("the Orders workspace", () => {
     const user = userEvent.setup();
     open();
     await bodyRows();
+    await openFilters(user);
     await user.click(screen.getByRole("button", { name: "Past due" }));
+    await showOrders(user);
     expect(await bodyRows()).toHaveLength(1);
     const chips = screen.getByRole("list", { name: "Filters in force" });
     expect(within(chips).getByText("Past due")).toBeVisible();
@@ -183,13 +184,16 @@ describe("the Orders workspace", () => {
       within(chips).getByRole("button", { name: "Remove filter: Past due" }),
     );
     expect(await bodyRows()).toHaveLength(4);
+    await openFilters(user);
     await user.click(screen.getByRole("button", { name: "Has exceptions" }));
-    expect(await bodyRows()).toHaveLength(1);
+    await showOrders(user);
+    expect(within(nth(await bodyRows(), 0)).getByText("SO-0003")).toBeVisible();
+    await openFilters(user);
     await user.click(screen.getByRole("button", { name: "Has exceptions" }));
-    await user.click(screen.getByRole("button", { name: /More filters/ }));
-    await user.click(screen.getByRole("switch", { name: "Waiting on stock" }));
-    expect(await bodyRows()).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Waiting on stock" }));
+    await showOrders(user);
+    expect(within(nth(await bodyRows(), 0)).getByText("SO-0004")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await bodyRows()).toHaveLength(4);
   });
 
@@ -234,7 +238,7 @@ describe("the Orders workspace", () => {
     }).parentElement;
     expect(head).toHaveTextContent("2 records");
     expect(head).toHaveTextContent("3 samples");
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await bodyRows()).toHaveLength(6);
     expect(head).toHaveTextContent("2 records");
     expect(head).toHaveTextContent("4 samples");
@@ -280,6 +284,29 @@ describe("the Orders workspace", () => {
     expect(within(tabs).getAllByRole("tab")).toHaveLength(3);
   });
 
+  it.each([
+    ["SUPPORT", "mine", /^Needs me/, 1],
+    // An address from somebody with tasks: a view this role has no tab for would mark none.
+    ["MANAGEMENT", "mine", /^All/, 4],
+    ["SUPPORT", "held", /^Held up/, 2],
+    ["MANAGEMENT", "held", /^Held up/, 2],
+  ] as const)(
+    "marks the view of the address for %s with view=%s: %s",
+    async (role, view, name, rows) => {
+      useSessionStore.setState({
+        status: "active",
+        session: sessionFor(role),
+      });
+      stubApi();
+      open(`?view=${view}`);
+      expect(await bodyRows()).toHaveLength(rows);
+      const tabs = screen.getByRole("tablist", { name: "Views" });
+      expect(
+        within(tabs).getByRole("tab", { selected: true }),
+      ).toHaveAccessibleName(name);
+    },
+  );
+
   it("offers New order as the one primary button and Upload a PO beside it", async () => {
     stubApi();
     open();
@@ -294,7 +321,7 @@ describe("the Orders workspace", () => {
     );
   });
 
-  it("opens the side peek with the order's journey and steps through the list", async () => {
+  it("opens the side panel with the order's steps, and goes through the list from it", async () => {
     stubApi();
     const user = userEvent.setup();
     open();
@@ -303,14 +330,43 @@ describe("the Orders workspace", () => {
     const peek = await screen.findByRole("dialog");
     expect(within(peek).getByText("SO-0001")).toBeVisible();
     expect(within(peek).getByText("1 of 4")).toBeVisible();
-    expect(
-      await within(peek).findByRole("list", { name: "Sales order journey" }),
-    ).toBeVisible();
+    expect(peek).toHaveAccessibleDescription("3 days late, waiting on Finance");
+    expect(within(peek).getAllByRole("tab")).toHaveLength(9);
     expect(
       within(peek).getByRole("link", { name: /Open order/ }),
     ).toHaveAttribute("href", "/orders/SO-0001");
     await user.click(within(peek).getByRole("button", { name: "Next order" }));
     expect(await within(peek).findByText("2 of 4")).toBeVisible();
+  });
+
+  it("keeps an order open in the side panel when a refresh takes it out of the list, and says so there", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    const client = createQueryClient();
+    renderAt(<OrdersScreen />, "/orders?overdue=true", client);
+    const rows = await bodyRows();
+    await user.click(within(nth(rows, 0)).getByText("Alpha Traders"));
+    const peek = await screen.findByRole("dialog");
+    expect(within(peek).getByText("1 of 1")).toBeVisible();
+    // Somebody deals with it: it is not late any more, so this list has no orders.
+    stubApi({
+      specs: SPECS.map((spec) =>
+        spec.orderNo === "SO-0001" ? { ...spec, daysOverdue: 0 } : spec,
+      ),
+    });
+    await client.invalidateQueries();
+    expect(await within(peek).findByText("Not in this list now")).toBeVisible();
+    expect(peek).toHaveAccessibleName("SO-0001");
+    expect(peek).toHaveAccessibleDescription("Waiting on Finance");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.getByText("No results match")).toBeVisible();
+    // Its row is gone, so there is no menu to go back to.
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
   });
 
   it("gives focus back to the row's menu when the side peek closes", async () => {
@@ -331,6 +387,21 @@ describe("the Orders workspace", () => {
     // Not the top of the page: the control that opened it.
     await waitFor(() => {
       expect(menu).toHaveFocus();
+    });
+  });
+
+  it("gives focus to the menu of the order last shown, not of the one it was opened on", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open("?view=stage");
+    const card = await screen.findByRole("button", { name: "SO-0001" });
+    await user.click(card);
+    const peek = await screen.findByRole("dialog");
+    await user.click(within(peek).getByRole("button", { name: "Next order" }));
+    expect(peek).toHaveAccessibleName("SO-0002");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "SO-0002" })).toHaveFocus();
     });
   });
 

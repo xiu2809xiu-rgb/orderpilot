@@ -477,8 +477,10 @@ export class SparkService {
 
   /**
    * What the destination check is told. Nothing here is guessed: the origin
-   * comes from one function that fails closed, and the classification is the
-   * highest any of Spark's data can carry.
+   * comes from one function that fails closed. Confidential is the highest any
+   * of Spark's data carries, but for one text: a page of a person's own upload
+   * may print a bank account. It comes from synthetic uploads only, because
+   * `DocumentSparkReadService` refuses every other one (ADR 0092, ADR 0113).
    */
   private contextOf(caller: SparkCaller, traceId: string): AiCallContext {
     return {

@@ -9,6 +9,7 @@ export * from "./confidence.js";
 export * from "./document-classification.js";
 export * from "./document-fields.js";
 export * from "./document-handoff.js";
+export * from "./document-payee.js";
 export * from "./document-review.js";
 export * from "./documents.js";
 export * from "./drafts.js";

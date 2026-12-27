@@ -180,7 +180,7 @@ export function orderColumns({
     {
       // Folded at every width too, the same as heldAt above: not offered in
       // the Columns menu, which could not turn on a column that never
-      // draws. SortMenu.tsx sorts by it without needing its own header.
+      // draws. filters/SortField.tsx sorts by it without a header of its own.
       id: "shipmentDate",
       header: t("columns.shipDate"),
       cell: (row) => day(row.shipmentDate),
