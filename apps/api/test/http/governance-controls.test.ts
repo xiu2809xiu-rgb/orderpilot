@@ -2257,10 +2257,10 @@ describe("the bank-detail hold (F-5)", () => {
 
   describe("the stored details", () => {
     it("records each vendor's stored details once, from the record, and never overwrites them", async () => {
-      const handedOver = vi.spyOn(control(), "recordBaseline");
+      const handedOver = vi.spyOn(control(), "recordFirstSight");
       await seedVendorBankBaselines(t.app);
-      const numbers = handedOver.mock.calls.map(
-        ([{ details }]) => details.bankAccountNo,
+      const numbers = handedOver.mock.calls.flatMap(([, accounts]) =>
+        accounts.map(({ details }) => details.bankAccountNo),
       );
       handedOver.mockRestore();
       const synthetic = syntheticDataset().vendorBankAccounts;

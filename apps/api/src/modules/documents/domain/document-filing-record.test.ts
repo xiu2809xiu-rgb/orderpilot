@@ -24,6 +24,7 @@ function facts(over: Partial<FilingFacts> = {}): FilingFacts {
     droppedLines: [],
     madeOrderNo: null,
     attachedOrderNo: null,
+    vendorName: null,
     ...over,
   };
 }
@@ -209,6 +210,21 @@ describe("DocumentFilingRecord", () => {
       expect(named.customerNo, type).toBeNull();
       expect(named.companyName, type).toBe("CUST-0001 Synthetic Ltd");
     }
+  });
+
+  it("files a vendor's paper under the vendor, not under the customer on it, which is Spectra", () => {
+    const filed = DocumentFilingRecord.of(
+      facts({
+        decidedType: "PROFORMA_INVOICE",
+        readAs: "PROFORMA_INVOICE",
+        fields: [confirmed("customerName", "Spectra Demo Pte Ltd")],
+        vendorName: "Demo Vendor Pte Ltd",
+      }),
+    );
+    expect(filed.companyName).toBe("Demo Vendor Pte Ltd");
+    expect(filed.searchText).toContain("demo vendor pte ltd");
+    expect(filed.searchText).not.toContain("spectra");
+    expect(filed.customerNo).toBeNull();
   });
 
   it("keeps a date only when it is one real calendar date", () => {

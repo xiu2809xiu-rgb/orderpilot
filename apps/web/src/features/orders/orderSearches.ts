@@ -1,9 +1,10 @@
-import type { CustomerRow, ItemRow } from "@orderpilot/shared";
+import type { CustomerRow, ItemRow, VendorRow } from "@orderpilot/shared";
 import type { ItemOption, ItemSearch } from "@/components/lines-grid";
 import type { LookupOption, LookupSearch } from "@/components/form";
 import {
   masterDataCustomers,
   masterDataItems,
+  masterDataVendors,
 } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { onForgetKeptLists } from "@/lib/keptLists";
 import { useSessionStore } from "@/stores/session";
@@ -79,6 +80,10 @@ const everyCustomer = wholeList(
   async (page, signal) => masterDataCustomers({ page, pageSize: PAGE }, signal),
   customerOption,
 );
+const everyVendor = wholeList(
+  async (page, signal) => masterDataVendors({ page, pageSize: PAGE }, signal),
+  vendorOption,
+);
 const everyItem = wholeList(
   async (page, signal) => masterDataItems({ page, pageSize: PAGE }, signal),
   possibleItemOption,
@@ -130,6 +135,27 @@ export const searchCustomers: LookupSearch = async (query, signal) => {
   return withPossible(query, data.map(customerOption), () =>
     everyCustomer(signal),
   );
+};
+
+/** A vendor's number and name. Its balance is masked by role, so it is never kept. */
+function vendorOption(vendor: VendorRow): LookupOption {
+  return {
+    number: vendor.no,
+    name: vendor.name,
+    detail: vendor.currencyCode,
+  };
+}
+
+/**
+ * Vendors by number or name, as customers are searched: the number is what is
+ * picked, and a name that is close to the typed one is a possible match.
+ */
+export const searchVendors: LookupSearch = async (query, signal) => {
+  const { data } = await masterDataVendors(
+    { search: query, pageSize: RESULTS },
+    signal,
+  );
+  return withPossible(query, data.map(vendorOption), () => everyVendor(signal));
 };
 
 /**

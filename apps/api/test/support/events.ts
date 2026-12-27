@@ -67,6 +67,7 @@ export function confirmedData(
     confirmedAt: EVENT_NOW.toISOString(),
     confirmedById: PERSON_ID,
     orderNo: null,
+    vendorNo: null,
     currency: "USD",
     lines: [
       {

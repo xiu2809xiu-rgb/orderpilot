@@ -22,7 +22,11 @@ const SEPARATORS = /[\s.-]/g;
 /** Four characters of anything shorter would be most of the number. */
 const SHORTEST_SHOWN = 8;
 
-function normalise(
+/**
+ * The one spelling two details are compared in: no spaces, dots or hyphens, and
+ * in capitals. Area 1 asks it whether two numbers a page prints are the same.
+ */
+export function normaliseBankField(
   field: BankField,
   value: string | null | undefined,
 ): string | null {
@@ -80,9 +84,9 @@ export class BankDetails {
 
   static from(raw: RawBankDetails): BankDetails {
     return new BankDetails({
-      bankAccountNo: normalise("bankAccountNo", raw.bankAccountNo),
-      swiftCode: normalise("swiftCode", raw.swiftCode),
-      iban: normalise("iban", raw.iban),
+      bankAccountNo: normaliseBankField("bankAccountNo", raw.bankAccountNo),
+      swiftCode: normaliseBankField("swiftCode", raw.swiftCode),
+      iban: normaliseBankField("iban", raw.iban),
     });
   }
 

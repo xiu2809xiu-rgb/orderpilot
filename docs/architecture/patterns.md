@@ -203,7 +203,7 @@ A service that changes something on behalf of a user takes the `AuthContext` and
 | Rule in the table    | `ApprovalUserSetup` CHECKs in its migration        | A row from any other route cannot break the rules `ApprovalSetupService.save` checks            | F-3   |
 | Duties as data       | `SEGREGATED_DUTIES` in `segregation-of-duties.ts`  | The pairs kept apart are one table, so Spectra's answer changes a row, not the rule             | F-4   |
 | Unprintable value    | `domain/bank-details.ts`                           | Full numbers sit in private fields and every way of printing them is redacted                   | F-5   |
-| Narrow interface     | `BankDetailHoldService`                            | Areas 1 and 2 get three calls; verifying and clearing stay area 4's own routes                  | F-5   |
+| Narrow interface     | `BankDetailHoldService`                            | Areas 1 and 2 get a few calls; verifying and clearing stay area 4's own routes                  | F-5   |
 
 ## Monitoring: telemetry, errors and the clickstream
 
@@ -701,6 +701,22 @@ The decision is recorded in [ADR 0109](../adr/0109-a-filing-record-for-every-doc
 | Write only when different              | `DocumentFilingRepository.save`                                           | A rebuild changes no row that is already right, so `updatedAt` means the facts changed and the refile script is safe to run again             |
 | Drift test from scratch                | `test/support/document-filing-drift.ts`, `documents-filing-drift.test.ts` | Facts are read through the repositories, not the writer's loader, and each flow also states literal values                                    |
 | Trigram index declared in the schema   | `DocumentFiling` and `DocumentFilingPart` in `ai.prisma`                  | `ops: raw("gin_trgm_ops")` keeps the index in Prisma's own model, so `migrate dev` never drops it                                             |
+
+## Who a proforma invoice asks to be paid (#633)
+
+The decision is recorded in [ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md). The code is under `apps/api/src/modules/documents/`, `apps/api/src/modules/governance/` and `apps/web/src/features/directions/screens/upload/`.
+
+| Pattern                             | Where                                                       | Why                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A decision of its own, not a field  | `document-payee.service.ts`, `DocumentPayee` in `ai.prisma` | A field's value is stored, shown, filed and handed on, and a bank detail may be none of those                    |
+| Unprintable value                   | `PaymentBox` in `domain/payee/payment-box.ts`               | The numbers found on a page are in a private field, so no log, error or JSON of the object shows one             |
+| Both readings, never a guess        | `domain/payee/printed-numbers.ts`                           | A number that could end in two places is given twice, so the answer is "several" and a person types it           |
+| Three answers instead of two        | `domain/payee/payment-box-scan.ts`                          | "None" and "cannot tell" are not the same: a detail that may be printed is `unclear`, and a person answers       |
+| One schema for sealed details       | `governance/domain/sealed-bank-details.ts`                  | Every table that keeps bank details writes and reads them through a shape that has no place for a number         |
+| Decide now, report in the confirm   | `DocumentPayeeService.reportConfirmed`                      | A decision can be changed and a hold cannot, and no vendor's PI is confirmed without its hold                    |
+| One runner for review decisions     | `document-review-runner.ts`                                 | The lock, the refusal after the rollback and its audit row are written once, for fields, lines, types and payees |
+| A list that must be complete        | `domain/document-sensitivity.ts`                            | A new readable type does not compile until somebody says how sensitive its page is                               |
+| Codes on the way, words on the page | `payeeForm.ts` (`wordedRefusal`)                            | The server names what is wrong with a detail by a code, so it never repeats the number                           |
 
 ## Domain events (#30)
 

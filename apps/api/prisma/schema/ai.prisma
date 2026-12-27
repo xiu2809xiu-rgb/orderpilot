@@ -239,6 +239,8 @@ model Document {
   extraction       DocumentExtraction?
   /// What reading the type of the document found (A-1, ADR 0095), once it was read.
   classification   DocumentClassification?
+  /// Who it asks to be paid, once a person decided it (#633, ADR 0113). Only a proforma invoice has one.
+  payee            DocumentPayee?
   /// The filing record the cabinet searches (P-92, ADR 0109): a read model kept current by one writer.
   filing           DocumentFiling?
 
@@ -350,6 +352,28 @@ model DocumentClassification {
   /// No relation, as with uploadedById.
   decidedById   String?   @db.Uuid
   decidedAt     DateTime? @db.Timestamptz(3)
+}
+
+/// Who a proforma invoice asks to be paid, as a person decided it (#633, ADR
+/// 0113): Spectra, or a vendor by its Business Central number. A vendor's bank
+/// details are kept sealed, as area 4 keeps them (ADR 0050): keyed fingerprints
+/// and last-four masks, never a number. The migration holds that a vendor's
+/// row has all four of its columns and our own has none. Rows are deleted with
+/// their document's content.
+model DocumentPayee {
+  documentId  String   @id @db.Uuid
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  /// OWN or VENDOR: whose paper it is.
+  issuer      String
+  vendorNo    String?
+  /// The vendor's name at the decision, to show. Never matched on.
+  vendorName  String?
+  /// How each detail was given: READ, TYPED or NONE.
+  ways        Json?
+  sealed      Json?
+  /// No relation, as with uploadedById.
+  decidedById String   @db.Uuid
+  decidedAt   DateTime @db.Timestamptz(3)
 }
 
 /// What a person decided about a field (P-18, step 6). The reader's own answer

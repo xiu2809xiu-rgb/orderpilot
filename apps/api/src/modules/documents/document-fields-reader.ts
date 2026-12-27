@@ -7,6 +7,7 @@ import { AppConfig } from "../../config/app-config.js";
 import { LlmGateway } from "../ai/llm-gateway.js";
 import type { DocumentRecord } from "./document-types.js";
 import { documentOriginOf } from "./domain/document-origin.js";
+import { sensitivityOf } from "./domain/document-sensitivity.js";
 import type {
   ExtractedField,
   FieldsOutcome,
@@ -123,6 +124,7 @@ export class DocumentFieldsReader {
 
   private meta(
     document: DocumentRecord,
+    readAs: ReadableDocumentType,
     traceId: string,
     feature: string,
     promptVersion: string,
@@ -130,7 +132,7 @@ export class DocumentFieldsReader {
     return {
       feature,
       promptVersion,
-      classification: "confidential" as const,
+      classification: sensitivityOf(readAs),
       origin: documentOriginOf(this.config.dataOrigin, document.attested),
       actor: null,
       traceId,
@@ -147,6 +149,7 @@ export class DocumentFieldsReader {
     const answer = await this.gateway.generateObject(
       this.meta(
         document,
+        "CUSTOMER_PO",
         traceId,
         EXTRACT_PO_FEATURE,
         EXTRACT_PO_PROMPT_VERSION,
@@ -170,6 +173,7 @@ export class DocumentFieldsReader {
     const answer = await this.gateway.generateObject(
       this.meta(
         document,
+        "PACKING_LIST",
         traceId,
         EXTRACT_PACKING_LIST_FEATURE,
         EXTRACT_PACKING_LIST_PROMPT_VERSION,
@@ -196,6 +200,7 @@ export class DocumentFieldsReader {
     const answer = await this.gateway.generateObject(
       this.meta(
         document,
+        "PROFORMA_INVOICE",
         traceId,
         EXTRACT_PI_FEATURE,
         EXTRACT_PI_PROMPT_VERSION,
@@ -219,6 +224,7 @@ export class DocumentFieldsReader {
     const answer = await this.gateway.generateObject(
       this.meta(
         document,
+        "SALES_INVOICE",
         traceId,
         EXTRACT_INVOICE_FEATURE,
         EXTRACT_INVOICE_PROMPT_VERSION,

@@ -99,6 +99,7 @@ describe("the test harness", () => {
       "seed users",
       "seed approval setups",
       "seed synthetic data",
+      "seed vendor bank details",
       "seed workflows",
       "seed migration markers",
     ]);
@@ -106,6 +107,10 @@ describe("the test harness", () => {
       "Synthetic demo data: 64 customers, 12 vendors, 300 items, 120 orders",
     );
     expect(lines[1]).toContain("started already");
+    // Tests run without the key, so nothing about a vendor's account is stored or audited.
+    expect(lines).toContain(
+      "seed vendor bank details: skipped: BANK_FINGERPRINT_KEY is not set",
+    );
     // A fresh database has no marker, so the step writes no event: the count of 13 holds.
     expect(lines.at(-1)).toContain("0 migration changes recorded");
   });

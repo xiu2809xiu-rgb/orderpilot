@@ -141,6 +141,16 @@ erDiagram
     String decidedById "optional"
     DateTime decidedAt "optional"
   }
+  DocumentPayee {
+    String documentId PK, FK
+    String issuer
+    String vendorNo "optional"
+    String vendorName "optional"
+    Json ways "optional"
+    Json sealed "optional"
+    String decidedById
+    DateTime decidedAt
+  }
   DocumentField {
     String id PK
     String extractionId FK, UK
@@ -196,6 +206,7 @@ erDiagram
   DocumentPage }o--|| Document : "document"
   DocumentExtraction |o--|| Document : "document"
   DocumentClassification |o--|| Document : "document"
+  DocumentPayee |o--|| Document : "document"
   DocumentField }o--|| DocumentExtraction : "extraction"
   DocumentFiling |o--|| Document : "document"
   DocumentFilingPart }o--|| DocumentFiling : "filing"

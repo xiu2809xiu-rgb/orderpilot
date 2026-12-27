@@ -8,7 +8,7 @@ An event is a row in the table `OutboxEvent`, written in the same transaction as
 
 | Event                | Published by                                     | Its data                                                                                             | Handled by |
 | -------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ---------- |
-| `document.confirmed` | `DocumentEvents` in the documents module, area 1 | The final value of every field, and each line with its Business Central item                         | nobody yet |
+| `document.confirmed` | `DocumentEvents` in the documents module, area 1 | The final value of every field, each line with its Business Central item, and a vendor PI's vendor   | nobody yet |
 | `document.reopened`  | `DocumentEvents` in the documents module, area 1 | Which document and which version, with no values. What was computed from that version is out of date | nobody yet |
 | `check.completed`    | nobody yet: it is area 3's to publish            | The result of one check run (`checkCompletedSchema`)                                                 | nobody yet |
 

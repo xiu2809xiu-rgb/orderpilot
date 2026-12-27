@@ -55,6 +55,16 @@ describe("the test server's own answer for Spark's recent conversations", () => 
   });
 });
 
+describe("the test server's own answer for who gets paid", () => {
+  it("answers our own paper, about which nobody has to say anything", async () => {
+    const answer = await fetch(`${BASE}/documents/some-id/payee`);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toMatchObject({
+      data: { documentId: "some-id", suggested: "OWN", left: false },
+    });
+  });
+});
+
 describe("the test server's own answer for where an order came from", () => {
   it("answers null: the order was typed in", async () => {
     const answer = await fetch(
