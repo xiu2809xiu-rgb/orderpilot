@@ -555,6 +555,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P79 | Filters chosen in the Filters panel, and the panel closed                     | The button counts them and gets focus; the list shows what is left  | End-to-end  | Today (#726)                |
 | P80 | The list refreshes, and the order in the open panel is no longer in it        | The panel stays, and says that the order is not in the list now     | Component   | Today (#726)                |
 | P81 | A list sorted by a column that is not on screen                               | A pill names the sort, is not counted as a filter, and stays        | Component   | Today (#726)                |
+| P82 | An address asks for Needs me, and the role has no tasks                       | All is marked, and the list holds what its number says              | Component   | Today (#726)                |
+| P83 | A tab pressed with a mouse or a finger, and then with the arrow keys          | No ring after the press, the keyboard's ring after the key          | End-to-end  | Today (#726)                |
 
 ## 5. Entry and exit
 
