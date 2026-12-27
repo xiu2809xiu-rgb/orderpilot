@@ -43,6 +43,19 @@ function serveView(over: Record<string, unknown>) {
 }
 
 describe("where a document at rest goes", () => {
+  it("has the form kit's words before a form is opened, so that opening one never blanks the page", async () => {
+    // Nothing else in this file asks for them.
+    expect(i18n.hasLoadedNamespace("form")).toBe(false);
+    serveView({
+      classification: classification({ type: "CUSTOMER_PO" }),
+      fieldsRead: true,
+    });
+    serveFields();
+    upload(undefined, ADDRESS);
+    await screen.findByRole("group", { name: "Fields found" });
+    expect(i18n.hasLoadedNamespace("form")).toBe(true);
+  });
+
   it("shows the fields of a customer PO whose fields were read", async () => {
     serveView({
       classification: classification({ type: "CUSTOMER_PO" }),

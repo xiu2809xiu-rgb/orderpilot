@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { isReadable } from "@orderpilot/shared";
+import { asksToBePaid, isReadable } from "@orderpilot/shared";
 import type { DocumentsFields200Data } from "@/lib/api/generated/model";
 import { DocumentTypeCard } from "./DocumentTypeCard";
 import { FieldsEmpty, FieldsFailed, FieldsLoading } from "./FieldsState";
@@ -8,6 +8,7 @@ import type { FoundField } from "./foundFields";
 import { FoundFieldList } from "./FoundFieldList";
 import { FoundLines } from "./FoundLines";
 import { ConfirmDocument } from "./ConfirmDocument";
+import { PayeeCard, type PayeeQuery } from "./PayeeCard";
 import { ReadAsNote } from "./ReadAsNote";
 import { useTranslation } from "react-i18next";
 import { droppedLines, type Progress } from "./reviewState";
@@ -44,7 +45,9 @@ export function FoundColumn({
   onRevealed,
   decisions,
   readOnlyNote,
-  onShowType,
+  payee,
+  confirmed,
+  onShow,
 }: {
   documentId: string;
   query: { isError: boolean; error: unknown };
@@ -55,8 +58,11 @@ export function FoundColumn({
   onRevealed: (what: "row", n: number) => void;
   decisions: Decisions | null;
   readOnlyNote: boolean;
-  /** Turns the page to where the type was read from. */
-  onShowType: (page: number, segmentId: string | null) => void;
+  /** Who a proforma invoice asks to be paid, as the page asked for it. */
+  payee: PayeeQuery;
+  confirmed: boolean;
+  /** Turns the page to where the type, or a bank detail, was read from. Absent for a file that draws no page. */
+  onShow?: (page: number, segmentId: string | null) => void;
 }) {
   const { t } = useTranslation("directions-intake");
   if (query.isError)
@@ -77,7 +83,7 @@ export function FoundColumn({
         fieldsMissing={false}
         readAs={isReadable(readType) ? readType : null}
         notAPo={result.warnings.includes("not_a_po")}
-        onShow={onShowType}
+        onShow={onShow}
       />
     </div>
   ) : null;
@@ -88,9 +94,22 @@ export function FoundColumn({
         <FieldsEmpty />
       </>
     );
+  const asked = asksToBePaid(result.classification?.decision?.type ?? null);
   return (
     <>
       {typeCard}
+      {asked ? (
+        <div className="mb-3">
+          <PayeeCard
+            documentId={documentId}
+            documentVersion={result.documentVersion}
+            query={payee}
+            canDecide={decisions !== null}
+            confirmed={confirmed}
+            onShow={onShow}
+          />
+        </div>
+      ) : null}
       {decisions ? (
         <div className="mb-3">
           <FieldsProgress progress={decisions.progress} />

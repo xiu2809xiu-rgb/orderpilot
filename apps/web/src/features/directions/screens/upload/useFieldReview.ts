@@ -1,3 +1,4 @@
+import { MADE_OUT_TO_FIELDS } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,7 @@ import {
   documentsDecideField,
   documentsDecideLine,
   documentsReopen,
+  getDocumentPayeeReadQueryKey,
   getDocumentsFieldsQueryKey,
   getDocumentsReadQueryKey,
 } from "@/lib/api/generated/endpoints/documents/documents";
@@ -15,6 +17,7 @@ import type {
   DocumentsDecideFieldBody,
 } from "@/lib/api/generated/model";
 import type { FoundField } from "./foundFields";
+import { payeeProgressIn } from "./payeeState";
 import {
   CONFIRM_DOCUMENT_ID,
   CONFIRMED_HEADING_ID,
@@ -23,10 +26,12 @@ import {
   editId,
   labelOf,
   nextTarget,
+  PAYEE_CARD_ID,
   progressOf,
+  questionsLeft,
+  questionsOf,
   reopenId,
   TYPE_CARD_ID,
-  typeLeftOf,
   restoreId,
 } from "./reviewState";
 import { isConflict, refusalOf, type Refusal } from "./refusalCode";
@@ -93,13 +98,27 @@ export function useFieldReview(
       old ? { ...old, data: change(old.data) } : old,
     );
   };
+  const askPayee = () =>
+    client.invalidateQueries({
+      queryKey: getDocumentPayeeReadQueryKey(documentId),
+    });
   const refetch = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: fieldsKey }),
       client.invalidateQueries({
         queryKey: getDocumentsReadQueryKey(documentId),
       }),
+      askPayee(),
     ]);
+  const questions = ({ classification }: DocumentsFields200Data) =>
+    questionsOf(
+      classification,
+      payeeProgressIn(
+        client,
+        documentId,
+        classification?.decision?.type ?? null,
+      ),
+    );
 
   /** Runs one decision: alone, with its refusal kept and its origin refocused when it fails. */
   async function run<T>(
@@ -119,8 +138,9 @@ export function useFieldReview(
       const failed = refusalOf(scope, key, error);
       setRefusal(failed);
       if (isConflict(error)) await refetch();
-      // A type still undecided is on the card, not on the button that was pressed.
+      // A question about the document itself is on its card, not on the button that was pressed.
       if (failed.code === "type_left") onFocus(TYPE_CARD_ID);
+      else if (failed.code === "payee_left") onFocus(PAYEE_CARD_ID);
       else if (origin) onFocus(origin);
       return { ok: false, refusal: failed };
     } finally {
@@ -131,7 +151,7 @@ export function useFieldReview(
   const said = (what: string, data = current()) => {
     const left = data
       ? progressOf(data.fields, data.lineStates).left.length +
-        (typeLeftOf(data.classification) ? 1 : 0)
+        questionsLeft(questions(data))
       : 0;
     setAnnouncement(
       `${what} ${left === 0 ? t("found.live.noneLeft") : t("found.live.left", { count: left })}`,
@@ -158,6 +178,8 @@ export function useFieldReview(
           fields: data.fields.map((f) => (f.id === decided.id ? decided : f)),
         }));
         if (cleared.length > 0) void refetch();
+        // Whom it is made out to says whose paper it is.
+        else if (MADE_OUT_TO_FIELDS.includes(field.key)) void askPayee();
         const data = current();
         if (data) finish(data);
         said(t(`found.live.${spoken}`, { label: labelOf(field, t) }));
@@ -190,12 +212,7 @@ export function useFieldReview(
         const after = current();
         if (reopen && after) {
           onFocus(
-            nextTarget(
-              after.fields,
-              after.lineStates,
-              null,
-              typeLeftOf(after.classification),
-            ),
+            nextTarget(after.fields, after.lineStates, null, questions(after)),
           );
         } else {
           onFocus(CONFIRMED_HEADING_ID);
@@ -225,12 +242,7 @@ export function useFieldReview(
         confirmId(field),
         (data) => {
           onFocus(
-            nextTarget(
-              data.fields,
-              data.lineStates,
-              field,
-              typeLeftOf(data.classification),
-            ),
+            nextTarget(data.fields, data.lineStates, field, questions(data)),
           );
         },
         "confirmed",

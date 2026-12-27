@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { asksToBePaid } from "@orderpilot/shared";
 import {
+  useDocumentPayeeRead,
   useDocumentsFields,
-  useDocumentsPages,
 } from "@/lib/api/generated/endpoints/documents/documents";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
-import { FieldBoxes } from "./FieldBoxes";
 import { FieldsHead } from "./FieldsHead";
 import { ConfirmedHead } from "./ConfirmedHead";
 import { FoundColumn } from "./FoundColumn";
-import { LineBox } from "./LineBox";
+import { FoundPage } from "./FoundPage";
 import { ModelReadBanner } from "./ModelReadBanner";
 import { ModelReadLines } from "./ModelReadLines";
-import { PageView } from "./pdf/PageView";
-import { SheetSummary } from "./SheetSummary";
+import { payeeProgressOf } from "./payeeState";
 import { useFoundDecisions } from "./useFoundDecisions";
-import { isPictureName, isSheetName } from "./uploadRules";
+import { isSheetName } from "./uploadRules";
 import { useFieldSelection } from "./useFieldSelection";
 
 /**
@@ -26,15 +25,13 @@ import { useFieldSelection } from "./useFieldSelection";
  * the page to it, and choosing a box lights its field. The fields are asked
  * for once, here, because a document only gets here at NEEDS_REVIEW. The page
  * is drawn whatever becomes of that ask, so that a person whose fields cannot
- * be shown still sees their file. A spreadsheet or CSV has nothing to draw, so
- * its sheets are shown by their counts in the page's place, with no boxes
- * (ADR 0082). A photo or a scan read by a vision model gets a banner and the
- * list "Text the AI read" above its fields, and its boxes are padded, since
- * the model placed them (ADR 0085): on every page of a picture, and on the
- * pages of a PDF that the model read. A person who may decide (Support) gets
- * Confirm and Edit on each field, Not a line on each line and Confirm the
- * document; a confirmed document is read only, with Reopen. `demo` is true for one of the two sample
- * files, whose scripted review stays one press away, labelled as a demo.
+ * be shown still sees their file. A photo or a scan read by a vision model gets
+ * a banner and the list "Text the AI read" above its fields (ADR 0085). A
+ * person who may decide (Support) gets Confirm and Edit on each field, Not a
+ * line on each line and Confirm the document; a confirmed document is read
+ * only, with Reopen. Who a proforma invoice asks to be paid is asked beside its
+ * fields (ADR 0113). `demo` is true for one of the two sample files, whose
+ * scripted review stays one press away, labelled as a demo.
  */
 export function FieldsFound({
   document,
@@ -52,9 +49,11 @@ export function FieldsFound({
   const query = useDocumentsFields(document.id, { query: { retry: false } });
   const result = query.data?.data;
   const modelRead = result?.modelRead ?? null;
-  const picture = isPictureName(document.name);
-  // The same ask as the page's own: asked once, shared by the query cache.
-  const layout = useDocumentsPages(document.id).data?.data.pages ?? [];
+  // Known from the document already, so the two are asked for side by side.
+  const type = (result ?? document).classification?.decision?.type ?? null;
+  const payee = useDocumentPayeeRead(document.id, {
+    query: { enabled: asksToBePaid(type), retry: false },
+  });
   const [line, setLine] = useState<string | null>(null);
   const { selection, page, setPage, choose, revealed } =
     useFieldSelection(startPage);
@@ -68,11 +67,15 @@ export function FieldsFound({
     if (query.isSuccess) column.current?.focus();
   }, [query.isFetching, query.isSuccess]);
   const confirmed = (result?.status ?? document.status) === "CONFIRMED";
-  const decide = useFoundDecisions(document.id, result, confirmed);
+  const decide = useFoundDecisions(
+    document.id,
+    result,
+    confirmed,
+    payeeProgressOf(type, payee.data?.data, payee.isError),
+  );
   if (!document.counts) return null;
 
   const sheet = isSheetName(document.name);
-  const fields = result?.fields ?? [];
   return (
     <div className="flex flex-col gap-4">
       {/* What was decided and how many are left, said politely once per decision. */}
@@ -106,42 +109,19 @@ export function FieldsFound({
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
         <div className="lg:sticky lg:top-[calc(var(--review-bar,5rem)+0.75rem)]">
-          {sheet ? (
-            <SheetSummary documentId={document.id} name={document.name} />
-          ) : (
-            <PageView
-              documentId={document.id}
-              name={document.name}
-              page={page}
-              onPage={setPage}
-              layer={
-                fields.length > 0 || modelRead
-                  ? (pageNo) => (
-                      <>
-                        <FieldBoxes
-                          fields={fields}
-                          pageNo={pageNo}
-                          selection={selection}
-                          approximate={
-                            picture ||
-                            layout.find((p) => p.pageNo === pageNo)?.readBy ===
-                              "MODEL"
-                          }
-                          onChoose={(field) => {
-                            choose(field, "box");
-                          }}
-                          onRevealed={revealed}
-                        />
-                        <LineBox
-                          page={layout.find((p) => p.pageNo === pageNo)}
-                          segmentId={line}
-                        />
-                      </>
-                    )
-                  : undefined
-              }
-            />
-          )}
+          <FoundPage
+            documentId={document.id}
+            name={document.name}
+            result={result}
+            page={page}
+            onPage={setPage}
+            selection={selection}
+            line={line}
+            onChoose={(field) => {
+              choose(field, "box");
+            }}
+            onRevealed={revealed}
+          />
         </div>
         <div
           ref={column}
@@ -176,10 +156,17 @@ export function FieldsFound({
             onRevealed={revealed}
             decisions={decide.decisions}
             readOnlyNote={!decide.can && !confirmed}
-            onShowType={(shownPage, segmentId) => {
-              setPage(shownPage);
-              setLine(segmentId);
-            }}
+            payee={payee}
+            confirmed={confirmed}
+            // A sheet draws no page, so there is nothing to turn to.
+            onShow={
+              sheet
+                ? undefined
+                : (shownPage, segmentId) => {
+                    setPage(shownPage);
+                    setLine(segmentId);
+                  }
+            }
           />
         </div>
       </div>

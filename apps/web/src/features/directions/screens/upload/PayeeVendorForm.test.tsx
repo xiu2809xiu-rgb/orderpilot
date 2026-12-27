@@ -1,0 +1,351 @@
+import { act, within } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { anyFormDirty } from "@/lib/dirty-forms";
+import { axeViolations } from "@/test/axe";
+import {
+  notPrinted,
+  payeeDetail,
+  payeeView,
+  servePayee,
+  serveVendors,
+} from "./payeeHarness";
+import { mountPayee, press, said } from "./payeeMount";
+import { loadWords, screen, signIn, waitFor } from "./reviewMount";
+
+beforeAll(loadWords);
+afterEach(() => {
+  signIn(null);
+});
+
+const SAVE = "Save who gets paid";
+const vendor = () =>
+  screen.findByRole("combobox", { name: /Vendor in Business Central/ });
+const like = () => press("Use vendor V-0001 Norvale Distribution");
+const typeInstead = (what: string) => press(`Type it instead: ${what}`);
+
+describe("which vendor gets paid", () => {
+  it("shows the name the page prints beside the vendors like it, and picks none by itself", async () => {
+    servePayee();
+    serveVendors();
+    mountPayee();
+    expect(
+      await screen.findByText(
+        "This page bills Spectra, so it is a vendor's proforma invoice.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("The page names Norvale Distribution."),
+    ).toBeVisible();
+    await like();
+    expect(await vendor()).toHaveValue("");
+    // There is no other answer to go back to.
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("saves the common case in two presses: the vendor, then Save, with everything as printed", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    expect(await vendor()).toHaveValue("V-0001  Norvale Distribution");
+    const chosen = await press("Chosen: vendor V-0001 Norvale Distribution");
+    expect(chosen).toHaveFocus();
+    expect(chosen).toHaveAttribute("aria-disabled", "true");
+    await user.click(await press(SAVE));
+    const change = await press("Change who gets paid");
+    await waitFor(() => {
+      expect(change).toHaveFocus();
+    });
+    expect(stand.bodies).toEqual([
+      {
+        issuer: "VENDOR",
+        documentVersion: 1,
+        vendorNo: "V-0001",
+        details: {
+          bankAccountNo: { how: "READ" },
+          swiftCode: { how: "READ" },
+          iban: { how: "NONE" },
+        },
+      },
+    ]);
+    expect(screen.getByText("Same bank details")).toBeVisible();
+    expect(said()).toBe(
+      "Saved: Norvale Distribution gets paid. The bank details on this page are the ones on record for this vendor.",
+    );
+  });
+
+  it("finds any other vendor by number or name", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.type(await vendor(), "V-0003");
+    await user.click(await screen.findByRole("option", { name: /V-0003/ }));
+    await user.click(await press(SAVE));
+    await press("Change who gets paid");
+    expect(stand.bodies[0]).toMatchObject({ vendorNo: "V-0003" });
+  });
+
+  it("asks for the vendor when Save is pressed without one, and sends nothing", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await like();
+    await user.click(await press(SAVE));
+    expect(
+      await screen.findByText("Choose the vendor from the list."),
+    ).toBeVisible();
+    expect(await vendor()).toHaveAttribute("aria-invalid", "true");
+    await waitFor(async () => {
+      expect(await vendor()).toHaveFocus();
+    });
+    expect(stand.bodies).toEqual([]);
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("offers nothing, and says nothing of it, on a page that prints no name", async () => {
+    servePayee(payeeView({ printedName: null }));
+    serveVendors();
+    mountPayee();
+    await vendor();
+    expect(screen.queryByText(/^The page names/)).toBeNull();
+    expect(screen.queryByText(/^Vendors with a name like it/)).toBeNull();
+  });
+
+  it("puts a vendor that Business Central no longer has at its field, and keeps the rest", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    stand.fail = {
+      status: 400,
+      code: "VALIDATION_FAILED",
+      details: [{ path: "vendorNo", message: "vendor_not_found" }],
+    };
+    await user.click(await press(SAVE));
+    expect(
+      await screen.findByText(
+        "Business Central has no vendor with this number. Choose one from the list.",
+      ),
+    ).toBeVisible();
+    expect(await vendor()).toHaveAttribute("aria-invalid", "true");
+    expect(await vendor()).toHaveValue("V-0001  Norvale Distribution");
+  });
+});
+
+describe("a bank detail of a vendor's paper", () => {
+  it("says where each one is printed, and turns the page to it", async () => {
+    servePayee();
+    serveVendors();
+    const { user, shown } = mountPayee();
+    await user.click(await press("Show on page: SWIFT code"));
+    expect(shown).toHaveBeenCalledExactlyOnceWith(2, "swiftCode-1");
+    expect(screen.getByText("Taken as printed on page 1.")).toBeVisible();
+    expect(screen.getByText("Taken as printed on page 2.")).toBeVisible();
+    expect(screen.getByText("None was found.")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Show on page: IBAN" }),
+    ).toBeNull();
+  });
+
+  it("names the file, and has no page to turn to, for a spreadsheet", async () => {
+    servePayee();
+    serveVendors();
+    mountPayee({ sheet: true });
+    expect(
+      await screen.findAllByText("Taken as printed in the file."),
+    ).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Show on page/ })).toBeNull();
+  });
+
+  it("can be typed instead, with focus in the field, and goes back to the printed one", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await typeInstead("account number"));
+    const field = await screen.findByRole("textbox", {
+      name: /Account number/,
+    });
+    expect(field).toHaveFocus();
+    expect(field).toHaveAccessibleDescription(
+      "Another one is printed on page 1. 4 to 34 letters and digits. Spaces, dots and hyphens do not matter.",
+    );
+    await user.type(field, "000-111-222");
+    await user.click(await press("Use what is printed: account number"));
+    expect(
+      screen.queryByRole("textbox", { name: /Account number/ }),
+    ).toBeNull();
+    // What was typed is gone, not kept behind the button.
+    await user.click(await typeInstead("account number"));
+    expect(
+      await screen.findByRole("textbox", { name: /Account number/ }),
+    ).toHaveValue("");
+    expect(stand.bodies).toEqual([]);
+  });
+
+  it("is sent as typed, and is nowhere on the page or in the library's memory once it was saved", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user, client } = mountPayee();
+    await user.click(await like());
+    await user.click(await press("Type it: IBAN"));
+    await user.type(
+      await screen.findByRole("textbox", { name: /IBAN/ }),
+      "ZZ00 1111 2222 3333",
+    );
+    await user.click(await press(SAVE));
+    await press("Change who gets paid");
+    expect(stand.bodies[0]).toMatchObject({
+      details: { iban: { how: "TYPED", value: "ZZ00 1111 2222 3333" } },
+    });
+    expect(document.body.innerHTML).not.toContain("1111");
+    await waitFor(() => {
+      expect(client.getMutationCache().getAll()).toEqual([]);
+    });
+    const kept = client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.state.data);
+    expect(JSON.stringify(kept)).not.toContain("1111");
+    expect(screen.getByText("typed by a person")).toBeVisible();
+  });
+
+  it("is judged before anything is sent, at its own field", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    await user.click(await typeInstead("SWIFT code"));
+    await user.click(await press(SAVE));
+    expect(await screen.findByText("Type the SWIFT code.")).toBeVisible();
+    const field = screen.getByRole("textbox", { name: /SWIFT code/ });
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveFocus();
+    await user.type(field, "NOPE");
+    expect(
+      await screen.findByText(
+        "A SWIFT code has 8 or 11 characters: 6 letters, then letters or digits.",
+      ),
+    ).toBeVisible();
+    expect(stand.bodies).toEqual([]);
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("must be typed when the page prints two, or when only an AI read it from a picture", async () => {
+    servePayee(
+      payeeView({
+        details: [
+          payeeDetail("bankAccountNo", { found: "several" }),
+          payeeDetail("swiftCode", { found: "picture" }),
+          notPrinted("iban"),
+        ],
+      }),
+    );
+    serveVendors();
+    mountPayee();
+    expect(
+      await screen.findByRole("textbox", { name: /Account number/ }),
+    ).toHaveAccessibleDescription(
+      /^More than one is printed\. Type the one to pay into\./,
+    );
+    expect(
+      screen.getByRole("textbox", { name: /SWIFT code/ }),
+    ).toHaveAccessibleDescription(
+      /^An AI read one from the picture\. Type what you see\./,
+    );
+    expect(
+      screen.queryByRole("button", { name: /^Use what is printed/ }),
+    ).toBeNull();
+    // No focus is taken by a field that was there from the start.
+    expect(document.body).toHaveFocus();
+  });
+
+  it("puts the server's refusal at the field it is about, and keeps what was typed", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    await user.click(await typeInstead("account number"));
+    await user.type(
+      await screen.findByRole("textbox", { name: /Account number/ }),
+      "000-111-222",
+    );
+    stand.fail = {
+      status: 400,
+      code: "VALIDATION_FAILED",
+      details: [{ path: "details.bankAccountNo", message: "bad_format" }],
+    };
+    await user.click(await press(SAVE));
+    expect(
+      await screen.findByText(
+        "An account number has 4 to 34 letters and digits, and at least 4 digits.",
+      ),
+    ).toBeVisible();
+    const field = screen.getByRole("textbox", { name: /Account number/ });
+    expect(field).toHaveValue("000-111-222");
+    await waitFor(() => {
+      expect(field).toHaveFocus();
+    });
+  });
+});
+
+describe("a save that does not go through", () => {
+  it("says that the document was changed elsewhere, keeps the form, and the next save sends the new version", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    stand.payee = { ...stand.payee, documentVersion: 4 };
+    await user.click(await press(SAVE));
+    const form = await screen.findByRole("form", {
+      name: "The vendor that gets paid",
+    });
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "This document was changed elsewhere. Here is its current state.",
+    );
+    expect(await vendor()).toHaveValue("V-0001  Norvale Distribution");
+    await user.click(await press(SAVE));
+    await press("Change who gets paid");
+    expect(stand.bodies.map((body) => body.documentVersion)).toEqual([1, 4]);
+  });
+
+  it("says a fault in the app's words with its trace id", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    stand.fail = { status: 500, code: "INTERNAL_ERROR" };
+    await user.click(await press(SAVE));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("trace-payee-1");
+    expect(alert).not.toHaveTextContent("server words");
+    expect(await vendor()).toHaveValue("V-0001  Norvale Distribution");
+  });
+
+  it("asks before the page is left with a vendor picked and not saved, and not once it is saved", async () => {
+    servePayee();
+    serveVendors();
+    const { user, router } = mountPayee();
+    await like();
+    expect(anyFormDirty()).toBe(false);
+    await user.click(await like());
+    expect(anyFormDirty()).toBe(true);
+    act(() => {
+      void router.navigate("/elsewhere");
+    });
+    const dialog = await screen.findByRole("dialog", {
+      name: "Leave without saving?",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Keep editing" }),
+    );
+    expect(await vendor()).toHaveValue("V-0001  Norvale Distribution");
+    await user.click(await press(SAVE));
+    await press("Change who gets paid");
+    expect(anyFormDirty()).toBe(false);
+    act(() => {
+      void router.navigate("/elsewhere");
+    });
+    expect(await screen.findByText("Another page")).toBeVisible();
+  });
+});
