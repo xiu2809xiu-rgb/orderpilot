@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question. Angelyn is still asked to confirm three things that are area 4's: the audit decision (decision 5), that the three routes carry no permission and sit outside area 4's matrix, so no role can switch availability off (decision 4), and the classification (decision 7), which is documentation only because nothing in code carries it. The repository has been public since [ADR 0083](0083-the-repository-is-public-again.md) and the designer was not asked: [#689](https://github.com/xiu2809xiu-rgb/orderpilot/issues/689) checks the picker against its source.
 - **Date:** 2026-11-25
+- **Amended:** 27 Dec 2026 ([#724](https://github.com/xiu2809xiu-rgb/orderpilot/issues/724)) by [ADR 0115](0115-settings-is-a-card-of-sections-and-a-note-stands-where-it-matters.md): decision 16. The profile card holds the picture's buttons too, the 64 px avatar is the picture that waits for review, and one sentence, not two, is drawn only in a demo session.
 - **Story:** [#385](https://github.com/xiu2809xiu-rgb/orderpilot/issues/385)
 
 ## Context
