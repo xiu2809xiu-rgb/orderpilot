@@ -47,7 +47,7 @@ What you can rely on:
 
 - **Your effect commits once,** however often the event is tried.
 - **The events of one record come in the order they happened.** Two records can overtake each other.
-- **An event is never given up.** When you throw, your writes are undone and you get the event again after 1 minute, then 2, 4 and so on, up to an hour. The other handlers do not run again.
+- **An event is never given up.** When you throw, your writes are undone and you get the event again after 1 minute, then 2, 4 and so on, up to an hour. While nobody uses the site each try waits for a look that comes once an hour ([ADR 0112](../adr/0112-the-database-sleeps-while-nobody-uses-the-site.md)). The other handlers do not run again.
 
 What we ask of you:
 
@@ -104,7 +104,7 @@ export class DrawInvoiceJob extends QueueConsumer {
     await this.drawings.draw(invoiceId);
   }
 
-  /** At start-up and every minute: what was stored and has no drawing, because its job was lost. */
+  /** By the clock: what was stored and has no drawing, because its job was lost. */
   protected override async sweep(): Promise<void> {
     await this.drawings.addWhatIsMissing();
   }
@@ -119,7 +119,8 @@ export class DrawInvoiceJob extends QueueConsumer {
 ```
 
 - **The job runs in the worker** in both Docker stacks, and in the API under `pnpm dev`. You do nothing for that: `QueueConsumer` starts it where jobs run ([ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), decisions 24 to 27).
-- **Add it with `Database.afterCommit`,** `QueueService` and `takenInTime`, as `EventWakeUp` does. Redis can lose a job or be away, so the row says what is still to do, and the sweep finds it.
+- **Add it with `Database.afterCommit`,** `QueueService` and `takenInTime`, as `EventWakeUp` does. Redis can lose a job or be away, so the row says what is still to do, and the sweep finds it. It looks at start-up, then every minute, or once an hour while nobody uses the site.
+- **Start no timer of your own that asks the database.** It would keep the live one awake, and its hours are counted. `sweep` knows when to rest.
 - **A job can run twice.** Claim the row with a conditional update before you start, as `DocumentTextService` does.
 - **A job carries ids, never values,** and `failed` writes no text that can quote one.
 
@@ -136,7 +137,7 @@ SELECT "sequence", "name", "subjectId", "completedAt", "attempts", "lastError", 
 FROM "OutboxEvent" WHERE "deliveredAt" IS NULL ORDER BY "sequence";
 ```
 
-- `completedAt` is null and `attempts` grows: master data did not answer, so the lines have no items yet. The event arrives by itself, within about 6 minutes of master data being back. If `lastError` is `ZodError`, the data does not fit its schema, and somebody has to repair that first.
+- `completedAt` is null and `attempts` grows: master data did not answer, so the lines have no items yet. The event arrives by itself, within about 6 minutes of master data being back, or within the hour while nobody uses the site. If `lastError` is `ZodError`, the data does not fit its schema, and somebody has to repair that first.
 - `completedAt` is set and `attempts` grows: a handler throws, or the data no longer fits its schema. Repair it, and the event arrives by itself, within about an hour.
 - `attempts` is 0: the event waits its turn. An older event of the same record is still waiting, or master data failed for another event a moment ago.
 - Nothing is delivered at all: the worker is not running, or `EVENT_DELIVERY_ENABLED` is `false`. Events are still stored, and go out once it is back or switched on.
