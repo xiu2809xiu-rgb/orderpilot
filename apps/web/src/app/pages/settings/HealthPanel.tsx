@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "@/components/common";
 import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
 import { StatusChip } from "@/components/kit/StatusChip";
+import { Fold } from "@/components/parts/Fold";
 import { Section } from "@/components/parts/Section";
 import {
   SettingFootnote,
@@ -16,7 +17,7 @@ import { useServiceHealth } from "./useServiceHealth";
 
 /**
  * Is everything working? One line for the answer and a button to ask again;
- * the services themselves are behind "Show details", and open by themselves
+ * the services themselves are behind a fold, which opens by itself
  * when one is down, with what that means for people's work. The reason a check
  * failed stays in the server log, so this shows up or down only.
  */
@@ -76,10 +77,11 @@ export function HealthPanel() {
               }
             />
           </SettingList>
-          <details open={health.allUp ? undefined : true} className="mt-s3">
-            <summary className="fs-14 w-fit cursor-pointer font-medium pointer-coarse:min-h-11">
-              {t("health.details")}
-            </summary>
+          <Fold
+            summary={t("health.details")}
+            open={health.allUp ? undefined : true}
+            className="mt-s3"
+          >
             <SettingList className="mt-s2">
               {health.checks.map((check) => (
                 <SettingRow
@@ -101,7 +103,7 @@ export function HealthPanel() {
                 />
               ))}
             </SettingList>
-          </details>
+          </Fold>
           {health.allUp ? null : (
             <>
               <Alert variant="destructive" className="mt-s4">

@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadPicker } from "@/components/kit/availability-picker/availabilityTestKit";
 import { apiClient } from "@/lib/api/instance";
 import { server } from "@/test/server";
+import { answerMine, emptyPicture } from "./pictureTestKit";
 import { ProfileCard } from "./ProfileCard";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
@@ -17,6 +18,8 @@ loadPicker();
 beforeEach(() => {
   document.cookie = "op_csrf=csrf-token-1";
   apiClient.markSessionStarted();
+  // The card asks for the person's picture too.
+  answerMine(emptyPicture());
 });
 
 // The page behind an open menu is hidden from role queries.

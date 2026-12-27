@@ -3,7 +3,7 @@ import { KeyRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SettingRow } from "@/components/parts/SettingRow";
 import { Button } from "@/components/ui/button";
-import type { TwoStepDialog } from "./twoStepCardRules";
+import type { TwoStepDialog } from "./twoStepRules";
 
 /** How many recovery codes are left, and the button that makes new ones. Only while two-step is on. */
 export function TwoStepCodesRow({

@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AccessCard } from "./AccessCard";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
@@ -6,6 +7,31 @@ import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 beforeAll(loadSettingsWords);
 
 describe("the What you can do card", () => {
+  it("says what the role is for, and keeps the list behind a fold until it is asked for", async () => {
+    renderSettings(<AccessCard />, { role: "SUPPORT" });
+    expect(
+      screen.getByText(
+        "Confirms documents, keeps orders current, and prepares proforma invoices, invoices and packing lists.",
+      ),
+    ).toBeVisible();
+    const fold = document.querySelector("details");
+    expect(fold?.open).toBe(false);
+    await userEvent.click(screen.getByText("The full list"));
+    expect(fold?.open).toBe(true);
+    expect(
+      within(fold as HTMLElement).getByText("Customer messages"),
+    ).toBeVisible();
+  });
+
+  it("says who sets the name, the email and the role, but not to the system admin", () => {
+    const words = "A system admin sets your name, your email and your role.";
+    const support = renderSettings(<AccessCard />, { role: "SUPPORT" });
+    expect(screen.getByText(words)).toBeInTheDocument();
+    support.unmount();
+    renderSettings(<AccessCard />, { role: "SYSTEM_ADMIN" });
+    expect(screen.queryByText(words)).toBeNull();
+  });
+
   it("is a list with one row for each kind of work: its name, then what the role may do", () => {
     renderSettings(<AccessCard />, { role: "SUPPORT" });
     const rows = within(screen.getByRole("list")).getAllByRole("listitem");

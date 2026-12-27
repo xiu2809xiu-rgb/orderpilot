@@ -12,10 +12,9 @@ import {
 
 beforeAll(loadTwoStepWords);
 
-const card = () =>
-  screen.getByRole("region", { name: "Two-step verification" });
+const card = () => screen.getByRole("region", { name: "Sign-in" });
 
-describe("the two-step card", () => {
+describe("two-step on the Sign-in card", () => {
   it("says it is checking while the state is on its way", () => {
     serveStatus(OFF);
     renderCard();
@@ -24,31 +23,33 @@ describe("the two-step card", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows two-step as off, with the Turn on button, the footnote and the demo sentence", async () => {
+  it("shows two-step as off, with a quiet Turn on button", async () => {
     serveStatus(OFF);
     renderCard();
-    expect(
-      await screen.findByRole("button", { name: "Turn on" }),
-    ).toBeEnabled();
+    const turnOn = await screen.findByRole("button", { name: "Turn on" });
+    expect(turnOn).toBeEnabled();
+    // Nothing on the Account section is the one thing to do, so nothing is filled.
+    expect(turnOn).toHaveAttribute("data-variant", "outline");
     expect(within(card()).getByText("Off")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Saved on the server, not on this device\. It applies at once\./,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/The demo role buttons skip this step/),
-    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
   });
 
-  it("leaves out the demo sentence where the demo buttons do not exist", async () => {
-    serveStatus({ ...OFF, demoSignInSkips: false });
-    renderCard();
-    await screen.findByRole("button", { name: "Turn on" });
+  it("offers Sign out in every state of two-step: while it loads, once it is read, and when it cannot be read", async () => {
+    const signOut = () =>
+      within(card()).getByRole("button", { name: "Sign out" });
+    serveStatus(OFF);
+    const read = renderCard();
     expect(
-      screen.queryByText(/The demo role buttons skip this step/),
-    ).toBeNull();
+      screen.getByText("Checking two-step verification"),
+    ).toBeInTheDocument();
+    expect(signOut()).toBeEnabled();
+    await screen.findByRole("button", { name: "Turn on" });
+    expect(signOut()).toBeEnabled();
+    read.unmount();
+    serveStatusError("INTERNAL_ERROR");
+    renderCard();
+    await screen.findByRole("alert");
+    expect(signOut()).toBeEnabled();
   });
 
   it("shows two-step as on, since when, and the buttons to turn off and to make new codes", async () => {
@@ -111,7 +112,6 @@ describe("the two-step card", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
-    expect(screen.queryByText(/demo role buttons/)).toBeNull();
   });
 
   it("shows a line and no button for a demo session on an account that could not be undone", async () => {

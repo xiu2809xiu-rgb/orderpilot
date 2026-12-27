@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,9 +7,10 @@ import { useToastStore } from "@/components/common/toast";
 import { PictureChoiceError } from "@/lib/pictures/prepare-picture";
 import { stubImage } from "@/test/fakeImage";
 import { axeViolations } from "@/test/axe";
-import { errorBody } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
-import { PictureCard } from "./PictureCard";
+import { useSessionStore } from "@/stores/session";
+import { PictureEditor } from "./PictureEditor";
 import {
   answerMine,
   approvedPicture,
@@ -83,7 +84,7 @@ describe("choosing and sending a picture", () => {
         return HttpResponse.json({ data: pendingPicture() });
       }),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     await chooseAFile();
     expect(
       await screen.findByRole("heading", {
@@ -93,12 +94,73 @@ describe("choosing and sending a picture", () => {
     expect(
       screen.getByRole("img", { name: "Preview of your cropped picture" }),
     ).toHaveAttribute("src", PREPARED.dataUrl);
-    expect(
-      screen.getByText(
-        "It was cropped to a square and shrunk on your device. Camera details such as where it was taken were left out.",
-      ),
-    ).toBeInTheDocument();
     expect(sent).toBe(0);
+  });
+
+  it("says before it is sent what stays on the device, who looks at it, and that no AI decides", async () => {
+    answerMine(emptyPicture());
+    renderSettings(<PictureEditor imageFailed={false} />);
+    await chooseAFile();
+    await screen.findByRole("button", { name: "Send for review" });
+    for (const words of [
+      "It was cropped on your device, and where it was taken is not sent.",
+      "A reviewer approves it before anyone else sees it. An AI tool may describe it to them, but never decides.",
+    ]) {
+      expect(screen.getByText(words)).toBeInTheDocument();
+    }
+  });
+
+  it("says in a demo session, and only there, that the role's account is shared", async () => {
+    const shared = "Everyone who signs in as this role can see it too.";
+    answerMine(emptyPicture());
+    renderSettings(<PictureEditor imageFailed={false} />);
+    await chooseAFile();
+    expect(await screen.findByText(shared)).toBeInTheDocument();
+    act(() => {
+      useSessionStore
+        .getState()
+        .setSession({ ...sessionFor("SUPPORT"), demo: false });
+    });
+    expect(
+      screen.getByRole("button", { name: "Send for review" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(shared)).toBeNull();
+  });
+
+  it("drops the chosen picture on Cancel, sends nothing, and puts focus back on the choose button", async () => {
+    answerMine(emptyPicture());
+    let sent = 0;
+    server.use(
+      http.put(MINE, () => {
+        sent += 1;
+        return HttpResponse.json({ data: pendingPicture() });
+      }),
+    );
+    renderSettings(<PictureEditor imageFailed={false} />);
+    const user = await chooseAFile();
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(
+      screen.queryByRole("heading", {
+        name: "This is what the reviewer will see",
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Choose a picture" }),
+    ).toHaveFocus();
+    expect(sent).toBe(0);
+  });
+
+  it("drops the server's refusal with the picture on Cancel", async () => {
+    answerMine(emptyPicture());
+    refuseUpload(400, "rejected_before", "trace-cancel-1");
+    renderSettings(<PictureEditor imageFailed={false} />);
+    const user = await chooseAFile();
+    await user.click(
+      await screen.findByRole("button", { name: "Send for review" }),
+    );
+    await screen.findByText("trace-cancel-1");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("trace-cancel-1")).toBeNull();
   });
 
   it("sends the prepared bytes once, as a JPEG, and then waits for review", async () => {
@@ -116,7 +178,7 @@ describe("choosing and sending a picture", () => {
         return HttpResponse.json({ data: pendingPicture() });
       }),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = await chooseAFile();
     await user.click(
       await screen.findByRole("button", { name: "Send for review" }),
@@ -147,7 +209,7 @@ describe("choosing and sending a picture", () => {
         }),
       ),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = await chooseAFile();
     await user.click(
       await screen.findByRole("button", { name: "Send for review" }),
@@ -161,7 +223,7 @@ describe("choosing and sending a picture", () => {
 
   it("has one primary button while a preview waits to be sent", async () => {
     answerMine(emptyPicture());
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     await chooseAFile();
     const send = await screen.findByRole("button", {
       name: "Send for review",
@@ -184,7 +246,7 @@ describe("choosing and sending a picture", () => {
     async (code, words) => {
       prepare.mockRejectedValue(new PictureChoiceError(code));
       answerMine(emptyPicture());
-      renderSettings(<PictureCard />);
+      renderSettings(<PictureEditor imageFailed={false} />);
       await chooseAFile();
       expect(await screen.findByText(words)).toBeInTheDocument();
       expect(
@@ -218,7 +280,7 @@ describe("choosing and sending a picture", () => {
     async (code, status, words) => {
       answerMine(emptyPicture());
       refuseUpload(status, code, "trace-refused-1");
-      renderSettings(<PictureCard />);
+      renderSettings(<PictureEditor imageFailed={false} />);
       const user = await chooseAFile();
       await user.click(
         await screen.findByRole("button", { name: "Send for review" }),
@@ -243,7 +305,7 @@ describe("choosing and sending a picture", () => {
         }),
       ),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = await chooseAFile();
     await user.click(
       await screen.findByRole("button", { name: "Send for review" }),
@@ -264,7 +326,7 @@ describe("choosing and sending a picture", () => {
         }),
       ),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = await chooseAFile();
     await user.click(
       await screen.findByRole("button", { name: "Send for review" }),
@@ -283,7 +345,7 @@ describe("taking a picture back", () => {
         return HttpResponse.json({ data: emptyPicture() });
       }),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Remove picture" }),
@@ -315,7 +377,7 @@ describe("taking a picture back", () => {
         () => HttpResponse.json({ data: emptyPicture(1) }),
       ),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Remove picture" }),
@@ -324,11 +386,6 @@ describe("taking a picture back", () => {
     await waitFor(() => {
       expect(toasts()).toEqual(["Picture removed"]);
     });
-    expect(
-      await screen.findByText(
-        "You have no profile picture. Your initials show instead.",
-      ),
-    ).toBeInTheDocument();
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "Choose a picture" }),
@@ -345,7 +402,7 @@ describe("taking a picture back", () => {
         }),
       ),
     );
-    renderSettings(<PictureCard />);
+    renderSettings(<PictureEditor imageFailed={false} />);
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Remove picture" }),
@@ -356,12 +413,12 @@ describe("taking a picture back", () => {
   });
 });
 
-// The card's own states are checked in PictureCard.test.tsx: these two need a chosen file.
+// The other states are checked in PictureEditor.test.tsx: these two need a chosen file.
 describe("the chooser's accessibility", () => {
   it("has no violations while a preview waits to be sent", async () => {
     stubImage("load");
     answerMine(emptyPicture());
-    const { container } = renderSettings(<PictureCard />);
+    const { container } = renderSettings(<PictureEditor imageFailed={false} />);
     await chooseAFile();
     await screen.findByRole("button", { name: "Send for review" });
     expect(await axeViolations(container)).toEqual([]);
@@ -371,7 +428,7 @@ describe("the chooser's accessibility", () => {
     stubImage("load");
     answerMine(emptyPicture());
     refuseUpload(400, "rejected_before", "trace-axe");
-    const { container } = renderSettings(<PictureCard />);
+    const { container } = renderSettings(<PictureEditor imageFailed={false} />);
     const user = await chooseAFile();
     await user.click(
       await screen.findByRole("button", { name: "Send for review" }),

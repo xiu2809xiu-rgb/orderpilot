@@ -26,15 +26,52 @@ describe("the section list", () => {
       route: "/settings?section=nowhere",
     });
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Profile" }),
+      await screen.findByRole("region", { name: "Profile" }),
     ).toBeInTheDocument();
     expect(current()).toEqual(["Account"]);
     first.unmount();
     renderSettings(<SettingsPage />);
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Profile" }),
+      await screen.findByRole("region", { name: "Profile" }),
     ).toBeInTheDocument();
     expect(current()).toEqual(["Account"]);
+  });
+
+  /** Each group of the list by its label, with the sections under it. */
+  const groups = () =>
+    Object.fromEntries(
+      within(nav())
+        .getAllByRole("group")
+        .map((group) => [
+          group.getAttribute("aria-label") ?? "",
+          within(group)
+            .getAllByRole("link")
+            .map((link) => link.textContent),
+        ]),
+    );
+
+  it("has three groups for everybody: You, App and Help", async () => {
+    renderSettings(<SettingsPage />, { role: "FINANCE" });
+    await screen.findByRole("navigation", { name: "Settings sections" });
+    expect(groups()).toEqual({
+      You: ["Account", "Privacy"],
+      App: ["Appearance", "AI assistant"],
+      Help: ["Keyboard shortcuts", "Help and words"],
+    });
+  });
+
+  it("keeps the pages of whoever runs or checks OrderPilot in a group of their own", async () => {
+    const admin = renderSettings(<SettingsPage />, { role: "SYSTEM_ADMIN" });
+    await screen.findByRole("navigation", { name: "Settings sections" });
+    expect(groups().Admin).toEqual([
+      "Controls",
+      "System health",
+      "Profile pictures",
+    ]);
+    admin.unmount();
+    renderSettings(<SettingsPage />, { role: "AUDITOR" });
+    await screen.findByRole("navigation", { name: "Settings sections" });
+    expect(groups().Admin).toEqual(["Controls"]);
   });
 
   it("lists Controls only for a role that can open one of its pages, and System health only for the system admin", async () => {

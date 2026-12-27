@@ -6,7 +6,7 @@ import { SettingRow } from "@/components/parts/SettingRow";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/format";
 import { TwoStepNotes } from "./TwoStepNotes";
-import { hasTwoStepNotes, type TwoStepDialog } from "./twoStepCardRules";
+import { hasTwoStepNotes, type TwoStepDialog } from "./twoStepRules";
 
 /** The state of two-step and the one button that changes it. Where nothing could work, a line says why instead. */
 export function TwoStepMainRow({
@@ -32,7 +32,6 @@ export function TwoStepMainRow({
           ? t("account.twoStep.row.descriptionOn")
           : t("account.twoStep.row.descriptionOff"))
       }
-      align="start"
       control={
         refusal
           ? undefined
@@ -54,7 +53,7 @@ export function TwoStepMainRow({
                   </span>
                 ) : null}
                 <Button
-                  variant={on ? "outline" : "default"}
+                  variant="outline"
                   aria-describedby={descriptionId}
                   onClick={() => {
                     open(on ? "disable" : "setup");

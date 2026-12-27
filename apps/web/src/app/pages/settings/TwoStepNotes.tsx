@@ -2,7 +2,7 @@ import type { TwoStepStatus } from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertTitle } from "@/components/kit/Alert";
 import { formatDay } from "@/lib/format";
-import { FEW_CODES } from "./twoStepCardRules";
+import { FEW_CODES } from "./twoStepRules";
 
 /** Warnings under the first row: few recovery codes left, and a lock in the last 7 days. */
 export function TwoStepNotes({ status }: { status: TwoStepStatus }) {
