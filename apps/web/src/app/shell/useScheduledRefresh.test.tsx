@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Renewal } from "@/lib/api/client";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { apiClient } from "@/lib/api/instance";
+import { isHere } from "@/lib/presence";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { useScheduledRefresh } from "./useScheduledRefresh";
@@ -155,19 +156,23 @@ describe("the renewal before a session ends", () => {
 
 describe("a page that somebody comes back to", () => {
   it("first finds out whether it still belongs to the person who is signed in", async () => {
-    const catchUp = vi.spyOn(apiClient, "catchUp").mockResolvedValue(true);
+    // Whether somebody was there, each time that it asked.
+    const asked: boolean[] = [];
+    vi.spyOn(apiClient, "catchUp").mockImplementation(() => {
+      asked.push(isHere());
+      return Promise.resolve(true);
+    });
     const { unmount } = watch(900, renewed);
     await vi.advanceTimersByTimeAsync(3_600_000);
-    expect(catchUp).not.toHaveBeenCalled();
     use();
-    expect(catchUp).toHaveBeenCalledOnce();
+    expect(asked).toEqual([true]);
     // Once for each return, and not for all that they do then.
     use();
-    expect(catchUp).toHaveBeenCalledOnce();
+    expect(asked).toEqual([true]);
 
     await vi.advanceTimersByTimeAsync(3_600_000);
     unmount();
     use();
-    expect(catchUp).toHaveBeenCalledOnce();
+    expect(asked).toEqual([true]);
   });
 });
