@@ -169,7 +169,6 @@
       "previewTitle": "This is what the reviewer will see",
       "previewDevice": "It was cropped on your device, and where it was taken is not sent.",
       "previewReview": "A reviewer approves it before anyone else sees it. An AI tool may describe it to them, but never decides.",
-      "previewShared": "Everyone who signs in as this role can see it too.",
       "previewAlt": "Preview of your cropped picture",
       "send": "Send for review",
       "cancel": "Cancel",

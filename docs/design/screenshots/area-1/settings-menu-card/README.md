@@ -1,6 +1,6 @@
 # Settings as a card of sections, and a shorter Account page (#724)
 
-Taken on 27 Dec 2026 by the pictures workflow from Docker builds of `feat/area1-settings-menu-card`, with the seeded synthetic data and the Mock AI. "Before" is 0099a55f, which adds only the picture set to the new Home ([run 52103677527](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52103677527)). "After" is 020c6ca0 ([run 52127659868](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52127659868)). The commits after it change documents only.
+Taken on 27 Dec 2026 by the pictures workflow from Docker builds of `feat/area1-settings-menu-card`, with the seeded synthetic data and the Mock AI. "Before" is 0099a55f, which adds only the picture set to the new Home ([run 52103677527](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52103677527)). "After" is d67b6a19 ([run 52129840943](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52129840943)). The commits after it change documents only.
 
 | Picture                                                                     | Window       | Before                                                                       | After                                                                      |
 | --------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -18,4 +18,4 @@ Taken on 27 Dec 2026 by the pictures workflow from Docker builds of `feat/area1-
 | Appearance                                                                  | 1440 by 900  |                                                                              | [light](after-appearance-1440-light.png)                                   |
 | Appearance on a phone                                                       | 390 by 844   |                                                                              | [light](after-appearance-390-light.png)                                    |
 
-The picture of a person is one flat colour, so that no photo of anybody is needed.
+The picture of a person is one flat colour, so that no photo of anybody is needed. No account has two-step verification on, so for that picture the browser is told that it is on, with two codes left.
