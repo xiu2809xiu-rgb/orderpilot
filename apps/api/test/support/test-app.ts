@@ -9,7 +9,11 @@ import { configureApp } from "../../src/bootstrap/configure-app.js";
 import { AppConfig } from "../../src/config/app-config.js";
 import type { ProcessKind } from "../../src/config/running-process.js";
 import { testInfrastructureEnv } from "./infrastructure.js";
-import { watchLiveReads, type LiveReads } from "./live-reads.js";
+import {
+  checkLiveReads,
+  watchLiveReads,
+  type LiveReads,
+} from "./live-reads.js";
 import { testConfig } from "./reset.js";
 
 /**
@@ -87,7 +91,7 @@ export async function createTestApp(
     liveReads,
     close: async () => {
       await app.close();
-      liveReads.check();
+      checkLiveReads(liveReads);
     },
   };
 }

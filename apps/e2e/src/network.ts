@@ -54,8 +54,11 @@ async function openNetwork(): Promise<Network & { close: () => void }> {
 /**
  * `test` with a network that can be cut. Playwright's own `setOffline` refuses
  * what the page asks for from then on, but a request that is open already stays
- * open: a stream would go on as if nothing had happened. So everything this
- * browser asks for goes through a proxy, which hangs up as well.
+ * open: a stream would go on as if nothing had happened. So everything the
+ * page asks for goes through a proxy, which hangs up as well.
+ *
+ * Only the page's own context gets the proxy. The option `proxy` would also
+ * send the test's own calls through it, and a colleague is on another network.
  */
 export const testWithNetwork = test.extend<{ network: Network }>({
   // Playwright wants a pattern here, also when nothing is taken from it.
@@ -65,7 +68,11 @@ export const testWithNetwork = test.extend<{ network: Network }>({
     await use(network);
     network.close();
   },
-  proxy: async ({ network }, use) => {
-    await use({ server: network.address });
+  context: async ({ browser, network }, use) => {
+    const context = await browser.newContext({
+      proxy: { server: network.address },
+    });
+    await use(context);
+    await context.close();
   },
 });
