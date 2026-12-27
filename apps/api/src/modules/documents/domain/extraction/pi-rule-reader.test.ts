@@ -314,6 +314,37 @@ describe("the PI rule reader on a sheet with one entry a row", () => {
     ]);
     expect(valueOf("billTo")).toBe("Lot 9, Jalan Foxglove 14");
   });
+
+  it("goes on below an address that starts in its label's own piece", () => {
+    const { outcome } = piReading(
+      rulePages(
+        rows(
+          [[6, "PROFORMA INVOICE"]],
+          [[6, "PI No: PI-2026-91"]],
+          [[6, "Bill to: Larkspur Hardware Sdn Bhd"]],
+          [[6, "Lot 9, Jalan Foxglove 14"]],
+          [
+            [6, "Item"],
+            [30, "Description"],
+            [60, "Qty"],
+            [70, "Unit price"],
+            [84, "Amount"],
+          ],
+          [
+            [6, "LH-HX-4421"],
+            [30, "Cordless drill driver"],
+            [60, "25"],
+            [70, "10.00"],
+            [84, "250.00"],
+          ],
+        ),
+      ),
+    );
+    const valueOf = (id: string) =>
+      outcome.fields.find((f) => f.id === id)?.value;
+    expect(valueOf("customerName")).toBe("Larkspur Hardware Sdn Bhd");
+    expect(valueOf("billTo")).toBe("Lot 9, Jalan Foxglove 14");
+  });
 });
 
 /** A PI in plain wording of a kind no word list was written from: an order reference, "Amount due now", and a bare "Terms". */
