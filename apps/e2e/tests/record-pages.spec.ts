@@ -129,7 +129,7 @@ const cutTables = (page: Page) =>
  */
 const tightMarks = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll("main td [data-tone]")]
+    [...document.querySelectorAll("main td [data-slot='badge']")]
       .filter((mark) => {
         const cell = mark.closest("td");
         const { top, bottom, height } = mark.getBoundingClientRect();
@@ -223,7 +223,7 @@ for (const [size, use] of [
         const table = page.locator(".rec-list table");
         for (const part of [
           table.locator("thead th").first(),
-          table.locator("tbody a").first(),
+          table.locator("tbody td").first(),
         ]) {
           expect(Math.abs((await inkOf(part)) - title)).toBeLessThanOrEqual(
             SAME,
@@ -262,7 +262,11 @@ for (const [size, use] of [
         expect(needs.length).toBeGreaterThan(1);
         expect(needs[0]).toBeGreaterThan(0);
         expect(needs).toEqual([...needs].sort((a, b) => b - a));
-        const mark = rows.first().locator("[data-tone='danger']");
+        // A phone draws the mark under the number, and its own column is not shown.
+        const mark = rows
+          .first()
+          .locator("[data-slot='badge']")
+          .filter({ visible: true });
         await expect(mark).toBeInViewport({ ratio: 1 });
         expect(await tightMarks(page)).toEqual([]);
       });

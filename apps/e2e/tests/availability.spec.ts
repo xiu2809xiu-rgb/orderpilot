@@ -11,6 +11,7 @@ import {
   checkPage,
   expect,
   test,
+  untilQuiet,
   WCAG_TAGS,
 } from "../src/index.js";
 import { sessionFor, type StoredSession } from "../src/session.js";
@@ -662,6 +663,9 @@ async function expectClearLetters(
   // The button is visible before its inner dot has a layout box, so the
   // dot is waited for itself; reading the box on a null cost a CI run.
   await expect(corner.disc, `the dot is visible ${where}`).toBeVisible();
+  // A page that still loads can draw the panel anew under the measure, and
+  // letters that have left the page measure as nothing at the window's corner.
+  await untilQuiet(avatar.page());
   for (const pair of PAIRS) {
     if (pair) {
       await avatar.evaluate((root, letters) => {

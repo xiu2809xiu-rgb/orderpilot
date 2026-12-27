@@ -5,20 +5,42 @@ import { WCAG_TAGS } from "./check-page.js";
 /** The edges of a scrolling region, over all of it, and the ring of a press, over the whole window. */
 const OVER_THE_WORDS = ".sr-edges, .click-pulse-layer";
 
-/** What axe answers for words that something lies over, all of them or a part. */
-const COVERED = /(?:overlapped|partially obscured) by another element/;
+/** What axe answers for words that something lies over, all of them or a part, or that are scrolled away. */
+const NOT_JUDGED =
+  /(?:overlapped|partially obscured) by another element|partially overlaps other elements/;
+
+/** How much of the page its own scroller keeps out of sight. */
+const outOfSight = (page: Page) =>
+  page.evaluate(() => {
+    const main = document.querySelector("main");
+    return main ? main.scrollHeight - main.clientHeight : 0;
+  });
+
+/** Makes the window as tall as the page. A part that is a share of the window grows with it, so once may not do. */
+async function showWholePage(page: Page): Promise<void> {
+  for (let turn = 0; turn < 5; turn++) {
+    const size = page.viewportSize();
+    const hidden = await outOfSight(page);
+    if (!size || hidden <= 0) return;
+    await page.setViewportSize({ ...size, height: size.height + hidden });
+  }
+  expect(await outOfSight(page), "px of the page still out of sight").toBe(0);
+}
 
 /**
  * The page passes the accessibility rules, with every word inside `inside`
- * judged. axe judges no contrast of words that something lies over: it calls
- * them "incomplete", which nobody would read. So the two layers that lie over
- * words on purpose are taken away first, and a last look makes sure that
- * nothing else does.
+ * judged. axe judges no contrast of words that something lies over, nor of
+ * words that the page's own scroller has out of sight: it calls them
+ * "incomplete", which nobody would read. So the window grows to the whole page,
+ * the two layers that lie over words on purpose are taken away, and a last look
+ * makes sure that no word is left out.
  */
 export async function expectNoAxeFaults(
   page: Page,
   inside: string,
 ): Promise<void> {
+  const size = page.viewportSize();
+  await showWholePage(page);
   await page.addStyleTag({
     content: `${OVER_THE_WORDS} { display: none !important; }`,
   });
@@ -37,8 +59,9 @@ export async function expectNoAxeFaults(
   expect(
     incomplete
       .flatMap(({ nodes }) => nodes)
-      .filter(({ any }) => any.some(({ message }) => COVERED.test(message)))
+      .filter(({ any }) => any.some(({ message }) => NOT_JUDGED.test(message)))
       .map(({ html }) => html),
-    "words with something over them, which axe does not judge",
+    "words that axe does not judge, because something lies over them",
   ).toEqual([]);
+  if (size) await page.setViewportSize(size);
 }

@@ -50,6 +50,8 @@ function rawKeys(page: Page): Promise<string[]> {
     const key = /^[a-z][a-zA-Z0-9]*(?:[.:][a-zA-Z0-9]+)+$/;
     // "invoice.pdf" has the same shape, so a file is told by how it ends.
     const file = /\.(?:csv|docx?|jpe?g|json|pdf|png|svg|txt|xlsx?|zip)$/i;
+    // A page that is filtered by an audit action writes its name, which the address has too.
+    const asked = new Set(new URLSearchParams(location.search).values());
     const found: string[] = [];
     for (const el of document.body.querySelectorAll("*")) {
       if (el.children.length > 0 || el.closest("code,kbd,pre,samp")) continue;
@@ -59,7 +61,9 @@ function rawKeys(page: Page): Promise<string[]> {
         continue;
       }
       const text = el.textContent.trim();
-      if (key.test(text) && !file.test(text)) found.push(text);
+      if (key.test(text) && !file.test(text) && !asked.has(text)) {
+        found.push(text);
+      }
     }
     return found;
   });
