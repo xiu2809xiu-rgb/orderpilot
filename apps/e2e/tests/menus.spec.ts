@@ -71,6 +71,23 @@ const styleOf = (target: Locator, name: string) =>
     name,
   );
 
+/** How much of the row at the end of a scrolling list is in sight: 0 is none of it, 1 all. */
+const lastRowInSight = (list: Locator) =>
+  list.evaluate((el) => {
+    const end = el.getBoundingClientRect().bottom;
+    for (const row of el.querySelectorAll("[role=option]")) {
+      const { top, bottom, height } = row.getBoundingClientRect();
+      if (top <= end && bottom > end) return (end - top) / height;
+    }
+    return 1;
+  });
+
+/** A list that goes on says so by ending in the middle of a row, where the words are. */
+async function expectToGoOn(list: Locator) {
+  await expect.poll(() => lastRowInSight(list)).toBeGreaterThan(0.35);
+  expect(await lastRowInSight(list)).toBeLessThan(0.65);
+}
+
 /** Whether the line that shows where the keyboard is stands round a row. */
 const hasLine = async (row: Locator) =>
   (await styleOf(row, "box-shadow")).includes("inset");
@@ -182,10 +199,64 @@ test.describe("a dropdown on a laptop", () => {
     const under = await boxOf(rows);
     expect(list.bottom).toBeLessThan(under.y);
     expect(list.y).toBeGreaterThanOrEqual(0);
+    // Three short numbers: no wider than they need, beside so narrow a field.
+    expect(list.width).toBeGreaterThanOrEqual(under.width - SAME);
+    expect(list.width).toBeLessThan(under.width * 1.5);
     await rowsOf(page).filter({ hasText: "10" }).click();
     await expect(page).toHaveURL(
       (url) => url.searchParams.get("pageSize") === "10",
     );
+  });
+
+  test("takes no room of its own in a form: the button beside it stands level", async ({
+    page,
+  }) => {
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/governance?tab=ai");
+    const last = field(page, "Classification");
+    await expect(last).toBeVisible();
+    await untilQuiet(page);
+    const one = await boxOf(last);
+    const other = await boxOf(
+      page.getByRole("button", { name: "Check", exact: true }),
+    );
+    expect(Math.abs(one.y - other.y)).toBeLessThanOrEqual(SAME);
+    expect(Math.abs(one.bottom - other.bottom)).toBeLessThanOrEqual(SAME);
+  });
+
+  test("shows the nine roles and their any at once", async ({ page }) => {
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/audit");
+    await page.getByRole("button", { name: /^More filters/ }).click();
+    await untilQuiet(page);
+    await open(page, "Role");
+    await expect(rowsOf(page)).toHaveCount(10);
+    await expect(rowsOf(page).first()).toBeInViewport({ ratio: 1 });
+    await expect(rowsOf(page).last()).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.locator("[data-slot=select-scroll-down-button]"),
+    ).toHaveCount(0);
+  });
+
+  test("a list to search that goes on ends in the middle of a row", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders");
+    await expect(page.locator("main tbody tr").first()).toBeVisible();
+    await page
+      .getByRole("button", { name: /^Filters/ })
+      .first()
+      .click();
+    await untilQuiet(page);
+    await field(page, "Customer").click();
+    await expect(listOf(page)).toBeVisible();
+    await expectToGoOn(listOf(page));
+
+    await page.goto("/orders/new");
+    await page.getByRole("combobox", { name: /^Customer/ }).click();
+    await expect(rowsOf(page).nth(6)).toBeAttached();
+    await expectToGoOn(listOf(page));
   });
 
   test("closes alone: the other filters or the question it stands in stay open", async ({
@@ -286,6 +357,37 @@ test.describe("on a phone", () => {
       (url) =>
         url.searchParams.has("brand") && url.searchParams.has("availability"),
     );
+  });
+
+  test("a form's list to search ends where its field does, and shows that it goes on", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders/new");
+    const customer = page.getByRole("combobox", { name: /^Customer/ });
+    await customer.tap();
+    await expect(rowsOf(page).nth(5)).toBeAttached();
+    await expectToGoOn(listOf(page));
+    const card = await boxOf(page.locator("[data-lookup-list]"));
+    const over = await boxOf(customer);
+    expect(Math.abs(card.x - over.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(card.right - over.right)).toBeLessThanOrEqual(1);
+  });
+
+  test("a menu of the top bar keeps the bar's own gap to the window's edges", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Demo role" }).tap();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem")).toHaveCount(9);
+    await untilQuiet(page);
+    const box = await boxOf(menu);
+    expect(box.x).toBeGreaterThanOrEqual(12 - SAME);
+    expect(box.right).toBeLessThanOrEqual(PHONE.viewport.width - 12 + SAME);
+    expect(box.bottom).toBeLessThanOrEqual(PHONE.viewport.height);
   });
 
   test("the tools of a list share one row, and More keeps its name", async ({

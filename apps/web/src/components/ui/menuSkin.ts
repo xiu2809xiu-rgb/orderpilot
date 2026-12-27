@@ -6,6 +6,9 @@
 export const MENU_CARD =
   "z-50 rounded-(--radius-card) border bg-popover text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95";
 
+/** The gap a menu keeps to the window's edge, in pixels: the top bar's own, so on a phone the two line up. */
+export const MENU_EDGE = 12;
+
 /** The room round the rows. The card's 16 px less these 6 are the rows' own 10. */
 export const MENU_PAD = "p-1.5";
 

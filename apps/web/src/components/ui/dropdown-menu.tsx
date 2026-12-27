@@ -4,7 +4,13 @@ import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
-import { MENU_CARD, MENU_PAD, MENU_ROW, MENU_ROW_FOCUS } from "./menuSkin";
+import {
+  MENU_CARD,
+  MENU_EDGE,
+  MENU_PAD,
+  MENU_ROW,
+  MENU_ROW_FOCUS,
+} from "./menuSkin";
 
 function DropdownMenu({
   ...props
@@ -34,6 +40,7 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  collisionPadding = MENU_EDGE,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -41,10 +48,11 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
           MENU_CARD,
           MENU_PAD,
-          "max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
+          "max-h-(--radix-dropdown-menu-content-available-height) max-w-(--radix-dropdown-menu-content-available-width) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
           className,
         )}
         {...props}

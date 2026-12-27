@@ -3,7 +3,7 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Popover as PopoverPrimitive } from "radix-ui";
-import { MENU_CARD } from "./menuSkin";
+import { MENU_CARD, MENU_EDGE } from "./menuSkin";
 
 function Popover({
   ...props
@@ -21,6 +21,7 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  collisionPadding = MENU_EDGE,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
   return (
@@ -29,9 +30,10 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
         className={cn(
           MENU_CARD,
-          "w-72 origin-(--radix-popover-content-transform-origin) p-4 outline-hidden",
+          "w-72 max-w-(--radix-popover-content-available-width) origin-(--radix-popover-content-transform-origin) p-4 outline-hidden",
           className,
         )}
         {...props}

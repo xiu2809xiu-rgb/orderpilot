@@ -64,7 +64,7 @@ export function RoleItem({
         </span>
       </span>
       {current ? (
-        <Check className="size-4" aria-label={t("demo.current")} />
+        <Check className="size-4 text-primary" aria-label={t("demo.current")} />
       ) : null}
     </DropdownMenuItem>
   );

@@ -7,7 +7,13 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { CONTROL_SKIN } from "./controlSkin";
-import { MENU_CARD, MENU_PAD, MENU_ROW, MENU_ROW_FOCUS } from "./menuSkin";
+import {
+  MENU_CARD,
+  MENU_EDGE,
+  MENU_PAD,
+  MENU_ROW,
+  MENU_ROW_FOCUS,
+} from "./menuSkin";
 
 function Select({
   ...props
@@ -40,7 +46,9 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-md px-3 py-1 text-sm whitespace-nowrap data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
+        // m-0: inside a form Radix puts a hidden select after this button, so
+        // a column that spaces all but its last child would push it apart.
+        "m-0 flex w-full items-center justify-between gap-2 rounded-md px-3 py-1 text-sm whitespace-nowrap data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
         CONTROL_SKIN,
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
@@ -63,6 +71,7 @@ function SelectContent({
   className,
   children,
   position = "popper",
+  collisionPadding = MENU_EDGE,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
   return (
@@ -70,10 +79,12 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         position={position}
+        collisionPadding={collisionPadding}
         className={cn(
           MENU_CARD,
-          // Nine rows and a half: a longer list shows that it goes on.
-          "relative max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
+          // Ten rows, so the nine roles and their "any" are all in sight. A
+          // longer list has an arrow at the end where it goes on.
+          "relative max-h-[min(24rem,var(--radix-select-content-available-height))] max-w-(--radix-select-content-available-width) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,

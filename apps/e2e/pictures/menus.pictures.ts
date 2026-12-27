@@ -85,6 +85,33 @@ for (const { size, use } of SIZES) {
       }
     });
 
+    test("the tools of a list, and the menu of a row", async ({
+      page,
+      picture,
+    }) => {
+      await openPage(page, "PRODUCT_MANAGER", "/master-data/items");
+      const card = page.locator(
+        "[data-slot=popover-content], [data-slot=dropdown-menu-content]",
+      );
+      for (const [name, shot] of [
+        ["Saved views", "views"],
+        ["Columns", "columns"],
+        ["More", "more"],
+      ] as const) {
+        await page.getByRole("button", { name, exact: true }).click();
+        await expect(card).toBeVisible();
+        await untilQuiet(page);
+        await picture(`menus-items-${shot}-${size}`);
+        await page.keyboard.press("Escape");
+        await expect(card).toHaveCount(0);
+      }
+      const row = page.locator("main tbody tr").first();
+      await row.getByRole("button").last().click();
+      await expect(card).toBeVisible();
+      await untilQuiet(page);
+      await picture(`menus-items-row-${size}`);
+    });
+
     test("the rows of a page", async ({ page, picture }) => {
       await openPage(page, "PRODUCT_MANAGER", "/master-data/items");
       const rows = field(page, "Rows per page");
@@ -236,6 +263,12 @@ for (const { size, use } of SIZES) {
       await expect(page.getByRole("menuitem").first()).toBeVisible();
       await untilQuiet(page);
       await picture(`menus-demo-role-${size}`);
+      if (onAPhone) return;
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: /^Account menu/ }).click();
+      await expect(page.getByRole("menuitem").first()).toBeVisible();
+      await untilQuiet(page);
+      await picture(`menus-account-${size}`);
     });
   });
 }

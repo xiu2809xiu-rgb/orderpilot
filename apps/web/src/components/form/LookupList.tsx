@@ -118,7 +118,8 @@ export function LookupList({
           aria-busy={status === "loading" ? true : undefined}
           className={cn(
             MENU_PAD,
-            "max-h-[min(15rem,var(--radix-popover-content-available-height))] overflow-y-auto",
+            // It ends in the middle of a row, so a longer list shows that it goes on.
+            "max-h-[min(15rem,var(--radix-popover-content-available-height))] overflow-y-auto pointer-coarse:max-h-[min(15.5rem,var(--radix-popover-content-available-height))]",
           )}
           onMouseDown={(event) => {
             event.preventDefault();

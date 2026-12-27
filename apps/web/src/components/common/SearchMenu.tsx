@@ -82,12 +82,14 @@ export function SearchMenu({
       <PopoverContent
         align="start"
         aria-label={label}
-        className="w-72 min-w-(--radix-popover-trigger-width) p-0"
+        className="w-80 min-w-(--radix-popover-trigger-width) p-0"
       >
         <Command>
           <CommandInput placeholder={searchLabel} />
-          {/* In a low window the list ends where the window does. */}
-          <CommandList className="max-h-[min(18.75rem,calc(var(--radix-popover-content-available-height)-3rem))]">
+          {/* It ends in the middle of a row, eight and a half with a mouse
+              and seven and a half with a finger, so a longer list shows that
+              it goes on. In a low window it ends where the window does. */}
+          <CommandList className="max-h-[min(19.5rem,calc(var(--radix-popover-content-available-height)-3rem))] pointer-coarse:max-h-[min(21rem,calc(var(--radix-popover-content-available-height)-3rem))]">
             <CommandEmpty>{emptyLabel}</CommandEmpty>
             <CommandGroup>
               {rows.map((option) => (
