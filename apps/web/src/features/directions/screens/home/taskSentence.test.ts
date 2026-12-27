@@ -74,7 +74,9 @@ describe("a task as one sentence", () => {
         customerName: CUSTOMER,
       });
       expect(taskSentence(t, task)).toBe(named);
-      expect(taskSentence(t, { ...task, customerName: null })).toBe(unnamed);
+      expect(taskSentence(t, { ...task, customerName: undefined })).toBe(
+        unnamed,
+      );
     },
   );
 
