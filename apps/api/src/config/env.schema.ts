@@ -219,6 +219,10 @@ export const envSchema = z
       .string()
       .regex(/^postgres(ql)?:\/\/\S+$/, "Must start with postgresql://"),
 
+    // Whether the API works through the queues as well (P-15, ADR 0111). The
+    // worker always does. Two at once do no harm: a job goes to one of them.
+    API_RUNS_JOBS: booleanFlag.default(true),
+
     // How often the workflow sweep sends what has come due. 0 switches it off.
     WORKFLOW_SWEEP_SECONDS: z.coerce.number().int().min(0).default(60),
 

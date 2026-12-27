@@ -59,7 +59,7 @@ export async function createTestApp(
   const chunks: string[] = [];
   const moduleRef = await override(
     Test.createTestingModule({
-      imports: [AppModule.register(config)],
+      imports: [AppModule.register(config, "api")],
       controllers,
     }),
   ).compile();

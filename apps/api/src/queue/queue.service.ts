@@ -18,8 +18,8 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
 
 /**
  * Hands out BullMQ queues by name, one instance per name. Nothing here knows
- * an application queue: area modules ask for their own (`documents`,
- * `exports`) and P-15 adds the worker process that consumes them.
+ * an application queue: area modules ask for their own, such as `documents`.
+ * A `QueueConsumer` works through one.
  */
 @Injectable()
 export class QueueService implements OnModuleDestroy {

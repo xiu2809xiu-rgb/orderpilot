@@ -139,6 +139,8 @@ export class AppConfig {
 
   readonly database: { readonly url: string };
   readonly redis: { readonly url: string };
+  /** Whether the API works through the queues, as the worker does (ADR 0111). Read it through RunningProcess. */
+  readonly apiRunsJobs: boolean;
   readonly workflows: {
     readonly sweepSeconds: number;
     /** True only when SALES_APPROVAL is "on": a sales order waits for an approver before its PI. */
@@ -254,6 +256,7 @@ export class AppConfig {
     };
     this.database = { url: env.DATABASE_URL };
     this.redis = { url: env.REDIS_URL };
+    this.apiRunsJobs = env.API_RUNS_JOBS;
     this.workflows = {
       sweepSeconds: env.WORKFLOW_SWEEP_SECONDS,
       salesApproval: env.SALES_APPROVAL === "on",

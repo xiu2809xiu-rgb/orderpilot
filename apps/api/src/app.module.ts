@@ -9,6 +9,7 @@ import { CsrfGuard } from "./auth/guards/csrf.guard.js";
 import { PermissionsGuard } from "./auth/guards/permissions.guard.js";
 import type { AppConfig } from "./config/app-config.js";
 import { ConfigModule } from "./config/config.module.js";
+import type { ProcessKind } from "./config/running-process.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { EventsModule } from "./events/events.module.js";
 import { HealthModule } from "./health/health.module.js";
@@ -38,12 +39,19 @@ import { SystemModule } from "./system/system.module.js";
 
 @Module({})
 export class AppModule {
-  /** The configuration is built first (main.ts) and handed in, so nothing here reads process.env. */
-  static register(config: AppConfig): DynamicModule {
+  /**
+   * The configuration is built first (main.ts) and handed in, so nothing here
+   * reads process.env. Whoever boots the modules says what the process is.
+   * Without a word it is a script, which works through no queue.
+   */
+  static register(
+    config: AppConfig,
+    kind: ProcessKind = "script",
+  ): DynamicModule {
     return {
       module: AppModule,
       imports: [
-        ConfigModule.forRoot(config),
+        ConfigModule.forRoot(config, kind),
         ThrottlerModule.forRoot({
           throttlers: [
             {

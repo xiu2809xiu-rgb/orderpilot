@@ -50,9 +50,9 @@ export interface SweepReport {
  * of its job leaves the row UPLOADED, and a crash during a read leaves it
  * READING. A crash between the commit that stores the pages and the add of the
  * fields job leaves the row EXTRACTING and unclaimed, and a crash during the
- * model call leaves it claimed. Run at start-up and every minute, in each API that serves requests.
- * Every change is conditional on the row still being where the sweep saw it,
- * so two APIs sweeping at once do no harm.
+ * model call leaves it claimed. Run at start-up and every minute, in each
+ * process that runs the jobs. Every change is conditional on the row still
+ * being where the sweep saw it, so two of them sweeping at once do no harm.
  */
 @Injectable()
 export class DocumentSweepService {
