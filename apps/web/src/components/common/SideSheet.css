@@ -24,8 +24,7 @@
 }
 
 /* In from its own edge on the page's calm spring, and out a little faster: by
-   then it is in the way. Under reduced motion the page's own rule
-   (styles/index.css) leaves both no time at all. */
+   then it is in the way. */
 .side-sheet[data-state="open"] {
   animation: side-sheet-in var(--side-sheet-ms, 380ms)
     var(--side-sheet-ease, var(--ease-out)) backwards;
@@ -33,6 +32,15 @@
 
 .side-sheet[data-state="closed"] {
   animation: side-sheet-out var(--motion-base) var(--ease-out) forwards;
+}
+
+/* Under reduced motion the page's own rule (styles/index.css) leaves an
+   animation next to no time, but its first moment is still drawn, and here that
+   moment is outside the window. So there is none at all. */
+@media (prefers-reduced-motion: reduce) {
+  .side-sheet[data-state] {
+    animation: none;
+  }
 }
 
 @keyframes side-sheet-in {
