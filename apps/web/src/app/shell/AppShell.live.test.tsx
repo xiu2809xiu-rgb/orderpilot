@@ -82,11 +82,18 @@ describe("a form in the shell, when a colleague saves the same order", () => {
 
     await colleagueSaves("7.000", 4);
     expect(await quantity()).toHaveValue("5");
+    // Right after the page, as the spoken words say. shell.css goes by it too,
+    // to keep the last row and a focused control from hiding behind the notice.
+    const notice = () => screen.getByRole("main").nextElementSibling;
+    expect(notice()).toContainElement(screen.getByTestId("page-changed"));
+    expect(notice()).toHaveAttribute("data-open", "saying");
 
     await user.click(button("Show the latest"));
+    expect(notice()).toHaveAttribute("data-open", "asking");
     expect(await quantity()).toHaveValue("5");
     await user.click(button("Show it anyway"));
     expect(await quantity()).toHaveValue("7");
+    expect(notice()).not.toHaveAttribute("data-open");
     // What was typed does not come back with the page.
     expect(screen.queryByText(/Draft restored/)).toBeNull();
     expect(

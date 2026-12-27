@@ -552,6 +552,20 @@
     transparent
   );
 }
+
+/* While the notice of a changed page floats over the foot of the page, the page
+   is longer by the room it takes. So the last row can be scrolled clear of it,
+   and a control that takes the focus is never brought into view behind it
+   (WCAG 2.4.11). Room at the foot moves nothing that is on the screen. */
+.dx-main:has(+ .dx-changed[data-open]) {
+  padding-bottom: 5rem;
+  scroll-padding-bottom: 5rem;
+}
+/* Where the question does not fit on one row, its buttons are under its words. */
+.dx-main:has(+ .dx-changed[data-open="asking"]) {
+  padding-bottom: 8rem;
+  scroll-padding-bottom: 8rem;
+}
 @media print {
   .dx-dock {
     display: none;

@@ -64,14 +64,14 @@ function Shell() {
   const [drawing, setDrawing] = useState(0);
   return (
     <>
+      <main id="main" tabIndex={-1}>
+        <PageRegion drawing={drawing} />
+      </main>
       <LiveUpdates
         onShown={() => {
           setDrawing((number) => number + 1);
         }}
       />
-      <main id="main" tabIndex={-1}>
-        <PageRegion drawing={drawing} />
-      </main>
     </>
   );
 }
@@ -151,7 +151,7 @@ describe("a page that has changed while somebody reads it", () => {
 
     await change(12);
     expect(spoken).toHaveTextContent(
-      `${NOTICE} The buttons for it are just before the page.`,
+      `${NOTICE} The buttons for it are just after the page.`,
     );
     await user.click(screen.getByRole("button", SHOW));
     expect(spoken).toHaveTextContent("The page now shows the latest.");

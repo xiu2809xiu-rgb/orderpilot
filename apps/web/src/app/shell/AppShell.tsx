@@ -148,15 +148,6 @@ export function AppShell() {
             <Suspense fallback={null}>
               <RecordTabs />
             </Suspense>
-            <Suspense fallback={null}>
-              {live ? (
-                <LiveUpdates
-                  onShown={() => {
-                    setDrawing((number) => number + 1);
-                  }}
-                />
-              ) : null}
-            </Suspense>
             {/* tabIndex stays -1 here: useScrollerStop writes the real value, and React never writes this one back. */}
             <main
               ref={main}
@@ -167,6 +158,16 @@ export function AppShell() {
               <PageRegion drawing={drawing} />
               <DemoMark />
             </main>
+            {/* Right after `main`: shell.css makes room at its foot while the notice is open. */}
+            <Suspense fallback={null}>
+              {live ? (
+                <LiveUpdates
+                  onShown={() => {
+                    setDrawing((number) => number + 1);
+                  }}
+                />
+              ) : null}
+            </Suspense>
             <div
               role="status"
               aria-live="polite"

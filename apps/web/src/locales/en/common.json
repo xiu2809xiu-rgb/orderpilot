@@ -29,7 +29,7 @@
     "changed": {
       "text": "Something on this page has changed.",
       "unsaved": "What you typed here and did not save may be lost.",
-      "where": "The buttons for it are just before the page.",
+      "where": "The buttons for it are just after the page.",
       "show": "Show the latest",
       "anyway": "Show it anyway",
       "keep": "Keep working",
