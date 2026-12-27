@@ -1,5 +1,5 @@
 import { Module, type DynamicModule } from "@nestjs/common";
-import { APP_GUARD } from "@nestjs/core";
+import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { AuditModule } from "./audit/audit.module.js";
 import { AuthModule } from "./auth/auth.module.js";
@@ -7,6 +7,7 @@ import { STRICT_RATE_LIMIT_KEY } from "./auth/decorators.js";
 import { AuthGuard } from "./auth/guards/auth.guard.js";
 import { CsrfGuard } from "./auth/guards/csrf.guard.js";
 import { PermissionsGuard } from "./auth/guards/permissions.guard.js";
+import { SiteUseInterceptor } from "./auth/site-use.interceptor.js";
 import type { AppConfig } from "./config/app-config.js";
 import { ConfigModule } from "./config/config.module.js";
 import type { ProcessKind } from "./config/running-process.js";
@@ -106,6 +107,7 @@ export class AppModule {
         { provide: APP_GUARD, useExisting: AuthGuard },
         { provide: APP_GUARD, useExisting: CsrfGuard },
         { provide: APP_GUARD, useExisting: PermissionsGuard },
+        { provide: APP_INTERCEPTOR, useClass: SiteUseInterceptor },
       ],
     };
   }
