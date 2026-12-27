@@ -3,44 +3,14 @@ import { UnrecoverableError, type Job } from "bullmq";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { RunningProcess } from "../config/running-process.js";
-import type { RedisService } from "../redis/redis.service.js";
+import { connection, made, redis } from "../../test/support/made-workers.js";
 import { QueueConsumer, type ConsumerSettings } from "./queue-consumer.js";
 
-type Listener = (...told: unknown[]) => void;
+vi.mock("bullmq", async (original) => {
+  const { withoutRedis } = await import("../../test/support/made-workers.js");
+  return withoutRedis(await original<typeof BullMq>());
+});
 
-interface MadeWorker {
-  readonly queue: string;
-  readonly work: (job: Job) => Promise<void>;
-  readonly options: Record<string, unknown>;
-  readonly listeners: Map<string, Listener>;
-  close: () => Promise<void>;
-}
-
-const made = vi.hoisted(() => [] as MadeWorker[]);
-
-// No Redis here: these tests are about when a consumer works, not about the queue.
-vi.mock("bullmq", async (original) => ({
-  ...(await original<typeof BullMq>()),
-  Worker: class implements MadeWorker {
-    readonly listeners = new Map<string, Listener>();
-    close = vi.fn(() => Promise.resolve());
-    constructor(
-      readonly queue: string,
-      readonly work: (job: Job) => Promise<void>,
-      readonly options: Record<string, unknown>,
-    ) {
-      made.push(this);
-    }
-    on(name: string, listener: Listener): void {
-      this.listeners.set(name, listener);
-    }
-  },
-}));
-
-const connection = { on: vi.fn(), disconnect: vi.fn() };
-const redis = {
-  client: { duplicate: () => connection },
-} as unknown as RedisService;
 const settings: ConsumerSettings = { queue: "things", enabled: true };
 
 class Plain extends QueueConsumer {
@@ -205,6 +175,14 @@ describe("a consumer that is stopped", () => {
     expect(consumer.isEnding).toBe(true);
     consumer.start();
     expect(consumer.isEnding).toBe(false);
+  });
+
+  it("is stopped when its process ends", async () => {
+    const consumer = new Plain();
+    consumer.start();
+    await consumer.onModuleDestroy();
+    expect(made[0]?.close).toHaveBeenCalledTimes(1);
+    expect(connection.disconnect).toHaveBeenCalledTimes(1);
   });
 
   it("waits for the sweep that is under way", async () => {

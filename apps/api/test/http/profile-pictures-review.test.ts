@@ -80,7 +80,11 @@ describe("reviewing profile pictures", () => {
     });
   const events = async (action: string) =>
     (await auditEvents(t)).filter((e) => e.action === action);
-  /** A person sends the fixture, or another square; the row is returned. */
+  /**
+   * A person sends the fixture, or another square; the row is returned. Each
+   * test has a size of its own: a picture that was turned down is refused when
+   * the same person sends it again.
+   */
   async function sent(browser: Browser, side = 256) {
     const body = side === 256 ? FLAT_JPEG : makeFlatJpeg({ side });
     expect((await putPicture(t, browser, body)).status).toBe(200);
@@ -472,7 +476,7 @@ describe("reviewing profile pictures", () => {
 
   it("audits a leftover object once when the API and the worker start and sweep at the same moment", async () => {
     const storage = t.app.get(ObjectStorage);
-    const failed = await sent(await as("LOGISTICS"), 240);
+    const failed = await sent(await as("LOGISTICS"), 248);
     const down = vi
       .spyOn(storage, "delete")
       .mockRejectedValue(new Error("storage down"));
