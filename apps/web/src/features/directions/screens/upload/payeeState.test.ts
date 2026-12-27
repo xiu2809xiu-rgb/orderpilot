@@ -73,7 +73,7 @@ describe("the same, from what the page holds at this moment", () => {
 
   it("is not counted once it could not be asked", async () => {
     const client = createQueryClient();
-    const refused = new ApiError("FORBIDDEN", "no", 403);
+    const refused = new ApiError("FORBIDDEN", "no", 403, "t-7");
     await client
       .query({ queryKey: key, queryFn: () => Promise.reject(refused) })
       .catch(() => undefined);

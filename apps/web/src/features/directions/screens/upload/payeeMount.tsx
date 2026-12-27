@@ -10,6 +10,9 @@ import { PayeeCard } from "./PayeeCard";
 import { signIn } from "./reviewMount";
 import { STORED_ID as ID } from "./uploadHarness";
 
+/** What the page beside the card's says, to know that somebody left. */
+export const ELSEWHERE = "Another page";
+
 interface CardOptions {
   canDecide?: boolean;
   confirmed?: boolean;
@@ -55,7 +58,7 @@ export function mountPayee({
           />
         ),
       },
-      { path: "/elsewhere", element: <main>Another page</main> },
+      { path: "/elsewhere", element: <main>{ELSEWHERE}</main> },
     ],
     { initialEntries: ["/upload"] },
   );

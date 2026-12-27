@@ -203,9 +203,9 @@ describe("a refused save, in words", () => {
   });
 
   it("says that a deleted upload was removed", () => {
-    expect(worded(new ApiError("NOT_FOUND", "server words", 404)).message).toBe(
-      "This upload was removed.",
-    );
+    expect(
+      worded(new ApiError("NOT_FOUND", "server words", 404, "t-8")).message,
+    ).toBe("This upload was removed.");
   });
 
   it("leaves a fault with no code as it is, for the app's own words", () => {

@@ -9,7 +9,7 @@ import {
   servePayee,
   serveVendors,
 } from "./payeeHarness";
-import { mountPayee, press, said } from "./payeeMount";
+import { ELSEWHERE, mountPayee, press, said } from "./payeeMount";
 import { loadWords, screen, signIn, waitFor } from "./reviewMount";
 
 beforeAll(loadWords);
@@ -346,6 +346,6 @@ describe("a save that does not go through", () => {
     act(() => {
       void router.navigate("/elsewhere");
     });
-    expect(await screen.findByText("Another page")).toBeVisible();
+    expect(await screen.findByText(ELSEWHERE)).toBeVisible();
   });
 });

@@ -16,7 +16,7 @@ import { STORED_ID as ID } from "./uploadHarness";
 /** A bank detail as Support gets it: that there is one, never what it is. */
 const hidden = (key: BankDetailKey): PayeeDetail["value"] => ({
   field: `bankHold.${key}`,
-  classification: "RESTRICTED",
+  classification: "restricted",
   masked: true,
   value: null,
   reason: "bankDetails",
