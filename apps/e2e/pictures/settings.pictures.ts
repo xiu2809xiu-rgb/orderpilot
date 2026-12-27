@@ -73,8 +73,55 @@ test.describe("on a phone", () => {
   }
 });
 
+/** Answers as if two-step were on, so that no demo account has to turn it on. */
+async function twoStepOn(page: Page) {
+  await page.route("**/api/v1/auth/two-step", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as { data: object };
+    await route.fulfill({
+      response,
+      json: {
+        data: {
+          ...body.data,
+          state: "on",
+          enabledAt: "2026-11-23T02:00:00.000Z",
+          recoveryCodesLeft: 2,
+        },
+      },
+    });
+  });
+}
+
 test.describe("what a person may meet on the Account page", () => {
   test.use({ viewport: { width: 1440, height: 1300 } });
+
+  test("the full list of what the role can do", async ({ page, picture }) => {
+    await open(page, "SUPPORT", "account");
+    await page.getByText("The full list").click();
+    await expect(
+      page
+        .getByRole("region", { name: "What you can do" })
+        .getByRole("listitem")
+        .first(),
+    ).toBeVisible();
+    await picture("settings-support-full-list-1440");
+  });
+
+  for (const { size, viewport } of [
+    { size: "1440", viewport: { width: 1440, height: 1300 } },
+    { size: "390", viewport: { width: 390, height: 1700 } },
+  ]) {
+    test(`two-step on, with few recovery codes left, at ${size}`, async ({
+      page,
+      picture,
+    }) => {
+      await page.setViewportSize(viewport);
+      await twoStepOn(page);
+      await open(page, "SUPPORT", "account");
+      await expect(page.getByText("2 codes left")).toBeVisible();
+      await picture(`settings-two-step-on-${size}`);
+    });
+  }
 
   test("an availability that ends by itself", async ({ page, picture }) => {
     const set = (value: string) =>
