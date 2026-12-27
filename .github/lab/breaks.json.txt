@@ -1,0 +1,170 @@
+[
+ {
+  "id": 9001,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 3097,
+  "to": 3139,
+  "put": "",
+  "line": 82,
+  "what": "a second press in the same place does the next task",
+  "was": "                  if (!settled()) return;\n"
+ },
+ {
+  "id": 9002,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 3139,
+  "to": 3180,
+  "put": "",
+  "line": 83,
+  "what": "focus does not follow to the next task",
+  "was": "                  focus.followNext(now);\n"
+ },
+ {
+  "id": 9003,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2206,
+  "to": 2226,
+  "put": "",
+  "line": 56,
+  "what": "Undo leaves the line in Done today",
+  "was": "      forget(task);\n"
+ },
+ {
+  "id": 9004,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2483,
+  "to": 2550,
+  "put": "    home.list.isPending || next.length > 0;",
+  "line": 65,
+  "what": "samples stand under an error of the work",
+  "was": "    !home.list.isError && (home.list.isPending || next.length > 0);"
+ },
+ {
+  "id": 9005,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 1086,
+  "to": 1143,
+  "put": "  if (total > work) return { of: \"work\", count: total + samples };\n",
+  "line": 26,
+  "what": "the link to the rest counts the samples as work",
+  "was": "  if (total > work) return { of: \"work\", count: total };\n"
+ },
+ {
+  "id": 9006,
+  "file": "apps/web/src/features/directions/screens/home/NowTask.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2193,
+  "to": 2229,
+  "put": "{(taskSourceOf(task) as string) === \"\" ? (",
+  "line": 66,
+  "what": "the largest line says nothing of a sample",
+  "was": "{taskSourceOf(task) === \"sample\" ? ("
+ },
+ {
+  "id": 9007,
+  "file": "apps/web/src/features/directions/screens/home/NextTasks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 987,
+  "to": 1054,
+  "put": "",
+  "line": 26,
+  "what": "a line of Next says nothing of a sample",
+  "was": "...(taskSourceOf(task) === \"sample\" ? [t(\"timeline.sample\")] : []),"
+ },
+ {
+  "id": 9008,
+  "file": "apps/web/src/features/directions/screens/home/NextTasks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 703,
+  "to": 747,
+  "put": "    (task.kind as string) === \"\" && task.ref\n",
+  "line": 17,
+  "what": "an SPR to approve leads to the order",
+  "was": "    task.kind === \"APPROVE_SPR\" && task.ref\n"
+ },
+ {
+  "id": 9009,
+  "file": "apps/web/src/features/directions/screens/home/HomeBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeButtons.test.tsx"
+  ],
+  "from": 2269,
+  "to": 2293,
+  "put": "filled",
+  "line": 53,
+  "what": "Home has two filled buttons",
+  "was": "filled={!actions.filled}"
+ },
+ {
+  "id": 9010,
+  "file": "apps/web/src/features/directions/screens/home/HomeBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeLayout.test.tsx"
+  ],
+  "from": 2188,
+  "to": 2223,
+  "put": "      <HomeActions {...actions} />\n      {access.block === \"tasks\" ? (",
+  "line": 52,
+  "what": "the buttons stand before the timeline",
+  "was": "      {access.block === \"tasks\" ? ("
+ },
+ {
+  "id": 9011,
+  "file": "apps/web/src/features/directions/screens/home/StepRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/StepRow.test.tsx"
+  ],
+  "from": 974,
+  "to": 1005,
+  "put": "{ query: { enabled: true } }",
+  "line": 22,
+  "what": "the steps are asked for by a role that may not read them",
+  "was": "{ query: { enabled: tracker } }"
+ },
+ {
+  "id": 9012,
+  "file": "apps/web/src/features/directions/screens/home/StepRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/StepRow.test.tsx"
+  ],
+  "from": 2620,
+  "to": 2680,
+  "put": "{null}",
+  "line": 62,
+  "what": "the busiest step is marked by colour alone",
+  "was": "{step.id === busiest?.id ? `, ${t(\"flows.busiest\")}` : null}"
+ }
+]
