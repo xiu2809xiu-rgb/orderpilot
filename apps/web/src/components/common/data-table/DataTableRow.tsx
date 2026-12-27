@@ -56,7 +56,7 @@ function PhoneSummary<Row>({
   const next = columns.slice(1, 1 + SUMMARY_COLUMNS);
   if (next.length === 0) return null;
   return (
-    <div className="mt-0.5 flex max-w-[60vw] flex-wrap gap-x-2 text-xs font-normal text-muted-foreground">
+    <div className="mt-0.5 flex max-w-[60vw] flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground">
       {next.map((column) => (
         <span key={column.id}>{column.cell(row)}</span>
       ))}

@@ -114,7 +114,6 @@
       "quantity": "To ship",
       "shortBy": "Short by {{shortBy}}",
       "onOrder": "Covered by {{po}}",
-      "received": "{{po}} received",
       "empty": "No open order needs this item."
     },
     "stock": {
@@ -130,7 +129,7 @@
       "title_one": "{{count}} open purchase order",
       "title_other": "{{count}} open purchase orders",
       "caption": "Open purchase orders for this item",
-      "no": "Purchase order",
+      "no": "No.",
       "spr": "SPR",
       "expected": "Expected",
       "orderDate": "Order date",
@@ -237,7 +236,7 @@
       "no": "No.",
       "name": "Name",
       "late": "Late",
-      "openPurchaseOrders": "Open purchase orders",
+      "openPurchaseOrders": "Open POs",
       "itemsSupplied": "Items supplied",
       "paymentTerms": "Payment terms",
       "balance": "Balance"
@@ -261,11 +260,11 @@
     "orders": {
       "title": "Purchase orders",
       "caption": "Open purchase orders for this vendor",
-      "no": "Purchase order",
+      "no": "No.",
       "spr": "SPR",
       "expected": "Expected",
       "orderDate": "Order date",
-      "quantity": "Units to arrive",
+      "quantity": "To arrive",
       "total": "Total",
       "empty": "Nothing is on order with this vendor."
     },

@@ -2,7 +2,6 @@ import { Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { MaskedField, VendorDetail } from "@orderpilot/shared";
 import { Fold } from "@/components/parts/Fold";
-import { Badge } from "@/components/kit/Badge";
 import { KeyFacts, MaskedText } from "./pieces";
 import "./record.css";
 
@@ -21,9 +20,19 @@ function hiddenField(account: BankAccount | undefined): MaskedField | null {
   );
 }
 
+/** One quiet line with a lock: who may read the account, or why this role may not. */
+function LockedLine({ words }: { words: string }) {
+  return (
+    <p className="rec-quiet flex items-center gap-2">
+      <Lock className="size-4 shrink-0" aria-hidden="true" />
+      {words}
+    </p>
+  );
+}
+
 /**
  * The vendor's bank accounts, behind one line. A role that may read them sees
- * each account's details, under a plain mark of who may: it is the normal state
+ * each account's details, under a plain line on who may: it is the normal state
  * for Finance, not a warning. A role that may not sees one line with the
  * server's reason, because rows of dots tell it nothing more. The server's
  * answer decides, never the role.
@@ -37,18 +46,14 @@ export function VendorBank({ accounts }: { accounts: BankAccount[] }) {
     body = <p className="rec-quiet">{t("vendor.bank.empty")}</p>;
   } else if (hidden) {
     body = (
-      <p className="rec-quiet flex items-center gap-2">
-        <Lock className="size-4 shrink-0" aria-hidden="true" />
-        {tc(`masked.reasons.${hidden.reason ?? "bankDetails"}`)}
-      </p>
+      <LockedLine
+        words={tc(`masked.reasons.${hidden.reason ?? "bankDetails"}`)}
+      />
     );
   } else {
     body = (
       <>
-        <Badge variant="secondary">
-          <Lock aria-hidden="true" />
-          {t("vendor.bank.financeOnly")}
-        </Badge>
+        <LockedLine words={t("vendor.bank.financeOnly")} />
         {accounts.map((account) => (
           <KeyFacts
             key={account.code}

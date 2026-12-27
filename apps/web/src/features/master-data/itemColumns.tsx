@@ -62,7 +62,7 @@ export function itemColumns(
       // Capped so that the list fits a laptop screen; the full text is
       // on the item's page and in the export.
       cell: (row) => (
-        <span className="block max-w-40 truncate" title={row.description}>
+        <span className="block max-w-64 truncate" title={row.description}>
           {row.description}
         </span>
       ),
@@ -126,6 +126,9 @@ export function itemColumns(
         </RecordLink>
       ),
       exportValue: (row) => `${row.vendorNo} ${row.vendorName}`,
+      // The vendor filter and the item's page say it, and without it the
+      // descriptions have room.
+      defaultHidden: true,
     },
     {
       id: "brand",
@@ -144,8 +147,7 @@ export function itemColumns(
       // The category filter already says it; Columns brings it back.
       defaultHidden: true,
     },
-    // Shown on request: Available already nets them, and hiding them lets the
-    // vendor column fit a laptop screen.
+    // Shown on request: Available already nets them.
     {
       ...quantity("qtyOnSalesOrder", t("items.columns.qtyOnSalesOrder")),
       defaultHidden: true,

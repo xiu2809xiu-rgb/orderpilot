@@ -30,9 +30,16 @@ const CUSTOMERS: Records = {
   needs: lateIn,
 };
 
+const VENDORS: Records = {
+  kind: "vendors",
+  what: "A vendor's page",
+  role: "FINANCE",
+  needs: lateIn,
+};
+
 const ALL: readonly Records[] = [
   CUSTOMERS,
-  { kind: "vendors", what: "A vendor's page", role: "FINANCE", needs: lateIn },
+  VENDORS,
   {
     kind: "items",
     what: "An item's page",
@@ -118,6 +125,30 @@ const cutTables = (page: Page) =>
       .map((box) => box.getAttribute("aria-label")),
   );
 
+/**
+ * The marks in a table that have no room: less than 4 px to the line of their
+ * row, or less than 3 px to the words above or below them in the same cell.
+ */
+const tightMarks = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("main td [data-tone]")]
+      .filter((mark) => {
+        const cell = mark.closest("td");
+        const { top, bottom, height } = mark.getBoundingClientRect();
+        if (!cell || height === 0) return false;
+        const row = cell.getBoundingClientRect();
+        if (top - row.top < 4 || row.bottom - bottom < 4) return true;
+        return [...cell.querySelectorAll("*")].some((words) => {
+          if (words.childElementCount > 0 || mark.contains(words)) return false;
+          if (!words.textContent.trim()) return false;
+          const box = words.getBoundingClientRect();
+          const apart = Math.max(top - box.bottom, box.top - bottom);
+          return apart > -1 && apart < 3;
+        });
+      })
+      .map((mark) => mark.textContent),
+  );
+
 /** Every piece of text on the page except its title, with the size it is drawn in. */
 const textsOf = (page: Page) =>
   page.evaluate(() => {
@@ -174,6 +205,7 @@ for (const [size, use] of [
         await openFolds(page);
         expect(await outside(page)).toBeLessThanOrEqual(0);
         expect(await cutTables(page)).toEqual([]);
+        expect(await tightMarks(page)).toEqual([]);
 
         const title = await inkOf(page.locator(".rec-list h2"));
         const table = page.locator(".rec-list table");
@@ -220,8 +252,29 @@ for (const [size, use] of [
         expect(needs).toEqual([...needs].sort((a, b) => b - a));
         const mark = rows.first().locator("[data-tone='danger']");
         await expect(mark).toBeInViewport({ ratio: 1 });
+        expect(await tightMarks(page)).toEqual([]);
       });
     }
+
+    test("A list with a link in its head begins where one without does", async ({
+      page,
+    }) => {
+      const heads: { title: number; table: number }[] = [];
+      for (const records of [CUSTOMERS, VENDORS]) {
+        await openFirst(page, records);
+        const card = await boxOf(page.locator(".rec-list"));
+        const title = await boxOf(page.locator(".rec-list h2"));
+        const table = await boxOf(page.locator(".rec-list table"));
+        await expect(page.locator(".rec-list header a")).toHaveCount(
+          records === CUSTOMERS ? 1 : 0,
+        );
+        heads.push({ title: title.y - card.y, table: table.y - card.y });
+      }
+      const [linked, plain] = heads;
+      if (!linked || !plain) throw new Error("Both pages have a list.");
+      expect(Math.abs(linked.title - plain.title)).toBeLessThanOrEqual(SAME);
+      expect(Math.abs(linked.table - plain.table)).toBeLessThanOrEqual(SAME);
+    });
   });
 }
 

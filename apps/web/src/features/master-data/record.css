@@ -111,8 +111,18 @@
    last columns stand on the edges of the title's row. Two classes, so that the
    rules win whichever stylesheet comes last. */
 .rec-list .dx-section-head {
-  align-items: center;
+  align-items: baseline;
   padding-bottom: 0.5rem;
+}
+
+/* With a link beside it or not, the title stands as far from the card's edge,
+   and the link counts for no more than its letters. */
+.rec-list .dx-section-title {
+  text-box: trim-start cap alphabetic;
+}
+
+.rec-list .dx-section-head .rec-link {
+  margin-block: -0.5rem;
 }
 
 .rec-list .dx-section-body {
@@ -186,7 +196,7 @@
 
 .rec-table td {
   height: 2.5rem;
-  padding-block: 0;
+  padding-block: 0.375rem;
   font-size: var(--type-14);
 }
 
@@ -327,6 +337,10 @@
   }
 
   /* A link in a table cell is a target of its own, so it fills the row's 44 px. */
+  .rec-table td:has(a) {
+    padding-block: 0;
+  }
+
   .rec-table td a {
     display: inline-flex;
     min-height: 2.75rem;
@@ -348,5 +362,9 @@
 
   .rec-link {
     min-height: 2.75rem;
+  }
+
+  .rec-list .dx-section-head .rec-link {
+    margin-block: -1.125rem;
   }
 }

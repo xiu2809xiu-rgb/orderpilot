@@ -218,7 +218,7 @@ describe("an item", () => {
     expect(screen.queryByText(/no approved SPR covers the rest/)).toBeNull();
   });
 
-  it("calls a line covered by its approved SPR's purchase order, and says when that has arrived", async () => {
+  it("calls a line covered by its approved SPR's purchase order, until that has come", async () => {
     const user = userEvent.setup();
     await load();
     const waiting = must(shortItem.data.orderLines[0]);
@@ -265,11 +265,12 @@ describe("an item", () => {
         name: "Low: 0 available",
       }),
     ).toHaveAttribute("data-tone", "low");
-    expect(screen.getByText("PO-0033 received")).toBeVisible();
-    // The order's own status stays beside it: a covered line still has one.
-    expect(screen.getByText("Waiting for SPR")).toBeVisible();
-    expect(screen.queryByText(/Short by/)).toBeNull();
+    // Nothing covers it any more: the line says what the order says elsewhere.
+    expect(screen.getByText("Waiting for SPR")).toHaveAttribute("data-tone");
+    expect(screen.getByText("PO-0033")).not.toBeVisible();
+    expect(screen.queryByText(/Short by|Covered by/)).toBeNull();
     await user.click(screen.getByText("1 SPR"));
+    expect(screen.getByText("PO-0033")).toBeVisible();
     expect(screen.getByText("Received")).toBeVisible();
     expect(await axeViolations(first.container)).toEqual([]);
     first.unmount();
@@ -277,6 +278,8 @@ describe("an item", () => {
     server.use(getMasterDataItemMockHandler(covered("open")));
     renderAt("/master-data/items/I-0004");
     expect(await screen.findByText("Covered by PO-0033")).toBeVisible();
+    // The order's own status stays beside it: a covered line still has one.
+    expect(screen.getByText("Waiting for SPR")).toBeVisible();
   });
 
   it("says how late an order that needs it is", async () => {
@@ -351,6 +354,47 @@ describe("an item", () => {
     expect(must(late)).toHaveTextContent(/PO-0041.*9 days late 2 Nov 2026/);
     expect(must(next)).toHaveTextContent(/PO-0050.*24 Nov 2026/);
     expect(must(next)).not.toHaveTextContent("late");
+  });
+
+  // A column empty on every row says nothing; a number from an SPR opens it.
+  it("shows the SPR of its purchase orders only when one came from an SPR", async () => {
+    const user = userEvent.setup();
+    await load();
+    const heads = async () => {
+      await user.click(await screen.findByText(/open purchase order/));
+      const list = screen.getByRole("table", {
+        name: "Open purchase orders for this item",
+      });
+      return within(list)
+        .getAllByRole("columnheader")
+        .map((head) => head.textContent);
+    };
+    const answer = (sprRecordNo: string | null) => {
+      server.use(
+        getMasterDataItemMockHandler(
+          itemRecord({
+            purchaseLines: [
+              purchaseLine(),
+              purchaseLine({ purchaseOrderNo: "PO-0050", sprRecordNo }),
+            ],
+          }),
+        ),
+      );
+    };
+    answer(null);
+    const first = renderAt("/master-data/items/I-0004");
+    expect(await heads()).toEqual([
+      "No.",
+      "Expected",
+      "Order date",
+      "To arrive",
+      "Unit cost",
+    ]);
+    first.unmount();
+
+    answer("SPR-20261102-0001");
+    renderAt("/master-data/items/I-0004");
+    expect((await heads()).slice(0, 3)).toEqual(["No.", "SPR", "Expected"]);
   });
 
   it("shows a hidden cost as hidden, with no value, beside the price", async () => {

@@ -48,6 +48,8 @@ async function settle(page: Page): Promise<void> {
 function rawKeys(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const key = /^[a-z][a-zA-Z0-9]*(?:[.:][a-zA-Z0-9]+)+$/;
+    // "invoice.pdf" has the same shape, so a file is told by how it ends.
+    const file = /\.(?:csv|docx?|jpe?g|json|pdf|png|svg|txt|xlsx?|zip)$/i;
     const found: string[] = [];
     for (const el of document.body.querySelectorAll("*")) {
       if (el.children.length > 0 || el.closest("code,kbd,pre,samp")) continue;
@@ -57,9 +59,7 @@ function rawKeys(page: Page): Promise<string[]> {
         continue;
       }
       const text = el.textContent.trim();
-      // Only a namespace colon or a camelCase part counts, because a plain
-      // "invoice.pdf" has the same shape as a key.
-      if (key.test(text) && /[:A-Z]/.test(text)) found.push(text);
+      if (key.test(text) && !file.test(text)) found.push(text);
     }
     return found;
   });

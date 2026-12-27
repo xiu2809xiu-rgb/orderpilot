@@ -139,7 +139,7 @@ describe("the vendors list", () => {
       "No.",
       "Name",
       "Late",
-      "Open purchase orders",
+      "Open POs",
       "Items supplied",
       "Payment terms",
       "Balance",
@@ -174,7 +174,6 @@ describe("the items list", () => {
       "On hand",
       "Part number",
       "Price",
-      "Vendor",
     ]);
   });
 });

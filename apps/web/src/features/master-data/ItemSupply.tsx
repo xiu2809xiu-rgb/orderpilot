@@ -23,18 +23,26 @@ const SPR_TONE = {
 export function ItemSupply({ item }: { item: ItemDetail }) {
   const { t } = useTranslation("master-data");
   const { purchaseLines, sprs } = item;
+  // Most purchase orders were not raised from an SPR.
+  const fromSprs = purchaseLines.some((line) => line.sprRecordNo !== null);
   const purchaseColumns: RecordColumn<PurchaseLine>[] = [
     {
       id: "no",
       header: t("item.purchases.no"),
       cell: (line) => <span className="font-mono">{line.purchaseOrderNo}</span>,
     },
-    {
-      id: "spr",
-      header: t("item.purchases.spr"),
-      cell: (line) => <SprNumber recordNo={line.sprRecordNo} />,
-      phone: "hidden",
-    },
+    ...(fromSprs
+      ? [
+          {
+            id: "spr",
+            header: t("item.purchases.spr"),
+            cell: (line: PurchaseLine) => (
+              <SprNumber recordNo={line.sprRecordNo} />
+            ),
+            phone: "hidden" as const,
+          },
+        ]
+      : []),
     {
       id: "expected",
       header: t("item.purchases.expected"),

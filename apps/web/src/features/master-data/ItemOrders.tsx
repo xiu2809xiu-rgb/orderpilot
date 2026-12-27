@@ -13,13 +13,16 @@ type OrderLine = ItemDetail["orderLines"][number];
 
 /**
  * How an order stands for this item: how much it is short by while its SPR
- * waits, or which purchase order covers it once the SPR is approved. An order
- * the stock is enough for says what it says everywhere else.
+ * waits, or which purchase order will cover it once the SPR is approved. An
+ * order the stock is enough for, also because that purchase order has come,
+ * says what it says everywhere else.
  */
 function LineState({ line }: { line: OrderLine }) {
   const { t } = useTranslation("master-data");
   const { shortfall, overdue, status } = line;
-  if (!shortfall) return <OrderState status={status} overdue={overdue} />;
+  if (!shortfall || shortfall.purchaseOrderStatus === "received") {
+    return <OrderState status={status} overdue={overdue} />;
+  }
   const late = overdue ? <DaysLate days={overdue.daysOverdue} /> : null;
   if (shortfall.state === "waiting") {
     return (
@@ -33,14 +36,11 @@ function LineState({ line }: { line: OrderLine }) {
       </span>
     );
   }
-  const received = shortfall.purchaseOrderStatus === "received";
   return (
     <span className="rec-state">
       {late}{" "}
-      <StatusBadge tone={received ? "success" : "info"}>
-        {t(received ? "item.orders.received" : "item.orders.onOrder", {
-          po: shortfall.purchaseOrderNo ?? "",
-        })}
+      <StatusBadge tone="info">
+        {t("item.orders.onOrder", { po: shortfall.purchaseOrderNo ?? "" })}
       </StatusBadge>{" "}
       <span className="text-muted-foreground">{status}</span>
     </span>
