@@ -22,6 +22,7 @@ import {
 import { DocumentTextService, countsOf } from "./document-text.service.js";
 import { kindOfObjectKey } from "./domain/allowed-types.js";
 import { documentOriginOf } from "./domain/document-origin.js";
+import { sensitivityOf } from "./domain/document-sensitivity.js";
 import {
   PageReadAssembler,
   type AssembledPage,
@@ -244,7 +245,8 @@ export class DocumentVisionService {
         {
           feature: READ_PAGE_FEATURE,
           promptVersion: READ_PAGE_PROMPT_VERSION,
-          classification: "confidential",
+          // A picture is read before anything says what it is of.
+          classification: sensitivityOf(null),
           origin,
           actor: null,
           traceId,

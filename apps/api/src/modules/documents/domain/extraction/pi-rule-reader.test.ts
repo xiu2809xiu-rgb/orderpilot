@@ -525,10 +525,10 @@ describe("the PI vocabulary", () => {
   });
 });
 
-describe("a known gap: the payment box is in the page text a model is sent (ADR 0096 decision 10)", () => {
-  // Not a safety row: the control is the origin rule, which refuses real data
-  // before any call. This pins today's behaviour, so that whoever adds a filter
-  // for the box changes this test on purpose.
+describe("the payment box in the page text a model is sent (ADR 0113)", () => {
+  // Nothing is cut from the page, so a model reads the box and the server keeps
+  // real pages from every model instead (document-destination.test.ts).
+  // Whoever adds a filter for the box changes this test on purpose.
   it("holds the demo PI's SWIFT code in the document text of its field call, and never as a field", async () => {
     const pages = await pagesFrom(
       new Uint8Array(readFileSync(resolve(DEMO_DIRECTORY, "pi-so-0051.pdf"))),

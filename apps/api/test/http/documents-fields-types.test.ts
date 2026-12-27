@@ -622,8 +622,8 @@ describe("the fields of a packing list, a PI and an invoice, read once a person 
         }
       }
     }
-    // The box stays in the page text that is stored (and sent to the model, a
-    // test of pi-rule-reader.test.ts): only the field list leaves it out.
+    // The box stays in the page text that is stored, where the payee's rules
+    // read it (documents-payee.test.ts): only the field list leaves it out.
     const pages = await prismaOf(t).documentPage.findMany({
       where: { documentId: id },
     });
