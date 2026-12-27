@@ -39,7 +39,7 @@ Story [#703](https://github.com/xiu2809xiu-rgb/orderpilot/issues/703). Once the 
 
 What follows from it:
 
-- Each counted list costs one small request every half minute from every tab in front. The live updates of P-15 will refresh the same counts when something happens, and the half minute can then be longer.
+- Each counted list costs one small request every half minute from every tab in front. Since the live updates of P-15 ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 14 to 23) a count also changes as soon as something is stored. The half minute stays, for the time when that connection is away.
 - A tab in front makes requests without anyone touching it, so its session is renewed for as long as it stays open. An idle sign-out, if area 4 adds one, has to leave these requests out.
 - When area 3 lists stored exceptions, they are counted with no change to the menu.
 

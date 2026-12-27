@@ -516,6 +516,13 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P44 | The server is away while the app opens, or while a page renews its session    | Nobody is signed out: the app asks again, and an open page stays    | End-to-end  | Today (#706)                |
 | P45 | Two tabs open together with an access token that has ended                    | One refresh token is spent, and both stay signed in                 | End-to-end  | Today (#706)                |
 | P46 | A tab is frozen in the middle of a renewal, and others wait behind it         | They pass it after 35 seconds and take turns among themselves       | Unit        | Today (#706)                |
+| P47 | A colleague changes something in a list that a person has open                | The list shows it by itself, once nobody is busy on the page        | End-to-end  | Today (P-15)                |
+| P48 | A colleague changes the record that a person has open                         | The page stays as it is and says so; a button shows the latest      | End-to-end  | Today (P-15)                |
+| P49 | A person asks for the latest while typed words are not saved                  | The page asks first, and drops nothing without a yes                | End-to-end  | Today (P-15)                |
+| P50 | Something changes in a list that a role may not read                          | The page of that role hears nothing of it                           | Integration | Today (P-15)                |
+| P51 | A person signs out, is disabled or gets other rights with a page open         | The live connection ends, and a new one follows the new rights      | Integration | Today (P-15)                |
+| P52 | Redis goes away while pages are open                                          | Every live connection ends, and a page can open one once it is back | Integration | Today (P-15)                |
+| P53 | Somebody else signs in at another tab of the same browser                     | This page asks who is signed in before it asks for what changed     | Unit        | Today (P-15)                |
 
 ## 5. Entry and exit
 
