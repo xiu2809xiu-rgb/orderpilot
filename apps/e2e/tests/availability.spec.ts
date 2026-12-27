@@ -646,8 +646,9 @@ function distanceTo(box: Ink, x: number, y: number): number {
 }
 
 /**
- * The pairs to measure: the person's own, and the two that come nearest to the
- * corner of all pairs of capital letters. No demo account has either.
+ * The pairs to measure: the person's own, WW, which comes nearest to the corner
+ * of all pairs of capital letters, and WQ, another wide one. No demo account
+ * has either.
  */
 const PAIRS = [null, "WW", "WQ"] as const;
 
@@ -685,7 +686,7 @@ async function expectClearLetters(
       distanceTo(ink, x, y),
       `the dot and its rim clear ${what}`,
     ).toBeGreaterThan(radius);
-    // It still lies on the avatar's ring: that is how it belongs to the person.
+    // It still overlaps the avatar: that is how it belongs to the person.
     const middle = {
       x: circle.x + circle.width / 2,
       y: circle.y + circle.height / 2,

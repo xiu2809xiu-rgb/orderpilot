@@ -16,8 +16,7 @@ export type ImageStatus = "idle" | "loading" | "loaded" | "error";
 
 /**
  * The sizes a person's circle is drawn at, in pixels: 36 in the side panel and
- * wherever else a name stands beside it, 64 for a picture that waits, 80 on the
- * profile card.
+ * in a reviewer's list, 64 for a picture that waits, 80 on the profile card.
  */
 export type AvatarSize = 36 | 64 | 80;
 
