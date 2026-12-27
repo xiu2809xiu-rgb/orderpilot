@@ -82,13 +82,14 @@ describe("init-env.sh", () => {
 });
 
 describe("deploy.sh", () => {
-  // What bash reads before the script. Docker notes every call. The worker of the
-  // tag in BAD never beats, and the API of the tag in DOWN never answers. The
-  // server holds the images named in IMAGES. Sleep does not wait: sixty tries end
-  // at once.
+  // What bash reads before the script. Docker notes every call, and the call that
+  // holds the words in FAILS fails. The worker of the tag in BAD never beats, and
+  // the API of the tag in DOWN never answers. The server holds the images named in
+  // IMAGES. Sleep does not wait: sixty tries end at once.
   const STAND_INS = `docker() {
   echo "$*" >> calls
   case "$*" in
+    *"$FAILS"*) return 1 ;;
     *"exec -T api"*) ! grep -q "^IMAGE_TAG=$DOWN$" .env ;;
     *"exec -T worker"*) ! grep -q "^IMAGE_TAG=$BAD$" .env ;;
     *"ps --format"*) echo "ghcr.io/someone/orderpilot-api:$(sed -n 's/^IMAGE_TAG=//p' .env)" ;;
@@ -110,15 +111,16 @@ sleep() { :; }
   const recorded = () => readFileSync(`${folder}/.release`, "utf8");
   /**
    * @param {string} tag
-   * @param {{ bad?: string, down?: string, images?: string }} [server]
+   * @param {{ bad?: string, down?: string, images?: string, fails?: string }} [server]
    */
-  const release = (tag, { bad, down, images } = {}) =>
+  const release = (tag, { bad, down, images, fails } = {}) =>
     run("deploy.sh", ["release", tag], {
       BASH_ENV: `${folder}/stand-ins.sh`,
       GHCR_USER: "someone",
       BAD: bad ?? "none-of-them",
       DOWN: down ?? "none-of-them",
       IMAGES: images ?? "",
+      FAILS: fails ?? "no such call",
     });
 
   before(() => {
@@ -156,6 +158,26 @@ sleep() { :; }
     // Sixty for the new one, and the one that finds the old one well.
     assert.equal(checks.length, 61);
   });
+
+  for (const [step, fails] of [
+    ["pull", "pull api migrate web"],
+    ["migrate", "run --rm migrate"],
+  ]) {
+    it(`leaves what runs alone when the step "${step}" fails`, () => {
+      const done = release("new", { fails });
+      assert.equal(done.status, 1);
+      assert.ok(
+        done.err.includes(`Release new failed at: ${step}\n`),
+        done.err,
+      );
+      assert.deepEqual(
+        calls().filter((call) => call.startsWith("up ")),
+        [],
+      );
+      assert.equal(tagInUse(), "old");
+      assert.equal(recorded(), "old\nolder\n");
+    });
+  }
 
   describe("with no release recorded", () => {
     beforeEach(() => {

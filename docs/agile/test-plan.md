@@ -468,6 +468,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | L8  | A release does not start, and no release was ever recorded       | The version that ran before is started again, and the script ends with an error         | Script | Today (#721) |
 | L9  | The first release that works, on a server started by hand        | It records the version that ran as the one to go back to, and keeps its images          | Script | Today (#721) |
 | L10 | A release on a server where nothing answers yet                  | It records that there is nothing to go back to                                          | Script | Today (#721) |
+| L11 | A release whose images or migrations fail                        | What runs is not restarted, and the tag of the last release is back in `.env`           | Script | Today (#721) |
 
 ### Platform and UI
 

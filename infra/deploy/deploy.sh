@@ -7,9 +7,9 @@
 #
 # The GHCR token comes in on stdin, is used for one `docker login` and is logged
 # out again on exit, so the server keeps no GitHub credential. A release is:
-# pull, migrate, start. If any step fails, the previous tag is started again and
-# the script still exits non-zero, so the workflow shows red even when the
-# roll-back worked.
+# pull, migrate, start. When the pull or the migration fails, what runs is left
+# alone. When the start fails, the previous tag is started again. The script exits
+# non-zero either way, so the workflow shows red even when the roll-back worked.
 set -euo pipefail
 
 cd "${APP_DIR:-/opt/orderpilot}"
@@ -107,8 +107,17 @@ old=$(current_tag)
 [ -n "$old" ] || old=$(running_tag)
 [ -n "$old" ] || old=none
 
-fail() {
+# Until the start, only the tag in .env has changed. Starting the old version
+# again would restart it for nothing, with the new release's compose file.
+fail_before_start() {
   echo "Release $tag failed at: $1" >&2
+  [ "$old" = "none" ] || set_tag "$old"
+  echo "Nothing that runs was touched." >&2
+  exit 1
+}
+
+fail_start() {
+  echo "Release $tag failed at: start or health check" >&2
   if [ "$old" != "none" ]; then
     echo "Starting $old again." >&2
     set_tag "$old"
@@ -122,10 +131,9 @@ fail() {
 }
 
 set_tag "$tag"
-"${COMPOSE[@]}" pull api migrate web || fail "pull"
-# Migrate first. If it fails, the old containers have not been touched.
-"${COMPOSE[@]}" --profile tools run --rm migrate || fail "migrate"
-start_stack || fail "start or health check"
+"${COMPOSE[@]}" pull api migrate web || fail_before_start "pull"
+"${COMPOSE[@]}" --profile tools run --rm migrate || fail_before_start "migrate"
+start_stack || fail_start
 
 printf '%s\n%s\n' "$tag" "$old" >"$RELEASE_FILE"
 
