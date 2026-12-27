@@ -75,6 +75,89 @@ test.describe("Home on a laptop", () => {
     }
   });
 
+  test("the lines of a list share their columns, and each value stands near its words", async ({
+    page,
+  }) => {
+    await openHome(page);
+    const lines = await day(page)
+      .locator(".home-line")
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const box = (selector: string) =>
+            item.querySelector(selector)?.getBoundingClientRect();
+          // The words themselves, not the column they stand in.
+          const words = document.createRange();
+          words.selectNodeContents(item.querySelector("a") ?? item);
+          return {
+            title: box(".home-line-title")?.left ?? NaN,
+            words: words.getBoundingClientRect().right,
+            when: box(".home-line-when")?.left ?? NaN,
+            which: box(".home-line-meta")?.left ?? NaN,
+          };
+        }),
+      );
+    expect(lines).toHaveLength(4);
+    for (const column of ["title", "when", "which"] as const) {
+      const lefts = lines.map((line) => line[column]);
+      expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(1);
+    }
+    // The longest title decides where the next column starts: a gap away.
+    const longest = Math.max(...lines.map((line) => line.words));
+    const gap = (lines[0]?.when ?? NaN) - longest;
+    expect(gap).toBeGreaterThan(8);
+    expect(gap).toBeLessThan(48);
+  });
+
+  test("the words of every part start at one edge", async ({ page }) => {
+    await signInAs(page, "APPROVER");
+    await page.goto("/");
+    const overdue = page
+      .getByRole("region", { name: "Overdue orders" })
+      .locator(".home-line-title");
+    await expect(overdue.first()).toBeVisible();
+    await expect(inHand(page)).toBeVisible();
+    const lefts = await page
+      .locator("main .home-line-title, main .home-facts")
+      .evaluateAll((items) =>
+        items.map((item) => item.getBoundingClientRect().left),
+      );
+    expect(lefts.length).toBeGreaterThan(5);
+    expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(1);
+  });
+
+  test("only the dot of the task in hand is filled with the accent", async ({
+    page,
+  }) => {
+    await openHome(page);
+    const fills = await day(page).evaluate((section) => {
+      const dot = (selector: string) => {
+        const entry = section.querySelector(selector);
+        return entry ? getComputedStyle(entry, "::after").backgroundColor : "";
+      };
+      return { now: dot(".home-now"), next: dot(".home-line") };
+    });
+    const accent = await page
+      .locator("main")
+      .getByRole("link", { name: "Upload a PO" })
+      .evaluate((link) => getComputedStyle(link).backgroundColor);
+    expect(fills.now).toBe(accent);
+    expect(fills.next).not.toBe(accent);
+  });
+
+  test("the tip of the button covers none of the lines under it", async ({
+    page,
+  }) => {
+    await openHome(page);
+    await day(page).locator("button[data-task-action]").hover();
+    const tip = page.locator('[data-slot="tooltip-content"]');
+    await expect(tip).toBeVisible();
+    const over = await tip.boundingBox();
+    const first = await day(page).locator(".home-line").first().boundingBox();
+    expect((over?.y ?? NaN) + (over?.height ?? NaN)).toBeLessThanOrEqual(
+      first?.y ?? NaN,
+    );
+  });
+
   test("the nine steps stand side by side, and no name is cut off", async ({
     page,
   }) => {

@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "i18next";
 import { HttpResponse, http } from "msw";
@@ -63,17 +63,44 @@ describe("SystemHealth", () => {
     expect(await screen.findByText("1 service is down")).toHaveClass(
       "home-lead",
     );
-    // Red, not green: the words and the colour must agree.
+    // The words, the icon and the colour must agree.
     expect(
       screen.getByText("Document storage: down").querySelector("svg"),
-    ).toHaveClass("text-destructive");
+    ).toHaveClass("text-destructive", "lucide-circle-x");
     expect(screen.getByText("Database: up").querySelector("svg")).toHaveClass(
       "text-success",
+      "lucide-circle-check",
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Check again" }));
     await screen.findByText("1 service is down");
     expect(calls).toBe(2);
+  });
+
+  it("cannot be asked again while it checks", async () => {
+    let letGo: () => void = () => undefined;
+    const held = new Promise<void>((done) => {
+      letGo = done;
+    });
+    let calls = 0;
+    server.use(
+      http.get(STATUS, async () => {
+        calls += 1;
+        if (calls > 1) await held;
+        return HttpResponse.json({
+          data: [{ name: "database", status: "up", durationMs: 3 }],
+        });
+      }),
+    );
+    renderHealth();
+    const again = await screen.findByRole("button", { name: "Check again" });
+    expect(again).toBeEnabled();
+    await userEvent.click(again);
+    expect(again).toBeDisabled();
+    letGo();
+    await waitFor(() => {
+      expect(again).toBeEnabled();
+    });
   });
 
   it("names a service it has no words for as the server does", async () => {

@@ -123,8 +123,10 @@ describe("the timeline", () => {
         name: "Pack the order for Vellamar Network Stores",
       }),
     ).toHaveAttribute("href", "/orders/SO-20261102-0101");
-    expect(first).toHaveTextContent("SO-20261102-0101");
-    expect(within(first).getByText("26 h late")).toBeVisible();
+    // What, when and which: the order of the facts of the task in hand.
+    expect(first.textContent).toBe(
+      "Pack the order for Vellamar Network Stores26 h lateSO-20261102-0101",
+    );
     // Nothing is done from a line: the button is the task in hand's alone.
     expect(within(group("Next")).queryAllByRole("button")).toHaveLength(0);
   });
@@ -199,7 +201,42 @@ describe("the samples", () => {
   });
 });
 
+/** Holds one answer of the tasks list back until the test lets it go. */
+function holdBack(source: "stored" | "sample"): () => void {
+  let letGo: () => void = () => undefined;
+  const held = new Promise<void>((done) => {
+    letGo = done;
+  });
+  server.use(
+    http.get("*/api/v1/workflows/tasks", async ({ request }) => {
+      const asked = new URL(request.url).searchParams.get("source");
+      if (asked === source) await held;
+      // Nothing returned: the handler before this one answers.
+    }),
+  );
+  return letGo;
+}
+
 describe("the states of the timeline", () => {
+  // Either answer alone would put a line where another one belongs, and the
+  // page would move under the person's hand when the second one came.
+  it.each(["stored", "sample"] as const)(
+    "shows no task until both lists have answered (the %s one is late)",
+    async (late) => {
+      serveHome({ tasks: [PACK, SAMPLE] });
+      const letGo = holdBack(late);
+      renderHome("WAREHOUSE");
+      await screen.findByText("106 sample orders");
+      expect(within(group("Now")).getByRole("status")).toHaveTextContent(
+        "Loading",
+      );
+      expect(document.querySelectorAll("[data-task-id]")).toHaveLength(0);
+      letGo();
+      await packed("SO-20261102-0100");
+      expect(within(timeline()).queryByRole("status")).toBeNull();
+    },
+  );
+
   it("has its own shape while the tasks load, and says once that it is loading", async () => {
     server.use(
       http.get("*/api/v1/*", async () => {
@@ -300,6 +337,28 @@ describe("the states of the timeline", () => {
 });
 
 describe("a task done from the timeline", () => {
+  it("cannot be pressed again while the server records it", async () => {
+    let letGo: () => void = () => undefined;
+    const held = new Promise<void>((done) => {
+      letGo = done;
+    });
+    serveHome({ tasks: [PACK, SECOND] });
+    server.use(
+      http.post("*/api/v1/workflows/tasks/:id/complete", async () => {
+        await held;
+      }),
+    );
+    renderHome("WAREHOUSE");
+    const button = await packed("SO-20261102-0100");
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(button).toBeDisabled();
+    });
+    letGo();
+    expect(await packed("SO-20261102-0101")).toBeEnabled();
+  });
+
   it("leaves in one click: the next one takes its place, Done today says so and Undo is offered", async () => {
     const served = serveHome({ tasks: [PACK, SECOND] });
     renderHome("WAREHOUSE");
@@ -443,9 +502,32 @@ describe("a task that a person decides on its own page", () => {
     expect(
       await screen.findByRole("link", { name: "Approve SPR-20261102-0002" }),
     ).toHaveAttribute("href", "/workflows/sprs/SPR-20261102-0002");
-    expect(
-      screen.getByRole("link", { name: "Raise the SPR for SO-20261102-0203" }),
-    ).toHaveAttribute("href", "/orders/SO-20261102-0203");
+    const raise = screen.getByRole("link", {
+      name: "Raise the SPR for SO-20261102-0203",
+    });
+    expect(raise).toHaveAttribute("href", "/orders/SO-20261102-0203");
+    // The sentence names the order, so its number is not said a second time.
+    expect(must(raise.closest("li")).textContent).toBe(
+      "Raise the SPR for SO-20261102-0203Due in 4 h",
+    );
+  });
+
+  it("leads a line of a task that has an SPR and no order to the SPR", async () => {
+    const task = makeTask({
+      kind: "RAISE_SPR",
+      assigneeRole: "PRODUCT_MANAGER",
+      orderNo: null,
+      ref: { recordNo: "SPR-20261102-0009", navisionNo: null },
+      dueAt: inHours(4),
+    });
+    serveHome({ tasks: [PACK, task] });
+    renderHome("PRODUCT_MANAGER");
+    await packed("SO-20261102-0100");
+    const [line] = within(group("Next")).getAllByRole("listitem");
+    expect(within(must(line)).getByRole("link")).toHaveAttribute(
+      "href",
+      "/workflows/sprs/SPR-20261102-0009",
+    );
   });
 
   it("opens the order when the SPR has no number yet", async () => {

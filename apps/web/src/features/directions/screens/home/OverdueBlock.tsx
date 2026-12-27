@@ -72,8 +72,8 @@ export function OverdueBlock({
           key={order.orderNo}
           to={links.order(order.orderNo)}
           title={order.customerName}
+          when={t("block.overdue.late", { count: order.overdue.daysOverdue })}
           meta={`${order.orderNo} · ${order.status.label}`}
-          end={t("block.overdue.late", { count: order.overdue.daysOverdue })}
           orderNo={order.orderNo}
         />
       )}

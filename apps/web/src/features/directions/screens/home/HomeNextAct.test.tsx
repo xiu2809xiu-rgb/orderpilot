@@ -304,6 +304,21 @@ describe("the SPR task of the Product manager", () => {
     );
   });
 
+  it("tells an approver what is short, and leaves the SPR's number to the sentence and the button", async () => {
+    serveHome({
+      tasks: [{ ...raise, kind: "APPROVE_SPR", assigneeRole: "APPROVER" }],
+    });
+    renderHome("APPROVER");
+    const lead = await screen.findByText("Approve SPR-20261115-0007");
+    const under = must(
+      lead.parentElement?.querySelector<HTMLElement>(".home-facts"),
+    );
+    expect(
+      within(under).getByText("707 short: Samsung SSD 1 TB NVMe"),
+    ).toBeVisible();
+    expect(under).not.toHaveTextContent("SPR-20261115-0007");
+  });
+
   it("says only what the task carries", async () => {
     serveHome({ tasks: [{ ...raise, spr: undefined }] });
     renderHome("PRODUCT_MANAGER");

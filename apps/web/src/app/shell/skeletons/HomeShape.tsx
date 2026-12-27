@@ -11,7 +11,7 @@ export function HomeShape() {
     <div className="dx-sheet @container" aria-hidden="true">
       <Bone className="h-6 w-56 max-w-full" />
       <Bone className="mt-1.5 h-4 w-44" />
-      <div className="mt-9 ms-7 mb-12 @2xl:ms-43">
+      <div className="mt-9 ms-7 mb-12 @2xl:ms-40">
         <Bone className="h-7 w-3/4 max-w-xl" />
         <Bone className="mt-4 h-4 w-1/2 max-w-xs" />
         <Bone className="mt-5 h-10 w-36" />

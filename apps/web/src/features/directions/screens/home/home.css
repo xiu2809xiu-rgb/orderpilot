@@ -27,7 +27,7 @@
 @container (min-width: 42rem) {
   .home-part {
     grid-template-columns: 7.5rem minmax(0, 1fr);
-    column-gap: var(--space-3);
+    column-gap: 2.5rem;
     align-items: baseline;
   }
 }
@@ -70,18 +70,20 @@
   text-decoration-color: currentColor;
 }
 
-/* One short line: the thing itself, what tells it apart, and when. The whole
-   line is the link's target. */
+/* One short line: the thing itself, when, and what tells it apart, in the
+   order of the facts of the large thing above. The whole line is the link's
+   target. */
 .home-line {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: var(--space-2);
+  column-gap: 1.25rem;
   padding-block: 0.5rem;
   font-size: var(--type-14);
   line-height: 1.5rem;
   color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
 }
 .home-line-title {
   flex: 1 1 100%;
@@ -90,10 +92,6 @@
   font-weight: 500;
   color: var(--foreground);
   overflow-wrap: anywhere;
-}
-.home-line-end {
-  margin-inline-start: auto;
-  font-variant-numeric: tabular-nums;
 }
 .home-line-detail {
   flex: 1 1 100%;
@@ -115,9 +113,23 @@
 .home-line-link:focus-visible::after {
   outline: 2px solid var(--ring);
 }
+/* The lines of one list share their columns, so each value stands under the one
+   above it and close to the words it belongs to. */
 @container (min-width: 42rem) {
-  .home-line-title {
-    flex: 0 1 auto;
+  .home-lines {
+    display: grid;
+    grid-template-columns: fit-content(34rem) max-content minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+  .home-lines > * {
+    grid-column: 1 / -1;
+  }
+  .home-lines > .home-line {
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .home-line-detail {
+    grid-column: 1 / -1;
   }
 }
 
@@ -171,7 +183,8 @@
 .home-timeline .home-part:last-child .home-more::before {
   display: none;
 }
-.home-timeline .home-entry:not(.home-more, [data-mark="none"])::after {
+/* `:where` keeps this rule weaker than the two after it, which fill a dot. */
+.home-timeline :where(.home-entry:not(.home-more, [data-mark="none"]))::after {
   content: "";
   position: absolute;
   inset-block-start: calc(var(--home-dot) - 5px);
@@ -199,6 +212,10 @@
   display: none;
 }
 @container (min-width: 42rem) {
+  /* The dots take the rest of the gap, so the words of every part start at one edge. */
+  .home-timeline .home-part {
+    column-gap: 0.75rem;
+  }
   .home-timeline .home-label {
     padding: 0;
   }

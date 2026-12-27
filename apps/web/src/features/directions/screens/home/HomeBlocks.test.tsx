@@ -74,8 +74,9 @@ describe("the overdue orders of a role without an inbox that neither manages set
     expect(
       within(line).getByRole("link", { name: "Vellamar Network Stores" }),
     ).toHaveAttribute("href", "/orders/SO-0046");
-    expect(line).toHaveTextContent("SO-0046 · Waiting for payment");
-    expect(within(line).getByText("1 day late")).toBeVisible();
+    expect(line.textContent).toBe(
+      "Vellamar Network Stores1 day lateSO-0046 · Waiting for payment",
+    );
     expect(
       within(section).getByRole("link", { name: "View all 21 samples" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
@@ -89,8 +90,9 @@ describe("the overdue orders of a role without an inbox that neither manages set
       await within(section).findByText("SO-0046 is 1 day late"),
     ).toBeVisible();
     expect(section).not.toHaveTextContent("USD");
-    // The page shows the one there is, so there is no way to more.
+    // The page shows the one there is, so there is no way to more and no empty list.
     expect(within(section).queryByRole("link", { name: /^View/ })).toBeNull();
+    expect(within(section).queryByRole("list")).toBeNull();
   });
 
   it("says no order is overdue, and does not ask for tasks it has none of", async () => {

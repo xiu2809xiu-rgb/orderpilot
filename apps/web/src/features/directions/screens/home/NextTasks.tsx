@@ -29,8 +29,8 @@ function NextLine({ task }: { task: WorkflowTask }) {
     <HomeLine
       to={to}
       title={sentence}
+      when={<time dateTime={due.dueAt.toISOString()}>{due.text}</time>}
       meta={meta.join(" · ")}
-      end={<time dateTime={due.dueAt.toISOString()}>{due.text}</time>}
       taskId={task.id}
       orderNo={order}
     />
@@ -57,7 +57,7 @@ export function NextTasks({
 }) {
   const { t } = useTranslation("directions-home");
   return (
-    <ul>
+    <ul className="home-lines">
       {tasks.map((task) => (
         <NextLine key={task.id} task={task} />
       ))}

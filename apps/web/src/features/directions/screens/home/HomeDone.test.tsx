@@ -203,13 +203,13 @@ describe("Done today for a task that another area's form finished", () => {
 });
 
 describe("a long day in Done today", () => {
-  /** Five tasks finished today, the last of them SO-0095. */
-  function finishFive() {
+  /** Tasks finished today, the last of them SO-0095. */
+  function finish(count: number) {
     const id = sessionFor("SUPPORT").user.id;
     localStorage.setItem(
       `op.done.${id}`,
       JSON.stringify(
-        [95, 94, 93, 92, 91].map((n) => ({
+        [95, 94, 93, 92, 91].slice(0, count).map((n) => ({
           kind: "SEND_PI",
           orderNo: `SO-00${String(n)}`,
           customerName: null,
@@ -225,7 +225,7 @@ describe("a long day in Done today", () => {
 
   it("shows the last three, and the rest when asked", async () => {
     const user = userEvent.setup();
-    finishFive();
+    finish(5);
     serveHome({ tasks: [] });
     renderHome("SUPPORT", { keepDone: true });
     const all = await screen.findByRole("button", { name: "Show all 5" });
@@ -243,5 +243,14 @@ describe("a long day in Done today", () => {
     expect(fewer).toHaveFocus();
     await user.click(fewer);
     expect(orders()).toHaveLength(3);
+  });
+
+  it("has no button when it shows every one of them", async () => {
+    finish(3);
+    serveHome({ tasks: [] });
+    renderHome("SUPPORT", { keepDone: true });
+    await screen.findAllByRole("link", { name: /^Marked the PI for/ });
+    expect(orders()).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
   });
 });

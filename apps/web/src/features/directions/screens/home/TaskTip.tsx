@@ -1,11 +1,6 @@
-import {
-  Suspense,
-  lazy,
-  useRef,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { Suspense, lazy, useRef, type ReactNode } from "react";
 import { useHoverTip } from "@/components/common/useHoverTip";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 
 // The tip is the one the top bar's Upload and Spark buttons use, and like it
@@ -13,18 +8,8 @@ import { cn } from "@/lib/utils";
 const HintTipBody = lazy(() => import("@/app/shell/HintTipBody"));
 
 const TOUCH = "(pointer: coarse)";
-
-function subscribe(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== "function") return () => undefined;
-  const query = window.matchMedia(TOUCH);
-  query.addEventListener("change", onChange);
-  return () => {
-    query.removeEventListener("change", onChange);
-  };
-}
-
-const isTouch = (): boolean =>
-  typeof window.matchMedia === "function" && window.matchMedia(TOUCH).matches;
+/** Room for the tip at the end of a button. */
+const WIDE = "(min-width: 64rem)";
 
 /**
  * Shows what a task button does, and does not do, as a tip on hover and on
@@ -39,18 +24,25 @@ const isTouch = (): boolean =>
 export function TaskTip({
   hint,
   enabled = true,
+  beside = false,
   className,
   children,
 }: {
   hint: string;
   /** False for a button with no line of its own: it is left as it is. */
   enabled?: boolean;
+  /**
+   * The tip stands at the end of the button, not under it, where the window has
+   * room. Home asks for it: the next task's button appears under the pointer
+   * that finished one, and a tip below it would hide the lines that follow.
+   */
+  beside?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   if (!enabled) return <>{children}</>;
   return (
-    <TipBox hint={hint} className={className}>
+    <TipBox hint={hint} beside={beside} className={className}>
       {children}
     </TipBox>
   );
@@ -63,16 +55,19 @@ export function TaskTip({
 // listen on, and never again.
 function TipBox({
   hint,
+  beside,
   className,
   children,
 }: {
   hint: string;
+  beside: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const tip = useHoverTip(box, { holdsFocus: true });
-  const touch = useSyncExternalStore(subscribe, isTouch, () => false);
+  const touch = useMediaQuery(TOUCH);
+  const wide = useMediaQuery(WIDE);
   return (
     <span ref={box} className={cn("relative inline-flex", className)}>
       {children}
@@ -80,6 +75,7 @@ function TipBox({
         <Suspense fallback={null}>
           <HintTipBody
             hint={hint}
+            side={beside && wide ? "right" : "bottom"}
             open={tip.open}
             onOpenChange={(open) => {
               if (!open) tip.close();

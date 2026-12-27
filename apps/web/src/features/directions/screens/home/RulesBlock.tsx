@@ -25,7 +25,7 @@ export function RulesBlock({
         <HomeLine
           key={rule.id}
           title={tHome(`rules.names.${rule.id}`)}
-          end={tHome(`rules.status.${rule.status}`)}
+          when={tHome(`rules.status.${rule.status}`)}
           detail={rule.value}
         />
       )}

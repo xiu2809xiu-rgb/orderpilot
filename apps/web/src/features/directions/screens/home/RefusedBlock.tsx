@@ -63,7 +63,7 @@ export function RefusedBlock({
           key={event.id}
           to={eventHref(event)}
           title={event.summary}
-          end={<RelativeTime value={event.occurredAt} />}
+          when={<RelativeTime value={event.occurredAt} />}
         />
       )}
       empty={{

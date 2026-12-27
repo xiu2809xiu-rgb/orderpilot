@@ -60,7 +60,7 @@ export function TaskButton({
   if (canComplete(task)) {
     const Icon = task.kind === "RAISE_SPR" ? ClipboardPlus : Check;
     return (
-      <TaskTip hint={records} className="w-full sm:w-auto">
+      <TaskTip hint={records} beside className="w-full sm:w-auto">
         <Button
           {...look}
           {...hooks}
@@ -92,7 +92,12 @@ export function TaskButton({
       : null;
   if (!href) return null;
   return (
-    <TaskTip hint={records} enabled={paying} className="w-full sm:w-auto">
+    <TaskTip
+      hint={records}
+      enabled={paying}
+      beside
+      className="w-full sm:w-auto"
+    >
       <Button asChild {...look}>
         <Link
           to={href}

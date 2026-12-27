@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { cn } from "@/lib/utils";
 import { LeadBones, LineBones } from "./HomeBones";
 import { HomeLead } from "./HomeLead";
 import { HomePart } from "./HomePart";
@@ -64,7 +65,9 @@ export function BlockPart<T>({
           <>
             {large}
             {lines.length > 0 ? (
-              <ul className={large ? "mt-4" : undefined}>{lines.map(line)}</ul>
+              <ul className={cn("home-lines", large && "mt-4")}>
+                {lines.map(line)}
+              </ul>
             ) : null}
             {viewAll && viewAll.total > items.length ? (
               <p className="home-more">

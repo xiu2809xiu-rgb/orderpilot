@@ -113,6 +113,18 @@ describe("the buttons of Home", () => {
     expect(filled()).toEqual(["New order"]);
   });
 
+  // Area 4 may give a role any set of permissions (the matrix is its own page).
+  it("leaves Upload a PO to a role that may upload and may not create an order by hand", async () => {
+    serveHome({ tasks: [] });
+    renderHome("SUPPORT", {
+      permissions: ["documents.upload", "orders.read", "tasks.complete"],
+    });
+    expect(
+      await screen.findByRole("link", { name: "Upload a PO" }),
+    ).toHaveAttribute("href", "/upload");
+    expect(screen.queryByRole("link", { name: "New order" })).toBeNull();
+  });
+
   it.each([true, false])(
     "gives the Product manager a lighter New order (demo session: %s)",
     async (demo) => {
