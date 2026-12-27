@@ -5,7 +5,8 @@ import { test } from "../src/picture.js";
 
 // Home: what a person sees first on a laptop and on a phone, and the whole page
 // of each role. The windows of the whole page are tall, because the page
-// scrolls in a panel of its own.
+// scrolls in a panel of its own. Then the pages whose colours changed with Home
+// while their layout stayed.
 
 async function openHome(page: Page, role: Role) {
   await signInAs(page, role);
@@ -65,6 +66,45 @@ test.describe("on a phone, the whole page", () => {
       await picture(`home-${name}-390-whole`);
     });
   }
+});
+
+test.describe("the other pages, on the same ground", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  for (const { role, path, name } of [
+    { role: "SUPPORT", path: "/orders?source=sample", name: "orders" },
+    { role: "SUPPORT", path: "/upload", name: "upload" },
+    { role: "SUPPORT", path: "/settings", name: "settings" },
+    { role: "MANAGEMENT", path: "/insights", name: "kpis" },
+  ] as const) {
+    test(name, async ({ page, picture }) => {
+      if (name === "kpis") {
+        await page.setViewportSize({ width: 1440, height: 1300 });
+      }
+      await signInAs(page, role);
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await untilQuiet(page);
+      await picture(`ground-${name}`);
+    });
+  }
+
+  test("an order", async ({ page, picture }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders?source=sample");
+    await page.locator("main tbody a[href^='/orders/']").first().click();
+    await expect(page).toHaveURL(/\/orders\/[^/?]+/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await untilQuiet(page);
+    await picture("ground-order");
+  });
+
+  test("the sign-in page", async ({ page, picture }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await untilQuiet(page);
+    await picture("ground-sign-in");
+  });
 });
 
 test.describe("a task finished on Home", () => {

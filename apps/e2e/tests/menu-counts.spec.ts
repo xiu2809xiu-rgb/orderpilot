@@ -35,15 +35,6 @@ const menuSays = (page: Page, entry: string) =>
 const headSays = (page: Page) =>
   numberIn(page.locator("main .ph-title .ph-count > [aria-hidden='true']"));
 
-const tileNamed = (page: Page, tile: string) =>
-  page
-    .getByRole("region", { name: "Your numbers" })
-    .getByRole("link")
-    .filter({ hasText: tile });
-
-const tileSays = (page: Page, tile: string) =>
-  numberIn(tileNamed(page, tile).locator(".fs-28"));
-
 const openFromMenu = (page: Page, entry: string) =>
   page
     .getByRole("navigation", { name: "Main navigation" })
@@ -80,10 +71,9 @@ test.describe("The numbers in the side menu (#703)", () => {
 
     await signInAs(page, "SUPPORT");
     await page.goto("/");
-    const tile = tileNamed(page, "Open exceptions");
-    await expect(tile.getByText(named)).toBeVisible();
-    expect(await tileSays(page, "Open exceptions")).toBe(rows.length - samples);
-    expect(await menuSays(page, "Exceptions")).toBe(rows.length - samples);
+    await expect
+      .poll(() => menuSays(page, "Exceptions"))
+      .toBe(rows.length - samples);
 
     await openFromMenu(page, "Exceptions");
     await expect(
@@ -96,7 +86,7 @@ test.describe("The numbers in the side menu (#703)", () => {
     await checkPage(page);
   });
 
-  test("are the number of the page and of Home's tile, and follow another person's work without a reload", async ({
+  test("are the number of the page they open, also on Home, and follow another person's work without a reload", async ({
     page,
   }) => {
     const first = await submitNewOrder();
@@ -117,15 +107,14 @@ test.describe("The numbers in the side menu (#703)", () => {
       expect(menu).toBe(stored);
     }).toPass({ timeout: 20_000 });
 
+    // Home lists the same tasks and gives the menu their number.
     await openFromMenu(page, "Home");
-    await expect(tileNamed(page, "My tasks")).toBeVisible();
+    await expect(page.locator("main [data-home-lead]")).toBeVisible();
     await expect(async () => {
       const { stored } = await tasksOf("PRODUCT_MANAGER");
       const menu = await menuSays(page, "My tasks");
-      const tile = await tileSays(page, "My tasks");
       if (menu !== stored) await page.clock.fastForward("00:31");
       expect(menu).toBe(stored);
-      expect(tile).toBe(stored);
     }).toPass({ timeout: 20_000 });
 
     await openFromMenu(page, "My tasks");
@@ -148,10 +137,7 @@ test.describe("The numbers in the side menu (#703)", () => {
     }).toPass();
 
     await openFromMenu(page, "Home");
-    await expect(async () => {
-      const tile = await tileSays(page, "My tasks");
-      expect(tile).toBeGreaterThan(before);
-      expect(await menuSays(page, "My tasks")).toBe(tile);
-    }).toPass();
+    await expect(page.locator("main [data-home-lead]")).toBeVisible();
+    await expect.poll(() => menuSays(page, "My tasks")).toBeGreaterThan(before);
   });
 });
