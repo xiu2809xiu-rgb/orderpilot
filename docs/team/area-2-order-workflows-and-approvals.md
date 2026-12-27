@@ -231,7 +231,6 @@ C-1 landed these. Every route and screen answers with typed mock data from `@ord
 - the due dates shown in the inbox are still fixtures, because the inbox reads the mock. The stored ones and "Sent to you" follow the settings (C-4);
 - area 4's real approval policy: `MockApprovalPolicy` is the stand-in, and area 4 owns the limits and substitutes;
 - a Prisma-backed read model and the commands' real effects: the routes answer from the mock until you bind your own.
-- a count on the role home tiles: the tile system shows a dash for every area, so a live count is a change to the shared tile, left for a later story (C-5 in the backlog).
 
 **The deeper work,** for the A-level depth:
 

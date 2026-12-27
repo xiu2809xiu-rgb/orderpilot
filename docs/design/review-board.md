@@ -26,6 +26,8 @@ On 14 November Richie asked for Spectra to go directly onto the real site as the
 
 ### Home
 
+Home has changed since: #723 made it one timeline and took the coloured ground and the glass from every page ([before and after](screenshots/area-1/home-one-timeline/README.md)).
+
 | Page                  | Before, light                                                                 | Before, dark                                                                | After, light                                                       | After, dark                                                       |
 | --------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------- |
 | Home, Support         | [product-pass](screenshots/product-pass/p86-support-home-1440-light.png)      | [product-pass](screenshots/product-pass/support-home-1440-dark.png)         | [spectra](screenshots/spectra/home-support-light-1440.jpg)         | [spectra](screenshots/spectra/home-support-dark-1440.jpg)         |
