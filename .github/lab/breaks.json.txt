@@ -1,0 +1,240 @@
+[
+ {
+  "id": 9101,
+  "file": "apps/web/src/features/directions/screens/home/HomeLine.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 1247,
+  "to": 1368,
+  "put": "      {meta ? <span className=\"home-line-meta\">{meta}</span> : null}\n      <span className=\"home-line-when\">{when}</span>",
+  "line": 47,
+  "what": "a line says which before when",
+  "was": "      <span className=\"home-line-when\">{when}</span>\n      {meta ? <span className=\"home-line-meta\">{meta}</span> : null}"
+ },
+ {
+  "id": 9102,
+  "file": "apps/web/src/features/directions/screens/home/NextTasks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 927,
+  "to": 982,
+  "put": "...(order ? [order] : []),",
+  "line": 25,
+  "what": "a line says its order twice",
+  "was": "...(order && !sentence.includes(order) ? [order] : []),"
+ },
+ {
+  "id": 9103,
+  "file": "apps/web/src/features/directions/screens/home/NextTasks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 825,
+  "to": 905,
+  "put": "        : undefined;",
+  "line": 21,
+  "what": "a line of a task with an SPR and no order leads nowhere",
+  "was": "        : task.ref\n          ? sprHref(task.ref.recordNo)\n          : undefined;"
+ },
+ {
+  "id": 9104,
+  "file": "apps/web/src/features/directions/screens/home/useHomeTasks.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2729,
+  "to": 2763,
+  "put": "made.isPending",
+  "line": 69,
+  "what": "the page waits for the samples only",
+  "was": "(work.isPending || made.isPending)"
+ },
+ {
+  "id": 9105,
+  "file": "apps/web/src/features/directions/screens/home/useHomeTasks.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2729,
+  "to": 2763,
+  "put": "work.isPending",
+  "line": 69,
+  "what": "the page waits for the work only",
+  "was": "(work.isPending || made.isPending)"
+ },
+ {
+  "id": 9106,
+  "file": "apps/web/src/features/directions/screens/home/TaskButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2428,
+  "to": 2454,
+  "put": "",
+  "line": 67,
+  "what": "a button that waits can be pressed",
+  "was": "          disabled={busy}\n"
+ },
+ {
+  "id": 9107,
+  "file": "apps/web/src/features/directions/screens/home/NowTask.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeNextAct.test.tsx"
+  ],
+  "from": 1430,
+  "to": 1499,
+  "put": "const spr = task.kind === \"RAISE_SPR\";",
+  "line": 47,
+  "what": "an approver is not told what is short",
+  "was": "const spr = task.kind === \"RAISE_SPR\" || task.kind === \"APPROVE_SPR\";"
+ },
+ {
+  "id": 9108,
+  "file": "apps/web/src/features/directions/screens/home/DoneList.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeDone.test.tsx"
+  ],
+  "from": 1849,
+  "to": 1873,
+  "put": "{done.length >= SHOWN ? (",
+  "line": 50,
+  "what": "three done tasks have a button to the same three",
+  "was": "{done.length > SHOWN ? ("
+ },
+ {
+  "id": 9109,
+  "file": "apps/web/src/features/directions/screens/home/BlockPart.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx"
+  ],
+  "from": 2022,
+  "to": 2043,
+  "put": "{lines.length >= 0 ? (",
+  "line": 67,
+  "what": "an empty list stands under the one large thing",
+  "was": "{lines.length > 0 ? ("
+ },
+ {
+  "id": 9110,
+  "file": "apps/web/src/features/directions/screens/home/HomeActions.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeButtons.test.tsx"
+  ],
+  "from": 686,
+  "to": 722,
+  "put": "if (!create) return null;",
+  "line": 19,
+  "what": "a role that may only upload has no button",
+  "was": "if (!create && !upload) return null;"
+ },
+ {
+  "id": 9111,
+  "file": "apps/web/src/features/directions/screens/home/SystemHealth.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/SystemHealth.test.tsx"
+  ],
+  "from": 1246,
+  "to": 1286,
+  "put": "const Icon = up ? CircleCheck : CircleCheck;",
+  "line": 32,
+  "what": "a service that is down has the icon of one that is up",
+  "was": "const Icon = up ? CircleCheck : CircleX;"
+ },
+ {
+  "id": 9112,
+  "file": "apps/web/src/features/directions/screens/home/SystemHealth.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/SystemHealth.test.tsx"
+  ],
+  "from": 2009,
+  "to": 2051,
+  "put": "",
+  "line": 56,
+  "what": "the check can be asked for while it runs",
+  "was": "              disabled={query.isFetching}\n"
+ },
+ {
+  "id": 9113,
+  "file": "apps/web/src/features/directions/screens/home/TaskTip.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/TaskTip.test.tsx"
+  ],
+  "from": 2691,
+  "to": 2733,
+  "put": "side=\"bottom\"",
+  "line": 78,
+  "what": "the tip never stands beside its button",
+  "was": "side={beside && wide ? \"right\" : \"bottom\"}"
+ },
+ {
+  "id": 9114,
+  "file": "apps/web/src/features/directions/screens/home/TaskTip.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/TaskTip.test.tsx"
+  ],
+  "from": 2691,
+  "to": 2733,
+  "put": "side={beside ? \"right\" : \"bottom\"}",
+  "line": 78,
+  "what": "the tip stands beside its button in a narrow window too",
+  "was": "side={beside && wide ? \"right\" : \"bottom\"}"
+ },
+ {
+  "id": 9115,
+  "file": "apps/web/src/features/directions/screens/home/TaskTip.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/TaskTip.test.tsx"
+  ],
+  "from": 2691,
+  "to": 2733,
+  "put": "side={wide ? \"right\" : \"bottom\"}",
+  "line": 78,
+  "what": "the tip of the order page moves too",
+  "was": "side={beside && wide ? \"right\" : \"bottom\"}"
+ },
+ {
+  "id": 9116,
+  "file": "apps/web/src/features/directions/screens/home/TaskButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/TaskTip.test.tsx"
+  ],
+  "from": 2310,
+  "to": 2370,
+  "put": "<TaskTip hint={records} className=\"w-full sm:w-auto\">",
+  "line": 63,
+  "what": "Home's button does not ask for it",
+  "was": "<TaskTip hint={records} beside className=\"w-full sm:w-auto\">"
+ },
+ {
+  "id": 9117,
+  "file": "apps/web/src/app/pages/settings/ShortcutsPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/ShortcutsPanel.test.tsx"
+  ],
+  "from": 812,
+  "to": 845,
+  "put": "const hasSpark = useSparkEntry() || true;",
+  "line": 22,
+  "what": "the shortcuts list Spark's key for a session without Spark",
+  "was": "const hasSpark = useSparkEntry();"
+ }
+]
