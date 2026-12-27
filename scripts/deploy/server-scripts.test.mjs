@@ -98,8 +98,7 @@ describe("deploy.sh", () => {
 }
 sleep() { :; }
 `;
-  const WORKER_CHECK =
-    "exec -T worker sh -c test ! -e dist/worker/healthcheck.js || node dist/worker/healthcheck.js";
+  const WORKER_CHECK = "exec -T worker node dist/worker/healthcheck.js";
   const calls = () =>
     readFileSync(`${folder}/calls`, "utf8")
       .split("\n")

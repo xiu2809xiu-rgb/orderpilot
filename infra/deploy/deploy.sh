@@ -41,17 +41,13 @@ set_tag() {
   fi
 }
 
-# The worker has no port: it beats while it reaches Redis, and its check reads how
-# old the last beat is. An image from before that check (P-15) has no such file, and
-# a roll-back must still be able to start one: there a worker that runs is enough.
-WORKER_CHECK='test ! -e dist/worker/healthcheck.js || node dist/worker/healthcheck.js'
-
 # Up to 120 s for the API and the worker. The API answers /health/ready, which
-# checks the database, Redis and storage. Without the worker no document is read
-# and no reminder is sent, and nobody would see why.
+# checks the database, Redis and storage. The worker has no port: it beats while
+# it reaches Redis, and its check reads how old the last beat is. Without the
+# worker no document is read and no reminder is sent, and nobody would see why.
 wait_healthy() {
   for _ in $(seq 1 60); do
-    if api_ready && "${COMPOSE[@]}" exec -T worker sh -c "$WORKER_CHECK" 2>/dev/null; then
+    if api_ready && "${COMPOSE[@]}" exec -T worker node dist/worker/healthcheck.js 2>/dev/null; then
       return 0
     fi
     sleep 2
