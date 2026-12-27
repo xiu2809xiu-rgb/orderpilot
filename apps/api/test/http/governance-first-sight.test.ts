@@ -1,7 +1,10 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { Database } from "../../src/database/database.js";
 import type { ChangeInfo } from "../../src/modules/governance/approval-setup.service.js";
 import { seedVendorBankBaselines } from "../../src/modules/governance/bank-baseline-seed.js";
 import { BankDetailHoldService } from "../../src/modules/governance/bank-detail-hold.service.js";
+import { BankHoldRepository } from "../../src/modules/governance/bank-hold.repository.js";
 import {
   MASTER_DATA_READER,
   type MasterDataReader,
@@ -110,6 +113,35 @@ describe("the bank-detail control before a document is confirmed (#633)", () => 
       ["A", "B"],
       ["C", "D"],
     ]).toContainEqual(await storedCodes(vendorNo));
+  });
+
+  it("waits its turn behind anything else that decides about the same vendor", async () => {
+    const vendorNo = nextVendor();
+    const waiting = async () => {
+      const [row] = await prismaOf(t).$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_locks
+        WHERE locktype = 'advisory' AND NOT granted
+          AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
+      return row?.n;
+    };
+    // Another request comes from outside the transaction that holds the vendor.
+    const fromOutside = AsyncLocalStorage.snapshot();
+    const other = await t.app.get(Database).transaction(async () => {
+      await t.app.get(BankHoldRepository).lockVendor(vendorNo);
+      const sight = fromOutside(() =>
+        control().recordFirstSight(vendorNo, [account("MAIN")], BY),
+      );
+      await vi.waitFor(
+        async () => {
+          expect(await waiting()).toBe(1);
+        },
+        { timeout: 4_000, interval: 25 },
+      );
+      expect(await storedCodes(vendorNo)).toEqual([]);
+      return { sight };
+    });
+    expect(await other.sight).toBe(1);
+    expect(await storedCodes(vendorNo)).toEqual(["MAIN"]);
   });
 
   it("compares sealed details with the stored ones, and holds nothing by it", async () => {

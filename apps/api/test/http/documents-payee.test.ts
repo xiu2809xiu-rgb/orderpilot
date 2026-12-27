@@ -59,6 +59,8 @@ const typed = (value: string) => ({ how: "TYPED", value }) as const;
 interface Paper {
   /** Who it is made out to, or null for a paper that does not say. */
   readonly billTo?: string | null;
+  /** More rows of the head, each a label and what stands beside it. */
+  readonly head?: readonly (readonly [string, string])[];
   readonly payee?: string | null;
   readonly bankAccountNo?: string | null;
   readonly swiftCode?: string | null;
@@ -117,7 +119,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   const newVendor = () => vendorAt(++met);
 
   let papers = 0;
-  function sheetOf({ billTo = SPECTRA, ...paper }: Paper) {
+  function sheetOf({ billTo = SPECTRA, head = [], ...paper }: Paper) {
     papers += 1;
     const number = `PI-TEST-${String(papers).padStart(3, "0")}`;
     const row = (label: string, value: string | null | undefined) =>
@@ -127,6 +129,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       ["PI No", number],
       ["PO No", "SPO-0001"],
       ...row("Bill to", billTo),
+      ...head.map((cells) => [...cells]),
       ["Currency", "USD"],
       ["Part Number", "Description", "Quantity", "Unit Price", "Amount"],
       ["SYN-KB-1", "Synthetic keyboard", "10", "5.00", "50.00"],
@@ -165,7 +168,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   };
 
   /** A new visitor's sheet, read, with its type decided and every field that needs a person. */
-  async function arrived(paper: Paper) {
+  async function arrived(paper: Paper, { decideFields = true } = {}) {
     const { file, number } = sheetOf(paper);
     const browser = await demoSignIn(t, "SUPPORT");
     const sent = await postDocument(t, browser, file, {
@@ -185,8 +188,30 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       },
       { timeout: 25_000, interval: 150 },
     );
-    await h.decideWhatNeedsAPerson(browser, id);
+    if (decideFields) await h.decideWhatNeedsAPerson(browser, id);
     return { browser, id, number };
+  }
+
+  /** Corrects the customer's name on the document, as a person does on its fields. */
+  async function correctCustomer(b: Browser, id: string, value: string) {
+    const customer = (await h.fieldsOf(b, id)).fields.find(
+      ({ key }) => key === "customerName",
+    );
+    const res = await call(
+      t,
+      b,
+      "put",
+      documentFieldReviewPath(id, customer?.id ?? ""),
+      {
+        csrf: true,
+        body: {
+          action: "correct",
+          fieldVersion: customer?.review.fieldVersion,
+          value,
+        },
+      },
+    );
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
   }
 
   /** A vendor's paper with the account of its record, or with another one printed. */
@@ -265,6 +290,8 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   it("asks nobody about a paper that asks for Spectra to be paid", async () => {
     const { browser, id } = await arrived({
       billTo: "Demo Customer Pvt Ltd",
+      // The customer collects the goods at our door, which does not make it our bill.
+      head: [["Ship to", SPECTRA]],
       payee: SPECTRA,
       bankAccountNo: "000000009901",
       swiftCode: "DEMOZZ00",
@@ -293,6 +320,15 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       decision: null,
       left: true,
     });
+    // The page says where each detail is printed, and that it is hidden from this person.
+    for (const detail of before.details) {
+      expect(detail, detail.key).toMatchObject({
+        found: "read",
+        given: null,
+        value: { masked: true, value: null, reason: "bankDetails" },
+      });
+      expect(detail.segmentIds, detail.key).not.toEqual([]);
+    }
     const fields = await h.fieldsOf(browser, id);
     const res = await h.postConfirm(browser, id, fields.documentVersion);
     expect(res.status).toBe(409);
@@ -325,11 +361,11 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     const { browser, id } = await arrived({ billTo: null });
     const before = await viewOf(browser, id);
     expect(before).toMatchObject({ suggested: null, left: true });
-    const res = await put(browser, id, {
-      issuer: "OWN",
-      documentVersion: before.documentVersion,
-    });
+    const ours = { issuer: "OWN", documentVersion: before.documentVersion };
+    const res = await put(browser, id, ours);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
+    // The same press again is answered as it stands, and written once.
+    expect((await put(browser, id, ours)).body).toEqual(res.body);
     expect(documentPayeeResponseSchema.parse(res.body).data).toMatchObject({
       documentVersion: before.documentVersion + 1,
       left: false,
@@ -342,14 +378,55 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       },
     });
     await confirm(browser, id);
-    const [row] = await rowsOf(id, "document.payee-decided");
-    expect(row?.changes).toMatchObject({
-      issuer: "OWN",
-      suggested: "none",
-      vendorNo: "none",
-      accountNoHow: "none",
-      bankCheck: "none",
+    const rows = await rowsOf(id, "document.payee-decided");
+    expect(rows.map((row) => row.changes)).toEqual([
+      {
+        documentId: id,
+        issuer: "OWN",
+        suggested: "none",
+        vendorNo: "none",
+        accountNoHow: "none",
+        swiftHow: "none",
+        ibanHow: "none",
+        bankCheck: "none",
+        documentVersion: before.documentVersion + 1,
+        demoSession: true,
+      },
+    ]);
+  });
+
+  it("knows from the page alone that a paper is made out to Spectra", async () => {
+    const { vendor } = anyVendor();
+    const { browser, id } = await arrived({
+      billTo: null,
+      head: [["Messrs", SPECTRA]],
+      payee: vendor.name,
     });
+    // No field says so: the reader of the fields does not know this word.
+    const { fields } = await h.fieldsOf(browser, id);
+    expect(JSON.stringify(fields)).not.toContain(SPECTRA);
+    expect(await viewOf(browser, id)).toMatchObject({
+      suggested: "VENDOR",
+      left: true,
+    });
+  });
+
+  it("knows it from the customer's name that was read, until a person corrects that", async () => {
+    const { vendor } = anyVendor();
+    const { browser, id } = await arrived(
+      { billTo: null, payee: vendor.name },
+      { decideFields: false },
+    );
+    expect((await viewOf(browser, id)).suggested).toBeNull();
+    // The Mock AI never takes Spectra for a customer. Another model may, so it is put here by hand.
+    const read = await prismaOf(t).documentField.updateMany({
+      where: { key: "customerName", extraction: { documentId: id } },
+      data: { value: SPECTRA },
+    });
+    expect(read.count).toBe(1);
+    expect((await viewOf(browser, id)).suggested).toBe("VENDOR");
+    await correctCustomer(browser, id, "Demo Customer Pvt Ltd");
+    expect((await viewOf(browser, id)).suggested).toBeNull();
   });
 
   it("refuses our own for a paper made out to Spectra that asks for somebody else, and audits every try", async () => {
@@ -379,24 +456,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     const { documentVersion } = await viewOf(browser, id);
     const said = await put(browser, id, { issuer: "OWN", documentVersion });
     expect(said.status, JSON.stringify(said.body)).toBe(200);
-    const customer = (await h.fieldsOf(browser, id)).fields.find(
-      ({ key }) => key === "customerName",
-    );
-    const corrected = await call(
-      t,
-      browser,
-      "put",
-      documentFieldReviewPath(id, customer?.id ?? ""),
-      {
-        csrf: true,
-        body: {
-          action: "correct",
-          fieldVersion: customer?.review.fieldVersion,
-          value: SPECTRA,
-        },
-      },
-    );
-    expect(corrected.status, JSON.stringify(corrected.body)).toBe(200);
+    await correctCustomer(browser, id, SPECTRA);
     expect(await viewOf(browser, id)).toMatchObject({
       suggested: "VENDOR",
       decision: { issuer: "OWN" },
@@ -441,6 +501,8 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
         reason: "bankDetails",
       });
     }
+    // The cabinet files it under the vendor from the decision on, not only once it is confirmed.
+    expect((await expectFilingFresh(t, id))?.companyName).toBe(vendor.name);
     await confirm(browser, id);
     expect(await holdsOf(vendor.no)).toEqual([]);
     expect(await paying(vendor.no)).toMatchObject({ outcome: "allowed" });
@@ -511,12 +573,44 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       ["iban", "NONE"],
     ]);
     const [row] = await rowsOf(id, "document.payee-decided");
-    expect(row?.changes).toMatchObject({
+    // The whole row, so that nothing else can stand in it: no number, and nothing that was typed.
+    expect(row?.changes).toEqual({
+      documentId: id,
+      issuer: "VENDOR",
+      suggested: "VENDOR",
+      vendorNo: vendor.no,
       accountNoHow: "TYPED_OVER",
       swiftHow: "READ",
       ibanHow: "NONE",
       bankCheck: "match",
+      documentVersion: told.documentVersion,
+      demoSession: true,
     });
+    expect(row?.ip).toBeTruthy();
+  });
+
+  it("writes every change of a decision: how a number was given, the number, and the vendor", async () => {
+    const { browser, id, vendor, account } = await fromVendor();
+    const other = newVendor().vendor;
+    const same = typed(account.bankAccountNo);
+    const changed = typed(CHANGED.bankAccountNo);
+    const steps = [
+      await decide(browser, id, vendor.no),
+      await decide(browser, id, vendor.no, { bankAccountNo: same }),
+      await decide(browser, id, vendor.no, { bankAccountNo: changed }),
+      await decide(browser, id, other.no, { bankAccountNo: changed }),
+    ];
+    const [first] = steps;
+    expect(steps.map((step) => step.documentVersion)).toEqual(
+      steps.map((_step, at) => (first?.documentVersion ?? NaN) + at),
+    );
+    const rows = await rowsOf(id, "document.payee-decided");
+    expect(rows.map((row) => row.changes)).toMatchObject([
+      { vendorNo: vendor.no, accountNoHow: "READ", bankCheck: "match" },
+      { vendorNo: vendor.no, accountNoHow: "TYPED", bankCheck: "match" },
+      { vendorNo: vendor.no, accountNoHow: "TYPED_OVER", bankCheck: "differs" },
+      { vendorNo: other.no, accountNoHow: "TYPED_OVER", bankCheck: "differs" },
+    ]);
   });
 
   it("takes none for a detail the page may print, and notes it apart from one it does not", async () => {
@@ -587,9 +681,11 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   });
 
   it("finds a vendor by its number only", async () => {
-    const { browser, id, vendor } = await fromVendor();
+    // A vendor whose whole name fits where a number goes, so only the rule keeps it out.
+    const named = dataset.vendors.findIndex(({ name }) => name.length <= 20);
+    const { browser, id, vendor } = await fromVendor({}, vendorAt(named));
     const { documentVersion } = await viewOf(browser, id);
-    for (const nobody of ["V-NOBODY", vendor.name.slice(0, 20)]) {
+    for (const nobody of ["V-NOBODY", vendor.name]) {
       const res = await put(browser, id, decision(documentVersion, nobody));
       expect(res.status, nobody).toBe(400);
       expect(problemsOf(res)).toEqual([
@@ -614,6 +710,17 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     expect((await stored()).map((row) => row.accountCode)).toEqual([
       account.code,
     ]);
+    // Both rows say who did it and from where: the decision, and what it stored on the way.
+    const [decided] = await rowsOf(id, "document.payee-decided");
+    const [recorded] = await rowsOf(
+      `${vendor.no}/${account.code}`,
+      "governance.bank-baseline.recorded",
+    );
+    expect(recorded).toMatchObject({
+      actorUserId: browser.session.user.id,
+      ip: decided?.ip,
+      traceId: decided?.traceId,
+    });
 
     // Somebody now adds the paper's account to the vendor's record.
     const reader = t.app.get<MasterDataReader>(MASTER_DATA_READER);
