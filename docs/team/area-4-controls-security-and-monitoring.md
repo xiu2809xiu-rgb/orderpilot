@@ -298,6 +298,7 @@ Area 1 calls the hold now ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-i
 - **When it is confirmed:** `reportSealed`, in the same transaction. `reportDetails` is still there, and does both steps for numbers in hand.
 - **What is stored for a vendor:** `recordFirstSight` stores the accounts of a vendor that nobody has met, all of them together, from its Business Central record. It does nothing once one is stored, so an account that turns up in the record later is a change that two people accept. The seed runs `seedVendorBankBaselines`, which goes through it now: it stored each new account by itself before, so a second run would have trusted a later one.
 - **For a page that says only that much:** `openHoldCount`.
+- **In the audit trail:** `document.payee-decided` says how each detail was given. Two words are worth a look: `TYPED_OVER` (another number than the printed one) and `NONE_OVER` (none, where the page may print one).
 - **The rule for AI destinations** has a line of its own, `real-restricted-data`: real data classed as restricted goes to no provider, whatever a rule is widened to. A PI, an invoice and every page whose type nobody has decided are sent as restricted.
 - **Tests:** `governance-first-sight.test.ts`, `documents-payee.test.ts`, and one case in `governance-domain.test.ts`.
 

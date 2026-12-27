@@ -216,6 +216,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A383 | An account of the customer, of a carrier or of a bank in between                                           | It is not read as the vendor's                                                                                 | Unit                   | Today (#633)                                    |
 | A384 | The seed runs again after an account was added to a vendor's record                                        | The new account is not stored, so a PI with it still differs                                                   | Unit, integration      | Today (#633)                                    |
 | A385 | Confirm the document while somebody has the answer open, or has picked a vendor and not saved              | Confirm waits and says why, and leaving the page asks first                                                    | Component              | Today (#633)                                    |
+| A386 | A number where an account, a SWIFT code or an IBAN belongs, in no form that the rules know                 | Unclear and never none: a person types it or says that there is none, which is audited as NONE_OVER            | Unit, integration      | Today (#633)                                    |
+| A387 | A page with no account number and no IBAN that the rules are sure of                                       | The form asks for the account number, so "there is none" is a press and never a default                        | Component              | Today (#633)                                    |
+| A388 | A payment box in another layout: values beside, under or apart from their labels, or many in one line      | The same details, or one that a person has to type, and never a wrong one taken as printed                     | Unit                   | Today (#633)                                    |
 
 ### An order from a confirmed PO (area 1, #150)
 
