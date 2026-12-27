@@ -380,7 +380,7 @@ export function filterOrders(
   );
 }
 
-/** How many rows are stored orders, and how many are samples: one count for the page and for the tiles that open it. */
+/** How many rows are stored orders, and how many are samples: a count of work never adds the two. */
 export function countSources(rows: readonly OrderRow[]) {
   const stored = rows.filter((row) => row.source === "stored").length;
   return { stored, samples: rows.length - stored };

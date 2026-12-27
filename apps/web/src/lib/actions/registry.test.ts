@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sessionFor } from "@/test/fixtures";
-import { actionsFor, actionsForRole, listActions, registerAction } from ".";
+import { actionsFor, listActions, registerAction } from ".";
 
 const added: (() => void)[] = [];
 afterEach(() => {
@@ -50,17 +50,5 @@ describe("action registry", () => {
     expect(actionsFor(support).map((a) => a.id)).not.toContain("test.audit");
     // Nobody signed in: nothing.
     expect(actionsFor(null)).toEqual([]);
-  });
-
-  it("reads the actions for a role, for its quick actions", () => {
-    add("test.audit", "audit.read");
-    add("test.open");
-    expect(actionsForRole("SYSTEM_ADMIN").map((a) => a.id)).toContain(
-      "test.audit",
-    );
-    expect(actionsForRole("SUPPORT").map((a) => a.id)).not.toContain(
-      "test.audit",
-    );
-    expect(actionsForRole("SUPPORT").map((a) => a.id)).toContain("test.open");
   });
 });

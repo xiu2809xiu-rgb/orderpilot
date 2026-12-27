@@ -10,7 +10,6 @@ registerAction({
   label: "quickActions.inbox",
   icon: Inbox,
   permission: "tasks.complete",
-  quick: true,
   keywords: ["tasks", "my work"],
   run: ({ navigate }) => {
     navigate("/workflows");
@@ -21,7 +20,6 @@ registerAction({
   label: "quickActions.overdue",
   icon: Clock,
   permission: "tasks.complete",
-  quick: true,
   keywords: ["late", "tasks"],
   run: ({ navigate }) => {
     navigate("/workflows?overdue=true");
@@ -32,19 +30,10 @@ registerAction({
   label: "quickActions.reminders",
   icon: BellRing,
   permission: "tasks.complete",
-  quick: true,
   run: ({ navigate }) => {
     navigate("/workflows/reminders");
   },
 });
-
-const INBOX_TILE_ROLES = [
-  "PRODUCT_MANAGER",
-  "SUPPORT",
-  "WAREHOUSE",
-  "FINANCE",
-  "LOGISTICS",
-] as const;
 
 export default defineFeature({
   id: "workflows",
@@ -60,46 +49,6 @@ export default defineFeature({
       icon: Inbox,
       permission: "tasks.complete",
       count: { api: storedTasksApi() },
-    },
-  ],
-  cues: [
-    {
-      id: "myTasks",
-      roles: INBOX_TILE_ROLES,
-      to: "/workflows",
-      api: storedTasksApi(),
-    },
-    {
-      id: "overdue",
-      roles: [...INBOX_TILE_ROLES, "APPROVER"],
-      to: "/workflows?overdue=true",
-      api: storedTasksApi({ overdue: true }),
-    },
-    {
-      id: "awaitingApproval",
-      roles: ["APPROVER"],
-      to: "/workflows?kind=APPROVE_SPR",
-      api: storedTasksApi({ kind: "APPROVE_SPR" }),
-    },
-    {
-      id: "awaitingApproval",
-      roles: ["MANAGEMENT"],
-      to: "/workflows?role=APPROVER&kind=APPROVE_SPR",
-      api: storedTasksApi({ role: "APPROVER", kind: "APPROVE_SPR" }),
-      permission: "workflows.inboxes.any",
-    },
-    {
-      id: "awaitingPayment",
-      roles: ["FINANCE"],
-      to: "/workflows?kind=CONFIRM_PAYMENT",
-      api: storedTasksApi({ kind: "CONFIRM_PAYMENT" }),
-    },
-    {
-      id: "awaitingPayment",
-      roles: ["MANAGEMENT"],
-      to: "/workflows?role=FINANCE&kind=CONFIRM_PAYMENT",
-      api: storedTasksApi({ role: "FINANCE", kind: "CONFIRM_PAYMENT" }),
-      permission: "workflows.inboxes.any",
     },
   ],
   Page: lazy(() => import("./WorkflowsPage")),

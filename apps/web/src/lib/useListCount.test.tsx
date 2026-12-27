@@ -2,6 +2,7 @@ import {
   QueryClient,
   QueryClientProvider,
   focusManager,
+  useQuery,
 } from "@tanstack/react-query";
 import {
   act,
@@ -14,7 +15,7 @@ import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/server";
-import { useListCount, useSampleCount } from "./useListCount";
+import { listCountQuery, useListCount } from "./useListCount";
 
 const API = "/exceptions?state=OPEN&source=stored";
 
@@ -72,26 +73,27 @@ describe("the count of a list", () => {
   it("asks for one row, and takes the total and the samples from one answer", async () => {
     const asked = serve({ total: 2, samples: 13 });
     const { result } = renderHook(
-      () => ({ stored: useListCount(API), samples: useSampleCount(API) }),
+      () => ({
+        stored: useListCount(API),
+        both: useQuery(listCountQuery(API)),
+      }),
       { wrapper },
     );
     await waitFor(() => {
       expect(result.current.stored.data).toBe(2);
     });
-    expect(result.current.samples).toBe(13);
+    expect(result.current.both.data).toMatchObject({ total: 2, samples: 13 });
     expect(asked).toEqual(["?state=OPEN&source=stored&pageSize=1"]);
   });
 
   it("knows of no samples where the list says nothing about them", async () => {
     serve();
-    const { result } = renderHook(
-      () => ({ stored: useListCount(API), samples: useSampleCount(API) }),
-      { wrapper },
-    );
-    await waitFor(() => {
-      expect(result.current.stored.data).toBe(1);
+    const { result } = renderHook(() => useQuery(listCountQuery(API)), {
+      wrapper,
     });
-    expect(result.current.samples).toBe(0);
+    await waitFor(() => {
+      expect(result.current.data).toMatchObject({ total: 1, samples: 0 });
+    });
   });
 
   it("asks again by itself every half minute, without a reload", async () => {

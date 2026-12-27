@@ -7,7 +7,7 @@ import { KpiSparkline } from "./KpiSparkline";
  * shared axis would mislead. Two bars from zero: by hand (outlined) and with
  * OrderPilot (solid), so the two read apart without colour. Each bar carries
  * its value as text, and the figure has a text label for screen readers. Under
- * them the last twelve weeks as a line, which stood on Management's Home before.
+ * them the last twelve weeks as a line, which stood on Home before.
  * The table view is the full alternative of the bars. This is its own chunk
  * (lazy-loaded), and the only one that brings the chart library.
  */

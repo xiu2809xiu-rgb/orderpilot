@@ -154,10 +154,10 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
 
   it("keeps the muted text, and the faint text on the work panel, readable under the pointer light and a hover fill", () => {
     // SpotlightCard lights the card under the pointer with the ring colour at
-    // its intensity (0.1 on a tile, 0.08 on a home section), and a count tile
-    // takes the hover fill over the card. Both lower a text's contrast, which
-    // no still pair above measures. A tile that is lit or hovered draws its
-    // label in the muted tier; the work panel holds the faint tier too.
+    // its intensity (0.1 on a KPI tile), and a row takes the hover fill over the
+    // card. Both lower a text's contrast, which no still pair above measures. A
+    // tile that is lit draws its label in the muted tier; the work panel holds
+    // the faint tier too, under a light of 8%.
     const lit = (strength: number, base: string) =>
       flatten({ ...colour("ring"), a: strength }, surface(t, [base]));
     const cases: [string, string, Rgba][] = [

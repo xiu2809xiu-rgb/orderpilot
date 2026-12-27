@@ -1,26 +1,4 @@
 {
-  "tiles": {
-    "loading": "Loading {{label}}",
-    "myTasks": "My tasks",
-    "documentsToConfirm": "Documents to confirm",
-    "openOrders": "Open orders",
-    "openExceptions": "Open exceptions",
-    "overdue": "Overdue",
-    "awaitingApproval": "SPRs to approve",
-    "waitingForApproval": "Orders waiting on an SPR",
-    "awaitingPayment": "Payments to confirm",
-    "readyToPick": "Ready to pick",
-    "auditEvents": "Audit events",
-    "refusedActions": "Refused actions",
-    "roles": "Roles",
-    "activeUsers": "Active users",
-    "aiUse": "AI use",
-    "retryShort": "Retry",
-    "unavailable": "Not available",
-    "retryFor": "Could not load {{label}}. Retry",
-    "samples_one": "{{count}} sample",
-    "samples_other": "{{count}} samples"
-  },
   "needs": {
     "failed": "Could not finish the task for {{orderNo}}",
     "done": {

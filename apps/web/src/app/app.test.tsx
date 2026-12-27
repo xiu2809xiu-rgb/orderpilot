@@ -301,7 +301,6 @@ const notes = defineFeature({
   namespace: "orders",
   path: "notes",
   menu: [],
-  cues: [],
   Page: lazy(() =>
     Promise.resolve({
       default: function NotesPage() {

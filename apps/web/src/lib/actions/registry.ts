@@ -1,9 +1,4 @@
-import {
-  DEFAULT_ROLE_PERMISSIONS,
-  type Permission,
-  type Role,
-  type Session,
-} from "@orderpilot/shared";
+import type { Permission, Session } from "@orderpilot/shared";
 import type { LucideIcon } from "lucide-react";
 import { hasPermission } from "@/stores/session";
 
@@ -13,8 +8,8 @@ export interface ActionContext {
 }
 
 /**
- * Something a person can do from Ctrl+K, and the thing a role's quick actions
- * are made of. A feature declares one with `registerAction`.
+ * Something a person can do from Ctrl+K. A feature declares one with
+ * `registerAction`.
  */
 export interface AppAction {
   /** Unique and stable, such as "orders.new". Registering it again replaces it. */
@@ -28,8 +23,6 @@ export interface AppAction {
   keywords?: readonly string[];
   /** Without it the action is for every signed-in person. */
   permission?: Permission;
-  /** True puts it among the quick actions on the home page. */
-  quick?: boolean;
   run: (context: ActionContext) => void | Promise<void>;
 }
 
@@ -54,17 +47,5 @@ export function listActions(): AppAction[] {
 export function actionsFor(session: Session | null): AppAction[] {
   return listActions().filter((action) =>
     hasPermission(session, action.permission),
-  );
-}
-
-/**
- * The actions a role holds by default, for its quick actions on the home
- * page. A role whose matrix was edited may differ; the server decides.
- */
-export function actionsForRole(role: Role): AppAction[] {
-  const held = DEFAULT_ROLE_PERMISSIONS[role];
-  return listActions().filter(
-    (action) =>
-      action.permission === undefined || held.includes(action.permission),
   );
 }

@@ -9,8 +9,8 @@ interface InboxView {
 
 /**
  * The API list behind an inbox and its filters, with the samples left out. The
- * menu, a home tile and the page itself all count this one list, so they show
- * one number, and that number is work.
+ * menu, Home and the page itself all count this one list, so they show one
+ * number, and that number is work.
  */
 export function storedTasksApi({ role, overdue, kind }: InboxView = {}) {
   const query = new URLSearchParams({
