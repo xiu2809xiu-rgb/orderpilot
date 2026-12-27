@@ -1,0 +1,132 @@
+[
+ {
+  "id": 9401,
+  "file": "apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/extraction/pi-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/po-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/invoice-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/packing-list-rule-reader.test.ts"
+  ],
+  "from": 11030,
+  "to": 11068,
+  "put": "",
+  "line": 318,
+  "what": "an entry never ends an address",
+  "was": "|| this.startsEntry(piece, first, row)"
+ },
+ {
+  "id": 9402,
+  "file": "apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/extraction/pi-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/po-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/invoice-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/packing-list-rule-reader.test.ts"
+  ],
+  "from": 11553,
+  "to": 11607,
+  "put": "true",
+  "line": 332,
+  "what": "an address under its label ends at its first line",
+  "was": "first.piece !== label && first.piece.row === label.row"
+ },
+ {
+  "id": 9403,
+  "file": "apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/extraction/pi-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/po-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/invoice-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/packing-list-rule-reader.test.ts"
+  ],
+  "from": 11553,
+  "to": 11578,
+  "put": "",
+  "line": 332,
+  "what": "an address that starts in the label's own piece ends at its first line",
+  "was": "first.piece !== label && "
+ },
+ {
+  "id": 9404,
+  "file": "apps/api/src/modules/documents/domain/extraction/po-rule-finder.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/extraction/pi-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/po-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/invoice-rule-reader.test.ts",
+   "src/modules/documents/domain/extraction/packing-list-rule-reader.test.ts"
+  ],
+  "from": 11574,
+  "to": 11607,
+  "put": "",
+  "line": 332,
+  "what": "an address below its label ends at its first line",
+  "was": " && first.piece.row === label.row"
+ },
+ {
+  "id": 368,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2279,
+  "to": 2296,
+  "put": "",
+  "line": 62,
+  "what": "property gone",
+  "was": "shouldDirty: true"
+ },
+ {
+  "id": 369,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2292,
+  "to": 2296,
+  "put": "false",
+  "line": 62,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 373,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2358,
+  "to": 2382,
+  "put": ";",
+  "line": 64,
+  "what": "statement gone",
+  "was": "form.clearErrors(value);"
+ }
+]
