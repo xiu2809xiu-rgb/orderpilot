@@ -30,13 +30,41 @@ describe("the Documents cell", () => {
   });
 
   it("says No issues, in muted words rather than a green pill, when nothing needs attention", () => {
-    render(<DocsCell row={makeRow()} />);
+    render(
+      <DocsCell
+        row={makeRow({
+          overdue: { overdue: false, daysOverdue: 0, reason: null },
+        })}
+      />,
+    );
     const text = screen.getByText("No issues");
     expect(text).toBeVisible();
     expect(text.className).toContain("text-muted-foreground");
     expect(screen.queryByText("No document needs attention")).toBeNull();
     expect(screen.queryByText("Docs clear")).toBeNull();
   });
+
+  it.each([
+    ["late", {}],
+    [
+      "short on stock",
+      {
+        overdue: null,
+        shortage: {
+          itemNo: "I-0190",
+          ordered: "100.00",
+          availableStock: "80.00",
+          shortBy: "20.00",
+        },
+      },
+    ],
+  ])(
+    "says nothing for an order that is %s, which the stage says, rather than No issues",
+    (_, more) => {
+      const { container } = render(<DocsCell row={makeRow(more)} />);
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 
   it("reads as not yet read, never No issues, when the tracker has not answered", () => {
     render(<DocsCell row={makeRow()} answered={false} />);

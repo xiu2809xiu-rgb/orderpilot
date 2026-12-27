@@ -56,9 +56,8 @@ export function OrderPeek({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      onCloseAutoFocus={(event) => {
-        // Back to what opened it, not to the top of the page.
-        if (focusPeekOpener(orderNo)) event.preventDefault();
+      onCloseAutoFocus={() => {
+        focusPeekOpener(orderNo);
       }}
       region={t("peek.region")}
       regionKey={orderNo}

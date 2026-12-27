@@ -289,6 +289,7 @@ describe("the Orders workspace", () => {
     // An address from somebody with tasks: a view this role has no tab for would mark none.
     ["MANAGEMENT", "mine", /^All/, 4],
     ["SUPPORT", "held", /^Held up/, 2],
+    ["MANAGEMENT", "held", /^Held up/, 2],
   ] as const)(
     "marks the view of the address for %s with view=%s: %s",
     async (role, view, name, rows) => {
@@ -362,6 +363,10 @@ describe("the Orders workspace", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(screen.getByText("No results match")).toBeVisible();
+    // Its row is gone, so there is no menu to go back to.
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
   });
 
   it("gives focus back to the row's menu when the side peek closes", async () => {

@@ -60,7 +60,7 @@ describe("the list of columns", () => {
     expect(names()).toEqual(["Name", "Place", "Total"]);
     await user.click(button("Move Name down"));
     expect(names()).toEqual(["Place", "Name", "Total"]);
-    // Going down it is the row itself that moves, and a moved row loses the focus by itself.
+    // Going down it is the row itself that moves. A moved row loses the focus, and React gives it back.
     expect(button("Move Name down")).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(names()).toEqual(["Place", "Total", "Name"]);

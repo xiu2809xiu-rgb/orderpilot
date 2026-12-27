@@ -76,7 +76,6 @@ export function CustomerFilter({
         </PopoverTrigger>
         {/* To a screen reader the list is a dialog, and a dialog needs a name. */}
         <PopoverContent
-          align="start"
           aria-label={t("filters.customer")}
           className="w-(--radix-popover-trigger-width) p-0"
         >
@@ -104,7 +103,7 @@ export function CustomerFilter({
                     />
                     <span className="truncate">{name}</span>
                     {no ? (
-                      <span className="numeral ml-auto text-muted-foreground">
+                      <span className="numeral ml-auto shrink-0 text-muted-foreground">
                         {no}
                       </span>
                     ) : null}

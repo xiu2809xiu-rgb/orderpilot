@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,8 +20,9 @@ export interface ColumnChoicesProps<Row> {
 /**
  * The columns to show, each with a tick, and two buttons that move it up or
  * down. The record number cannot be hidden or moved, so it is not listed.
- * Buttons, not dragging, so a keyboard and a screen reader can do it too; the
- * moved button keeps the focus. Kept per viewer.
+ * Buttons, not dragging, so a keyboard and a screen reader can do it too. The
+ * button that was pressed keeps the focus: React gives it back to a row that
+ * moved. Kept per viewer.
  */
 export function ColumnChoices<Row>({
   columns,
@@ -38,25 +39,14 @@ export function ColumnChoices<Row>({
 }) {
   const { t } = useTranslation("components");
   const listId = useId();
-  const [moved, setMoved] = useState<string | null>(null);
   const movable = columns.filter((column) => column.hideable !== false);
   const ids = movable.map((column) => column.id);
-
-  useEffect(() => {
-    // The list is drawn in its new order before this runs.
-    if (moved) document.getElementById(moved)?.focus();
-  }, [moved, columns]);
 
   function toggle(id: string, show: boolean) {
     const next = new Set(visible);
     if (show) next.add(id);
     else next.delete(id);
     onVisibleChange(columns.filter((c) => next.has(c.id)).map((c) => c.id));
-  }
-
-  function move(id: string, by: -1 | 1, buttonId: string) {
-    onOrderChange(moveColumn(ids, id, by));
-    setMoved(buttonId);
   }
 
   return (
@@ -96,26 +86,22 @@ export function ColumnChoices<Row>({
                   [-1, ArrowUp, "table.columnUp", index === 0],
                   [1, ArrowDown, "table.columnDown", index === ids.length - 1],
                 ] as const
-              ).map(([by, Icon, words, edge]) => {
-                const buttonId = `${boxId}-${String(by)}`;
-                return (
-                  <Button
-                    key={by}
-                    id={buttonId}
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="pointer-coarse:size-11"
-                    aria-label={t(words, { column: column.header })}
-                    aria-disabled={edge || undefined}
-                    onClick={() => {
-                      if (!edge) move(column.id, by, buttonId);
-                    }}
-                  >
-                    <Icon aria-hidden="true" />
-                  </Button>
-                );
-              })}
+              ).map(([by, Icon, words, edge]) => (
+                <Button
+                  key={by}
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="pointer-coarse:size-11"
+                  aria-label={t(words, { column: column.header })}
+                  aria-disabled={edge || undefined}
+                  onClick={() => {
+                    if (!edge) onOrderChange(moveColumn(ids, column.id, by));
+                  }}
+                >
+                  <Icon aria-hidden="true" />
+                </Button>
+              ))}
             </li>
           );
         })}
