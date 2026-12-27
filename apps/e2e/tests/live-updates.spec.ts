@@ -182,9 +182,12 @@ test.describe("What a colleague does", () => {
     await expect(save).toBeInViewport({ ratio: 1 });
 
     await notice.getByRole("button", { name: "Show the latest" }).click();
-    await expect(notice).toContainText("What you typed here");
-    // Two lines of words and the buttons under them, not one narrow column.
-    expect((await boxOf(notice)).height).toBeLessThan(120);
+    // The words over the two buttons, not in a narrow column beside them.
+    const words = await boxOf(notice.getByText("What you typed here"));
+    const anyway = await boxOf(
+      notice.getByRole("button", { name: "Show it anyway" }),
+    );
+    expect(words.y + words.height).toBeLessThanOrEqual(anyway.y);
   });
 
   testWithNetwork(
