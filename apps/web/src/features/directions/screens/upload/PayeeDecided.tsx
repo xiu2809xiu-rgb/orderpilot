@@ -49,7 +49,7 @@ export function PayeeDecided({
       </p>
       {vendorNo === null ? null : (
         <dl className="fs-14 flex w-full flex-col gap-1">
-          {payee.details.map(({ key, given, page, value }) => (
+          {payee.details.map(({ key, given, value }) => (
             <div
               key={key}
               className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
@@ -66,9 +66,7 @@ export function PayeeDecided({
                   />
                 ) : null}
                 <span>
-                  {given === null
-                    ? null
-                    : t(`payee.details.given.${given}`, { page })}
+                  {given === null ? null : t(`payee.details.given.${given}`)}
                 </span>
               </dd>
             </div>

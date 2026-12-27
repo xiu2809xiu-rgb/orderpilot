@@ -161,6 +161,8 @@ export interface PayeeStand {
   fail: Refused | null;
   /** The next questions are refused with this status until it is null. */
   failAsk: number | null;
+  /** The next decisions are answered once this is over. */
+  wait: Promise<void> | null;
   /** What the comparison finds for a vendor's details. */
   check: NonNullable<Payee["check"]>;
   /** The document's version: its own, or the one another stand-in keeps for the same document. */
@@ -188,6 +190,7 @@ export function servePayee(payee: Payee = payeeView()): PayeeStand {
     bodies: [],
     fail: null,
     failAsk: null,
+    wait: null,
     check: { outcome: "match", differingFields: [] },
     version: {
       get: () => stand.payee.documentVersion,
@@ -215,6 +218,7 @@ export function servePayee(payee: Payee = payeeView()): PayeeStand {
     http.put("*/api/v1/documents/:id/payee", async ({ request }) => {
       const body = (await request.json()) as DocumentPayeeDecideBody;
       stand.bodies.push(body);
+      await stand.wait;
       const { fail } = stand;
       stand.fail = null;
       if (fail) return refuse(fail);

@@ -128,6 +128,14 @@ describe("where the form starts", () => {
     expect(start.vendor).toEqual(VENDOR);
     expect(start.details.bankAccountNo).toEqual({ how: "TYPED", value: "" });
     expect(start.details.swiftCode).toEqual({ how: "READ", value: "" });
+    // One that was typed though the page prints none.
+    expect(
+      waysOf([
+        payeeDetail(account),
+        payeeDetail(code),
+        { ...notPrinted(iban), given: "TYPED" as const },
+      ])[2],
+    ).toBe("TYPED");
   });
 });
 

@@ -223,6 +223,8 @@ describe("who gets paid, on the review page", () => {
     const user = userEvent.setup();
     const { stand } = serveInvoice(ownPaper());
     mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
+    // Until the page knows who gets paid, that counts as one thing left.
+    await button("It is a vendor's");
     await user.click(await button("Confirm PO number"));
     await liveSays("PO number confirmed. None left.");
     expect(stand.asked).toBe(1);
@@ -297,16 +299,17 @@ describe("who gets paid, on the review page", () => {
       details: [{ path: "documentVersion", message: "not_in_review" }],
     };
     await user.click(await button("Save who gets paid"));
-    expect(await screen.findByText("V-0001")).toBeVisible();
+    // The page asks for each of its parts again, and the answers come in any order.
+    await waitFor(() => {
+      expect(screen.getByText("V-0001")).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Confirm the document" }),
+      ).toBeNull();
+      expect(card()).toHaveFocus();
+    });
     expect(screen.getByRole("alert")).toHaveTextContent(
       "This document is not waiting for review.",
     );
-    expect(
-      screen.queryByRole("button", { name: "Confirm the document" }),
-    ).toBeNull();
-    await waitFor(() => {
-      expect(card()).toHaveFocus();
-    });
   });
 
   it("leaves the rest of the review usable when the question cannot be asked", async () => {

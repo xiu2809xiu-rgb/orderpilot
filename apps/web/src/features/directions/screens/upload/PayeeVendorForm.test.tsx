@@ -188,6 +188,64 @@ describe("a bank detail of a vendor's paper", () => {
     expect(stand.bodies).toEqual([]);
   });
 
+  it("counts as unsaved once it is switched to typing, and no longer once it is switched back", async () => {
+    servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await typeInstead("account number"));
+    expect(anyFormDirty()).toBe(true);
+    await user.click(await press("Use what is printed: account number"));
+    expect(anyFormDirty()).toBe(false);
+  });
+
+  it("leaves its error line behind when it goes back to what is printed", async () => {
+    const stand = servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    await user.click(await typeInstead("account number"));
+    await user.click(await press(SAVE));
+    expect(await screen.findByText("Type the account number.")).toBeVisible();
+    await user.click(await press("Use what is printed: account number"));
+    expect(screen.queryByText("Type the account number.")).toBeNull();
+    // Typing starts afresh, with nothing said before anything was typed.
+    await user.click(await typeInstead("account number"));
+    expect(
+      await screen.findByRole("textbox", { name: /Account number/ }),
+    ).not.toHaveAttribute("aria-invalid", "true");
+    expect(stand.bodies).toEqual([]);
+  });
+
+  it("asks for a typed number again when the answer is changed, and says why", async () => {
+    const { details, ...view } = decidedVendor();
+    servePayee({
+      ...view,
+      details: details.map((detail) =>
+        detail.key === "bankAccountNo"
+          ? { ...detail, given: "TYPED" as const }
+          : detail,
+      ),
+    });
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await press("Change who gets paid"));
+    const box = await screen.findByRole("textbox", { name: /Account number/ });
+    expect(box).toHaveValue("");
+    expect(box).toHaveAccessibleDescription(
+      /What was typed before is sealed, so type it again\.$/,
+    );
+  });
+
+  it("is a box that the browser neither fills in, nor remembers, nor checks for spelling", async () => {
+    servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await typeInstead("account number"));
+    const box = await screen.findByRole("textbox", { name: /Account number/ });
+    expect(box).toHaveAttribute("autocomplete", "off");
+    expect(box).toHaveAttribute("spellcheck", "false");
+  });
+
   it("keeps focus in an empty box while a button is pressed, so no error line moves the button away", async () => {
     servePayee();
     serveVendors();

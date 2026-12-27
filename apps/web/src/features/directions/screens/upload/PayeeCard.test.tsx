@@ -44,6 +44,15 @@ describe("our own proforma invoice", () => {
     expect(await axeViolations(document.body)).toEqual([]);
   });
 
+  it("has nothing to press once the document is confirmed", async () => {
+    servePayee(ownPaper());
+    mountPayee({ canDecide: false, confirmed: true });
+    expect(
+      await screen.findByText(/^The page asks the customer/),
+    ).toBeVisible();
+    expect(names()).toEqual([]);
+  });
+
   it("goes to the vendor's form and back, with focus on what took the button's place", async () => {
     servePayee(ownPaper());
     serveVendors();
@@ -119,6 +128,24 @@ describe("a page that does not say whose paper it is", () => {
     expect(stand.bodies).toHaveLength(1);
   });
 
+  it("turns the other answers off while one is being saved", async () => {
+    const stand = servePayee(unknown());
+    const { user } = mountPayee();
+    await user.click(await press("Spectra's own"));
+    await user.click(await press("Change who gets paid"));
+    let answer: () => void = () => undefined;
+    stand.wait = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await user.click(await press("Spectra's own"));
+    for (const name of ["Spectra's own", "A vendor's", "Cancel"]) {
+      expect(await press(name)).toBeDisabled();
+    }
+    answer();
+    expect(await press("Change who gets paid")).toBeEnabled();
+    expect(stand.bodies).toHaveLength(2);
+  });
+
   it("asks again when an answer is changed, and Cancel keeps the one that stands", async () => {
     const stand = servePayee(unknown());
     const { user } = mountPayee();
@@ -146,12 +173,13 @@ describe("a page that does not say whose paper it is", () => {
     };
     stand.payee = { ...stand.payee, suggested: "VENDOR", left: true };
     await user.click(await press("Spectra's own"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This page bills Spectra, so it cannot be Spectra's own proforma invoice. Choose the vendor.",
-    );
     expect(
       await screen.findByRole("form", { name: "The vendor that gets paid" }),
     ).toBeVisible();
+    // The reason stays, now that the form has taken the question's place.
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This page bills Spectra, so it cannot be Spectra's own proforma invoice. Choose the vendor.",
+    );
     expect(screen.queryByRole("button", { name: "Spectra's own" })).toBeNull();
     await waitFor(() => {
       expect(card()).toHaveFocus();
@@ -184,6 +212,20 @@ describe("a page that does not say whose paper it is", () => {
     expect(alert).not.toHaveTextContent("server words");
     expect(await press("Spectra's own")).toHaveFocus();
   });
+
+  it("drops the refusal of Spectra's own once a person goes on with a vendor", async () => {
+    const stand = servePayee(unknown());
+    serveVendors();
+    stand.fail = { status: 500, code: "INTERNAL_ERROR" };
+    const { user } = mountPayee();
+    await user.click(await press("Spectra's own"));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    await user.click(await press("A vendor's"));
+    expect(
+      await screen.findByRole("form", { name: "The vendor that gets paid" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
 
 describe("a vendor's proforma invoice, once somebody said into which account", () => {
@@ -192,7 +234,10 @@ describe("a vendor's proforma invoice, once somebody said into which account", (
     mountPayee();
     expect(await screen.findByText("V-0001")).toBeVisible();
     expect(screen.getByText(/Norvale Distribution/)).toBeVisible();
-    expect(screen.getByText(/^Decided by you, /)).toBeVisible();
+    // 04:00 UTC, in Singapore time.
+    expect(
+      screen.getByText(/^Decided by you, 27 Dec 2026, 12:00\spm\.$/),
+    ).toBeVisible();
     const given = screen
       .getAllByRole("definition")
       .map((one) => one.textContent);
@@ -210,6 +255,18 @@ describe("a vendor's proforma invoice, once somebody said into which account", (
     ).toBeVisible();
     expect(screen.queryByText("Payments on hold")).toBeNull();
     expect(await axeViolations(document.body)).toEqual([]);
+  });
+
+  it("says why a bank detail is hidden", async () => {
+    servePayee(decidedVendor());
+    const { user } = mountPayee();
+    const [why] = await screen.findAllByRole("button", {
+      name: "Why is this hidden?",
+    });
+    await user.click(must(why));
+    expect(
+      (await screen.findAllByText(/^Bank details are hidden unless/)).length,
+    ).toBeGreaterThan(0);
   });
 
   it("shows the last four characters to a role that may see them", async () => {
