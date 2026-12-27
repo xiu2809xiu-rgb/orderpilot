@@ -199,7 +199,8 @@
   border-color: var(--primary);
   background: var(--primary);
 }
-.home-timeline .home-done::after {
+/* A finished task: a day with nothing done yet keeps its empty dot. */
+.home-timeline li.home-done::after {
   background: var(--input);
 }
 /* On a narrow page the names stand above, so the line runs past them too. */
