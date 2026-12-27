@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-05
+- **Amended:** 28 Dec 2026 ([#726](https://github.com/xiu2809xiu-rgb/orderpilot/issues/726)) by [ADR 0116](0116-an-orders-side-panel-leads-with-its-problem-and-the-list-keeps-one-filters-button.md): decision 3, on Orders only. The columns and the saved views stand in the Filters panel instead of two menus above the list.
 - **Story:** P-45, the list template: grid, saved views and operation log (issue 141)
 
 ## Context

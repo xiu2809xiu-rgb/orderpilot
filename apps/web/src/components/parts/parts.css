@@ -263,8 +263,8 @@
 
 /* A completed step's title reads as plainly done as the current one's: bold
    and full contrast, not the same fade as a step still to come. Only the
-   full rail needs this much contrast; a list row and the side peek's
-   vertical rail keep their own quieter look. */
+   full rail needs this much contrast; a list row and the vertical rail keep
+   their own quieter look. */
 .jr[data-size="full"] .jr-step[data-state="done"] .jr-label {
   color: var(--foreground);
   font-weight: 600;

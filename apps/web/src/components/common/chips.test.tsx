@@ -220,6 +220,16 @@ describe("a cleared applied-filter pill", () => {
     expect(items[2]).toHaveTextContent("Owner c");
   });
 
+  it("passes by a pill that is still fading when the one before it goes", async () => {
+    stubReducedMotion(false);
+    const user = userEvent.setup();
+    render(<Row />);
+    await user.click(clear("b"));
+    expect(leaving()).toHaveLength(1);
+    await user.click(clear("a"));
+    expect(clear("c")).toHaveFocus();
+  });
+
   it("drops a ghost whose animation never ends after the fallback time", () => {
     stubReducedMotion(false);
     vi.useFakeTimers();

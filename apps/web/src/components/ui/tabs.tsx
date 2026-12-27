@@ -2,6 +2,7 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Tabs as TabsPrimitive } from "radix-ui";
+import { focusByPress } from "./pressFocus";
 import "./tabs.css";
 
 function Tabs({
@@ -38,6 +39,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn("tabs-trigger", className)}
+      onMouseDown={focusByPress}
       {...props}
     />
   );

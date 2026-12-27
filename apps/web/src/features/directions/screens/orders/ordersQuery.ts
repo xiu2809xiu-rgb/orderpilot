@@ -83,7 +83,7 @@ export const DEFAULT_QUERY: OrdersQuery = {
   pageSize: 25,
 };
 
-/** Every filter off: what Clear all sets. The search, the view and the sort stay as they are unless a caller says. */
+/** Every filter off: what Clear filters sets. The search, the view and the sort stay as they are unless a caller says. */
 export const NO_FILTERS: Partial<OrdersQuery> = {
   customer: null,
   stage: "all",

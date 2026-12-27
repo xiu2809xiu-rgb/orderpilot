@@ -52,7 +52,7 @@ export function ScrollRegion({
       }
       // A browser measures a sticky box from the edge of the scroll box's
       // content, not of its padding: left alone, a padded box (the order
-      // peek) would draw the marks that far inside and push the right one out
+      // panel) would draw the marks that far inside and push the right one out
       // of view. The frames start that far back, to sit on the padding edge.
       const { paddingTop, paddingLeft } = getComputedStyle(element);
       element.style.setProperty(

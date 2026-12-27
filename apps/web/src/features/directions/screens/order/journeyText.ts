@@ -96,7 +96,7 @@ export function journeyDetails(
           ? t("journey.sinceToday")
           : t("journey.since", { when: day(step.since), count: waited });
       details[step.position] = step.usual
-        ? t(step.late ? "journey.sinceLate" : "journey.sinceUsual", {
+        ? t("journey.sinceUsual", {
             since,
             usual: usualWords(t, step.usual),
           })

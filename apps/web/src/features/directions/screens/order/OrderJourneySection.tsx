@@ -15,13 +15,11 @@ import type { RailTone } from "./orderTone";
  */
 export function OrderJourneySection({
   journey,
-  late,
   refused,
   entry,
   tone,
 }: {
   journey: Journey | null;
-  late: boolean;
   /** The role may not read the tracker, which holds the journey. */
   refused: boolean;
   /** The order's entry facts, so the words fit an order entered here; null for one the Orders API did not answer. */
@@ -45,7 +43,7 @@ export function OrderJourneySection({
         {journey ? <ExpectedShip journey={journey} tone={tone} /> : null}
       </header>
       {journey ? (
-        <OrderJourney journey={journey} size="full" late={late} tone={tone} />
+        <OrderJourney journey={journey} tone={tone} />
       ) : entry ? (
         <NoJourney row={entry} refused={refused} />
       ) : (

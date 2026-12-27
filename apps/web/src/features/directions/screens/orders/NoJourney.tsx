@@ -4,6 +4,13 @@ import { hasPermission, useSessionStore } from "@/stores/session";
 import { stepsHref } from "../home/homeLinks";
 import { isInFlowHere, isTypedHere, type EntryFacts } from "./orderRow";
 
+/** The sentence for an order that no team has: each kind says why it has no steps. */
+function noJourneyKey(row: EntryFacts) {
+  if (row.captureState === "draft") return "peek.noJourneyDraft";
+  if (row.captureState === "void") return "peek.noJourneyVoid";
+  return isTypedHere(row) ? "peek.noJourneyTypedHere" : "peek.noJourney";
+}
+
 /**
  * What the page and the peek say in place of a journey. An order entered here
  * that a team holds has its steps on area 2's steps page, because the tracker
@@ -48,7 +55,7 @@ export function NoJourney({
   }
   return (
     <p className="fs-14 max-w-prose text-muted-foreground">
-      {t(isTypedHere(row) ? "peek.noJourneyTypedHere" : "peek.noJourney")}
+      {t(noJourneyKey(row))}
     </p>
   );
 }

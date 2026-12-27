@@ -19,7 +19,7 @@ import type {
   SampleOrder,
   SampleScreenState,
 } from "@orderpilot/synthetic-data";
-import { SAMPLE_STEPS, sampleStepFor, type SampleStep } from "./mock-status.js";
+import { SAMPLE_STEPS, type SampleStep } from "./mock-status.js";
 
 // Mock builders for the base's screens. They read the synthetic data's sample
 // scenarios and write typed results that say so (`mock.` rule ids). They hold
@@ -138,6 +138,23 @@ export function mockTimeline(order: SampleOrder, asOf: string): TimelineStep[] {
 }
 
 /**
+ * What an order waits for in each state, as the subject of "was due on 17 Dec
+ * 2026". The status itself cannot be that subject: "Short on stock was due on
+ * 17 Dec 2026" says nothing.
+ */
+const WHAT_WAS_DUE: Partial<Record<SampleScreenState, string>> = {
+  "sample-extracted-awaiting-review": "Field review",
+  "sample-short-stock": "Stock cover",
+  "sample-pending-approval": "Approval",
+  "sample-pi-to-send": "Proforma invoice",
+  "sample-awaiting-payment": "Payment",
+  "sample-ready-to-pick": "Picking",
+  "sample-packing-list-mismatch": "Corrected packing list",
+  "sample-shipped": "Delivery",
+  "sample-invoiced": "Balance",
+};
+
+/**
  * Overdue as the dataset states it: the order has work waiting that fell due
  * before today. The words come from the dataset's scenario or the step. No
  * rule here decides what is late: that is the SLA logic, which is not ours.
@@ -160,10 +177,11 @@ export function mockOverdue(order: SampleOrder, asOf: string): OverdueFlag {
       reason: `${what} was due on ${inWords(scenario.dueDate)}`,
     };
   }
+  const what = WHAT_WAS_DUE[order.sampleScreenState] ?? "The next step";
   return {
     overdue: true,
     daysOverdue: days,
-    reason: `${sampleStepFor(order.sampleScreenState).status.label} was due on ${inWords(due)}`,
+    reason: `${what} was due on ${inWords(due)}`,
   };
 }
 

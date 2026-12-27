@@ -21,7 +21,7 @@ import type { Sort, SortId } from "./ordersQuery";
  * The one table. It is the app's own table head and body: its states (loading
  * rows that do not pulse, the error with its trace id and Retry, nothing
  * found with a way back), its sticky heading and its row checkboxes. A click
- * on a row opens the side peek; the number in the first column is the link
+ * on a row opens the side panel; the number in the first column is the link
  * that opens the order. Nothing in it animates while it is in use.
  */
 export function OrdersTable({
@@ -33,7 +33,6 @@ export function OrdersTable({
   filtered,
   sort,
   selection,
-  peeked,
   onSort,
   onPeek,
   onRetry,
@@ -47,7 +46,6 @@ export function OrdersTable({
   filtered: boolean;
   sort: Sort | null;
   selection: TableSelection<OrderRow>;
-  peeked: string | null;
   onSort: (id: SortId) => void;
   onPeek: (orderNo: string) => void;
   onRetry: () => void;
@@ -117,9 +115,6 @@ export function OrdersTable({
           }}
         />
       </Table>
-      <span className="sr-only" aria-live="polite">
-        {peeked ? t("table.peeking", { order: peeked }) : ""}
-      </span>
     </ScrollRegion>
   );
 }

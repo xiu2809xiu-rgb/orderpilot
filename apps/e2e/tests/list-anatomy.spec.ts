@@ -153,8 +153,10 @@ async function toolHeights(page: Page): Promise<number[]> {
     const seen = new Set<Element>();
     const heights: number[] = [];
     const pick = ".dx-page-actions :is(button, a)[data-slot='button']";
+    // Orders' own two are triggers, of its Filters panel and of More, so their
+    // slots have other names; its search stands in the same row.
     const tools =
-      ".dt-tools [data-slot='button'], .lp-tools [data-slot='button'], .od-toolbar [data-slot='button']";
+      ".dt-tools [data-slot='button'], .lp-tools [data-slot='button'], .od-toolbar :is(button, input)";
     for (const el of document.querySelectorAll(`main ${pick}, main ${tools}`)) {
       if (seen.has(el)) continue;
       seen.add(el);

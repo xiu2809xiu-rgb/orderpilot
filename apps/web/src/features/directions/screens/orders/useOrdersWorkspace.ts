@@ -6,7 +6,7 @@ import { todayInSingapore } from "@/lib/format";
 import { clampPage } from "@/lib/paging";
 import { tableStatusOf } from "@/lib/query-status";
 import { useSessionStore } from "@/stores/session";
-import { customersOf } from "./CustomerFilter";
+import { customersOf } from "./filters/CustomerFilter";
 import { orderColumns } from "./orderColumns";
 import { fitColumns, useFit } from "./orderFit";
 import type { OrderRow } from "./orderRow";
@@ -18,7 +18,12 @@ import {
   sortOrders,
   type SortId,
 } from "./ordersQuery";
-import { useAppliedChips } from "./useAppliedChips";
+import { SORT_COLUMN } from "./sortWords";
+import {
+  SORT_CHIP,
+  useAppliedChips,
+  type AppliedChip,
+} from "./useAppliedChips";
 import { TABLE_ID, useOrderColumns } from "./useOrderColumns";
 import { useOrderRows } from "./useOrderRows";
 import { useOrdersQuery } from "./useOrdersQuery";
@@ -35,11 +40,19 @@ const rowLabel = (row: OrderRow) => row.orderNo;
 export function useOrdersWorkspace() {
   const { t } = useTranslation("directions-orders");
   const { t: tc } = useTranslation("common");
-  const { query, change } = useOrdersQuery();
+  const { query: asked, change } = useOrdersQuery();
   const session = useSessionStore((state) => state.session);
   const who = useMemo(() => ({ role: session?.user.role }), [session]);
-  // Needs me is the team's own orders, so a role with no tasks has none.
+  // Needs me is the team's own orders, so a role with no tasks has no such
+  // view, and an address that asks for it opens All: the tab, and the list.
   const showMine = session?.permissions.includes("tasks.complete") ?? false;
+  const query = useMemo(
+    () =>
+      asked.view === "mine" && !showMine
+        ? { ...asked, view: "all" as const }
+        : asked,
+    [asked, showMine],
+  );
   const data = useOrderRows();
   const today = todayInSingapore();
 
@@ -108,6 +121,22 @@ export function useOrdersWorkspace() {
   );
   const customers = useMemo(() => customersOf(data.rows), [data.rows]);
   const chips = useAppliedChips(query, customers);
+  // The arrow in a column's heading says that the list is sorted by it. The
+  // ship date never has a heading, the board has none, and on a phone only the
+  // order's own is left: there a pill beside the filters says it.
+  const headed =
+    query.view !== "stage" &&
+    fitted.some((column) => column.id === sort?.id) &&
+    (fit !== "tiny" || sort?.id === "orderNo");
+  const sortedBy = sort && !headed ? t(SORT_COLUMN[sort.id]) : null;
+  const sortChip: AppliedChip | null = sortedBy
+    ? {
+        id: SORT_CHIP,
+        label: t("applied.sort", { column: sortedBy }),
+        remove: t("applied.unsort", { column: sortedBy }),
+        clear: { sort: null },
+      }
+    : null;
 
   // A page number past the end (`?page=99`) opens the last page, and the
   // address is rewritten so that a reload stays there. It waits for the list:
@@ -156,10 +185,9 @@ export function useOrdersWorkspace() {
     stageCounts,
     customers,
     chips,
+    sortChip,
     selection,
     showMine,
-    /** The view in force: Needs me falls back to All for a role with no tasks. */
-    view: query.view === "mine" && !showMine ? ("all" as const) : query.view,
     /** What the filters show: the stored orders, and the samples apart. */
     shown: countSources(filtered),
     /** Past due, over every order, for the line under the title. */

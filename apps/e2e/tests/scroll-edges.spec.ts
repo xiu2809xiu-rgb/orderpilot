@@ -370,10 +370,10 @@ test.describe("Scroll areas show which side has more: a box that is tall and wid
 test.describe("Scroll areas show which side has more: a box with padding", () => {
   test.use({ viewport: { width: 820, height: 600 } });
 
-  // The order peek's scroll box has padding (1.25rem 1.5rem). A browser pins a
-  // sticky box inside that padding, so without the script's correction the
-  // marks sit a padding's width inside the box and the right one is pushed out
-  // of view. The peek rarely scrolls sideways, so its content is made wide.
+  // The side panel of an order has a scroll box with padding (1.5rem). A browser
+  // pins a sticky box inside that padding, so without the script's correction
+  // the marks sit a padding's width inside the box and the right one is pushed
+  // out of view. What the panel says fits it, so its content is made larger.
   test("the marks stay on the visible box of a padded scroll box", async ({
     page,
   }) => {
@@ -387,13 +387,14 @@ test.describe("Scroll areas show which side has more: a box with padding", () =>
       // table would.
       if (el.firstElementChild instanceof HTMLElement) {
         el.firstElementChild.style.minWidth = "1400px";
+        el.firstElementChild.style.minHeight = "1400px";
       }
     });
     const before = await read(region);
-    expect(before.maxLeft, "the peek must scroll across").toBeGreaterThan(
+    expect(before.maxLeft, "the panel must scroll across").toBeGreaterThan(
       MARK_PX * 2,
     );
-    expect(before.maxTop, "the peek must scroll down").toBeGreaterThan(
+    expect(before.maxTop, "the panel must scroll down").toBeGreaterThan(
       MARK_PX * 2,
     );
     for (const [across, down] of [

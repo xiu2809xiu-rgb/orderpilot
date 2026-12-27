@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import { ALL_DONE, isInFlowHere, isTypedHere, type OrderRow } from "./orderRow";
 
 /**
- * What "Held at" says for an order, one answer for the list, the peek and the
+ * What "Held at" says for an order, one answer for the list, the panel and the
  * page. A team holds it while the tracker or, for an order entered here, area
  * 2's workflow names one, and the order is not done. A submitted order that no
  * team holds, or that was cancelled or closed, is held by nobody. That is not
