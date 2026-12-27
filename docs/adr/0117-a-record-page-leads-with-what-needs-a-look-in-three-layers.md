@@ -14,24 +14,24 @@ The three lists opened by number. A customer with a late order could stand on an
 
 1. **A record's page has three layers.** First one card, with one sentence in large text and one other figure beside it. Then the record's one list. Then what few people need, each part behind a line that opens with a press.
 
-   | Page     | The sentence, when something is wrong | The other figure              | The list                     | Behind a line                                                         |
-   | -------- | ------------------------------------- | ----------------------------- | ---------------------------- | --------------------------------------------------------------------- |
-   | Customer | "1 order late"                        | The credit used, of the limit | Its open orders              | Address, tax number and terms                                         |
-   | Vendor   | "1 delivery late"                     | What Spectra owes             | Its open purchase orders     | The items it supplies, its bank account, terms                        |
-   | Item     | "Short by 36"                         | The next delivery             | The open orders that need it | How Available adds up, purchase orders, SPRs, price and other details |
+   | Page     | The sentence, when something is wrong | The other figure              | The list                          | Behind a line                                                         |
+   | -------- | ------------------------------------- | ----------------------------- | --------------------------------- | --------------------------------------------------------------------- |
+   | Customer | "1 order late"                        | The credit used, of the limit | Its open orders, and any late one | Address, tax number and terms                                         |
+   | Vendor   | "1 delivery late"                     | What Spectra owes             | Its open purchase orders          | The items it supplies, its bank account, terms                        |
+   | Item     | "Short by 36"                         | The next delivery             | The open orders that need it      | How Available adds up, purchase orders, SPRs, price and other details |
 
-2. **The sentence is the problem, or a plain fact when there is none:** "2 orders to ship", "Next delivery on 5 Jan 2027", "46 available". Late and short are red and low is amber, and the words say it too. Where there is an order or a delivery to look at first, one line under the sentence names it. The page never says that no order is late, because an order entered in OrderPilot is not measured for lateness here.
+2. **The sentence is the problem, or a plain fact when there is none:** "2 orders to ship", "Next delivery on 5 Jan 2027", "46 available". Late and short are red and low is amber, and the words say it too. For a customer, a vendor and an item that is short, one line under the sentence names the order or the delivery to look at first. The page never says that no order is late, because an order entered in OrderPilot is not measured for lateness here.
 3. **The server says what is late and sorts it.** The page only draws. What an order waits for, and for how long, comes from the two functions that also give the tracker its reason (`whatIsDue` and `mockOverdue`, area 3), so a customer's page and Orders name the same thing. A delivery is late from midnight in Singapore after the day the goods were expected, whatever clock the viewer's computer has. A customer's orders start with the one that is late the longest, and then go by ship date. A vendor's purchase orders go by the day the goods were expected, so a late one is first. An item's orders start with the ones it is short for, then the late ones.
 4. **The lists open with the ones that need a look:** the customers with the most late orders, the vendors with the most late deliveries, the short items and then the low ones. That order holds only until somebody sorts the list. No column is marked as sorted, because nobody chose it, and the address stays as it was.
 5. **New order is the one button of a customer's page.** It opens the order form with that customer already chosen. What is typed there is kept apart from an order that was started without a customer or on another customer's page. Save and new starts the next order for the same customer. A role that may not enter orders has no button.
 6. **Credit used is the balance, of the limit.** The bar under it only draws the words. In Business Central a limit of 0 means that there is none, so the page then says so and draws no bar.
-7. **Currency is not a column.** Every amount is written with its currency. The page of a customer and of a vendor has the account's currency behind its last line, and an item has none. In the list of items the vendor waits behind Columns: the vendor filter and the item's page say it, and the descriptions need the room.
+7. **Currency is not a column.** Every amount is written with its currency, in an exported and a printed list too. The page of a customer and of a vendor has the account's currency behind its last line, and an item has none. In the list of items the vendor waits behind Columns: the vendor filter and the item's page say it, and the descriptions need the room.
 8. **What a role may not see is still the server's decision.** A figure that it keeps back shows as hidden, with the reason, also in the first layer and on a phone.
 
 ## Consequences
 
 - A vendor's bank account takes one press more. For a role that may not read it, the line opens to the reason.
-- The four stock figures of an item and the rule behind Short are one press away on its page. The list has the figures and the rule where they were.
+- The four stock figures of an item and the rule behind Short are one press away on its page. The list of items still has the figures and the rule, with the mark and Available moved to the front.
 - The pages say "late" where they said "overdue". The API keeps its word (`overdue`, `daysOverdue`).
 - Two deliveries of the sample data are planted late, because a rule that nothing in the demo shows cannot be looked at.
 - The address, tax number and terms cannot be seen at a glance any more. They are needed when somebody checks a document, and then one press is little.
