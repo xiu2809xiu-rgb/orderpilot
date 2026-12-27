@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { Clock, SystemClock } from "../../common/clock.js";
 import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { ConnectorsModule } from "../connectors/connectors.module.js";
 import { GovernanceModule } from "../governance/governance.module.js";
@@ -26,6 +27,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     syntheticSourceProvider,
     MockBusinessCentralMasterData,
     { provide: MASTER_DATA_READER, useClass: ConnectorMasterDataReader },
+    { provide: Clock, useClass: SystemClock },
     MasterDataService,
     StockLookup,
     CustomerLookup,

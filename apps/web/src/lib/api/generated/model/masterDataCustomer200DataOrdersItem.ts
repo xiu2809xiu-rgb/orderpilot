@@ -5,9 +5,10 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
-import type { MasterDataCustomer200DataOpenOrdersItemAmount } from './masterDataCustomer200DataOpenOrdersItemAmount.ts';
+import type { MasterDataCustomer200DataOrdersItemAmount } from './masterDataCustomer200DataOrdersItemAmount.ts';
+import type { MasterDataCustomer200DataOrdersItemOverdue } from './masterDataCustomer200DataOrdersItemOverdue.ts';
 
-export type MasterDataCustomer200DataOpenOrdersItem = {
+export type MasterDataCustomer200DataOrdersItem = {
   /** @minLength 1 */
   orderNo: string;
   /** @minLength 1 */
@@ -18,5 +19,7 @@ export type MasterDataCustomer200DataOpenOrdersItem = {
   shipmentDate: string | null;
   /** @minLength 1 */
   status: string;
-  amount: MasterDataCustomer200DataOpenOrdersItemAmount;
+  amount: MasterDataCustomer200DataOrdersItemAmount;
+  /** @nullable */
+  overdue: MasterDataCustomer200DataOrdersItemOverdue;
 };

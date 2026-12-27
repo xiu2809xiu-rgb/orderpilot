@@ -489,7 +489,7 @@ describe("master data routes (mock Business Central)", () => {
       const shown = customerResponseSchema.parse(
         (await get("SUPPORT", `${M}/customers/${customer.no}`)).body,
       );
-      const numbers = shown.data.openOrders.map((o) => o.orderNo);
+      const numbers = shown.data.orders.map((o) => o.orderNo);
       expect(numbers).toContain(orderNo);
       expect(numbers).not.toContain("SO-20261108-0002");
       const after = await figures();

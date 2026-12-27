@@ -530,11 +530,11 @@ describe("submitting draft orders over HTTP", () => {
           (await read("SUPPORT", `${M}/customers/${customer.no}`)).body,
         ).data;
       const before = await figures();
-      const open = (await customerPage()).openOrders.map((o) => o.orderNo);
+      const open = (await customerPage()).orders.map((o) => o.orderNo);
       expect(open).not.toContain(mine.orderNo);
       expect((await submit("SUPPORT", mine.orderNo)).status).toBe(200);
       const after = await figures();
-      expect((await customerPage()).openOrders.map((o) => o.orderNo)).toContain(
+      expect((await customerPage()).orders.map((o) => o.orderNo)).toContain(
         mine.orderNo,
       );
       expect(after.orderLines.map((l) => l.orderNo)).toContain(mine.orderNo);

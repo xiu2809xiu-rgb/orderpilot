@@ -10,6 +10,7 @@ import {
 } from "./domain/order-mapping.js";
 import { MasterDataService } from "./master-data.service.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
+import { SystemClock } from "../../common/clock.js";
 
 const dataset = createSyntheticDataset();
 const reader = new MockBusinessCentralMasterData(() => dataset);
@@ -71,17 +72,22 @@ describe("master data asks the directory", () => {
         stored("SO-20261108-0002", "draft"),
         stored("SO-20261108-0003", "void"),
       ]),
+      new SystemClock(),
     );
-    const without = new MasterDataService(reader, directory([]));
+    const without = new MasterDataService(
+      reader,
+      directory([]),
+      new SystemClock(),
+    );
 
-    it("shows a submitted order among a customer's open orders, and no draft or void one", async () => {
+    it("shows a submitted order among a customer's orders, and no draft or void one", async () => {
       const shown = await withStored.customer(customer.no, "SUPPORT");
-      const numbers = shown.openOrders.map((order) => order.orderNo);
+      const numbers = shown.orders.map((order) => order.orderNo);
       expect(numbers).toContain("SO-20261108-0001");
       expect(numbers).not.toContain("SO-20261108-0002");
       expect(numbers).not.toContain("SO-20261108-0003");
       const before = await without.customer(customer.no, "SUPPORT");
-      expect(shown.openOrders).toHaveLength(before.openOrders.length + 1);
+      expect(shown.orders).toHaveLength(before.orders.length + 1);
     });
 
     it("shows a submitted order on the item's lines, and leaves Business Central's figures alone", async () => {

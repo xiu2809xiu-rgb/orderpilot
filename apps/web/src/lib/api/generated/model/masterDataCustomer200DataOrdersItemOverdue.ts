@@ -6,18 +6,17 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export type MasterDataCustomer200DataOverdueOrdersItem = {
-  /** @minLength 1 */
-  orderNo: string;
-  /** @minLength 1 */
-  externalDocumentNo: string;
+/**
+ * @nullable
+ */
+export type MasterDataCustomer200DataOrdersItemOverdue = {
   /**
      * @minimum 1
      * @maximum 9007199254740991
      */
   daysOverdue: number;
   /** @minLength 1 */
-  step: string;
+  what: string;
   /** @minLength 1 */
   dueDate: string;
-};
+} | null;

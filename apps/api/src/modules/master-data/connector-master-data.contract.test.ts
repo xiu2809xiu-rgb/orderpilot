@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Secret } from "../../common/secret.js";
 import { BusinessCentralConnector } from "../connectors/business-central/business-central-connector.js";
 import { OfflineConnector } from "../connectors/offline/offline-connector.js";
-import { fakeRuntime } from "../connectors/testing/fake-runtime.contract.js";
+import {
+  FakeClock,
+  fakeRuntime,
+} from "../connectors/testing/fake-runtime.contract.js";
 import { RealisticFront } from "../connectors/testing/realistic-front.contract.js";
 import {
   startMock,
@@ -43,6 +46,7 @@ function stack(
     service: new MasterDataService(
       reader,
       new SampleOrderSource(() => mock.dataset),
+      new FakeClock(Date.parse(`${mock.dataset.asOf}T04:00:00.000Z`)),
     ),
     stock: new StockLookup(reader),
   };

@@ -6225,6 +6225,7 @@
                 "qtyOnSalesOrder",
                 "qtyOnPurchOrder",
                 "availableStock",
+                "availability",
                 "unitPrice"
               ]
             }
@@ -6722,6 +6723,27 @@
                                   "purchaseOrderStatus"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "overdue": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "daysOverdue": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "what": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "dueDate": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": ["daysOverdue", "what", "dueDate"],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -6733,7 +6755,8 @@
                               "status",
                               "quantity",
                               "heldOut",
-                              "shortfall"
+                              "shortfall",
+                              "overdue"
                             ],
                             "additionalProperties": false
                           }
@@ -6772,6 +6795,11 @@
                               "expectedReceiptDate": {
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "daysOverdue": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
                               },
                               "outstandingQuantity": {
                                 "type": "string",
@@ -6829,6 +6857,7 @@
                               "purchaseOrderNo",
                               "orderDate",
                               "expectedReceiptDate",
+                              "daysOverdue",
                               "outstandingQuantity",
                               "unitCost",
                               "sprRecordNo"
@@ -7369,7 +7398,7 @@
                           ],
                           "additionalProperties": false
                         },
-                        "openOrders": {
+                        "orders": {
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -7436,6 +7465,27 @@
                                   "reason"
                                 ],
                                 "additionalProperties": false
+                              },
+                              "overdue": {
+                                "nullable": true,
+                                "type": "object",
+                                "properties": {
+                                  "daysOverdue": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "what": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "dueDate": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  }
+                                },
+                                "required": ["daysOverdue", "what", "dueDate"],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -7444,44 +7494,8 @@
                               "orderDate",
                               "shipmentDate",
                               "status",
-                              "amount"
-                            ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "overdueOrders": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "orderNo": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "externalDocumentNo": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "daysOverdue": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 9007199254740991
-                              },
-                              "step": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "dueDate": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            },
-                            "required": [
-                              "orderNo",
-                              "externalDocumentNo",
-                              "daysOverdue",
-                              "step",
-                              "dueDate"
+                              "amount",
+                              "overdue"
                             ],
                             "additionalProperties": false
                           }
@@ -7501,8 +7515,7 @@
                         "taxRegistrationNumber",
                         "creditLimitLcy",
                         "balanceLcy",
-                        "openOrders",
-                        "overdueOrders"
+                        "orders"
                       ],
                       "additionalProperties": false
                     },
@@ -7574,6 +7587,7 @@
                 "no",
                 "name",
                 "openPurchaseOrders",
+                "overduePurchaseOrders",
                 "itemsSupplied",
                 "balanceLcy"
               ]
@@ -7619,6 +7633,11 @@
                             "minLength": 1
                           },
                           "openPurchaseOrders": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "overduePurchaseOrders": {
                             "type": "integer",
                             "minimum": 0,
                             "maximum": 9007199254740991
@@ -7678,6 +7697,7 @@
                           "currencyCode",
                           "paymentTermsCode",
                           "openPurchaseOrders",
+                          "overduePurchaseOrders",
                           "itemsSupplied",
                           "balanceLcy"
                         ],
@@ -8009,6 +8029,11 @@
                                 "type": "string",
                                 "minLength": 1
                               },
+                              "daysOverdue": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
                               "lines": {
                                 "type": "integer",
                                 "minimum": 1,
@@ -8070,6 +8095,7 @@
                               "no",
                               "orderDate",
                               "expectedReceiptDate",
+                              "daysOverdue",
                               "lines",
                               "outstandingQuantity",
                               "total",
