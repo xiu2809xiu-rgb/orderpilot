@@ -40,8 +40,9 @@ const names = () =>
 const ticked = () =>
   within(list())
     .getAllByRole("option")
-    .filter((option) =>
-      must(option.querySelector("svg")).classList.contains("opacity-100"),
+    .filter(
+      (option) =>
+        !must(option.querySelector("svg")).classList.contains("invisible"),
     )
     .map((option) => option.textContent);
 

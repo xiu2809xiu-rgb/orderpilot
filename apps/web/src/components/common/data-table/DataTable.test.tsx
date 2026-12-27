@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { DataTable, type DataTableProps } from "./DataTable";
 import { DEFAULT_QUERY, type DataTableColumn, type TableQuery } from "./types";
@@ -134,7 +135,7 @@ describe("DataTable with a server", () => {
     const user = userEvent.setup();
     render(<Harness />);
     await user.click(screen.getByRole("button", { name: "Next page" }));
-    await user.selectOptions(screen.getByLabelText("Rows per page"), "25");
+    await choose(user, screen.getByLabelText("Rows per page"), "25");
     expect(screen.getByText("Showing 1 to 23 of 23")).toBeInTheDocument();
   });
 

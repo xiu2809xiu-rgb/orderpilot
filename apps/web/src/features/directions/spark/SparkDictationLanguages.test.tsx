@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -19,6 +13,7 @@ import {
 } from "vitest";
 import { HttpResponse, http } from "msw";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import SparkPanel from "./SparkPanel";
@@ -50,6 +45,14 @@ afterEach(() => {
 const MIC = { name: /^Dictate your question/ };
 const SUPPORT_ID = "00000000-0000-4000-8000-000000000004";
 const PICKER = { name: "Dictation language" };
+/** Each language as the menu says it, in its own script. */
+const SAID = {
+  en: "English",
+  zh: "中文",
+  ms: "Bahasa Melayu",
+  ta: "தமிழ்",
+  hi: "हिन्दी",
+} as const;
 
 const tree = (open: boolean) => (
   <MemoryRouter initialEntries={["/directions/spectra/home"]}>
@@ -76,6 +79,10 @@ type Started = Awaited<ReturnType<typeof start>>;
 const mic = (dialog: HTMLElement) => within(dialog).getByRole("button", MIC);
 const picker = (dialog: HTMLElement) =>
   within(dialog).getByRole("combobox", PICKER);
+const speak = (
+  { user, dialog }: Pick<Started, "user" | "dialog">,
+  language: keyof typeof SAID,
+) => choose(user, picker(dialog), SAID[language]);
 /** Lets what the panel asks at once, and the rule's answer, arrive. */
 const settle = () =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)));
@@ -94,9 +101,11 @@ async function press(
 describe("dictation languages: the choice", () => {
   it("offers the five, each option in its own script and with its own lang", async () => {
     installFakeSpeech({ available: ["available"] });
-    const { dialog } = await start();
+    const { dialog, user } = await start();
     await within(dialog).findByRole("button", MIC);
-    const options = within(picker(dialog)).getAllByRole("option");
+    expect(picker(dialog)).toHaveTextContent(/^English$/);
+    await user.click(picker(dialog));
+    const options = await screen.findAllByRole("option");
     expect(options.map((o) => [o.textContent, o.getAttribute("lang")])).toEqual(
       [
         ["English", "en-US"],
@@ -106,7 +115,12 @@ describe("dictation languages: the choice", () => {
         ["हिन्दी", "hi-IN"],
       ],
     );
-    expect(picker(dialog)).toHaveValue("en");
+    // The closed field says the language in its own script too.
+    await user.click(screen.getByRole("option", { name: SAID.ta }));
+    expect(within(picker(dialog)).getByText(SAID.ta)).toHaveAttribute(
+      "lang",
+      "ta-IN",
+    );
   });
 
   it("keeps the picker out of the input row, under it, with a visible label", async () => {
@@ -131,13 +145,13 @@ describe("dictation languages: the choice", () => {
     ["ms", "ms-MY"],
     ["ta", "ta-IN"],
     ["hi", "hi-IN"],
-  ])(
+  ] as const)(
     "listens for %s as %s, and asked the browser about that tag",
     async (id, tag) => {
       const browser = installFakeSpeech({ available: ["available"] });
       const view = await start();
       await within(view.dialog).findByRole("button", MIC);
-      await view.user.selectOptions(picker(view.dialog), id);
+      await speak(view, id);
       await press(view, browser);
       expect(browser.latest().lang).toBe(tag);
       expect(browser.availableTags()).toContain(tag);
@@ -148,7 +162,7 @@ describe("dictation languages: the choice", () => {
     installFakeSpeech({ available: ["available"] });
     const first = await start();
     await within(first.dialog).findByRole("button", MIC);
-    await first.user.selectOptions(picker(first.dialog), "ta");
+    await speak(first, "ta");
     expect(localStorage.getItem(`op.spark.dictationLang.${SUPPORT_ID}`)).toBe(
       "ta",
     );
@@ -156,20 +170,21 @@ describe("dictation languages: the choice", () => {
     const again = await start();
     expect(
       await within(again.dialog).findByRole("combobox", PICKER),
-    ).toHaveValue("ta");
+    ).toHaveTextContent(SAID.ta);
     again.view.unmount();
     signIn("FINANCE");
     const other = await start();
     expect(
       await within(other.dialog).findByRole("combobox", PICKER),
-    ).toHaveValue("en");
+    ).toHaveTextContent(SAID.en);
   });
 
   it("names the language in the microphone's name and says the change in the status region", async () => {
     installFakeSpeech({ available: ["available"] });
-    const { user, dialog } = await start();
+    const view = await start();
+    const { dialog } = view;
     await within(dialog).findByRole("button", MIC);
-    await user.selectOptions(picker(dialog), "zh");
+    await speak(view, "zh");
     expect(
       within(dialog).getByRole("button", {
         name: "Dictate your question in Chinese (Mandarin, Simplified)",
@@ -182,7 +197,7 @@ describe("dictation languages: the choice", () => {
     ).toBeVisible();
   });
 
-  it("is locked while setting up and while listening, and a change asked for then changes nothing", async () => {
+  it("is locked while setting up, and a press on it then opens nothing", async () => {
     const browser = installFakeSpeech({
       available: ["downloadable"],
       install: "never",
@@ -197,8 +212,9 @@ describe("dictation languages: the choice", () => {
     );
     await within(dialog).findByText("Setting up dictation on this computer.");
     expect(picker(dialog)).toBeDisabled();
-    fireEvent.change(picker(dialog), { target: { value: "zh" } });
-    expect(picker(dialog)).toHaveValue("en");
+    await user.click(picker(dialog));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(picker(dialog)).toHaveTextContent(SAID.en);
     expect(browser.availableTags()).not.toContain("zh-CN");
     expect(
       localStorage.getItem(`op.spark.dictationLang.${SUPPORT_ID}`),
@@ -220,12 +236,12 @@ describe("dictation languages: the choice", () => {
     const view = await start();
     await within(view.dialog).findByRole("button", MIC);
     await view.user.click(mic(view.dialog));
-    fireEvent.change(picker(view.dialog), { target: { value: "zh" } });
+    await speak(view, "zh");
     await act(async () => {
       answer({ state: "granted" });
       await new Promise<void>((resolve) => setTimeout(resolve, 60));
     });
-    expect(picker(view.dialog)).toHaveValue("zh");
+    expect(picker(view.dialog)).toHaveTextContent(SAID.zh);
     expect(browser.instances.map((made) => made.lang)).not.toContain("en-US");
     expect(browser.instances).toHaveLength(0);
   });
@@ -255,7 +271,7 @@ describe("dictation languages: what the browser can do", () => {
     });
     const view = await start();
     await within(view.dialog).findByRole("button", MIC);
-    await view.user.selectOptions(picker(view.dialog), "zh");
+    await speak(view, "zh");
     await settle();
     const before = view.calls.rule;
     await press(view, browser);
@@ -268,9 +284,10 @@ describe("dictation languages: what the browser can do", () => {
       availableFor: { "ms-MY": "unavailable" },
       available: ["available"],
     });
-    const { user, dialog } = await start(true);
+    const view = await start(true);
+    const { user, dialog } = view;
     await within(dialog).findByRole("button", MIC);
-    await user.selectOptions(picker(dialog), "ms");
+    await speak(view, "ms");
     await user.click(mic(dialog));
     const notice = await within(dialog).findByRole("region", {
       name: "Before you dictate",
@@ -290,14 +307,14 @@ describe("dictation languages: what the browser can do", () => {
     const view = await start(false);
     const { user, dialog } = view;
     await within(dialog).findByRole("button", MIC);
-    await user.selectOptions(picker(dialog), "ta");
+    await speak(view, "ta");
     await user.click(mic(dialog));
     await within(dialog).findByText(
       "This browser does not offer dictation in Tamil. Pick English, or type your question.",
     );
     expect(mic(dialog)).toBeVisible();
     expect(picker(dialog)).toBeEnabled();
-    await user.selectOptions(picker(dialog), "en");
+    await speak(view, "en");
     await press(view, browser);
     expect(browser.latest().lang).toBe("en-US");
   });
@@ -306,9 +323,9 @@ describe("dictation languages: what the browser can do", () => {
     const browser = installFakeSpeech({ available: ["unavailable"] });
     localStorage.setItem(`op.spark.dictation.${SUPPORT_ID}`, "service");
     const view = await start(true);
-    const { user, dialog } = view;
+    const { dialog } = view;
     await within(dialog).findByRole("button", MIC);
-    await user.selectOptions(picker(dialog), "hi");
+    await speak(view, "hi");
     await press(view, browser);
     act(() => {
       browser.latest().begin();
@@ -323,9 +340,10 @@ describe("dictation languages: what the browser can do", () => {
 
   it("names the language in the notice that offers the speech files", async () => {
     installFakeSpeech({ availableFor: { "ta-IN": "downloadable" } });
-    const { user, dialog } = await start(false);
+    const view = await start(false);
+    const { user, dialog } = view;
     await within(dialog).findByRole("button", MIC);
-    await user.selectOptions(picker(dialog), "ta");
+    await speak(view, "ta");
     await user.click(mic(dialog));
     expect(
       await within(dialog).findByText(/downloads its Tamil speech files once/),
@@ -339,7 +357,7 @@ describe("dictation languages: what the browser can do", () => {
     localStorage.setItem(`op.spark.dictation.${SUPPORT_ID}.hi`, "device");
     const view = await start(false);
     await within(view.dialog).findByRole("button", MIC);
-    await view.user.selectOptions(picker(view.dialog), "ta");
+    await speak(view, "ta");
     await view.user.click(mic(view.dialog));
     await within(view.dialog).findByText("Before you dictate");
     expect(browser.instances).toHaveLength(0);
@@ -384,10 +402,10 @@ describe("dictation languages: the pre-check", () => {
   it("asks once more for each language chosen, once", async () => {
     hasDictatedBefore();
     const browser = installFakeSpeech({ available: ["available"] });
-    const { user, dialog } = await start();
-    await within(dialog).findByRole("button", MIC);
-    await user.selectOptions(picker(dialog), "zh");
-    await user.selectOptions(picker(dialog), "en");
+    const view = await start();
+    await within(view.dialog).findByRole("button", MIC);
+    await speak(view, "zh");
+    await speak(view, "en");
     await settle();
     expect(browser.availableTags()).toEqual(["en-US", "zh-CN"]);
   });
@@ -521,12 +539,12 @@ describe("dictation languages: what is said reaches Spark whole", () => {
     const view = await start();
     const { user, dialog, field, calls } = view;
     await within(dialog).findByRole("button", MIC);
-    const words: [string, string, string][] = [
+    const words: [keyof typeof SAID, string, string][] = [
       ["zh", "zh-CN", "库存里有多少显示器？"],
       ["hi", "hi-IN", "कितने मॉनिटर हैं?"],
     ];
     for (const [index, [id, tag, said]] of words.entries()) {
-      await user.selectOptions(picker(dialog), id);
+      await speak(view, id);
       await settle();
       await press(view, browser, index + 1);
       expect(browser.latest().lang).toBe(tag);

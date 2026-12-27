@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { Field, NativeSelect } from "@/components/common/data-table/Field";
+import { Field } from "@/components/common/data-table/Field";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { cn } from "@/lib/utils";
 
 interface FilterSelectProps {
@@ -29,24 +30,19 @@ export function FilterSelect({
   const known = value === "" || options.some((o) => o.value === value);
   return (
     <Field label={label} htmlFor={id}>
-      <NativeSelect
+      <SelectMenu
         id={id}
         value={value}
-        className={cn("lp-select", showLabel && "lp-wide")}
-        onChange={(event) => {
-          onChange(event.target.value || undefined);
+        className={cn("dt-control lp-select", showLabel && "lp-wide")}
+        options={[
+          { value: "", label: allLabel },
+          ...(known ? [] : [{ value, label: describe?.(value) ?? value }]),
+          ...options,
+        ]}
+        onChange={(next) => {
+          onChange(next || undefined);
         }}
-      >
-        <option value="">{allLabel}</option>
-        {known ? null : (
-          <option value={value}>{describe?.(value) ?? value}</option>
-        )}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </NativeSelect>
+      />
     </Field>
   );
 }

@@ -80,6 +80,14 @@
   max-width: none;
 }
 
+/* Two to a row on a phone, where a column is narrower than that least width. */
+@media (max-width: 47.99rem) {
+  .lp-select,
+  .lp-lookup {
+    min-width: 0;
+  }
+}
+
 .dt-range {
   display: flex;
   flex-wrap: wrap;

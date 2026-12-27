@@ -14,6 +14,7 @@ import i18n from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { ListPage } from "./ListPage";
 import { printer } from "./printDocument";
@@ -424,9 +425,10 @@ describe("the filter bar", () => {
     renderList();
     expect(screen.queryByRole("combobox", { name: "Owner" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "More filters" }));
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       screen.getByRole("combobox", { name: "Owner" }),
-      "mei",
+      "Mei Tan",
     );
     const chips = screen.getByRole("list", { name: "Active filters" });
     expect(within(chips).getByText("Owner: Mei Tan")).toBeVisible();
@@ -498,7 +500,7 @@ describe("the filter bar", () => {
 
   it("holds a hand-edited page size to the default instead of breaking the page", () => {
     renderList({}, { path: "/items?pageSize=500" });
-    expect(screen.getByLabelText("Rows per page")).toHaveValue("25");
+    expect(screen.getByLabelText("Rows per page")).toHaveTextContent(/^25$/);
   });
 
   it("keeps the / key on the quick search", () => {

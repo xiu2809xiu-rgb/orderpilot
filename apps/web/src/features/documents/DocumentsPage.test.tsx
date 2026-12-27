@@ -24,6 +24,7 @@ import { apiClient } from "@/lib/api/instance";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import DocumentsPage from "./DocumentsPage";
@@ -200,9 +201,10 @@ describe("the Documents page", () => {
     await screen.findByText("synthetic order 0001.pdf");
     expect(seen[0]).toContain("state=needs_review");
     expect(seen[0]).toContain("page=2");
-    await userEvent.selectOptions(
+    await choose(
+      userEvent,
       screen.getByRole("combobox", { name: "State" }),
-      "failed",
+      "Failed",
     );
     await waitFor(() => {
       expect(seen.at(-1)).toContain("state=failed");

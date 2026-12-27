@@ -15,6 +15,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Toaster } from "@/components/common";
 import { useToastStore } from "@/components/common/toast";
 import { createQueryClient } from "@/lib/query";
+import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
@@ -209,14 +210,8 @@ describe("GovernancePage", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Copy a role" }),
     );
-    await userEvent.selectOptions(
-      screen.getByLabelText("Copy from"),
-      "FINANCE",
-    );
-    await userEvent.selectOptions(
-      screen.getByLabelText("Copy to"),
-      "LOGISTICS",
-    );
+    await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
+    await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
     await userEvent.click(screen.getByRole("button", { name: "Copy" }));
     await userEvent.click(
       await screen.findByRole("button", { name: "Copy and replace" }),
@@ -241,14 +236,8 @@ describe("GovernancePage", () => {
       await userEvent.click(
         await screen.findByRole("button", { name: "Copy a role" }),
       );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy from"),
-        "FINANCE",
-      );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy to"),
-        "LOGISTICS",
-      );
+      await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
+      await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
       await userEvent.click(screen.getByRole("button", { name: "Copy" }));
     };
 
@@ -281,14 +270,8 @@ describe("GovernancePage", () => {
       expect(await screen.findByRole("dialog")).not.toHaveTextContent(
         /data scope/i,
       );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy from"),
-        "FINANCE",
-      );
-      await userEvent.selectOptions(
-        screen.getByLabelText("Copy to"),
-        "LOGISTICS",
-      );
+      await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
+      await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
       await userEvent.click(screen.getByRole("button", { name: "Copy" }));
       const confirm = await screen.findByRole("dialog", {
         name: "Replace what Logistics holds?",
@@ -305,8 +288,8 @@ describe("GovernancePage", () => {
       await userEvent.click(
         await screen.findByRole("button", { name: "Back" }),
       );
-      expect(screen.getByLabelText("Copy from")).toHaveValue("FINANCE");
-      expect(screen.getByLabelText("Copy to")).toHaveValue("LOGISTICS");
+      expect(screen.getByLabelText("Copy from")).toHaveTextContent(/^Finance$/);
+      expect(screen.getByLabelText("Copy to")).toHaveTextContent(/^Logistics$/);
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).toBeNull();
@@ -394,9 +377,10 @@ describe("GovernancePage", () => {
     it("shows only the chosen role's column, with every row", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage();
-      await userEvent.selectOptions(
+      await choose(
+        userEvent,
         await screen.findByLabelText("Filter by role"),
-        "FINANCE",
+        "Finance",
       );
       expect(columnNames()).toEqual(["Permission", "Finance"]);
       expect(rowNames().length).toBe(PERMISSIONS.length);
@@ -410,9 +394,10 @@ describe("GovernancePage", () => {
     it("shows only the chosen group's rows", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage();
-      await userEvent.selectOptions(
+      await choose(
+        userEvent,
         await screen.findByLabelText("Filter by permission group"),
-        "approvals",
+        "Approvals, payments",
       );
       expect(rowNames()).toEqual([
         "Approve or rejectapprovals.decide",
@@ -424,9 +409,10 @@ describe("GovernancePage", () => {
     it("keeps the filters in the address bar, beside the tab", async () => {
       signIn("SYSTEM_ADMIN");
       renderPage("/governance?tab=matrix");
-      await userEvent.selectOptions(
+      await choose(
+        userEvent,
         await screen.findByLabelText("Filter by role"),
-        "FINANCE",
+        "Finance",
       );
       const address = screen.getByRole("status", { name: "Address" });
       expect(address).toHaveTextContent("tab=matrix");
@@ -924,14 +910,15 @@ describe("GovernancePage", () => {
       ),
     );
     renderPage("/governance?tab=ai");
-    const select = await screen.findByRole("combobox", {
+    const field = await screen.findByRole("combobox", {
       name: "Classification",
     });
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Public", "Internal", "Confidential", "Restricted"]);
+    expect(await rowsOf(userEvent, field)).toEqual([
+      "Public",
+      "Internal",
+      "Confidential",
+      "Restricted",
+    ]);
   });
 
   it("shows how a refusal looks, in the page and in the envelope", async () => {

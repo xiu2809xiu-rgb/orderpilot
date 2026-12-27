@@ -819,7 +819,7 @@ describe("the audit table, folded for the demo", () => {
       name: "More filters (2 in use)",
     });
     expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText("Role")).toHaveValue("FINANCE");
+    expect(screen.getByLabelText("Role")).toHaveTextContent(/^Finance$/);
   });
 
   it("shortens a record's ID, keeps the whole in its title, and offers to copy it", async () => {
