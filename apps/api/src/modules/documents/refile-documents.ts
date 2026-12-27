@@ -23,7 +23,7 @@ try {
     readFiles: ENV_FILES,
   });
   const app = await NestFactory.createApplicationContext(
-    AppModule.register(config),
+    AppModule.register(config, "script"),
     nestOptions({ logger: false, abortOnError: false }),
   );
   try {

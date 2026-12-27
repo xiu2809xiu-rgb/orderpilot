@@ -6,10 +6,7 @@ import { RunningProcess, type ProcessKind } from "./running-process.js";
 @Global()
 @Module({})
 export class ConfigModule {
-  static forRoot(
-    config: AppConfig,
-    kind: ProcessKind = "script",
-  ): DynamicModule {
+  static forRoot(config: AppConfig, kind: ProcessKind): DynamicModule {
     return {
       module: ConfigModule,
       providers: [

@@ -24,7 +24,7 @@ try {
     readFiles: ENV_FILES,
   });
   const app = await NestFactory.createApplicationContext(
-    AppModule.register(config),
+    AppModule.register(config, "script"),
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest 12.6 made its options a class, and a literal is how its docs pass them
     { logger: false, abortOnError: false },
   );

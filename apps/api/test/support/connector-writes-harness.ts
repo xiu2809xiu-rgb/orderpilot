@@ -65,7 +65,7 @@ export async function createWritesContext(
   connector?: SystemConnector,
 ): Promise<WritesContext> {
   let builder = Test.createTestingModule({
-    imports: [AppModule.register(testConfig())],
+    imports: [AppModule.register(testConfig(), "script")],
   });
   if (connector !== undefined) {
     builder = builder.overrideProvider(SYSTEM_CONNECTOR).useValue(connector);

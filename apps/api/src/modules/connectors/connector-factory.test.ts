@@ -72,7 +72,10 @@ describe("ConnectorsModule", () => {
     env: NodeJS.ProcessEnv,
   ): Promise<SystemConnector> {
     const module = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot(AppConfig.fromEnv(env)), ConnectorsModule],
+      imports: [
+        ConfigModule.forRoot(AppConfig.fromEnv(env), "script"),
+        ConnectorsModule,
+      ],
     }).compile();
     return module.get<SystemConnector>(SYSTEM_CONNECTOR);
   }

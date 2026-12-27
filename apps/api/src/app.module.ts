@@ -41,13 +41,10 @@ import { SystemModule } from "./system/system.module.js";
 export class AppModule {
   /**
    * The configuration is built first (main.ts) and handed in, so nothing here
-   * reads process.env. Whoever boots the modules says what the process is.
-   * Without a word it is a script, which works through no queue.
+   * reads process.env. Whoever boots the modules says what the process is,
+   * because that decides whether it takes jobs.
    */
-  static register(
-    config: AppConfig,
-    kind: ProcessKind = "script",
-  ): DynamicModule {
+  static register(config: AppConfig, kind: ProcessKind): DynamicModule {
     return {
       module: AppModule,
       imports: [

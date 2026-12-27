@@ -69,7 +69,7 @@ Step 1 stores a person's own PDF and says so. Nothing opens it. Step 2 reads its
 - **The background rule can keep a flag that an honest file does not deserve.** White text on a gradient, on a pattern fill, under a form XObject or on a band drawn with a soft mask stays flagged, because none of them counts as a plain background. A false flag costs a person one look; a missed one would cost a hidden value.
 - **A scan is stored and not read.** There is no OCR, and no page image is sent to a model.
 - **Segments with the text are stored per page, whole.** There is no retention rule yet, as for the file itself in ADR 0075 (step 10, [ADR 0090](0090-deleting-an-upload-and-how-long-uploads-are-kept.md), adds one and a delete). Deleting a document deletes its pages (the foreign key cascades).
-- **The sweep runs in every API that serves requests.** Each change is conditional on the row still being where the sweep saw it, so two of them do no harm.
+- **The sweep runs in each process that runs the jobs:** the worker, and the API under `pnpm dev` ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), decision 27). Each change is conditional on the row still being where the sweep saw it, so two of them do no harm.
 
 ## Not built
 

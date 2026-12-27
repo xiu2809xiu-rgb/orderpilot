@@ -51,7 +51,7 @@
 ### Step 3: the worker
 
 24. **The worker does the background jobs.** It reads documents and their fields, sends reminders and escalations, and hands out events. It is the API's image with another command. It boots the same modules and serves no request, because the jobs need nearly all of them: the documents, the orders, the AI gateway, master data and the audit trail. A reader that takes all the memory it may have then ends a job, and not the requests of people at work.
-25. **The file that starts a process says what it is:** an API, a worker or a script. `RunningProcess` answers from that whether it takes jobs. Until now a job looked for an HTTP server to find out, and a worker has none. A script, such as the seed, takes none.
+25. **The file that starts a process says what it is:** an API, a worker or a script. `RunningProcess` answers from that whether it takes jobs. Until now a job looked for an HTTP server to find out, and a worker has none. A script, such as the seed, takes none. A file that does not say what it is does not compile.
 26. **One base class for every job** (`QueueConsumer`). It has the connection, the sweep at the start and every minute, the check of what a job says, and an end that waits five seconds at the most. A job says what to do and what its log line may quote. Each of the five had its own copy of the rest.
 27. **The API does the jobs too, unless it is told not to** (`API_RUNS_JOBS`). So `pnpm dev` and the tests need no second process. Both compose files say `false`, and `check-deploy-files.mjs` refuses the server's file without it. Two processes at work at once do no harm: a job goes to one of them, and what both sweeps find is done once.
 28. **The worker is healthy for as long as Redis answers it,** and a release waits for that as it waits for the API ([ADR 0086](0086-the-deployment.md), decision 8). Without the worker nothing is read and no reminder goes out, and no page would say why. It does not ask the database, because a question every ten seconds would keep the live one awake, and its hours are counted.
@@ -105,6 +105,7 @@ For live updates:
 For the worker:
 
 - While the worker is away an upload stays at its first step, and reminders and events wait. All of it goes on by itself when the worker is back, and nothing is lost.
+- A read that is under way when the worker stops is not taken up again. The worker waits five seconds for it. After that the page goes on saying that the document is being read, until the time limit of that step: 5 minutes for the text, and 23 for the fields with the default settings. Then it says that the time ran out, and offers another try. It was the same when the API did the jobs. With the Mock AI a read is over in a few seconds.
 - The worker is a second process with connections to PostgreSQL, Redis and the storage. On the server its limit goes from 384 to 640 MB, because it reads the documents now (ADR 0086, decision 12).
 - What the worker stores reaches open pages like any other change: it tells of it through Redis (decision 16).
 - **Going back to an older image:** its API does not know the setting and runs the jobs itself, and its worker runs none. So a roll-back works without a change on the server.

@@ -11,7 +11,10 @@ import { RefusingMailer } from "./refusing-mailer.js";
 
 async function mailerFor(env: NodeJS.ProcessEnv): Promise<Mailer> {
   const ref = await Test.createTestingModule({
-    imports: [ConfigModule.forRoot(AppConfig.fromEnv(env)), MailModule],
+    imports: [
+      ConfigModule.forRoot(AppConfig.fromEnv(env), "script"),
+      MailModule,
+    ],
   }).compile();
   return ref.get(Mailer);
 }

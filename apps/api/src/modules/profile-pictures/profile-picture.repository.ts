@@ -254,11 +254,13 @@ export class ProfilePictureRepository {
     return rows.map(toRecord);
   }
 
-  async markObjectDeleted(id: string, at: Date): Promise<void> {
-    await this.database.client.profilePicture.update({
-      where: { id },
+  /** False when somebody else has marked it already. */
+  async markObjectDeleted(id: string, at: Date): Promise<boolean> {
+    const { count } = await this.database.client.profilePicture.updateMany({
+      where: { id, objectDeletedAt: null },
       data: { objectDeletedAt: at },
     });
+    return count > 0;
   }
 }
 
