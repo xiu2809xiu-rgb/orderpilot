@@ -2,7 +2,7 @@
 
 For the owners of areas 2, 3 and 4. A domain event tells the other areas that something happened, such as "this document was confirmed". Whoever publishes it does not know who listens, and whoever listens does not import the publisher. The reasons are in [ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md). The code is `apps/api/src/events`.
 
-An event is a row in the table `OutboxEvent`, written in the same transaction as the change it tells of. After the commit the API hands it to every handler of its name, usually within a second.
+An event is a row in the table `OutboxEvent`, written in the same transaction as the change it tells of. After the commit a background job hands it to every handler of its name, usually within a second.
 
 ## The events today
 
@@ -82,13 +82,54 @@ await this.database.transaction(async () => {
 - `revision` tells this event from an earlier one of the same name about the same record, such as the version the change gave it. The same three published twice are one event, for as long as the first is kept: until 7 days after it was delivered.
 - An event is not a log. Put in what a listener needs and leave the rest where it is. If it holds values of a record that can be deleted, delete it with the record, as `DocumentEraseService` does: `EventPublisher.waitForHandlers` before you lock the record, `EventPublisher.forget` after.
 
+## Do slow work in a job
+
+A model, a mail, Business Central or a large file takes longer than a handler or a request may. Store what is to be done as a row, and add a job once that is stored. The job then does the work and stores the result:
+
+```ts
+const drawInvoiceSchema = z.object({ invoiceId: z.uuid() });
+
+@Injectable()
+export class DrawInvoiceJob extends QueueConsumer {
+  constructor(
+    @Inject(RunningProcess) running: RunningProcess,
+    @Inject(RedisService) redis: RedisService,
+    @Inject(InvoiceDrawings) private readonly drawings: InvoiceDrawings,
+  ) {
+    super(running, redis, { queue: "invoice-drawings", enabled: true });
+  }
+
+  async handle(job: Job): Promise<void> {
+    const { invoiceId } = this.dataOf(job, drawInvoiceSchema);
+    await this.drawings.draw(invoiceId);
+  }
+
+  /** At start-up and every minute: what was stored and has no drawing, because its job was lost. */
+  protected override async sweep(): Promise<void> {
+    await this.drawings.addWhatIsMissing();
+  }
+
+  protected failed(error: unknown): void {
+    this.logger.error(
+      { errorName: errorNameOf(error) },
+      "An invoice could not be drawn",
+    );
+  }
+}
+```
+
+- **The job runs in the worker** in both Docker stacks, and in the API under `pnpm dev`. You do nothing for that: `QueueConsumer` starts it where jobs run ([ADR 0111](../adr/0111-domain-events-leave-through-an-outbox.md), decisions 24 to 27).
+- **Add it with `Database.afterCommit`,** `QueueService` and `takenInTime`, as `EventWakeUp` does. Redis can lose a job or be away, so the row says what is still to do, and the sweep finds it.
+- **A job can run twice.** Claim the row with a conditional update before you start, as `DocumentTextService` does.
+- **A job carries ids, never values,** and `failed` writes no text that can quote one.
+
 ## Test it
 
 `EVENT_DELIVERY_ENABLED` is `false` in the API tests, so nothing is delivered behind your back. Ask for it: `await t.app.get(EventDeliveryService).deliverDue()`. Then look at what your handler wrote. `apps/api/test/http/documents-events.test.ts` does this from the press of Confirm to a handler, and `apps/api/test/infrastructure/event-outbox.test.ts` shows the rules above on a real PostgreSQL.
 
 ## When an event does not arrive
 
-The API logs an error with the event's id, its name and the class of the error, and with the handler when it is a handler that failed. It never logs the data. The waiting events, oldest first:
+The worker, or the API under `pnpm dev`, logs an error with the event's id, its name and the class of the error, and with the handler when it is a handler that failed. It never logs the data. The waiting events, oldest first:
 
 ```sql
 SELECT "sequence", "name", "subjectId", "completedAt", "attempts", "lastError", "nextAttemptAt"
@@ -98,10 +139,6 @@ FROM "OutboxEvent" WHERE "deliveredAt" IS NULL ORDER BY "sequence";
 - `completedAt` is null and `attempts` grows: master data did not answer, so the lines have no items yet. The event arrives by itself, within about 6 minutes of master data being back. If `lastError` is `ZodError`, the data does not fit its schema, and somebody has to repair that first.
 - `completedAt` is set and `attempts` grows: a handler throws, or the data no longer fits its schema. Repair it, and the event arrives by itself, within about an hour.
 - `attempts` is 0: the event waits its turn. An older event of the same record is still waiting, or master data failed for another event a moment ago.
-- Nothing is delivered at all: `EVENT_DELIVERY_ENABLED` is `false`. Events are still stored, and go out once it is switched on.
-
-## Not built yet
-
-Moving the delivery to the worker is step 3 of P-15 ([#30](https://github.com/xiu2809xiu-rgb/orderpilot/issues/30)). A handler written today does not change for it.
+- Nothing is delivered at all: the worker is not running, or `EVENT_DELIVERY_ENABLED` is `false`. Events are still stored, and go out once it is back or switched on.
 
 An event is not what brings an open page up to date. That happens by itself for every stored change: see [live-updates.md](live-updates.md).
