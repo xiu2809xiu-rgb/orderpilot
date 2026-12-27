@@ -263,7 +263,7 @@
   box-shadow: var(--dx-current-shadow);
   font-weight: 600;
 }
-/* The strip of open records: inset and glass like the top bar above it, the
+/* The strip of open records: inset like the top bar above it, the
    same corner, with each record a quiet pill. The open one is marked the way
    the panel marks its current row. */
 .dx-tabs {
@@ -464,7 +464,7 @@
 }
 
 /* A choice among a few, drawn as pills: the theme on the settings page. The
-   chosen one wears the same glow as the current entry of the panel. */
+   chosen one wears the same tint as the current entry of the panel. */
 .dx-choice {
   display: inline-flex;
   min-height: 2.5rem;
@@ -504,7 +504,7 @@
 /* The consent dock: where the analytics card (area 4's) is drawn. The card
    never covers the page or the control that has focus, so it sits below the
    page, and the page is a little shorter while it is there. The dock is a
-   glass bar like the top bar, 12 px from the edges, and the card inside gives
+   bar like the top bar, 12 px from the edges, and the card inside gives
    up its own box and lies along it: words to the left, buttons to the right.
    The page above fades out at its foot, so it is not cut by a hard edge. */
 .dx-dock {

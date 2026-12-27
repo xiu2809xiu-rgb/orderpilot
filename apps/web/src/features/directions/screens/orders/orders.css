@@ -1251,7 +1251,7 @@
   max-width: 32rem;
 }
 
-/* ---- Spectra: glass over the aurora; the current step glows ---- */
+/* ---- Spectra: plain strips; the current view is tinted ---- */
 .od-views,
 .od-tabs {
   gap: 0.375rem;

@@ -57,7 +57,7 @@ const SWEEP: Keyframe[] = [
  * The page-change name: when the page changes, the new page's name glides
  * across the clear strip under the top bar, to the right of the title, led in
  * by one slanted teal stripe, the way a race broadcast names the camera it
- * cuts to. It runs between the aurora and
+ * cuts to. It runs between the ground and
  * the content, so it never passes over a word, takes a click or holds anything
  * up: the page has changed before it arrives. Going Home, or Back, it glides
  * the other way. It follows the page key, so a filter, a tab or a sort never

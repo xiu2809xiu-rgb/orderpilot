@@ -1,7 +1,7 @@
-/* The surfaces of Spectra: glass over the aurora. A panel or card blurs what
-   is behind it, has a 16 px corner, a highlight along its top edge and a
-   faint glowing border. Plain rules, no layer: they sit above Tailwind's
-   utilities, which is why a card's own classes never need !important. */
+/* The surfaces of Spectra: plain cards on a plain ground (ADR 0114). A panel
+   or card has a 16 px corner and a thin line for an edge. Plain rules, no
+   layer: they sit above Tailwind's utilities, which is why a card's own
+   classes never need !important. */
 
 /* The panel surface. */
 .dx-panel {
@@ -87,9 +87,8 @@
 [data-slot="card"] .dx-card {
   border-radius: var(--radius-control);
 }
-/* A card that holds a table, a grid or a form is as opaque as the design
-   allows: text on it must reach 4.5:1 over the brightest part of the ground,
-   which the plain glass does not promise. */
+/* A card that holds a table, a grid or a form keeps a fill of its own, so
+   that its text holds 4.5:1 whatever a plain card becomes. */
 .dx-card-work,
 [data-slot="card"]:has(table, [role="grid"], form, [data-slot="input"]) {
   background-color: var(--dx-card-work-bg);
@@ -151,16 +150,7 @@
   line-height: 1.15;
   font-weight: var(--dx-title-weight);
   letter-spacing: var(--dx-title-tracking);
-  /* The title is gradient text, teal to cyan. */
-  background-image: linear-gradient(
-    90deg,
-    var(--dx-title-from),
-    var(--dx-title-to)
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  color: var(--foreground);
   width: fit-content;
   max-width: 100%;
 }
