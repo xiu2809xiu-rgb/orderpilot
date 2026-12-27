@@ -47,7 +47,7 @@ A vendor PI that carries changed bank details can send a payment to the wrong ac
 
 ## Consequences
 
-- **Nothing real calls it yet.** Area 1 needs to call `reportDetails` from vendor PI confirmation and P-68's port, and `recordBaseline` from P-20. Area 2 and P-104 need to call `enforce` with the stored `vendorNo`. E2E #4 waits for the vendor PI.
+- **Nothing real called it until 27 Dec 2026.** Since then a vendor's PI does: a person says which vendor it is from, and confirming the document reports its details ([ADR 0113](0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md), #633). What is stored for a vendor comes from the seed, or from its record when the vendor is first met. Still open: vendor invoices and edits of a vendor's record (area 1), `enforce` with the stored `vendorNo` before a payment (area 2 and P-104), and E2E #4, the second step of #633.
 - **`payments.post` is held by no role by default,** so vendor payments are refused for everyone until P-104's permission is decided.
 - **No event is emitted.** There is no bus yet (P-15), so `payment.holdRaised` and `payment.holdCleared` wait. The audit trail records both. The guides say `payment.held`, and the shared contract says `payment.holdRaised`.
 - **Business Central keeps the old details** after a PI's new ones are accepted, until someone changes them there. OrderPilot does not write them back.

@@ -247,7 +247,7 @@ const report = await bankHolds.reportDetails(
 // "match", "no-details", or "held" with holdId and differingFields.
 
 // Area 1: the first read of a vendor's record. Never from a PI.
-await bankHolds.recordBaseline({ vendorNo, accountCode, details }, by);
+await bankHolds.recordFirstSight(vendorNo, [{ accountCode, details }], by);
 
 // Area 2: to show a hold. Includes blockedReason.
 const holds = await bankHolds.openHoldsFor(vendorNo);
@@ -266,7 +266,7 @@ await authorisation.enforce(
 
 - **Take `vendorNo` and `changedByUserId` from your stored records,** never from a request body. Match vendors on their Business Central number, never their name.
 - **`changedByUserId`** is whoever edited the record or confirmed the document's fields. It is null only when no person did.
-- **Call `recordBaseline` once per account.** It never overwrites what is stored.
+- **Call `recordFirstSight` with all of a vendor's accounts at once.** It never overwrites what is stored, and adds nothing to a vendor that has any.
 - **A refusal** is F-1's generic 403. The reason and the hold ID are in `decide()` and the audit trail, and a screen uses `openHoldsFor`.
 
 ### Clearing a hold
@@ -285,10 +285,21 @@ await authorisation.enforce(
 
 ### Still to come for the hold
 
-- **Area 1:** call `reportDetails` from vendor PI confirmation and P-68's port, `recordBaseline` from P-20, and run `seedVendorBankBaselines` from `seeders.ts`.
+- **Area 1:** call `reportDetails` for a vendor's invoice and for an edit of a vendor's record. A vendor's PI is done, below.
 - **Area 2 and P-104:** call `enforce` with the stored `vendorNo`, and show `openHoldsFor`.
 - **`payments.post`** is held by no role, so vendor payments are refused for everyone until P-104's permission is decided.
 - **Events:** the bus is there since 27 Dec (P-15, [how to publish one](../architecture/domain-events.md)). `payment.holdRaised` and `payment.holdCleared` are not published yet.
+
+### A vendor's PI, since 27 Dec (#633)
+
+Area 1 calls the hold now ([ADR 0113](../adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)). Angelyn reviews what it added to area 4's code:
+
+- **Before the document is confirmed:** `seal` turns the numbers into fingerprints and last-four masks, which is all that area 1 stores, and `compare` says what a report would find. It holds nothing.
+- **When it is confirmed:** `reportSealed`, in the same transaction. `reportDetails` is still there, and does both steps for numbers in hand.
+- **What is stored for a vendor:** `recordFirstSight` stores the accounts of a vendor that nobody has met, all of them together, from its Business Central record. It does nothing once one is stored, so an account that turns up in the record later is a change that two people accept. The seed runs `seedVendorBankBaselines`, which goes through it now: it stored each new account by itself before, so a second run would have trusted a later one.
+- **For a page that says only that much:** `openHoldCount`.
+- **The rule for AI destinations** has a line of its own, `real-restricted-data`: real data classed as restricted goes to no provider, whatever a rule is widened to. A PI, an invoice and every page whose type nobody has decided are sent as restricted.
+- **Tests:** `governance-first-sight.test.ts`, `documents-payee.test.ts`, and one case in `governance-domain.test.ts`.
 
 ## The approver group (#252)
 
