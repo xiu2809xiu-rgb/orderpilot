@@ -471,7 +471,8 @@ describe("a task done from the timeline", () => {
         name: "Mark PI as sent for SO-20261102-0110",
       }),
     );
-    fireEvent.click(await next());
+    // False says that the press was cancelled, so the browser does not follow the link by itself.
+    expect(fireEvent.click(await next())).toBe(false);
     await readIt();
     expect(served.done).toEqual([sent.id]);
     // Home is still there, and a moment later the same press opens the order.
