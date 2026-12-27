@@ -19,12 +19,13 @@ async function openList(page: Page, query = "") {
   await untilQuiet(page);
 }
 
-/** A press on a row, away from its link and its checkbox, opens the panel. */
+/** Quick look, from the row's own menu, opens the panel at every width: a phone folds the row's cells. */
 async function openPanel(page: Page, which: "first" | "last" = "first") {
   const rows = page.locator("main tbody tr");
   const row = which === "first" ? rows.first() : rows.last();
   await row.scrollIntoViewIfNeeded();
-  await row.locator("td").nth(2).click();
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: "Quick look" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await untilQuiet(page);
 }
