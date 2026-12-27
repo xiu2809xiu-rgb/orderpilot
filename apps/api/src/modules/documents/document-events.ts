@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { EventPublisher } from "../../events/event-publisher.js";
 import type { EventSubject } from "../../events/event-types.js";
 import { DocumentFilingRepository } from "./document-filing.repository.js";
+import { DocumentPayeeRepository } from "./document-payee.repository.js";
 import type {
   DocumentActor,
   DocumentRecord,
@@ -33,6 +34,8 @@ export class DocumentEvents {
     @Inject(DocumentRepository) private readonly documents: DocumentRepository,
     @Inject(DocumentFilingRepository)
     private readonly filings: DocumentFilingRepository,
+    @Inject(DocumentPayeeRepository)
+    private readonly payees: DocumentPayeeRepository,
   ) {}
 
   /** `document` is the row as the confirm left it. `hasFields` is false for a type whose fields nobody reads yet. */
@@ -51,6 +54,7 @@ export class DocumentEvents {
     const data = this.confirmedDocument.dataOf({
       document,
       orderNo: await this.orderOf(document),
+      vendorNo: (await this.payees.vendorOf(document))?.vendorNo ?? null,
       values,
     });
     await this.events.publish({

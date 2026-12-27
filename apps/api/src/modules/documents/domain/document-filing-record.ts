@@ -39,6 +39,8 @@ export interface FilingFacts {
   readonly madeOrderNo: string | null;
   /** The order the document is attached to, if any. */
   readonly attachedOrderNo: string | null;
+  /** The vendor whose paper it is (#633), or null. The customer on it is Spectra, which would file it under our own name. */
+  readonly vendorName: string | null;
 }
 
 /** The longest search text kept: the index serves a short label, never a page. */
@@ -148,7 +150,7 @@ export class DocumentFilingRecord {
         : null;
     const printedCurrency = hasAmount ? filed.header("currency") : null;
     const orderNo = facts.madeOrderNo ?? facts.attachedOrderNo;
-    const companyName = filed.header("customerName");
+    const companyName = facts.vendorName ?? filed.header("customerName");
     const parts = partsOf(facts);
 
     return new DocumentFilingRecord(

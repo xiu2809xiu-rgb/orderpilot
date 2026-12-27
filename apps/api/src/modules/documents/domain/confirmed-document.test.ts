@@ -69,6 +69,7 @@ const facts = (
     classification: typed(type),
   },
   orderNo: null,
+  vendorNo: null,
   values,
   ...change,
 });

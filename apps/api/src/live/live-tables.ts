@@ -40,6 +40,7 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     DocumentExtraction: ["documents"],
     DocumentClassification: ["documents"],
     DocumentField: ["documents"],
+    DocumentPayee: ["documents"],
     // No page shows the cabinet yet: P-92 step 2 brings it.
     DocumentFiling: [],
     DocumentFilingPart: [],
@@ -66,9 +67,10 @@ export const LISTS_OF_TABLE: Readonly<Record<TableName, readonly LiveList[]>> =
     // Governance.
     GovernanceNotice: ["governance/notices"],
     GovernanceNoticeRead: ["governance/notices"],
-    VendorBankHold: ["governance/bank-holds"],
+    // A vendor's PI shows whether its payments are held, and how its details compare with the stored ones.
+    VendorBankHold: ["governance/bank-holds", "documents"],
     VendorBankHoldVerification: ["governance/bank-holds"],
-    VendorBankBaseline: [],
+    VendorBankBaseline: ["documents"],
 
     // Connectors.
     Connector: ["connectors"],

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Database } from "../../database/database.js";
 import type { DocumentFilingRepository } from "./document-filing.repository.js";
 import { DocumentFilingService } from "./document-filing.service.js";
+import type { DocumentPayeeRepository } from "./document-payee.repository.js";
 import type { DocumentRecord } from "./document-types.js";
 import type { DocumentRepository } from "./document.repository.js";
 
@@ -51,14 +52,20 @@ function setup(document: DocumentRecord | null) {
       Promise.resolve(["a", "b", "c"].slice(0, size)),
     ),
   };
+  const payees = {
+    vendorOf: vi.fn((): Promise<{ vendorName: string } | null> =>
+      Promise.resolve(null),
+    ),
+  };
   // A service that opened its own transaction would call this: it must not.
   const transaction = vi.fn(<T>(work: () => Promise<T>) => work());
   const service = new DocumentFilingService(
     { transaction } as unknown as Database,
     documents as unknown as DocumentRepository,
     filings as unknown as DocumentFilingRepository,
+    payees as unknown as DocumentPayeeRepository,
   );
-  return { service, documents, filings, calls, transaction };
+  return { service, documents, filings, payees, calls, transaction };
 }
 
 describe("DocumentFilingService", () => {
@@ -74,6 +81,15 @@ describe("DocumentFilingService", () => {
         orderLinkKind: "ATTACHED",
         searchText: "synthetic po.pdf so-a",
       }),
+    );
+  });
+
+  it("files a vendor's paper under the vendor a person picked", async () => {
+    const t = setup(documentOf());
+    t.payees.vendorOf.mockResolvedValue({ vendorName: "Demo Vendor Pte Ltd" });
+    await t.service.refresh(ID);
+    expect(t.filings.save).toHaveBeenCalledWith(
+      expect.objectContaining({ companyName: "Demo Vendor Pte Ltd" }),
     );
   });
 
