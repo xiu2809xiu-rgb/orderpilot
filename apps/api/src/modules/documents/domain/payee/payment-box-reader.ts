@@ -22,11 +22,7 @@ import {
   isRestOfNumber,
 } from "./bank-detail-text.js";
 import { PaymentBoxLabels, type LabelHit } from "./payment-box-labels.js";
-import {
-  PaymentBoxPlaces,
-  SAME_BLOCK,
-  SAME_COLUMN,
-} from "./payment-box-places.js";
+import { PaymentBoxPlaces, SAME_COLUMN } from "./payment-box-places.js";
 
 /** Where a detail is printed and whether it can be taken as printed. The number itself is not here. */
 export interface PrintedDetail {
@@ -306,8 +302,7 @@ class PaperScan {
    * The name after a label. The words of a label stand in sentences too ("The
    * beneficiary bears no charges"), so without a colon one counts only at the
    * start of its piece, before a capital. One across the page counts only when
-   * nothing nearer names anybody: a sheet of two columns has its values there,
-   * and a printed page has another block.
+   * nothing nearer names anybody, because it is most often in another block.
    */
   private namesAfter(piece: RulePiece, hit: LabelHit): FoundText[] {
     if (!hit.colon && !hit.opens) return [];
@@ -319,7 +314,7 @@ class PaperScan {
     if (!zone.open) return [];
     const beside = this.places.beside(piece);
     const isAcross = (other: RulePiece): boolean =>
-      other.row === piece.row && other.x - piece.x > SAME_BLOCK;
+      this.places.isAcross(piece, other);
     for (const other of [
       ...beside.filter((one) => !isAcross(one)),
       ...beside.filter(isAcross),

@@ -13,7 +13,9 @@ const ROWS_BELOW = 2;
 /** The line under a value is one of the next few rows: another column may print its own in between. */
 const ROWS_UNDER = 4;
 /** What stands further to the right than this is most often in another block of the page. */
-export const SAME_BLOCK = 35;
+const SAME_BLOCK = 35;
+/** So is what has more than this part of the page between itself and the piece before it. */
+const BLOCK_GAP = 0.25;
 /** A line with more space above it than this many of its own heights starts something else. */
 const LINE_GAP = 1.2;
 
@@ -35,6 +37,19 @@ export class PaymentBoxPlaces {
     private readonly boxOf: (piece: RulePiece) => Box | null,
   ) {}
 
+  /**
+   * Whether a piece to the right of another one is in another block of the page.
+   * The gap says so and not the distance of their left edges: the cells of a
+   * sheet touch, however wide they are.
+   */
+  isAcross(left: RulePiece, right: RulePiece): boolean {
+    if (left.row !== right.row) return false;
+    const before = this.boxOf(left);
+    const after = this.boxOf(right);
+    if (before === null || after === null) return true;
+    return after[0] - (before[0] + before[2]) > BLOCK_GAP;
+  }
+
   /** To the right of a label, then below it. A piece that starts with a label is another value's. */
   beside(label: RulePiece): RulePiece[] {
     let right = this.board.rightOf(label);
@@ -49,8 +64,8 @@ export class PaymentBoxPlaces {
 
   /**
    * The first line right under a value that says something: a second account, or
-   * the rest of a long number. Null for a line with a label, its own or one to
-   * its left, because that line is another value's.
+   * the rest of a long number. Null for a line with a label, its own or one
+   * before it, because that line is another value's.
    */
   under(label: RulePiece, value: RulePiece): string | null {
     const furthest = value.x + (value === label ? SAME_BLOCK : SAME_COLUMN);
@@ -66,7 +81,7 @@ export class PaymentBoxPlaces {
       );
       const [first] = here;
       if (first === undefined || first.x > furthest) continue;
-      if (this.labels.opens(first)) return null;
+      if (this.labels.opens(first) || this.isLabelled(first)) return null;
       const labelled = here.findIndex((piece) => this.labels.opens(piece));
       const line = (labelled === -1 ? here : here.slice(0, labelled))
         .map(({ text }) => text)
@@ -75,6 +90,16 @@ export class PaymentBoxPlaces {
       above = first;
     }
     return null;
+  }
+
+  /** Whether the piece before this one is a label that still wants its value. */
+  private isLabelled(piece: RulePiece): boolean {
+    const before = this.board
+      .piecesIn(piece.page, piece.row)
+      .findLast(({ x }) => x < piece.x);
+    if (before === undefined || this.isAcross(before, piece)) return false;
+    const [label] = this.labels.in(before);
+    return label?.from === 0 && saysNothing(before.text.slice(label.to));
   }
 
   private isRightUnder(above: RulePiece, below: RulePiece): boolean {

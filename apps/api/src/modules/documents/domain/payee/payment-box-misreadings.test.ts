@@ -5,11 +5,10 @@ import {
   NOTHING,
   SWIFT,
   readRows,
+  readSheet,
   summaryOf,
 } from "../../../../../test/support/payment-box.js";
 import type { RuleRowSpec } from "../../../../../test/support/rule-pages.js";
-import { GridIndexer } from "../grid-layer.js";
-import { PaymentBoxReader } from "./payment-box-reader.js";
 
 // What a paper can print so that a simpler reader takes a wrong name or a wrong
 // number for the vendor's (#633, ADR 0113). A wrong number that is taken as
@@ -44,21 +43,25 @@ describe("a payee's name never holds a number of its account", () => {
 
   it("when a cell holds the whole address and the account", () => {
     const cell = `${NAME}\r\n1 Demo Road\r\n${ACCOUNT}`;
-    const box = new PaymentBoxReader().read(
-      new GridIndexer().index([
-        {
-          pageNo: 1,
-          rows: 2,
-          columns: 2,
-          cells: [
-            { row: 0, col: 0, text: "PROFORMA INVOICE", hidden: false },
-            { row: 1, col: 0, text: "Beneficiary", hidden: false },
-            { row: 1, col: 1, text: cell, hidden: false },
-          ],
-        },
-      ]),
-    );
+    const box = readSheet(["PROFORMA INVOICE"], ["Beneficiary", cell]);
     expect(box.parties.payeeName).toBe(NAME);
+  });
+
+  it("nor the words that start the next row of a sheet", () => {
+    const box = readSheet(["Beneficiary", NAME], ["EUR account", ACCOUNT]);
+    expect(box.parties.payeeName).toBe(NAME);
+  });
+
+  it("nor what another block of a printed page says", () => {
+    expect(
+      nameOf(
+        [
+          [8, "Beneficiary"],
+          [52, "Demo Port, Hall 7"],
+        ],
+        [[8, NAME]],
+      ),
+    ).toBe(NAME);
   });
 
   it("and names nobody when only a number stands there", () => {
@@ -211,6 +214,35 @@ describe("a number that goes on, or a second one, in the line under it", () => {
     ["in another block", [[[70, OTHER]]]],
   ])("leaves a line alone %s", (_which, rows) => {
     expect(labelled(...rows)).toBe(`read: ${ACCOUNT}`);
+  });
+
+  describe("when the number shares its cell with a name", () => {
+    const cell = `Demo Vendor Pte Ltd A/C ${ACCOUNT}`;
+
+    it.each(["SWIFT", "SWIFT code:", "Bank Code"])(
+      "leaves alone the value of the next row's %s",
+      (label) => {
+        const box = readSheet(["Beneficiary", cell], [label, "DEMOZZ00"]);
+        expect(summaryOf(box).bankAccountNo).toBe(`read: ${ACCOUNT}`);
+      },
+    );
+
+    it("still asks about a second one, with no label or one in another block", () => {
+      const second = readSheet(["Beneficiary", cell], ["", OTHER]);
+      expect(summaryOf(second).bankAccountNo).toBe("several: -");
+      expect(
+        accountOf(
+          [
+            [8, "Remarks"],
+            [52, `A/C ${ACCOUNT}`],
+          ],
+          [
+            [8, "Origin"],
+            [52, OTHER],
+          ],
+        ),
+      ).toBe("several: -");
+    });
   });
 
   it("reads an IBAN under an account number as what it is", () => {
