@@ -82,6 +82,7 @@ function textPairs(): [string, string[]][] {
   pairs.push(["faint-foreground", ["accent", "panel-strong"]]);
   pairs.push(["faint-foreground", ["dx-hover-bg", "panel-strong"]]);
   pairs.push(["primary-foreground", ["primary"]]);
+  pairs.push(["avatar-foreground", ["avatar-fill"]]);
   pairs.push(["destructive-foreground", ["destructive"]]);
   pairs.push(["accent-foreground", ["accent", "card"]]);
   pairs.push(["sidebar-foreground", ["panel"]]);
@@ -203,6 +204,24 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     for (const s of ["background", "card"] as const) {
       expect(contrast(colour("ring"), surface(t, [s]))).toBeGreaterThanOrEqual(
         3,
+      );
+    }
+  });
+
+  it("draws a person's circle to be seen: a ring at 3:1 and a fill that stands out, on everything it lies on", () => {
+    // #725: the circle was the accent at 6%, a hair off the white card.
+    for (const chain of [
+      ["background"],
+      ["card"],
+      ["popover"],
+      ["panel"],
+      ["dx-hover-bg", "panel"],
+    ]) {
+      const under = surface(t, chain);
+      const where = chain.join(" over ");
+      expect(contrast(colour("avatar-ring"), under), where).toBeGreaterThan(3);
+      expect(contrast(colour("avatar-fill"), under), where).toBeGreaterThan(
+        1.5,
       );
     }
   });

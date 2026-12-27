@@ -45,6 +45,10 @@
   --sidebar-border: rgb(9 34 57 / 0.1);
   --sidebar-accent: rgb(14 124 134 / 0.14);
   --sidebar-accent-foreground: #0b2239;
+  /* The circle of a person: initials on a full colour inside a ring (#725). */
+  --avatar-fill: #0b2239;
+  --avatar-foreground: #ffffff;
+  --avatar-ring: #0e7c86;
 
   --panel: #ffffff;
   --panel-strong: #ffffff;
@@ -196,6 +200,9 @@
   --sidebar-border: rgb(255 255 255 / 0.1);
   --sidebar-accent: rgb(46 230 214 / 0.18);
   --sidebar-accent-foreground: #f1fbfb;
+  --avatar-fill: #205070;
+  --avatar-foreground: #f1fbfb;
+  --avatar-ring: #2ee6d6;
 
   --panel: #0b1e33;
   --panel-strong: #0b1e33;

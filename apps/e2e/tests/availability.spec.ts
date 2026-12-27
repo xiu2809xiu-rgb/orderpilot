@@ -645,6 +645,70 @@ function distanceTo(box: Ink, x: number, y: number): number {
   return Math.hypot(dx, dy);
 }
 
+/**
+ * The pairs to measure: the person's own, WW, which comes nearest to the corner
+ * of all pairs of capital letters, and WQ, another wide one. No demo account
+ * has either.
+ */
+const PAIRS = [null, "WW", "WQ"] as const;
+
+/** The circle's letters, whoever they are, clear what lies on its corner. */
+async function expectClearLetters(
+  avatar: Locator,
+  /** What lies on the corner: a disc, and how far its rim reaches past its box. */
+  corner: { disc: Locator; rim: number },
+  where: string,
+): Promise<void> {
+  // The button is visible before its inner dot has a layout box, so the
+  // dot is waited for itself; reading the box on a null cost a CI run.
+  await expect(corner.disc, `the dot is visible ${where}`).toBeVisible();
+  for (const pair of PAIRS) {
+    if (pair) {
+      await avatar.evaluate((root, letters) => {
+        const node = root.querySelector(
+          '[data-slot="avatar-fallback"]',
+        )?.firstChild;
+        if (!node) throw new Error("no initials");
+        node.nodeValue = letters;
+      }, pair);
+    }
+    const what = `${pair ?? "the person's own initials"} ${where}`;
+    const ink = await initialsInk(avatar);
+    const disc = await corner.disc.boundingBox();
+    const circle = await avatar.boundingBox();
+    expect(disc, `the dot has a box ${where}`).not.toBeNull();
+    expect(circle, `the avatar has a box ${where}`).not.toBeNull();
+    if (!disc || !circle) return;
+    const x = disc.x + disc.width / 2;
+    const y = disc.y + disc.height / 2;
+    const radius = disc.width / 2 + corner.rim;
+    expect(
+      distanceTo(ink, x, y),
+      `the dot and its rim clear ${what}`,
+    ).toBeGreaterThan(radius);
+    // It still overlaps the avatar: that is how it belongs to the person.
+    const middle = {
+      x: circle.x + circle.width / 2,
+      y: circle.y + circle.height / 2,
+    };
+    expect(
+      Math.hypot(x - middle.x, y - middle.y),
+      `the dot still overlaps the avatar ${where}`,
+    ).toBeLessThan(circle.width / 2 + radius);
+    // And the letters stand inside the ring, corners and all.
+    const reach = Math.max(
+      ...[ink.left, ink.right].flatMap((side) =>
+        [ink.top, ink.bottom].map((edge) =>
+          Math.hypot(side - middle.x, edge - middle.y),
+        ),
+      ),
+    );
+    expect(reach, `${what} stand inside the ring`).toBeLessThan(
+      circle.width / 2 - 3,
+    );
+  }
+}
+
 test("the dot on the account avatar clears the initials in the open panel and in the rail, and still overlaps the avatar", async ({
   page,
 }) => {
@@ -653,46 +717,27 @@ test("the dot on the account avatar clears the initials in the open panel and in
   const avatar = page
     .getByRole("button", { name: /^Account menu/ })
     .locator('[data-slot="avatar"]');
-  const check = async (where: string): Promise<void> => {
-    // The button is visible before its inner dot has a layout box, so the
-    // dot is waited for itself; reading the box on a null cost a CI run.
-    const inner = dot(page).locator(".ap-dot");
-    await expect(inner, `the dot is visible ${where}`).toBeVisible();
-    const ink = await initialsInk(avatar);
-    const dotBox = await inner.boundingBox();
-    const avatarBox = await avatar.boundingBox();
-    expect(dotBox, `the dot has a box ${where}`).not.toBeNull();
-    expect(avatarBox, `the avatar has a box ${where}`).not.toBeNull();
-    if (!dotBox || !avatarBox) return;
-    // The dot's circle with its 2 px rim.
-    const x = dotBox.x + dotBox.width / 2;
-    const y = dotBox.y + dotBox.height / 2;
-    const radius = dotBox.width / 2 + 2;
-    // The ink box is a little wider than the letters (about 1.2 px at its right
-    // edge for "MT" at 12 px: a scan of the pixels at 4x found the nearest letter
-    // pixel 9.5 px from the dot's centre where the box says 8.4), so the rim may
-    // touch the box by up to 1 px and still clear every letter drawn. The dot
-    // itself (7 px) must clear the box.
-    const BOX_OVERREACH = 1;
-    expect(
-      distanceTo(ink, x, y),
-      `the dot and its rim clear the initials ${where}`,
-    ).toBeGreaterThan(radius - BOX_OVERREACH);
-    // It still sits on the avatar's circle: the two circles overlap.
-    const across = Math.hypot(
-      x - (avatarBox.x + avatarBox.width / 2),
-      y - (avatarBox.y + avatarBox.height / 2),
-    );
-    expect(across, `the dot still overlaps the avatar ${where}`).toBeLessThan(
-      avatarBox.width / 2 + radius,
-    );
-  };
+  // The dot is drawn with a rim of 2 px in the panel's colour.
+  const corner = { disc: dot(page).locator(".ap-dot"), rim: 2 };
   await expect(dot(page)).toBeVisible();
-  await check("in the open panel");
+  await expectClearLetters(avatar, corner, "in the open panel");
   await page.getByRole("button", { name: "Collapse the panel" }).click();
   await expect(dot(page)).toBeVisible();
-  await check("in the rail");
+  await expectClearLetters(avatar, corner, "in the rail");
   await page.getByRole("button", { name: "Expand the panel" }).click();
+});
+
+test("the availability button on the profile card clears the initials of the large avatar", async ({
+  page,
+}) => {
+  await signIn(page, SETTER);
+  await page.goto("/settings?section=account");
+  const card = page.getByRole("region", { name: "Profile" });
+  await expectClearLetters(
+    card.locator('[data-slot="avatar"]'),
+    { disc: card.locator(".ap-ring"), rim: 0 },
+    "on the profile card",
+  );
 });
 
 test("reduced motion removes the pill's animation", async ({ page }) => {

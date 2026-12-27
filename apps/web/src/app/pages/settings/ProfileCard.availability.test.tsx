@@ -48,13 +48,14 @@ const change = () =>
   screen.getByRole("button", { name: "Change availability", hidden: true });
 
 describe("availability on the profile card", () => {
-  it("draws an 80 px avatar with the ring over its corner", async () => {
+  it("draws an 80 px avatar with the button over its ring, at the corner that is clear of the initials", async () => {
     serverHolding(free);
     renderSettings(<ProfileCard />);
     const trigger = await ring();
     expect(trigger).toHaveAttribute("data-skin", "ring");
     const box = must(trigger.parentElement);
     expect(box).toHaveClass("size-20");
+    expect(trigger).toHaveClass("top-[10%]", "left-[90%]");
     expect(box.querySelector(".size-20")).not.toBeNull();
   });
 

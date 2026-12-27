@@ -72,12 +72,7 @@ export function ReviewRow({
           </p>
         </div>
         <div className="flex items-center gap-s2 text-muted-foreground">
-          <UserAvatar
-            name={owner.displayName}
-            pictureId={item.id}
-            className="size-8"
-            textClassName="fs-12"
-          />
+          <UserAvatar name={owner.displayName} pictureId={item.id} />
           <span className="fs-14">{t("pictures.row.asAvatar")}</span>
         </div>
         <ReviewAiLine ai={item.ai} />
