@@ -2,6 +2,7 @@
 
 - **Status:** Accepted for the framework, the offline connector, the read path of the Business Central adapter, the cache for cards, the narrow stock read, the `Connector` row, the connectors page and the write path (P-20 steps 1 to 3b, the whole story).
 - **Date:** 2026-12-24 (decisions 1 to 6); amended 2026-12-25 (decisions 7 to 16, 17 to 22 for step 3a, and 23 to 29 for step 3b)
+- **Amended:** 28 Dec 2026 ([#727](https://github.com/xiu2809xiu-rgb/orderpilot/issues/727)) by [ADR 0117](0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md): decision 21, on the item page only. The line badge and the two totals are gone. One sentence under the sum of the stock says whether On sales orders counts the orders that wait on an SPR.
 - **Story:** [#35](https://github.com/xiu2809xiu-rgb/orderpilot/issues/35) (P-20). It builds on [ADR 0008](0008-nestjs-layered-modules.md) (layers), [ADR 0048](0048-business-central-replaces-navision-in-our-words.md) (Business Central, in our words) and [ADR 0101](0101-mock-external-systems.md) (the mock service).
 
 ## Context
@@ -50,8 +51,8 @@
 | Item detail, `orderLines` and the shortfall panel           | Still from the synthetic orders (app-owned), so the panel's own available stock differs from the row's for a held-out item                                 |
 | `StockLookup.availableStockOf`, used to judge an order form | The same lower figure, so the shortfall of a held-out line grows                                                                                           |
 | Spark `check_stock` (`onSalesOrders`, `available`)          | The same figures as the item row                                                                                                                           |
-| Item page, `StockPicture` (web)                             | The item's available stock, the lower figure, beside each line's shortfall, which is still worked out from the synthetic orders                            |
-| Item page, `ItemOrders` (web)                               | Its labels follow `heldOutCounted` (decision 21): in this mode they say the held-out lines are counted in On sales orders                                  |
+| Item page, `StockSum` and the sentence at the top (web)     | The sum shows the lower available stock. The sentence shows an order's shortfall, which is still worked out from the synthetic orders                      |
+| Item page, the note under `StockSum` (web)                  | It follows `heldOutCounted` (decision 21): in this mode it says that On sales orders counts the orders that wait on an SPR                                 |
 
 The contract test of the service (`connector-master-data.contract.test.ts`) asserts every row above for one held-out item, and that it stays `short`. Step 2 changed no web screen. Step 3a words the item page's labels for this mode (decision 21); the screens are photographed by the lead from a Docker build, not by the builder.
 
