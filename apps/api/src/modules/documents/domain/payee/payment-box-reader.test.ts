@@ -7,6 +7,14 @@ import {
   readTruth,
 } from "../../../../../test/support/oracle-answer.js";
 import {
+  ACCOUNT,
+  IBAN,
+  NOTHING,
+  SWIFT,
+  readRows,
+  summaryOf,
+} from "../../../../../test/support/payment-box.js";
+import {
   rulePages,
   type RuleRowSpec,
 } from "../../../../../test/support/rule-pages.js";
@@ -14,27 +22,11 @@ import { PdfReaderProcess } from "../../reader/pdf-reader-process.js";
 import { GridIndexer } from "../grid-layer.js";
 import type { ReadPage } from "../extraction/segment-index.js";
 import { TextLayerIndexer } from "../text-layer-indexer.js";
-import { PaymentBoxReader, type PaymentBox } from "./payment-box-reader.js";
+import { PaymentBoxReader } from "./payment-box-reader.js";
 
 // The payment box of a paper, found by rule (#633, ADR 0113): on the demo PIs,
 // and on boxes laid out the way no generator of ours lays them out. Every
 // account here is made up.
-
-const ACCOUNT = "0000 0000 0001";
-const SWIFT = "DEMOZZ00XXX";
-const IBAN = "ZZ00 DEMO 0000 0000 0000 01";
-
-const readRows = (...rows: RuleRowSpec[]): PaymentBox =>
-  new PaymentBoxReader().read(rulePages(rows));
-
-/** Each detail as "how it was found: what it would be sealed as". */
-const summaryOf = (box: PaymentBox): Record<string, string> =>
-  Object.fromEntries(
-    box.details.map(({ key, found }) => [
-      key,
-      `${found}: ${box.printedValue(key) ?? "-"}`,
-    ]),
-  );
 
 /** The same pages with these pieces read from a picture by a model. */
 const fromPicture = (pages: ReadPage[], ids: readonly string[]): ReadPage[] =>
@@ -51,12 +43,6 @@ const fromPicture = (pages: ReadPage[], ids: readonly string[]): ReadPage[] =>
         : segment,
     ),
   }));
-
-const NOTHING = {
-  bankAccountNo: "none: -",
-  swiftCode: "none: -",
-  iban: "none: -",
-};
 
 describe("the payment box of the demo PIs", () => {
   it.each(["pi-so-0051", "pi-so-0063", "pi-so-0075"])(
@@ -472,6 +458,15 @@ it("reads a piece made of labels and spaces only in the time of a page of text",
   const started = performance.now();
   readRows([[8, labels]], [[8, spaces]]);
   expect(performance.now() - started).toBeLessThan(2_000);
+});
+
+it("reads five thousand accounts right under each other in the time of a few pages", () => {
+  const rows = Array.from({ length: 5_000 }, (_, at): RuleRowSpec => [
+    [8, `x A/C No: ${String(at).padStart(12, "0")}`],
+  ]);
+  const started = performance.now();
+  expect(readRows(...rows).details[0]?.found).toBe("several");
+  expect(performance.now() - started).toBeLessThan(4_000);
 });
 
 it("shows no number when it is printed or serialised", () => {

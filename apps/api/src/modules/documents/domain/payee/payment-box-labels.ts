@@ -7,6 +7,8 @@ export interface LabelHit {
   readonly from: number;
   readonly to: number;
   readonly colon: boolean;
+  /** No letter stands before it in its piece, so it is no word of a sentence. */
+  readonly opens: boolean;
 }
 
 /** What stands after a label, up to the next one that ends it. */
@@ -24,6 +26,8 @@ export interface LabelZone {
 export const LONGEST_PIECE = 2_000;
 
 const COLON_NEXT = /^\s*[:：]/u;
+const NUMBER_NEXT = /^[\s.#]*[A-Za-z]{0,4}[0-9]{2}/;
+const HAS_LETTER = /\p{L}/u;
 
 /** The labels by their first word, longest first within it. */
 const BY_FIRST_WORD = new Map<string, BoxLabel[]>();
@@ -45,17 +49,20 @@ export class PaymentBoxLabels {
     return hits;
   }
 
-  /** The text after a piece's label, up to the next label that `ends` it. */
-  zoneAfter(
+  /** Whether a piece starts with a label, so that what it says is another value's. */
+  opens(piece: RulePiece): boolean {
+    return this.in(piece)[0]?.from === 0;
+  }
+
+  /** The text of a piece from a place in it, up to the next label that `ends` it. */
+  zone(
     piece: RulePiece,
-    hit: LabelHit,
-    ends: (next: LabelHit) => boolean,
+    from: number,
+    ends: (next: LabelHit) => boolean = () => true,
   ): LabelZone {
-    const next = this.in(piece).find(
-      (other) => other.from >= hit.to && ends(other),
-    );
+    const next = this.in(piece).find((hit) => hit.from >= from && ends(hit));
     return {
-      text: piece.text.slice(hit.to, next?.from ?? LONGEST_PIECE),
+      text: piece.text.slice(from, next?.from ?? LONGEST_PIECE),
       open: next === undefined,
     };
   }
@@ -70,14 +77,28 @@ export class PaymentBoxLabels {
         const last = words[at + label.words.length - 1];
         if (last === undefined) continue;
         if (!label.words.every((w, i) => words[at + i]?.w === w)) continue;
-        const colon = COLON_NEXT.test(text.slice(last.end, last.end + 8));
+        const rest = text.slice(last.end, last.end + 12);
+        const hit: LabelHit = {
+          label,
+          from: first.start,
+          to: last.end,
+          colon: COLON_NEXT.test(rest),
+          opens: !HAS_LETTER.test(text.slice(0, first.start)),
+        };
         const alone = label.words.length === words.length;
-        if (label.weak && !colon && !alone) continue;
-        hits.push({ label, from: first.start, to: last.end, colon });
+        if (!alone && !counts(hit, rest)) continue;
+        hits.push(hit);
         at += label.words.length - 1;
         break;
       }
     }
     return hits;
   }
+}
+
+/** Whether these words are a label where they stand, for one that shares its piece with other words. */
+function counts({ label, colon, opens }: LabelHit, rest: string): boolean {
+  if (label.place === "anywhere") return true;
+  if (label.place === "number") return colon || NUMBER_NEXT.test(rest);
+  return colon && (label.place === "colon" || opens);
 }

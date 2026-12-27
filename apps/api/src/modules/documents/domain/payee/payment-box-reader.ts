@@ -14,8 +14,19 @@ import {
 import { namesSpectra } from "../extraction/rule-parties.js";
 import type { ReadPage } from "../extraction/segment-index.js";
 import type { Box, Segment } from "../text-layer.js";
-import { detailsIn } from "./bank-detail-text.js";
+import {
+  LINE_BREAK,
+  beforeDetails,
+  detailsAtStart,
+  detailsIn,
+  isRestOfNumber,
+} from "./bank-detail-text.js";
 import { PaymentBoxLabels, type LabelHit } from "./payment-box-labels.js";
+import {
+  PaymentBoxPlaces,
+  SAME_BLOCK,
+  SAME_COLUMN,
+} from "./payment-box-places.js";
 
 /** Where a detail is printed and whether it can be taken as printed. The number itself is not here. */
 export interface PrintedDetail {
@@ -68,24 +79,35 @@ interface FoundDetail extends FoundText {
   readonly key: BankDetailKey;
 }
 
-/** One column of a printed box, in percent of the page, and how far down its value may stand. */
-const SAME_COLUMN = 3;
-const ROWS_BELOW = 2;
-/** A name further to the right than this is most often in another block of the page. */
-const SAME_BLOCK = 35;
 const NAME_MAX = 120;
 const FEWEST_LETTERS = 3;
 
-const BEFORE_NAME = /^[\s:：;；,，.\-\p{Pd}]+/u;
-const ENDS_NAME = /[\s:：;；,，\-\p{Pd}]/u;
-const HAS_LETTER = /\p{L}/u;
+const BEFORE_NAME = /^[\s:：;；,，.|\-\p{Pd}]+/u;
+const ENDS_NAME = /[\s:：;；,，/|#\-\p{Pd}]/u;
 /** A capital, a digit, or a letter of a script that has no capitals. */
 const STARTS_NAME = /^[\p{Lu}\p{Lt}\p{Lo}\p{N}]/u;
+const LINE_BREAKS = /[\r\n\v\f\u0085\u2028\u2029]+/;
 
-/** A name after its label: from its first letter or digit, without the punctuation that ends it. */
+/** A cell of several lines in one, with a sign between them that the rules know. */
+const inOneLine = (text: string): string =>
+  text
+    .split(LINE_BREAKS)
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .join(LINE_BREAK);
+
+/**
+ * A name after its label: one line, without the punctuation around it, and
+ * never a number of a bank detail. "(Reg. No. 200012345A)" goes with its bracket.
+ */
 function nameIn(text: string): string | null {
-  let name = text.slice(0, NAME_MAX * 2).replace(BEFORE_NAME, "");
-  name = name.slice(0, NAME_MAX);
+  const [line = ""] = text
+    .slice(0, NAME_MAX * 2)
+    .replace(BEFORE_NAME, "")
+    .split(LINE_BREAK);
+  let name = beforeDetails(line).slice(0, NAME_MAX);
+  const bracket = name.lastIndexOf("(");
+  if (bracket > name.lastIndexOf(")")) name = name.slice(0, bracket);
   while (name !== "" && ENDS_NAME.test(name.slice(-1))) {
     name = name.slice(0, -1);
   }
@@ -96,6 +118,12 @@ const sameName = (name: string): string =>
   wordsOf(name)
     .map((word) => word.w)
     .join(" ");
+
+/**
+ * Stricter than `namesSpectra`, because our own payee is what spares a person
+ * the question: "Demo Vendor Ltd, for Spectra's PO 7" pays a vendor.
+ */
+const isSpectra = (name: string): boolean => wordsOf(name)[0]?.w === "spectra";
 
 /**
  * Finds the payment box of a paper by rule: who is to be paid, and the account
@@ -112,7 +140,15 @@ export class PaymentBoxReader {
   private readonly parser = new PoPromptParser();
 
   read(pages: readonly ReadPage[]): PaymentBox {
-    const shown = this.renderer.render(pages);
+    const shown = this.renderer.render(
+      pages.map((page) => ({
+        ...page,
+        segments: page.segments.map((segment) => ({
+          ...segment,
+          text: inOneLine(segment.text),
+        })),
+      })),
+    );
     const board = new RuleBoard(shown.ok ? this.parser.parse(shown.text) : []);
     const paper = new PaperScan(
       board,
@@ -128,15 +164,20 @@ export class PaymentBoxReader {
 class PaperScan {
   private readonly labels = new PaymentBoxLabels();
   private readonly segments: ReadonlyMap<string, Segment>;
+  private readonly places: PaymentBoxPlaces;
   private readonly found: FoundDetail[] = [];
   private readonly payees: FoundText[] = [];
   private readonly madeOutTo: FoundText[] = [];
+  /** Where the block of another bank began, while the labels being read are still in it. */
+  private otherBank: RulePiece | null = null;
 
-  constructor(
-    private readonly board: RuleBoard,
-    segments: readonly Segment[],
-  ) {
+  constructor(board: RuleBoard, segments: readonly Segment[]) {
     this.segments = new Map(segments.map((one) => [one.id, one]));
+    this.places = new PaymentBoxPlaces(
+      board,
+      this.labels,
+      (piece) => this.segments.get(piece.id)?.box ?? null,
+    );
     for (const piece of board.pieces) {
       for (const hit of this.labels.in(piece)) this.take(piece, hit);
     }
@@ -148,8 +189,7 @@ class PaperScan {
     return {
       payeeName: payee !== undefined && names.size === 1 ? payee.text : null,
       payeeIsUs:
-        payee !== undefined &&
-        this.payees.every(({ text }) => namesSpectra(text)),
+        payee !== undefined && this.payees.every(({ text }) => isSpectra(text)),
       madeOutToUs: this.madeOutTo.some(({ text }) => namesSpectra(text)),
       payeeFromPicture: this.payees.some(({ piece }) =>
         this.isFromPicture(piece),
@@ -193,78 +233,118 @@ class PaperScan {
   }
 
   private take(piece: RulePiece, hit: LabelHit): void {
+    this.watchOtherBank(piece, hit);
     const { target } = hit.label;
-    if (target === null) return;
+    if (target === null || target === "otherBank") return;
     if (target === "payee") this.payees.push(...this.namesAfter(piece, hit));
     else if (target === "madeOutTo") {
       this.madeOutTo.push(...this.namesAfter(piece, hit));
-    } else this.found.push(...this.detailsAfter(piece, hit, target));
+    } else if (!this.isOtherBanks(piece)) {
+      this.found.push(...this.detailsAfter(piece, hit, target));
+    }
   }
 
-  /** Where a value stands when its label's own piece has none: to the right, then below. */
-  private near(piece: RulePiece): RulePiece[] {
-    const right = this.board.rightOf(piece);
-    const below = this.board.below(piece, SAME_COLUMN, ROWS_BELOW)?.piece;
-    return [right, below ?? null].filter(
-      (one): one is RulePiece =>
-        one !== null && this.labels.in(one)[0]?.from !== 0,
+  /** The details under "Intermediary bank" are that bank's, until the paper comes back to the payee. */
+  private watchOtherBank(piece: RulePiece, hit: LabelHit): void {
+    if (!hit.colon && !hit.opens) return;
+    const { target, words } = hit.label;
+    if (target === "otherBank") this.otherBank = piece;
+    else if (target === "payee" || words[0] === "beneficiary") {
+      this.otherBank = null;
+    }
+  }
+
+  private isOtherBanks(piece: RulePiece): boolean {
+    return (
+      this.otherBank !== null &&
+      this.otherBank.page === piece.page &&
+      piece.x >= this.otherBank.x - SAME_COLUMN
     );
   }
 
+  /** The value after a label, in its own piece or beside it, and what stands right under that value. */
   private detailsAfter(
     piece: RulePiece,
     hit: LabelHit,
     key: BankDetailKey,
   ): FoundDetail[] {
+    const asked = hit.colon || hit.opens || hit.label.words.length > 1;
+    const zone = this.labels.zone(piece, hit.to);
     const read = (text: string, at: RulePiece): FoundDetail[] =>
-      detailsIn(key, text).map((one) => ({
+      detailsIn(key, text, asked).map((one) => ({
         key: one.key,
         text: one.value,
         piece: at,
       }));
-    const zone = this.labels.zoneAfter(piece, hit, () => true);
     const here = read(zone.text, piece);
-    if (here.length > 0 || !zone.open) return here;
-    for (const other of this.near(piece)) {
-      const [label] = this.labels.in(other);
-      const there = read(other.text.slice(0, label?.from), other);
-      if (there.length > 0) return there;
+    if (!zone.open) return here;
+    const places = here.length > 0 ? [] : this.places.beside(piece);
+    const all = [
+      here,
+      ...places.map((other) => read(this.labels.zone(other, 0).text, other)),
+    ].find((some) => some.length > 0);
+    return all === undefined ? [] : [...all, ...this.under(piece, all)];
+  }
+
+  /** What the line under a value adds: a second one, or a longer reading of the first, so that a person types it. */
+  private under(
+    label: RulePiece,
+    value: readonly FoundDetail[],
+  ): FoundDetail[] {
+    const last = value[value.length - 1];
+    if (last === undefined) return [];
+    const line = this.places.under(label, last.piece);
+    if (line === null) return [];
+    const next = detailsAtStart(last.key, line);
+    if (next.length === 0 && isRestOfNumber(line)) {
+      return [{ ...last, text: `${last.text} ${line}` }];
     }
-    return [];
+    return next.map((one) => ({ ...last, key: one.key, text: one.value }));
   }
 
   /**
    * The name after a label. The words of a label stand in sentences too ("The
    * beneficiary bears no charges"), so without a colon one counts only at the
-   * start of its piece, before a capital. A name can hold words that are labels
-   * elsewhere ("Demo Bank Supplies"), so only a label with a colon, or one of
-   * several words that names something, ends it. One across the page counts only
-   * when nothing nearer names anybody: a sheet of two columns has its values
-   * there, and a printed page has another block.
+   * start of its piece, before a capital. One across the page counts only when
+   * nothing nearer names anybody: a sheet of two columns has its values there,
+   * and a printed page has another block.
    */
   private namesAfter(piece: RulePiece, hit: LabelHit): FoundText[] {
-    if (!hit.colon && HAS_LETTER.test(piece.text.slice(0, hit.from))) return [];
-    const zone = this.labels.zoneAfter(
-      piece,
-      hit,
-      ({ colon, label }) =>
-        colon || (label.target !== null && label.words.length > 1),
-    );
+    if (!hit.colon && !hit.opens) return [];
+    const zone = this.nameZone(piece, hit.to);
     const here = nameIn(zone.text);
     if (here !== null) {
       return hit.colon || STARTS_NAME.test(here) ? [{ text: here, piece }] : [];
     }
     if (!zone.open) return [];
-    const near = this.near(piece);
+    const beside = this.places.beside(piece);
     const isAcross = (other: RulePiece): boolean =>
       other.row === piece.row && other.x - piece.x > SAME_BLOCK;
     for (const other of [
-      ...near.filter((one) => !isAcross(one)),
-      ...near.filter(isAcross),
+      ...beside.filter((one) => !isAcross(one)),
+      ...beside.filter(isAcross),
     ]) {
-      const name = nameIn(other.text);
+      const name = nameIn(this.nameZone(other, 0).text);
       if (name !== null) return [{ text: name, piece: other }];
     }
     return [];
+  }
+
+  /**
+   * A name can hold words that are labels elsewhere ("Demo Bank Supplies",
+   * "Swift Components"), so only these end one: a label with a colon, a label of
+   * several words that names something, and a bank detail's before its value.
+   */
+  private nameZone(piece: RulePiece, from: number) {
+    return this.labels.zone(piece, from, ({ label, colon, to }) => {
+      const { target, words } = label;
+      if (colon) return true;
+      if (target === null) return false;
+      if (words.length > 1) return true;
+      const names = BANK_DETAIL_KEYS.find((key) => key === target);
+      return (
+        names !== undefined && detailsIn(names, piece.text.slice(to)).length > 0
+      );
+    });
   }
 }

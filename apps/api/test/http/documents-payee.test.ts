@@ -304,6 +304,23 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     expect(await eventsOf(id)).toEqual([]);
   });
 
+  it("shows the payee's name without the number that is printed behind it", async () => {
+    const { vendor, account } = anyVendor();
+    const { browser, id } = await arrived({
+      payee: `${vendor.name} A/C ${account.bankAccountNo}`,
+    });
+    const view = await viewOf(browser, id);
+    expect(view).toMatchObject({
+      suggested: "VENDOR",
+      printedName: vendor.name,
+    });
+    expect(JSON.stringify(view)).not.toContain(account.bankAccountNo);
+    // It counts as printed all the same, so a person can say so.
+    expect(view.details.find(({ key }) => key === "bankAccountNo")?.found).toBe(
+      "read",
+    );
+  });
+
   it("asks about a paper that names nobody, and takes our own for an answer", async () => {
     const { browser, id } = await arrived({ billTo: null });
     const before = await viewOf(browser, id);

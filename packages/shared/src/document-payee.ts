@@ -121,7 +121,8 @@ export type DocumentPayeeDecisionBody = z.infer<
  * What the page prints for a detail:
  *
  * - `read`: one value, in text a person can see, so it can be taken as printed;
- * - `several`: two or more different ones, so a person types the one to pay into;
+ * - `several`: two or more different ones, or one that could be read in more
+ *   than one way, so a person types the one to pay into;
  * - `picture`: a model read it from a picture, which is a claim about the paper,
  *   and nobody could compare it while it is masked, so a person types it;
  * - `none`: nothing the rules know.
