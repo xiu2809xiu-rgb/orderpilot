@@ -121,4 +121,5 @@ Left out of step 1:
 Left out of step 3:
 
 - **A page that says when no worker listens.** BullMQ can count the consumers of a queue, so the System page could say that reading is paused. Today only the container's health and the logs say so.
+- **Failed jobs in Sentry.** What such an error says can quote a document, so only the worker's log tells of it. Sentry gets the errors of requests, as before.
 - **Sweeps that rest while nobody uses the site.** Each one asks the database once a minute, wherever it runs, so the live database never sleeps (#716).

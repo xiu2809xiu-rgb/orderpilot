@@ -17,7 +17,6 @@ import {
 import { AppLogger } from "../logging/app-logger.js";
 import { createRootLogger } from "../logging/logger.config.js";
 import { RedisService } from "../redis/redis.service.js";
-import { initSentry } from "../telemetry/sentry.js";
 import { initTelemetry } from "../telemetry/telemetry.js";
 import { keepBeating } from "./heartbeat.js";
 
@@ -28,7 +27,6 @@ async function bootstrap(): Promise<void> {
     readFiles: ENV_FILES,
   });
   applyDemoScenario(config);
-  initSentry(config);
   const telemetry = initTelemetry(config, { serviceName: "orderpilot-worker" });
 
   const app = await NestFactory.createApplicationContext(

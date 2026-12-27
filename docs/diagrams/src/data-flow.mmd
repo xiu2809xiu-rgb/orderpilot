@@ -19,7 +19,7 @@ flowchart LR
     mask["Masking by role<br/>bank details and prices, with a reason"]
     reader["Reader child process<br/>PDF and sheet text, with caps"]
     policy["AI destination policy<br/>synthetic data only, daily ceiling"]
-    md["Master data reader, inside the api<br/>by default the offline connector reads the synthetic data set,<br/>labelled Mock, with no network call"]
+    md["Master data reader, inside the api and the worker<br/>by default the offline connector reads the synthetic data set,<br/>labelled Mock, with no network call"]
   end
 
   subgraph stores["Stores"]

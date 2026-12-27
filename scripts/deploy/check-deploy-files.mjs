@@ -15,8 +15,8 @@
 //    to /data, so Redis restarts for ever and the api never starts.
 // 7. The daily AI limits and the prices reach the containers. A name that is not
 //    passed is ignored without a word, however the server's .env sets it.
-// 8. The API leaves the background jobs to the worker. Both would read documents
-//    otherwise, and the memory limits have room for one of them.
+// 8. The API leaves the background jobs to the worker. It would read documents
+//    too otherwise, and a long read is what the worker keeps away from it.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
