@@ -28799,7 +28799,13 @@
                               },
                               "found": {
                                 "type": "string",
-                                "enum": ["read", "several", "picture", "none"]
+                                "enum": [
+                                  "read",
+                                  "several",
+                                  "picture",
+                                  "unclear",
+                                  "none"
+                                ]
                               },
                               "page": {
                                 "nullable": true,
@@ -29222,7 +29228,13 @@
                               },
                               "found": {
                                 "type": "string",
-                                "enum": ["read", "several", "picture", "none"]
+                                "enum": [
+                                  "read",
+                                  "several",
+                                  "picture",
+                                  "unclear",
+                                  "none"
+                                ]
                               },
                               "page": {
                                 "nullable": true,

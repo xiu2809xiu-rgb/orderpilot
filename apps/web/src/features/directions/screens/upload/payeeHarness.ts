@@ -38,6 +38,10 @@ export function payeeDetail(
   };
 }
 
+/** Something on the page may be this detail, and the rules cannot tell. */
+export const unclear = (key: BankDetailKey): PayeeDetail =>
+  payeeDetail(key, { found: "unclear", value: null });
+
 /** A detail the page does not print. */
 export const notPrinted = (key: BankDetailKey): PayeeDetail =>
   payeeDetail(key, {

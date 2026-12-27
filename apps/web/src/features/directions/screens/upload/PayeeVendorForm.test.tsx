@@ -9,6 +9,7 @@ import {
   payeeView,
   servePayee,
   serveVendors,
+  unclear,
 } from "./payeeHarness";
 import { ELSEWHERE, mountPayee, press, said } from "./payeeMount";
 import { loadWords, screen, signIn, waitFor } from "./reviewMount";
@@ -259,6 +260,73 @@ describe("a bank detail of a vendor's paper", () => {
     ).toBeNull();
     // No focus is taken by a field that was there from the start.
     expect(document.body).toHaveFocus();
+  });
+
+  it("is typed, or said not to be there, when the page only may print one", async () => {
+    const stand = servePayee(
+      payeeView({
+        details: [
+          payeeDetail("bankAccountNo"),
+          payeeDetail("swiftCode"),
+          unclear("iban"),
+        ],
+      }),
+    );
+    serveVendors();
+    const { user, shown } = mountPayee();
+    await user.click(await like());
+    expect(
+      screen.getByRole("textbox", { name: /IBAN/ }),
+    ).toHaveAccessibleDescription(
+      /^Something on page 1 may be one\. Type what you see, or say that there is none\./,
+    );
+    await user.click(await press("Show on page: IBAN"));
+    expect(shown).toHaveBeenCalledExactlyOnceWith(1, "iban-1");
+    // Nothing is taken for granted: a save without an answer asks for one.
+    await user.click(await press(SAVE));
+    expect(await screen.findByText("Type the IBAN.")).toBeVisible();
+    expect(stand.bodies).toEqual([]);
+    await user.click(await press("There is none: IBAN"));
+    expect(
+      screen.getByText("Left out. Something on page 1 may be one."),
+    ).toBeVisible();
+    expect(await press("Type it: IBAN")).toBeVisible();
+    expect(await axeViolations(document.body)).toEqual([]);
+    await user.click(await press(SAVE));
+    await press("Change who gets paid");
+    expect(stand.bodies).toMatchObject([
+      { details: { bankAccountNo: { how: "READ" }, iban: { how: "NONE" } } },
+    ]);
+  });
+
+  it("asks a person to say so when the page prints no account at all", async () => {
+    const stand = servePayee(
+      payeeView({
+        details: [
+          notPrinted("bankAccountNo"),
+          notPrinted("swiftCode"),
+          notPrinted("iban"),
+        ],
+      }),
+    );
+    stand.check = { outcome: "no-details", differingFields: [] };
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await like());
+    expect(
+      screen.getByRole("textbox", { name: /Account number/ }),
+    ).toHaveAccessibleDescription(
+      /^None was found\. Type what you see, or say that there is none\./,
+    );
+    await user.click(await press(SAVE));
+    expect(await screen.findByText("Type the account number.")).toBeVisible();
+    expect(stand.bodies).toEqual([]);
+    await user.click(await press("There is none: account number"));
+    await user.click(await press(SAVE));
+    expect(await screen.findByText("No bank details")).toBeVisible();
+    expect(stand.bodies).toMatchObject([
+      { details: { bankAccountNo: { how: "NONE" }, iban: { how: "NONE" } } },
+    ]);
   });
 
   it("puts the server's refusal at the field it is about, and keeps what was typed", async () => {

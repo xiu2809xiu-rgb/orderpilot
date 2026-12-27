@@ -13,5 +13,6 @@ export const DocumentPayeeDecide200DataDetailsItemFound = {
   read: 'read',
   several: 'several',
   picture: 'picture',
+  unclear: 'unclear',
   none: 'none',
 } as const;

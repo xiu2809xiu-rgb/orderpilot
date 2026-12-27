@@ -4,6 +4,7 @@ import i18n from "@/i18n";
 import { ApiError } from "@/lib/api/errors";
 import type { Translate } from "@/lib/translate";
 import { must } from "@/test/must";
+import type { Payee } from "./payeeState";
 import {
   payeeBodyOf,
   payeeFormSchema,
@@ -17,6 +18,7 @@ import {
   notPrinted,
   payeeDetail,
   payeeView,
+  unclear,
 } from "./payeeHarness";
 
 let t: Translate;
@@ -59,12 +61,69 @@ describe("where the form starts", () => {
     expect(start.details.iban).toEqual({ how: "NONE", value: "" });
   });
 
+  const waysOf = (details: Payee["details"]) => {
+    const start = payeeFormStart(payeeView({ details })).details;
+    return BANK_DETAIL_KEYS.map((key) => start[key].how);
+  };
+  const [account, code, iban] = BANK_DETAIL_KEYS;
+
+  it("starts with typing where something on the page may be the value", () => {
+    expect(
+      waysOf([payeeDetail(account), unclear(code), unclear(iban)]),
+    ).toEqual(["READ", "TYPED", "TYPED"]);
+  });
+
+  it.each([
+    ["nothing", [notPrinted(account), notPrinted(code), notPrinted(iban)]],
+    ["a code", [notPrinted(account), payeeDetail(code), notPrinted(iban)]],
+    [
+      "only what may be one",
+      [notPrinted(account), payeeDetail(code), unclear(iban)],
+    ],
+  ])(
+    "leaves it to a person to say that there is no account, on a page with %s",
+    (_what, details) => {
+      expect(waysOf(details)[0]).toBe("TYPED");
+    },
+  );
+
+  it("asks nothing more where the page prints an IBAN and no account number", () => {
+    for (const found of ["read", "several", "picture"] as const) {
+      expect(
+        waysOf([
+          notPrinted(account),
+          payeeDetail(code),
+          payeeDetail(iban, { found }),
+        ])[0],
+      ).toBe("NONE");
+    }
+  });
+
+  it("starts from the answer that there is none, once a person gave it", () => {
+    const none = { given: "NONE" as const };
+    expect(
+      waysOf([
+        { ...notPrinted(account), ...none },
+        { ...unclear(code), ...none },
+        { ...unclear(iban), ...none },
+      ]),
+    ).toEqual(["NONE", "NONE", "NONE"]);
+    // The page prints one now, so that answer no longer stands.
+    expect(
+      waysOf([
+        payeeDetail(account, none),
+        notPrinted(code),
+        notPrinted(iban),
+      ])[0],
+    ).toBe("READ");
+  });
+
   it("starts from the answer that stands, and asks for a typed number again, because it never comes back", () => {
     const decided = decidedVendor();
-    const [account, ...others] = decided.details;
+    const [first, ...others] = decided.details;
     const start = payeeFormStart({
       ...decided,
-      details: [{ ...must(account), given: "TYPED" }, ...others],
+      details: [{ ...must(first), given: "TYPED" }, ...others],
     });
     expect(start.vendor).toEqual(VENDOR);
     expect(start.details.bankAccountNo).toEqual({ how: "TYPED", value: "" });

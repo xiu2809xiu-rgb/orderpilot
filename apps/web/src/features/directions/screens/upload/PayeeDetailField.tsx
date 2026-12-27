@@ -13,15 +13,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import type { PayeeFormSent, PayeeFormValues } from "./payeeForm";
+import {
+  WAYS_BY_FIND,
+  type PayeeFormSent,
+  type PayeeFormValues,
+} from "./payeeForm";
 import type { PayeeDetail } from "./payeeState";
 import { midSentence } from "./reviewState";
 import { ShowOnPageButton } from "./ShowOnPageButton";
-
-/** The way beside typing, by what the page prints. Typing is the only one for a value nobody could compare. */
-const BESIDE_TYPING: Readonly<
-  Record<PayeeDetail["found"], Exclude<PayeeDetailWay, "TYPED"> | null>
-> = { read: "READ", none: "NONE", several: null, picture: null };
 
 /**
  * One bank detail of a vendor's paper: taken as the page prints it, typed, or
@@ -44,7 +43,7 @@ export function PayeeDetailField({
   const value = `details.${key}.value` as const;
   const how = `details.${key}.how` as const;
   const typing = useWatch({ control: form.control, name: how }) === "TYPED";
-  const beside = BESIDE_TYPING[found];
+  const beside = WAYS_BY_FIND[found].find((way) => way !== "TYPED") ?? null;
   const label = t(`payee.details.names.${key}`);
   const inWords = midSentence(label);
   // The input is drawn by the press that asks for it, and takes focus after that.

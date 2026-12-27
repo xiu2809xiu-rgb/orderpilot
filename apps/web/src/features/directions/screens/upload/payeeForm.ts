@@ -32,22 +32,48 @@ export interface PayeeFormSent extends PayeeFormValues {
 }
 
 /**
- * As printed where the page prints one that can be taken, left out where it
- * prints none, and typed everywhere else. What a person typed before was sealed
- * by the server and never comes back, so it is typed again.
+ * The ways to give a detail by what the page prints, the first one first. A
+ * value that nobody could compare is typed, and one that is not clear is typed
+ * unless a person says that there is none.
  */
-function firstWay(detail: PayeeDetail | undefined): PayeeDetailWay {
-  if (detail === undefined) return "NONE";
-  if (detail.given === "TYPED") return "TYPED";
-  if (detail.found === "read") return "READ";
-  return detail.found === "none" ? "NONE" : "TYPED";
+export const WAYS_BY_FIND: Readonly<
+  Record<PayeeDetail["found"], readonly PayeeDetailWay[]>
+> = {
+  read: ["READ", "TYPED"],
+  several: ["TYPED"],
+  picture: ["TYPED"],
+  unclear: ["TYPED", "NONE"],
+  none: ["NONE", "TYPED"],
+};
+
+/**
+ * Where a detail starts: at the answer that stands, or at the first way. What a
+ * person typed before was sealed by the server and never comes back, so it is
+ * typed again.
+ */
+function firstWay({ given, found }: PayeeDetail): PayeeDetailWay {
+  const ways = WAYS_BY_FIND[found];
+  return ways.find((way) => way === given) ?? ways[0] ?? "TYPED";
+}
+
+/** The page prints neither an account number nor an IBAN that anybody could be sure of, and nobody has answered. */
+function lacksAccount({ details }: Payee): boolean {
+  return details.every(
+    ({ key, found, given }) =>
+      key === "swiftCode" ||
+      (given === null && (found === "none" || found === "unclear")),
+  );
 }
 
 export function payeeFormStart(payee: Payee): PayeeFormValues {
-  const start = (key: BankDetailKey): DetailValue => ({
-    how: firstWay(payee.details.find((detail) => detail.key === key)),
-    value: "",
-  });
+  const start = (key: BankDetailKey): DetailValue => {
+    const detail = payee.details.find((one) => one.key === key);
+    // A page without an account is rare, and a box in words the rules do not
+    // know looks the same. So that is a person's press, and never a default.
+    const isMissed = key === "bankAccountNo" && lacksAccount(payee);
+    const how = detail === undefined || isMissed ? "TYPED" : firstWay(detail);
+    return { how, value: "" };
+  };
   const number = payee.decision?.vendorNo ?? null;
   return {
     vendor:

@@ -125,12 +125,15 @@ export type DocumentPayeeDecisionBody = z.infer<
  *   than one way, so a person types the one to pay into;
  * - `picture`: a model read it from a picture, which is a claim about the paper,
  *   and nobody could compare it while it is masked, so a person types it;
+ * - `unclear`: something is printed that may be one, and the rules cannot tell,
+ *   so a person types it or says that there is none;
  * - `none`: nothing the rules know.
  */
 export const PAYEE_DETAIL_FINDS = [
   "read",
   "several",
   "picture",
+  "unclear",
   "none",
 ] as const;
 export const payeeDetailFindSchema = z.enum(PAYEE_DETAIL_FINDS);

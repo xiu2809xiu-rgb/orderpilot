@@ -760,13 +760,15 @@
       "inFile": "in the file",
       "taken": {
         "read": "Taken as printed {{where}}.",
+        "unclear": "Left out. Something {{where}} may be one.",
         "none": "None was found."
       },
       "typing": {
         "read": "Another one is printed {{where}}.",
         "several": "The page can be read more than one way. Type the one to pay into.",
         "picture": "An AI read one from the picture. Type what you see.",
-        "none": "None was found. Type what you see."
+        "unclear": "Something {{where}} may be one. Type what you see, or say that there is none.",
+        "none": "None was found. Type what you see, or say that there is none."
       },
       "hint": {
         "bankAccountNo": "4 to 34 letters and digits. Spaces, dots and hyphens do not matter.",
@@ -776,6 +778,7 @@
       "typedBefore": "What was typed before is sealed, so type it again.",
       "type": {
         "read": "Type it instead",
+        "unclear": "Type it",
         "none": "Type it"
       },
       "back": {
