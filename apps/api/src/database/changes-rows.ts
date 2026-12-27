@@ -13,7 +13,7 @@ const WRITES: ReadonlySet<string> = new Set([
 
 /**
  * True when a call changed at least one row. The calls for many rows succeed
- * with none, and a sweep that finds nothing to do makes one every minute.
+ * with none, and a sweep that finds nothing to do makes one each time.
  */
 export function changesRows(operation: string, answer: unknown): boolean {
   if (!WRITES.has(operation)) return false;

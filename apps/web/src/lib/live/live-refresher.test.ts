@@ -74,12 +74,18 @@ const read = () => vi.advanceTimersByTimeAsync(JUST_OPENED_MS);
 const firstRound = () => vi.advanceTimersByTimeAsync(FIRST_MS);
 const lookAgain = () => vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS);
 
+const use = () => {
+  window.dispatchEvent(new Event("pointermove"));
+};
+
 const refusal = (status: number) =>
   new ApiError(status === 404 ? "NOT_FOUND" : "FORBIDDEN", "no", status, "t");
 const down = () => new ApiError("UPSTREAM_UNAVAILABLE", "down", 503, "t");
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Somebody has just opened the page.
+  use();
   vi.spyOn(Math, "random").mockReturnValue(0);
   working = false;
   client = new QueryClient();
@@ -809,6 +815,43 @@ describe("the pace", () => {
   });
 });
 
+describe("in front of nobody", () => {
+  const HALF_AN_HOUR = 30 * 60_000;
+
+  it("asks for nothing, and for what has changed when somebody is back", async () => {
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(["a", "b"]);
+    await vi.advanceTimersByTimeAsync(HALF_AN_HOUR);
+    refresher.told(["orders"]);
+    await vi.advanceTimersByTimeAsync(HALF_AN_HOUR);
+    expect(catchUp).not.toHaveBeenCalled();
+    expect(list.ask).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+
+    use();
+    await firstRound();
+    expect(list.shows()).toEqual(["a", "b"]);
+  });
+
+  it("does not ask a server that is away again and again", async () => {
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(down());
+    refresher.told(["orders"]);
+    await vi.advanceTimersByTimeAsync(HALF_AN_HOUR);
+    expect(list.ask).toHaveBeenCalled();
+    list.ask.mockClear();
+    await vi.advanceTimersByTimeAsync(HALF_AN_HOUR);
+    expect(list.ask).not.toHaveBeenCalled();
+
+    list.now(["a", "b"]);
+    use();
+    await firstRound();
+    expect(list.shows()).toEqual(["a", "b"]);
+  });
+});
+
 describe("when the stream has just opened", () => {
   it("asks for all that is live, because what changed before was not told", async () => {
     const list = page(LIST, ["a"]);
@@ -866,6 +909,8 @@ describe("the way to stop", () => {
     await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
     refresher.told(["orders"]);
     refresher.opened();
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS * 200);
+    use();
     await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
     expect(catchUp).not.toHaveBeenCalled();
     expect(list.ask).not.toHaveBeenCalled();

@@ -19,8 +19,8 @@ export interface ListCount {
 
 /**
  * A count changes when anyone works. The live updates tell of it within
- * seconds. It also asks again by itself, every half minute while the window is
- * in front and when the person comes back to it, for when they do not arrive.
+ * seconds. It also asks again by itself, every half minute while somebody is at
+ * the tab and when they come back to it, for when the updates do not arrive.
  */
 export const KEEP_FRESH = {
   refetchInterval: 30_000,

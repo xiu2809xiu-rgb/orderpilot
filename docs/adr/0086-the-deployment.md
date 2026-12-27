@@ -26,7 +26,7 @@ The brief asks for a live demo on Amazon Lightsail in Singapore over HTTPS, depl
 
 ## Consequences
 
-- The first request after Neon has been idle waits for its compute to wake, about a second or more.
+- The first request after Neon has been idle waits for its compute to wake, about a second or more. Its free plan counts the hours it is awake, so since #716 the app leaves it alone while nobody uses the site ([ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md)).
 - Whether Prisma's `pg` adapter works through Neon's pooler with no extra settings is unconfirmed. The first deploy's smoke test is the check. If it fails, the app uses the direct URL too.
 - A change to `infra/` no longer runs the heavy CI jobs (`scripts/ci/changed-inputs.mjs`).
 - Part 2 adds the OWASP ZAP baseline scan of the live URL, SARIF uploads of the Trivy scans, and Trivy over the pulled third-party images (below).
@@ -47,6 +47,7 @@ Richie made the accounts, and [orderpilotapp.com](https://orderpilotapp.com) wen
 18. **The smoke test is told what the live site keeps closed.** Swagger is off there, so `stack-smoke.mjs --swagger-off` checks that `/api/docs` and `/api/docs-json` answer with the API's own 404. Without the flag it still demands that Swagger opens, as CI's stack does.
 19. **Only a server's first release may have no demo users.** The seed is run by hand after that release (decision 7), so the smoke test would always fail on it. The workflow asks `deploy.sh status` whether a previous release is recorded. If none is, an empty database is a note and a warning that says to run the seed. On every later release it is a failure, because then the demo's users are gone.
 20. **The daily AI limits and the AI prices are passed with no default.** Compose forwards a name written without a value only when the server's `.env` sets it, so the schema's own defaults still hold (200 calls and US$5.00 a day, and a price of 0). `check-deploy-files.mjs` refuses the file when one of the six names is missing, because a name that is not passed is ignored without a word. The provider stays the mock.
+21. **Docker asks the API whether it is alive, not whether it is ready.** `/health/ready` asks the database, every ten seconds, so Neon never slept and its free hours would have been gone after about 17 days (#716). A release still waits for `/health/ready` (decision 8). [ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md) has the rest of that change.
 
 Two scripts ended without a word on the server. `init-env.sh` did so when nothing was left to fill in, and `backup.sh` would have done so when its bucket's line was missing: `grep` answers 1 when it finds nothing, and `set -euo pipefail` took that for a failure. Both now say what they found, and `server-scripts.test.mjs` runs them.
 

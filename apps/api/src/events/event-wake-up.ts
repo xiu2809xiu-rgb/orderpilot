@@ -13,7 +13,7 @@ export const DELIVER_EVENTS_JOB = "deliver";
  * It has no job id either, because BullMQ ignores an add whose id is still
  * running, and that run may have looked already.
  *
- * Losing one is harmless. The sweep looks every minute.
+ * Losing one is harmless. The sweep of the delivery finds the event.
  */
 @Injectable()
 export class EventWakeUp {

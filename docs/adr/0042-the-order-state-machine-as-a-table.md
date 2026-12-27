@@ -44,7 +44,7 @@ Order status lives only in area 2. C-1 left a list of steps with no transitions,
 
 **Consequences.** The API does a little background work. It does not start in the seed, which boots the same module with no HTTP server. When P-15 lands, `WorkflowSweepJob` should move to the worker. The sweep itself needs no change, but the worker has no module graph yet, and this class starts only where there is an HTTP server, so its start has to change.
 
-**Done on 27 Dec 2026** (P-15, [ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 24 to 27). The worker runs the sweep in both compose stacks, and the API runs it under `pnpm dev`. What the sweep does is unchanged.
+**Done on 27 Dec 2026** (P-15, [ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 24 to 27). The worker runs the sweep in both compose stacks, and the API runs it under `pnpm dev`. What the sweep does is unchanged. Since #716 it looks every minute while somebody uses the site and once an hour while nobody does, so a reminder can be up to an hour late then ([ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md)).
 
 ## Amendment, 8 Nov 2026: a repeated command runs once
 
