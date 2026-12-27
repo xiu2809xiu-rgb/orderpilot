@@ -1,0 +1,40 @@
+[
+ {
+  "id": 70,
+  "file": "apps/web/src/app/pages/settings/ProfileCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/ProfileCard.test.tsx",
+   "src/app/pages/settings/ProfileCard.availability.test.tsx",
+   "src/app/pages/settings/ProfileCard.availability.focus.test.tsx",
+   "src/app/pages/settings/PictureEditor.test.tsx"
+  ],
+  "from": 3077,
+  "to": 3126,
+  "put": "(approved !== undefined)",
+  "line": 75,
+  "what": "right half gone",
+  "was": "approved !== undefined && imageStatus === \"error\""
+ },
+ {
+  "id": 120,
+  "file": "apps/web/src/app/pages/settings/TwoStepMainRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/SignInCard.twoStep.test.tsx",
+   "src/app/pages/settings/SignInCard.a11y.test.tsx",
+   "src/app/pages/settings/TwoStepSetupDialog.test.tsx",
+   "src/app/pages/settings/TwoStepDisableDialog.test.tsx",
+   "src/app/pages/settings/TwoStepNewCodesDialog.test.tsx",
+   "src/app/pages/settings/SignOutRow.test.tsx",
+   "src/app/pages/settings/AccountPanel.test.tsx",
+   "src/features/governance/ResetNotice.test.tsx"
+  ],
+  "from": 1568,
+  "to": 1570,
+  "put": "!(on)",
+  "line": 46,
+  "what": "choice turned round",
+  "was": "on"
+ }
+]
