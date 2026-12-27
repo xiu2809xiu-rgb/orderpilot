@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import {
   changeDraft,
   checkPage,
@@ -20,16 +20,46 @@ const noticeOn = (page: Page) => page.getByTestId("page-changed");
 const quantityOn = (page: Page) =>
   page.getByRole("textbox", { name: "Quantity, line 1" });
 
-/** Support has a draft open with 2 pieces on its line, and its live updates have started. */
+const asksFor = (request: Request, orderNo: string) =>
+  new URL(request.url()).pathname === `/api/v1/orders/${orderNo}`;
+
+/**
+ * Support has a draft open with 2 pieces on its line. The live updates have
+ * started, and the page has asked again for what may have changed before that:
+ * from here on, only a change makes it ask.
+ */
 async function openDraft(page: Page) {
   const draft = await storeNewDraft();
-  const line = page.waitForRequest("**/api/v1/live");
+  let answers = 0;
+  page.on("response", (answer) => {
+    if (asksFor(answer.request(), draft.orderNo)) answers += 1;
+  });
+  const opening = page.waitForRequest("**/api/v1/live");
   await signInAs(page, "SUPPORT");
   await page.goto(`/orders/${draft.orderNo}`);
   await expect(quantityOn(page)).toHaveValue("2");
-  await line;
+  const stream = await opening;
+  await expect.poll(() => answers).toBeGreaterThan(1);
   await untilQuiet(page);
-  return draft;
+  return { draft, stream };
+}
+
+/** The page's way to the server, which a test can cut and mend. */
+async function networkOf(page: Page) {
+  const browser = await page.context().newCDPSession(page);
+  const set = (offline: boolean) =>
+    browser.send("Network.emulateNetworkConditions", {
+      offline,
+      // Anything but 0. The browser cuts a request that is open already only
+      // when that one began on a network that was being held back, so the
+      // usual `context.setOffline` leaves the stream alive.
+      latency: 1,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  await browser.send("Network.enable");
+  await set(false);
+  return { cut: () => set(true), mend: () => set(false) };
 }
 
 /** Runs `change`, and waits until the page has asked for this order again because of it. */
@@ -41,9 +71,7 @@ async function askedAgainAfter(
   await change();
   // Only now: a request that left before the change says nothing about it. The
   // page is told a quarter of a second after the change is stored, or later.
-  const request = await page.waitForRequest(
-    (sent) => new URL(sent.url()).pathname === `/api/v1/orders/${orderNo}`,
-  );
+  const request = await page.waitForRequest((sent) => asksFor(sent, orderNo));
   await (await request.response())?.finished();
 }
 
@@ -87,7 +115,7 @@ test.describe("What a colleague does", () => {
   test("does not touch a form that is being typed in: the page says that it has changed, and shows the latest when asked", async ({
     page,
   }) => {
-    const draft = await openDraft(page);
+    const { draft } = await openDraft(page);
     const quantity = quantityOn(page);
     const notice = noticeOn(page);
     await quantity.fill("5");
@@ -131,19 +159,23 @@ test.describe("What a colleague does", () => {
     });
   });
 
-  test("is told after a break in the network too", async ({
-    page,
-    context,
-  }) => {
-    const draft = await openDraft(page);
-    await context.setOffline(true);
+  test("is told after a break in the network too", async ({ page }) => {
+    await page.clock.install();
+    const network = await networkOf(page);
+    const { draft, stream } = await openDraft(page);
+    // Old enough to be asked for by itself once the network is back. A record
+    // is not: its new answer would come unseen, with nothing left to tell.
+    await page.clock.fastForward("00:31");
+    await untilQuiet(page);
+
+    await network.cut();
     await changeDraft("PRODUCT_MANAGER", draft, "7");
-    await page.waitForTimeout(1_500);
+    // The word of the change is what finds the stream broken.
+    await expect.poll(() => stream.failure()).not.toBeNull();
     await expect(noticeOn(page)).toHaveCount(0);
 
-    await context.setOffline(false);
+    await network.mend();
     await expect(noticeOn(page)).toBeVisible({ timeout: 15_000 });
-    // Not shown unseen, as a page that asks by itself on a network that is back would do.
     await expect(quantityOn(page)).toHaveValue("2");
     await noticeOn(page)
       .getByRole("button", { name: "Show the latest" })

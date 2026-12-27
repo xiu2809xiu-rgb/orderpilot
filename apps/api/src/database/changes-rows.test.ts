@@ -37,6 +37,14 @@ describe("changesRows", () => {
     expect(changesRows(operation, answer)).toBe(false);
   });
 
+  // Prisma gives none of these today. Telling too often costs a page one request, and telling too little leaves it old.
+  it.each([[null], [3], ["ok"], [{ rows: 0 }]])(
+    "is true for a call for many rows that answers %j, which says nothing of how many",
+    (answer) => {
+      expect(changesRows("updateMany", answer)).toBe(true);
+    },
+  );
+
   it("does not mistake a record's own count for the number of rows", () => {
     expect(changesRows("update", { id: "1", count: 0 })).toBe(true);
   });

@@ -73,7 +73,6 @@ export function LiveUpdates({ onShown }: LiveUpdatesProps) {
       setAsking(true);
       return;
     }
-    setAsking(false);
     setSaid(t("shell.changed.shown"));
     // First, or a form would bring back what was typed against the old record.
     discardUnsaved();

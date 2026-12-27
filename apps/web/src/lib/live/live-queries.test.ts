@@ -14,8 +14,10 @@ import {
 } from "@/lib/api/generated/endpoints/orders/orders";
 import { getPictureReviewListQueryKey } from "@/lib/api/generated/endpoints/profile-pictures/profile-pictures";
 import { getUsersListQueryKey } from "@/lib/api/generated/endpoints/users/users";
+import { getTrackerListQueryKey } from "@/lib/api/generated/endpoints/tracker/tracker";
 import {
   getWorkflowsInboxTasksQueryKey,
+  getWorkflowsMyRemindersQueryKey,
   getWorkflowsMyTasksQueryKey,
   getWorkflowsOrderFlowQueryKey,
   getWorkflowsSprQueryKey,
@@ -66,6 +68,13 @@ describe("what a query is about, by the address it reads", () => {
       "tell",
     ],
     ["my tasks", getWorkflowsMyTasksQueryKey(), ["workflows"], "refresh"],
+    [
+      "my reminders",
+      getWorkflowsMyRemindersQueryKey(),
+      ["workflows"],
+      "refresh",
+    ],
+    ["the tracker", getTrackerListQueryKey(), ["tracker"], "refresh"],
     [
       "the tasks of an inbox",
       getWorkflowsInboxTasksQueryKey("SUPPORT"),
@@ -147,6 +156,8 @@ describe("what a query is about, by the address it reads", () => {
     expect(isAbout(options, all)).toBe(false);
     expect(waitsToBeAsked(options)).toBe(false);
     expect(isAbout(queryFor([{ orders: true }]), all)).toBe(false);
+    // The start of the address counts, and not only its length.
+    expect(isAbout(queryFor(["/api/v2/orders"]), all)).toBe(false);
     // A generated POST names its method first.
     expect(isAbout(queryFor(["POST", "/api/v1/orders"]), all)).toBe(false);
   });
@@ -190,16 +201,15 @@ describe("a query that asks again by itself", () => {
 });
 
 describe("looksTheSame", () => {
-  it("does not mind numbers that only the server compares", () => {
-    const seen = (version: number) => ({
-      data: {
-        documentVersion: version,
-        updatedAt: `2026-12-0${String(version)}`,
-        fields: [{ value: "10", review: { fieldVersion: version } }],
-      },
-    });
-    expect(looksTheSame(seen(1), seen(2))).toBe(true);
-  });
+  it.each(["version", "documentVersion", "fieldVersion", "updatedAt"])(
+    "does not mind %s, which only the server compares",
+    (name) => {
+      const seen = (value: number) => ({
+        data: { fields: [{ value: "10", review: { [name]: value } }] },
+      });
+      expect(looksTheSame(seen(1), seen(2))).toBe(true);
+    },
+  );
 
   it.each([
     ["another value", { a: 1 }, { a: 2 }],

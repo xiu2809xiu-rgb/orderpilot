@@ -133,12 +133,21 @@ describe("LiveStream", () => {
     stream.tell(["orders"]);
     stream.end();
     stream.end();
-    stream.tell(["orders"]);
+    expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(20 * MINUTE);
     expect(written).toEqual([": open\n\n"]);
     expect(answer.end).toHaveBeenCalledOnce();
     expect(onEnd).toHaveBeenCalledOnce();
-    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not listen after it has ended", () => {
+    const { stream, start, written } = setup();
+    start("orders");
+    vi.advanceTimersByTime(GATHER_MS);
+    stream.end();
+    stream.tell(["orders"]);
+    vi.advanceTimersByTime(GATHER_MS);
+    expect(written).toEqual([": open\n\n"]);
   });
 
   it("leaves the answer alone when it ends before it started: the refusal still has to be written", () => {

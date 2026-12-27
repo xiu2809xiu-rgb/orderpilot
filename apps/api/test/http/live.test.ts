@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Role } from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
 import request from "supertest";
@@ -13,6 +14,7 @@ import {
 import { RolePermissionRepository } from "../../src/auth/role-permission.repository.js";
 import { Database } from "../../src/database/database.js";
 import { LiveChannel } from "../../src/live/live-channel.js";
+import { RefreshTokenRepository } from "../../src/sessions/refresh-token.repository.js";
 import { UserRepository } from "../../src/users/user.repository.js";
 import { withDeadline } from "../../src/common/deadline.js";
 import { API, call, demoSignIn, type Browser } from "../support/auth.js";
@@ -116,6 +118,19 @@ describe("GET /live over HTTP", () => {
       expect((await withDeadline(page.ended, A_MOMENT_MS)).done).toBe(false);
     });
 
+    it("is 503 in the error envelope while this process does not hear the others", async () => {
+      const channel = t.app.get(LiveChannel, { strict: false });
+      const hears = vi.spyOn(channel, "hearsOthers").mockResolvedValue(false);
+      try {
+        const page = await open(await signIn("SUPPORT"));
+        expect(page.status).toBe(503);
+        await page.ended;
+        expect(page.said()).toContain('"UPSTREAM_UNAVAILABLE"');
+      } finally {
+        hears.mockRestore();
+      }
+    });
+
     it("ends for a HEAD, which asks for the headers only", async () => {
       const page = await openLivePage(t, await signIn("SUPPORT"), "HEAD");
       expect(page.status).toBe(200);
@@ -181,6 +196,19 @@ describe("GET /live over HTTP", () => {
           throw new Error("taken back");
         }),
       ).rejects.toThrow("taken back");
+      await aMoment();
+      expect(page.told()).toEqual([]);
+    });
+
+    it("is nothing for a change that found no row, or that the database refused", async () => {
+      const page = await opened(await signIn("SYSTEM_ADMIN"));
+      const { client } = t.app.get(Database, { strict: false });
+      const change = {
+        where: { id: randomUUID() },
+        data: { displayName: "Nobody" },
+      };
+      expect(await client.user.updateMany(change)).toEqual({ count: 0 });
+      await expect(client.user.update(change)).rejects.toThrow();
       await aMoment();
       expect(page.told()).toEqual([]);
     });
@@ -276,6 +304,24 @@ describe("GET /live over HTTP", () => {
     });
   });
 
+  it("asks about the sign-ins and the accounts of the open pages, and reads no others", async () => {
+    await signIn("SUPPORT");
+    await signIn("FINANCE");
+    const { client } = t.app.get(Database, { strict: false });
+    const all = await client.refreshToken.findMany({
+      where: { revokedAt: null },
+      distinct: ["userId"],
+    });
+    expect(all.length).toBeGreaterThan(1);
+    const [{ familyId, userId }] = all as [(typeof all)[number]];
+    const tokens = t.app.get(RefreshTokenRepository, { strict: false });
+    const users = t.app.get(UserRepository, { strict: false });
+    expect([...(await tokens.liveAmong([familyId]))]).toEqual([familyId]);
+    expect([...(await users.rolesOfOpenAccounts([userId])).keys()]).toEqual([
+      userId,
+    ]);
+  });
+
   describe("the measurements", () => {
     it("count the open pages, and leave the time a page was open out of the request durations", async () => {
       const page = await opened(await signIn("SUPPORT"));
@@ -321,6 +367,7 @@ describe("the harness of the HTTP tests", () => {
         "_prisma_migrations",
       ]),
     ).toEqual(["Draft"]);
+    expect(unnamedTables(`${API}/orders`, ["Draft"])).toEqual(["Draft"]);
     // A route that is on no list tells nobody, so nothing is asked of it.
     expect(unnamedTables(`${API}/audit/events`, ["AuditEvent"])).toEqual([]);
     expect(unnamedTables(`${API}/orders-archive`, ["Draft"])).toEqual([]);

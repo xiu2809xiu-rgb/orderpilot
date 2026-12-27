@@ -26,8 +26,8 @@ export class LiveController {
     if (req.method === "HEAD") {
       // Express sends HEAD here too, and it has to end.
       res.set(STREAM_HEADERS).end();
-      return;
+    } else {
+      await this.streams.open(auth, res);
     }
-    await this.streams.open(auth, res);
   }
 }

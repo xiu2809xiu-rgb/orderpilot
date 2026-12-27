@@ -1,4 +1,8 @@
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryObserver,
+  type QueryFunctionContext,
+} from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { registerDirtyForm } from "@/lib/dirty-forms";
@@ -35,7 +39,9 @@ function page(
 ) {
   const says = (answer: unknown) => () =>
     answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
-  const ask = vi.fn<() => Promise<unknown>>(says(first));
+  const ask = vi.fn<(given: QueryFunctionContext) => Promise<unknown>>(
+    says(first),
+  );
   const observer = new QueryObserver(client, {
     queryKey,
     queryFn: ask,
@@ -254,6 +260,38 @@ describe("a list that has changed", () => {
     await firstRound();
     expect(list.ask).not.toHaveBeenCalled();
     expect(list.query().isStale()).toBe(true);
+    // And it is off the list: nothing looks for it every second from now on.
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(catchUp).toHaveBeenCalledOnce();
+  });
+
+  it("is asked for as the library would ask, with a signal that ends with the live updates", async () => {
+    const meta: LiveMeta = { address: "/orders", whenChanged: "refresh" };
+    const list = page(["the rows"], ["a"], { meta });
+    await settle();
+    list.now(["b"]);
+    refresher.told(["orders"]);
+    await firstRound();
+    const [given] = must(list.ask.mock.lastCall);
+    expect(given).toMatchObject({ queryKey: ["the rows"], meta });
+    expect(given.client).toBe(client);
+    expect(given.signal.aborted).toBe(false);
+    refresher.stop();
+    expect(given.signal.aborted).toBe(true);
+  });
+
+  it("is left alone when its page has no way to ask", async () => {
+    // As one that is only ever given its data.
+    client.setQueryData(LIST, ["a"]);
+    const observer = new QueryObserver(client, {
+      queryKey: LIST,
+      staleTime: Infinity,
+    });
+    const close = observer.subscribe(() => undefined);
+    refresher.told(["orders"]);
+    await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(catchUp).toHaveBeenCalledOnce();
+    close();
   });
 });
 
@@ -324,6 +362,31 @@ describe("a list, while a person is in the middle of something", () => {
     expect(list.shows()).toEqual(["before"]);
     await lookAgain();
     expect(list.shows()).toEqual(["after"]);
+  });
+
+  it("drops an answer that the page's own request has overtaken, and asks once more", async () => {
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now("unused");
+    let answer: (rows: string[]) => void = () => undefined;
+    list.ask.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    refresher.told(["orders"]);
+    await firstRound();
+
+    // As after a press: the page asks by itself, and that answer is there first.
+    list.ask.mockResolvedValue(["after the press"]);
+    await client.refetchQueries({ queryKey: LIST });
+    list.ask.mockResolvedValue(["newest"]);
+    answer(["before the press"]);
+    await settle();
+    expect(list.shows()).toEqual(["after the press"]);
+    await firstRound();
+    expect(list.shows()).toEqual(["newest"]);
   });
 });
 
@@ -487,6 +550,7 @@ describe("a page about one record", () => {
   });
 
   it("says so when the record is gone, and finds the page's own words for it when asked", async () => {
+    const beside = page([...RECORD, { with: "its lines" }], "the same");
     const order = page(RECORD, { step: 1 });
     await settle();
     await read();
@@ -501,9 +565,68 @@ describe("a page about one record", () => {
     await firstRound();
     expect(held.latest()).toBe(first);
 
+    beside.now("the same");
     held.showAll();
     await settle();
     expect(order.result().isError).toBe(true);
+    expect(held.latest()).toBe(0);
+    // Only the record itself is asked for again, and not what starts with its address.
+    expect(beside.ask).not.toHaveBeenCalled();
+  });
+
+  it("takes the word of it away when the page of a record that is gone is left", async () => {
+    const order = page(RECORD, { step: 1 });
+    await settle();
+    await read();
+    order.now(refusal(404));
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(held.latest()).not.toBe(0);
+    order.stop();
+    expect(held.latest()).toBe(0);
+  });
+
+  it("forgets it with a record that the page itself puts away, and does not bring that back", async () => {
+    const order = page(RECORD, { step: 1 });
+    await settle();
+    await read();
+    order.now({ step: 2 });
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(held.latest()).not.toBe(0);
+
+    // As after a delete.
+    client.removeQueries({ queryKey: RECORD });
+    expect(held.latest()).toBe(0);
+    order.stop();
+    expect(client.getQueryData(RECORD)).toBeUndefined();
+  });
+
+  it("keeps its word while the page asks by itself, and when that brings nothing new", async () => {
+    const order = page(RECORD, { step: 1 });
+    await settle();
+    await read();
+    order.now({ step: 2 });
+    refresher.told(["orders"]);
+    await firstRound();
+    const told = held.latest();
+    expect(told).not.toBe(0);
+
+    order.now({ step: 1 });
+    const asking = client.refetchQueries({ queryKey: RECORD });
+    expect(held.latest()).toBe(told);
+    await asking;
+    expect(held.latest()).toBe(told);
+  });
+
+  it("shows at once what came in place of a refusal: nobody has read it yet", async () => {
+    const order = page(RECORD, refusal(404));
+    await settle();
+    await read();
+    order.now({ step: 1 });
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(order.result()).toMatchObject({ isError: false, data: { step: 1 } });
     expect(held.latest()).toBe(0);
   });
 });
@@ -511,14 +634,31 @@ describe("a page about one record", () => {
 describe("when the answer is not one", () => {
   it("lets a list that is no longer theirs say so in its own words", async () => {
     const list = page(LIST, ["a"]);
+    const filtered = page([...LIST, { page: 2 }], ["c"]);
     await settle();
     list.now(refusal(403));
+    filtered.now(["c"]);
     refresher.told(["orders"]);
     await firstRound();
-    // The quiet request, and then the page's own.
+    // The quiet request, and then the page's own, for this list and no other.
     expect(list.ask).toHaveBeenCalledTimes(2);
     expect(list.result().error).toBeInstanceOf(ApiError);
+    expect(filtered.ask).toHaveBeenCalledOnce();
   });
+
+  it.each([400, 403, 404, 410, 422])(
+    "takes a %i for the server's last word",
+    async (status) => {
+      const order = page(RECORD, { step: 1 });
+      await settle();
+      await read();
+      order.now(refusal(status));
+      refresher.told(["orders"]);
+      await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+      expect(order.ask).toHaveBeenCalledOnce();
+      expect(held.latest()).not.toBe(0);
+    },
+  );
 
   it("does not ask twice, or flash, on a page that shows a refusal already", async () => {
     const list = page(LIST, ["a"]);
@@ -541,6 +681,18 @@ describe("when the answer is not one", () => {
     refresher.told(["orders"]);
     await firstRound();
     expect(list.result()).toMatchObject({ isError: false, data: ["mine now"] });
+  });
+
+  it("takes the refusal away when the same rows are there again", async () => {
+    const list = page(LIST, ["a"]);
+    await settle();
+    list.now(refusal(403));
+    await client.refetchQueries({ queryKey: LIST });
+    expect(list.result()).toMatchObject({ isError: true, data: ["a"] });
+    list.now(["a"]);
+    refresher.told(["orders"]);
+    await firstRound();
+    expect(list.result()).toMatchObject({ isError: false, data: ["a"] });
   });
 
   it("keeps the rows when the server is down, and asks again later", async () => {
@@ -587,6 +739,9 @@ describe("another person at the same tab", () => {
     expect(order.shows()).toEqual({ step: "of the second person" });
     expect(list.shows()).toEqual(["of the second person"]);
     expect(held.latest()).toBe(0);
+    // Not for a moment either.
+    const seen = [...order.states, ...list.states].map(({ data }) => data);
+    expect(seen).not.toContain("of the first person, late");
   });
 
   it("is not told of a change that waited for the one before", async () => {
@@ -698,13 +853,21 @@ describe("the way to stop", () => {
     expect(held.latest()).not.toBe(0);
 
     list.now(["b"]);
+    const timers = vi.getTimerCount();
     refresher.told(["orders"]);
+    expect(vi.getTimerCount()).toBe(timers + 1);
+    catchUp.mockClear();
     refresher.stop();
     expect(held.latest()).toBe(0);
+    // Its timer is gone, and its ear at the store.
+    expect(vi.getTimerCount()).toBe(timers);
+    expect(client.getQueryCache().hasListeners()).toBe(false);
+
     await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
     refresher.told(["orders"]);
     refresher.opened();
     await vi.advanceTimersByTimeAsync(NEXT_ROUND_MS);
+    expect(catchUp).not.toHaveBeenCalled();
     expect(list.ask).not.toHaveBeenCalled();
     expect(order.shows()).toEqual({ step: 1 });
   });

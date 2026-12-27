@@ -711,6 +711,8 @@ describe("ApiClient streams", () => {
 
   it("waits 15 seconds for the headers, and for as long as it takes after them", async () => {
     vi.useFakeTimers();
+    // The limit of every other call. It would cut the stream itself, and it runs on a clock of its own.
+    const limit = vi.spyOn(AbortSignal, "timeout");
     try {
       const signals: AbortSignal[] = [];
       let answer: (response: Response) => void = () => undefined;
@@ -741,7 +743,9 @@ describe("ApiClient streams", () => {
       await opening;
       await vi.advanceTimersByTimeAsync(3_600_000);
       expect(signals[1]?.aborted).toBe(false);
+      expect(limit).not.toHaveBeenCalled();
     } finally {
+      limit.mockRestore();
       vi.useRealTimers();
     }
   });

@@ -321,13 +321,20 @@ describe("LiveStreams, when something changes for the person", () => {
   });
 
   it("ends every page when the sign-ins cannot be read, and looks again the next time", async () => {
-    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    const warn = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
     const { open, written, access } = setup();
     const answer = await open();
-    access.stillSignedIn.mockRejectedValueOnce(new Error("no database"));
+    access.stillSignedIn.mockRejectedValueOnce(
+      new TypeError("postgresql://secret@host"),
+    );
     written("User");
     await vi.advanceTimersByTimeAsync(0);
     expect(answer.over).toBe(true);
+    // The log names the kind of the error, and no more of it.
+    expect(JSON.stringify(warn.mock.calls)).toContain("TypeError");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("secret");
     const next = await open();
     access.stillSignedIn.mockClear();
     written("User");

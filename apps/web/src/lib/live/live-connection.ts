@@ -38,7 +38,6 @@ function waitFor(failures: number, error: unknown): number {
  * Returns the way to stop.
  */
 export function keepConnected(options: LiveConnectionOptions): () => void {
-  let stopped = false;
   let failures = 0;
   /** Set while a stream is open or on its way. */
   let current: AbortController | null = null;
@@ -84,7 +83,7 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
   function connect() {
     clearTimeout(retry);
     retry = undefined;
-    if (stopped || current || document.visibilityState === "hidden") return;
+    if (current || document.visibilityState === "hidden") return;
     current = new AbortController();
     void follow(current);
   }
@@ -112,7 +111,6 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
   connect();
 
   return () => {
-    stopped = true;
     clearTimeout(hidden);
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("online", connect);

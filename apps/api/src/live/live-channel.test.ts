@@ -149,6 +149,19 @@ describe("LiveChannel, hearing the others", () => {
     expect(await hears).toBe(false);
   });
 
+  it("answers a page that waits as soon as it hears, also when the first try to connect failed", async () => {
+    const { redis, channel, lost } = setup();
+    const hears = channel.hearsOthers();
+    const [subscriber] = redis.copies;
+    // As Redis starts: refused, closed, and there at the next try.
+    expect(() => subscriber?.emit("error", new Error("refused"))).not.toThrow();
+    subscriber?.emit("close");
+    subscriber?.emit("ready");
+    expect(await hears).toBe(true);
+    // It had not heard anything yet, so nobody has lost it.
+    expect(lost).not.toHaveBeenCalled();
+  });
+
   it("says that it hears nothing when the connection closes, and hears again after the next subscription", async () => {
     vi.useFakeTimers();
     const setUp = setup();

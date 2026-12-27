@@ -92,7 +92,6 @@ export class LiveRefresher {
     this.#stopped.abort();
     clearTimeout(this.#timer);
     this.#unsubscribe();
-    this.#waiting.clear();
     this.#held.clear();
   }
 
@@ -243,7 +242,6 @@ export class LiveRefresher {
   #onQueryEvent(event: QueryCacheNotifyEvent): void {
     const query = event.query as Query;
     if (event.type === "removed") {
-      this.#waiting.delete(query);
       this.#held.drop(query);
     } else if (event.type === "observerRemoved") {
       if (!query.isActive()) this.#held.release(query);

@@ -2,14 +2,17 @@ import { vi } from "vitest";
 
 const encoder = new TextEncoder();
 
-/** A stream of live updates that a test writes to, as the server would. It says at once that it is open, as the server does. */
-export function openLine() {
+/**
+ * A stream of live updates that a test writes to, as the server would. It says
+ * at once that it is open, as the server does, unless its `first` word is null.
+ */
+export function openLine(first: string | null = ": open\n\n") {
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
   const cancelled = vi.fn();
   const body = new ReadableStream<Uint8Array>({
     start(made) {
       controller = made;
-      made.enqueue(encoder.encode(": open\n\n"));
+      if (first !== null) made.enqueue(encoder.encode(first));
     },
     cancel: cancelled,
   });

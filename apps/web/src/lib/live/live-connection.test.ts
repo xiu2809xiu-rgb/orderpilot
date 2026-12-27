@@ -20,14 +20,14 @@ function look(state: DocumentVisibilityState) {
 }
 
 /** A server that answers each try as the test says, and with a new line when it says nothing. */
-function setup(refusals: Error[] = []) {
+function setup(refusals: Error[] = [], newLine: () => Line = openLine) {
   const lines: Line[] = [];
   const signals: AbortSignal[] = [];
   const open = vi.fn((signal: AbortSignal) => {
     signals.push(signal);
     const refusal = refusals.shift();
     if (refusal) return Promise.reject(refusal);
-    const line = openLine();
+    const line = newLine();
     lines.push(line);
     // As fetch does: an abort breaks the body.
     signal.addEventListener("abort", () => {
@@ -105,6 +105,17 @@ describe("keepConnected, while the line is open", () => {
     expect(open).toHaveBeenCalledTimes(2);
   });
 
+  it("gives up a line that opens and never says a word", async () => {
+    const { open, signals } = setup([], () => openLine(null));
+    await settle();
+    await vi.advanceTimersByTimeAsync(SILENCE_MS - 1);
+    expect(must(signals[0]).aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(must(signals[0]).aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
   it("opens a new line after a message it cannot read, so that nothing is missed", async () => {
     const { line, open, onOpen, onChange } = setup();
     await settle();
@@ -126,6 +137,8 @@ describe("keepConnected, when the line ends", () => {
     line().end();
     await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS - 1);
     expect(open).toHaveBeenCalledOnce();
+    // The wait, and nothing that still listens to the line that ended.
+    expect(vi.getTimerCount()).toBe(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(open).toHaveBeenCalledTimes(2);
     expect(onOpen).toHaveBeenCalledTimes(2);
@@ -219,6 +232,43 @@ describe("keepConnected, in a tab nobody looks at", () => {
     expect(open).toHaveBeenCalledTimes(2);
   });
 
+  it("opens one, at once, when somebody looks again just as it was given up", async () => {
+    const { open, signals } = setup();
+    await settle();
+    look("hidden");
+    await vi.advanceTimersByTimeAsync(HIDDEN_MS);
+    look("visible");
+    await settle();
+    expect(open).toHaveBeenCalledTimes(2);
+    // The line that was given up ends now, and asks for no other one.
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS);
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(must(signals[1]).aborted).toBe(false);
+  });
+
+  it("opens one when somebody looks again after it broke behind them", async () => {
+    const { line, open } = setup();
+    await settle();
+    look("hidden");
+    line().end();
+    // The wait is over before the tab would have given the line up.
+    await vi.advanceTimersByTimeAsync(FIRST_WAIT_MS * 2);
+    expect(open).toHaveBeenCalledOnce();
+    look("visible");
+    await settle();
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens one, at once, when somebody comes back to a tab that was waiting", async () => {
+    const { open } = setup([busy(40)]);
+    await settle();
+    look("hidden");
+    await vi.advanceTimersByTimeAsync(HIDDEN_MS);
+    look("visible");
+    await settle();
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the line when somebody only looked away", async () => {
     const { open, signals } = setup();
     await settle();
@@ -271,8 +321,18 @@ describe("the way to stop", () => {
     const { open, stop } = setup([new TypeError("nobody answers")]);
     await settle();
     stop();
+    expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS);
     expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("leaves nothing behind in a tab that somebody has just left", async () => {
+    const { stop } = setup();
+    await settle();
+    look("hidden");
+    stop();
+    await settle();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("ends a line that is still on its way", async () => {

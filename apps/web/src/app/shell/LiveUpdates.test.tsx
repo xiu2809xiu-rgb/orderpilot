@@ -176,6 +176,22 @@ describe("a page that has changed while somebody reads it", () => {
     expect(screen.getByText("Quantity 14")).toBeInTheDocument();
   });
 
+  it("stays closed when the change is taken back", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await change(12);
+    await user.click(screen.getByRole("button", CLOSE));
+
+    quantity = 10;
+    // The list is asked for in the same round, and shows that it is over.
+    rows = 2;
+    line().tell("orders");
+    expect(
+      await screen.findByText("Rows 2", {}, { timeout: 4_000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("page-changed")).toBeNull();
+  });
+
   it("asks first when something is not saved", async () => {
     const user = userEvent.setup();
     const discard = vi.fn();

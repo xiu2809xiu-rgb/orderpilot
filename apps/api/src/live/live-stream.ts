@@ -74,7 +74,7 @@ export class LiveStream {
   }
 
   private gather(): void {
-    if (this.allowed === undefined || this.changed.size === 0) return;
+    if (this.allowed === undefined) return;
     this.gathering ??= setTimeout(() => {
       this.gathering = undefined;
       const lists = [...this.changed].filter((list) => this.allowed?.has(list));
