@@ -60,8 +60,10 @@ describe("Done today on Home", () => {
     // The task is done on the server now, so only the browser remembers it.
     serveHome({ tasks: [] });
     renderHome("SUPPORT", { keepDone: true });
-    expect(await screen.findByText(SENT)).toBeVisible();
-    expect(await screen.findByText("Synthetic Harbour Traders")).toBeVisible();
+    expect(await screen.findByRole("link", { name: SENT })).toHaveAttribute(
+      "href",
+      "/orders/SO-0084",
+    );
   });
 
   it("is one person's own: another signed in on the same browser sees none of it", async () => {
@@ -78,9 +80,7 @@ describe("Done today on Home", () => {
 
     serveHome({ tasks: [] });
     renderHome("APPROVER", { keepDone: true });
-    expect(
-      await screen.findByText(/^Nothing marked done here yet today./),
-    ).toBeVisible();
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
     expect(screen.queryByText(SENT)).toBeNull();
   });
 
@@ -99,9 +99,7 @@ describe("Done today on Home", () => {
     );
     serveHome({ tasks: [] });
     renderHome("SUPPORT", { keepDone: true });
-    expect(
-      await screen.findByText(/^Nothing marked done here yet today./),
-    ).toBeVisible();
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
   });
 
   // A browser may still hold a line an earlier build noted for a kind that no
@@ -187,7 +185,6 @@ describe("Done today for a task that another area's form finished", () => {
     expect(
       await screen.findByText("Confirmed the payment for SO-0062 at 12:00"),
     ).toBeVisible();
-    expect(await screen.findByText("Synthetic Harbour Traders")).toBeVisible();
   });
 
   it("is not listed for another person, and an anonymous call notes nothing", async () => {
@@ -200,26 +197,51 @@ describe("Done today for a task that another area's form finished", () => {
     recordFinishedTask({ kind: "CONFIRM_PAYMENT", orderNo: "SO-0063" }, NOON);
     serveHome({ tasks: [] });
     renderHome("APPROVER", { keepDone: true });
-    expect(
-      await screen.findByText(/^Nothing marked done here yet today./),
-    ).toBeVisible();
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
     expect(localStorage.length).toBe(1);
   });
 });
 
-describe("what Done today says is listed", () => {
-  it("says that only buttons on Home and on an order's page are listed, and that payments and SPR decisions are not", async () => {
-    serveHome({ tasks: [] });
-    renderHome("FINANCE");
-    expect(
-      await screen.findByText(
-        "A task you finish with a button on Home or on an order's page appears here with the time. Payments and SPR decisions are recorded on their own pages.",
+describe("a long day in Done today", () => {
+  /** Five tasks finished today, the last of them SO-0095. */
+  function finishFive() {
+    const id = sessionFor("SUPPORT").user.id;
+    localStorage.setItem(
+      `op.done.${id}`,
+      JSON.stringify(
+        [95, 94, 93, 92, 91].map((n) => ({
+          kind: "SEND_PI",
+          orderNo: `SO-00${String(n)}`,
+          customerName: null,
+          at: new Date().toISOString(),
+        })),
       ),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Nothing marked done here yet today."),
-    ).toBeVisible();
-    // The old line promised more than the list does.
-    expect(screen.queryByText(/A task you complete here/)).toBeNull();
+    );
+  }
+  const orders = () =>
+    screen
+      .getAllByRole("link", { name: /^Marked the PI for/ })
+      .map((link) => link.getAttribute("href"));
+
+  it("shows the last three, and the rest when asked", async () => {
+    const user = userEvent.setup();
+    finishFive();
+    serveHome({ tasks: [] });
+    renderHome("SUPPORT", { keepDone: true });
+    const all = await screen.findByRole("button", { name: "Show all 5" });
+    expect(all).toHaveAttribute("aria-expanded", "false");
+    expect(orders()).toEqual([
+      "/orders/SO-0095",
+      "/orders/SO-0094",
+      "/orders/SO-0093",
+    ]);
+    await user.click(all);
+    expect(orders()).toHaveLength(5);
+    const fewer = screen.getByRole("button", { name: "Show fewer" });
+    expect(fewer).toHaveAttribute("aria-expanded", "true");
+    // The same button, so focus stays where the person pressed.
+    expect(fewer).toHaveFocus();
+    await user.click(fewer);
+    expect(orders()).toHaveLength(3);
   });
 });

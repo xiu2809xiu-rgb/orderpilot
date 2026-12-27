@@ -118,26 +118,6 @@ export const FLOW = {
   })),
 };
 
-export const KPIS = {
-  note: "Mock lab estimates on synthetic data.",
-  measures: [
-    "Order-processing time",
-    "Manual touches per order",
-    "Data-entry errors",
-    "Approval turnaround",
-    "Overdue orders",
-  ].map((label, index) => ({
-    id: `m${String(index)}`,
-    label,
-    unit: "hours",
-    manual: 20,
-    withOrderPilot: 12,
-    lowerIsBetter: true,
-    target: 10,
-    trend: [],
-  })),
-};
-
 export const OVERDUE_ORDER = {
   orderNo: "SO-0045",
   externalDocumentNo: "EXT-1",
@@ -199,8 +179,8 @@ export interface HomeApi {
   rules?: readonly unknown[];
   /** The status each of the three block lists answers with. */
   blockStatus?: number;
-  /** A list the tiles count answers with this status. */
-  trackerStatus?: number;
+  /** What the orders in each step answer with instead of the counts. */
+  flowStatus?: number;
 }
 
 /** What the screen sent, and which tasks the server now counts as done. */
@@ -211,7 +191,7 @@ export interface Served {
   paid: string[];
 }
 
-/** Serves the home screen's API. The last handler answers every other list with seven rows. */
+/** Serves the home screen's API. The last handler answers whatever else is asked, and notes it. */
 export function serveHome(api: HomeApi = {}): Served {
   const served: Served = { calls: [], done: [], approved: [], paid: [] };
   const open = () =>
@@ -290,32 +270,24 @@ export function serveHome(api: HomeApi = {}): Served {
     ),
     http.get("*/api/v1/tracker/flow", () => {
       served.calls.push("GET /api/v1/tracker/flow");
+      if (api.flowStatus) return fail(api.flowStatus);
       return HttpResponse.json({ data: FLOW, meta: { mock: true } });
     }),
     http.get("*/api/v1/tracker/orders", ({ request }) => {
       const url = new URL(request.url);
       served.calls.push(`GET ${url.pathname}${url.search}`);
-      if (api.trackerStatus) return fail(api.trackerStatus);
-      return url.searchParams.get("overdue") === "true"
-        ? block(api.overdue, api.overdueTotal)
-        : HttpResponse.json(page([], 4));
+      return block(api.overdue, api.overdueTotal);
     }),
     http.get("*/api/v1/audit/events", ({ request }) => {
       const url = new URL(request.url);
       served.calls.push(`GET ${url.pathname}${url.search}`);
-      return url.searchParams.get("pageSize") === "1"
-        ? HttpResponse.json(page([], 9))
-        : block(api.refused);
+      return block(api.refused);
     }),
     http.get("*/api/v1/workflows/open-rules", () => {
       served.calls.push("GET /api/v1/workflows/open-rules");
       return api.blockStatus
         ? fail(api.blockStatus)
         : HttpResponse.json({ data: api.rules ?? [], meta: { mock: true } });
-    }),
-    http.get("*/api/v1/insights/kpis", () => {
-      served.calls.push("GET /api/v1/insights/kpis");
-      return HttpResponse.json({ data: KPIS, meta: { mock: true } });
     }),
     http.get("*/api/v1/system/checks/status", () => {
       served.calls.push("GET /api/v1/system/checks/status");
@@ -326,14 +298,16 @@ export function serveHome(api: HomeApi = {}): Served {
         ],
       });
     }),
-    http.get("*/api/v1/*", () => HttpResponse.json(page([], 7))),
+    http.get("*/api/v1/*", ({ request }) => {
+      served.calls.push(`GET ${new URL(request.url).pathname}`);
+      return HttpResponse.json(page([], 7));
+    }),
   );
   return served;
 }
 
-/** Renders the home screen as one role, with the toaster the shell would draw. */
 /**
- * Home as the signed-in role. The browser's copy of Done today lives in
+ * Home as the signed-in role, with the toaster the shell would draw. The browser's copy of Done today lives in
  * localStorage, which jsdom keeps from one test to the next, so it starts empty
  * unless a test says it carries on from an earlier screen (`keepDone`).
  */
@@ -385,9 +359,9 @@ export const HOLDING = {
   settings: ["settings.manage", "audit.read"],
   /** Reads the audit trail and does not manage settings: the refused actions. */
   auditOnly: ["audit.read", "orders.read", "tracker.read", "insights.read"],
-  /** Neither: the overdue orders, and the trend where the insights are read. */
+  /** Neither: the overdue orders. */
   tracker: ["orders.read", "tracker.read", "insights.read"],
-  /** Decides approvals and reads the tracker: Needs you, then the overdue orders. */
+  /** Decides approvals and reads the tracker: the timeline, then the overdue orders. */
   approvals: [
     "approvals.decide",
     "orders.read",

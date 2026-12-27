@@ -47,9 +47,8 @@ export function TaskAmount({ task }: { task: WorkflowTask }) {
   }
   if (field === undefined) return null;
   return (
-    <span className="fs-14 numeral whitespace-nowrap text-muted-foreground">
-      <span className="fs-12">{label}</span>{" "}
-      {figure ?? <Amount field={field} currency={currency ?? "USD"} />}
+    <span className="whitespace-nowrap">
+      {label} {figure ?? <Amount field={field} currency={currency ?? "USD"} />}
     </span>
   );
 }

@@ -1,13 +1,12 @@
 import type { TrackerOrder } from "@orderpilot/shared";
-import { ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Money } from "@/components/common";
-import { StatusChip } from "@/components/kit/StatusChip";
 import { Button } from "@/components/ui/button";
-import { BlockSection } from "./BlockSection";
-import { HomeRow } from "./HomeRow";
-import { RecordLinkText } from "./RecordLinkText";
+import { BlockPart } from "./BlockPart";
+import { HomeLead } from "./HomeLead";
+import { HomeLine } from "./HomeLine";
 import { useOrderLinks } from "./homeLinks";
 import type { useBlockQueries } from "./useBlockQueries";
 
@@ -15,26 +14,69 @@ import type { useBlockQueries } from "./useBlockQueries";
 const ALL = "/orders?overdue=true";
 
 /**
- * The overdue orders worth the most: the block of a role without an inbox that
- * neither manages settings nor reads the audit trail, and the one a role that
- * decides approvals and reads the tracker has below "Needs you". Each row says
- * where the order stands, how late it is and what it is worth, and opens the order.
+ * The orders that are late the longest: the list of a role without an inbox
+ * that neither manages settings nor reads the audit trail, and the one a role
+ * that decides approvals and reads the tracker has below its timeline. Each
+ * says whose order it is, where it stands and how late it is.
  */
 export function OverdueBlock({
   query,
+  lead,
 }: {
   query: ReturnType<typeof useBlockQueries>["overdue"];
+  lead: boolean;
 }) {
   const { t } = useTranslation("directions-home");
   const { t: tHome } = useTranslation("home");
   const links = useOrderLinks();
   const orders: TrackerOrder[] = query.data?.data ?? [];
+  const first = (order: TrackerOrder) => (
+    <HomeLead
+      sentence={t("block.overdue.lead", {
+        orderNo: order.orderNo,
+        count: order.overdue.daysOverdue,
+      })}
+      facts={
+        <>
+          <span>{order.status.label}</span>
+          <span>{order.customerName}</span>
+          {order.amount ? (
+            <Money value={order.amount} currency={order.currencyCode} />
+          ) : null}
+        </>
+      }
+      action={
+        <Button asChild size="lg" className="w-full sm:w-auto">
+          <Link
+            to={links.order(order.orderNo)}
+            aria-label={t("block.actionOn", {
+              action: tHome("overdue.open"),
+              record: order.orderNo,
+            })}
+          >
+            {tHome("overdue.open")}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
+      }
+    />
+  );
   return (
-    <BlockSection
+    <BlockPart
       title={tHome("overdue.title")}
       query={query}
       items={orders}
-      itemKey={(order) => order.orderNo}
+      lead={lead ? first : undefined}
+      line={(order) => (
+        <HomeLine
+          key={order.orderNo}
+          to={links.order(order.orderNo)}
+          title={order.customerName}
+          meta={`${order.orderNo} · ${order.status.label}`}
+          end={t("block.overdue.late", { count: order.overdue.daysOverdue })}
+          orderNo={order.orderNo}
+        />
+      )}
       empty={{
         title: tHome("overdue.emptyTitle"),
         description: tHome("overdue.emptyDescription"),
@@ -45,54 +87,6 @@ export function OverdueBlock({
         // The tracker follows only the sample orders for now.
         samples: query.data?.meta.mock ?? false,
       }}
-      row={(order) => (
-        <HomeRow
-          title={order.status.label}
-          meta={
-            <>
-              <RecordLinkText to={links.order(order.orderNo)}>
-                {order.orderNo}
-              </RecordLinkText>
-              <span className="min-w-0 truncate" title={order.customerName}>
-                {order.customerName}
-              </span>
-            </>
-          }
-          trailing={
-            <>
-              <StatusChip kind="destructive" icon={TriangleAlert}>
-                {t("block.overdue.late", { count: order.overdue.daysOverdue })}
-              </StatusChip>
-              {order.amount ? (
-                <Money
-                  value={order.amount}
-                  currency={order.currencyCode}
-                  className="fs-14 text-muted-foreground"
-                />
-              ) : null}
-            </>
-          }
-          action={
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="w-full pointer-coarse:min-h-11"
-            >
-              <Link
-                to={links.order(order.orderNo)}
-                aria-label={t("block.actionOn", {
-                  action: tHome("overdue.open"),
-                  record: order.orderNo,
-                })}
-              >
-                {tHome("overdue.open")}
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          }
-        />
-      )}
     />
   );
 }

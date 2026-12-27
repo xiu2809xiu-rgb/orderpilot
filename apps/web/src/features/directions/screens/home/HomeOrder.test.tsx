@@ -15,7 +15,7 @@ import { byDueTime, useHomeTasks } from "./useHomeTasks";
 
 // The tasks API puts the overdue first and then a priority no page shows, so
 // its order can stand a task due in a week above one due in three hours. Home
-// lists every task by due time, earliest first, in all three places.
+// lists every task by due time, earliest first.
 
 // 21 Nov 2026, 12:00 in Singapore, and the dues of the cases from it.
 const AT = Date.parse("2026-11-21T04:00:00.000Z");
@@ -74,30 +74,19 @@ describe("byDueTime with a due time that cannot be read", () => {
 });
 
 describe("the order of Home's tasks", () => {
-  it("lists Needs you by due time, whatever order the API sent", async () => {
-    serveHome({ tasks: FROM_API });
-    renderHome("WAREHOUSE");
-    const needs = await screen.findByRole("region", { name: "Needs you" });
-    await within(needs).findAllByRole("button", { name: /^Mark as packed/ });
-    const names = within(needs)
-      .getAllByRole("button", { name: /^Mark as packed/ })
-      .map((button) => button.getAttribute("data-order"));
-    expect(names).toEqual(["SO-0702", "SO-0704", "SO-0703", "SO-0701"]);
-  });
-
-  it("puts the task due soonest in hand in My timeline, and the rest next in the same order", async () => {
+  it("puts the task due soonest in hand, and the rest after it by due time, whatever order the API sent", async () => {
     serveHome({ tasks: FROM_API });
     renderHome("WAREHOUSE");
     const timeline = await screen.findByRole("region", {
       name: "My timeline",
     });
-    await waitFor(() => {
-      expect(timeline.textContent).toContain("SO-0701");
+    await within(timeline).findByRole("button", {
+      name: "Mark as packed for SO-0702",
     });
-    const text = timeline.textContent;
-    expect(text.indexOf("SO-0702")).toBeLessThan(text.indexOf("SO-0704"));
-    expect(text.indexOf("SO-0704")).toBeLessThan(text.indexOf("SO-0703"));
-    expect(text.indexOf("SO-0703")).toBeLessThan(text.indexOf("SO-0701"));
+    const orders = [
+      ...timeline.querySelectorAll<HTMLElement>("[data-task-id]"),
+    ].map(({ dataset }) => dataset.order);
+    expect(orders).toEqual(["SO-0702", "SO-0704", "SO-0703", "SO-0701"]);
   });
 });
 

@@ -10,7 +10,7 @@ import { SystemHealth } from "./SystemHealth";
 
 const STATUS = "*/api/v1/system/checks/status";
 
-function renderCard() {
+function renderHealth() {
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <SystemHealth />
@@ -20,10 +20,10 @@ function renderCard() {
 
 describe("SystemHealth", () => {
   beforeAll(async () => {
-    await i18n.loadNamespaces("home");
+    await i18n.loadNamespaces(["home", "components"]);
   });
 
-  it("names each service in words and says it answered", async () => {
+  it("answers in one large sentence, and names each service under it", async () => {
     server.use(
       http.get(STATUS, () =>
         HttpResponse.json({
@@ -34,15 +34,16 @@ describe("SystemHealth", () => {
         }),
       ),
     );
-    renderCard();
-    expect(await screen.findByText("Database")).toBeVisible();
-    expect(screen.getByText("Cache and job queue")).toBeVisible();
+    renderHealth();
+    expect(await screen.findByText("Every service is up")).toHaveClass(
+      "home-lead",
+    );
     // Up is green, in words and in colour.
-    expect(
-      screen.getByText("Up, 3 ms").closest("[data-slot=badge]"),
-    ).toHaveClass("text-success");
-    expect(screen.getByText("Up, 3 ms")).toBeVisible();
-    expect(screen.getByText("Every service answered just now.")).toBeVisible();
+    for (const name of ["Database: up", "Cache and job queue: up"]) {
+      expect(screen.getByText(name).querySelector("svg")).toHaveClass(
+        "text-success",
+      );
+    }
   });
 
   it("says how many are down, and checks again when asked", async () => {
@@ -58,20 +59,32 @@ describe("SystemHealth", () => {
         });
       }),
     );
-    renderCard();
-    expect(await screen.findByText("Down")).toBeVisible();
-    // Red, not green: the words and the colour must agree.
-    expect(screen.getByText("Down").closest("[data-slot=badge]")).toHaveClass(
-      "text-destructive",
+    renderHealth();
+    expect(await screen.findByText("1 service is down")).toHaveClass(
+      "home-lead",
     );
+    // Red, not green: the words and the colour must agree.
     expect(
-      screen.getByText(
-        "1 service did not answer. Its reason is in the server log.",
-      ),
-    ).toBeVisible();
+      screen.getByText("Document storage: down").querySelector("svg"),
+    ).toHaveClass("text-destructive");
+    expect(screen.getByText("Database: up").querySelector("svg")).toHaveClass(
+      "text-success",
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Check again" }));
-    await screen.findByText("Down");
+    await screen.findByText("1 service is down");
     expect(calls).toBe(2);
+  });
+
+  it("names a service it has no words for as the server does", async () => {
+    server.use(
+      http.get(STATUS, () =>
+        HttpResponse.json({
+          data: [{ name: "mail", status: "down", durationMs: 3 }],
+        }),
+      ),
+    );
+    renderHealth();
+    expect(await screen.findByText("mail: down")).toBeVisible();
   });
 });

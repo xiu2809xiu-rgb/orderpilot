@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useSessionStore } from "@/stores/session";
+import { must } from "@/test/must";
 import {
   HIDDEN_PRICE,
   loadHomeNamespaces,
@@ -11,9 +12,10 @@ import {
 } from "./homeTestKit";
 
 /**
- * Every figure on a row says what it is, and a role whose prices are masked
- * sees none. Whether prices may be seen is the server's own answer, on each
- * task (#275), so each case serves the task as that role receives it.
+ * The money of the task in hand: only on a task that a person decides with a
+ * sum in mind, with what the figure is, and never a figure for a role whose
+ * prices are masked. Whether prices may be seen is the server's own answer, on
+ * each task (#275), so each case serves the task as that role receives it.
  */
 beforeAll(async () => {
   await loadHomeNamespaces();
@@ -23,35 +25,42 @@ beforeEach(() => {
   useSessionStore.setState({ status: "anonymous", session: null });
 });
 
-function rowOf(title: string): HTMLElement {
-  // The title is on the timeline too, so the row is looked for in Needs you.
-  const needs = screen.getByRole("region", { name: "Needs you" });
-  // A sentence with a glossary word in it is split in elements: match its whole text.
-  const [titled] = within(needs).getAllByText(
-    (_, node) => node?.textContent === title,
-  );
-  const row = titled?.closest("[role='listitem']");
-  if (!(row instanceof HTMLElement)) throw new Error(`No row for ${title}`);
-  return row;
+/** The facts under the sentence of the task in hand. */
+async function factsOf(sentence: string): Promise<HTMLElement> {
+  const lead = await screen.findByText(sentence);
+  return must(lead.parentElement?.querySelector<HTMLElement>(".home-facts"));
 }
 
-describe("the amount on a task row", () => {
+const raise = (amount = price("34614.72")) =>
+  makeTask({
+    kind: "RAISE_SPR",
+    assigneeRole: "PRODUCT_MANAGER",
+    orderNo: "SO-0082",
+    ref: { recordNo: "SPR-20261115-0006", navisionNo: null },
+    amount,
+  });
+
+const pay = (due: string, whole: string) =>
+  makeTask({
+    kind: "CONFIRM_PAYMENT",
+    assigneeRole: "FINANCE",
+    orderNo: "SO-0300",
+    amount: price(whole),
+    expectedPayment: {
+      paymentType: "prepayment",
+      amount: price(due),
+      currencyCode: "USD",
+    },
+  });
+const PAYMENT = "Confirm the payment from Synthetic Harbour Traders";
+
+describe("the amount of the task in hand", () => {
   it("calls an SPR's figure the SPR amount, not the order's", async () => {
-    serveHome({
-      tasks: [
-        makeTask({
-          kind: "RAISE_SPR",
-          assigneeRole: "PRODUCT_MANAGER",
-          orderNo: "SO-0082",
-          ref: { recordNo: "SPR-20261115-0006", navisionNo: null },
-          amount: price("34614.72"),
-        }),
-      ],
-    });
+    serveHome({ tasks: [raise()] });
     renderHome("PRODUCT_MANAGER");
-    expect(await screen.findByText("USD 34,614.72")).toBeVisible();
-    const row = rowOf("Raise the SPR for SO-0082");
-    expect(row).toHaveTextContent("SPR amount USD 34,614.72");
+    expect(await factsOf("Raise the SPR for SO-0082")).toHaveTextContent(
+      "SPR amount USD 34,614.72",
+    );
   });
 
   it("calls the figure of an SPR to approve the SPR amount too", async () => {
@@ -67,170 +76,110 @@ describe("the amount on a task row", () => {
       ],
     });
     renderHome("APPROVER");
-    expect(await screen.findByText(/SPR amount/)).toBeVisible();
-    expect(screen.getByText(/SPR amount/).parentElement).toHaveTextContent(
+    expect(await factsOf("Approve SPR-20261115-0007")).toHaveTextContent(
       "SPR amount USD 1,200.50",
     );
   });
 
   it("says what is due and the order's whole total on a payment", async () => {
-    serveHome({
-      tasks: [
-        makeTask({
-          kind: "CONFIRM_PAYMENT",
-          assigneeRole: "FINANCE",
-          orderNo: "SO-0300",
-          amount: price("16864.74"),
-          expectedPayment: {
-            paymentType: "prepayment",
-            amount: price("8432.37"),
-            currencyCode: "USD",
-          },
-        }),
-      ],
-    });
+    serveHome({ tasks: [pay("8432.37", "16864.74")] });
     renderHome("FINANCE");
-    expect(
-      await screen.findByText(/Due/, { selector: "span.fs-12" }),
-    ).toBeVisible();
-    expect(rowOf("Confirm the payment")).toHaveTextContent(
+    expect(await factsOf(PAYMENT)).toHaveTextContent(
       "Due USD 8,432.37 of USD 16,864.74",
     );
   });
 
   it("does not say 'of' when what is due is the whole", async () => {
-    serveHome({
-      tasks: [
-        makeTask({
-          kind: "CONFIRM_PAYMENT",
-          assigneeRole: "FINANCE",
-          orderNo: "SO-0301",
-          amount: price("500.00"),
-          expectedPayment: {
-            paymentType: "full-payment",
-            amount: price("500.00"),
-            currencyCode: "USD",
-          },
-        }),
-      ],
-    });
+    serveHome({ tasks: [pay("500.00", "500.00")] });
     renderHome("FINANCE");
-    await within(
-      await screen.findByRole("region", { name: "Needs you" }),
-    ).findByText("Confirm the payment");
-    await waitFor(() => {
-      expect(rowOf("Confirm the payment")).toHaveTextContent("Due USD 500.00");
-    });
-    expect(rowOf("Confirm the payment")).not.toHaveTextContent(" of USD");
+    const facts = await factsOf(PAYMENT);
+    expect(facts).toHaveTextContent("Due USD 500.00");
+    expect(facts).not.toHaveTextContent(" of USD");
   });
 
-  it("calls any other figure the order value", async () => {
-    serveHome({
-      tasks: [makeTask({ kind: "SEND_PI", assigneeRole: "SUPPORT" })],
-    });
-    renderHome("SUPPORT");
-    await waitFor(() => {
-      expect(rowOf("Send the PI to the customer")).toHaveTextContent(
-        "Order value USD 12,340.00",
-      );
-    });
-  });
-
-  it("keeps tabular figures", async () => {
-    serveHome({ tasks: [makeTask({ assigneeRole: "SUPPORT" })] });
-    renderHome("SUPPORT");
-    const label = await screen.findByText("Order value");
-    expect(label.parentElement?.className).toContain("numeral");
-  });
-
-  it.each(["WAREHOUSE", "LOGISTICS"] as const)(
-    "shows %s the Orders page's mask with its reason, and no figure",
-    async (role) => {
-      serveHome({
-        tasks: [makeTask({ assigneeRole: role, amount: HIDDEN_PRICE })],
-      });
-      renderHome(role);
-      await within(
-        await screen.findByRole("region", { name: "Needs you" }),
-      ).findByText("Pack the order");
-      const row = await waitFor(() => {
-        const found = rowOf("Pack the order");
-        // The mask is a button with the reason as its description, as on the Orders page.
-        expect(
-          within(found).getByRole("button", { name: /Hidden/ }),
-        ).toBeVisible();
-        return found;
-      });
-      const mask = within(row).getByRole("button", { name: /Hidden/ });
-      expect(mask).toHaveAccessibleDescription(
-        "Hidden: prices are for roles that work with pricing",
-      );
-      // The label stays, so the mask says which figure is hidden; the figure never reaches the page.
-      expect(row).toHaveTextContent("Order value");
-      expect(within(row).queryByText(/USD/)).toBeNull();
-      expect(row).not.toHaveTextContent("12,340");
-    },
-  );
-
-  it("draws the mask where an SPR amount would be, for a role that may not see prices", async () => {
+  it("calls the figure of a vendor PO to place the order value", async () => {
     serveHome({
       tasks: [
-        makeTask({
-          kind: "RAISE_SPR",
-          assigneeRole: "PRODUCT_MANAGER",
-          orderNo: "SO-0082",
-          ref: { recordNo: "SPR-20261115-0006", navisionNo: null },
-          amount: HIDDEN_PRICE,
-        }),
+        makeTask({ kind: "PLACE_VENDOR_PO", assigneeRole: "PRODUCT_MANAGER" }),
       ],
     });
     renderHome("PRODUCT_MANAGER");
-    const row = await waitFor(() => {
-      const found = rowOf("Raise the SPR for SO-0082");
-      within(found).getByRole("button", { name: /Hidden/ });
-      return found;
-    });
-    expect(row).toHaveTextContent("SPR amount");
-    expect(row).not.toHaveTextContent("34,614");
+    expect(await factsOf("Place the vendor PO")).toHaveTextContent(
+      "Order value USD 12,340.00",
+    );
+  });
+
+  it.each([
+    ["SUPPORT", "SEND_PI", "Send the PI to Synthetic Harbour Traders"],
+    ["WAREHOUSE", "PACK_ORDER", "Pack the order for Synthetic Harbour Traders"],
+    [
+      "LOGISTICS",
+      "ADD_SHIPPING_DOCUMENTS",
+      "Add the shipping documents for Synthetic Harbour Traders",
+    ],
+  ] as const)(
+    "leaves money out of a task that is not about it, a mask too (%s, %s)",
+    async (role, kind, sentence) => {
+      serveHome({
+        tasks: [
+          makeTask({
+            kind,
+            assigneeRole: role,
+            amount: role === "SUPPORT" ? price("12340.00") : HIDDEN_PRICE,
+          }),
+        ],
+      });
+      renderHome(role);
+      const facts = await factsOf(sentence);
+      expect(facts).not.toHaveTextContent(/USD|Order value|Hidden/);
+      expect(within(facts).queryByRole("button")).toBeNull();
+    },
+  );
+
+  it("draws the mask with its reason where a figure would be, for a role that may not see prices", async () => {
+    serveHome({ tasks: [raise(HIDDEN_PRICE)] });
+    renderHome("PRODUCT_MANAGER");
+    const facts = await factsOf("Raise the SPR for SO-0082");
+    const mask = await within(facts).findByRole("button", { name: /Hidden/ });
+    expect(mask).toHaveAccessibleDescription(
+      "Hidden: prices are for roles that work with pricing",
+    );
+    // The label stays, so the mask says which figure is hidden.
+    expect(facts).toHaveTextContent("SPR amount");
+    expect(facts).not.toHaveTextContent(/USD|34,614/);
   });
 
   it("draws the mask where a payment's figures would be, and no 'of'", async () => {
+    const task = pay("8432.37", "16864.74");
     serveHome({
       tasks: [
-        makeTask({
-          kind: "CONFIRM_PAYMENT",
-          assigneeRole: "FINANCE",
-          orderNo: "SO-0302",
+        {
+          ...task,
           amount: HIDDEN_PRICE,
           expectedPayment: {
             paymentType: "prepayment",
             amount: HIDDEN_PRICE,
             currencyCode: "USD",
           },
-        }),
+        },
       ],
     });
     renderHome("FINANCE");
-    const row = await waitFor(() => {
-      const found = rowOf("Confirm the payment");
-      within(found).getByRole("button", { name: /Hidden/ });
-      return found;
+    const facts = await factsOf(PAYMENT);
+    await waitFor(() => {
+      within(facts).getByRole("button", { name: /Hidden/ });
     });
-    expect(row).toHaveTextContent("Due");
-    expect(row).not.toHaveTextContent(" of ");
-    expect(within(row).queryByText(/USD/)).toBeNull();
+    expect(facts).toHaveTextContent("Due");
+    expect(facts).not.toHaveTextContent(/ of |USD/);
   });
 
   it("draws neither a label nor a mask when the task carries no amount", async () => {
-    const task = makeTask({ assigneeRole: "SUPPORT" });
+    const task = raise();
     delete task.amount;
     serveHome({ tasks: [task] });
-    renderHome("SUPPORT");
-    await within(
-      await screen.findByRole("region", { name: "Needs you" }),
-    ).findByText("Pack the order");
-    const row = rowOf("Pack the order");
-    expect(within(row).queryByText("Order value")).toBeNull();
-    expect(within(row).queryByRole("button", { name: /Hidden/ })).toBeNull();
+    renderHome("PRODUCT_MANAGER");
+    const facts = await factsOf("Raise the SPR for SO-0082");
+    expect(facts).not.toHaveTextContent("SPR amount");
+    expect(within(facts).queryByRole("button", { name: /Hidden/ })).toBeNull();
   });
 });

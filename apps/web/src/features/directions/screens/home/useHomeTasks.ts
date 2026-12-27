@@ -36,9 +36,9 @@ export function byDueTime(tasks: readonly WorkflowTask[]): WorkflowTask[] {
 
 /**
  * The person's open tasks: those of stored orders, which are the work, and
- * after them the samples', each earliest due first. Needs you, My timeline and
- * the focus that follows a finished row all read this one order, so a sample is
- * never put above work. The two are asked for apart, so that no number of
+ * after them the samples', each earliest due first. The timeline and the focus
+ * that follows a finished task read this one order, so a sample is never put
+ * above work. The two are asked for apart, so that no number of
  * samples can crowd a real task out of the answer. The work follows what other
  * people do, and the number in the menu with it.
  */
@@ -65,7 +65,8 @@ export function useHomeTasks(enabled: boolean) {
   );
   return {
     list: {
-      isPending: work.isPending || made.isPending,
+      // Nothing was asked for a session that may not do tasks: nothing to wait for.
+      isPending: enabled && (work.isPending || made.isPending),
       // Without the samples the page still shows the work.
       isError: work.isError,
       error: work.error,
@@ -74,8 +75,6 @@ export function useHomeTasks(enabled: boolean) {
         void made.refetch();
       },
     },
-    /** False for a role with no inbox: nothing was asked, so nothing is pending. */
-    enabled,
     tasks,
     /** The tasks of stored orders, over the whole list: the number in the menu. */
     total: work.data?.meta.total ?? 0,

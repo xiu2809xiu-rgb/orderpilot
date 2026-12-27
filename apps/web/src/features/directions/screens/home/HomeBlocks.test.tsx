@@ -15,13 +15,12 @@ import {
 } from "./homeTestKit";
 
 /**
- * The block of a role with no inbox, where "Needs you" would be, chosen by the
- * permissions the session holds: the most overdue orders for a role that
- * manages no settings and reads no audit trail (Management today), the actions
- * that were refused for a role that reads the audit trail only (the auditor),
- * the rules that wait for Spectra for a role that manages settings (the system
- * administrator). Each reads like a task row (what it is, the record as a
- * link, when, one action) and has every state.
+ * What a role with no inbox has where the timeline would be, chosen by the
+ * permissions the session holds: the overdue orders for a role that manages no
+ * settings and reads no audit trail (Management today), the refused actions for
+ * a role that reads the audit trail only (the auditor), the business rules for
+ * a role that manages settings (the system administrator). The first of the
+ * list is the large thing of the page, and each part has every state.
  */
 beforeAll(async () => {
   await loadHomeNamespaces();
@@ -31,56 +30,82 @@ beforeEach(() => {
   useSessionStore.setState({ status: "anonymous", session: null });
 });
 
-function block(name: string) {
-  return screen.getByRole("region", { name });
-}
+const LATE = {
+  ...OVERDUE_ORDER,
+  orderNo: "SO-0046",
+  customerName: "Vellamar Network Stores",
+  status: { code: "sample-pay", label: "Waiting for payment" },
+  overdue: { overdue: true, daysOverdue: 1, reason: "Late" },
+};
 
 describe("the overdue orders of a role without an inbox that neither manages settings nor reads the audit trail", () => {
-  const NAME = "Most overdue, by amount";
+  const NAME = "Overdue orders";
 
-  it("lists each order with where it stands, how late, the amount and one action", async () => {
-    const served = serveHome({ overdue: [OVERDUE_ORDER], overdueTotal: 21 });
+  it("has the order that is late the longest large, with where it stands, whose it is, its value and one button", async () => {
+    const served = serveHome({ overdue: [OVERDUE_ORDER, LATE] });
     renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
-    const row = await within(section).findByText(
+    const lead = await within(section).findByText("SO-0045 is 3 days late");
+    expect(lead).toHaveClass("home-lead");
+    for (const fact of [
       "Packing list differs from the PO",
-    );
-    expect(row).toBeVisible();
-    expect(
-      within(section).getByRole("link", { name: "SO-0045" }),
-    ).toHaveAttribute("href", "/orders/SO-0045");
-    expect(
-      within(section).getByText("Kandaleya Electronics (Pvt) Ltd"),
-    ).toBeVisible();
-    expect(within(section).getByText("3 days late")).toBeVisible();
-    expect(within(section).getByText("USD 31,406.97")).toBeVisible();
+      "Kandaleya Electronics (Pvt) Ltd",
+      "USD 31,406.97",
+    ]) {
+      expect(within(section).getByText(fact)).toBeVisible();
+    }
     expect(
       within(section).getByRole("link", { name: "Open order: SO-0045" }),
     ).toHaveAttribute("href", "/orders/SO-0045");
-    // The biggest first, five at most, and the whole list one click away.
+    // The tracker puts the most days late first by itself, so no other order is asked for.
+    const asked = served.calls.filter((call) => call.includes("overdue=true"));
+    expect(asked).toEqual([
+      "GET /api/v1/tracker/orders?overdue=true&pageSize=5",
+    ]);
+  });
+
+  it("lists the others as short lines, and links to all of them when there are more", async () => {
+    serveHome({ overdue: [OVERDUE_ORDER, LATE], overdueTotal: 21 });
+    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    const section = await screen.findByRole("region", { name: NAME });
+    const [line, ...others] = await within(section).findAllByRole("listitem");
+    expect(others).toHaveLength(0);
+    if (!line) throw new Error("No line");
     expect(
-      served.calls.some(
-        (call) =>
-          call.includes("overdue=true") &&
-          call.includes("sort=amount") &&
-          call.includes("direction=desc"),
-      ),
-    ).toBe(true);
+      within(line).getByRole("link", { name: "Vellamar Network Stores" }),
+    ).toHaveAttribute("href", "/orders/SO-0046");
+    expect(line).toHaveTextContent("SO-0046 · Waiting for payment");
+    expect(within(line).getByText("1 day late")).toBeVisible();
     expect(
       within(section).getByRole("link", { name: "View all 21 samples" }),
     ).toHaveAttribute("href", "/orders?overdue=true");
   });
 
+  it("says one day in the singular, and has no value for an order without one", async () => {
+    serveHome({ overdue: [{ ...LATE, amount: null }] });
+    renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
+    const section = await screen.findByRole("region", { name: NAME });
+    expect(
+      await within(section).findByText("SO-0046 is 1 day late"),
+    ).toBeVisible();
+    expect(section).not.toHaveTextContent("USD");
+    // The page shows the one there is, so there is no way to more.
+    expect(within(section).queryByRole("link", { name: /^View/ })).toBeNull();
+  });
+
   it("says no order is overdue, and does not ask for tasks it has none of", async () => {
     const served = serveHome({ overdue: [] });
     renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
-    expect(await screen.findByText("No order is overdue")).toBeVisible();
+    expect(await screen.findByText("No order is overdue")).toHaveClass(
+      "home-lead",
+    );
+    expect(screen.getByText("Every open order is on time.")).toBeVisible();
     expect(served.calls.some((call) => call.endsWith("/workflows/tasks"))).toBe(
       false,
     );
   });
 
-  it("shows the shape of its rows while it loads", async () => {
+  it("has its own shape while it loads", async () => {
     server.use(
       http.get("*/api/v1/*", async () => {
         await delay("infinite");
@@ -119,38 +144,45 @@ describe("the overdue orders of a role without an inbox that neither manages set
   });
 
   it("has no accessibility violation", async () => {
-    serveHome({ overdue: [OVERDUE_ORDER], overdueTotal: 21 });
+    serveHome({ overdue: [OVERDUE_ORDER, LATE], overdueTotal: 21 });
     const { container } = renderHome("MANAGEMENT", {
       permissions: HOLDING.tracker,
     });
-    await screen.findByText("Packing list differs from the PO");
-    await screen.findByText(/^Lab estimate:/);
+    await screen.findByText("SO-0045 is 3 days late");
+    await screen.findByText("106 sample orders");
     expect(await axeViolations(container)).toEqual([]);
   }, 60_000);
 });
 
 describe("the refused actions of a role that reads the audit trail and does not manage settings", () => {
-  const NAME = "Latest refused actions";
+  const NAME = "Refused actions";
+  const SECOND = {
+    ...REFUSED_EVENT,
+    sequence: 556,
+    id: "00000000-0000-4000-8000-0000000000a2",
+    summary: "Mei Tan was refused changing a role",
+  };
 
-  it("lists each refusal with who, which event and when, and opens it in the audit trail", async () => {
-    serveHome({ refused: [REFUSED_EVENT] });
+  it("has the latest one large, with when it was and the button that opens it in the audit trail", async () => {
+    serveHome({ refused: [REFUSED_EVENT, SECOND] });
     renderHome("AUDITOR", { permissions: HOLDING.auditOnly });
     const section = await screen.findByRole("region", { name: NAME });
     expect(
       await within(section).findByText(
         "Hafiz Rahman was refused viewing the audit trail",
       ),
-    ).toBeVisible();
-    expect(
-      within(section).getByRole("link", { name: "Event 557" }),
-    ).toHaveAttribute("href", `/audit?event=${REFUSED_EVENT.id}`);
-    expect(within(section).getByText("Hafiz Rahman")).toBeVisible();
-    expect(within(section).getByText("1 hour ago")).toBeVisible();
+    ).toHaveClass("home-lead");
+    expect(within(section).getAllByText("1 hour ago")).toHaveLength(2);
     expect(
       within(section).getByRole("link", {
         name: /^Open: Hafiz Rahman was refused/,
       }),
     ).toHaveAttribute("href", `/audit?event=${REFUSED_EVENT.id}`);
+    expect(
+      within(section).getByRole("link", {
+        name: "Mei Tan was refused changing a role",
+      }),
+    ).toHaveAttribute("href", `/audit?event=${SECOND.id}`);
   });
 
   it("links the whole list when more were refused than are shown", async () => {
@@ -173,7 +205,9 @@ describe("the refused actions of a role that reads the audit trail and does not 
   it("says nothing was refused", async () => {
     serveHome({ refused: [] });
     renderHome("AUDITOR", { permissions: HOLDING.auditOnly });
-    expect(await screen.findByText("No refused actions")).toBeVisible();
+    expect(await screen.findByText("No refused actions")).toHaveClass(
+      "home-lead",
+    );
   });
 
   it("shows the error with its trace id and a retry", async () => {
@@ -190,7 +224,7 @@ describe("the refused actions of a role that reads the audit trail and does not 
 });
 
 describe("the business rules of a role that manages settings", () => {
-  const NAME = "Business rules from Spectra";
+  const NAME = "Business rules";
 
   it("shows what Spectra confirmed beside what still waits, and leads nowhere", async () => {
     serveHome({ rules: RULES });
@@ -206,7 +240,7 @@ describe("the business rules of a role that manages settings", () => {
     expect(within(section).getByText("Confirmed 5 Nov")).toBeVisible();
     expect(within(section).getByText("Approval limits")).toBeVisible();
     expect(within(section).getByText("To confirm")).toBeVisible();
-    // Each stays a setting: no row opens a screen, and nothing in it is a button.
+    // Each stays a setting: no line opens a screen, and nothing in it is a button.
     expect(within(section).queryAllByRole("link")).toHaveLength(0);
     expect(within(section).queryAllByRole("button")).toHaveLength(0);
   });
@@ -224,51 +258,5 @@ describe("the business rules of a role that manages settings", () => {
       await screen.findByRole("region", { name: NAME }),
     ).findByRole("alert");
     expect(alert).toHaveTextContent("trace-home-1");
-  });
-
-  it("is a real home page: a greeting, its numbers, its list and the health of its services", async () => {
-    serveHome({ rules: RULES });
-    renderHome("SYSTEM_ADMIN", { permissions: HOLDING.settings });
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: /^Good (morning|afternoon|evening), Daniel$/,
-      }),
-    ).toBeVisible();
-    expect(block(NAME)).toBeVisible();
-    expect(
-      await screen.findByRole("region", { name: "Your numbers" }),
-    ).toBeVisible();
-    expect(
-      await screen.findByRole("region", { name: "System health" }),
-    ).toBeVisible();
-  });
-});
-
-describe("the measures and the trend of the approver (ADR 0058 step 4)", () => {
-  it("asks for the insights, and draws the measures and the twelve-week trend under Needs you", async () => {
-    const served = serveHome({ overdue: [OVERDUE_ORDER] });
-    renderHome("APPROVER");
-    expect(
-      await screen.findByRole("heading", {
-        level: 2,
-        name: "Spectra's five measures",
-      }),
-    ).toBeVisible();
-    expect(
-      await screen.findByRole(
-        "heading",
-        { level: 2, name: "Twelve weeks of the five measures" },
-        { timeout: 15_000 },
-      ),
-    ).toBeVisible();
-    expect(served.calls).toContain("GET /api/v1/insights/kpis");
-  }, 30_000);
-
-  it("asks for no insights from a role that does not read them", async () => {
-    const served = serveHome({});
-    renderHome("SUPPORT");
-    await screen.findByRole("heading", { level: 2, name: "Needs you" });
-    expect(served.calls).not.toContain("GET /api/v1/insights/kpis");
   });
 });
