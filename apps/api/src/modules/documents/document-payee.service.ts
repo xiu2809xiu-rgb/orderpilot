@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   BANK_DETAIL_KEYS,
+  MADE_OUT_TO_FIELDS,
   asksToBePaid,
   type DocumentPayee,
   type DocumentPayeeDecisionBody,
@@ -65,9 +66,6 @@ interface NewPayee {
     Record<(typeof BANK_DETAIL_KEYS)[number], PayeeDetailNote>
   > | null;
 }
-
-/** The fields of a PI that say who it is made out to. */
-const MADE_OUT_TO: readonly string[] = ["customerName", "billTo"];
 
 const decidedType = (document: DocumentRecord) =>
   document.classification?.decidedType ?? null;
@@ -280,7 +278,7 @@ export class DocumentPayeeService {
       : null;
     const namedUs = (stored?.fields ?? []).some(
       (field) =>
-        MADE_OUT_TO.includes(field.key) &&
+        MADE_OUT_TO_FIELDS.includes(field.key) &&
         namesSpectra(field.finalValue ?? field.value ?? ""),
     );
     return {

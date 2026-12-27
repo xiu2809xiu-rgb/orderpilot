@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiPath } from "./auth-routes.js";
 import type { ClassifiedDocumentType } from "./document-classification.js";
+import type { DocumentFieldKey } from "./document-fields.js";
 import { dataEnvelope } from "./envelope.js";
 import { maskedFieldSchema } from "./governance/masking.js";
 
@@ -23,6 +24,15 @@ export const DOCUMENT_TYPES_WITH_PAYEE: readonly ClassifiedDocumentType[] = [
 export function asksToBePaid(type: ClassifiedDocumentType | null): boolean {
   return type !== null && DOCUMENT_TYPES_WITH_PAYEE.includes(type);
 }
+
+/**
+ * The fields that name the customer a PI is made out to. A decision about one
+ * of them can make our own paper a vendor's, so the question is asked again.
+ */
+export const MADE_OUT_TO_FIELDS: readonly DocumentFieldKey[] = [
+  "customerName",
+  "billTo",
+];
 
 /** Whose paper it is: Spectra's own, or a vendor's. */
 export const PAYEE_ISSUERS = ["OWN", "VENDOR"] as const;
