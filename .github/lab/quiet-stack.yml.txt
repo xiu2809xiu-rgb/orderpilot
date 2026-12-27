@@ -1,0 +1,9 @@
+# The health check of the server's file (infra/deploy/docker-compose.prod.yml).
+services:
+  api:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
