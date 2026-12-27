@@ -4,10 +4,9 @@ import { GradientText } from "@/components/kit/GradientText";
 import { SpotlightCard } from "@/components/kit/SpotlightCard";
 
 /**
- * One tile for each measure, drawn as the home page draws its five: the
- * label, then the figure in gradient type. The two figures stay side by side
- * and the draft definition under them, since this page is where a person
- * reads what each measure means.
+ * One tile for each measure: the label, then the figure in gradient type. The
+ * two figures stay side by side and the draft definition under them, since this
+ * page is where a person reads what each measure means.
  */
 export function KpiTiles({ measures }: { measures: readonly Kpi[] }) {
   const { t } = useTranslation("insights");
