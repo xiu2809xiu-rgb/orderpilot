@@ -547,6 +547,8 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P71 | The preview goes: sent, cancelled, or the last picture of the day             | Focus is on the button, or on the note that says why it is off      | Component   | Today (#724)                |
 | P72 | Whether two-step is on cannot be read                                         | The error with its trace id, and Sign out is still there            | Component   | Today (#724)                |
 | P73 | The Orders list in a 1366 px window, beside the page's scroll bar             | Every column fits, and nothing scrolls sideways                     | End-to-end  | Today (#724)                |
+| P74 | The widest pairs of initials beside the mark of a person's availability       | The letters are clear of the mark and inside the ring               | End-to-end  | Today (#725)                |
+| P75 | A person's circle on the page, a card and a row under the pointer             | Letters of 4.5:1 or more and a ring over 3:1, in both themes        | Unit        | Today (#725)                |
 
 ## 5. Entry and exit
 
