@@ -1,0 +1,333 @@
+import type { Locator, Page } from "@playwright/test";
+import {
+  expect,
+  expectNoAxeFaults,
+  signInAs,
+  test,
+  untilQuiet,
+} from "../src/index.js";
+
+// Issue #728: every dropdown is one of ours. Where a list opens, what fits in
+// it and what the keyboard and a finger find is measured here, because jsdom
+// has no layout. The items are the widest use: four fields, one of them behind
+// More filters, and the rows of a page at its foot.
+
+/** Sub-pixel layout: half a pixel is the same place. */
+const SAME = 0.5;
+
+const LAPTOP = { viewport: { width: 1366, height: 768 } };
+const PHONE = {
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+};
+
+async function openItems(page: Page) {
+  await signInAs(page, "PRODUCT_MANAGER");
+  await page.goto("/master-data/items");
+  await expect(page.locator("main tbody tr").first()).toBeVisible();
+  await untilQuiet(page);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
+/**
+ * A field by the words of its label. While a list is open the rest of the page
+ * is hidden from a screen reader, and from a query by role with it.
+ */
+const field = (page: Page, label: string) =>
+  page.getByRole("combobox", {
+    name: label,
+    exact: true,
+    includeHidden: true,
+  });
+
+const listOf = (page: Page) => page.getByRole("listbox");
+const rowsOf = (page: Page) => listOf(page).getByRole("option");
+
+async function boxOf(target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error("Nothing is drawn there.");
+  return { ...box, right: box.x + box.width, bottom: box.y + box.height };
+}
+
+/** Opens a list, and waits until it has come in: it grows for 150 ms. */
+async function open(page: Page, name: string, how: "click" | "tap" = "click") {
+  await field(page, name)[how]();
+  await expect(listOf(page)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const first = await boxOf(listOf(page));
+      const second = await boxOf(listOf(page));
+      return Math.abs(first.height - second.height);
+    })
+    .toBeLessThan(SAME);
+}
+
+const styleOf = (target: Locator, name: string) =>
+  target.evaluate(
+    (el, key) => getComputedStyle(el).getPropertyValue(key),
+    name,
+  );
+
+/** Whether the line that shows where the keyboard is stands round a row. */
+const hasLine = async (row: Locator) =>
+  (await styleOf(row, "box-shadow")).includes("inset");
+
+test.describe("a dropdown on a laptop", () => {
+  test.use(LAPTOP);
+
+  test("opens under its field, inside the window, and moves nothing", async ({
+    page,
+  }) => {
+    await openItems(page);
+    const brand = field(page, "Brand");
+    const before = await boxOf(brand);
+    await open(page, "Brand");
+    const list = await boxOf(page.locator("[data-slot=select-content]"));
+    expect(Math.abs(list.x - before.x)).toBeLessThanOrEqual(SAME);
+    expect(list.y).toBeGreaterThan(before.bottom);
+    expect(list.y - before.bottom).toBeLessThanOrEqual(12);
+    expect(list.width).toBeGreaterThanOrEqual(before.width - SAME);
+    expect(list.bottom).toBeLessThanOrEqual(LAPTOP.viewport.height);
+    expect(
+      await styleOf(
+        page.locator("[data-slot=select-content]"),
+        "border-radius",
+      ),
+    ).toBe("16px");
+    const row = await boxOf(rowsOf(page).nth(1));
+    expect(row.height).toBeGreaterThanOrEqual(36 - SAME);
+    expect(row.height).toBeLessThan(40);
+    // What the browser's own list never did: the page keeps still behind it.
+    const after = await boxOf(brand);
+    expect(after).toEqual(before);
+  });
+
+  test("keeps the width of its field, whichever language is chosen", async ({
+    page,
+  }) => {
+    // A stand-in for the browser's speech recognition, which a test browser may not have.
+    await page.addInitScript(() => {
+      function SpeechRecognition() {
+        return undefined;
+      }
+      SpeechRecognition.available = () => Promise.resolve("available");
+      Object.assign(window, { SpeechRecognition });
+    });
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await page.getByRole("button", { name: "Spark", exact: true }).click();
+    const language = field(page, "Dictation language");
+    await expect(language).toBeVisible();
+    await untilQuiet(page);
+    const short = await boxOf(language);
+    await open(page, "Dictation language");
+    await rowsOf(page).filter({ hasText: "Bahasa Melayu" }).click();
+    await expect(language).toHaveText("Bahasa Melayu");
+    const long = await boxOf(language);
+    expect(Math.abs(long.width - short.width)).toBeLessThanOrEqual(SAME);
+    // And the longest name is not cut.
+    expect(
+      await language
+        .getByText("Bahasa Melayu")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+  });
+
+  test("is used by the keyboard alone, which sees where it is", async ({
+    page,
+  }) => {
+    await openItems(page);
+    const brand = field(page, "Brand");
+    await page.getByRole("searchbox").focus();
+    await page.keyboard.press("Tab");
+    await expect(brand).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(rowsOf(page).first()).toBeFocused();
+    expect(await hasLine(rowsOf(page).first())).toBe(true);
+    await page.keyboard.press("End");
+    const last = rowsOf(page).last();
+    await expect(last).toBeFocused();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    const wanted = await last.innerText();
+    await page.keyboard.press("Enter");
+    await expect(listOf(page)).toHaveCount(0);
+    await expect(brand).toBeFocused();
+    await expect(brand).toHaveText(wanted);
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get("brand") === wanted,
+    );
+  });
+
+  test("has a row under the mouse that is lit and has no line", async ({
+    page,
+  }) => {
+    await openItems(page);
+    await open(page, "Brand");
+    const row = rowsOf(page).nth(2);
+    const still = await styleOf(row, "background-color");
+    await row.hover();
+    await expect.poll(() => styleOf(row, "background-color")).not.toBe(still);
+    expect(await hasLine(row)).toBe(false);
+  });
+
+  test("opens upwards at the foot of a page", async ({ page }) => {
+    await openItems(page);
+    const rows = field(page, "Rows per page");
+    await rows.scrollIntoViewIfNeeded();
+    await open(page, "Rows per page");
+    const list = await boxOf(page.locator("[data-slot=select-content]"));
+    const under = await boxOf(rows);
+    expect(list.bottom).toBeLessThan(under.y);
+    expect(list.y).toBeGreaterThanOrEqual(0);
+    await rowsOf(page).filter({ hasText: "10" }).click();
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get("pageSize") === "10",
+    );
+  });
+
+  test("closes alone: the other filters or the question it stands in stay open", async ({
+    page,
+  }) => {
+    await openItems(page);
+    await page.getByRole("button", { name: /^More filters/ }).click();
+    await open(page, "Vendor");
+    await page.keyboard.press("Escape");
+    await expect(listOf(page)).toHaveCount(0);
+    await expect(field(page, "Vendor")).toBeVisible();
+    await open(page, "Vendor");
+    await rowsOf(page).nth(1).click();
+    await expect(page).toHaveURL((url) => url.searchParams.has("vendor"));
+    await expect(field(page, "Vendor")).toBeVisible();
+
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/governance");
+    await page.getByRole("button", { name: "Copy a role" }).click();
+    await open(page, "Copy from");
+    await page.keyboard.press("Escape");
+    await expect(listOf(page)).toHaveCount(0);
+    await expect(
+      page.getByRole("dialog", { name: "Copy a role" }),
+    ).toBeVisible();
+    await expect(field(page, "Copy from")).toBeFocused();
+  });
+
+  test("a list to search ends inside a low window", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 420 });
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders");
+    await expect(page.locator("main tbody tr").first()).toBeVisible();
+    await page
+      .getByRole("button", { name: /^Filters/ })
+      .first()
+      .click();
+    const customer = field(page, "Customer");
+    await customer.scrollIntoViewIfNeeded();
+    await untilQuiet(page);
+    await customer.click();
+    const card = page.locator("[data-slot=popover-content]").last();
+    await expect(card.getByRole("option").first()).toBeVisible();
+    await expect
+      .poll(async () => (await boxOf(card)).bottom)
+      .toBeLessThanOrEqual(420);
+    expect((await boxOf(card)).y).toBeGreaterThanOrEqual(0);
+    // The rows scroll inside the card, so the last one can be reached.
+    await page.keyboard.press("End");
+    await expect(card.getByRole("option").last()).toBeInViewport();
+  });
+
+  test("the nine demo roles fit a low laptop without scrolling", async ({
+    page,
+  }) => {
+    await signInAs(page, "SUPPORT");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Demo role" }).click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem")).toHaveCount(9);
+    await untilQuiet(page);
+    const { hidden, bottom } = await menu.evaluate((el) => ({
+      hidden: el.scrollHeight - el.clientHeight,
+      bottom: el.getBoundingClientRect().bottom,
+    }));
+    expect(hidden).toBeLessThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(LAPTOP.viewport.height);
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use(PHONE);
+
+  test("a dropdown has rows for a finger, and its list stays inside the window", async ({
+    page,
+  }) => {
+    await openItems(page);
+    await page
+      .getByRole("button", { name: /^Filters/ })
+      .first()
+      .tap();
+    for (const name of ["Brand", "Availability"]) {
+      expect((await boxOf(field(page, name))).height).toBeGreaterThanOrEqual(
+        44 - SAME,
+      );
+      await open(page, name, "tap");
+      const list = await boxOf(page.locator("[data-slot=select-content]"));
+      expect(list.x).toBeGreaterThanOrEqual(0);
+      expect(list.right).toBeLessThanOrEqual(PHONE.viewport.width);
+      expect(list.bottom).toBeLessThanOrEqual(PHONE.viewport.height);
+      const row = rowsOf(page).nth(1);
+      expect((await boxOf(row)).height).toBeGreaterThanOrEqual(44 - SAME);
+      await row.tap();
+      await expect(listOf(page)).toHaveCount(0);
+    }
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.has("brand") && url.searchParams.has("availability"),
+    );
+  });
+
+  test("the tools of a list share one row, and More keeps its name", async ({
+    page,
+  }) => {
+    await openItems(page);
+    const more = page.getByRole("button", { name: "More", exact: true });
+    const columns = page.getByRole("button", { name: /^Columns/ });
+    const [dots, beside] = [await boxOf(more), await boxOf(columns)];
+    expect(Math.abs(dots.y - beside.y)).toBeLessThanOrEqual(SAME);
+    expect(dots.width).toBeGreaterThanOrEqual(44 - SAME);
+    expect(dots.height).toBeGreaterThanOrEqual(44 - SAME);
+    expect(dots.right).toBeLessThanOrEqual(PHONE.viewport.width);
+  });
+});
+
+test.describe("the accessibility rules", () => {
+  // As tall as the page: a list closes when its window changes size.
+  test.use({ viewport: { width: 1366, height: 2400 } });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`hold for an open list with the pointer on a row, in ${scheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openItems(page);
+      await open(page, "Brand");
+      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2));
+      await page.keyboard.press("Escape");
+
+      await signInAs(page, "SUPPORT");
+      await page.goto("/orders");
+      await expect(page.locator("main tbody tr").first()).toBeVisible();
+      await page
+        .getByRole("button", { name: /^Filters/ })
+        .first()
+        .click();
+      await untilQuiet(page);
+      await field(page, "Customer").click();
+      const rows = page.getByRole("option");
+      await expect(rows.nth(2)).toBeVisible();
+      await expectNoAxeFaults(page, "[role=listbox]", rows.nth(2));
+    });
+  }
+});
