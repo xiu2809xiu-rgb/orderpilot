@@ -1,4 +1,4 @@
-import { RefreshCw, X } from "lucide-react";
+import { Pause, RefreshCw, X } from "lucide-react";
 import {
   useLayoutEffect,
   useRef,
@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { anyFormDirty, discardUnsaved } from "@/lib/dirty-forms";
 import { useLiveUpdates } from "@/lib/live/useLiveUpdates";
+import { isResting, onPresence } from "@/lib/presence";
 import { cn } from "@/lib/utils";
 import { keepInSight } from "./keepInSight";
 
@@ -20,7 +21,15 @@ import { keepInSight } from "./keepInSight";
  * Only a control that has the focus is brought out from behind it. When it
  * leaves with the focus inside, the focus goes to the page.
  */
-function Floating({ wide, children }: { wide: boolean; children: ReactNode }) {
+function Floating({
+  name,
+  wide = false,
+  children,
+}: {
+  name: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = box.current;
@@ -34,7 +43,7 @@ function Floating({ wide, children }: { wide: boolean; children: ReactNode }) {
   return (
     <div
       ref={box}
-      data-testid="page-changed"
+      data-testid={name}
       className={cn(
         "pointer-events-auto flex max-w-full items-center justify-end gap-s1 rounded-lg border bg-popover py-1 pr-1 pl-s2 text-sm text-popover-foreground shadow-md duration-200 animate-in fade-in-0 slide-in-from-bottom-1 motion-reduce:animate-none",
         // On a phone its two buttons would leave the words a narrow column.
@@ -58,12 +67,14 @@ export interface LiveUpdatesProps {
  * Live updates for the shell (P-15): keeps the open page up to date while a
  * person is signed in, and says so when a page about one record has changed.
  * Such a page never changes under somebody who is reading it, so it is they
- * who ask for the new answer.
+ * who ask for the new answer. A page that nobody has used for half an hour
+ * stops asking, and says that too: it may be in sight on a second screen.
  */
 export function LiveUpdates({ onShown }: LiveUpdatesProps) {
   const { t } = useTranslation();
   const held = useLiveUpdates();
   const latest = useSyncExternalStore(held.subscribe, held.latest);
+  const resting = useSyncExternalStore(onPresence, isResting);
   const [closed, setClosed] = useState(0);
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState("");
@@ -98,10 +109,24 @@ export function LiveUpdates({ onShown }: LiveUpdatesProps) {
       <div className="pointer-events-none absolute inset-x-s2 bottom-s1 flex justify-center sm:inset-x-s3 sm:justify-start">
         {/* A live region without a role, like the toasts': it never clashes with a page's own status. */}
         <p aria-live="polite" className="sr-only">
-          {open ? `${words} ${t("shell.changed.where")}` : said}
+          {resting
+            ? t("shell.resting")
+            : open
+              ? `${words} ${t("shell.changed.where")}`
+              : said}
         </p>
-        {open ? (
-          <Floating wide={asking}>
+        {resting ? (
+          <Floating key="rests" name="page-rests">
+            <div className="flex min-w-0 items-center gap-s1 py-1.5 pr-s1">
+              <Pause
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <p className="min-w-0">{t("shell.resting")}</p>
+            </div>
+          </Floating>
+        ) : open ? (
+          <Floating key="changed" name="page-changed" wide={asking}>
             <div className="flex min-w-0 items-center gap-s1">
               <RefreshCw
                 className="size-4 shrink-0 text-primary"

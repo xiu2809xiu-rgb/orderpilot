@@ -11,6 +11,16 @@ const failed = (
   error: unknown = new NetworkError("no answer", "trace-timer"),
 ): Renewal => ({ outcome: "failed", error });
 
+/** The server's yes: a new session of a quarter of an hour. */
+const renewed = (): Renewal => {
+  useSessionStore.getState().setSession(sessionFor("SUPPORT", 900_000));
+  return { outcome: "renewed" };
+};
+
+const use = () => {
+  window.dispatchEvent(new Event("pointermove"));
+};
+
 /** The timer of a session that ends in so many seconds. Returns when each renewal was asked for, in seconds. */
 function watch(endsInSeconds: number, answer: () => Renewal) {
   useSessionStore
@@ -30,6 +40,8 @@ function watch(endsInSeconds: number, answer: () => Renewal) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Somebody has just opened the page.
+  use();
 });
 
 afterEach(() => {
@@ -120,11 +132,23 @@ describe("the renewal before a session ends", () => {
   });
 
   it("starts anew with each renewed session", async () => {
-    const { times } = watch(900, () => {
-      useSessionStore.getState().setSession(sessionFor("SUPPORT", 900_000));
-      return { outcome: "renewed" };
-    });
+    const { times } = watch(900, renewed);
     await vi.advanceTimersByTimeAsync(1_800_000);
+    expect(times).toEqual([840, 1680]);
+  });
+
+  it("goes on for as long as somebody uses the page", async () => {
+    const { times } = watch(900, renewed);
+    for (let passed = 0; passed < 3_600; passed += 600) {
+      use();
+      await vi.advanceTimersByTimeAsync(600_000);
+    }
+    expect(times).toEqual([840, 1680, 2520, 3360]);
+  });
+
+  it("is left out when nobody has used the page for half an hour", async () => {
+    const { times } = watch(900, renewed);
+    await vi.advanceTimersByTimeAsync(24 * 3_600_000);
     expect(times).toEqual([840, 1680]);
   });
 });

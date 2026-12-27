@@ -36,6 +36,7 @@
       "close": "Close this notice",
       "shown": "The page now shows the latest."
     },
+    "resting": "This page stopped updating after half an hour without use. Move the pointer, tap or press a key to update it.",
     "extras": "Upload and theme",
     "help": {
       "wordsTitle": "What the words mean"

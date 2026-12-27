@@ -1,10 +1,20 @@
 import {
   defaultScheduler,
+  focusManager,
   notifyManager,
   QueryClient,
 } from "@tanstack/react-query";
 import { ApiError } from "./api/errors";
 import { waitsToBeAsked } from "./live/live-queries";
+import { isHere, onPresence } from "./presence";
+
+// What asks again and again stops while nobody is at the tab, and not only
+// while the tab is hidden, which is all the library knows of by itself.
+focusManager.setEventListener((setFocused) =>
+  onPresence(() => {
+    setFocused(isHere());
+  }),
+);
 
 export function createQueryClient(): QueryClient {
   return new QueryClient({

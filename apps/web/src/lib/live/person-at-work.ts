@@ -1,18 +1,11 @@
 import { dialogIsOpen } from "@/app/shell/shortcuts";
 import { anyFormDirty } from "@/lib/dirty-forms";
+import { HANDS } from "@/lib/presence";
 
 /** The pointer or a key was used within this time: a press may be on its way. */
 export const STILL_MS = 1_000;
 /** A hand that never rests holds a list back for this long and no longer. */
 export const LONGEST_MS = 10_000;
-
-const SIGNS = [
-  "pointermove",
-  "pointerdown",
-  "keydown",
-  "wheel",
-  "touchmove",
-] as const;
 
 export interface PersonAtWork {
   /** Whether a list that changed now would change under somebody's hands. */
@@ -28,13 +21,13 @@ export interface PersonAtWork {
 export function watchPerson(): PersonAtWork {
   let last = Number.NEGATIVE_INFINITY;
   let since = Number.NEGATIVE_INFINITY;
-  const onSign = () => {
+  const onHand = () => {
     const now = performance.now();
     if (now - last >= STILL_MS) since = now;
     last = now;
   };
-  for (const sign of SIGNS) {
-    window.addEventListener(sign, onSign, { capture: true, passive: true });
+  for (const hand of HANDS) {
+    window.addEventListener(hand, onHand, { capture: true, passive: true });
   }
   return {
     busy: () => {
@@ -43,8 +36,8 @@ export function watchPerson(): PersonAtWork {
       return moving || anyFormDirty() || dialogIsOpen();
     },
     stop: () => {
-      for (const sign of SIGNS) {
-        window.removeEventListener(sign, onSign, { capture: true });
+      for (const hand of HANDS) {
+        window.removeEventListener(hand, onHand, { capture: true });
       }
     },
   };

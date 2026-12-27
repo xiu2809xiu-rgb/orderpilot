@@ -18,6 +18,9 @@ function look(state: DocumentVisibilityState) {
   visibility = state;
   document.dispatchEvent(new Event("visibilitychange"));
 }
+const use = () => {
+  window.dispatchEvent(new Event("pointermove"));
+};
 
 /** A server that answers each try as the test says, and with a new line when it says nothing. */
 function setup(refusals: Error[] = [], newLine: () => Line = openLine) {
@@ -62,6 +65,8 @@ beforeEach(() => {
   // The shortest of the spread, so that the waits are the constants.
   vi.spyOn(Math, "random").mockReturnValue(0);
   vi.useFakeTimers();
+  // Somebody has just opened the page.
+  use();
 });
 
 afterEach(() => {
@@ -304,6 +309,54 @@ describe("keepConnected, in a tab nobody looks at", () => {
   });
 });
 
+describe("keepConnected, in front of nobody", () => {
+  /** Half an hour in which the server gives its signs of life and nobody touches the page. */
+  async function leaveAlone({ line }: ReturnType<typeof setup>) {
+    for (let minute = 0; minute < 30; minute += 1) {
+      line().say(": still here\n\n");
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+  }
+
+  it("keeps the line that is open, and opens no other one when it ends", async () => {
+    const page = setup();
+    await settle();
+    await leaveAlone(page);
+    expect(must(page.signals[0]).aborted).toBe(false);
+    page.line().end();
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS * 60);
+    expect(page.open).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("opens one at once when somebody is back", async () => {
+    const page = setup();
+    await settle();
+    await leaveAlone(page);
+    page.line().end();
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS);
+    use();
+    await settle();
+    expect(page.open).toHaveBeenCalledTimes(2);
+    expect(page.onOpen).toHaveBeenCalledTimes(2);
+    // One line, however much they do.
+    use();
+    await settle();
+    expect(page.open).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not try when the network is back and they are not", async () => {
+    const page = setup();
+    await settle();
+    await leaveAlone(page);
+    page.line().end();
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS);
+    window.dispatchEvent(new Event("online"));
+    await settle();
+    expect(page.open).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the way to stop", () => {
   it("ends the line, and nothing opens after it", async () => {
     const { open, stop, signals, line, onChange } = setup();
@@ -315,6 +368,11 @@ describe("the way to stop", () => {
     look("visible");
     window.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS);
+    expect(open).toHaveBeenCalledOnce();
+    // Nor when somebody comes back to a page that has rested.
+    await vi.advanceTimersByTimeAsync(LONGEST_WAIT_MS * 30);
+    use();
+    await settle();
     expect(open).toHaveBeenCalledOnce();
     expect(line(0).cancelled).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
