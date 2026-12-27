@@ -73,6 +73,25 @@ test("an API that keeps the background jobs beside the worker is refused", () =>
   }
 });
 
+const HEALTH =
+  "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps";
+
+test("a health check of the API that asks the database is refused", () => {
+  const broken = real.replace("/health/live", "/health/ready");
+  assert.notEqual(broken, real);
+  assert.deepEqual(checkCompose(broken), [HEALTH]);
+});
+
+test("an API without a health check of its own is refused: the image's asks the database", () => {
+  const broken = real.replace(
+    /(max-old-space-size=384\n)[\s\S]*?( {4}depends_on:)/,
+    "$1$2",
+  );
+  assert.notEqual(broken, real);
+  assert.ok(broken.includes("  worker:"));
+  assert.deepEqual(checkCompose(broken), [HEALTH]);
+});
+
 const STEP = "node dist/database/markers/record-migration-markers.js";
 const MIGRATE =
   "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js";

@@ -4,10 +4,15 @@ import { useExpiryTimer } from "./useExpiryTimer";
 
 const NOW = new Date("2031-03-01T09:00:00.000Z");
 const at = (ms: number) => new Date(NOW.getTime() + ms).toISOString();
+const use = () => {
+  window.dispatchEvent(new Event("pointermove"));
+};
 
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
+  // Somebody has just opened the page.
+  use();
 });
 
 afterEach(() => {
@@ -34,9 +39,35 @@ describe("useExpiryTimer", () => {
       useExpiryTimer(at(5 * 365 * 24 * 3_600_000), ask);
     });
     await vi.advanceTimersByTimeAsync(24 * 3_600_000 - 1);
+    use();
     expect(ask).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for somebody to be at the page, and asks once when they are back", async () => {
+    const ask = vi.fn(() => Promise.resolve<string | null>(null));
+    renderHook(() => {
+      useExpiryTimer(at(12 * 3_600_000), ask);
+    });
+    await vi.advanceTimersByTimeAsync(20 * 3_600_000);
+    expect(ask).not.toHaveBeenCalled();
+    use();
+    expect(ask).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    use();
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask for a component that went away while nobody was there", async () => {
+    const ask = vi.fn(() => Promise.resolve<string | null>(null));
+    const { unmount } = renderHook(() => {
+      useExpiryTimer(at(3_600_000), ask);
+    });
+    await vi.advanceTimersByTimeAsync(2 * 3_600_000);
+    unmount();
+    use();
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it("never asks sooner than one second, even for an end in the past", async () => {

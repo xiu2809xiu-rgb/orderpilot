@@ -16,10 +16,17 @@ export interface MadeWorker {
 /** The workers that the consumers of a test have started, in that order. Empty it after each test. */
 export const made: MadeWorker[] = [];
 
+/** Whether somebody uses the site, as Redis says it. Put it back to true after a test. */
+export const site = { inUse: true };
+
 /** The connection every consumer gets from `redis`. */
 export const connection = { on: vi.fn(), disconnect: vi.fn() };
 export const redis = {
-  client: { duplicate: () => connection },
+  client: {
+    status: "ready",
+    duplicate: () => connection,
+    exists: () => Promise.resolve(site.inUse ? 1 : 0),
+  },
 } as unknown as RedisService;
 
 /**

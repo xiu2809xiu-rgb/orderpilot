@@ -20,8 +20,13 @@ export const HANDLING_LIMIT_MS = 2 * HANDLER_LIMIT_MS;
 /** How long the completer of an event may wait for the other system. */
 export const COMPLETER_LIMIT_MS = 20_000;
 
-/** A handler that fails is a fault somebody has to repair, so an hour is soon enough. */
-const LONGEST_WAIT_MS = 60 * MINUTE_MS;
+/**
+ * A handler that fails is a fault somebody has to repair, so about an hour is
+ * soon enough. A little less than one: while nobody uses the site the delivery
+ * looks once an hour (ADR 0112), and what failed at one look must be due at the
+ * next.
+ */
+const LONGEST_WAIT_MS = 55 * MINUTE_MS;
 
 /** A completer fails while the other system is away. That comes back by itself, and its events should follow soon after. */
 const LONGEST_COMPLETER_WAIT_MS = 5 * MINUTE_MS;
@@ -31,8 +36,8 @@ const doubling = (failures: number, longestMs: number): number =>
 
 /**
  * How long an event waits after this many failed runs: 1 minute, then 2, 4, 8
- * and so on, and never more than an hour. There is no last try. An event that
- * keeps failing is a fault to repair, and it is delivered once it is.
+ * and so on, and never more than 55. There is no last try. An event that keeps
+ * failing is a fault to repair, and it is delivered once it is.
  */
 export function waitAfterFailures(failures: number): number {
   return doubling(failures, LONGEST_WAIT_MS);

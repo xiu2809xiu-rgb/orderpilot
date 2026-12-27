@@ -35,12 +35,12 @@ Story [#703](https://github.com/xiu2809xiu-rgb/orderpilot/issues/703). Once the 
 1. **A count is of stored records.** The lists of tasks, reminders and exceptions take `source=stored` or `source=sample`, as the Orders list does ([ADR 0046](0046-orders-samples-and-stored-rows.md)). A record is as real as its order: `orderSourceOf` in `packages/shared` reads the order's number, and a task that names no order is stored. The API decides, and the screens label by the same function.
 2. **The samples are named, never added.** The three lists say in `meta.samples` how many samples match the same filters. A page's head and a Home tile name them beside the number, a bell with nothing else to show links to them, and My tasks and Reminders list them apart, under a heading that calls them samples. The menu and the rail's dot leave them out.
 3. **A count and its page are one number.** Both ask the same list. An open page writes its size into the count, and a newer count that differs makes the page ask again (`useCountInStep`).
-4. **A count asks again by itself:** every 30 seconds while its tab is in front, when the person comes back to the tab, and after their own change. A hidden tab asks nothing.
+4. **A count asks again by itself:** every 30 seconds while its tab is in front, when the person comes back to the tab, and after their own change. A hidden tab asks nothing, and since #716 neither does one in front that nobody has used for half an hour ([ADR 0112](0112-the-database-sleeps-while-nobody-uses-the-site.md)).
 
 What follows from it:
 
 - Each counted list costs one small request every half minute from every tab in front. Since the live updates of P-15 ([ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 14 to 23) a count also changes as soon as something is stored. The half minute stays, for the time when that connection is away.
-- A tab in front makes requests without anyone touching it, so its session is renewed for as long as it stays open. An idle sign-out, if area 4 adds one, has to leave these requests out.
+- A tab in front makes requests without anyone touching it, for up to half an hour after somebody last used it, and renews its session until then. An idle sign-out, if area 4 adds one, has to leave these requests out.
 - When area 3 lists stored exceptions, they are counted with no change to the menu.
 
 Two other ways were left out. One endpoint for all counts would answer apart from the lists, so a count and its page could disagree. A count that includes the samples and says so has no room in the menu, where any number reads as work.

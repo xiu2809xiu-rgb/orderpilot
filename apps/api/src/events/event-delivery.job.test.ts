@@ -58,7 +58,9 @@ describe("EventDeliveryJob", () => {
     const due = Promise.withResolvers<number>();
     const { job, delivery } = setup({ deliverDue: () => due.promise });
     job.sweepOnce();
-    expect(delivery.deliverDue).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(delivery.deliverDue).toHaveBeenCalledTimes(1);
+    });
     expect(delivery.cleanUp).not.toHaveBeenCalled();
     due.resolve(0);
     await vi.waitFor(() => {

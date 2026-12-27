@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Renewal } from "@/lib/api/client";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { apiClient } from "@/lib/api/instance";
+import { isHere } from "@/lib/presence";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { useScheduledRefresh } from "./useScheduledRefresh";
@@ -10,6 +11,16 @@ import { useScheduledRefresh } from "./useScheduledRefresh";
 const failed = (
   error: unknown = new NetworkError("no answer", "trace-timer"),
 ): Renewal => ({ outcome: "failed", error });
+
+/** The server's yes: a new session of a quarter of an hour. */
+const renewed = (): Renewal => {
+  useSessionStore.getState().setSession(sessionFor("SUPPORT", 900_000));
+  return { outcome: "renewed" };
+};
+
+const use = () => {
+  window.dispatchEvent(new Event("pointermove"));
+};
 
 /** The timer of a session that ends in so many seconds. Returns when each renewal was asked for, in seconds. */
 function watch(endsInSeconds: number, answer: () => Renewal) {
@@ -30,6 +41,8 @@ function watch(endsInSeconds: number, answer: () => Renewal) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Somebody has just opened the page.
+  use();
 });
 
 afterEach(() => {
@@ -120,11 +133,46 @@ describe("the renewal before a session ends", () => {
   });
 
   it("starts anew with each renewed session", async () => {
-    const { times } = watch(900, () => {
-      useSessionStore.getState().setSession(sessionFor("SUPPORT", 900_000));
-      return { outcome: "renewed" };
-    });
+    const { times } = watch(900, renewed);
     await vi.advanceTimersByTimeAsync(1_800_000);
     expect(times).toEqual([840, 1680]);
+  });
+
+  it("goes on for as long as somebody uses the page", async () => {
+    const { times } = watch(900, renewed);
+    for (let passed = 0; passed < 3_600; passed += 600) {
+      use();
+      await vi.advanceTimersByTimeAsync(600_000);
+    }
+    expect(times).toEqual([840, 1680, 2520, 3360]);
+  });
+
+  it("is left out when nobody has used the page for half an hour", async () => {
+    const { times } = watch(900, renewed);
+    await vi.advanceTimersByTimeAsync(24 * 3_600_000);
+    expect(times).toEqual([840, 1680]);
+  });
+});
+
+describe("a page that somebody comes back to", () => {
+  it("first finds out whether it still belongs to the person who is signed in", async () => {
+    // Whether somebody was there, each time that it asked.
+    const asked: boolean[] = [];
+    vi.spyOn(apiClient, "catchUp").mockImplementation(() => {
+      asked.push(isHere());
+      return Promise.resolve(true);
+    });
+    const { unmount } = watch(900, renewed);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    use();
+    expect(asked).toEqual([true]);
+    // Once for each return, and not for all that they do then.
+    use();
+    expect(asked).toEqual([true]);
+
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    unmount();
+    use();
+    expect(asked).toEqual([true]);
   });
 });
