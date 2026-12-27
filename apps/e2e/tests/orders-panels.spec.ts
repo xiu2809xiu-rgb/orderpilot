@@ -71,8 +71,8 @@ const hasRing = (target: Locator) =>
 const counted = async (show: Locator) =>
   Number(/\d+/.exec(await show.innerText())?.[0]);
 
-/** The longest line the details of a step can hold: a wait that goes back to last year, and is too long. */
-const LONGEST = "Since 30 Nov 2026, 129 days. Past the usual the same day.";
+/** The longest line a step of the sample orders can say: weeks of waiting, and the longer words for what is usual. */
+const LONGEST = "Since 11 Nov 2026, 47 days. Usually the same day.";
 
 /** A panel stands apart from the window's edge, with round corners, over a dimmed page. */
 async function expectFloats(page: Page, panel: Locator) {
@@ -96,14 +96,19 @@ async function expectFloats(page: Page, panel: Locator) {
   expect(dimmed).toEqual({ ...size, clear: false });
 }
 
+/** The edges of a scrolling region, over all of it, and the ring of a press, over the whole window. */
+const OVER_THE_WORDS = ".sr-edges, .click-pulse-layer";
+
 /**
  * The page passes the accessibility rules, the words inside the open panel
- * too. A scrolling region draws its edges with an element that lies over all of
- * it, and axe judges no contrast of words that something lies over: it calls
- * them "incomplete", which nobody would read. So the edges are taken away first.
+ * too. axe judges no contrast of words that something lies over: it calls them
+ * "incomplete", which nobody would read. So what lies over a panel's words is
+ * taken away first, and a last look makes sure that nothing else does.
  */
 async function expectNoAxeFaults(page: Page) {
-  await page.addStyleTag({ content: ".sr-edges { display: none; }" });
+  await page.addStyleTag({
+    content: `${OVER_THE_WORDS} { display: none !important; }`,
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG_TAGS)
     .analyze();
@@ -111,6 +116,19 @@ async function expectNoAxeFaults(page: Page) {
     violations.map(
       ({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(" ")}`,
     ),
+  ).toEqual([]);
+  const { incomplete } = await new AxeBuilder({ page })
+    .include("[role='dialog']")
+    .withRules(["color-contrast"])
+    .analyze();
+  expect(
+    incomplete
+      .flatMap(({ nodes }) => nodes)
+      .filter(({ any }) =>
+        any.some(({ message }) => message.includes("overlapped")),
+      )
+      .map(({ html }) => html),
+    "words with something over them, which axe does not judge",
   ).toEqual([]);
 }
 
@@ -189,9 +207,12 @@ for (const [name, use] of [
       await expect(steps.nth(7)).toBeFocused();
       expect(await hasRing(steps.nth(7)), "the keys show theirs").toBe(true);
 
-      // Not every sample order has a step with that much to say, so it is said here.
-      await panel
-        .getByRole("tabpanel")
+      // The step the order is at says the most, and its first words are the
+      // longest too. Not every sample order has that much to say, so it is said here.
+      await panel.locator("[role='tab'][aria-current='step']").click();
+      const now = panel.getByRole("tabpanel");
+      await expect(now).toContainText("Now, late");
+      await now
         .locator("span")
         .last()
         .evaluate((el, words) => {
@@ -312,9 +333,17 @@ test.describe("The Filters panel", () => {
     page,
   }) => {
     await openList(page);
+    const told = page.getByText(/^Showing 1 to \d+ of \d+$/);
     const panel = await openFilters(page);
     await expectFloats(page, panel);
     const show = panel.getByRole("button", { name: /^Show \d+ orders?$/ });
+    // All of the list, and not only the page of it that is on screen.
+    await expect
+      .poll(async () => {
+        const listed = Number(/\d+$/.exec(await told.innerText())?.[0]);
+        return listed - (await counted(show));
+      })
+      .toBe(0);
     const all = await counted(show);
     const pastDue = panel.getByRole("button", {
       name: "Past due",

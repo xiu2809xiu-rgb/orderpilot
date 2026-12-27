@@ -1311,12 +1311,13 @@
   }
 
   /* Four views and their counts fit one 358 px strip without their pictures,
-     with room for a longer count or two. */
-  .od-views {
+     with room for a longer count or two. Two classes each: the look every strip
+     has (components/ui/tabs.css) has one, and may be loaded after this file. */
+  .od-top .od-views {
     gap: 0;
   }
 
-  .od-view {
+  .od-top .od-view {
     gap: 0.25rem;
     padding-inline: 0.5rem;
   }
@@ -1452,6 +1453,10 @@
 /* The narrowest phones, and a page zoomed in to four times its size: the search
    has a row to itself, or nobody could read what they type. */
 @container od-top (max-width: 20rem) {
+  .od-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
   .od-toolbar > .od-search {
     grid-column: 1 / -1;
   }

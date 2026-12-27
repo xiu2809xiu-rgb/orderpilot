@@ -115,10 +115,7 @@
   outline-offset: 2px;
 }
 
-/* Two lines, whatever they say: the facts under them stay where they are while
-   a person walks along the steps. */
 .pk-detail {
-  min-height: 4.25rem;
   margin-top: 0.75rem;
   border-radius: 0.25rem;
 }
@@ -156,8 +153,10 @@
     gap: 2rem;
   }
 
-  /* The line of a step wraps on a phone. */
+  /* The longest line of a step breaks in two on a phone. The room for that is
+     kept, so the facts under it stay where they are while a person walks along
+     the steps. */
   .pk-detail {
-    min-height: 5.5rem;
+    min-height: 4.25rem;
   }
 }

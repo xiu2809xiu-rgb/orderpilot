@@ -28,7 +28,7 @@ The list had eleven controls in three rows above it, besides its four tabs. Most
 - The nine marks share the panel's width. On a phone 390 px wide each has about 37 px across and 44 px down, because nine times 44 px does not fit beside one another. That is over the 24 px that WCAG 2.2 AA asks for, and under the 44 px we keep elsewhere on touch screens.
 - On a phone the search, the Filters button and More share one row. The number of filters therefore takes the place of the button's picture, and the hint in the search is "Order, PO, customer".
 - The order's age, how it was entered, the expected ship date and the explanations of terms left the panel. The order's page has them.
-- axe judges no contrast of words that another element lies over, and the marks at the edges of a scrolling region lie over all of it. So no browser test had judged the contrast of the words in a side panel. The test of these two takes the marks away first, and [#737](https://github.com/xiu2809xiu-rgb/orderpilot/issues/737) does the same for every other page.
+- axe judges no contrast of words that another element lies over. Two things lie over the words of a side panel: the marks at the edges of a scrolling region, and the layer that draws the ring of a press over the whole window. So no browser test had judged the contrast of the words in a side panel. The test of these two takes both away first, and fails when anything else lies over the words. [#737](https://github.com/xiu2809xiu-rgb/orderpilot/issues/737) does the same for every other page.
 - The other lists keep the filter bar of ADR 0037.
 - The panel's files are in `orders/peek/` and the filters are in `orders/filters/`. `OrdersFilters`, `FilterPanel`, `StatusFilter`, `SortMenu` and `ShipLine` are gone.
 

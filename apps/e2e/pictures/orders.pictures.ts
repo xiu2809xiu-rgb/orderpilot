@@ -68,7 +68,12 @@ for (const { size, use } of SIZES) {
         .first()
         .click();
       await untilQuiet(page);
+      // Away from the chip that has come under it.
+      await page.mouse.move(1, 1);
       await picture(`orders-filters-${size}`);
+      await page.getByRole("combobox", { name: "Customer" }).click();
+      await expect(page.getByRole("option").first()).toBeVisible();
+      await picture(`orders-filters-customers-${size}`);
     });
 
     test("a late order, and one of its steps", async ({ page, picture }) => {

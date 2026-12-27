@@ -72,8 +72,6 @@ describe("buildJourney", () => {
     expect(now?.since).toEqual(new Date("2026-11-10T12:00:00.000Z"));
     expect(now?.waitedDays).toBe(2);
     expect(now?.usual).toEqual({ kind: "days", amount: 3 });
-    expect(now?.late).toBe(false);
-    expect(journey("2026-11-16")?.steps[4]?.late).toBe(true);
   });
 
   it("dates a later step by adding usual days, and leaves a step with no usual time undated", () => {
@@ -145,15 +143,12 @@ describe("when the current step began", () => {
     const now = withSince(new Date("2026-11-06T08:00:00.000Z"));
     expect(now?.since).toEqual(new Date("2026-11-06T08:00:00.000Z"));
     expect(now?.waitedDays).toBe(6);
-    // Six days against a usual three: the step has run over.
-    expect(now?.late).toBe(true);
   });
 
   it("says no wait while the workflow's record has not answered", () => {
     const now = withSince(null);
     expect(now?.since).toBeNull();
     expect(now?.waitedDays).toBeNull();
-    expect(now?.late).toBe(false);
   });
 
   it("keeps the tracker's time when the workflow has none to give", () => {

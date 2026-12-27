@@ -253,7 +253,6 @@
     "waitingCompact": "Waiting {{count}}d",
     "waitingCompactUsual": "{{waiting}} · ~{{usual}} avg",
     "sinceUsual": "{{since}}. Usually {{usual}}.",
-    "sinceLate": "{{since}}. Past the usual {{usual}}.",
     "by": "By {{when}}",
     "usually": "Usually {{usual}}",
     "noUsual": "No usual time",
