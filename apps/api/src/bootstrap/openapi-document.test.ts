@@ -13,6 +13,7 @@ async function documentOf(demoMode = true) {
   const app = await NestFactory.create<NestExpressApplication>(
     AppModule.register(
       AppConfig.fromEnv(baseEnv({ DEMO_MODE: String(demoMode) })),
+      "api",
     ),
     nestOptions({ preview: true, logger: false }),
   );

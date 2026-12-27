@@ -65,7 +65,7 @@ It stops at the first step that fails, says which one, and says what to do. The 
 pnpm dev
 ```
 
-This runs the API and the web app together and restarts the API when you save a file. Leave the terminal open. When you see `Nest application successfully started` and a Vite line with a local address, open:
+This runs the API and the web app together and restarts the API when you save a file. The API also does the background jobs here, such as reading a document. In Docker the worker does them. Leave the terminal open. When you see `Nest application successfully started` and a Vite line with a local address, open:
 
 - the web app, <http://localhost:5173>;
 - the API's health check, <http://localhost:3000/health/ready> (database, Redis and storage should say `up`), and its Swagger page, <http://localhost:3000/api/docs>;

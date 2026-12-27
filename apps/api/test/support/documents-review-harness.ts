@@ -65,8 +65,8 @@ export function documentsHarness(t: () => TestApp) {
     );
   }
 
-  /** A new visitor with a PO read and waiting for review. */
-  async function fresh(file: string, role: Role = "SUPPORT") {
+  /** A new visitor who has just sent a PO. */
+  async function sent(file: string, role: Role = "SUPPORT") {
     const browser = await demoSignIn(t(), role);
     const res = await postDocument(t(), browser, demoPdf(file), {
       attested: true,
@@ -74,8 +74,14 @@ export function documentsHarness(t: () => TestApp) {
     });
     expect(res.status).toBe(202);
     const id = (res.body as { data: { id: string } }).data.id;
-    await waitFor(browser, id, ["NEEDS_REVIEW"]);
     return { browser, id };
+  }
+
+  /** A new visitor with a PO read and waiting for review. */
+  async function fresh(file: string, role: Role = "SUPPORT") {
+    const visitor = await sent(file, role);
+    await waitFor(visitor.browser, visitor.id, ["NEEDS_REVIEW"]);
+    return visitor;
   }
 
   async function fieldsOf(b: Browser, id: string) {
@@ -122,5 +128,13 @@ export function documentsHarness(t: () => TestApp) {
     }
   }
 
-  return { postConfirm, postReopen, fresh, fieldsOf, decideWhatNeedsAPerson };
+  return {
+    postConfirm,
+    postReopen,
+    sent,
+    waitFor,
+    fresh,
+    fieldsOf,
+    decideWhatNeedsAPerson,
+  };
 }

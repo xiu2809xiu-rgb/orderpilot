@@ -685,7 +685,7 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
         .mockRejectedValueOnce(new Error("The first try fails"));
 
       // A long interval, so only a retry can run it a second time in this test.
-      await job.start(3_600);
+      job.start(3_600);
       try {
         await vi.waitFor(
           async () => {
@@ -712,7 +712,7 @@ describe("reminders and escalations (C-4), with the seeded settings: due in 24 h
       });
       const job = t.app.get(WorkflowSweepJob);
 
-      await job.start(1);
+      job.start(1);
       try {
         await vi.waitFor(
           async () => {

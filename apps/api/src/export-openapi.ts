@@ -37,7 +37,7 @@ const config = AppConfig.fromEnv({
   S3_BUCKET: "spec",
 });
 const app = await NestFactory.create<NestExpressApplication>(
-  AppModule.register(config),
+  AppModule.register(config, "script"),
   nestOptions({ preview: true, logger: false }),
 );
 applyRouting(app);

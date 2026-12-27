@@ -23,7 +23,7 @@ Order status lives only in area 2. C-1 left a list of steps with no transitions,
 
 - **Good:** every rule is in one tested file, and an illegal move cannot reach the database. Status and its record cannot disagree, because they commit together.
 - **Limit: other moves have no policy check yet.** Payment confirmation and release are checked by role in the table only, until area 4's policy has actions for them. This meets C-2 for SPR decisions and is partial for the rest. Area 4 owns the list of actions, so the gap is for Angelyn to close.
-- **Limit: nothing is published yet.** Events are `WorkflowEvent` rows until P-15 brings the event bus and outbox.
+- **Limit: nothing is published yet.** Events are `WorkflowEvent` rows. The outbox is there since P-15 ([ADR 0111](0111-domain-events-leave-through-an-outbox.md)), and no order event goes through it yet.
 - **Limit: area 3's two ports are implemented but not bound.** `WorkflowOrderStatusReader` and `WorkflowCheckReporter` wait for area 3 to bind them, because the tracker would lose the seeded samples until they run on the machine.
 - **Limit: the routes still answer from the mock.** The payment route and the task commands keep using `MockWorkflowActions` until a story binds them to `OrderWorkflowService`. C-3 moved the SPR decisions (amended 2026-11-06).
 - **Open rules:** `sprRequiredOnShortfall` is injected with a default (A-21), not yet stored anywhere a person can change it. The PI sequence (A-22) is still in the table. The Navision mapping in `navisionStatusOf` is an assumption (A-36).
@@ -43,6 +43,8 @@ Order status lives only in area 2. C-1 left a list of steps with no transitions,
 **Why.** The worker consumes no queue until P-15, which has no branch yet, and C-4 should not wait for it or reach into area 1's process. A real queue still gives retries, and only one consumer runs each sweep. Sending is safe to repeat because each notice has a unique key.
 
 **Consequences.** The API does a little background work. It does not start in the seed, which boots the same module with no HTTP server. When P-15 lands, `WorkflowSweepJob` should move to the worker. The sweep itself needs no change, but the worker has no module graph yet, and this class starts only where there is an HTTP server, so its start has to change.
+
+**Done on 27 Dec 2026** (P-15, [ADR 0111](0111-domain-events-leave-through-an-outbox.md), decisions 24 to 27). The worker runs the sweep in both compose stacks, and the API runs it under `pnpm dev`. What the sweep does is unchanged.
 
 ## Amendment, 8 Nov 2026: a repeated command runs once
 

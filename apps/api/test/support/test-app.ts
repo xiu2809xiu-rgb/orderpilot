@@ -7,6 +7,7 @@ import { AppModule } from "../../src/app.module.js";
 import { nestOptions } from "../../src/bootstrap/nest-options.js";
 import { configureApp } from "../../src/bootstrap/configure-app.js";
 import { AppConfig } from "../../src/config/app-config.js";
+import type { ProcessKind } from "../../src/config/running-process.js";
 import { testInfrastructureEnv } from "./infrastructure.js";
 import {
   checkLiveReads,
@@ -63,7 +64,7 @@ export async function createTestApp(
   const chunks: string[] = [];
   const moduleRef = await override(
     Test.createTestingModule({
-      imports: [AppModule.register(config)],
+      imports: [AppModule.register(config, "api")],
       controllers,
     }),
   ).compile();
@@ -100,15 +101,29 @@ export interface TestContext {
   readonly close: () => Promise<void>;
 }
 
+async function bootContext(
+  config: AppConfig,
+  kind: ProcessKind,
+): Promise<TestContext> {
+  const app = await NestFactory.createApplicationContext(
+    AppModule.register(config, kind),
+    nestOptions({ logger: false }),
+  );
+  return { app, close: () => app.close() };
+}
+
 /**
  * The whole module graph without an HTTP server, for tests of services,
  * repositories, the queue and the storage. Connected to the test database,
  * Redis database and bucket.
  */
-export async function createTestContext(): Promise<TestContext> {
-  const app = await NestFactory.createApplicationContext(
-    AppModule.register(testConfig()),
-    nestOptions({ logger: false }),
-  );
-  return { app, close: () => app.close() };
+export function createTestContext(): Promise<TestContext> {
+  return bootContext(testConfig(), "script");
+}
+
+/** The worker, as worker.ts boots it: beside a test app it is the second process of one system. */
+export function createTestWorker(
+  env: NodeJS.ProcessEnv = {},
+): Promise<TestContext> {
+  return bootContext(AppConfig.fromEnv(testEnv(env)), "worker");
 }

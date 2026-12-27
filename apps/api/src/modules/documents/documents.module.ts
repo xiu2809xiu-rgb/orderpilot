@@ -121,7 +121,7 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
         }),
     },
     {
-      // The one reader of the API process: one child at a time.
+      // The one reader of the process: one child at a time.
       provide: PdfReaderProcess,
       inject: [AppConfig],
       useFactory: (config: AppConfig) =>

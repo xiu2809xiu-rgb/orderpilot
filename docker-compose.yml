@@ -101,6 +101,9 @@ x-app-env: &app-env
   BC_CACHE_SECONDS:
   BC_IS_MOCK:
   CONNECTOR_WRITE_APPROVAL_MINUTES:
+  # The worker below reads the documents, sends the reminders and hands out the
+  # events. Written out, because the .env says true: `pnpm dev` starts no worker.
+  API_RUNS_JOBS: "false"
   # Set to false in the .env, the domain events are stored and handed out later (ADR 0111).
   EVENT_DELIVERY_ENABLED:
   # Spark (P-95): what the stored data is, and its question limits. The origin
@@ -262,8 +265,8 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # The same image with another command. It has no port to ask, so the health
-  # check reads the age of its heartbeat file.
+  # The same image with another command, for the background jobs. It has no port
+  # to ask, so the health check reads the age of its heartbeat file.
   worker:
     <<: *hardened
     build: *api-build

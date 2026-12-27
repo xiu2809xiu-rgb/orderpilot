@@ -219,6 +219,10 @@ export const envSchema = z
       .string()
       .regex(/^postgres(ql)?:\/\/\S+$/, "Must start with postgresql://"),
 
+    // Whether the API works through the queues as well (P-15, ADR 0111). The
+    // worker always does. Two at once do no harm: a job goes to one of them.
+    API_RUNS_JOBS: booleanFlag.default(true),
+
     // How often the workflow sweep sends what has come due. 0 switches it off.
     WORKFLOW_SWEEP_SECONDS: z.coerce.number().int().min(0).default(60),
 
@@ -242,9 +246,9 @@ export const envSchema = z
     DOCUMENT_MAX_XLSX_MB: boundedInt(1, 100, 5),
     DOCUMENT_MAX_CSV_MB: boundedInt(1, 100, 2),
 
-    // Reading a stored PDF (P-18, step 2, ADR 0076). The job runs in the API
-    // process that serves requests, and parses in a child process it kills at
-    // the deadline. A file over a cap is refused, never cut.
+    // Reading a stored PDF (P-18, step 2, ADR 0076). The job parses in a child
+    // process, which it kills at the deadline. A file over a cap is refused,
+    // never cut.
     DOCUMENT_READ_ENABLED: booleanFlag.default(true),
     DOCUMENT_READ_MAX_PAGES: boundedInt(1, 200, 20),
     DOCUMENT_READ_MAX_CHARS: boundedInt(1_000, 5_000_000, 200_000),

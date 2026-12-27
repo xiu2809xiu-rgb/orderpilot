@@ -162,7 +162,7 @@ The run's last step is the smoke test. It opens the live site from outside, chec
 
 **A change that needs a new setting** adds it to `.env.example` and to `x-app-env` in `docker-compose.prod.yml` in the same pull request, because a name that is not passed there never reaches a container. If the app cannot start without it, ask Richie to put it in the server's `.env` before the merge.
 
-A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds for `/health/ready`, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
+A release pulls the images, applies the migrations to Neon and records the audit events of what they changed (#466), starts the API and worker, waits up to 120 seconds until the API answers `/health/ready` and the worker beats, then starts the rest. If any step fails, the server starts the previous release again and the workflow is red. The restart of the API signs nobody out, unless it loses the answer to a renewal that the server had already made. An open page stays and renews its session again. A page that somebody signed in opens meanwhile asks again, and if there is still no answer it says that OrderPilot cannot be reached, with a button to try again (#706).
 
 **Migrations only move forward.** A roll-back does not undo the schema, so a migration must leave the previous release working: add a column in one release and remove the old one a release later.
 
@@ -180,6 +180,8 @@ docker compose --env-file .env -f docker-compose.prod.yml logs --tail 200 api
 docker compose --env-file .env -f docker-compose.prod.yml logs -f worker caddy
 docker stats --no-stream
 ```
+
+The `worker` reads the documents, sends the reminders and hands out the events, so an upload that stays at its first step shows there and not in the `api`.
 
 Logs hold about 30 MB per container. Record `docker stats` after the first busy day: the memory limits in the compose file are a budget, not a measurement.
 

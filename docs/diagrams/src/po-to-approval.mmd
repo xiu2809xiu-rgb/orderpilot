@@ -8,6 +8,7 @@ sequenceDiagram
   participant Gate as File gate
   participant Store as MinIO
   participant Q as Redis and BullMQ
+  participant W as Worker (under pnpm dev the api itself)
   participant Rd as Reader child process
   participant AI as LlmGateway
   participant DB as PostgreSQL and audit chain
@@ -20,16 +21,17 @@ sequenceDiagram
   Gate-->>API: Accepted, or refused and audited as document.upload-refused
   API->>Store: Put the file
   API->>DB: Document row and audit document.uploaded, one transaction
-  API->>Q: Queue the read job, which runs inside the api process (ADR 0042)
-  API->>Rd: The job reads the PDF text in a child process, with caps on pages, text, size and time
-  Rd-->>API: Text only, no model call, no network
-  API->>AI: Decide the document type from the text
-  Note over API,Rd: The policy refuses anything but synthetic data, and the daily ceiling applies, both audited
-  AI-->>API: A type, parsed by a zod schema
-  API->>DB: Audit document.read and document.classified
-  API->>AI: Read the PO fields, each with a confidence and a source
-  AI-->>API: Fields, a draft until a person confirms them
-  API->>DB: Audit document.fields-read
+  API->>Q: Queue the read job
+  Q-->>W: The worker takes it (ADR 0111)
+  W->>Rd: Read the PDF text in a child process, with caps on pages, text, size and time
+  Rd-->>W: Text only, no model call, no network
+  W->>AI: Decide the document type from the text
+  Note over W,AI: The policy refuses anything but synthetic data, and the daily ceiling applies, both audited
+  AI-->>W: A type, parsed by a zod schema
+  W->>DB: Audit document.read and document.classified
+  W->>AI: Read the PO fields, each with a confidence and a source
+  AI-->>W: Fields, a draft until a person confirms them
+  W->>DB: Audit document.fields-read
   Sup->>API: Confirm or correct the uncertain fields
   API->>DB: Audit document.confirmed
   Sup->>API: Create order from the confirmed PO (ADR 0099)
@@ -49,4 +51,4 @@ sequenceDiagram
     Appr->>API: Approve or reject
     API->>DB: Permission guard, no self-approval, then audit spr.approve or spr.reject
   end
-  Note over Sup,Appr: The confirm also stores document.confirmed in the outbox (P-15), which no area handles yet. Planned P-20: a write after a preview and an approval. With MASTER_DATA_SOURCE=business-central the reads go over HTTP to the mock-business-central container
+  Note over Sup,Appr: The confirm also stores document.confirmed in the outbox (P-15), which no area handles yet. A write to Business Central needs a preview and an approval (P-20), and no screen offers one yet. With MASTER_DATA_SOURCE=business-central the reads go over HTTP to the mock-business-central container
