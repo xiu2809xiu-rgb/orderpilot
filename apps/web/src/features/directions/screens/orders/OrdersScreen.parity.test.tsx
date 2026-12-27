@@ -422,7 +422,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     const user = userEvent.setup();
     open("/orders?source=stored");
     expect(await screen.findByText("No results match")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await bodyRows()).toHaveLength(SPECS.length);
   });
 

@@ -1,5 +1,5 @@
-/* The Orders workspace and the order page of the prototype. Imported by both
-   screens and their skeletons, only by the lazy preview. */
+/* The Orders workspace and an order's page. Imported by both screens and their
+   skeletons. */
 
 /* ---- The workspace frame: the head and filters stay, the table scrolls ---- */
 .od-page {
@@ -72,6 +72,13 @@
   justify-content: space-between;
   container: od-top / inline-size;
   gap: var(--space-2);
+}
+
+/* A strip of views longer than the page is wide scrolls inside its own edge.
+   Without this it is as wide as its words and runs out of the window. */
+.od-top > [data-slot="tabs"] {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* The bulk-action bar floats over the bottom centre of the screen, the way
@@ -271,6 +278,7 @@
 
 .od-search input {
   padding-left: 2.125rem;
+  text-overflow: ellipsis;
 }
 
 .od-count {
@@ -316,9 +324,11 @@
   border-color: var(--ring);
 }
 
+/* Alone on a second row it stands on the edge the pills stand on. */
 .od-clear {
   min-height: 1.75rem;
-  padding-inline: 0.5rem;
+  margin-inline-start: -0.25rem;
+  padding-inline: 0.25rem;
   color: var(--muted-foreground);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1300,15 +1310,15 @@
     gap: 0.75rem;
   }
 
-  /* Four views and their counts fit one 358 px strip without their pictures. A
-     longer strip scrolls sideways inside its own edge. */
+  /* Four views and their counts fit one 358 px strip without their pictures,
+     with room for a longer count or two. */
   .od-views {
-    gap: 0.125rem;
+    gap: 0;
   }
 
   .od-view {
-    gap: 0.375rem;
-    padding-inline: 0.625rem;
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
   }
 
   .od-view-name > svg {

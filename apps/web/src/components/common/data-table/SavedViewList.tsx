@@ -45,7 +45,7 @@ export function SavedViewList({
               <Button
                 variant="ghost"
                 size="sm"
-                className="flex-1 justify-start pointer-coarse:h-11"
+                className="-ml-3 flex-1 justify-start pointer-coarse:h-11"
                 aria-label={t("table.savedApply", { name: view.name })}
                 onClick={() => {
                   onApply(view);

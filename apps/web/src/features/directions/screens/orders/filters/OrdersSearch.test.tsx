@@ -93,9 +93,23 @@ describe("the search of the Orders list", () => {
     expect(asked.mock.calls).toEqual([["gamma"]]);
   });
 
+  it("keeps what is typed while the list still follows the letters before it", () => {
+    const { rerender } = render(<OrdersSearch value="" onChange={asked} />);
+    type("ga");
+    wait(250);
+    expect(asked.mock.calls).toEqual([[{ search: "ga" }]]);
+    type("gam");
+    // The address only now has the first two letters.
+    rerender(<OrdersSearch value="ga" onChange={asked} />);
+    expect(field()).toHaveValue("gam");
+    wait(250);
+    expect(asked).toHaveBeenLastCalledWith({ search: "gam" });
+  });
+
   it("has its name for a screen reader only: the magnifier and the hint say it to the eye", () => {
     render(<Held />);
     expect(screen.getByText("Search")).toHaveClass("sr-only");
-    expect(field()).toHaveAttribute("placeholder", "Order, PO or customer");
+    expect(field()).toHaveAttribute("placeholder", "Order, PO, customer");
+    expect(field()).toHaveAttribute("aria-keyshortcuts", "/");
   });
 });

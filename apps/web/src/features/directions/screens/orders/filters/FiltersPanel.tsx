@@ -42,7 +42,11 @@ export function FiltersPanel({
       onOpenChange={setOpen}
       trigger={
         <Button variant="outline" aria-describedby={warningId}>
-          <ListFilter aria-hidden="true" />
+          {/* On a phone the count takes its picture's room, so the search beside it keeps its own. */}
+          <ListFilter
+            aria-hidden="true"
+            className={active > 0 ? "max-md:hidden" : undefined}
+          />
           {t("filters.panel")}{" "}
           <CountBadge
             count={active}
@@ -68,7 +72,7 @@ export function FiltersPanel({
           </Button>
           <Button
             variant="ghost"
-            className="ml-auto"
+            className="-mr-4 ml-auto"
             aria-disabled={active === 0 || undefined}
             onClick={() => {
               if (active > 0) change(NO_FILTERS);

@@ -7,26 +7,34 @@ interface Option<T extends string> {
 
 /**
  * A choice of a few, shown as radios because fewer than five options are all
- * in view at once. "Any" is the first and means no filter.
+ * in view at once. With `anyLabel` the first of them is "Any", which means no
+ * filter.
  */
 export function RadioChoice<T extends string>({
   legend,
+  legendHidden = false,
   anyLabel,
   value,
   options,
   onChange,
 }: {
   legend: string;
-  anyLabel: string;
+  /** What stands above the radios says it already, so it is only heard. */
+  legendHidden?: boolean;
+  anyLabel?: string;
   value: T | null;
   options: readonly Option<T>[];
   onChange: (value: T | null) => void;
 }) {
   const name = useId();
-  const all = [{ value: null, label: anyLabel }, ...options] as const;
+  const all: readonly { value: T | null; label: string }[] = anyLabel
+    ? [{ value: null, label: anyLabel }, ...options]
+    : options;
   return (
     <fieldset className="space-y-1">
-      <legend className="fs-14 font-medium">{legend}</legend>
+      <legend className={legendHidden ? "sr-only" : "fs-14 font-medium"}>
+        {legend}
+      </legend>
       <div className="grid grid-cols-2 gap-x-4">
         {all.map((option) => (
           <label

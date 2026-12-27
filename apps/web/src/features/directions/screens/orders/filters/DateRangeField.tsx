@@ -36,18 +36,11 @@ export function DateRangeField({
   // The panel scrolls inside a short window, and the dates can stand at the foot
   // of what is in view: the message must not be left below it.
   useEffect(() => {
-    if (!reversed) return;
-    // The panel is still opening on the first frame, so its size is not final.
-    const frame = requestAnimationFrame(() => {
-      const message = errorRef.current;
-      // jsdom has no scrollIntoView, and a test must not fail on that.
-      if (message && "scrollIntoView" in message) {
-        message.scrollIntoView({ block: "nearest" });
-      }
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
+    const message = errorRef.current;
+    // jsdom has no scrollIntoView, and a test must not fail on that.
+    if (reversed && message && "scrollIntoView" in message) {
+      message.scrollIntoView({ block: "nearest" });
+    }
   }, [reversed]);
   // Each day is held to the other in the picker, so a reversed range can only
   // come from typing or from an old address; the message below covers those.

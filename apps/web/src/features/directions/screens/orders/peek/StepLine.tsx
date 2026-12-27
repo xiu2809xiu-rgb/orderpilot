@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { focusByPress } from "@/components/ui/pressFocus";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Journey } from "../../order/journeyModel";
 import { journeyDetails } from "../../order/journeyText";
@@ -54,6 +55,7 @@ export function StepLine({
             key={step.id}
             value={step.value}
             className="pk-step"
+            onMouseDown={focusByPress}
             data-step={step.state}
             data-late={step.isLate || undefined}
             aria-current={step.state === "now" ? "step" : undefined}

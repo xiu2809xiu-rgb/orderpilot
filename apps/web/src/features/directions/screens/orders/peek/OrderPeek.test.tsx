@@ -1,5 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
@@ -182,7 +188,16 @@ describe("an order in the side panel", () => {
         .getAllByRole("term")
         .map((term) => term.textContent),
     ).toEqual(["Value", "Ship date", "PO number"]);
-    expect(within(panel).getByText("PO-AE-4261")).toBeVisible();
+    const facts = within(panel)
+      .getAllByRole("definition")
+      .map((fact) => fact.textContent);
+    expect(facts[0]).toBe("USD 7,960.80");
+    expect(facts[1]).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    expect(facts[2]).toBe("PO-AE-4261");
+    // What scrolls, when a short window makes it, has a name of its own.
+    expect(
+      within(panel).getByRole("region", { name: "Order summary" }),
+    ).toContainElement(within(panel).getByText("PO-AE-4261"));
     expect(
       within(panel).getByRole("link", { name: "Open order" }),
     ).toHaveAttribute("href", "/orders/SO-0001");
@@ -196,6 +211,41 @@ describe("an order in the side panel", () => {
     await waitFor(() => {
       expect(within(panel).getByText(/^Since/)).toBeVisible();
     });
+  });
+
+  it("says so when no ship date is set", () => {
+    stubApi();
+    const panel = open(makeRow({ shipmentDate: null }));
+    expect(
+      within(panel)
+        .getAllByRole("definition")
+        .map((fact) => fact.textContent)[1],
+    ).toBe("Not set");
+  });
+
+  it("follows the list behind it: the same order, now at another place", () => {
+    stubApi();
+    const row = makeRow();
+    const panelAt = (position: number | null, total: number) => (
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter>
+          <OrderPeek
+            row={row}
+            position={position}
+            total={total}
+            roleLabel={roleLabel}
+            onStep={vi.fn()}
+            onClose={vi.fn()}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(panelAt(1, 4));
+    expect(screen.getByText("1 of 4")).toBeVisible();
+    rerender(panelAt(2, 4));
+    expect(screen.getByText("2 of 4")).toBeVisible();
+    rerender(panelAt(2, 3));
+    expect(screen.getByText("2 of 3")).toBeVisible();
   });
 
   it("hides the value from a role that may not see it, and says so", async () => {
@@ -226,8 +276,28 @@ describe("the nine steps in the side panel", () => {
       vi.fn(() => new Promise(() => undefined)),
     );
     const panel = open(makeRow());
-    expect(within(panel).getAllByRole("tab")).toHaveLength(9);
+    const line = within(panel).getByRole("tablist", {
+      name: "Sales order journey",
+    });
+    const all = within(line).getAllByRole("tab");
+    // A step that is done has a tick in its mark, every other one its number.
+    expect(all.map((one) => one.textContent)).toEqual([
+      "",
+      "",
+      "",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+    ]);
+    expect(all.map((one) => one.querySelector("svg") !== null)).toEqual(
+      all.map((_, index) => index < 3),
+    );
     const now = chosen(panel);
+    // Late stands on the step it is at, and on no other.
+    expect(all.filter((one) => one.hasAttribute("data-late"))).toEqual([now]);
     expect(now).toHaveAccessibleName(
       "Step 4 of 9: Payment received, Now, late",
     );
@@ -240,8 +310,53 @@ describe("the nine steps in the side panel", () => {
     );
     const details = within(panel).getByRole("tabpanel");
     expect(within(details).getByText("Payment received")).toBeVisible();
+    expect(within(details).getByText("Now, late")).toHaveClass(
+      "text-destructive",
+    );
     expect(details.querySelector("[data-slot='skeleton']")).not.toBeNull();
     expect(within(details).queryByText(/Since/)).toBeNull();
+  });
+
+  it("says nothing of people and days until the order's own record has said how long it waits", async () => {
+    stubApi();
+    let answer: (response: Response) => void = () => undefined;
+    const inner = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const path = input instanceof Request ? input.url : String(input);
+        return path.endsWith("/flow") && path.includes("/workflows/orders/")
+          ? new Promise<Response>((resolve) => {
+              answer = resolve;
+            })
+          : inner(input, init);
+      }),
+    );
+    const user = userEvent.setup();
+    const client = createQueryClient();
+    renderAt(<Panel rows={[makeRow()]} />, "/orders", client);
+    const panel = screen.getByRole("dialog");
+    const waits = () => panel.querySelector("[data-slot='skeleton']") !== null;
+    await user.click(stepNamed(panel, /PO received/));
+    // The tracker has answered: only the record is still on its way.
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(1);
+    });
+    expect(waits()).toBe(true);
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    answer(
+      Response.json(
+        flowOf("SO-0001", {
+          steps: [{ ...step("pi-sent", "done"), completedAt: yesterday }],
+        }),
+      ),
+    );
+    expect(await within(panel).findByText(/^System, /)).toBeVisible();
+    expect(waits()).toBe(false);
+    // Late is still said once the line has loaded.
+    expect(stepNamed(panel, /Payment received/)).toHaveAccessibleName(
+      "Step 4 of 9: Payment received, Now, late",
+    );
   });
 
   it("shows the details of the step that is pressed, under the line", async () => {
@@ -253,6 +368,9 @@ describe("the nine steps in the side panel", () => {
     const details = within(panel).getByRole("tabpanel");
     expect(within(details).getByText("PO received")).toBeVisible();
     expect(within(details).getByText("Done")).toBeVisible();
+    expect(within(details).getByText("Done")).not.toHaveClass(
+      "text-destructive",
+    );
     expect(within(details).getByText(/^System, /)).toBeVisible();
     // The order is still where it is: only what is shown moved.
     expect(stepNamed(panel, /Payment received/)).toHaveAttribute(
@@ -260,6 +378,17 @@ describe("the nine steps in the side panel", () => {
       "step",
     );
     expect(chosen(panel)).toHaveAccessibleName(/^Step 1 of 9/);
+  });
+
+  it("asks for no keyboard's ring around a step that is pressed", () => {
+    stubApi();
+    const panel = open(makeRow());
+    const pressed = stepNamed(panel, /PO received/);
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    fireEvent.mouseDown(pressed);
+    expect(focus.mock.calls[0]).toEqual([{ focusVisible: false }]);
+    expect(focus.mock.contexts[0]).toBe(pressed);
+    focus.mockRestore();
   });
 
   it("walks along the line with the arrow keys", async () => {
@@ -356,6 +485,12 @@ describe("the steps of an order entered here", () => {
       );
     });
     expect(panel).toHaveAccessibleDescription("Waiting on Product manager");
+    // It has been at this step since the one before it was finished.
+    expect(
+      within(within(panel).getByRole("tabpanel")).getByText(
+        /^Since 5 Nov 2026, \d+ days/,
+      ),
+    ).toBeVisible();
     // The record dates every step it has passed with the latest move, so a
     // finished one says that it is done and gives no day.
     await user.click(stepNamed(panel, /PO received/));

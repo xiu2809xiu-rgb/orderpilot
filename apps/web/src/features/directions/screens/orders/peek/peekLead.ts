@@ -61,9 +61,9 @@ export function peekLead(
   ): PeekLead => ({
     sentence: team ? t("peek.lead.withTeam", { what, team }) : what,
     late,
-    notes: notes
-      .filter((note): note is string => note !== null && note !== what)
-      .slice(0, 2),
+    notes: notes.filter(
+      (note): note is string => note !== null && note !== what,
+    ),
   });
 
   if (row.captureState === "void") return say(t("peek.lead.void"));

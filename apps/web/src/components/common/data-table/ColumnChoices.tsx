@@ -124,7 +124,8 @@ export function ColumnChoices<Row>({
         type="button"
         variant="ghost"
         size="sm"
-        className="pointer-coarse:h-11"
+        // Its words stand on the edge of the ticks above, not its unseen box.
+        className="-ml-3 pointer-coarse:h-11"
         onClick={onReset}
       >
         {t("table.columnsReset")}

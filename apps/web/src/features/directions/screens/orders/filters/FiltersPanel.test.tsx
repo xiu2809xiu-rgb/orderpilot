@@ -23,6 +23,7 @@ import {
   showOrders,
   SPECS,
   stubApi,
+  stubWindow,
 } from "../ordersTestKit";
 
 // Everything that narrows the list but the search, and how it is laid out,
@@ -204,8 +205,66 @@ describe("a filter chosen in the panel", () => {
     expect(field()).toHaveTextContent("Waiting for payment");
     await user.click(field());
     await user.click(
+      await screen.findByRole("option", { name: "All of Processing" }),
+    );
+    expect(address()).toEqual({ stage: "processing" });
+    expect(field()).toHaveTextContent("All of Processing");
+    expect(button("Show 3 orders")).toBeVisible();
+    await user.click(field());
+    await user.click(
       await screen.findByRole("option", { name: /^All stages/ }),
     );
+    expect(address()).toEqual({});
+  });
+
+  it("can be a customer, by name, and is asked for by number", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await listed();
+    await openFilters(user);
+    const field = () => screen.getByRole("combobox", { name: "Customer" });
+    await user.click(field());
+    await user.click(
+      await screen.findByRole("option", { name: /Alpha Traders/ }),
+    );
+    expect(address()).toEqual({ customer: "C-0001" });
+    expect(field()).toHaveTextContent("Alpha Traders");
+    expect(button("Show 2 orders")).toBeVisible();
+    await user.click(field());
+    await user.click(
+      await screen.findByRole("option", { name: "All customers" }),
+    );
+    expect(address()).toEqual({});
+  });
+
+  it("can be how an order was entered and where it came from, and Any takes either off", async () => {
+    stubApi({
+      specs: [
+        ...SPECS,
+        { ...nth(SPECS, 1), orderNo: "SO-9001", entered: "draft" },
+      ],
+    });
+    const user = userEvent.setup();
+    open();
+    await listed();
+    await openFilters(user);
+    await pressFold(user, "More filters");
+    const choose = (group: string, name: string) =>
+      user.click(
+        within(screen.getByRole("group", { name: group })).getByRole("radio", {
+          name,
+        }),
+      );
+    await choose("Source", "Entered here");
+    expect(address()).toEqual({ source: "stored" });
+    expect(button("Show 1 order")).toBeVisible();
+    await choose("Entry", "Draft");
+    expect(address()).toEqual({ source: "stored", entry: "draft" });
+    await choose("Source", "Any");
+    expect(address()).toEqual({ entry: "draft" });
+    expect(button("Show 1 order")).toBeVisible();
+    await choose("Entry", "Any");
     expect(address()).toEqual({});
   });
 
@@ -273,10 +332,12 @@ describe("the sort in the panel", () => {
     ]);
     await openFilters(user);
     expect(field()).toHaveTextContent("Most late first");
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Which way" })).toBeNull();
     await choose(user, "Ship date");
     expect(address()).toEqual({ sort: "shipmentDate", dir: "asc" });
-    const ways = screen.getByRole("radiogroup", { name: "Which way" });
+    const ways = screen.getByRole("group", { name: "Which way" });
+    // Two ways and no third: a sort goes one way or the other.
+    expect(within(ways).getAllByRole("radio")).toHaveLength(2);
     expect(
       within(ways).getByRole("radio", { name: "Earliest first" }),
     ).toBeChecked();
@@ -292,7 +353,7 @@ describe("the sort in the panel", () => {
     await openFilters(user);
     await choose(user, "Most late first");
     expect(address()).toEqual({});
-    expect(screen.queryByRole("radiogroup", { name: "Which way" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Which way" })).toBeNull();
   });
 
   it("starts a new field at its first way, whichever way the last one went", async () => {
@@ -304,6 +365,24 @@ describe("the sort in the panel", () => {
     await choose(user, "Customer");
     expect(address()).toEqual({ sort: "customerName", dir: "asc" });
     expect(screen.getByRole("radio", { name: "A to Z" })).toBeChecked();
+  });
+
+  it("offers the value to a role that may see it", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await listed();
+    await openFilters(user);
+    await choose(user, "Value");
+    expect(address()).toEqual({ sort: "amount", dir: "asc" });
+    await user.click(screen.getByRole("radio", { name: "Highest first" }));
+    await showOrders(user);
+    expect(await listed()).toEqual([
+      "SO-0003",
+      "SO-0002",
+      "SO-0001",
+      "SO-0004",
+    ]);
   });
 
   it("does not offer the value to a role that may not see it", async () => {
@@ -344,6 +423,57 @@ describe("the columns and the saved views in the panel", () => {
     expect(
       screen.getByRole("columnheader", { name: "Order age" }),
     ).toBeVisible();
+  });
+
+  it("put a column in another place, and back in its own", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await listed();
+    const heads = () =>
+      within(nth(screen.getAllByRole("table"), 0))
+        .getAllByRole("columnheader")
+        .map((head) => head.textContent.trim())
+        .filter((name) => name === "Customer" || name === "Value");
+    const usual = heads();
+    expect(usual).toEqual(["Customer", "Value"]);
+    await openFilters(user);
+    await pressFold(user, "Columns");
+    // The fold's line says it already.
+    expect(
+      screen.getByText("Show and order columns").classList.contains("sr-only"),
+    ).toBe(true);
+    while (!button("Move Value up").hasAttribute("aria-disabled")) {
+      await user.click(button("Move Value up"));
+    }
+    await showOrders(user);
+    expect(heads()).toEqual(["Value", "Customer"]);
+    await openFilters(user);
+    await pressFold(user, "Columns");
+    await user.click(button("Reset columns"));
+    await showOrders(user);
+    expect(heads()).toEqual(usual);
+  });
+
+  it("save the columns with the filters, so a view looks as it did", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open();
+    await listed();
+    await openFilters(user);
+    await pressFold(user, "Columns");
+    const age = () => screen.getByRole("checkbox", { name: "Order age" });
+    await user.click(age());
+    await pressFold(user, "Saved views");
+    await user.type(screen.getByLabelText("Name for this view"), "With ages");
+    await user.click(button("Save current view"));
+    await user.click(button("Reset columns"));
+    expect(age()).not.toBeChecked();
+    await user.click(button("Apply With ages"));
+    expect(age()).toBeChecked();
+    // Kept in this browser, so the next test must not find either.
+    await user.click(button("Delete With ages"));
+    await user.click(button("Reset columns"));
   });
 
   it("save the filters under a name and put them back, with the panel still open to show them", async () => {
@@ -389,7 +519,7 @@ describe("the panel before there is a list", () => {
 describe("a sort that no heading on screen can say", () => {
   const pills = () => screen.getByRole("list", { name: "Filters in force" });
 
-  it("has a pill of its own, which is not a filter: not counted, and no Clear all for it", async () => {
+  it("has a pill of its own, which is not a filter: not counted, and no Clear filters for it", async () => {
     stubApi();
     const user = userEvent.setup();
     open("?sort=shipmentDate&dir=asc");
@@ -405,14 +535,26 @@ describe("a sort that no heading on screen can say", () => {
     expect(address()).toEqual({});
   });
 
-  it("stays when Clear all takes the filters off", async () => {
+  it("stays when Clear filters takes the filters off", async () => {
     stubApi();
     const user = userEvent.setup();
     open("?sort=shipmentDate&dir=asc&overdue=true");
     await listed();
-    await user.click(button("Clear all"));
+    await user.click(button("Clear filters"));
     expect(address()).toEqual({ sort: "shipmentDate", dir: "asc" });
     expect(within(pills()).getByText("Sort: Ship date")).toBeVisible();
+  });
+
+  it("is there on a phone for every sort but the order's own, whose heading is the only one left", async () => {
+    stubWindow(390, true);
+    stubApi();
+    const list = open("?sort=customerName&dir=asc");
+    await listed();
+    expect(within(pills()).getByText("Sort: Customer")).toBeVisible();
+    list.unmount();
+    open("?sort=orderNo&dir=asc");
+    await listed();
+    expect(screen.queryByRole("list", { name: "Filters in force" })).toBeNull();
   });
 
   it("has none for a column in view, whose heading says it, and has one on the board, which has no headings", async () => {

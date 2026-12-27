@@ -30,7 +30,8 @@ export function OrdersWorkspace({
   onPeek: (orderNo: string) => void;
 }) {
   const { t } = useTranslation("directions-orders");
-  const { query, change, data, status, view } = w;
+  const { query, change, data, status } = w;
+  const { view } = query;
   // The log of one order is shown when exactly one row is ticked.
   const only =
     w.selection.selected.length === 1 ? w.selection.selected[0] : undefined;

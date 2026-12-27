@@ -103,10 +103,39 @@ const CASES: Case[] = [
     notes: ["2 exceptions are open"],
   },
   {
+    name: "an exception its status names, on an order that is short as well",
+    row: {
+      overdue: onTime,
+      ownerRole: "WAREHOUSE",
+      status: MISMATCH,
+      openExceptions: 1,
+      ...SHORTAGE,
+    },
+    sentence: "Packing list differs from the PO, waiting on Warehouse",
+    notes: ["Short by 20 of I-0190"],
+  },
+  ...(
+    [
+      ["sample-short-stock", "Short on stock"],
+      ["sample-awb-overdue", "AWB is overdue"],
+    ] as const
+  ).map(([code, label]) => ({
+    name: `the exception that "${label}" is, once`,
+    row: { overdue: onTime, status: { code, label }, openExceptions: 1 },
+    sentence: `${label}, waiting on Finance`,
+    notes: [],
+  })),
+  {
     name: "an exception its status says nothing of",
     row: { overdue: onTime, openExceptions: 1 },
     sentence: "1 exception is open, waiting on Finance",
     notes: ["Waiting for payment"],
+  },
+  {
+    name: "an exception its status says nothing of, on an order that is short as well",
+    row: { overdue: onTime, openExceptions: 1, ...SHORTAGE },
+    sentence: "1 exception is open, waiting on Finance",
+    notes: ["Waiting for payment", "Short by 20 of I-0190"],
   },
   {
     name: "a short order",
@@ -172,6 +201,12 @@ const CASES: Case[] = [
     notes: ["No team has a task for it"],
   },
   {
+    name: "an order typed in here that no team has, and that is short",
+    row: { ...ENTERED, ...SHORTAGE },
+    sentence: "Not in the order flow",
+    notes: ["No team has a task for it", "Short by 20 of I-0190"],
+  },
+  {
     name: "an order entered here that a team has",
     row: {
       ...ENTERED,
@@ -192,6 +227,18 @@ const CASES: Case[] = [
     row: { status: null, ownerRole: null, step: null, overdue: null },
     sentence: "Waiting for payment",
     notes: [],
+  },
+  {
+    name: "a short sample while the tracker does not answer",
+    row: {
+      status: null,
+      ownerRole: null,
+      step: null,
+      overdue: null,
+      ...SHORTAGE,
+    },
+    sentence: "Short on stock",
+    notes: ["Waiting for payment", "Short by 20 of I-0190"],
   },
   {
     name: "a sample nothing is known of",

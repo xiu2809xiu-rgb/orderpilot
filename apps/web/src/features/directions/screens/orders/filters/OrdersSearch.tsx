@@ -10,7 +10,7 @@ const SETTLE = 250;
 /**
  * The list's one search, by order, PO number or customer. What is typed shows
  * at once; the list follows a moment after the last key, so typing is never
- * behind the router. A change from elsewhere (Clear all, a saved view)
+ * behind the router. A change from elsewhere (a saved view, the way back)
  * replaces what is typed. The magnifier and the words in the field say what it
  * is, so its label is only heard.
  */

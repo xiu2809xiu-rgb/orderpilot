@@ -21,14 +21,13 @@ interface SideSheetProps {
   onCloseAutoFocus?: (event: Event) => void;
   /** What stands at the top, beside the close button. It holds the panel's `SheetTitle`. */
   head: ReactNode;
-  /** The children hold a `SheetDescription`, which a screen reader says after the title. */
-  described?: boolean;
   /** The name of the part that scrolls. */
   region: string;
   /** When it changes, the part that scrolls starts at its top again. */
   regionKey?: string | undefined;
   /** Stays in view under the part that scrolls. */
   foot: ReactNode;
+  /** What a screen reader says after the title stands in a `SheetDescription`, when there is one. */
   children: ReactNode;
 }
 
@@ -46,7 +45,6 @@ export function SideSheet({
   trigger,
   onCloseAutoFocus,
   head,
-  described = false,
   region,
   regionKey,
   foot,
@@ -72,7 +70,6 @@ export function SideSheet({
           (event.currentTarget as HTMLElement | null)?.focus();
         }}
         onCloseAutoFocus={onCloseAutoFocus}
-        {...(described ? {} : { "aria-describedby": undefined })}
       >
         <header className="side-sheet-head">
           <div className="side-sheet-name">{head}</div>

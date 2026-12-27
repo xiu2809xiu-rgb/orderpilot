@@ -22,6 +22,10 @@ async function openList(page: Page, query = "") {
   await page.goto(`/orders${query}`);
   await expect(page.locator("main tbody tr").first()).toBeVisible();
   await untilQuiet(page);
+  // Words are measured here, so the page's own font has to be the one that draws them.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 }
 
 /** Opens the first order of the list from its row's menu, which every width has. */
@@ -50,6 +54,26 @@ async function boxOf(target: Locator) {
   return { ...box, right: box.x + box.width, bottom: box.y + box.height };
 }
 
+/** Where the words of something begin and end, without the box around them. */
+const inkOf = (target: Locator) =>
+  target.evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el);
+    const { left, right } = words.getBoundingClientRect();
+    return { left, right };
+  });
+
+/** Whether the keyboard's ring is drawn around it. */
+const hasRing = (target: Locator) =>
+  target.evaluate((el) => getComputedStyle(el).outlineStyle !== "none");
+
+/** The number in "Show 21 orders", the button at the foot of the Filters panel. */
+const counted = async (show: Locator) =>
+  Number(/\d+/.exec(await show.innerText())?.[0]);
+
+/** The longest line the details of a step can hold: a wait that goes back to last year, and is too long. */
+const LONGEST = "Since 30 Nov 2026, 129 days. Past the usual the same day.";
+
 /** A panel stands apart from the window's edge, with round corners, over a dimmed page. */
 async function expectFloats(page: Page, panel: Locator) {
   const size = page.viewportSize();
@@ -72,7 +96,14 @@ async function expectFloats(page: Page, panel: Locator) {
   expect(dimmed).toEqual({ ...size, clear: false });
 }
 
+/**
+ * The page passes the accessibility rules, the words inside the open panel
+ * too. A scrolling region draws its edges with an element that lies over all of
+ * it, and axe judges no contrast of words that something lies over: it calls
+ * them "incomplete", which nobody would read. So the edges are taken away first.
+ */
 async function expectNoAxeFaults(page: Page) {
+  await page.addStyleTag({ content: ".sr-edges { display: none; }" });
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG_TAGS)
     .analyze();
@@ -144,61 +175,137 @@ for (const [name, use] of [
       for (let n = 0; n < 9; n += 1) {
         await steps.nth(n).click();
         await expect(steps.nth(n)).toHaveAttribute("aria-selected", "true");
+        await expect(steps.nth(n)).toBeFocused();
+        expect(await hasRing(steps.nth(n)), "a ring is for the keys").toBe(
+          false,
+        );
         const details = panel.getByRole("tabpanel");
         await expect(details).toHaveCount(1);
         seen.add(await details.innerText());
         expect((await boxOf(facts)).y).toBeCloseTo(before.y, 0);
       }
       expect(seen.size, "each step says its own").toBe(9);
+      await page.keyboard.press("ArrowLeft");
+      await expect(steps.nth(7)).toBeFocused();
+      expect(await hasRing(steps.nth(7)), "the keys show theirs").toBe(true);
+
+      // Not every sample order has a step with that much to say, so it is said here.
+      await panel
+        .getByRole("tabpanel")
+        .locator("span")
+        .last()
+        .evaluate((el, words) => {
+          el.textContent = words;
+        }, LONGEST);
+      await expect(panel.getByText(LONGEST)).toBeVisible();
+      expect((await boxOf(facts)).y).toBeCloseTo(before.y, 0);
     });
   });
 
   test.describe(`The head of the Orders list ${name}`, () => {
     test.use(use);
 
-    test("shows the views, one search and two buttons, and cuts none of them off", async ({
-      page,
-    }) => {
-      await openList(page);
-      const tabs = page.getByRole("tablist", { name: "Views" });
-      await expect(tabs.getByRole("tab")).toHaveCount(4);
-      expect(
-        await tabs.evaluate((el) => el.scrollWidth - el.clientWidth),
-      ).toBeLessThanOrEqual(1);
-      const search = page.getByRole("searchbox", { name: "Search" });
-      const filters = page.getByRole("button", { name: /^Filters/ });
-      const more = page.getByRole("button", { name: "More", exact: true });
-      const [a, b, c] = [
-        await boxOf(search),
-        await boxOf(filters),
-        await boxOf(more),
-      ];
-      // One row: the same middle, one after the other, with room between them.
-      const middle = ({ y, height }: { y: number; height: number }) =>
-        y + height / 2;
-      expect(middle(b)).toBeCloseTo(middle(a), 0);
-      expect(middle(c)).toBeCloseTo(middle(a), 0);
-      expect(b.x).toBeGreaterThan(a.right);
-      expect(c.x).toBeGreaterThan(b.right);
-      const size = page.viewportSize();
-      expect(c.right).toBeLessThanOrEqual((size?.width ?? 0) - GAP);
-      // The words of the hint can be read whole.
-      const hint = await search.evaluate((el: HTMLInputElement) => {
-        const style = getComputedStyle(el);
-        const pen = document.createElement("canvas").getContext("2d");
-        if (!pen) throw new Error("No canvas.");
-        pen.font = style.font;
-        return (
-          el.clientWidth -
-          Number.parseFloat(style.paddingLeft) -
-          Number.parseFloat(style.paddingRight) -
-          pen.measureText(el.placeholder).width
+    // A filter in force adds its count to the button, which takes room from the search.
+    for (const [state, query] of [
+      ["shows", ""],
+      ["with a filter on, still shows", "?overdue=true"],
+    ] as const) {
+      test(`${state} the views, one search and two buttons, and cuts none of them off`, async ({
+        page,
+      }) => {
+        await openList(page, query);
+        const tabs = page.getByRole("tablist", { name: "Views" });
+        await expect(tabs.getByRole("tab")).toHaveCount(4);
+        expect(
+          await tabs.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+        const search = page.getByRole("searchbox", { name: "Search" });
+        const filters = page.getByRole("button", { name: /^Filters/ });
+        const more = page.getByRole("button", { name: "More", exact: true });
+        const [a, b, c] = [
+          await boxOf(search),
+          await boxOf(filters),
+          await boxOf(more),
+        ];
+        // One row: the same middle, one after the other, with room between them.
+        const middle = ({ y, height }: { y: number; height: number }) =>
+          y + height / 2;
+        expect(middle(b)).toBeCloseTo(middle(a), 0);
+        expect(middle(c)).toBeCloseTo(middle(a), 0);
+        expect(b.x).toBeGreaterThan(a.right);
+        expect(c.x).toBeGreaterThan(b.right);
+        const size = page.viewportSize();
+        expect(c.right).toBeLessThanOrEqual((size?.width ?? 0) - GAP);
+        // The strip of views ends where the page's column does, or before.
+        expect((await boxOf(tabs)).right).toBeLessThanOrEqual(c.right + SAME);
+        // The words of the hint can be read whole. The field itself says how
+        // much room it gives them: its cross for clearing takes some.
+        const hint = await search.evaluate((el: HTMLInputElement) => {
+          const { fontFamily, fontSize, fontWeight, letterSpacing } =
+            getComputedStyle(el);
+          const words = document.createElement("span");
+          words.textContent = el.placeholder;
+          Object.assign(words.style, {
+            position: "absolute",
+            whiteSpace: "pre",
+            fontFamily,
+            fontSize,
+            fontWeight,
+            letterSpacing,
+          });
+          document.body.append(words);
+          const needs = words.getBoundingClientRect().width;
+          words.remove();
+          const has = Number.parseFloat(
+            getComputedStyle(el, "::placeholder").width,
+          );
+          return { needs, has, font: `${fontSize} ${fontFamily}` };
+        });
+        expect(hint.needs, JSON.stringify(hint)).toBeLessThanOrEqual(
+          hint.has + SAME,
         );
       });
-      expect(hint).toBeGreaterThanOrEqual(0);
-    });
+    }
   });
 }
+
+test.describe("The head of the Orders list on the narrowest phone", () => {
+  test.use({ ...PHONE, viewport: { width: 320, height: 700 } });
+
+  test("keeps the strip of views inside the page, where it scrolls to the last of them", async ({
+    page,
+  }) => {
+    await openList(page);
+    const tabs = page.getByRole("tablist", { name: "Views" });
+    expect(
+      await tabs.evaluate((el) => el.scrollWidth - el.clientWidth),
+      "it is longer than the page is wide",
+    ).toBeGreaterThan(1);
+    const edge = (
+      await boxOf(page.getByRole("button", { name: "More", exact: true }))
+    ).right;
+    expect((await boxOf(tabs)).right).toBeLessThanOrEqual(edge + SAME);
+    const last = tabs.getByRole("tab").last();
+    await last.click();
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    expect((await boxOf(last)).right).toBeLessThanOrEqual(edge + SAME);
+  });
+});
+
+test.describe("The views above the list", () => {
+  test("show the keyboard's ring to the keys, and not to a press", async ({
+    page,
+  }) => {
+    await openList(page);
+    const views = page.getByRole("tablist", { name: "Views" }).getByRole("tab");
+    await views.nth(2).click();
+    await expect(views.nth(2)).toBeFocused();
+    expect(await hasRing(views.nth(2))).toBe(false);
+    await page.keyboard.press("ArrowLeft");
+    await expect(views.nth(1)).toBeFocused();
+    expect(await hasRing(views.nth(1))).toBe(true);
+  });
+});
 
 test.describe("The Filters panel", () => {
   test("floats like the other one, and its button counts what the list then shows", async ({
@@ -207,10 +314,18 @@ test.describe("The Filters panel", () => {
     await openList(page);
     const panel = await openFilters(page);
     await expectFloats(page, panel);
-    await panel.getByRole("button", { name: "Past due", exact: true }).click();
     const show = panel.getByRole("button", { name: /^Show \d+ orders?$/ });
-    await expect(page).toHaveURL(/[?&]overdue=true/);
-    const count = /\d+/.exec(await show.innerText())?.[0];
+    const all = await counted(show);
+    const pastDue = panel.getByRole("button", {
+      name: "Past due",
+      exact: true,
+    });
+    await pastDue.click();
+    // The address changes a moment before the page does.
+    await expect(pastDue).toHaveAttribute("aria-pressed", "true");
+    const count = await counted(show);
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(all);
     await show.click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
@@ -219,6 +334,43 @@ test.describe("The Filters panel", () => {
     await expect(
       page.getByRole("button", { name: "Filters 1 filter is on" }),
     ).toBeFocused();
+  });
+
+  test("draws its lists as one kind of control, and keeps its words on the two edges they share", async ({
+    page,
+  }) => {
+    await openList(page, "?overdue=true");
+    const panel = await openFilters(page);
+    const list = (name: string) => panel.getByRole("combobox", { name });
+    const look = (name: string) =>
+      list(name).evaluate((el) => {
+        const { border, borderRadius, backgroundColor, color, font } =
+          getComputedStyle(el);
+        const { width, height } = el.getBoundingClientRect();
+        return {
+          border,
+          borderRadius,
+          backgroundColor,
+          color,
+          font,
+          width,
+          height,
+        };
+      });
+    const usual = await look("Stage and status");
+    expect(await look("Customer")).toEqual(usual);
+    expect(await look("Sort by")).toEqual(usual);
+
+    const edges = await boxOf(list("Stage and status"));
+    const clear = await inkOf(
+      panel.getByRole("button", { name: "Clear filters" }),
+    );
+    expect(clear.right).toBeCloseTo(edges.right, 0);
+    await panel.getByText("Columns", { exact: true }).click();
+    const reset = await inkOf(
+      panel.getByRole("button", { name: "Reset columns" }),
+    );
+    expect(reset.left).toBeCloseTo(edges.x, 0);
   });
 
   test("lets a wheel turn the long list of customers, and Escape closes that list only", async ({

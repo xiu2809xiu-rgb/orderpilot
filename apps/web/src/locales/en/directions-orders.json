@@ -26,7 +26,7 @@
   },
   "filters": {
     "search": "Search",
-    "searchHint": "Order, PO or customer",
+    "searchHint": "Order, PO, customer",
     "stage": "Stage and status",
     "allStages": "All stages",
     "customer": "Customer",
@@ -111,7 +111,6 @@
   "applied": {
     "label": "Filters in force",
     "remove": "Remove filter: {{filter}}",
-    "clear": "Clear all",
     "customer": "Customer: {{value}}",
     "stage": "Stage: {{value}}",
     "status": "Status: {{value}}",

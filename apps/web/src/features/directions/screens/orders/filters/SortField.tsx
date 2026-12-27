@@ -1,6 +1,5 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { ChoiceGroup } from "@/components/parts/ChoiceGroup";
 import {
   Select,
   SelectContent,
@@ -16,6 +15,7 @@ import {
 } from "../ordersQuery";
 import { SORT_COLUMN } from "../sortWords";
 import { FilterField } from "./FilterField";
+import { RadioChoice } from "./RadioChoice";
 
 /** The list's own order. A Select has no empty value, so it needs a name. */
 const USUAL = "usual";
@@ -41,7 +41,7 @@ export function SortField({
   const id = useId();
   const fields = SORT_IDS.filter((field) => field !== "amount" || !valueHidden);
   return (
-    <div className="space-y-3">
+    <div className="space-y-1">
       <FilterField label={t("sort.by")} htmlFor={id}>
         <Select
           value={sort?.id ?? USUAL}
@@ -64,15 +64,16 @@ export function SortField({
         </Select>
       </FilterField>
       {sort ? (
-        <ChoiceGroup
-          label={t("sort.way")}
+        <RadioChoice<SortDirection>
+          legendHidden
+          legend={t("sort.way")}
           value={sort.direction}
           options={WAYS.map((way) => ({
             value: way,
             label: t(`sort.${way}.${sort.id}`),
           }))}
           onChange={(direction) => {
-            onChange({ sort: { id: sort.id, direction } });
+            if (direction) onChange({ sort: { id: sort.id, direction } });
           }}
         />
       ) : null}

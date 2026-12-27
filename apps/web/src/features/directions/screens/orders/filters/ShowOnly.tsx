@@ -7,8 +7,8 @@ const FLAGS = [
   "overdue",
   "exceptions",
   "stock",
-  "toConfirm",
   "open",
+  "toConfirm",
 ] as const satisfies readonly (keyof OrdersQuery)[];
 
 /** The filters a person switches on and off. Several at once show the orders that meet them all. */

@@ -46,5 +46,5 @@ export function useOrderJourney(orderNo: string | null) {
       since: recordLoading ? null : stepBegan(recordSteps, current),
     });
   }, [order, flow.data, recordSteps, recordLoading]);
-  return { timeline, flow, order, journey, settling: recordLoading };
+  return { timeline, order, journey, settling: recordLoading };
 }

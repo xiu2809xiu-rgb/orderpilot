@@ -298,7 +298,7 @@ describe("a cleared applied pill", () => {
   const THREE = `/orders?status=sample-closed&overdue=true&exceptionsOnly=true`;
   const ghosts = () => document.querySelectorAll("[data-leaving]");
 
-  it("fades out where it stood, leaves the DOM, and focus goes to the next pill and then to Clear all", async () => {
+  it("fades out where it stood, leaves the DOM, and focus goes to the next pill and then to Clear filters", async () => {
     const user = userEvent.setup();
     open(THREE);
     await screen.findByRole("list", { name: "Filters in force" });
@@ -312,7 +312,32 @@ describe("a cleared applied pill", () => {
     endAnimation(must(ghosts()[0]));
     expect(ghosts()).toHaveLength(0);
     await user.click(remove("Has exceptions"));
-    expect(screen.getByRole("button", { name: "Clear all" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toHaveFocus();
+  });
+
+  it("takes Clear filters with it at once when only the pill of a sort is left", async () => {
+    const user = userEvent.setup();
+    open("/orders?overdue=true&sort=shipmentDate&dir=asc");
+    await screen.findByRole("list", { name: "Filters in force" });
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeVisible();
+    await user.click(remove("Past due"));
+    // Its picture is still fading, and there is no filter left to clear.
+    expect(ghosts()).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    expect(
+      within(pills()).getByRole("button", { name: "Remove sort: Ship date" }),
+    ).toHaveFocus();
+  });
+
+  it("fades with the whole row as one picture, Clear filters too, when that takes them all", async () => {
+    const user = userEvent.setup();
+    open(THREE);
+    await screen.findByRole("list", { name: "Filters in force" });
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(ghosts()).toHaveLength(3);
+    const row = must(document.querySelector(".od-applied") ?? undefined);
+    expect(row).toHaveAttribute("aria-hidden", "true");
+    expect(within(row as HTMLElement).getByText("Clear filters")).toBeVisible();
   });
 
   it("goes at once under reduced motion, with focus on the next pill", async () => {
@@ -325,11 +350,11 @@ describe("a cleared applied pill", () => {
     expect(remove("Has exceptions")).toHaveFocus();
   });
 
-  it("sends focus up to the filters, not the page top, when Clear all takes the row away", async () => {
+  it("sends focus up to the filters, not the page top, when Clear filters takes the row away", async () => {
     const user = userEvent.setup();
     open(THREE);
     await screen.findByRole("list", { name: "Filters in force" });
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus();
     expect(screen.queryByRole("list", { name: "Filters in force" })).toBeNull();
   });

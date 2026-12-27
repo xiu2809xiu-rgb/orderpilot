@@ -193,7 +193,7 @@ describe("the Orders workspace", () => {
     await user.click(screen.getByRole("button", { name: "Waiting on stock" }));
     await showOrders(user);
     expect(within(nth(await bodyRows(), 0)).getByText("SO-0004")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await bodyRows()).toHaveLength(4);
   });
 
@@ -238,7 +238,7 @@ describe("the Orders workspace", () => {
     }).parentElement;
     expect(head).toHaveTextContent("2 records");
     expect(head).toHaveTextContent("3 samples");
-    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(await bodyRows()).toHaveLength(6);
     expect(head).toHaveTextContent("2 records");
     expect(head).toHaveTextContent("4 samples");
@@ -283,6 +283,28 @@ describe("the Orders workspace", () => {
     expect(within(tabs).queryByRole("tab", { name: /Needs me/ })).toBeNull();
     expect(within(tabs).getAllByRole("tab")).toHaveLength(3);
   });
+
+  it.each([
+    ["SUPPORT", /^Needs me/, 1],
+    // An address from somebody with tasks: a view this role has no tab for would mark none.
+    ["MANAGEMENT", /^All/, 4],
+    ["SUPPORT", /^Held up/, 2, "held"],
+  ] as const)(
+    "marks the view of the address for %s: %s",
+    async (role, name, rows, view = "mine") => {
+      useSessionStore.setState({
+        status: "active",
+        session: sessionFor(role),
+      });
+      stubApi();
+      open(`?view=${view}`);
+      expect(await bodyRows()).toHaveLength(rows);
+      const tabs = screen.getByRole("tablist", { name: "Views" });
+      expect(
+        within(tabs).getByRole("tab", { selected: true }),
+      ).toHaveAccessibleName(name);
+    },
+  );
 
   it("offers New order as the one primary button and Upload a PO beside it", async () => {
     stubApi();
@@ -360,6 +382,21 @@ describe("the Orders workspace", () => {
     // Not the top of the page: the control that opened it.
     await waitFor(() => {
       expect(menu).toHaveFocus();
+    });
+  });
+
+  it("gives focus to the menu of the order last shown, not of the one it was opened on", async () => {
+    stubApi();
+    const user = userEvent.setup();
+    open("?view=stage");
+    const card = await screen.findByRole("button", { name: "SO-0001" });
+    await user.click(card);
+    const peek = await screen.findByRole("dialog");
+    await user.click(within(peek).getByRole("button", { name: "Next order" }));
+    expect(peek).toHaveAccessibleName("SO-0002");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "SO-0002" })).toHaveFocus();
     });
   });
 

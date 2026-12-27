@@ -1,14 +1,15 @@
-import { Check, ChevronsUpDown } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
+  CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { CONTROL_SKIN } from "@/components/ui/controlSkin";
 import {
   Popover,
   PopoverContent,
@@ -38,9 +39,8 @@ export function customersOf(rows: readonly OrderRow[]): CustomerOption[] {
 
 /**
  * Many customers, so a search-as-you-type list rather than a select. The
- * number is what is chosen and what goes in the address. The list is modal,
- * because it opens out of a panel that is: one that is not could not be
- * scrolled with a wheel or a finger there.
+ * number is what is chosen and what goes in the address. The button that opens
+ * it looks as the selects beside it do, which it is to a person.
  */
 export function CustomerFilter({
   options,
@@ -54,65 +54,63 @@ export function CustomerFilter({
   const { t } = useTranslation("directions-orders");
   const id = useId();
   const [open, setOpen] = useState(false);
+  const all = t("filters.allCustomers");
   const chosen = options.find((option) => option.no === value);
-  const label = useMemo(
-    () => (chosen ? chosen.name : t("filters.allCustomers")),
-    [chosen, t],
-  );
   return (
     <FilterField label={t("filters.customer")} htmlFor={id}>
-      <Popover modal open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            id={id}
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className="od-control w-full justify-between font-normal"
-          >
-            <span className="truncate">{label}</span>
-            <ChevronsUpDown aria-hidden="true" className="opacity-60" />
-          </Button>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          id={id}
+          role="combobox"
+          className={cn(
+            "od-control flex w-full items-center justify-between gap-2 rounded-md px-3 py-1 text-left text-sm",
+            CONTROL_SKIN,
+          )}
+        >
+          {/* A number that no order here has still narrows the list, so it is said. */}
+          <span className="truncate">{chosen?.name ?? value ?? all}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className="-me-0.5 size-4 shrink-0 text-muted-foreground opacity-50"
+          />
         </PopoverTrigger>
+        {/* To a screen reader the list is a dialog, and a dialog needs a name. */}
         <PopoverContent
           align="start"
+          aria-label={t("filters.customer")}
           className="w-(--radix-popover-trigger-width) p-0"
         >
           <Command>
             <CommandInput placeholder={t("filters.customerSearch")} />
             <CommandList>
               <CommandEmpty>{t("filters.customerNone")}</CommandEmpty>
-              <CommandItem
-                value={t("filters.allCustomers")}
-                onSelect={() => {
-                  onChange(null);
-                  setOpen(false);
-                }}
-              >
-                {t("filters.allCustomers")}
-              </CommandItem>
-              {options.map((option) => (
-                <CommandItem
-                  key={option.no}
-                  value={`${option.no} ${option.name}`}
-                  onSelect={() => {
-                    onChange(option.no);
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    aria-hidden="true"
-                    className={cn(
-                      "size-4",
-                      option.no === value ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  <span className="truncate">{option.name}</span>
-                  <span className="numeral ml-auto text-muted-foreground">
-                    {option.no}
-                  </span>
-                </CommandItem>
-              ))}
+              <CommandGroup>
+                {[{ no: null, name: all }, ...options].map(({ no, name }) => (
+                  <CommandItem
+                    key={no ?? "all"}
+                    value={no ? `${no} ${name}` : name}
+                    className="pointer-coarse:min-h-11"
+                    onSelect={() => {
+                      onChange(no);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4",
+                        no === value ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    <span className="truncate">{name}</span>
+                    {no ? (
+                      <span className="numeral ml-auto text-muted-foreground">
+                        {no}
+                      </span>
+                    ) : null}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
             </CommandList>
           </Command>
         </PopoverContent>

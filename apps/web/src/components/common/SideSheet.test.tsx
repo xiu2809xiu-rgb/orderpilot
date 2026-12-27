@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { tokenSpring } from "@/components/kit/spring";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SideSheet } from "./SideSheet";
@@ -19,7 +20,6 @@ function Panel({
       open={open}
       onOpenChange={setOpen}
       trigger={<Button>Open it</Button>}
-      described={described}
       region="What it holds"
       regionKey={regionKey}
       head={<SheetTitle>A panel</SheetTitle>}
@@ -67,6 +67,44 @@ describe("the panel beside the page", () => {
       expect(trigger).toHaveFocus();
     },
   );
+
+  it("tells its page that it closes, when it has no button of its own to go back to", async () => {
+    const user = userEvent.setup();
+    const closed = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    const panel = (open: boolean) => (
+      <SideSheet
+        open={open}
+        onOpenChange={vi.fn()}
+        onCloseAutoFocus={closed}
+        region="What it holds"
+        head={<SheetTitle>A panel</SheetTitle>}
+        foot={null}
+      >
+        <p>Its words</p>
+      </SideSheet>
+    );
+    const { rerender } = render(panel(true));
+    await user.tab();
+    expect(closed).not.toHaveBeenCalled();
+    rerender(panel(false));
+    await waitFor(() => {
+      expect(closed).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("comes in on the page's own spring, which its stylesheet cannot work out", async () => {
+    const user = userEvent.setup();
+    render(<Panel />);
+    await user.click(screen.getByRole("button", { name: "Open it" }));
+    const { style } = screen.getByRole("dialog");
+    const spring = tokenSpring();
+    expect(style.getPropertyValue("--side-sheet-ease")).toBe(spring.css);
+    expect(style.getPropertyValue("--side-sheet-ms")).toBe(
+      `${String(spring.ms)}ms`,
+    );
+  });
 
   it("has a description only when what it holds has one", async () => {
     const user = userEvent.setup();

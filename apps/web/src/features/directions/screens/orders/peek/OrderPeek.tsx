@@ -60,7 +60,6 @@ export function OrderPeek({
         // Back to what opened it, not to the top of the page.
         if (focusPeekOpener(orderNo)) event.preventDefault();
       }}
-      described
       region={t("peek.region")}
       regionKey={orderNo}
       head={

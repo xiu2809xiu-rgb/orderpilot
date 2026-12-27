@@ -16,11 +16,11 @@ export function OrdersSkeleton() {
         <Skeleton className="h-4 w-64 max-w-full" />
       </div>
       <div className="od-top">
-        <Skeleton className="h-10 w-full max-w-md" />
+        <Skeleton className="h-11.5 w-full max-w-120 rounded-full pointer-coarse:h-13.5" />
         <div className="od-toolbar">
-          <Skeleton className="od-search h-9" />
-          <Skeleton className="h-9 w-24" />
-          <Skeleton className="h-9 w-20 max-md:w-9" />
+          <Skeleton className="od-search h-9 pointer-coarse:h-11" />
+          <Skeleton className="h-9 w-24 pointer-coarse:h-11" />
+          <Skeleton className="h-9 w-20 max-md:w-9 pointer-coarse:h-11 max-md:pointer-coarse:w-11" />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
