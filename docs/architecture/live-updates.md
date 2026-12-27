@@ -37,7 +37,7 @@ No table is named for the tracker yet, because it shows samples only. Area 3 add
 - **The address decides what the page does.** The list itself is refreshed. An address below it is about one record, so the page tells. `live-queries.ts` names the exceptions: tasks, reminders, master data, the tracker and the files of a record are refreshed, and the permission matrix and the profile pictures tell.
 - **Say so where that is wrong for a new page:** `meta: { whenChanged: "refresh" }` for a page that is only read, and `"tell"` for a list with a decision in its rows. Never refresh a page by itself when it has a button that sends the version it holds, or that acts on what the person has just read.
 - **Typed words belong in the form kit.** A small form that keeps them in its own state puts `<UnsentText holds={...} />` inside it, as `PaymentPanel` does. Then a list waits for them, and the notice and the sign-out ask before they are dropped.
-- **Something that asks again by itself uses `refetchInterval`,** which rests with the page. A timer of your own asks `isHere()` from `apps/web/src/lib/presence.ts` first. One forgotten tab would otherwise keep the live database awake, and its hours are counted.
+- **Something that asks again by itself uses `refetchInterval`,** which rests with the page. A timer of your own does what it wants through `whenHere` from `apps/web/src/lib/presence.ts`, which waits for somebody to be back. One forgotten tab would otherwise keep the live database awake, and its hours are counted.
 - **A page may copy an answer into its state.** "Show the latest" draws the page anew, so the copy is made again.
 
 ## Test it

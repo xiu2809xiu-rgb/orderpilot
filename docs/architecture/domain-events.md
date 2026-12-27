@@ -47,7 +47,7 @@ What you can rely on:
 
 - **Your effect commits once,** however often the event is tried.
 - **The events of one record come in the order they happened.** Two records can overtake each other.
-- **An event is never given up.** When you throw, your writes are undone and you get the event again after 1 minute, then 2, 4 and so on, up to an hour. While nobody uses the site each try waits for a look that comes once an hour ([ADR 0112](../adr/0112-the-database-sleeps-while-nobody-uses-the-site.md)). The other handlers do not run again.
+- **An event is never given up.** When you throw, your writes are undone and you get the event again after 1 minute, then 2, 4 and so on, up to 55. While nobody uses the site each try waits for a look that comes once an hour ([ADR 0112](../adr/0112-the-database-sleeps-while-nobody-uses-the-site.md)). The other handlers do not run again.
 
 What we ask of you:
 
