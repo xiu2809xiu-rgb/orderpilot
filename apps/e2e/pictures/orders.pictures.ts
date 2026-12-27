@@ -1,0 +1,105 @@
+import type { Page } from "@playwright/test";
+import {
+  expect,
+  signInAs,
+  storeNewDraft,
+  submitNewOrder,
+  untilQuiet,
+} from "../src/index.js";
+import { test } from "../src/picture.js";
+
+// Orders: the list as it opens, the filters open and in force, and the side
+// panel of one order in each state a person meets: late, a difference found,
+// waiting, short of stock, finished, and an order entered here.
+
+async function openList(page: Page, query = "") {
+  await signInAs(page, "SUPPORT");
+  await page.goto(`/orders${query}`);
+  await expect(page.locator("main tbody tr").first()).toBeVisible();
+  await untilQuiet(page);
+}
+
+/** A press on a row, away from its link and its checkbox, opens the panel. */
+async function openPanel(page: Page, which: "first" | "last" = "first") {
+  const rows = page.locator("main tbody tr");
+  const row = which === "first" ? rows.first() : rows.last();
+  await row.scrollIntoViewIfNeeded();
+  await row.locator("td").nth(2).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await untilQuiet(page);
+}
+
+const SIZES = [
+  { size: "1440", use: { viewport: { width: 1440, height: 900 } } },
+  {
+    size: "390",
+    use: {
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    },
+  },
+];
+
+for (const { size, use } of SIZES) {
+  test.describe(size, () => {
+    test.use(use);
+
+    test("the list", async ({ page, picture }) => {
+      await openList(page);
+      await picture(`orders-list-${size}`);
+    });
+
+    test("the list with filters in force", async ({ page, picture }) => {
+      await openList(page, "?status=sample-awaiting-payment&overdue=true");
+      await picture(`orders-list-filtered-${size}`);
+    });
+
+    test("the filters", async ({ page, picture }) => {
+      await openList(page);
+      await page
+        .getByRole("button", { name: /^(More filters|Filters)/ })
+        .first()
+        .click();
+      await untilQuiet(page);
+      await picture(`orders-filters-${size}`);
+    });
+
+    test("a late order", async ({ page, picture }) => {
+      await openList(page);
+      await openPanel(page);
+      await picture(`orders-panel-late-${size}`);
+    });
+  });
+}
+
+test.describe("the panel in its other states", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  for (const { name, status, row } of [
+    { name: "differs", status: "sample-packing-list-mismatch", row: "first" },
+    { name: "waiting", status: "sample-awaiting-payment", row: "last" },
+    { name: "short", status: "sample-short-stock", row: "first" },
+    { name: "closed", status: "sample-closed", row: "first" },
+  ] as const) {
+    test(name, async ({ page, picture }) => {
+      await openList(page, `?status=${status}`);
+      await openPanel(page, row);
+      await picture(`orders-panel-${name}-1440`);
+    });
+  }
+
+  // Last, because an order entered here changes the counts of the lists above.
+  test("an order entered here", async ({ page, picture }) => {
+    const inFlow = await submitNewOrder();
+    const draft = await storeNewDraft();
+    for (const { name, orderNo } of [
+      { name: "entered", orderNo: inFlow },
+      { name: "draft", orderNo: draft.orderNo },
+    ]) {
+      await openList(page, `?source=stored&q=${orderNo}`);
+      await openPanel(page);
+      await picture(`orders-panel-${name}-1440`);
+    }
+  });
+});
