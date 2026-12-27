@@ -1,12 +1,7 @@
 import type { LiveList } from "@orderpilot/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "../auth/auth-context.js";
-import {
-  GATHER_MS,
-  LiveStream,
-  MOST_UNREAD_BYTES,
-  SIGN_OF_LIFE_MS,
-} from "./live-stream.js";
+import { GATHER_MS, LiveStream, SIGN_OF_LIFE_MS } from "./live-stream.js";
 
 const NOW = new Date("2026-12-27T02:00:00.000Z");
 const MINUTE = 60_000;
@@ -115,15 +110,23 @@ describe("LiveStream", () => {
     expect(onEnd).toHaveBeenCalledOnce();
   });
 
-  it("lets go of a page that has stopped reading, without waiting for it", () => {
+  it("keeps a page that is behind, and lets go of one that has stopped reading, without waiting for it", () => {
     const { stream, start, answer, onEnd } = setup();
+    const change = () => {
+      stream.tell(["orders"]);
+      vi.advanceTimersByTime(GATHER_MS);
+    };
     start("orders");
-    answer.writableLength = MOST_UNREAD_BYTES + 1;
-    stream.tell(["orders"]);
-    vi.advanceTimersByTime(GATHER_MS);
+    // In numbers of its own: a test that asks the constant passes with any limit.
+    answer.writableLength = 60_000;
+    change();
+    expect(answer.write).toHaveBeenCalledTimes(2);
+
+    answer.writableLength = 70_000;
+    change();
     expect(answer.destroy).toHaveBeenCalledOnce();
     expect(answer.end).not.toHaveBeenCalled();
-    expect(answer.write).toHaveBeenCalledOnce();
+    expect(answer.write).toHaveBeenCalledTimes(2);
     expect(onEnd).toHaveBeenCalledOnce();
   });
 

@@ -202,15 +202,18 @@ describe("keepConnected, when the line ends", () => {
 
   it("does not wait on when the computer is back on the network", async () => {
     const down = () => new TypeError("offline");
-    const { open } = setup([down(), down(), down()]);
+    const { open } = setup([down(), down(), down(), down()]);
     await vi.advanceTimersByTimeAsync(3_000);
     expect(open).toHaveBeenCalledTimes(3);
     window.dispatchEvent(new Event("online"));
     await settle();
     expect(open).toHaveBeenCalledTimes(4);
-    // The wait that was running is gone with it: no second line.
-    await vi.advanceTimersByTimeAsync(GOOD_MS);
+    // That was a fourth failure: eight seconds. The four that were running when
+    // the network came back are gone with it, and cause no try in between.
+    await vi.advanceTimersByTimeAsync(7_999);
     expect(open).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(open).toHaveBeenCalledTimes(5);
   });
 });
 

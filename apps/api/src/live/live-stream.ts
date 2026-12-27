@@ -8,7 +8,7 @@ export const GATHER_MS = 250;
 export const SIGN_OF_LIFE_MS = 25_000;
 
 /** A page that has stopped reading is let go before its messages pile up here. */
-export const MOST_UNREAD_BYTES = 64 * 1024;
+const MOST_UNREAD_BYTES = 64 * 1024;
 
 /** The answer of the page's request, which stays open. */
 export interface OpenAnswer {

@@ -101,12 +101,8 @@ function sqlOf(query: unknown): string {
   return "";
 }
 
-export interface LiveReads {
-  /** What each live route has read so far, by its pattern. */
-  readonly byRoute: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Throws, with what to do, when a route read a table that is not named for its list. */
-  check(): void;
-}
+/** What each route has read so far, by its pattern. */
+export type LiveReads = ReadonlyMap<string, ReadonlySet<string>>;
 
 /** Install it before anything else, so every request runs inside it. */
 export function watchLiveReads(app: NestExpressApplication): LiveReads {
@@ -129,22 +125,20 @@ export function watchLiveReads(app: NestExpressApplication): LiveReads {
     });
     tablesOfRequest.run(tables, next);
   });
-  return {
-    byRoute,
-    check: () => {
-      const gaps = [...byRoute].flatMap(([route, tables]) =>
-        unnamedTables(route, tables).map(
-          (table) => `GET ${route} reads ${table}`,
-        ),
-      );
-      if (gaps.length === 0) return;
-      throw new Error(
-        [
-          "An open page would not hear of a change to a table it shows:",
-          ...gaps,
-          "Name the list for that table in apps/api/src/live/live-tables.ts (ADR 0111).",
-        ].join("\n"),
-      );
-    },
-  };
+  return byRoute;
+}
+
+/** Throws, with what to do, when a live route read a table that is not named for its list. */
+export function checkLiveReads(reads: LiveReads): void {
+  const gaps = [...reads].flatMap(([route, tables]) =>
+    unnamedTables(route, tables).map((table) => `GET ${route} reads ${table}`),
+  );
+  if (gaps.length === 0) return;
+  throw new Error(
+    [
+      "An open page would not hear of a change to a table it shows:",
+      ...gaps,
+      "Name the list for that table in apps/api/src/live/live-tables.ts (ADR 0111).",
+    ].join("\n"),
+  );
 }

@@ -19,7 +19,7 @@ import { UserRepository } from "../../src/users/user.repository.js";
 import { withDeadline } from "../../src/common/deadline.js";
 import { API, call, demoSignIn, type Browser } from "../support/auth.js";
 import { listen, openLivePage, type LivePage } from "../support/live-page.js";
-import { unnamedTables } from "../support/live-reads.js";
+import { checkLiveReads, unnamedTables } from "../support/live-reads.js";
 import { resetTestData } from "../support/reset.js";
 import { createTestApp, type TestApp } from "../support/test-app.js";
 
@@ -348,7 +348,7 @@ describe("the harness of the HTTP tests", () => {
       const res = await call(t, support, "get", `${API}/orders`);
       expect(res.status).toBe(200);
       await vi.waitFor(() => {
-        expect([...(t.liveReads.byRoute.get(`${API}/orders`) ?? [])]).toEqual(
+        expect([...(t.liveReads.get(`${API}/orders`) ?? [])]).toEqual(
           expect.arrayContaining(["SalesOrder", "SalesOrderLine"]),
         );
       });
@@ -371,5 +371,18 @@ describe("the harness of the HTTP tests", () => {
     // A route that is on no list tells nobody, so nothing is asked of it.
     expect(unnamedTables(`${API}/audit/events`, ["AuditEvent"])).toEqual([]);
     expect(unnamedTables(`${API}/orders-archive`, ["Draft"])).toEqual([]);
+  });
+
+  it("fails the file for such a table, and says which route reads it and where to name it", () => {
+    const reads = new Map([[`${API}/orders`, new Set(["SalesOrder"])]]);
+    expect(() => {
+      checkLiveReads(reads);
+    }).not.toThrow();
+    reads.set(`${API}/orders/:orderNo`, new Set(["SalesOrder", "Draft"]));
+    expect(() => {
+      checkLiveReads(reads);
+    }).toThrow(
+      /GET \/api\/v1\/orders\/:orderNo reads Draft\n.*live-tables\.ts/,
+    );
   });
 });
