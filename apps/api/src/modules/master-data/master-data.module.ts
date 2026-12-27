@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { syntheticSourceProvider } from "../../common/synthetic-source.js";
 import { ConnectorsModule } from "../connectors/connectors.module.js";
+import { GovernanceModule } from "../governance/governance.module.js";
 import { OrderDirectoryModule } from "../orders/directory/order-directory.module.js";
 import { MASTER_DATA_READER } from "./domain/master-data-reader.js";
 import { MasterDataController } from "./master-data.controller.js";
@@ -9,6 +10,7 @@ import { CustomerLookup } from "./customer-lookup.js";
 import { ItemLookup } from "./item-lookup.js";
 import { PoMasterLists } from "./po-master-lists.js";
 import { StockLookup } from "./stock-lookup.js";
+import { VendorLookup } from "./vendor-lookup.js";
 import { ConnectorMasterDataReader } from "./connector-master-data-reader.js";
 import { MockBusinessCentralMasterData } from "./mock-business-central-master-data.js";
 
@@ -18,7 +20,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
  * app owns stay on the synthetic source.
  */
 @Module({
-  imports: [OrderDirectoryModule, ConnectorsModule],
+  imports: [OrderDirectoryModule, ConnectorsModule, GovernanceModule],
   controllers: [MasterDataController],
   providers: [
     syntheticSourceProvider,
@@ -28,6 +30,7 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     StockLookup,
     CustomerLookup,
     ItemLookup,
+    VendorLookup,
     PoMasterLists,
   ],
   // MasterDataService only reads, and masks by role; Spark's stock tool calls it.
@@ -35,6 +38,8 @@ import { MockBusinessCentralMasterData } from "./mock-business-central-master-da
     StockLookup,
     CustomerLookup,
     ItemLookup,
+    // Finds a vendor by number, and hands its bank details to area 4 without showing them (#633).
+    VendorLookup,
     MasterDataService,
     // The order seed matches a PO's numbers against whole lists (P-55). Never
     // export MASTER_DATA_READER itself: it serves costs, balances, credit
