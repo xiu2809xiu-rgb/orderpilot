@@ -6,6 +6,7 @@ import { useToastStore } from "@/components/common/toast";
 import { useSessionStore } from "@/stores/session";
 import { must } from "@/test/must";
 import {
+  leadSays,
   loadHomeNamespaces,
   makeTask,
   price,
@@ -278,7 +279,7 @@ describe("the SPR task of the Product manager", () => {
   });
 
   async function facts(): Promise<HTMLElement> {
-    const lead = await screen.findByText("Raise the SPR for SO-0083");
+    const lead = await screen.findByText(leadSays("Raise the SPR for SO-0083"));
     return must(lead.parentElement?.querySelector<HTMLElement>(".home-facts"));
   }
 
@@ -309,7 +310,7 @@ describe("the SPR task of the Product manager", () => {
       tasks: [{ ...raise, kind: "APPROVE_SPR", assigneeRole: "APPROVER" }],
     });
     renderHome("APPROVER");
-    const lead = await screen.findByText("Approve SPR-20261115-0007");
+    const lead = await screen.findByText(leadSays("Approve SPR-20261115-0007"));
     const under = must(
       lead.parentElement?.querySelector<HTMLElement>(".home-facts"),
     );

@@ -9,6 +9,7 @@ import {
   OVERDUE_ORDER,
   REFUSED_EVENT,
   RULES,
+  leadSays,
   loadHomeNamespaces,
   renderHome,
   serveHome,
@@ -45,7 +46,9 @@ describe("the overdue orders of a role without an inbox that neither manages set
     const served = serveHome({ overdue: [OVERDUE_ORDER, LATE] });
     renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
-    const lead = await within(section).findByText("SO-0045 is 3 days late");
+    const lead = await within(section).findByText(
+      leadSays("SO-0045 is 3 days late"),
+    );
     expect(lead).toHaveClass("home-lead");
     for (const fact of [
       "Packing list differs from the PO",
@@ -87,7 +90,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
     renderHome("MANAGEMENT", { permissions: HOLDING.tracker });
     const section = await screen.findByRole("region", { name: NAME });
     expect(
-      await within(section).findByText("SO-0046 is 1 day late"),
+      await within(section).findByText(leadSays("SO-0046 is 1 day late")),
     ).toBeVisible();
     expect(section).not.toHaveTextContent("USD");
     // The page shows the one there is, so there is no way to more and no empty list.
@@ -150,7 +153,7 @@ describe("the overdue orders of a role without an inbox that neither manages set
     const { container } = renderHome("MANAGEMENT", {
       permissions: HOLDING.tracker,
     });
-    await screen.findByText("SO-0045 is 3 days late");
+    await screen.findByText(leadSays("SO-0045 is 3 days late"));
     await screen.findByText("106 sample orders");
     expect(await axeViolations(container)).toEqual([]);
   }, 60_000);

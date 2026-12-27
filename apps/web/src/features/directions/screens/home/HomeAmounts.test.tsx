@@ -4,6 +4,7 @@ import { useSessionStore } from "@/stores/session";
 import { must } from "@/test/must";
 import {
   HIDDEN_PRICE,
+  leadSays,
   loadHomeNamespaces,
   makeTask,
   price,
@@ -27,7 +28,7 @@ beforeEach(() => {
 
 /** The facts under the sentence of the task in hand. */
 async function factsOf(sentence: string): Promise<HTMLElement> {
-  const lead = await screen.findByText(sentence);
+  const lead = await screen.findByText(leadSays(sentence));
   return must(lead.parentElement?.querySelector<HTMLElement>(".home-facts"));
 }
 

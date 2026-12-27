@@ -114,11 +114,15 @@
   outline: 2px solid var(--ring);
 }
 /* The lines of one list share their columns, so each value stands under the one
-   above it and close to the words it belongs to. */
-@container (min-width: 42rem) {
+   above it and close to the words it belongs to. The values keep their width
+   and a long name wraps. A page with no room for a long name beside them has
+   them under the name, as a phone does. */
+@container (min-width: 56rem) {
   .home-lines {
     display: grid;
-    grid-template-columns: fit-content(34rem) max-content minmax(0, 1fr);
+    grid-template-columns:
+      fit-content(34rem) max-content max-content
+      minmax(0, 1fr);
     column-gap: var(--space-3);
   }
   .home-lines > * {

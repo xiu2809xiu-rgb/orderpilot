@@ -15,6 +15,7 @@ import { must } from "@/test/must";
 import { server } from "@/test/server";
 import {
   HIDDEN_PRICE,
+  leadSays,
   loadHomeNamespaces,
   makeTask,
   price,
@@ -472,7 +473,7 @@ describe("a task that a person decides on its own page", () => {
       await screen.findByRole("link", { name: "Review for SO-20261102-0200" }),
     ).toHaveAttribute("href", "/workflows/sprs/SPR-20261102-0001");
     expect(
-      within(group("Now")).getByText("Approve SPR-20261102-0001"),
+      within(group("Now")).getByText(leadSays("Approve SPR-20261102-0001")),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: /Approve/ })).toBeNull();
     expect(served.calls.some((call) => call.includes("approve"))).toBe(false);

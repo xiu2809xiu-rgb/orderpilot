@@ -20,6 +20,14 @@ async function openHome(page: Page): Promise<void> {
   await expect(stepsOf(page)).toHaveCount(9);
 }
 
+/** Whether the page, or the panel it scrolls in, is wider than it shows. */
+const scrollsSideways = (page: Page) =>
+  page.evaluate(() =>
+    [document.documentElement, document.querySelector("main")].some(
+      (el) => el !== null && el.scrollWidth > el.clientWidth,
+    ),
+  );
+
 test.describe("Home on a laptop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -144,14 +152,19 @@ test.describe("Home on a laptop", () => {
     expect(fills.next).not.toBe(accent);
   });
 
-  test("the tip of the button covers none of the lines under it", async ({
+  test("the tip stands at the end of the button, clear of the lines under it", async ({
     page,
   }) => {
     await openHome(page);
-    await day(page).locator("button[data-task-action]").hover();
+    const button = day(page).locator("button[data-task-action]");
+    await button.hover();
     const tip = page.locator('[data-slot="tooltip-content"]');
     await expect(tip).toBeVisible();
     const over = await tip.boundingBox();
+    const from = await button.boundingBox();
+    expect(over?.x ?? NaN).toBeGreaterThanOrEqual(
+      (from?.x ?? NaN) + (from?.width ?? NaN),
+    );
     const first = await day(page).locator(".home-line").first().boundingBox();
     expect((over?.y ?? NaN) + (over?.height ?? NaN)).toBeLessThanOrEqual(
       first?.y ?? NaN,
@@ -204,6 +217,57 @@ test.describe("Home on a laptop", () => {
   }
 });
 
+// Finance has the longest sentences: "Confirm the payment from" and a name. A
+// laptop with the side panel open leaves the page less room than its window has.
+test.describe("Home in the widths between", () => {
+  for (const width of [768, 1024, 1280]) {
+    test(`at ${String(width)} keeps every value whole, apart from the others and inside the page`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await signInAs(page, "FINANCE");
+      await page.goto("/");
+      await expect(stepsOf(page)).toHaveCount(9);
+      await expect(day(page).locator(".home-line")).toHaveCount(4);
+      const lines = await day(page)
+        .locator(".home-line")
+        .evaluateAll((items) =>
+          items.map((item) => {
+            const parts = [
+              ...item.querySelectorAll(
+                ".home-line-title, .home-line-when, .home-line-meta",
+              ),
+            ].map((part) => {
+              // The words themselves, not the column they stand in.
+              const words = document.createRange();
+              words.selectNodeContents(part);
+              const { left, right, top, bottom } =
+                words.getBoundingClientRect();
+              return { left, right, top, bottom };
+            });
+            return { right: item.getBoundingClientRect().right, parts };
+          }),
+        );
+      for (const { right, parts } of lines) {
+        const [title, when, which] = parts;
+        if (!title || !when || !which) throw new Error("a value is missing");
+        expect(Math.max(title.right, when.right, which.right)).toBeLessThan(
+          right + 1,
+        );
+        // A row is 24 px high.
+        expect(when.bottom - when.top).toBeLessThan(30);
+        expect(which.bottom - which.top).toBeLessThan(30);
+        // On one row they stand side by side, and otherwise under the name.
+        expect(when.left >= title.right || when.top >= title.bottom - 1).toBe(
+          true,
+        );
+        expect(which.left).toBeGreaterThanOrEqual(when.right);
+      }
+      expect(await scrollsSideways(page)).toBe(false);
+    });
+  }
+});
+
 test.describe("Home on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
@@ -214,12 +278,35 @@ test.describe("Home on a phone", () => {
     await expect(day(page).locator("button[data-task-action]")).toBeInViewport({
       ratio: 1,
     });
-    const wide = await page.evaluate(() =>
-      [document.documentElement, document.querySelector("main")].some(
-        (el) => el !== null && el.scrollWidth > el.clientWidth,
-      ),
-    );
-    expect(wide).toBe(false);
+    expect(await scrollsSideways(page)).toBe(false);
     await checkPage(page);
+  });
+
+  test("never breaks a record's number over two lines", async ({ page }) => {
+    await signInAs(page, "APPROVER");
+    await page.goto("/");
+    await expect(inHand(page)).toContainText(/^Approve SPR-/);
+    const lines = await inHand(page).evaluate((lead) => {
+      const text = lead.textContent;
+      const number = /[A-Z]+(-\d+)+/.exec(text)?.[0] ?? "";
+      const from = text.indexOf(number);
+      const to = from + number.length;
+      // The text may be in one node or in several.
+      const nodes = document.createTreeWalker(lead, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      let start = 0;
+      while (nodes.nextNode()) {
+        const node = nodes.currentNode;
+        const end = start + (node.textContent?.length ?? 0);
+        if (from >= start && from < end) range.setStart(node, from - start);
+        if (to > start && to <= end) range.setEnd(node, to - start);
+        start = end;
+      }
+      const tops = [...range.getClientRects()].map((box) =>
+        Math.round(box.top),
+      );
+      return new Set(tops).size;
+    });
+    expect(lines).toBe(1);
   });
 });

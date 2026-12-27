@@ -15,6 +15,7 @@ import {
   OVERDUE_ORDER,
   REFUSED_EVENT,
   RULES,
+  leadSays,
   loadHomeNamespaces,
   makeTask,
   renderHome,
@@ -66,8 +67,9 @@ async function open(role: Role, demo = true) {
   }
   // The large thing of the page is there, with its button.
   await screen.findByText(
-    /^(Pack the order for|SO-0045 is|Hafiz Rahman was refused|Every service)/,
-    { selector: ".home-lead" },
+    leadSays(
+      /^(Pack the order for|SO-0045 is|Hafiz Rahman was refused|Every service)/,
+    ),
   );
 }
 

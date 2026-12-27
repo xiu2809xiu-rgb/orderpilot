@@ -30,6 +30,19 @@ export const NAMESPACES = [
   "common",
 ];
 
+/**
+ * Finds the large sentence of a part by all of its text. A record's number has
+ * an element of its own there, so a search by text alone sees only the words
+ * around it.
+ */
+export function leadSays(text: string | RegExp) {
+  return (_own: string, element: Element | null): boolean => {
+    if (!element?.matches("[data-home-lead]")) return false;
+    const words = element.textContent;
+    return typeof text === "string" ? words === text : text.test(words);
+  };
+}
+
 export async function loadHomeNamespaces(): Promise<void> {
   await i18n.loadNamespaces(NAMESPACES);
 }

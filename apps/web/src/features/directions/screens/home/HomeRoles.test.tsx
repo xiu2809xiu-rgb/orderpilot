@@ -6,6 +6,7 @@ import {
   OVERDUE_ORDER,
   REFUSED_EVENT,
   RULES,
+  leadSays,
   loadHomeNamespaces,
   makeTask,
   renderHome,
@@ -94,9 +95,7 @@ describe("the home page of each role", () => {
         rules: RULES,
       });
       renderHome(role);
-      expect(
-        await screen.findByText(want.lead, { selector: ".home-lead" }),
-      ).toBeVisible();
+      expect(await screen.findByText(leadSays(want.lead))).toBeVisible();
       expect(document.querySelectorAll(".home-lead")).toHaveLength(1);
       expect(
         screen

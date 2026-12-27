@@ -45,6 +45,17 @@ test.describe("the whole page", () => {
   }
 });
 
+// The longest sentences, on a small laptop with the side panel open.
+test.describe("on a small laptop", () => {
+  for (const width of [1024, 1280]) {
+    test(String(width), async ({ page, picture }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openHome(page, "FINANCE");
+      await picture(`home-finance-${String(width)}`);
+    });
+  }
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
@@ -60,6 +71,7 @@ test.describe("on a phone, the whole page", () => {
   for (const { role, name } of [
     { role: "SUPPORT", name: "support" },
     { role: "APPROVER", name: "approver" },
+    { role: "PRODUCT_MANAGER", name: "product-manager" },
   ] as const) {
     test(name, async ({ page, picture }) => {
       await openHome(page, role);
