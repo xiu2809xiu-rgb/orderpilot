@@ -715,7 +715,7 @@ The decision is recorded in [ADR 0113](../adr/0113-a-person-says-who-a-proforma-
 | One schema for sealed details       | `governance/domain/sealed-bank-details.ts`                  | Every table that keeps bank details writes and reads them through a shape that has no place for a number         |
 | Decide now, report in the confirm   | `DocumentPayeeService.reportConfirmed`                      | A decision can be changed and a hold cannot, and no vendor's PI is confirmed without its hold                    |
 | One runner for review decisions     | `document-review-runner.ts`                                 | The lock, the refusal after the rollback and its audit row are written once, for fields, lines, types and payees |
-| A list that must be complete        | `domain/document-sensitivity.ts`                            | A new document type does not compile until somebody says how sensitive its page is                               |
+| A list that must be complete        | `domain/document-sensitivity.ts`                            | A new readable type does not compile until somebody says how sensitive its page is                               |
 | Codes on the way, words on the page | `payeeForm.ts` (`wordedRefusal`)                            | The server names what is wrong with a detail by a code, so it never repeats the number                           |
 
 ## Domain events (#30)

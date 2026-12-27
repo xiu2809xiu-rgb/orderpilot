@@ -15,7 +15,7 @@
 ### Who gets paid
 
 1. **A person decides it, on the review page, in a card of its own.** The answer is "Spectra's own", or a vendor's, and then which vendor. Confirm the document waits for it (`payee_left`). While somebody is changing the answer, Confirm waits on the page too, because it would confirm the answer that is stored. The decision has its own route (`GET` and `PUT /documents/:id/payee`), table (`DocumentPayee`) and audit row. It is not a field: a field's value is stored, shown and handed on, and a bank detail may be none of the three.
-2. **Spectra's own paper needs no answer when it says so itself:** it names Spectra as the one to be paid and is not made out to Spectra. Every other PI is asked about. "Made out to Spectra" is read from the page and from the customer that a person decided, so correcting that name can ask the question again. A payee's name that a model read from a picture never spares the question.
+2. **Spectra's own paper needs no answer when it says so itself:** it names Spectra as the one to be paid and is not made out to Spectra. Every other PI is asked about. "Made out to Spectra" is read from the page and from the customer's name, as it was read or as a person decided it, so correcting that name can ask the question again. A payee's name that a model read from a picture never spares the question.
 3. **"Spectra's own" is refused for a paper that is made out to Spectra and asks for somebody else to be paid** (`made_out_to_us`). That answer would skip the comparison, so it is not a person's to give. A stored one counts only while it can still be true.
 4. **A vendor is picked by its Business Central number.** The name on the page is shown beside the vendor. A look-alike is offered as a possible match and never chosen.
 
@@ -29,17 +29,17 @@
    - **A page with more than 250 pieces of text in one row is not read by rule,** because the rules compare the pieces of a row and a made-up page could keep the server busy. No paper has such a row. All three details are `unclear` then.
    - **A payee's name ends where a number starts,** so the card never shows an account as part of a name.
 6. **The person says for each detail: as printed, typed, or not on this paper.** "Not on this paper" is refused when the page prints one. It is allowed where the page only may print one, and audited as `NONE_OVER`. Typing another number over a printed one is allowed too, because a rule can find the wrong number, and audited as `TYPED_OVER`. Both have a word of their own, because they are also how a changed account could be kept quiet. When both the account number and the IBAN are missing or unclear, the form asks for the account number, so "there is none" is a press and never a default.
-7. **No number is stored, logged or sent back.** The page is read again at each request instead of keeping what was found. The number is sealed in memory, and what is stored is area 4's fingerprint and last-four mask. The last four go only to a role that area 4's rule lets see them. Support, who decides, sees none, and compares on the page itself. What a person types leaves with the request and stays in no cache of the page.
+7. **The decision stores no number, and none is logged or sent back.** The page's own text and the file keep what is printed, as before (ADR 0096). The page is read again at each request instead of keeping what was found. The number is sealed in memory, and what is stored is area 4's fingerprint and last-four mask. The last four go only to a role that area 4's rule lets see them. Support, who decides, sees none, and compares on the page itself. What a person types leaves with the request and stays in no cache of the page.
 
 ### The hold
 
 8. **The page says beforehand what the comparison finds, and only Confirm the document reports it.** Asking holds nothing. A decision can be changed before the confirm, and a hold takes two people to close.
 9. **The report joins the confirm's transaction,** so no vendor's PI is confirmed without its hold, and a confirm that fails leaves none. Reopening the document keeps the decision and leaves the hold alone.
-10. **Area 4's service gains six calls:** `seal`, `compare`, `reportSealed`, `openHoldCount`, `knowsVendor` and `recordFirstSight`. The last one stores a vendor's accounts from its Business Central record the first time the vendor is met, all of them together, and never after that: an account that turns up in the record later is a change, and two people accept one of those. A PI still never sets what is stored. The seed goes through `recordFirstSight` too. It stored each new account by itself before, so a second run would have trusted a later one. First sight also covers a database that was seeded before.
+10. **Area 4's service gains six calls:** `seal`, `compare`, `reportSealed`, `openHoldCount`, `knowsVendor` and `recordFirstSight`. The last one stores a vendor's accounts from its Business Central record the first time the vendor is met, all of them together, and nothing once any of them is stored: an account that turns up in the record later is a change, and two people accept one of those. A vendor whose record holds no account yet counts as not met. A PI still never sets what is stored. The seed goes through `recordFirstSight` too. It stored each new account by itself before, so a second run would have trusted a later one. First sight also covers a database that was seeded before.
 
 ### What may go to a model
 
-11. **Nothing is cut from the page's text, and area 4's classification decides.** A PI and an invoice go to a provider as `restricted`. So does every page whose type nobody has decided, which is the call that reads the type and the one that reads a picture. A PO and a packing list stay `confidential`.
+11. **Nothing is cut from the page's text, and area 4's classification decides.** The jobs that read a document send a PI and an invoice as `restricted`. So they do with every page whose type nobody has decided, which is the call that reads the type and the one that reads a picture. A PO and a packing list stay `confidential`. Spark is the exception: the text of a person's own upload goes with the rest of its data as `confidential`, and Spark refuses an upload that is not synthetic before anything is sent (ADR 0092).
 12. **The policy gains one rule, `real-restricted-data`:** real data of that class goes to no provider, whatever a rule is widened to. So whoever opens real papers one day cannot open the ones that may print a bank account by accident.
 
 ### What the others are told
@@ -48,13 +48,12 @@
 
 ## Consequences
 
-- Support answers one question more on a vendor's PI, and none on Spectra's own.
+- Support answers one question more on a vendor's PI, and none on a paper of Spectra's own that says so itself.
 - When the card cannot be loaded, the page still lets the person press Confirm. The server has the last word and says what is left.
 - **If area 4 opens real data one day, no real paper can be read until a person has named its type,** because the call that reads the type goes as `restricted`. That step does not exist yet, and it has to come first. This is meant.
-- Spark is unchanged. It can read the text of a person's own upload, and it refuses one that is not synthetic itself (ADR 0092).
-- Without `BANK_FINGERPRINT_KEY` nothing can match, so every confirmed vendor's PI opens a hold (ADR 0050, decision 2).
+- Without `BANK_FINGERPRINT_KEY` nothing can match, so every confirmed vendor's PI that carries a bank detail opens a hold (ADR 0050, decision 2).
 - The locks are always taken in this order: the document, the vendor, the audit chain.
-- The Mock AI finds no customer on a vendor's PI, and a PI needs one, so a person types it.
+- On a vendor's PI the Mock AI reads the vendor's own name as the customer, or finds none, so a person corrects it. It never takes Spectra for the customer.
 
 ## Not built
 
