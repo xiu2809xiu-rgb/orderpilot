@@ -1,8 +1,6 @@
 import { GridIndexer } from "../../src/modules/documents/domain/grid-layer.js";
-import {
-  PaymentBoxReader,
-  type PaymentBox,
-} from "../../src/modules/documents/domain/payee/payment-box-reader.js";
+import type { PaymentBox } from "../../src/modules/documents/domain/payee/payment-box.js";
+import { PaymentBoxReader } from "../../src/modules/documents/domain/payee/payment-box-reader.js";
 import { rulePages, type RuleRowSpec } from "./rule-pages.js";
 
 // A payment box laid out by hand, and what the reader finds in it (#633).

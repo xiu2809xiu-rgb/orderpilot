@@ -519,6 +519,33 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     });
   });
 
+  it("takes none for a detail the page may print, and notes it apart from one it does not", async () => {
+    const { browser, id, vendor } = await fromVendor({
+      bankAccountNo: "ending 4567",
+      iban: null,
+    });
+    const [account] = (await viewOf(browser, id)).details;
+    expect(account).toMatchObject({
+      key: "bankAccountNo",
+      found: "unclear",
+      page: 1,
+      value: null,
+    });
+    const { documentVersion } = await viewOf(browser, id);
+    const asPrinted = decision(documentVersion, vendor.no, { iban: NONE });
+    const refused = await put(browser, id, asPrinted);
+    expect(problemsOf(refused)).toEqual([
+      { path: "details.bankAccountNo", message: "detail_not_read" },
+    ]);
+    await decide(browser, id, vendor.no, { bankAccountNo: NONE, iban: NONE });
+    const [row] = await rowsOf(id, "document.payee-decided");
+    expect(row?.changes).toMatchObject({
+      accountNoHow: "NONE_OVER",
+      swiftHow: "READ",
+      ibanHow: "NONE",
+    });
+  });
+
   it("says that a paper without a payment box carries no details, and holds nothing", async () => {
     const { browser, id, vendor } = await fromVendor({
       bankAccountNo: null,

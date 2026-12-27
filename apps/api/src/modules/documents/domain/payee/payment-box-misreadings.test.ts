@@ -13,7 +13,7 @@ import type { RuleRowSpec } from "../../../../../test/support/rule-pages.js";
 // What a paper can print so that a simpler reader takes a wrong name or a wrong
 // number for the vendor's (#633, ADR 0113). A wrong number that is taken as
 // printed holds the payments of an innocent vendor, so what is unclear must end
-// as "several" or "none", and a person types it.
+// as "several" or "unclear", and a person types it.
 
 const accountOf = (...rows: RuleRowSpec[]) =>
   summaryOf(readRows(...rows)).bankAccountNo;
@@ -330,7 +330,7 @@ describe("the labels of a payee", () => {
       readRows([[8, "Beneficiary: Demo Vendor Ltd, for Spectra's PO 7"]])
         .parties,
     ).toMatchObject({
-      payeeName: "Demo Vendor Ltd, for Spectra's PO 7",
+      payeeName: "Demo Vendor Ltd",
       payeeIsUs: false,
     });
   });

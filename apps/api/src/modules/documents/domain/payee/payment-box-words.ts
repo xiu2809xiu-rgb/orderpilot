@@ -5,8 +5,10 @@ import { wordsOf } from "../extraction/po-rule-pieces.js";
 
 // The words a payment box is read with (#633, ADR 0113). An entry is here
 // because such papers from many companies use it, never because one demo file
-// does. Every other word of a PI that names something is a caption: what stands
-// after it is not the value of the label before it.
+// does. Labels are put together from their parts: whose account it is, which
+// one, the word for an account and the word for a number. Every other word of a
+// PI that names something is a caption: what stands after it is not the value of
+// the label before it.
 
 /**
  * What a label of the payment box names: a bank detail, the payee, who the
@@ -19,12 +21,16 @@ export type BoxTarget = BankDetailKey | "payee" | "madeOutTo" | "otherBank";
 export type LabelPlace =
   /** Anywhere: "Account No." says enough. */
   | "anywhere"
-  /** Before a number too: "A/C 0000 0000 0001". */
+  /** Before a number, or at the end of a few words: "A/C 0000 0000 0001", "Demo Bank A/C". */
   | "number"
   /** Nowhere else: "payment to" stands in many a sentence. */
   | "colon"
   /** Nowhere else, and only at the start of a piece: "To:" heads an address, and "send a copy to:" does not. */
-  | "start";
+  | "start"
+  /** At the start of a piece, with or without a colon: "M/s. Demo Buyer Ltd". */
+  | "opening"
+  /** Right after the label of a name: "Account name / no.", "Account name and number". */
+  | "joined";
 
 export interface BoxLabel {
   readonly words: readonly string[];
@@ -32,104 +38,71 @@ export interface BoxLabel {
   readonly place: LabelPlace;
 }
 
-const BARE_ACCOUNT = ["account", "a/c"];
-const ACCOUNT_NO = [
-  "account number",
-  "account no",
-  "account #",
-  "acct number",
-  "acct no",
-  "acct #",
-  "acc number",
-  "acc no",
-  "a/c number",
-  "a/c no",
-  "a/c #",
-  "bank account",
-  "bank account number",
-  "bank account no",
-  "beneficiary account",
-  "beneficiary account number",
-  "beneficiary account no",
-  "current account",
-  "current account number",
-  "current account no",
-  "usd account",
-  "usd account number",
-  "usd account no",
+/** Every phrase with one part of each list, in their order. "" leaves a part out. */
+const phrasesOf = (...parts: readonly (readonly string[])[]): string[] =>
+  parts.reduce<string[]>(
+    (starts, options) =>
+      starts.flatMap((start) =>
+        options.map((option) => `${start} ${option}`.trim()),
+      ),
+    [""],
+  );
+
+const CURRENCIES = [
+  ...CURRENCY_CODES,
+  ...["cad", "chf", "cnh", "krw", "nzd", "rmb", "twd"],
+];
+
+const ACCOUNT = ["account", "accounts", "acct", "a/c"];
+const NUMBER = ["number", "no", "nos", "num", "#"];
+/** Whose account it is, as long as it is the payee's. */
+const PAYEES = [
+  ...["", "our", "new", "company", "payee", "payee's"],
+  ...["beneficiary", "beneficiary's"],
+];
+/** Which of the payee's accounts. */
+const KIND = [
+  ...["", "bank", "current", "savings", "business", "corporate"],
+  ...[...CURRENCIES, "us$", "s$", "hk$"],
 ];
 /** Whose account it is when it is not the payee's: the reader's own with the vendor, or a carrier's. */
-const OTHER_OWNERS = [
-  "your",
-  "customer",
-  "customer's",
-  "buyer",
-  "buyer's",
-  "client",
-  "client's",
-  "applicant's",
-  "importer's",
-  "consignee's",
-  "courier",
-  "freight",
-  "forwarder",
-  "forwarder's",
-  "shipping",
-  "dhl",
-  "fedex",
-  "tnt",
-  "ups",
-];
+export const OTHER_OWNERS: ReadonlySet<string> = new Set([
+  ...["your", "customer", "buyer", "client", "applicant", "importer"],
+  ...["consignee", "purchaser", "remitter", "payer", "courier", "freight"],
+  ...["forwarder", "shipping", "dhl", "fedex", "tnt", "ups"],
+]);
+
 const SWIFT = [
-  "swift",
-  "swift code",
-  "swift code no",
-  "swift code number",
-  "swift no",
-  "swift number",
-  "swift address",
-  "swift bic",
-  "swift bic code",
-  "swift code bic",
-  "bic",
-  "bic code",
-  "bic swift",
-  "bic swift code",
-  "bank swift",
-  "bank swift code",
+  ...phrasesOf(
+    ["", "bank", "beneficiary", "beneficiary's", "beneficiary bank"],
+    ["swift", "bic", "swift bic", "bic swift", "s.w.i.f.t."],
+    ["", "code", "no", "number", "address", "code no", "code number"],
+  ),
   "bank identifier code",
 ];
-const IBAN = [
-  "iban",
-  "iban code",
-  "iban no",
-  "iban number",
-  "international bank account number",
-];
-const ACCOUNT_NAME = [
-  "account name",
-  "account title",
-  "account holder",
-  "account holder name",
-];
+const IBAN = phrasesOf(
+  ["", "our", "beneficiary", "beneficiary's", ...CURRENCIES],
+  ["iban", "international bank account"],
+  ["", ...NUMBER, "code"],
+);
+
 const PAYEE = [
-  "beneficiary",
-  "beneficiary name",
-  "beneficiary's name",
-  "beneficiary company",
-  "name of beneficiary",
-  ...ACCOUNT_NAME,
-  // Without these, "bank account" would be read as the label of a number.
-  ...["bank", "beneficiary", "current", "usd"].flatMap((which) =>
-    ACCOUNT_NAME.map((label) => `${which} ${label}`),
+  ...phrasesOf(
+    ["beneficiary", "beneficiary's", "payee", "payee's"],
+    ["", "full", "legal", "registered"],
+    ["", "name", "company", "company name"],
   ),
-  "acct name",
-  "acc name",
-  "a/c name",
-  "name of account",
-  "name of account holder",
-  "payee",
-  "payee name",
+  // Without these, "bank account" would be read as the label of a number.
+  ...phrasesOf(
+    PAYEES,
+    KIND,
+    [...ACCOUNT, "acc"],
+    ["name", "title", "holder", "holder name", "holder's name", "owner"],
+  ),
+  ...phrasesOf(
+    ["name of", "name of the"],
+    ["beneficiary", "payee", "account", "account holder", "a/c"],
+  ),
   "pay to",
   "pay to the order of",
   "payable to",
@@ -140,41 +113,38 @@ const PAYEE = [
   "remittance to",
 ];
 
-/** The customer's own labels of a PO and a PI, and the ones a vendor's paper adds. */
-const MADE_OUT_TO = [
-  ...LABEL_ROWS.filter(
-    (row) => row.target === "customerName" || row.target === "billTo",
-  ).flatMap((row) => row.labels),
-  "buyer",
-  "buyer name",
-  "consignee",
-  "importer",
-  "messrs",
-];
+/** The customer's own labels of a PO and a PI, and the ones a vendor's paper adds. "Company name" could be anybody's. */
+const MADE_OUT_TO = phrasesOf(
+  [
+    ...LABEL_ROWS.filter(
+      (row) => row.target === "customerName" || row.target === "billTo",
+    )
+      .flatMap((row) => row.labels)
+      .filter((label) => !label.startsWith("company")),
+    ...["buyer", "consignee", "importer"],
+  ],
+  ["", "name", "company", "company name", "party"],
+);
 
 /** A bank the money passes through. Its codes are not the payee's. */
-const OTHER_BANK = [
-  "intermediary bank",
-  "intermediate bank",
-  "correspondent bank",
-  "corresponding bank",
-];
+const OTHER_BANK = phrasesOf(
+  [
+    ...["intermediary", "intermediate", "correspondent", "corresponding"],
+    ...["agent", "cover"],
+  ],
+  ["bank", "bank name", "bank details"],
+);
 
 /** The headings of a box, and the words that stand around a bank's. */
 const CAPTIONS = [
-  "account details",
-  "account information",
-  "bank details",
-  "bank information",
-  "bank account details",
-  "bank account information",
-  "beneficiary details",
-  "beneficiary information",
-  "beneficiary bank details",
-  "beneficiary account details",
-  "payee details",
-  "payment details",
-  "payment information",
+  ...phrasesOf(
+    ["account", "bank", "beneficiary", "beneficiary bank", "payee", "payment"],
+    ["details", "information"],
+  ),
+  ...phrasesOf(
+    ["bank account", "beneficiary account"],
+    ["details", "information"],
+  ),
   "payment instructions",
   "remittance details",
   "remittance instructions",
@@ -185,11 +155,10 @@ const CAPTIONS = [
   "account opening bank",
   "account type",
   "account code",
-  "beneficiary address",
-  "beneficiary bank",
-  "beneficiary bank name",
-  "beneficiary bank address",
-  "beneficiary's bank",
+  ...phrasesOf(
+    ["beneficiary", "beneficiary's"],
+    ["address", "bank", "bank name", "bank address"],
+  ),
   "bank",
   "bank name",
   "name of bank",
@@ -236,52 +205,67 @@ const labelsFor = (
     place,
   }));
 
-/**
- * Longest first, so "customer account no" is never read as "account no". Two
- * labels of the same length that say the same words keep the order below, so a
- * word that names a detail wins over the same word as a caption.
- */
+/** Of two labels with the same words the first one counts, so a word that names a detail is never a caption. */
 export const BOX_LABELS: readonly BoxLabel[] = [
-  ...labelsFor(ACCOUNT_NO, "bankAccountNo"),
+  ...labelsFor(PAYEE, "payee"),
+  ...labelsFor(
+    phrasesOf(PAYEES, KIND, [...ACCOUNT, "acc", "ac"], NUMBER),
+    "bankAccountNo",
+  ),
+  ...labelsFor(
+    phrasesOf(
+      ["", "bank"],
+      ACCOUNT,
+      NUMBER,
+      ["of", "of the"],
+      ["beneficiary", "payee"],
+    ),
+    "bankAccountNo",
+  ),
+  ...labelsFor(phrasesOf(PAYEES, KIND, ACCOUNT), "bankAccountNo", "number"),
+  ...labelsFor(NUMBER, "bankAccountNo", "joined"),
   ...labelsFor(SWIFT, "swiftCode"),
   ...labelsFor(IBAN, "iban"),
-  ...labelsFor(PAYEE, "payee"),
   ...labelsFor(MADE_OUT_TO, "madeOutTo"),
   ...labelsFor(OTHER_BANK, "otherBank"),
-  ...labelsFor(BARE_ACCOUNT, "bankAccountNo", "number"),
   ...labelsFor(["payment to", "transfer to"], "payee", "colon"),
+  ...labelsFor(["messrs", "m/s"], "madeOutTo", "opening"),
   ...labelsFor(["to"], "madeOutTo", "start"),
-  ...labelsFor(
-    OTHER_OWNERS.flatMap((owner) =>
-      [...ACCOUNT_NO, ...BARE_ACCOUNT].map((label) => `${owner} ${label}`),
-    ),
-    null,
-  ),
   ...labelsFor(CAPTIONS, null),
-].sort((a, b) => b.words.length - a.words.length);
+];
 
 /** Printed beside an account number, and no part of it. */
 export const ACCOUNT_CURRENCIES: ReadonlySet<string> = new Set(
-  [...CURRENCY_CODES, "cad", "chf", "cnh", "krw", "nzd", "rmb", "twd"].map(
-    (code) => code.toUpperCase(),
-  ),
+  CURRENCIES.map((code) => code.toUpperCase()),
 );
 
 /**
  * Words with the shape of a SWIFT code, down to a country's letters in the
  * fifth and sixth place: what a paper prints where its code should stand, and
- * places that stand near one.
+ * the places and banks that stand near one.
  */
 export const NOT_SWIFT_CODES: ReadonlySet<string> = new Set([
+  "ACCEPTED",
+  "ADVISING",
   "ATTACHED",
+  "BARCLAYS",
+  "COMMERCE",
+  "DEUTSCHE",
+  "DOCUMENT",
   "DONGGUAN",
+  "EMIRATES",
+  "HANGSENG",
+  "INSTRUCTION",
   "MESSAGES",
+  "OVERSEAS",
   "PAKISTAN",
   "PROVIDED",
   "REQUIRED",
   "SHANGHAI",
   "SUPPLIED",
   "TAICHUNG",
+  "TELEGRAPHIC",
   "THAILAND",
+  "TRANSACTION",
   "UNAVAILABLE",
 ]);

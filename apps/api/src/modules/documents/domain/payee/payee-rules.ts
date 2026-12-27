@@ -11,7 +11,7 @@ import {
   normaliseBankField,
   type RawBankDetails,
 } from "../../../governance/domain/bank-details.js";
-import type { PaymentBox, PrintedParties } from "./payment-box-reader.js";
+import type { PaymentBox, PrintedParties } from "./payment-box.js";
 
 type Paper = Omit<PrintedParties, "payeeName">;
 
@@ -26,11 +26,12 @@ export interface PayeeProblem {
 
 /**
  * How a detail was given, for the audit row. `TYPED_OVER` is typed although the
- * page prints another one: allowed, because a rule can read the wrong number,
- * and worth a word of its own, because it is also how a changed account could
- * be kept quiet.
+ * page prints another one, and `NONE_OVER` is none although the page may print
+ * one: both are allowed, because a rule can read the wrong number, and worth a
+ * word of their own, because they are also how a changed account could be kept
+ * quiet.
  */
-export type PayeeDetailNote = PayeeDetailWay | "TYPED_OVER";
+export type PayeeDetailNote = PayeeDetailWay | "TYPED_OVER" | "NONE_OVER";
 
 export type GivenDetails = Readonly<Record<BankDetailKey, GivenBankDetail>>;
 
@@ -87,8 +88,11 @@ export class PayeeRules {
       const found = box.details.find((detail) => detail.key === key)?.found;
       const printed = box.printedValue(key);
       if (answer.how === "NONE") {
-        if (found !== "none") problems.push({ key, code: "detail_printed" });
-        notes[key] = "NONE";
+        const isUnclear = found === "unclear";
+        if (found !== "none" && !isUnclear) {
+          problems.push({ key, code: "detail_printed" });
+        }
+        notes[key] = isUnclear ? "NONE_OVER" : "NONE";
         continue;
       }
       if (answer.how === "READ") {

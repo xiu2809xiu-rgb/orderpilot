@@ -44,11 +44,8 @@ import {
   PayeeRules,
   type PayeeDetailNote,
 } from "./domain/payee/payee-rules.js";
-import {
-  PaymentBoxReader,
-  type PaymentBox,
-  type PrintedParties,
-} from "./domain/payee/payment-box-reader.js";
+import type { PaymentBox, PrintedParties } from "./domain/payee/payment-box.js";
+import { PaymentBoxReader } from "./domain/payee/payment-box-reader.js";
 import { namesSpectra } from "./domain/extraction/rule-parties.js";
 import { servesFields } from "./domain/review/type-decision.js";
 

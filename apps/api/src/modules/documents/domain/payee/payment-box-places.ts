@@ -3,12 +3,15 @@ import {
   type RuleBoard,
   type RulePiece,
 } from "../extraction/po-rule-pieces.js";
-import type { Box } from "../text-layer.js";
+import { isCell } from "../grid-layer.js";
+import type { Segment } from "../text-layer.js";
 import type { PaymentBoxLabels } from "./payment-box-labels.js";
 import { ACCOUNT_CURRENCIES } from "./payment-box-words.js";
 
-/** One column of a printed box, in percent of the page, and how far down its value may stand. */
+/** Left edges no further apart than this, in percent of the page, are one column. */
 export const SAME_COLUMN = 3;
+/** So are a label and a value that stands in a little, or under its middle. */
+const INDENT = 6;
 const ROWS_BELOW = 2;
 /** The line under a value is one of the next few rows: another column may print its own in between. */
 const ROWS_UNDER = 4;
@@ -18,56 +21,82 @@ const SAME_BLOCK = 35;
 const BLOCK_GAP = 0.25;
 /** A line with more space above it than this many of its own heights starts something else. */
 const LINE_GAP = 1.2;
+/** No payment box has more columns than this. */
+const MOST_BESIDE = 12;
+
+/** Some text and the piece it starts in. */
+export interface Line {
+  readonly text: string;
+  readonly piece: RulePiece;
+}
+
+/** What stands to the right of a piece, up to the next label. */
+export interface Beside {
+  /** In the same block of the page. */
+  readonly near: readonly RulePiece[];
+  /** The first piece of the next block. */
+  readonly across: RulePiece | null;
+}
 
 /** A colon or a currency in a column or a line of its own is not a value. */
-function saysNothing(text: string): boolean {
-  const words = wordsOf(text);
-  const [only] = words;
-  return (
-    only === undefined ||
-    (words.length === 1 && ACCOUNT_CURRENCIES.has(only.w.toUpperCase()))
-  );
-}
+export const saysNothing = (text: string): boolean =>
+  wordsOf(text).every(({ w }) => ACCOUNT_CURRENCIES.has(w.toUpperCase()));
+
+const middleOf = ({ box }: Segment): number => (box[0] + box[2] / 2) * 100;
 
 /** Where a value stands when its label's own piece does not hold it, and where it may go on (ADR 0113). */
 export class PaymentBoxPlaces {
   constructor(
     private readonly board: RuleBoard,
     private readonly labels: PaymentBoxLabels,
-    private readonly boxOf: (piece: RulePiece) => Box | null,
+    private readonly segmentOf: (piece: RulePiece) => Segment | null,
   ) {}
 
-  /**
-   * Whether a piece to the right of another one is in another block of the page.
-   * The gap says so and not the distance of their left edges: the cells of a
-   * sheet touch, however wide they are.
-   */
-  isAcross(left: RulePiece, right: RulePiece): boolean {
-    if (left.row !== right.row) return false;
-    const before = this.boxOf(left);
-    const after = this.boxOf(right);
-    if (before === null || after === null) return true;
-    return after[0] - (before[0] + before[2]) > BLOCK_GAP;
+  beside(piece: RulePiece): Beside {
+    const near: RulePiece[] = [];
+    const right = this.board
+      .piecesIn(piece.page, piece.row)
+      .filter(({ order }) => order > piece.order)
+      .slice(0, MOST_BESIDE);
+    let last = piece;
+    let isAcross = false;
+    for (const other of right) {
+      if (this.labels.opens(other)) break;
+      isAcross ||= this.isAcross(last, other);
+      last = other;
+      if (saysNothing(other.text)) continue;
+      if (isAcross) return { near, across: other };
+      near.push(other);
+    }
+    return { near, across: null };
   }
 
-  /** To the right of a label, then below it. A piece that starts with a label is another value's. */
-  beside(label: RulePiece): RulePiece[] {
-    let right = this.board.rightOf(label);
-    while (right !== null && saysNothing(right.text)) {
-      right = this.board.rightOf(right);
+  /** The value in the column of a label, one or two rows down. Null when a label stands there. */
+  below(label: RulePiece): RulePiece | null {
+    for (const row of this.board.rowsOf(label.page)) {
+      if (row <= label.row) continue;
+      if (row - label.row > ROWS_BELOW) return null;
+      const [nearest] = this.board
+        .piecesIn(label.page, row)
+        .filter((piece) => this.isInColumn(label, piece))
+        .sort((a, b) => Math.abs(a.x - label.x) - Math.abs(b.x - label.x));
+      if (nearest === undefined) continue;
+      if (this.labels.opens(nearest)) return null;
+      if (!saysNothing(nearest.text)) return nearest;
+      const [value] = this.beside(nearest).near;
+      if (value !== undefined) return value;
     }
-    const below = this.board.below(label, SAME_COLUMN, ROWS_BELOW)?.piece;
-    return [right, below ?? null].filter(
-      (one): one is RulePiece => one !== null && !this.labels.opens(one),
-    );
+    return null;
   }
 
   /**
    * The first line right under a value that says something: a second account, or
    * the rest of a long number. Null for a line with a label, its own or one
-   * before it, because that line is another value's.
+   * before it, and for one with a number before the value's column, because that
+   * line is another value's.
    */
-  under(label: RulePiece, value: RulePiece): string | null {
+  under(label: RulePiece, value: RulePiece): Line | null {
+    const from = Math.min(label.x, value.x) - SAME_COLUMN;
     const furthest = value.x + (value === label ? SAME_BLOCK : SAME_COLUMN);
     let above = value;
     for (const row of this.board.rowsOf(value.page)) {
@@ -77,36 +106,67 @@ export class PaymentBoxPlaces {
       const [any] = pieces;
       if (any === undefined || !this.isRightUnder(above, any)) return null;
       const here = pieces.filter(
-        ({ x }) => x >= label.x - SAME_COLUMN && x <= value.x + SAME_BLOCK,
+        ({ x }) => x >= from && x <= value.x + SAME_BLOCK,
       );
       const [first] = here;
-      if (first === undefined || first.x > furthest) continue;
+      if (first === undefined) continue;
+      if (first.x > furthest && !this.isInColumn(value, first)) continue;
       if (this.labels.opens(first) || this.isLabelled(first)) return null;
+      const isBefore = (piece: RulePiece): boolean =>
+        piece.x < value.x && !this.isInColumn(value, piece);
+      if (here.some((one) => isBefore(one) && /[0-9]/.test(one.text))) {
+        return null;
+      }
       const labelled = here.findIndex((piece) => this.labels.opens(piece));
-      const line = (labelled === -1 ? here : here.slice(0, labelled))
-        .map(({ text }) => text)
+      const text = (labelled === -1 ? here : here.slice(0, labelled))
+        .map((piece) => piece.text)
         .join(" ");
-      if (!saysNothing(line)) return line;
+      if (!saysNothing(text)) return { text, piece: first };
       above = first;
     }
     return null;
+  }
+
+  /**
+   * Whether a piece to the right of another one is in another block of the page.
+   * The gap says so and not the distance of their left edges. The cells of a
+   * sheet have no blocks: a merged one leaves empty ones before its neighbour.
+   */
+  private isAcross(left: RulePiece, right: RulePiece): boolean {
+    const before = this.segmentOf(left);
+    const after = this.segmentOf(right);
+    if (before === null || after === null) return true;
+    if (isCell(before) && isCell(after)) return false;
+    return after.box[0] - (before.box[0] + before.box[2]) > BLOCK_GAP;
+  }
+
+  private isInColumn(label: RulePiece, value: RulePiece): boolean {
+    const further = value.x - label.x;
+    if (Math.abs(further) <= SAME_COLUMN) return true;
+    const upper = this.segmentOf(label);
+    const lower = this.segmentOf(value);
+    if (upper === null || lower === null || isCell(lower)) return false;
+    return (
+      (further > 0 && further <= INDENT) ||
+      Math.abs(middleOf(lower) - middleOf(upper)) <= INDENT
+    );
   }
 
   /** Whether the piece before this one is a label that still wants its value. */
   private isLabelled(piece: RulePiece): boolean {
     const before = this.board
       .piecesIn(piece.page, piece.row)
-      .findLast(({ x }) => x < piece.x);
+      .findLast(({ order }) => order < piece.order);
     if (before === undefined || this.isAcross(before, piece)) return false;
     const [label] = this.labels.in(before);
     return label?.from === 0 && saysNothing(before.text.slice(label.to));
   }
 
   private isRightUnder(above: RulePiece, below: RulePiece): boolean {
-    const upper = this.boxOf(above);
-    const lower = this.boxOf(below);
+    const upper = this.segmentOf(above);
+    const lower = this.segmentOf(below);
     if (upper === null || lower === null) return false;
-    const [, top, , height] = upper;
-    return lower[1] - (top + height) <= LINE_GAP * height;
+    const [, top, , height] = upper.box;
+    return lower.box[1] - (top + height) <= LINE_GAP * height;
   }
 }

@@ -135,6 +135,31 @@ describe("a vendor's bank details as a person gives them", () => {
     });
   });
 
+  it("lets a person say that there is none when it is not clear, and notes that", () => {
+    const unclear = boxOf(
+      [[8, "Account no: 12 345"]],
+      [[8, "SWIFT: DEMOZZ00XXX"]],
+    );
+    expect(unclear.details[0]?.found).toBe("unclear");
+    expect(
+      rules.judge({ ...READ, bankAccountNo: { how: "NONE" } }, unclear),
+    ).toEqual({
+      ok: true,
+      raw: { swiftCode: "DEMOZZ00XXX" },
+      notes: { bankAccountNo: "NONE_OVER", swiftCode: "READ", iban: "NONE" },
+    });
+    expect(
+      rules.judge(
+        { ...READ, bankAccountNo: { how: "TYPED", value: ACCOUNT } },
+        unclear,
+      ),
+    ).toMatchObject({ ok: true, notes: { bankAccountNo: "TYPED" } });
+    expect(rules.judge(READ, unclear)).toEqual({
+      ok: false,
+      problems: [{ key: "bankAccountNo", code: "detail_not_read" }],
+    });
+  });
+
   it("answers every problem at once, and repeats no value", () => {
     const outcome = rules.judge(
       {

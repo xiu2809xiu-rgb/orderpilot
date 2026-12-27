@@ -1,14 +1,30 @@
-import { wordsOf, type RulePiece } from "../extraction/po-rule-pieces.js";
-import { BOX_LABELS, type BoxLabel } from "./payment-box-words.js";
+import {
+  wordsOf,
+  type RulePiece,
+  type Word,
+} from "../extraction/po-rule-pieces.js";
+import { endsLikeCompany } from "../extraction/rule-parties.js";
+import {
+  BOX_LABELS,
+  OTHER_OWNERS,
+  type BoxLabel,
+} from "./payment-box-words.js";
 
 /** A label found inside a piece, and where it stands in the piece's text. */
 export interface LabelHit {
   readonly label: BoxLabel;
   readonly from: number;
+  /**
+   * Where its value can start: after its words, after a note about them in
+   * brackets or in another script, and after a second label joined to it
+   * ("A/C No. / IBAN").
+   */
   readonly to: number;
   readonly colon: boolean;
-  /** No letter stands before it in its piece, so it is no word of a sentence. */
+  /** No word stands before it in its piece, so it is no word of a sentence. */
   readonly opens: boolean;
+  /** False when an unknown word before it says whose account it is ("Demo Bank A/C"). */
+  readonly sure: boolean;
 }
 
 /** What stands after a label, up to the next one that ends it. */
@@ -25,17 +41,60 @@ export interface LabelZone {
  */
 export const LONGEST_PIECE = 2_000;
 
-const COLON_NEXT = /^\s*[:：]/u;
+const COLON_NEXT = /^[\s.]*:/;
 const NUMBER_NEXT = /^[\s.#]*[A-Za-z]{0,4}[0-9]{2}/;
-const HAS_LETTER = /\p{L}/u;
+/** A word of another script before a label is most often the same label again. */
+const HAS_LETTER = /\p{Script=Latin}/u;
+/** A note about a label: in brackets, the bracket that closes one, or its words in another script. */
+const NOTE = /^[\s.]*(?:\([^()]{0,40}\)|\)|[\p{Lo}\p{M}]{1,12})/u;
+const MOST_NOTES = 3;
+/** Nothing but one of these between two labels makes them one label with two names. */
+const JOINS = /^[\s.]*(?:[/&(]|(?:and|or)\s)\s*$/i;
+/** One of these between two words says that they are no single label: "Beneficiary: Swift Components Ltd". */
+const PARTS_LABELS = /[:;,|]/;
+/** A label at the end of more words than this ends a sentence. */
+const FEW_WORDS = 4;
 
-/** The labels by their first word, longest first within it. */
-const BY_FIRST_WORD = new Map<string, BoxLabel[]>();
-for (const label of BOX_LABELS) {
-  const [first] = label.words;
-  if (first === undefined) continue;
-  BY_FIRST_WORD.set(first, [...(BY_FIRST_WORD.get(first) ?? []), label]);
+/** The labels as a tree of words, so that thousands of them cost no more to look through than a few. */
+class LabelTree {
+  private readonly next = new Map<string, LabelTree>();
+  private label: BoxLabel | null = null;
+
+  static of(labels: readonly BoxLabel[]): LabelTree {
+    const root = new LabelTree();
+    for (const label of labels) {
+      let node = root;
+      for (const word of label.words) {
+        let after = node.next.get(word);
+        if (after === undefined) {
+          after = new LabelTree();
+          node.next.set(word, after);
+        }
+        node = after;
+      }
+      node.label ??= label;
+    }
+    return root;
+  }
+
+  /** The labels that the words of a text spell from this one on, longest first. */
+  at(text: string, words: readonly Word[], place: number): BoxLabel[] {
+    const found: BoxLabel[] = [];
+    let last = words[place];
+    let node = this.next.get(last?.w ?? "");
+    for (let at = place + 1; node !== undefined; at += 1) {
+      if (node.label !== null) found.unshift(node.label);
+      const word = words[at];
+      if (word === undefined) break;
+      if (PARTS_LABELS.test(text.slice(last?.end, word.start))) break;
+      last = word;
+      node = node.next.get(word.w);
+    }
+    return found;
+  }
 }
+
+const LABELS = LabelTree.of(BOX_LABELS);
 
 /** The labels of every piece of a document from left to right: one piece often holds a whole payment box. */
 export class PaymentBoxLabels {
@@ -71,34 +130,99 @@ export class PaymentBoxLabels {
     const words = wordsOf(text);
     const hits: LabelHit[] = [];
     for (let at = 0; at < words.length; at += 1) {
-      const first = words[at];
-      if (first === undefined) break;
-      for (const label of BY_FIRST_WORD.get(first.w) ?? []) {
-        const last = words[at + label.words.length - 1];
-        if (last === undefined) continue;
-        if (!label.words.every((w, i) => words[at + i]?.w === w)) continue;
-        const rest = text.slice(last.end, last.end + 12);
-        const hit: LabelHit = {
-          label,
-          from: first.start,
-          to: last.end,
-          colon: COLON_NEXT.test(rest),
-          opens: !HAS_LETTER.test(text.slice(0, first.start)),
-        };
-        const alone = label.words.length === words.length;
-        if (!alone && !counts(hit, rest)) continue;
+      for (const label of LABELS.at(text, words, at)) {
+        const hit = hitAt(text, words, at, label, hits[hits.length - 1]);
+        if (hit === null) continue;
         hits.push(hit);
         at += label.words.length - 1;
         break;
       }
     }
-    return hits;
+    return joined(text, hits);
   }
 }
 
-/** Whether these words are a label where they stand, for one that shares its piece with other words. */
-function counts({ label, colon, opens }: LabelHit, rest: string): boolean {
-  if (label.place === "anywhere") return true;
-  if (label.place === "number") return colon || NUMBER_NEXT.test(rest);
-  return colon && (label.place === "colon" || opens);
+/** A label where these words are one, or null where they are words of something else. */
+function hitAt(
+  text: string,
+  words: readonly Word[],
+  at: number,
+  label: BoxLabel,
+  before: LabelHit | undefined,
+): LabelHit | null {
+  const first = words[at];
+  const last = words[at + label.words.length - 1];
+  if (first === undefined || last === undefined) return null;
+  const to = afterNotes(text, last.end);
+  const rest = text.slice(to, to + 12);
+  const hit = {
+    from: first.start,
+    to,
+    colon: COLON_NEXT.test(rest),
+    opens: !HAS_LETTER.test(text.slice(0, first.start)),
+    sure: true,
+  };
+  if (label.place === "joined") {
+    const isJoined =
+      before?.label.target === "payee" &&
+      JOINS.test(text.slice(before.to, first.start));
+    return isJoined ? { ...hit, label } : null;
+  }
+  const alone = label.words.length === words.length;
+  if (label.target === "bankAccountNo" || label.target === "payee") {
+    const owner = ownerBefore(words, at);
+    if (owner !== null) {
+      return { ...hit, label: { ...label, target: null }, from: owner.start };
+    }
+  }
+  if (alone || label.place === "anywhere") return { ...hit, label };
+  if (label.place === "opening") return hit.opens ? { ...hit, label } : null;
+  if (label.place !== "number") {
+    const counts = hit.colon && (label.place === "colon" || hit.opens);
+    return counts ? { ...hit, label } : null;
+  }
+  if (hit.colon || NUMBER_NEXT.test(rest)) return { ...hit, label };
+  const ends = rest.trim() === "" && words.length <= FEW_WORDS;
+  return ends ? { ...hit, label, sure: hit.opens } : null;
+}
+
+/** "Your", "Customer's" or "DHL" right before an account's label: the account is not the payee's. */
+function ownerBefore(words: readonly Word[], at: number): Word | null {
+  const before = words[at - 1];
+  const owner = before?.w === "s" ? words[at - 2] : before;
+  return owner !== undefined && OTHER_OWNERS.has(owner.w) ? owner : null;
+}
+
+/** Past the notes on a label, when a colon or nothing stands after them. A number or a company in brackets is a value. */
+function afterNotes(text: string, end: number): number {
+  let to = end;
+  for (let count = 0; count < MOST_NOTES; count += 1) {
+    const note = NOTE.exec(text.slice(to, to + 64))?.[0];
+    if (note === undefined || /[0-9]{4}/.test(note)) break;
+    if (endsLikeCompany(note)) break;
+    to += note.length;
+  }
+  const rest = text.slice(to);
+  return rest.trim() === "" || COLON_NEXT.test(rest) ? to : end;
+}
+
+/** "A/C No. / IBAN: ..." is one label with two names, so what stands after the second is the value of both. */
+function joined(text: string, hits: readonly LabelHit[]): LabelHit[] {
+  const made = [...hits];
+  for (let at = made.length - 2; at >= 0; at -= 1) {
+    const hit = made[at];
+    const next = made[at + 1];
+    if (hit === undefined || next === undefined) continue;
+    if (!JOINS.test(text.slice(hit.to, next.from))) continue;
+    made[at] = { ...hit, to: next.to, colon: next.colon };
+  }
+  // A label opens its piece when the one it is joined to does.
+  for (let at = 1; at < made.length; at += 1) {
+    const hit = made[at];
+    const before = made[at - 1];
+    if (hit === undefined || before === undefined) continue;
+    if (before.opens && before.to === hit.to)
+      made[at] = { ...hit, opens: true };
+  }
+  return made;
 }
