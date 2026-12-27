@@ -166,7 +166,9 @@ describe("what a timer of the page's own wants to do", () => {
 
   it("is done once when they are back, and not when it is noticed that they have left", () => {
     const run = vi.fn();
-    vi.advanceTimersByTime(30 * MINUTE + MINUTE / 2);
+    vi.advanceTimersByTime(MINUTE / 2);
+    use();
+    vi.advanceTimersByTime(30 * MINUTE);
     // They have left, and the look that notices it comes half a minute later.
     tab.whenHere(run);
     vi.advanceTimersByTime(10 * MINUTE);

@@ -158,6 +158,7 @@ describe("a page that somebody comes back to", () => {
     const catchUp = vi.spyOn(apiClient, "catchUp").mockResolvedValue(true);
     const { unmount } = watch(900, renewed);
     await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(catchUp).not.toHaveBeenCalled();
     use();
     expect(catchUp).toHaveBeenCalledOnce();
     // Once for each return, and not for all that they do then.
