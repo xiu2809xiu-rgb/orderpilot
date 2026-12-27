@@ -38,9 +38,16 @@ const quietCustomer = () =>
     "customers",
     (row) => row.overdueOrders === 0 && Number(row.openOrders) > 1,
   );
-const vendorWithOrders = () =>
-  firstNo("vendors", (row) => Number(row.openPurchaseOrders) > 1);
+const lateVendor = () =>
+  firstNo("vendors", (row) => Number(row.overduePurchaseOrders) > 0);
+const quietVendor = () =>
+  firstNo(
+    "vendors",
+    (row) =>
+      row.overduePurchaseOrders === 0 && Number(row.openPurchaseOrders) > 1,
+  );
 const shortItem = () => firstNo("items", (row) => row.availability === "short");
+const lowItem = () => firstNo("items", (row) => row.availability === "low");
 const itemInStock = () => firstNo("items", (row) => row.availability === "ok");
 
 const SIZES = [
@@ -72,14 +79,34 @@ for (const { size, use } of SIZES) {
       await picture(`records-customer-late-${size}`);
     });
 
-    test("a vendor", async ({ page, picture }) => {
-      await openPage(page, "FINANCE", `vendors/${await vendorWithOrders()}`);
+    test("a vendor with a late delivery", async ({ page, picture }) => {
+      await openPage(page, "FINANCE", `vendors/${await lateVendor()}`);
       await picture(`records-vendor-${size}`);
     });
 
     test("an item that is short", async ({ page, picture }) => {
       await openPage(page, "PRODUCT_MANAGER", `items/${await shortItem()}`);
       await picture(`records-item-short-${size}`);
+    });
+
+    test("everything folded away, opened", async ({ page, picture }) => {
+      await page.setViewportSize({
+        width: use.viewport.width,
+        height: size === "390" ? 3000 : 2400,
+      });
+      for (const [role, kind, no] of [
+        ["FINANCE", "customer", await lateCustomer()],
+        ["FINANCE", "vendor", await lateVendor()],
+        ["PRODUCT_MANAGER", "item", await shortItem()],
+      ] as const) {
+        await openPage(page, role, `${kind}s/${no}`);
+        for (const fold of await page.locator("main details > summary").all()) {
+          await fold.click();
+        }
+        await untilQuiet(page);
+        await page.mouse.move(1, 1);
+        await picture(`records-${kind}-open-${size}`);
+      }
     });
   });
 }
@@ -100,32 +127,41 @@ test.describe("the other states", () => {
     await picture("records-customer-masked-1440");
   });
 
+  test("a vendor with nothing late", async ({ page, picture }) => {
+    await openPage(page, "PRODUCT_MANAGER", `vendors/${await quietVendor()}`);
+    await picture("records-vendor-quiet-1440");
+  });
+
   test("a vendor, for a role that may not see its bank", async ({
     page,
     picture,
   }) => {
-    await openPage(page, "SUPPORT", `vendors/${await vendorWithOrders()}`);
+    await openPage(page, "SUPPORT", `vendors/${await lateVendor()}`);
+    await page.locator("main summary", { hasText: "Bank account" }).click();
+    await page.mouse.move(1, 1);
     await picture("records-vendor-masked-1440");
   });
 
-  test("an item with enough stock", async ({ page, picture }) => {
+  test("an item that is low, and one with enough stock", async ({
+    page,
+    picture,
+  }) => {
+    await openPage(page, "PRODUCT_MANAGER", `items/${await lowItem()}`);
+    await picture("records-item-low-1440");
     await openPage(page, "PRODUCT_MANAGER", `items/${await itemInStock()}`);
     await picture("records-item-1440");
   });
 
-  test("everything folded away, opened", async ({ page, picture }) => {
-    await page.setViewportSize({ width: 1440, height: 2400 });
-    for (const [role, kind, no] of [
-      ["FINANCE", "customer", await lateCustomer()],
-      ["FINANCE", "vendor", await vendorWithOrders()],
-      ["PRODUCT_MANAGER", "item", await shortItem()],
-    ] as const) {
-      await openPage(page, role, `${kind}s/${no}`);
-      for (const fold of await page.locator("main details > summary").all()) {
-        await fold.click();
-      }
-      await untilQuiet(page);
-      await picture(`records-${kind}-open-1440`);
-    }
+  test("the order that New order starts for a customer", async ({
+    page,
+    picture,
+  }) => {
+    await openPage(page, "SUPPORT", `customers/${await lateCustomer()}`);
+    await page.getByRole("link", { name: /^New order/ }).click();
+    await expect(page).toHaveURL(/\/orders\/new\?customer=/);
+    await expect(page.getByRole("combobox").first()).toBeVisible();
+    await untilQuiet(page);
+    await page.mouse.move(1, 1);
+    await picture("records-new-order-1440");
   });
 });
