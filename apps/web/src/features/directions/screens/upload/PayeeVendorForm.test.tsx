@@ -194,6 +194,10 @@ describe("a bank detail of a vendor's paper", () => {
     const { user } = mountPayee();
     await user.click(await typeInstead("account number"));
     expect(anyFormDirty()).toBe(true);
+    await user.type(
+      await screen.findByRole("textbox", { name: /Account number/ }),
+      "000",
+    );
     await user.click(await press("Use what is printed: account number"));
     expect(anyFormDirty()).toBe(false);
   });
@@ -408,7 +412,7 @@ describe("a bank detail of a vendor's paper", () => {
     ]);
   });
 
-  it("puts the server's refusal at the field it is about, and keeps what was typed", async () => {
+  it("puts the server's refusal at the field it is about, and keeps what was typed until the printed one is taken", async () => {
     const stand = servePayee();
     serveVendors();
     const { user } = mountPayee();
@@ -424,16 +428,17 @@ describe("a bank detail of a vendor's paper", () => {
       details: [{ path: "details.bankAccountNo", message: "bad_format" }],
     };
     await user.click(await press(SAVE));
-    expect(
-      await screen.findByText(
-        "An account number has 4 to 34 letters and digits, and at least 4 digits.",
-      ),
-    ).toBeVisible();
+    const refused = await screen.findByText(
+      "An account number has 4 to 34 letters and digits, and at least 4 digits.",
+    );
+    expect(refused).toBeVisible();
     const field = screen.getByRole("textbox", { name: /Account number/ });
     expect(field).toHaveValue("000-111-222");
     await waitFor(() => {
       expect(field).toHaveFocus();
     });
+    await user.click(await press("Use what is printed: account number"));
+    expect(refused).not.toBeInTheDocument();
   });
 });
 

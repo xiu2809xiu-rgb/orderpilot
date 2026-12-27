@@ -717,7 +717,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
       "governance.bank-baseline.recorded",
     );
     expect(recorded).toMatchObject({
-      actorUserId: browser.session.user.id,
+      actor: { kind: "user", userId: browser.session.user.id, role: "SUPPORT" },
       ip: decided?.ip,
       traceId: decided?.traceId,
     });
