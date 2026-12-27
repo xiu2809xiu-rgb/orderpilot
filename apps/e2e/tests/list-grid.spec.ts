@@ -135,7 +135,9 @@ test.describe("The same grid on the Orders workspace", () => {
     await expect(page.getByRole("menuitem")).toHaveCount(0);
   });
 
-  test("Quick look from the row menu opens the side peek", async ({ page }) => {
+  test("Quick look from the row menu opens the side panel", async ({
+    page,
+  }) => {
     await signInAs(page, "SUPPORT");
     await page.goto("/orders?source=sample");
     await page
