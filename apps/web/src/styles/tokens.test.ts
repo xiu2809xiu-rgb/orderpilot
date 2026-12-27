@@ -81,6 +81,8 @@ function textPairs(): [string, string[]][] {
   // stage rail's second line and the small print sit on it in the faint tier.
   pairs.push(["faint-foreground", ["accent", "panel-strong"]]);
   pairs.push(["faint-foreground", ["dx-hover-bg", "panel-strong"]]);
+  // A link in a record's table takes this ink on the row under the pointer.
+  pairs.push(["accent-foreground", ["dx-hover-bg", "panel-strong"]]);
   pairs.push(["primary-foreground", ["primary"]]);
   pairs.push(["avatar-foreground", ["avatar-fill"]]);
   pairs.push(["destructive-foreground", ["destructive"]]);
@@ -186,6 +188,16 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
       if (ratio < 4.5) failures.push(`${text} on ${what}: ${ratio.toFixed(2)}`);
     }
     expect(failures).toEqual([]);
+  });
+
+  it("lights the cell that stays in place in the colour of the rest of its row", () => {
+    const { r, g, b } = surface(t, ["dx-hover-bg", "panel-strong"]);
+    expect(colour("dx-hover-solid")).toEqual({
+      r: Math.round(r),
+      g: Math.round(g),
+      b: Math.round(b),
+      a: 1,
+    });
   });
 
   it("keeps the work panel opaque enough for table text", () => {

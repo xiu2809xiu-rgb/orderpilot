@@ -14,6 +14,11 @@ export type MasterDataItem200DataPurchaseLinesItem = {
   orderDate: string;
   /** @minLength 1 */
   expectedReceiptDate: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  daysOverdue: number;
   /** @pattern ^-?\d{1,15}(\.\d{1,4})?$ */
   outstandingQuantity: string;
   unitCost: MasterDataItem200DataPurchaseLinesItemUnitCost;

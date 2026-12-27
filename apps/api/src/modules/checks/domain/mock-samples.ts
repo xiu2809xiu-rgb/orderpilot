@@ -154,6 +154,17 @@ const WHAT_WAS_DUE: Partial<Record<SampleScreenState, string>> = {
   "sample-invoiced": "Balance",
 };
 
+/** What an order waits for, as the subject of "was due on 17 Dec 2026": "AWB", "Payment". */
+export function whatIsDue({
+  scenario,
+  sampleScreenState,
+}: SampleOrder): string {
+  if (scenario.kind === "awb-overdue") {
+    return scenario.documentType === "AWB" ? "AWB" : "Bill of lading";
+  }
+  return WHAT_WAS_DUE[sampleScreenState] ?? "The next step";
+}
+
 /**
  * Overdue as the dataset states it: the order has work waiting that fell due
  * before today. The words come from the dataset's scenario or the step. No
@@ -169,19 +180,11 @@ export function mockOverdue(order: SampleOrder, asOf: string): OverdueFlag {
     (Date.parse(`${asOf}T00:00:00Z`) - Date.parse(`${due}T00:00:00Z`)) /
       86_400_000,
   );
-  if (scenario.kind === "awb-overdue") {
-    const what = scenario.documentType === "AWB" ? "AWB" : "Bill of lading";
-    return {
-      overdue: true,
-      daysOverdue: days,
-      reason: `${what} was due on ${inWords(scenario.dueDate)}`,
-    };
-  }
-  const what = WHAT_WAS_DUE[order.sampleScreenState] ?? "The next step";
+  const on = scenario.kind === "awb-overdue" ? scenario.dueDate : due;
   return {
     overdue: true,
     daysOverdue: days,
-    reason: `${what} was due on ${inWords(due)}`,
+    reason: `${whatIsDue(order)} was due on ${inWords(on)}`,
   };
 }
 

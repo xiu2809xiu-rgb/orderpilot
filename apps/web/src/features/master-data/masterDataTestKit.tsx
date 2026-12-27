@@ -1,13 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { vi } from "vitest";
 import i18n from "@/i18n";
 import type {
+  MasterDataCustomer200,
   MasterDataFilters200,
   MasterDataItem200,
   MasterDataItems200,
+  MasterDataVendor200,
 } from "@/lib/api/generated/model";
-import type { Role } from "@orderpilot/shared";
+import type {
+  CustomerDetail,
+  ItemDetail,
+  Role,
+  VendorDetail,
+} from "@orderpilot/shared";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import CustomerDetailPage from "./CustomerDetailPage";
@@ -104,6 +112,7 @@ export const shortItem = {
           purchaseOrderNo: null,
           purchaseOrderStatus: null,
         },
+        overdue: null,
       },
       {
         orderNo: "SO-0013",
@@ -115,6 +124,7 @@ export const shortItem = {
         quantity: "30",
         heldOut: false,
         shortfall: null,
+        overdue: null,
       },
     ],
     salesOrderBreakdown: {
@@ -127,6 +137,126 @@ export const shortItem = {
   },
   meta: { mock: true },
 } as MasterDataItem200;
+
+/** The item above with some of it changed. */
+export const itemRecord = (
+  patch: Partial<ItemDetail> = {},
+): MasterDataItem200 => ({
+  ...shortItem,
+  data: { ...shortItem.data, ...patch },
+});
+
+/** A delivery of an item on its way, and on time. */
+export const purchaseLine = (
+  patch: Partial<ItemDetail["purchaseLines"][number]> = {},
+): ItemDetail["purchaseLines"][number] => ({
+  purchaseOrderNo: "PO-0041",
+  orderDate: "2026-10-20",
+  expectedReceiptDate: "2026-11-24",
+  daysOverdue: 0,
+  outstandingQuantity: "300",
+  unitCost: shown("item.unitCost", "12.00"),
+  sprRecordNo: null,
+  ...patch,
+});
+
+/** An order of a customer that is on time. */
+export const customerOrder = (
+  orderNo: string,
+  patch: Partial<CustomerDetail["orders"][number]> = {},
+): CustomerDetail["orders"][number] => ({
+  orderNo,
+  externalDocumentNo: `CPO-${orderNo}`,
+  orderDate: "2026-11-02",
+  shipmentDate: "2026-11-30",
+  status: "Packing",
+  amount: shown("order.amount", "5000.00"),
+  overdue: null,
+  ...patch,
+});
+
+/** A customer with one late order, one to ship, and part of its credit used. */
+export const customerRecord = (
+  patch: Partial<CustomerDetail> = {},
+): MasterDataCustomer200 => ({
+  data: {
+    no: "C-0003",
+    name: "Synthetic Traders",
+    countryRegionCode: "IN",
+    currencyCode: "USD",
+    paymentTermsCode: "30% DEPOSIT",
+    addressLine1: "12 Synthetic Road",
+    addressLine2: "Unit 3A",
+    city: "Mumbai",
+    state: "Maharashtra",
+    postalCode: "400001",
+    taxRegistrationNumber: "INZZ00000000001",
+    creditLimitLcy: shown("customer.creditLimitLcy", "108000.00"),
+    balanceLcy: shown("customer.balanceLcy", "34107.09"),
+    orders: [
+      customerOrder("SO-0024", {
+        overdue: {
+          daysOverdue: 11,
+          what: "Bill of lading",
+          dueDate: "2026-10-22",
+        },
+      }),
+      customerOrder("SO-0031"),
+    ],
+    ...patch,
+  },
+  meta: { mock: true },
+});
+
+/** An open purchase order that is on time. */
+export const purchaseOrder = (
+  no: string,
+  patch: Partial<VendorDetail["openPurchaseOrders"][number]> = {},
+): VendorDetail["openPurchaseOrders"][number] => ({
+  no,
+  orderDate: "2026-11-02",
+  expectedReceiptDate: "2026-11-20",
+  daysOverdue: 0,
+  lines: 1,
+  outstandingQuantity: "120",
+  total: shown("purchaseOrder.total", "2400.00"),
+  sprRecordNo: null,
+  ...patch,
+});
+
+/** A vendor with nothing on order, no bank account and no items. */
+export const vendorRecord = (
+  patch: Partial<VendorDetail> = {},
+): MasterDataVendor200 => ({
+  data: {
+    no: "V-0001",
+    name: "Synthetic Vendor One",
+    currencyCode: "USD",
+    paymentTermsCode: "30 DAYS",
+    balanceLcy: shown("vendor.balanceLcy", "1200.00"),
+    bankAccounts: [],
+    openPurchaseOrders: [],
+    items: [],
+    ...patch,
+  },
+  meta: { mock: true },
+});
+
+/** Answers a phone's width to the pages that ask for it. Undone by `vi.unstubAllGlobals`. */
+export function onAPhone() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 767px)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+/** Stands in for the order form, and says how it was asked for. */
+function OrderForm() {
+  const { pathname, search } = useLocation();
+  return <p>{`Order form at ${pathname}${search}`}</p>;
+}
 
 export function renderAt(path: string, role: Role = "SUPPORT") {
   useSessionStore.getState().setSession(sessionFor(role));
@@ -149,6 +279,7 @@ export function renderAt(path: string, role: Role = "SUPPORT") {
             path="/master-data/customers/:no"
             element={<CustomerDetailPage />}
           />
+          <Route path="/orders/new" element={<OrderForm />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

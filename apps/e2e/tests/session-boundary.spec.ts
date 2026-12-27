@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, signInAs, test } from "../src/index.js";
 
 // The server masks by role. This holds the browser's half of that promise:
@@ -11,6 +12,11 @@ const ACCOUNT_NO = "000000000007";
 const MASKED_REASON =
   "Bank details are hidden unless your role handles payments.";
 
+/** The bank details stand folded away on the vendor's page, behind this line. */
+async function openBankDetails(page: Page): Promise<void> {
+  await page.locator("main").getByText("Bank account", { exact: true }).click();
+}
+
 test("after a sign-out, the next person at the same tab is not shown the earlier person's bank details", async ({
   page,
 }) => {
@@ -18,6 +24,7 @@ test("after a sign-out, the next person at the same tab is not shown the earlier
   // keep using the stored one.
   await signInAs(page, "FINANCE", { fresh: true });
   await page.goto(`/master-data/vendors/${VENDOR}`);
+  await openBankDetails(page);
   // Exact: the IBAN beside it ends in the same digits.
   await expect(page.getByText(ACCOUNT_NO, { exact: true })).toBeVisible();
 
@@ -40,9 +47,7 @@ test("after a sign-out, the next person at the same tab is not shown the earlier
     await expect(page).toHaveURL((url) => url.pathname !== "/login");
     await page.getByRole("link", { name: "Vendors" }).click();
     await page.getByRole("link", { name: VENDOR }).click();
-    await expect(
-      page.getByRole("heading", { name: "Bank accounts" }),
-    ).toBeVisible();
+    await openBankDetails(page);
   });
 
   await expect(page.getByText(MASKED_REASON)).toBeVisible();
@@ -59,6 +64,7 @@ test("through the Demo role menu, the new person is never named over what the ea
   await page.goto("/");
   await page.getByRole("link", { name: "Vendors" }).click();
   await page.getByRole("link", { name: VENDOR }).click();
+  await openBankDetails(page);
   await expect(page.getByText(ACCOUNT_NO, { exact: true })).toBeVisible();
 
   // Every moment the DOM holds the new person's name in the account menu while
@@ -104,9 +110,7 @@ test("through the Demo role menu, the new person is never named over what the ea
   await test.step("Warehouse opens the same vendor and is told the bank details are hidden", async () => {
     await page.getByRole("link", { name: "Vendors" }).click();
     await page.getByRole("link", { name: VENDOR }).click();
-    await expect(
-      page.getByRole("heading", { name: "Bank accounts" }),
-    ).toBeVisible();
+    await openBankDetails(page);
     await expect(page.getByText(MASKED_REASON)).toBeVisible();
     await expect(page.getByText(ACCOUNT_NO)).toHaveCount(0);
   });

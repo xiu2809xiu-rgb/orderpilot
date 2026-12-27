@@ -1,6 +1,11 @@
 import { createSyntheticDataset } from "@orderpilot/synthetic-data";
 import { describe, expect, it } from "vitest";
-import { mockMatches, mockOverdue, mockTimeline } from "./mock-samples.js";
+import {
+  mockMatches,
+  mockOverdue,
+  mockTimeline,
+  whatIsDue,
+} from "./mock-samples.js";
 import { sampleStepFor } from "./mock-status.js";
 
 const dataset = createSyntheticDataset();
@@ -63,6 +68,27 @@ describe("the sample order page", () => {
     expect(said.get("sample-packing-list-mismatch")).toMatch(
       /^Corrected packing list was due on/,
     );
+  });
+
+  it("names the transport document that has not come", () => {
+    const waiting = dataset.orders.filter(
+      (order) => order.scenario.kind === "awb-overdue",
+    );
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const order of waiting) {
+      const due = (documentType: "AWB" | "BILL_OF_LADING") =>
+        whatIsDue({
+          ...order,
+          scenario: {
+            kind: "awb-overdue",
+            documentType,
+            dueDate: dataset.asOf,
+            daysOverdue: 1,
+          },
+        });
+      expect(due("AWB")).toBe("AWB");
+      expect(due("BILL_OF_LADING")).toBe("Bill of lading");
+    }
   });
 
   it("offers as a possible match only a record whose name starts with the same word", () => {

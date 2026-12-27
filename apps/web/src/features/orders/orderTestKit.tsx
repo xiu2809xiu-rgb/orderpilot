@@ -256,20 +256,23 @@ export const refused =
       { status },
     );
 
+/** A client that asks once, and `retry` times more when a read fails. */
+const clientWith = (retry: number) =>
+  new QueryClient({ defaultOptions: { queries: { retry, retryDelay: 0 } } });
+
 /** Renders the pages at `path`, signed in as `role`, with extra permissions if given. */
 export function renderOrders(
   path: string,
   role: Role = "SUPPORT",
   extra: readonly Permission[] = [],
+  retry = 0,
 ) {
   const session = sessionFor(role);
   useSessionStore.setState({
     status: "active",
     session: { ...session, permissions: [...session.permissions, ...extra] },
   });
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const client = clientWith(retry);
   const router = createMemoryRouter(
     [
       { path: "/orders", element: <p>{LIST_PAGE}</p> },

@@ -5,6 +5,7 @@
  * AI reads, rules decide, people approve. Errors share one envelope: { error: { code, message, details, traceId } }.
  * OpenAPI spec version: 0.0.0
  */
+import type { MasterDataItem200DataOrderLinesItemOverdue } from './masterDataItem200DataOrderLinesItemOverdue.ts';
 import type { MasterDataItem200DataOrderLinesItemShortfall } from './masterDataItem200DataOrderLinesItemShortfall.ts';
 
 export type MasterDataItem200DataOrderLinesItem = {
@@ -25,4 +26,6 @@ export type MasterDataItem200DataOrderLinesItem = {
   heldOut: boolean;
   /** @nullable */
   shortfall: MasterDataItem200DataOrderLinesItemShortfall;
+  /** @nullable */
+  overdue: MasterDataItem200DataOrderLinesItemOverdue;
 };

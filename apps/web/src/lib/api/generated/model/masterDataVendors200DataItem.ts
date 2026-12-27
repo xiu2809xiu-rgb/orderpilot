@@ -25,6 +25,11 @@ export type MasterDataVendors200DataItem = {
      * @minimum 0
      * @maximum 9007199254740991
      */
+  overduePurchaseOrders: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
   itemsSupplied: number;
   balanceLcy: MasterDataVendors200DataItemBalanceLcy;
 };

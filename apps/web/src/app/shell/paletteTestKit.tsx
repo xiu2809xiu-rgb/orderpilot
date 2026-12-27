@@ -70,6 +70,7 @@ export const vendorRow = (no: string, name: string) => ({
   currencyCode: "USD",
   paymentTermsCode: "30 DAYS",
   openPurchaseOrders: 0,
+  overduePurchaseOrders: 0,
   itemsSupplied: 3,
   balanceLcy: { ...price, field: "vendor.balanceLcy" },
 });

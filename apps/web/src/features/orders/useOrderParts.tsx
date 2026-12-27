@@ -23,6 +23,8 @@ export function useOrderParts(options: {
   readOnly: ReadOnlyReason | null;
   priceMasked: boolean;
   seeded: SeededOrder | null;
+  /** The customer a new order started with, or null. */
+  customerNo: string | null;
 }): {
   priceMask: PriceMask | null;
   draftKey: string;
@@ -32,7 +34,7 @@ export function useOrderParts(options: {
   attach: ReactNode;
   tabs: DocumentTabsSpec;
 } {
-  const { orderNo, readOnly, priceMasked, seeded } = options;
+  const { orderNo, readOnly, priceMasked, seeded, customerNo } = options;
   const { t } = useTranslation("orders");
   const source = useOrderSourceView(orderNo, seeded);
   const files = useOrderAttachments(seeded ? null : orderNo);
@@ -56,7 +58,9 @@ export function useOrderParts(options: {
   }, [priceMasked, draftVersion]);
   return {
     priceMask,
-    draftKey: seeded ? seeded.draftKey : draftKeyOf(orderNo, readOnly),
+    draftKey: seeded
+      ? seeded.draftKey
+      : draftKeyOf(orderNo, readOnly, customerNo),
     draftOptions,
     attachments: [...source.attachments, ...files.items],
     attach:

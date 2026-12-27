@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.0.0
  */
 
-export type MasterDataCustomer200DataOpenOrdersItemAmountClassification = typeof MasterDataCustomer200DataOpenOrdersItemAmountClassification[keyof typeof MasterDataCustomer200DataOpenOrdersItemAmountClassification];
+export type MasterDataCustomer200DataOrdersItemAmountClassification = typeof MasterDataCustomer200DataOrdersItemAmountClassification[keyof typeof MasterDataCustomer200DataOrdersItemAmountClassification];
 
 
-export const MasterDataCustomer200DataOpenOrdersItemAmountClassification = {
+export const MasterDataCustomer200DataOrdersItemAmountClassification = {
   public: 'public',
   internal: 'internal',
   confidential: 'confidential',

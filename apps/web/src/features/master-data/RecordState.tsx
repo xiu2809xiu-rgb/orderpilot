@@ -37,7 +37,7 @@ export function RecordSheet({ children }: { children: ReactNode }) {
   return <div className="dx-sheet dx-page rec-sheet">{children}</div>;
 }
 
-/** Shaped like a record's page: its header, its facts, then its sections. */
+/** Shaped like a record's page: its header, what matters now, its list, then the folded lines. */
 export function RecordSkeleton() {
   const { t } = useTranslation("components");
   return (
@@ -45,9 +45,9 @@ export function RecordSkeleton() {
       <div role="status" aria-busy="true" className="contents">
         <span className="sr-only">{t("states.loading")}</span>
         <PageHeaderSkeleton />
-        <Skeleton className="h-24 w-full rounded-xl" aria-hidden="true" />
+        <Skeleton className="h-28 w-full rounded-xl" aria-hidden="true" />
         <SectionCardSkeleton lines={4} />
-        <SectionCardSkeleton lines={4} />
+        <Skeleton className="h-12 w-full" aria-hidden="true" />
       </div>
     </RecordSheet>
   );

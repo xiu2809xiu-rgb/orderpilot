@@ -130,6 +130,7 @@ export function serveVendors() {
           currencyCode: "USD",
           paymentTermsCode: "NET30",
           openPurchaseOrders: 0,
+          overduePurchaseOrders: 0,
           itemsSupplied: 1,
           balanceLcy: {
             field: "vendor.balanceLcy",

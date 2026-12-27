@@ -1,6 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { expect, signInAs, test, untilQuiet, WCAG_TAGS } from "../src/index.js";
+import {
+  expect,
+  expectNoAxeFaults,
+  signInAs,
+  test,
+  untilQuiet,
+} from "../src/index.js";
 
 // Issue #726: the two side panels of the Orders list, one order's and the
 // filters', and the row of controls above the list. What stands where, what
@@ -96,41 +101,8 @@ async function expectFloats(page: Page, panel: Locator) {
   expect(dimmed).toEqual({ ...size, clear: false });
 }
 
-/** The edges of a scrolling region, over all of it, and the ring of a press, over the whole window. */
-const OVER_THE_WORDS = ".sr-edges, .click-pulse-layer";
-
-/**
- * The page passes the accessibility rules, the words inside the open panel
- * too. axe judges no contrast of words that something lies over: it calls them
- * "incomplete", which nobody would read. So what lies over a panel's words is
- * taken away first, and a last look makes sure that nothing else does.
- */
-async function expectNoAxeFaults(page: Page) {
-  await page.addStyleTag({
-    content: `${OVER_THE_WORDS} { display: none !important; }`,
-  });
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(WCAG_TAGS)
-    .analyze();
-  expect(
-    violations.map(
-      ({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(" ")}`,
-    ),
-  ).toEqual([]);
-  const { incomplete } = await new AxeBuilder({ page })
-    .include("[role='dialog']")
-    .withRules(["color-contrast"])
-    .analyze();
-  expect(
-    incomplete
-      .flatMap(({ nodes }) => nodes)
-      .filter(({ any }) =>
-        any.some(({ message }) => message.includes("overlapped")),
-      )
-      .map(({ html }) => html),
-    "words with something over them, which axe does not judge",
-  ).toEqual([]);
-}
+/** The words of the open panel are judged too. */
+const OPEN_PANEL = "[role='dialog']";
 
 for (const [name, use] of [
   ["on a laptop", LAPTOP],
@@ -437,14 +409,14 @@ test.describe("Both side panels", () => {
       await openList(page, "?overdue=true&sort=shipmentDate&dir=asc");
       const order = await openOrder(page);
       await expect(order.getByRole("tab")).toHaveCount(9);
-      await expectNoAxeFaults(page);
+      await expectNoAxeFaults(page, OPEN_PANEL);
       await page.keyboard.press("Escape");
       await expect(order).toHaveCount(0);
       const filters = await openFilters(page);
       for (const words of ["More filters", "Columns", "Saved views"]) {
         await filters.getByText(words, { exact: true }).click();
       }
-      await expectNoAxeFaults(page);
+      await expectNoAxeFaults(page, OPEN_PANEL);
     });
   }
 

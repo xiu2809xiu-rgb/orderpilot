@@ -24,7 +24,8 @@ export interface OrderFactsShortfall {
 /** What is late and since when, as the tracker counts it. */
 export interface OrderFactsOverdue {
   readonly daysOverdue: number;
-  readonly step: string;
+  /** The document or the piece of work that is late: "AWB", "Payment". */
+  readonly what: string;
   readonly dueDate: string;
 }
 

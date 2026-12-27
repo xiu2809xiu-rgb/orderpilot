@@ -1,5 +1,5 @@
 import type { SalesOrderDetail } from "@orderpilot/shared";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DocumentForm,
@@ -48,6 +48,8 @@ interface OrderDocumentProps {
   onReload: () => void;
   /** Set for a new order started from a confirmed PO. */
   seeded?: SeededOrder | null;
+  /** The customer a new order starts with. Read once, when the form opens. */
+  customer?: OrderFormInput["customer"];
 }
 
 /**
@@ -63,21 +65,24 @@ export function OrderDocument({
   readOnly,
   onReload,
   seeded = null,
+  customer = null,
 }: OrderDocumentProps) {
   // The second namespace is the panel's: its words load with the page, because
   // a namespace that loads when the panel opens suspends the whole page behind
   // its skeleton, and the form's draft is read again when the page comes back.
   const { t } = useTranslation(["orders", "directions-orders"]);
   const orderNo = record?.orderNo ?? null;
+  // Kept from the first moment: the draft's key names it, and a key that
+  // changed under the form would put it back to its first values.
+  const [forCustomer] = useState(customer);
+  const blank = () => blankOrder(todayInSingapore(), forCustomer);
   const schema = useMemo(
     () => makeOrderFormSchema(t, priceMasked),
     [t, priceMasked],
   );
   const form = useZodForm<OrderFormInput, OrderFormOutput>({
     schema,
-    defaultValues:
-      seeded?.defaults ??
-      (record ? fromDetail(record) : blankOrder(todayInSingapore())),
+    defaultValues: seeded?.defaults ?? (record ? fromDetail(record) : blank()),
     prepare: withoutBlankTail,
   });
   const save = useOrderSave({ form, orderNo, priceMasked, seeded });
@@ -100,7 +105,13 @@ export function OrderDocument({
     saveAndNew: seeded === null,
   });
   const columns = useLineColumns();
-  const parts = useOrderParts({ orderNo, readOnly, priceMasked, seeded });
+  const parts = useOrderParts({
+    orderNo,
+    readOnly,
+    priceMasked,
+    seeded,
+    customerNo: forCustomer?.number ?? null,
+  });
   const captureState = record?.captureState ?? null;
   // A refused role is not starting an order, so the page does not say so.
   const pageTitle = orderNo
@@ -186,7 +197,7 @@ export function OrderDocument({
         onSave={save.onSave}
         onSaved={save.onSaved}
         serverPaths={save.serverPaths}
-        nextValues={() => blankOrder(todayInSingapore())}
+        nextValues={blank}
         {...(readOnly
           ? { saveBlocked: t(`form.notices.readOnly.${readOnly}`) }
           : {})}
