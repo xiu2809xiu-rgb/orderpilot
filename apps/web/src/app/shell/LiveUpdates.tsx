@@ -10,9 +10,9 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { anyFormDirty, discardUnsaved } from "@/lib/dirty-forms";
 import { useLiveUpdates } from "@/lib/live/useLiveUpdates";
-import { isResting, onPresence } from "@/lib/presence";
 import { cn } from "@/lib/utils";
 import { keepInSight } from "./keepInSight";
+import { useRestNotice } from "./useRestNotice";
 
 /**
  * The notice floats over the foot of the page and takes no room in it: a page
@@ -74,18 +74,19 @@ export function LiveUpdates({ onShown }: LiveUpdatesProps) {
   const { t } = useTranslation();
   const held = useLiveUpdates();
   const latest = useSyncExternalStore(held.subscribe, held.latest);
-  const resting = useSyncExternalStore(onPresence, isResting);
+  const rests = useRestNotice();
   const [closed, setClosed] = useState(0);
   const [asking, setAsking] = useState(false);
   const [said, setSaid] = useState("");
   const open = latest !== 0 && latest !== closed;
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
+  const notice = rests ? "rests" : open ? "changed" : null;
+  const [noticeBefore, setNoticeBefore] = useState(notice);
+  if (notice !== noticeBefore) {
+    setNoticeBefore(notice);
     // A notice begins with nothing of the one before it: not its question, and
     // not its last word, which would be read out again when this one closes.
     setAsking(false);
-    if (open) setSaid("");
+    if (notice) setSaid("");
   }
 
   function show(sure: boolean) {
@@ -109,13 +110,13 @@ export function LiveUpdates({ onShown }: LiveUpdatesProps) {
       <div className="pointer-events-none absolute inset-x-s2 bottom-s1 flex justify-center sm:inset-x-s3 sm:justify-start">
         {/* A live region without a role, like the toasts': it never clashes with a page's own status. */}
         <p aria-live="polite" className="sr-only">
-          {resting
+          {rests
             ? t("shell.resting")
             : open
               ? `${words} ${t("shell.changed.where")}`
               : said}
         </p>
-        {resting ? (
+        {rests ? (
           <Floating key="rests" name="page-rests">
             <div className="flex min-w-0 items-center gap-s1 py-1.5 pr-s1">
               <Pause

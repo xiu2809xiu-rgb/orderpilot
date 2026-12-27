@@ -41,6 +41,23 @@ export function onPresence(listener: () => void): () => void {
   };
 }
 
+/**
+ * Runs it when somebody is at the tab: now, or as soon as they are back. It is
+ * for a timer of a page's own. Returns the way to call it off.
+ */
+export function whenHere(run: () => void): () => void {
+  if (isHere()) {
+    run();
+    return () => undefined;
+  }
+  const stop = onPresence(() => {
+    if (!isHere()) return;
+    stop();
+    run();
+  });
+  return stop;
+}
+
 function isInFront(): boolean {
   return document.visibilityState !== "hidden";
 }
@@ -51,7 +68,15 @@ function look(): void {
   for (const listener of listeners) listener();
 }
 
-function onSign(): void {
+/** The page moves the focus there by itself, when a notice goes that had it. Nobody has to be there for that. */
+function isOurOwn({ type, target }: Event): boolean {
+  return (
+    type === "focusin" && target instanceof Element && target.id === "main"
+  );
+}
+
+function onSign(event: Event): void {
+  if (isOurOwn(event)) return;
   // First whether they had left, or nobody would hear that they are back.
   look();
   lastSign = Date.now();

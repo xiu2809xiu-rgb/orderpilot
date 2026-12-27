@@ -23,8 +23,9 @@ export function createQueryClient(): QueryClient {
         staleTime: 30_000,
         refetchOnWindowFocus: false,
         // Back on the network the live updates ask for what changed meanwhile. A
-        // page about one record says so then, and does not change unseen.
-        refetchOnReconnect: (query) => !waitsToBeAsked(query),
+        // page about one record says so then, and does not change unseen. One
+        // that nobody is at asks for nothing until they are back.
+        refetchOnReconnect: (query) => isHere() && !waitsToBeAsked(query),
         // A 4xx answer will not change by asking again.
         retry: (failures, error) =>
           failures < 2 && !(error instanceof ApiError && error.status < 500),

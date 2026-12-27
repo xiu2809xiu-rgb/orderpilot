@@ -62,6 +62,22 @@ describe("whether somebody is at the tab", () => {
     expect(tab.isHere()).toBe(true);
   });
 
+  it("does not take it for a person when the page moves the focus to itself", () => {
+    const main = document.createElement("main");
+    main.id = "main";
+    main.tabIndex = -1;
+    document.body.append(main);
+    const moved = vi.fn();
+    main.addEventListener("focusin", moved);
+    vi.advanceTimersByTime(30 * MINUTE);
+    main.focus();
+    expect(moved).toHaveBeenCalledOnce();
+    expect(tab.isHere()).toBe(false);
+    main.click();
+    expect(tab.isHere()).toBe(true);
+    main.remove();
+  });
+
   it("sees a sign that a control keeps to itself", () => {
     const control = document.createElement("div");
     document.body.append(control);
@@ -135,5 +151,38 @@ describe("being told of it", () => {
     look("hidden");
     look("visible");
     expect(told).toEqual([]);
+  });
+});
+
+describe("what a timer of the page's own wants to do", () => {
+  it("is done at once while somebody is there", () => {
+    const run = vi.fn();
+    tab.whenHere(run);
+    expect(run).toHaveBeenCalledOnce();
+    look("hidden");
+    look("visible");
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("is done once when they are back, and not when it is noticed that they have left", () => {
+    const run = vi.fn();
+    vi.advanceTimersByTime(30 * MINUTE + MINUTE / 2);
+    // They have left, and the look that notices it comes half a minute later.
+    tab.whenHere(run);
+    vi.advanceTimersByTime(10 * MINUTE);
+    expect(run).not.toHaveBeenCalled();
+    use();
+    expect(run).toHaveBeenCalledOnce();
+    look("hidden");
+    look("visible");
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("is not done once it was called off", () => {
+    const run = vi.fn();
+    look("hidden");
+    tab.whenHere(run)();
+    look("visible");
+    expect(run).not.toHaveBeenCalled();
   });
 });

@@ -152,3 +152,21 @@ describe("the renewal before a session ends", () => {
     expect(times).toEqual([840, 1680]);
   });
 });
+
+describe("a page that somebody comes back to", () => {
+  it("first finds out whether it still belongs to the person who is signed in", async () => {
+    const catchUp = vi.spyOn(apiClient, "catchUp").mockResolvedValue(true);
+    const { unmount } = watch(900, renewed);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    use();
+    expect(catchUp).toHaveBeenCalledOnce();
+    // Once for each return, and not for all that they do then.
+    use();
+    expect(catchUp).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    unmount();
+    use();
+    expect(catchUp).toHaveBeenCalledOnce();
+  });
+});
