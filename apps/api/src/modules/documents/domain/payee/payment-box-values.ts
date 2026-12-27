@@ -8,11 +8,14 @@ import {
 } from "./bank-detail-text.js";
 import type { LabelHit, PaymentBoxLabels } from "./payment-box-labels.js";
 import {
+  saysNone,
   saysNothing,
+  type Beside,
   type Line,
   type PaymentBoxPlaces,
 } from "./payment-box-places.js";
 import type { Asked, DetailText } from "./printed-details.js";
+import { digitsIn } from "./printed-groups.js";
 
 /** How much a found detail counts. */
 export type Standing =
@@ -46,6 +49,11 @@ const isClear = ({ colon, label }: LabelHit): boolean =>
 const endsSurely = ({ colon, label }: LabelHit): boolean =>
   colon || label.target !== null;
 
+const NOWHERE: Beside = { near: [], across: null };
+
+/** Digits that are no whole number, before the place where one is found, may be its start: "0001" beside "00000002". */
+const holdsPart = (text: string): boolean => digitsIn(text) > 1;
+
 /** Finds the bank details that a label of a payment box asks for (#633, ADR 0113). */
 export class PaymentBoxValues {
   constructor(
@@ -73,20 +81,24 @@ export class PaymentBoxValues {
       isClear(hit) || hit.opens || /[0-9]/.test(value) ? "sure" : "maybe",
     );
     const zone = this.labels.zone(label, hit.to, endsSurely);
-    if (!zone.open) return own;
-    const { near, across } = this.places.beside(label);
+    const { near, across } = zone.open ? this.places.beside(label) : NOWHERE;
     if (own.length > 0) return this.withMore(label, own, near);
+    if (!zone.open) return [];
+    let isLate = holdsPart(zone.text);
+    const inTime = (found: FoundDetail[]): FoundDetail[] =>
+      isLate ? found.map(asMaybe) : found;
     for (const [at, piece] of near.entries()) {
       const found = this.read(key, piece, 0, "clearly", atStartOr("maybe"));
       if (found.length > 0) {
-        return this.withMore(label, found, near.slice(at + 1));
+        return this.withMore(label, inTime(found), near.slice(at + 1));
       }
+      isLate ||= holdsPart(this.lineOf(piece).text);
     }
     const further = [this.places.below(label), across].flatMap((piece) => {
       if (piece === null) return [];
       const found = this.read(key, piece, 0, "clearly", atStartOr("unlikely"));
       const beside = piece === across ? this.places.beside(piece).near : [];
-      return this.withMore(label, found, beside);
+      return this.withMore(label, inTime(found), beside);
     });
     return further.length > 0
       ? further
@@ -164,7 +176,8 @@ export class PaymentBoxValues {
   /**
    * A number that stands where the value belongs, in no shape of one. After
    * "A/C No. / IBAN" an account number is no such one for the IBAN, because it
-   * is read as the other of the two.
+   * is read as the other of the two. A SWIFT code can be letters only, so after
+   * "SWIFT:" any word may be one that is misprinted, unless it says "none".
    */
   private unreadable(
     label: RulePiece,
@@ -183,10 +196,15 @@ export class PaymentBoxValues {
       .filter(({ to }) => to === hit.to)
       .map((one) => one.label.target);
     const keys = BANK_DETAIL_KEYS.filter((one) => joined.includes(one));
+    const mayHold = (text: string): boolean =>
+      holdsNumber(text) ||
+      (key === "swiftCode" &&
+        hit.colon &&
+        !saysNothing(text) &&
+        !saysNone(text));
     const line = lines.find(
       ({ text }) =>
-        holdsNumber(text) &&
-        keys.every((one) => detailsIn(one, text).length === 0),
+        mayHold(text) && keys.every((one) => detailsIn(one, text).length === 0),
     );
     return line === undefined ? [] : [{ ...line, key, standing: "unlikely" }];
   }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { inspect } from "node:util";
+import { BANK_DETAIL_KEYS } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import {
   DEMO_DIRECTORY,
@@ -467,6 +468,40 @@ it("reads five thousand accounts right under each other in the time of a few pag
   const started = performance.now();
   expect(readRows(...rows).details[0]?.found).toBe("several");
   expect(performance.now() - started).toBeLessThan(4_000);
+});
+
+describe("a page made to keep the server busy", () => {
+  const inOneRow = (count: number, text: string): RuleRowSpec =>
+    Array.from({ length: count }, (_, at) => [at % 100, text] as const);
+
+  it("is left to a person when a row has more pieces than any paper", () => {
+    const started = performance.now();
+    const box = readRows(
+      [[8, `Account No: ${ACCOUNT}`]],
+      inOneRow(20_000, "SWIFT"),
+    );
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(box.details).toEqual(
+      BANK_DETAIL_KEYS.map((key) => ({
+        key,
+        found: "unclear",
+        page: null,
+        box: null,
+        segmentIds: [],
+      })),
+    );
+    expect(box.parties).toEqual({
+      payeeName: null,
+      payeeIsUs: false,
+      madeOutToUs: false,
+      payeeFromPicture: false,
+    });
+  });
+
+  it("is read when every letter of a line is a piece of its own", () => {
+    const box = readRows(inOneRow(200, "a"), [[8, `Account No: ${ACCOUNT}`]]);
+    expect(box.printedValue("bankAccountNo")).toBe(ACCOUNT);
+  });
 });
 
 it("shows no number when it is printed or serialised", () => {

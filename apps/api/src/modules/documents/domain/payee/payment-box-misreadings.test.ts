@@ -105,6 +105,40 @@ describe("whose account a number is", () => {
     ).toBe(`read: ${ACCOUNT}`);
   });
 
+  it.each([
+    ["Your SWIFT", "DEMOZZ99", "swiftCode"],
+    ["Buyer's SWIFT Code", "DEMOZZ99", "swiftCode"],
+    ["Your IBAN", IBAN, "iban"],
+    ["Customer's Bank IBAN", IBAN, "iban"],
+    ["Intermediary SWIFT", "DEMOZZ99", "swiftCode"],
+    ["Correspondent Bank SWIFT Code", "DEMOZZ99", "swiftCode"],
+    ["Intermediary IBAN", IBAN, "iban"],
+    ["Correspondent A/C No", OTHER, "bankAccountNo"],
+  ])("%s is not the vendor's either", (label, value, key) => {
+    for (const box of [
+      readRows([[8, `${label}: ${value}`]]),
+      readSheet([label, value]),
+    ]) {
+      expect(summaryOf(box)[key]).not.toMatch(/^read/);
+    }
+    const beside = readRows(
+      [[8, `${label}: ${value}`]],
+      [[8, `Account No: ${ACCOUNT}, SWIFT: ${SWIFT}`]],
+    );
+    expect(summaryOf(beside)).toMatchObject({
+      bankAccountNo: `read: ${ACCOUNT}`,
+      swiftCode: `read: ${SWIFT}`,
+    });
+  });
+
+  it.each(["Intermediary: Demo Bank Two", "Correspondent: Demo Bank Two"])(
+    "takes %j for the heading of such a bank's details",
+    (heading) => {
+      const box = readRows([[8, heading]], [[8, "SWIFT: DEMOZZ99"]]);
+      expect(summaryOf(box).swiftCode).toBe("unclear: -");
+    },
+  );
+
   it("leaves the codes of a bank in between out, and reads the payee's own after it", () => {
     const box = readRows(
       [[8, "Intermediary bank: Demo Bank Two"]],
@@ -154,6 +188,82 @@ describe("whose account a number is", () => {
   });
 });
 
+describe("an account that is out of use", () => {
+  it.each([
+    `Old A/C No.: ${OTHER}`,
+    `Our previous account: ${OTHER}`,
+    `Account No. (closed): ${OTHER}`,
+    `Account No.: ${OTHER} (cancelled)`,
+    `Account No.: ${OTHER}, no longer in use`,
+    `Account No. (not in use): ${OTHER}`,
+  ])("is not the one to pay: %s", (line) => {
+    expect(accountOf([[8, line]])).toBe("unclear: -");
+    expect(accountOf([[8, line]], [[8, `Account No.: ${ACCOUNT}`]])).toBe(
+      `read: ${ACCOUNT}`,
+    );
+  });
+
+  it("says so in the next cell too", () => {
+    const box = readSheet(["Account No.", `${OTHER} (closed)`]);
+    expect(summaryOf(box).bankAccountNo).toBe("unclear: -");
+    const code = readRows([[8, "Old SWIFT code: DEMOZZ99"]]);
+    expect(summaryOf(code).swiftCode).toBe("unclear: -");
+  });
+
+  it("is not one because the vendor had another name", () => {
+    const name = "Demo Vendor Pte Ltd (formerly Demo Trading Company)";
+    expect(
+      accountOf([[8, `Beneficiary: ${name} Account No: ${ACCOUNT}`]]),
+    ).toBe(`read: ${ACCOUNT}`);
+  });
+});
+
+describe("a number that may be cut short", () => {
+  it.each([
+    "(001) 00000000",
+    "001:00000000",
+    "001, 00000000",
+    "00000000 (001)",
+    "00000000,0001",
+    "000000001; 002",
+  ])("is a person's to type: %s", (value) => {
+    expect(accountOf([[8, `Account No.: ${value}`]])).toBe("unclear: -");
+    expect(summaryOf(readSheet(["Account No.", value])).bankAccountNo).toBe(
+      "unclear: -",
+    );
+  });
+
+  it("is so too when its start stands in a cell of its own", () => {
+    const box = readSheet(["Account No.", "0001", "00000002"]);
+    expect(summaryOf(box).bankAccountNo).toBe("unclear: -");
+  });
+
+  it.each([
+    "ZZ00 DEMO 0000 0000000001",
+    "ZZ00DEMO0000 00000001",
+    "ZZ00 0000 000000000000001",
+  ])("is so too when it is an IBAN that is not in fours: %s", (value) => {
+    expect(summaryOf(readRows([[8, `IBAN: ${value}`]])).iban).toBe(
+      "unclear: -",
+    );
+  });
+
+  it("does not let a number under it take its place", () => {
+    expect(accountOf([[8, "Account No.: 12345"]], [[8, OTHER]])).toBe(
+      "unclear: -",
+    );
+    expect(
+      accountOf(
+        [
+          [8, "Account No."],
+          [30, "12345"],
+        ],
+        [[8, OTHER]],
+      ),
+    ).toBe("unclear: -");
+  });
+});
+
 describe("a number that goes on, or a second one, in the line under it", () => {
   const labelled = (...under: RuleRowSpec[]) =>
     accountOf(
@@ -173,6 +283,15 @@ describe("a number that goes on, or a second one, in the line under it", () => {
     expect(accountOf([[8, `Account No: ${ACCOUNT}`]], [[8, line]])).toBe(
       "several: -",
     );
+  });
+
+  it("looks at that line also when a label closes the value's own", () => {
+    expect(
+      accountOf(
+        [[8, `Account No.: ${ACCOUNT} Currency: USD`]],
+        [[8, `${OTHER} Currency: SGD`]],
+      ),
+    ).toBe("several: -");
   });
 
   it("looks past a currency in a line of its own", () => {
@@ -266,10 +385,36 @@ describe("words around a SWIFT code", () => {
     "PAYMENT BY SWIFT TRANSFER",
     "SWIFT COPY REQUIRED",
     "SWIFT MESSAGES ON REQUEST",
-    "SWIFT: SEE BELOW",
-    "SWIFT CODE: PROVIDED",
+    "SWIFT: N/A",
+    "SWIFT CODE: NONE",
+    "SWIFT code: not applicable",
   ])("%j holds none", (text) => {
     expect(summaryOf(readRows([[8, text]]))).toEqual(NOTHING);
+  });
+
+  it.each([
+    "SWIFT: SEE BELOW",
+    "SWIFT CODE: PROVIDED",
+    "SWIFT: DEMOSGS",
+    "SWIFT: Demo Bank DEMOSGSG",
+    "SWIFT: USD DEMOSGSG",
+  ])("%j says something that a person has to look at", (text) => {
+    expect(summaryOf(readRows([[8, text]]))).toEqual({
+      ...NOTHING,
+      swiftCode: "unclear: -",
+    });
+  });
+
+  it.each([
+    "DEMOZZ00 / DEMOYY11",
+    "DEMOZZ00, DEMOYY11",
+    "DEMOZZ00 (USD) DEMOYY11 (SGD)",
+    "DEMOSGSG or DEMOHKHH",
+    "DEMOSGSG (USD) / DEMOHKHH (SGD)",
+  ])("%j is never one code of the two", (text) => {
+    expect(summaryOf(readRows([[8, `SWIFT: ${text}`]])).swiftCode).toBe(
+      "several: -",
+    );
   });
 
   it("reads one printed in groups after its label", () => {

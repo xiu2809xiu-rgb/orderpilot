@@ -183,7 +183,7 @@ describe("a number that the rules cannot read", () => {
 
   it.each([
     "Account No.: to be advised",
-    "SWIFT code: on request",
+    "SWIFT code: not applicable",
     "Payment by T/T to our bank account within 30 days",
     "PAYMENT BY SWIFT WITHIN 30 DAYS OF 27 DEC 2026",
   ])("is not there in %j", (text) => {

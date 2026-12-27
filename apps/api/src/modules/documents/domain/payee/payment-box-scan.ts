@@ -9,6 +9,7 @@ import type { PrintedDetail, PrintedParties } from "./payment-box.js";
 import { PaymentBoxLabels, type LabelHit } from "./payment-box-labels.js";
 import { PaymentBoxNames } from "./payment-box-names.js";
 import { PaymentBoxPlaces, type Line } from "./payment-box-places.js";
+import { PaymentBoxSentences } from "./payment-box-sentences.js";
 import {
   PaymentBoxValues,
   asMaybe,
@@ -18,6 +19,7 @@ import {
 /** One document while its payment box is read: what stands after each of its labels, and what that comes to (#633, ADR 0113). */
 export class PaymentBoxScan {
   private readonly segments: ReadonlyMap<string, Segment>;
+  private readonly labels = new PaymentBoxLabels();
   private readonly names: PaymentBoxNames;
   private readonly values: PaymentBoxValues;
   private readonly otherBanks: OtherBanks;
@@ -27,17 +29,18 @@ export class PaymentBoxScan {
 
   constructor(board: RuleBoard, segments: readonly Segment[]) {
     this.segments = new Map(segments.map((one) => [one.id, one]));
-    const labels = new PaymentBoxLabels();
     const places = new PaymentBoxPlaces(
       board,
-      labels,
+      this.labels,
       (piece) => this.segments.get(piece.id) ?? null,
     );
-    this.names = new PaymentBoxNames(labels, places);
-    this.values = new PaymentBoxValues(labels, places);
-    this.otherBanks = new OtherBanks(labels, places);
+    this.names = new PaymentBoxNames(this.labels, places);
+    this.values = new PaymentBoxValues(this.labels, places);
+    this.otherBanks = new OtherBanks(this.labels, places);
+    const sentences = new PaymentBoxSentences(this.labels, places);
     for (const piece of board.pieces) {
-      for (const hit of labels.in(piece)) this.take(piece, hit);
+      for (const hit of this.labels.in(piece)) this.take(piece, hit);
+      this.keep(piece, sentences.in(piece));
     }
   }
 
@@ -104,15 +107,23 @@ export class PaymentBoxScan {
       (target === "payee" ? this.payees : this.madeOutTo).push(name);
       return;
     }
+    const isOutOfUse = this.labels.isOutOfUse(piece, hit);
+    const found = this.values.after(piece, hit, target).map((one) => {
+      const isOld =
+        isOutOfUse ||
+        (one.piece !== piece && this.labels.saysOutOfUse(one.piece));
+      if (isOld) return { ...one, standing: "unlikely" as const };
+      return hit.sure ? one : asMaybe(one);
+    });
+    this.keep(piece, found);
+  }
+
+  /** What stands in the box of a bank in between is not the payee's. */
+  private keep(piece: RulePiece, found: readonly FoundDetail[]): void {
+    if (found.length === 0) return;
     const isOthers = this.otherBanks.hold(piece);
-    for (const one of this.values.after(piece, hit, target)) {
-      this.details.push(
-        isOthers
-          ? { ...one, standing: "unlikely" }
-          : hit.sure
-            ? one
-            : asMaybe(one),
-      );
+    for (const one of found) {
+      this.details.push(isOthers ? { ...one, standing: "unlikely" } : one);
     }
   }
 }

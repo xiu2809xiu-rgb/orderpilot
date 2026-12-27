@@ -42,6 +42,11 @@ export interface Beside {
 export const saysNothing = (text: string): boolean =>
   wordsOf(text).every(({ w }) => ACCOUNT_CURRENCIES.has(w.toUpperCase()));
 
+/** "Intermediary bank: N/A", "SWIFT: none": the paper says that there is none. */
+const SAYS_NONE =
+  /^[\s:]*(?:\p{Pd}+|n\.?\s?\/?\s?a|nil|none|not\s+\p{L}+)[\s.]*$/iu;
+export const saysNone = (text: string): boolean => SAYS_NONE.test(text);
+
 const middleOf = ({ box }: Segment): number => (box[0] + box[2] / 2) * 100;
 
 /** Where a value stands when its label's own piece does not hold it, and where it may go on (ADR 0113). */
@@ -54,10 +59,8 @@ export class PaymentBoxPlaces {
 
   beside(piece: RulePiece): Beside {
     const near: RulePiece[] = [];
-    const right = this.board
-      .piecesIn(piece.page, piece.row)
-      .filter(({ order }) => order > piece.order)
-      .slice(0, MOST_BESIDE);
+    const { row, at } = this.rowOf(piece);
+    const right = row.slice(at + 1, at + 1 + MOST_BESIDE);
     let last = piece;
     let isAcross = false;
     for (const other of right) {
@@ -73,11 +76,9 @@ export class PaymentBoxPlaces {
 
   /** The value in the column of a label, one or two rows down. Null when a label stands there. */
   below(label: RulePiece): RulePiece | null {
-    for (const row of this.board.rowsOf(label.page)) {
-      if (row <= label.row) continue;
-      if (row - label.row > ROWS_BELOW) return null;
+    for (let down = 1; down <= ROWS_BELOW; down += 1) {
       const [nearest] = this.board
-        .piecesIn(label.page, row)
+        .piecesIn(label.page, label.row + down)
         .filter((piece) => this.isInColumn(label, piece))
         .sort((a, b) => Math.abs(a.x - label.x) - Math.abs(b.x - label.x));
       if (nearest === undefined) continue;
@@ -87,6 +88,18 @@ export class PaymentBoxPlaces {
       if (value !== undefined) return value;
     }
     return null;
+  }
+
+  /** What stands right before a piece in its row, and what stands above it in its column. */
+  before(piece: RulePiece): RulePiece[] {
+    const { row, at } = this.rowOf(piece);
+    let above: RulePiece | undefined;
+    for (let up = 1; up <= ROWS_BELOW && above === undefined; up += 1) {
+      above = this.board
+        .piecesIn(piece.page, piece.row - up)
+        .find(({ x }) => Math.abs(x - piece.x) <= SAME_COLUMN);
+    }
+    return [row[at - 1], above].filter((other) => other !== undefined);
   }
 
   /**
@@ -99,12 +112,11 @@ export class PaymentBoxPlaces {
     const from = Math.min(label.x, value.x) - SAME_COLUMN;
     const furthest = value.x + (value === label ? SAME_BLOCK : SAME_COLUMN);
     let above = value;
-    for (const row of this.board.rowsOf(value.page)) {
-      if (row <= value.row) continue;
-      if (row - value.row > ROWS_UNDER) return null;
-      const pieces = this.board.piecesIn(value.page, row);
+    for (let down = 1; down <= ROWS_UNDER; down += 1) {
+      const pieces = this.board.piecesIn(value.page, value.row + down);
       const [any] = pieces;
-      if (any === undefined || !this.isRightUnder(above, any)) return null;
+      if (any === undefined) continue;
+      if (!this.isRightUnder(above, any)) return null;
       const here = pieces.filter(
         ({ x }) => x >= from && x <= value.x + SAME_BLOCK,
       );
@@ -152,11 +164,16 @@ export class PaymentBoxPlaces {
     );
   }
 
+  /** The row of a piece and its place in it: `order` counts the pieces of a row without a gap. */
+  private rowOf(piece: RulePiece): { row: readonly RulePiece[]; at: number } {
+    const row = this.board.piecesIn(piece.page, piece.row);
+    return { row, at: piece.order - (row[0]?.order ?? 0) };
+  }
+
   /** Whether the piece before this one is a label that still wants its value. */
   private isLabelled(piece: RulePiece): boolean {
-    const before = this.board
-      .piecesIn(piece.page, piece.row)
-      .findLast(({ order }) => order < piece.order);
+    const { row, at } = this.rowOf(piece);
+    const before = row[at - 1];
     if (before === undefined || this.isAcross(before, piece)) return false;
     const [label] = this.labels.in(before);
     return label?.from === 0 && saysNothing(before.text.slice(label.to));

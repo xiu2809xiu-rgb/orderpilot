@@ -8,6 +8,8 @@ import { LINE_BREAK } from "./printed-groups.js";
 // is shown to a person, so it never holds a number of a bank detail.
 
 const NAME_MAX = 120;
+/** As much of a text as is looked at for a name. */
+export const LOOKS_FOR_NAME = NAME_MAX * 2;
 const FEWEST_LETTERS = 3;
 
 const BEFORE_NAME = /^[\s:;,.|)\-\p{Pd}\p{Pi}\p{Pf}"']+/u;
@@ -54,7 +56,7 @@ function toCompanyEnd(line: string): string {
 /** The name a text starts with, or null when it holds none. "(Reg. No. 000000001A)" goes with its bracket. */
 export function nameIn(text: string): string | null {
   const [line = ""] = text
-    .slice(0, NAME_MAX * 2)
+    .slice(0, LOOKS_FOR_NAME)
     .replace(BEFORE_NAME, "")
     .replace(COURTESY, "")
     .split(LINE_BREAK);
@@ -73,9 +75,18 @@ export const sameName = (name: string): string =>
     .map((word) => word.w)
     .join(" ");
 
+/** What stands beside "Spectra" in our own name. */
+const OUR_WORDS: ReadonlySet<string> = new Set([
+  ...["innovations", "demo", "singapore", "s"],
+  ...COMPANY_ENDINGS,
+]);
+
 /**
  * Stricter than `namesSpectra`, because our own payee is what spares a person
- * the question: "Demo Vendor Ltd, for Spectra's PO 7" pays a vendor.
+ * the question: "Demo Vendor Ltd, for Spectra's PO 7" pays a vendor, and
+ * "Spectra Trading Ltd" may be another company.
  */
-export const isOurName = (name: string): boolean =>
-  wordsOf(name)[0]?.w === "spectra";
+export function isOurName(name: string): boolean {
+  const [first, ...others] = wordsOf(name).map(({ w }) => w);
+  return first === "spectra" && others.every((word) => OUR_WORDS.has(word));
+}

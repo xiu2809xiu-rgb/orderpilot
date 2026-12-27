@@ -75,6 +75,16 @@ describe("the words for an account", () => {
     "Account No. (USD)",
     "New account no",
     "Bank account no 账号",
+    "AccountNo.",
+    "A/CNo.",
+    "Account Nbr",
+    "Bank Account Nr.",
+    "C/A No.",
+    "CA No",
+    "A/C (USD)",
+    "A/C USD",
+    "A/C -",
+    "Account -",
   ])("%s asks for one", (label) => {
     for (const box of [
       ...both(label, ACCOUNT),
@@ -90,6 +100,15 @@ describe("the words for an account", () => {
     );
   });
 });
+
+it.each(["SwiftCode", "SWIFT_CODE", "BICcode", "Bank SwiftCode"])(
+  "%s asks for a SWIFT code",
+  (label) => {
+    for (const box of both(`${label}:`, SWIFT)) {
+      expect(summaryOf(box).swiftCode).toBe(`read: ${SWIFT}`);
+    }
+  },
+);
 
 describe("the words for a payee", () => {
   it.each([
@@ -140,6 +159,8 @@ describe("the words for who a paper is made out to", () => {
     "M/s.",
     "M/S:",
     "TO: M/S",
+    "To Messrs",
+    "To M/s.",
   ])("%s heads our name, beside it or under it", (label) => {
     const ours = "Spectra Demo Pte Ltd";
     for (const box of [
@@ -159,6 +180,14 @@ describe("the words for who a paper is made out to", () => {
     expect(box.parties.madeOutToUs).toBe(false);
   });
 });
+
+it.each(["Room 0101, Demo Tower", "Unit 7 Demo Park", "Date: 27 Dec 2026"])(
+  "takes %j under a payee's empty label for no name",
+  (line) => {
+    const box = readRows([[8, "Beneficiary:"]], [[8, line]]);
+    expect(box.parties.payeeName).toBeNull();
+  },
+);
 
 it("reads wide letters, digits and signs as plain ones", () => {
   const box = readRows(

@@ -1,4 +1,8 @@
-import type { BankDetailKey, PayeeDetailFind } from "@orderpilot/shared";
+import {
+  BANK_DETAIL_KEYS,
+  type BankDetailKey,
+  type PayeeDetailFind,
+} from "@orderpilot/shared";
 import type { Box } from "../text-layer.js";
 
 /** Where a detail is printed and whether it can be taken as printed. The number itself is not here. */
@@ -36,6 +40,26 @@ export class PaymentBox {
     values: ReadonlyMap<BankDetailKey, string>,
   ) {
     this.#values = values;
+  }
+
+  /** A paper that the rules did not look at, so a person says what it prints. */
+  static unread(): PaymentBox {
+    return new PaymentBox(
+      {
+        payeeName: null,
+        payeeIsUs: false,
+        madeOutToUs: false,
+        payeeFromPicture: false,
+      },
+      BANK_DETAIL_KEYS.map((key) => ({
+        key,
+        found: "unclear",
+        page: null,
+        box: null,
+        segmentIds: [],
+      })),
+      new Map(),
+    );
   }
 
   /** The number as printed, only for a detail that was `read`. */

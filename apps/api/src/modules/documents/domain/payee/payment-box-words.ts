@@ -54,7 +54,14 @@ const CURRENCIES = [
 ];
 
 const ACCOUNT = ["account", "accounts", "acct", "a/c"];
-const NUMBER = ["number", "no", "nos", "num", "#"];
+const NUMBER = ["number", "no", "nos", "num", "nbr", "nr", "#"];
+/** An account's label written as one word: "AccountNo.", "A/CNo". */
+const ACCOUNT_IN_ONE_WORD = phrasesOf(
+  ["", "bank"],
+  ["account", "acct", "acc", "ac", "a/c"].flatMap((word) =>
+    ["no", "number", "nbr"].map((number) => word + number),
+  ),
+);
 /** Whose account it is, as long as it is the payee's. */
 const PAYEES = [
   ...["", "our", "new", "company", "payee", "payee's"],
@@ -79,9 +86,10 @@ const SWIFT = [
     ["", "code", "no", "number", "address", "code no", "code number"],
   ),
   "bank identifier code",
+  ...phrasesOf(["", "bank"], ["swiftcode", "swiftno", "biccode", "swiftbic"]),
 ];
 const IBAN = phrasesOf(
-  ["", "our", "beneficiary", "beneficiary's", ...CURRENCIES],
+  ["", "our", "bank", "beneficiary", "beneficiary's", ...CURRENCIES],
   ["iban", "international bank account"],
   ["", ...NUMBER, "code"],
 );
@@ -127,13 +135,16 @@ const MADE_OUT_TO = phrasesOf(
 );
 
 /** A bank the money passes through. Its codes are not the payee's. */
+export const BETWEEN = ["intermediary", "intermediate", "correspondent"];
 const OTHER_BANK = phrasesOf(
-  [
-    ...["intermediary", "intermediate", "correspondent", "corresponding"],
-    ...["agent", "cover"],
-  ],
+  [...BETWEEN, "corresponding", "agent", "cover"],
   ["bank", "bank name", "bank details"],
 );
+/** One line of that bank's details, which says itself whose it is: "Intermediary SWIFT: DEMOZZ11". */
+const OTHER_BANK_DETAILS = [
+  ...phrasesOf(BETWEEN, ["", "bank", "bank's"], [...SWIFT, ...IBAN]),
+  ...phrasesOf(BETWEEN, ["", "bank", "bank's"], ACCOUNT, ["", ...NUMBER]),
+];
 
 /** The headings of a box, and the words that stand around a bank's. */
 const CAPTIONS = [
@@ -209,7 +220,11 @@ const labelsFor = (
 export const BOX_LABELS: readonly BoxLabel[] = [
   ...labelsFor(PAYEE, "payee"),
   ...labelsFor(
-    phrasesOf(PAYEES, KIND, [...ACCOUNT, "acc", "ac"], NUMBER),
+    [
+      ...phrasesOf(PAYEES, KIND, [...ACCOUNT, "acc", "ac"], NUMBER),
+      ...phrasesOf(["c/a", "ca"], NUMBER),
+      ...ACCOUNT_IN_ONE_WORD,
+    ],
     "bankAccountNo",
   ),
   ...labelsFor(
@@ -228,11 +243,39 @@ export const BOX_LABELS: readonly BoxLabel[] = [
   ...labelsFor(IBAN, "iban"),
   ...labelsFor(MADE_OUT_TO, "madeOutTo"),
   ...labelsFor(OTHER_BANK, "otherBank"),
+  ...labelsFor(BETWEEN, "otherBank", "start"),
+  ...labelsFor(OTHER_BANK_DETAILS, null),
   ...labelsFor(["payment to", "transfer to"], "payee", "colon"),
-  ...labelsFor(["messrs", "m/s"], "madeOutTo", "opening"),
+  ...labelsFor(
+    ["messrs", "m/s", "to messrs", "to m/s"],
+    "madeOutTo",
+    "opening",
+  ),
   ...labelsFor(["to"], "madeOutTo", "start"),
   ...labelsFor(CAPTIONS, null),
 ];
+
+/** "P/O", "B/L" and "A/C" as the one word they are: "PO", "BL", "AC". */
+export const withInitialsJoined = (text: string): string =>
+  text.replaceAll(/\b([a-z])\/([a-z])\b/gi, "$1$2");
+
+/** Words that say of the number behind them that it is no account: "TRN 000000000000001", "Order no. 00000001". */
+export const OTHER_NUMBERS: ReadonlySet<string> = new Set([
+  ...["order", "orders", "po", "so", "do", "pi", "spi", "invoice", "inv"],
+  ...["quotation", "quote", "proforma", "contract", "receipt", "cheque"],
+  ...["note", "dn", "cn", "ref", "reference", "lc", "voucher", "document"],
+  ...["file", "case", "job", "shipment", "booking", "tracking", "waybill"],
+  ...["awb", "hawb", "mawb", "bl", "container", "seal", "vessel", "voyage"],
+  ...["tel", "telephone", "phone", "mobile", "mob", "hp", "fax", "call"],
+  ...["whatsapp", "zip", "pin", "postcode", "postal", "box"],
+  ...["tax", "vat", "gst", "gstin", "trn", "pan", "tin", "uen", "brn"],
+  ...["ein", "cr", "reg", "registration", "licence", "license", "id"],
+  ...["passport", "permit", "hs", "hsn", "code", "part", "pn", "item"],
+  ...["sku", "model", "serial", "sn", "ean", "upc", "qty", "quantity"],
+  ...["batch", "lot", "date", "dated", "total", "amount"],
+  ...["aba", "routing", "rtn", "transit", "fedwire", "chips", "uid"],
+  ...["bsb", "sort", "micr", "cif", "ifsc", "cnaps", "branch"],
+]);
 
 /** Printed beside an account number, and no part of it. */
 export const ACCOUNT_CURRENCIES: ReadonlySet<string> = new Set(

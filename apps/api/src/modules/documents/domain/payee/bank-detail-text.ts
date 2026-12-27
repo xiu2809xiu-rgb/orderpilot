@@ -1,5 +1,9 @@
 import type { BankDetailKey } from "@orderpilot/shared";
-import { ACCOUNT_CURRENCIES } from "./payment-box-words.js";
+import {
+  ACCOUNT_CURRENCIES,
+  OTHER_NUMBERS,
+  withInitialsJoined,
+} from "./payment-box-words.js";
 import { hasShapeOf, type Asked, type DetailText } from "./printed-details.js";
 import {
   LAST_START,
@@ -43,17 +47,18 @@ export function detailsIn(
 
 /** Beside a currency, these may stand before a number and say nothing else of it. */
 const NUMBER_WORDS: ReadonlySet<string> = new Set([
-  ...["acc", "account", "acct", "and", "no", "nos", "or"],
+  ...["ac", "acc", "account", "acct", "and", "no", "nos", "or"],
 ]);
 const SHORT_NAME = /^[A-Z]{2,6}$/;
 
 /**
  * Whether a text starts with the detail found in it: "SGD 002-222222-2" does,
- * and so does "DEMO 002-222222-2" with a bank's short name. "Reg. No.: 0000001"
- * and "1 Demo Road, Singapore 000001" say something else.
+ * and so does "DEMO 002-222222-2" with a bank's short name. "Reg. No.: 0000001",
+ * "TRN 000000000000001" and "1 Demo Road, Singapore 000001" say something else.
  */
 export function isAtStart(text: string, { from }: DetailText): boolean {
-  const lead = text.slice(0, from).replace(/\([^()]*\)/g, " ");
+  const before = text.slice(0, from).replace(/\([^()]*\)/g, " ");
+  const lead = withInitialsJoined(before);
   const others = (lead.match(/\p{L}{2,}/gu) ?? []).filter(
     (word) =>
       !ACCOUNT_CURRENCIES.has(word.toUpperCase()) &&
@@ -61,7 +66,12 @@ export function isAtStart(text: string, { from }: DetailText): boolean {
   );
   const [only] = others;
   if (only === undefined) return true;
-  return others.length === 1 && SHORT_NAME.test(only) && !lead.includes(":");
+  return (
+    others.length === 1 &&
+    SHORT_NAME.test(only) &&
+    !OTHER_NUMBERS.has(only.toLowerCase()) &&
+    !lead.includes(":")
+  );
 }
 
 /**
@@ -92,11 +102,13 @@ export function detailsAfter(
 /** Whether a text prints a number of some length, readable or not. */
 export const holdsNumber = (text: string): boolean => digitsIn(text) >= 4;
 
-/** A text up to the first number in it that could be a bank detail, so that a name never shows one. */
+/** A text up to the first number in it that could be a bank detail or a telephone number, so that a name never shows one. */
 export function beforeDetails(text: string): string {
   const groups = groupsIn(text);
   const starts = [...numbersIn(groups), ...swiftsIn(text, groups, "no")].map(
     ({ from }) => from,
   );
+  const plus = text.search(/\+\s?[0-9]/);
+  if (plus !== -1) starts.push(plus);
   return text.slice(0, Math.min(text.length, ...starts));
 }

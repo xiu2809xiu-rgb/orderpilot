@@ -69,8 +69,23 @@ it("takes two spellings of one company for the same", () => {
   expect(sameName("Demo Vendor Ltd")).not.toBe(sameName("Demo Vendors Ltd"));
 });
 
-it("takes a name for ours only when it starts with ours", () => {
-  expect(isOurName("Spectra Demo Pte Ltd")).toBe(true);
-  expect(isOurName("Demo Vendor Ltd, for Spectra's PO 7")).toBe(false);
-  expect(isOurName("")).toBe(false);
+describe("our own name", () => {
+  it.each([
+    "Spectra Demo Pte Ltd",
+    "Spectra Innovations Pte Ltd",
+    "SPECTRA INNOVATIONS (S) PTE. LTD.",
+    "Spectra Innovations (Singapore)",
+  ])("is %s", (name) => {
+    expect(isOurName(name)).toBe(true);
+  });
+
+  it.each([
+    "Demo Vendor Ltd, for Spectra's PO 7",
+    "Spectra Trading Ltd",
+    "Spectra Demo Trading (HK) Ltd",
+    "Demo Spectra Pte Ltd",
+    "",
+  ])("is not %j", (name) => {
+    expect(isOurName(name)).toBe(false);
+  });
 });

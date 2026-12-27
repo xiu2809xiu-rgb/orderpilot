@@ -35,9 +35,11 @@ export function isSwift(pieces: readonly string[], asked: boolean): boolean {
 }
 
 /**
- * A SWIFT code that is all a text says before a bracket or a comma, one with a
- * digit anywhere in it, or the first word of a text that goes on ("DEMOSGSG
- * Demo Bank").
+ * The SWIFT codes of a text. The first is all it says before a bracket or a
+ * comma, one with a digit anywhere in it, or the first word of a text that goes
+ * on ("DEMOSGSG Demo Bank"). Every other one is given too, because two codes are
+ * never chosen between. One of letters behind other words may be a word itself
+ * ("Demo Bank DEMOSGSG"), so it is not sure.
  */
 export function swiftsIn(
   text: string,
@@ -50,6 +52,12 @@ export function swiftsIn(
     from,
     sure,
   });
+  const codesIn = (some: readonly Group[], letters: boolean): DetailText[] =>
+    some.flatMap((group) =>
+      piecesOf(group)
+        .filter((piece) => isSwift([piece], letters))
+        .map((piece) => swift(piece, group.from, hasDigit(piece))),
+    );
   // "The SWIFT code is DEMOSGSG."
   const texts =
     groups[0]?.text.toLowerCase() === "is" ? groups.slice(1) : groups;
@@ -67,21 +75,25 @@ export function swiftsIn(
     // "DEMOSGSG DEM": the last three are a branch, or the next word.
     const both =
       pieces.length === 2 && pieces[0]?.length === 8 && !/XXX$/i.test(code);
-    return (both ? [code, code.slice(0, 8)] : [code]).map((value) =>
-      swift(value, first.from),
-    );
+    return [
+      ...(both ? [code, code.slice(0, 8)] : [code]).map((value) =>
+        swift(value, first.from),
+      ),
+      ...codesIn(texts.slice(head.length), asked === "clearly"),
+    ];
   }
-  const withDigit = texts.flatMap((group) =>
-    piecesOf(group)
-      .filter((piece) => isSwift([piece], false))
-      .map((piece) => swift(piece, group.from)),
-  );
-  if (withDigit.length > 0 || second === undefined) return withDigit;
+  const withDigit = codesIn(texts, false);
+  if (withDigit.length > 0) return withDigit;
   if (asked === "no" || isName) return [];
-  if (!isSwift(piecesOf(first), true)) return [];
+  if (second === undefined || !isSwift(piecesOf(first), true)) {
+    return asked === "clearly" ? codesIn(texts, true) : [];
+  }
   // "PAYMENT BY SWIFT. SHIPMENT IN MAY": the sentence with the label has ended.
   if (asked === "maybe" && /^[.,;]\s/.test(text)) return [];
   // In a line of capitals the word may be a bank's name, or any other one.
   const isApart = /[a-z]/.test(second.text) && !/^bank/i.test(second.text);
-  return [swift(first.text, first.from, asked === "clearly" && isApart)];
+  return [
+    swift(first.text, first.from, asked === "clearly" && isApart),
+    ...codesIn(texts.slice(1), asked === "clearly"),
+  ];
 }

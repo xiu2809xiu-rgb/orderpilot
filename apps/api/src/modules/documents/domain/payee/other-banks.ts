@@ -2,6 +2,7 @@ import { wordsOf, type RulePiece } from "../extraction/po-rule-pieces.js";
 import type { LabelHit, PaymentBoxLabels } from "./payment-box-labels.js";
 import {
   SAME_COLUMN,
+  saysNone,
   saysNothing,
   type PaymentBoxPlaces,
 } from "./payment-box-places.js";
@@ -14,9 +15,6 @@ interface Heading {
   readonly isOtherBank: boolean;
 }
 
-/** "Intermediary bank: N/A" says that there is none. */
-const SAYS_NONE =
-  /^[\s:]*(?:\p{Pd}+|n\.?\s?\/?\s?a|nil|none|not\s+\p{L}+)[\s.]*$/iu;
 /** "Intermediary bank charges are for the buyer" is no heading. */
 const COSTS: ReadonlySet<string> = new Set([
   ...["charge", "charges", "commission", "commissions", "cost", "costs"],
@@ -79,9 +77,9 @@ export class OtherBanks {
     const own = this.labels.zone(piece, hit.to).text;
     if (saysNothing(own)) {
       const [beside] = this.places.beside(piece).near;
-      return !SAYS_NONE.test(own) && !SAYS_NONE.test(beside?.text ?? "");
+      return !saysNone(own) && !saysNone(beside?.text ?? "");
     }
-    if (SAYS_NONE.test(own)) return false;
+    if (saysNone(own)) return false;
     const next = wordsOf(own).find(({ w }) => w.length > 1);
     const isSentence =
       next !== undefined &&

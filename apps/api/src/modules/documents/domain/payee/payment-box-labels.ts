@@ -1,13 +1,16 @@
+import { BANK_DETAIL_KEYS } from "@orderpilot/shared";
 import {
   wordsOf,
   type RulePiece,
   type Word,
 } from "../extraction/po-rule-pieces.js";
 import { endsLikeCompany } from "../extraction/rule-parties.js";
+import { saysNothing } from "./payment-box-places.js";
 import {
   BOX_LABELS,
   OTHER_OWNERS,
   type BoxLabel,
+  type BoxTarget,
 } from "./payment-box-words.js";
 
 /** A label found inside a piece, and where it stands in the piece's text. */
@@ -43,6 +46,18 @@ export const LONGEST_PIECE = 2_000;
 
 const COLON_NEXT = /^[\s.]*:/;
 const NUMBER_NEXT = /^[\s.#]*[A-Za-z]{0,4}[0-9]{2}/;
+/** "A/C - 0000 0000 0001", "A/C USD: 0000 0000 0001". */
+const ACCOUNT_NEXT =
+  /^[\s.#(\p{Pd}]*(?:[A-Z]{3}(?![A-Za-z]))?[\s):\p{Pd}]*[0-9][0-9 -]{5}/u;
+/** As much of a text as those two look at. */
+const LOOKS_AHEAD = 24;
+/** What a paper says of an account that is no longer paid to. */
+const OUT_OF_USE =
+  /\b(?:old|previous|previously|former|formerly|earlier|closed|cancell?ed|obsolete|inactive|dormant|invalid|expired|discontinued|replaced|superseded|no longer|not (?:in )?(?:use|used|valid|active))\b/i;
+export const saysOutOfUse = (text: string): boolean => OUT_OF_USE.test(text);
+/** That stands right before the label, or not far behind it. */
+const CLOSE_BEFORE = 18;
+const CLOSE_BY = 60;
 /** A word of another script before a label is most often the same label again. */
 const HAS_LETTER = /\p{Script=Latin}/u;
 /** A note about a label: in brackets, the bracket that closes one, or its words in another script. */
@@ -113,6 +128,21 @@ export class PaymentBoxLabels {
     return this.in(piece)[0]?.from === 0;
   }
 
+  /** Whether a paper says beside a label or behind it that the account is out of use: "Old A/C No.", "Account No. (closed)". */
+  isOutOfUse(piece: RulePiece, hit: LabelHit): boolean {
+    const before = this.in(piece).findLast(({ to }) => to <= hit.from)?.to ?? 0;
+    const from = Math.max(before, hit.from - CLOSE_BEFORE);
+    const { text } = this.zone(piece, hit.to);
+    return saysOutOfUse(
+      `${piece.text.slice(from, hit.to)} ${text.slice(0, CLOSE_BY)}`,
+    );
+  }
+
+  /** Whether a piece with a value, and without its label, says so. */
+  saysOutOfUse(piece: RulePiece): boolean {
+    return saysOutOfUse(this.zone(piece, 0).text.slice(0, CLOSE_BY));
+  }
+
   /** The text of a piece from a place in it, up to the next label that `ends` it. */
   zone(
     piece: RulePiece,
@@ -154,7 +184,7 @@ function hitAt(
   const last = words[at + label.words.length - 1];
   if (first === undefined || last === undefined) return null;
   const to = afterNotes(text, last.end);
-  const rest = text.slice(to, to + 12);
+  const rest = text.slice(to, to + LOOKS_AHEAD);
   const hit = {
     from: first.start,
     to,
@@ -169,7 +199,7 @@ function hitAt(
     return isJoined ? { ...hit, label } : null;
   }
   const alone = label.words.length === words.length;
-  if (label.target === "bankAccountNo" || label.target === "payee") {
+  if (HAS_OWNER.has(label.target)) {
     const owner = ownerBefore(words, at);
     if (owner !== null) {
       return { ...hit, label: { ...label, target: null }, from: owner.start };
@@ -181,12 +211,20 @@ function hitAt(
     const counts = hit.colon && (label.place === "colon" || hit.opens);
     return counts ? { ...hit, label } : null;
   }
-  if (hit.colon || NUMBER_NEXT.test(rest)) return { ...hit, label };
-  const ends = rest.trim() === "" && words.length <= FEW_WORDS;
+  if (hit.colon || NUMBER_NEXT.test(rest) || ACCOUNT_NEXT.test(rest)) {
+    return { ...hit, label };
+  }
+  const ends = saysNothing(rest) && words.length <= FEW_WORDS;
   return ends ? { ...hit, label, sure: hit.opens } : null;
 }
 
-/** "Your", "Customer's" or "DHL" right before an account's label: the account is not the payee's. */
+/** What may be somebody else's than the payee's. */
+const HAS_OWNER: ReadonlySet<BoxTarget | null> = new Set<BoxTarget>([
+  ...BANK_DETAIL_KEYS,
+  "payee",
+]);
+
+/** "Your", "Customer's" or "DHL" right before a label: the account or its code is not the payee's. */
 function ownerBefore(words: readonly Word[], at: number): Word | null {
   const before = words[at - 1];
   const owner = before?.w === "s" ? words[at - 2] : before;
