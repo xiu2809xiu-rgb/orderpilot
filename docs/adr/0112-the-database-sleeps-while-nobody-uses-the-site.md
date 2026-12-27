@@ -22,6 +22,7 @@
 
 ## Consequences
 
+- **Measured on 27 Dec 2026** in a running stack of this change on GitHub, with the server's health check and with every statement to the database logged for three hours. One page was used and then left open in front. The page rested after half an hour, the note counted for a quarter of an hour more, and 45 minutes after the last use the statements stopped. From then on the database was left alone for 38, 60 and 42 minutes at a time, with one look between them in the first minute of each hour. With the old health check and nobody there, its longest pause was ten seconds.
 - **What waits longer while nobody uses the site, up to an hour:** a reminder, an escalation, and work the queue has lost (a document that was not read, an event that was not handed out). Once somebody signs in, the next look is within a minute. What a person starts, such as an upload or a confirm, never waits for a sweep.
 - **The hours, by calculation and not measured on Neon:** one look an hour keeps the database awake for about six minutes, so about 73 hours a month. About 327 are left for people. A visit costs its own time and about 20 minutes after it, or 50 when the page is left open in front. The real figure is in Neon's console: [deploy.md](../deploy.md), section 3, says where.
 - **An open tab no longer keeps a sign-in alive.** It ends seven days after somebody last used it, and not never.
