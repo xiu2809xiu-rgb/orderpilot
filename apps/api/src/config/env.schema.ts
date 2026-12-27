@@ -246,9 +246,9 @@ export const envSchema = z
     DOCUMENT_MAX_XLSX_MB: boundedInt(1, 100, 5),
     DOCUMENT_MAX_CSV_MB: boundedInt(1, 100, 2),
 
-    // Reading a stored PDF (P-18, step 2, ADR 0076). The job runs in the API
-    // process that serves requests, and parses in a child process it kills at
-    // the deadline. A file over a cap is refused, never cut.
+    // Reading a stored PDF (P-18, step 2, ADR 0076). The job parses in a child
+    // process, which it kills at the deadline. A file over a cap is refused,
+    // never cut.
     DOCUMENT_READ_ENABLED: booleanFlag.default(true),
     DOCUMENT_READ_MAX_PAGES: boundedInt(1, 200, 20),
     DOCUMENT_READ_MAX_CHARS: boundedInt(1_000, 5_000_000, 200_000),

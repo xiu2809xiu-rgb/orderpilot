@@ -12,7 +12,7 @@
 # roll-back worked.
 set -euo pipefail
 
-cd /opt/orderpilot
+cd "${APP_DIR:-/opt/orderpilot}"
 RELEASE_FILE=.release
 COMPOSE=(docker compose --env-file .env -f docker-compose.prod.yml)
 
@@ -28,11 +28,14 @@ set_tag() {
   fi
 }
 
-# Up to 120 s for the API to answer /health/ready, which checks the database,
-# Redis and storage. The image's own health check asks the same path.
+# Up to 120 s for the API and the worker. The API answers /health/ready, which
+# checks the database, Redis and storage. The worker has no port: it beats while
+# it reaches Redis, and its check reads how old the last beat is. Without the
+# worker no document is read and no reminder is sent, and nobody would see why.
 wait_healthy() {
   for _ in $(seq 1 60); do
-    if "${COMPOSE[@]}" exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready 2>/dev/null; then
+    if "${COMPOSE[@]}" exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready 2>/dev/null \
+      && "${COMPOSE[@]}" exec -T worker node dist/worker/healthcheck.js 2>/dev/null; then
       return 0
     fi
     sleep 2

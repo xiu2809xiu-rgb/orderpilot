@@ -63,6 +63,16 @@ test("a limit or a price of the AI that does not reach the containers is refused
   }
 });
 
+test("an API that keeps the background jobs beside the worker is refused", () => {
+  for (const line of ['  API_RUNS_JOBS: "true"\n', ""]) {
+    const broken = real.replace('  API_RUNS_JOBS: "false"\n', line);
+    assert.notEqual(broken, real);
+    assert.deepEqual(checkCompose(broken), [
+      'API_RUNS_JOBS must be "false": the worker runs the background jobs',
+    ]);
+  }
+});
+
 const STEP = "node dist/database/markers/record-migration-markers.js";
 const MIGRATE =
   "migrate must run prisma migrate deploy, then dist/database/markers/record-migration-markers.js";

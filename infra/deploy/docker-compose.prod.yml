@@ -41,6 +41,8 @@ x-app-env: &app-env
   DOCUMENT_READ_HEAP_MB: ${DOCUMENT_READ_HEAP_MB:-192}
   DOCUMENT_VISION_HEAP_MB: ${DOCUMENT_VISION_HEAP_MB:-384}
   DOCUMENT_VISION_CONCURRENCY: ${DOCUMENT_VISION_CONCURRENCY:-1}
+  # The worker runs the background jobs, so a long read takes nothing from the API (ADR 0111).
+  API_RUNS_JOBS: "false"
   # Set to false in the server's .env, the domain events are stored and handed out later (ADR 0111).
   EVENT_DELIVERY_ENABLED:
   # No value: compose forwards these only when the server's .env sets them. The
@@ -106,6 +108,8 @@ services:
     depends_on:
       - api
 
+  # A release from before the worker had the jobs reads documents here, so the
+  # limit has room for that: a roll-back must be able to start one.
   api:
     <<: *hardened
     image: ${REGISTRY_PREFIX}-api:${IMAGE_TAG}
@@ -117,12 +121,13 @@ services:
       redis:
         condition: service_healthy
 
-  # The same image with another command, as in the development file.
+  # The same image with another command, as in the development file. It reads
+  # the documents, in a child process with a heap of its own.
   worker:
     <<: *hardened
     image: ${REGISTRY_PREFIX}-api:${IMAGE_TAG}
     command: ["node", "dist/worker/worker.js"]
-    mem_limit: 384m
+    mem_limit: 640m
     environment:
       <<: *app-env
       NODE_OPTIONS: --max-old-space-size=256

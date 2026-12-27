@@ -15,6 +15,8 @@
 //    to /data, so Redis restarts for ever and the api never starts.
 // 7. The daily AI limits and the prices reach the containers. A name that is not
 //    passed is ignored without a word, however the server's .env sets it.
+// 8. The API leaves the background jobs to the worker. Both would read documents
+//    otherwise, and the memory limits have room for one of them.
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -79,6 +81,11 @@ export function checkCompose(text) {
         `${name} is not passed to the containers, so the server's .env cannot set it`,
       );
     }
+  }
+  if (!lines.includes('  API_RUNS_JOBS: "false"')) {
+    problems.push(
+      'API_RUNS_JOBS must be "false": the worker runs the background jobs',
+    );
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {
     problems.push("S3_ENDPOINT is set: the demo uses a real bucket");

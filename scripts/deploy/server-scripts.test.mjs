@@ -42,12 +42,14 @@ beforeEach(() => {
 
 /**
  * @param {string} name
+ * @param {string[]} [args]
+ * @param {Record<string, string>} [env]
  * @returns {{ status: number | null, out: string, err: string }}
  */
-function run(name) {
-  const done = spawnSync(BASH, [script(name)], {
+function run(name, args = [], env = {}) {
+  const done = spawnSync(BASH, [script(name), ...args], {
     encoding: "utf8",
-    env: { ...process.env, APP_DIR: folder },
+    env: { ...process.env, APP_DIR: folder, ...env },
   });
   return { status: done.status, out: done.stdout, err: done.stderr };
 }
@@ -76,6 +78,69 @@ describe("init-env.sh", () => {
     const done = run("init-env.sh");
     assert.equal(done.status, 0, done.err);
     assert.match(done.out, /Nothing is empty\./);
+  });
+});
+
+describe("deploy.sh", () => {
+  // What bash reads before the script. Docker notes every call, and the worker
+  // of the tag in BAD never beats. Sleep does not wait: sixty tries end at once.
+  const STAND_INS = `docker() {
+  echo "$*" >> calls
+  case "$*" in
+    *"exec -T worker"*) ! grep -q "^IMAGE_TAG=$BAD$" .env ;;
+  esac
+}
+sleep() { :; }
+`;
+  const calls = () =>
+    readFileSync(`${folder}/calls`, "utf8")
+      .split("\n")
+      .filter((call) => call.includes("compose"))
+      .map((call) =>
+        call.replace(/^compose .*?docker-compose\.prod\.yml /, ""),
+      );
+  const tagInUse = () => /^IMAGE_TAG=(.*)$/m.exec(envFile())?.[1];
+  const release = (/** @type {string} */ tag, bad = "none-of-them") =>
+    run("deploy.sh", ["release", tag], {
+      BASH_ENV: `${folder}/stand-ins.sh`,
+      GHCR_USER: "someone",
+      BAD: bad,
+    });
+
+  before(() => {
+    writeFileSync(`${folder}/stand-ins.sh`, STAND_INS);
+  });
+  beforeEach(() => {
+    rmSync(`${folder}/calls`, { force: true });
+    writeFileSync(`${folder}/.env`, "IMAGE_TAG=old\n");
+    writeFileSync(`${folder}/.release`, "old\nolder\n");
+  });
+
+  it("starts the API and the worker, waits for both, and only then the rest", () => {
+    const done = release("new");
+    assert.equal(done.status, 0, done.err);
+    assert.deepEqual(calls(), [
+      "pull api migrate web",
+      "--profile tools run --rm migrate",
+      "up -d --remove-orphans api worker",
+      "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
+      "exec -T worker node dist/worker/healthcheck.js",
+      "up -d --remove-orphans",
+    ]);
+    assert.equal(tagInUse(), "new");
+    assert.equal(readFileSync(`${folder}/.release`, "utf8"), "new\nold\n");
+  });
+
+  it("goes back to the last release when the worker does not come up", () => {
+    const done = release("new", "new");
+    assert.equal(done.status, 1);
+    assert.match(done.err, /Release new failed at: start or health check/);
+    assert.match(done.err, /Rolled back to old\./);
+    assert.equal(tagInUse(), "old");
+    assert.equal(readFileSync(`${folder}/.release`, "utf8"), "old\nolder\n");
+    const checks = calls().filter((call) => call.startsWith("exec -T worker"));
+    // Sixty for the new one, and the one that finds the old one well.
+    assert.equal(checks.length, 61);
   });
 });
 
