@@ -19,6 +19,19 @@ COMPOSE=(docker compose --env-file .env -f docker-compose.prod.yml)
 current_tag() { sed -n 1p "$RELEASE_FILE" 2>/dev/null || true; }
 previous_tag() { sed -n 2p "$RELEASE_FILE" 2>/dev/null || true; }
 
+api_ready() {
+  "${COMPOSE[@]}" exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready 2>/dev/null
+}
+
+# What runs although no release is recorded: the live site was first started by
+# hand, after its first release had failed. Without this, the next release would
+# have nothing to go back to, and its clean-up would remove those images. An API
+# that does not answer is nothing to go back to either.
+running_tag() {
+  api_ready || return 0
+  "${COMPOSE[@]}" ps --format '{{.Image}}' api | sed -n '1s/.*://p' || true
+}
+
 set_tag() {
   # IMAGE_TAG is the only line of .env that deploy changes.
   if grep -q '^IMAGE_TAG=' .env; then
@@ -28,14 +41,17 @@ set_tag() {
   fi
 }
 
+# The worker has no port: it beats while it reaches Redis, and its check reads how
+# old the last beat is. An image from before that check (P-15) has no such file, and
+# a roll-back must still be able to start one: there a worker that runs is enough.
+WORKER_CHECK='test ! -e dist/worker/healthcheck.js || node dist/worker/healthcheck.js'
+
 # Up to 120 s for the API and the worker. The API answers /health/ready, which
-# checks the database, Redis and storage. The worker has no port: it beats while
-# it reaches Redis, and its check reads how old the last beat is. Without the
-# worker no document is read and no reminder is sent, and nobody would see why.
+# checks the database, Redis and storage. Without the worker no document is read
+# and no reminder is sent, and nobody would see why.
 wait_healthy() {
   for _ in $(seq 1 60); do
-    if "${COMPOSE[@]}" exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready 2>/dev/null \
-      && "${COMPOSE[@]}" exec -T worker node dist/worker/healthcheck.js 2>/dev/null; then
+    if api_ready && "${COMPOSE[@]}" exec -T worker sh -c "$WORKER_CHECK" 2>/dev/null; then
       return 0
     fi
     sleep 2
@@ -88,6 +104,7 @@ trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 
 old=$(current_tag)
+[ -n "$old" ] || old=$(running_tag)
 [ -n "$old" ] || old=none
 
 fail() {

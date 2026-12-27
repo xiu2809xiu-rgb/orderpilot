@@ -82,16 +82,23 @@ describe("init-env.sh", () => {
 });
 
 describe("deploy.sh", () => {
-  // What bash reads before the script. Docker notes every call, and the worker
-  // of the tag in BAD never beats. Sleep does not wait: sixty tries end at once.
+  // What bash reads before the script. Docker notes every call. The worker of the
+  // tag in BAD never beats, and the API of the tag in DOWN never answers. The
+  // server holds the images named in IMAGES. Sleep does not wait: sixty tries end
+  // at once.
   const STAND_INS = `docker() {
   echo "$*" >> calls
   case "$*" in
+    *"exec -T api"*) ! grep -q "^IMAGE_TAG=$DOWN$" .env ;;
     *"exec -T worker"*) ! grep -q "^IMAGE_TAG=$BAD$" .env ;;
+    *"ps --format"*) echo "ghcr.io/someone/orderpilot-api:$(sed -n 's/^IMAGE_TAG=//p' .env)" ;;
+    "image ls"*) printf '%s\\n' $IMAGES ;;
   esac
 }
 sleep() { :; }
 `;
+  const WORKER_CHECK =
+    "exec -T worker sh -c test ! -e dist/worker/healthcheck.js || node dist/worker/healthcheck.js";
   const calls = () =>
     readFileSync(`${folder}/calls`, "utf8")
       .split("\n")
@@ -100,11 +107,18 @@ sleep() { :; }
         call.replace(/^compose .*?docker-compose\.prod\.yml /, ""),
       );
   const tagInUse = () => /^IMAGE_TAG=(.*)$/m.exec(envFile())?.[1];
-  const release = (/** @type {string} */ tag, bad = "none-of-them") =>
+  const recorded = () => readFileSync(`${folder}/.release`, "utf8");
+  /**
+   * @param {string} tag
+   * @param {{ bad?: string, down?: string, images?: string }} [server]
+   */
+  const release = (tag, { bad, down, images } = {}) =>
     run("deploy.sh", ["release", tag], {
       BASH_ENV: `${folder}/stand-ins.sh`,
       GHCR_USER: "someone",
-      BAD: bad,
+      BAD: bad ?? "none-of-them",
+      DOWN: down ?? "none-of-them",
+      IMAGES: images ?? "",
     });
 
   before(() => {
@@ -124,23 +138,61 @@ sleep() { :; }
       "--profile tools run --rm migrate",
       "up -d --remove-orphans api worker",
       "exec -T api wget -q -O /dev/null http://127.0.0.1:3000/health/ready",
-      "exec -T worker node dist/worker/healthcheck.js",
+      WORKER_CHECK,
       "up -d --remove-orphans",
     ]);
     assert.equal(tagInUse(), "new");
-    assert.equal(readFileSync(`${folder}/.release`, "utf8"), "new\nold\n");
+    assert.equal(recorded(), "new\nold\n");
   });
 
   it("goes back to the last release when the worker does not come up", () => {
-    const done = release("new", "new");
+    const done = release("new", { bad: "new" });
     assert.equal(done.status, 1);
     assert.match(done.err, /Release new failed at: start or health check/);
     assert.match(done.err, /Rolled back to old\./);
     assert.equal(tagInUse(), "old");
-    assert.equal(readFileSync(`${folder}/.release`, "utf8"), "old\nolder\n");
+    assert.equal(recorded(), "old\nolder\n");
     const checks = calls().filter((call) => call.startsWith("exec -T worker"));
     // Sixty for the new one, and the one that finds the old one well.
     assert.equal(checks.length, 61);
+  });
+
+  describe("with no release recorded", () => {
+    beforeEach(() => {
+      rmSync(`${folder}/.release`);
+      writeFileSync(
+        `${folder}/.env`,
+        "IMAGE_TAG=byhand\nREGISTRY_PREFIX=ghcr.io/someone/orderpilot\n",
+      );
+    });
+
+    it("goes back to the version that ran when the new one does not start", () => {
+      const done = release("new", { bad: "new" });
+      assert.equal(done.status, 1);
+      assert.match(done.err, /Rolled back to byhand\./);
+      assert.equal(tagInUse(), "byhand");
+      assert.equal(existsSync(`${folder}/.release`), false);
+    });
+
+    it("records the version that ran, and keeps its images", () => {
+      const done = release("new", { images: "new byhand stale" });
+      assert.equal(done.status, 0, done.err);
+      assert.equal(recorded(), "new\nbyhand\n");
+      const removed = readFileSync(`${folder}/calls`, "utf8")
+        .split("\n")
+        .filter((call) => call.startsWith("image rm"));
+      assert.deepEqual(removed, [
+        "image rm ghcr.io/someone/orderpilot-api:stale",
+        "image rm ghcr.io/someone/orderpilot-migrate:stale",
+        "image rm ghcr.io/someone/orderpilot-web:stale",
+      ]);
+    });
+
+    it("has nothing to go back to when nothing answers", () => {
+      const done = release("new", { down: "byhand" });
+      assert.equal(done.status, 0, done.err);
+      assert.equal(recorded(), "new\nnone\n");
+    });
   });
 });
 
