@@ -1,5 +1,6 @@
 import { useId, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { MENU_PAD, MENU_ROW } from "@/components/ui/menuSkin";
 import { cn } from "@/lib/utils";
 import type { LookupOption } from "./lookup";
 import { LookupFooter } from "./LookupFooter";
@@ -44,8 +45,8 @@ function OptionRow({ listId, option, index, active }: RowProps) {
       data-index={index}
       data-possible={option.possible === true ? "" : undefined}
       className={cn(
-        "flex cursor-pointer items-baseline gap-2 px-2 py-1.5 text-sm pointer-coarse:py-3",
-        active && "bg-accent text-accent-foreground",
+        MENU_ROW,
+        active && "bg-(--dx-hover-bg) text-accent-foreground",
       )}
     >
       <span className="shrink-0 font-mono text-xs tabular-nums">
@@ -115,7 +116,10 @@ export function LookupList({
           tabIndex={-1}
           aria-label={label}
           aria-busy={status === "loading" ? true : undefined}
-          className="max-h-[min(15rem,var(--radix-popover-content-available-height))] overflow-y-auto py-1"
+          className={cn(
+            MENU_PAD,
+            "max-h-[min(15rem,var(--radix-popover-content-available-height))] overflow-y-auto",
+          )}
           onMouseDown={(event) => {
             event.preventDefault();
             const option = options[indexAt(event)];
@@ -131,7 +135,7 @@ export function LookupList({
             <div role="group" aria-labelledby={headingId}>
               <div
                 id={headingId}
-                className="px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground"
+                className="px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground"
               >
                 {t("lookup.possible")}
               </div>

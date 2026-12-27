@@ -24,7 +24,7 @@ export function LookupFooter({
   const { t } = useTranslation("form");
   if (status === "loading") {
     return (
-      <p className="flex items-center gap-1.5 border-t px-2 py-1.5 text-xs text-muted-foreground first:border-t-0">
+      <p className="flex items-center gap-1.5 border-t px-4 py-2 text-xs text-muted-foreground first:border-t-0">
         <LoaderCircle
           className="size-3 animate-spin motion-reduce:animate-none"
           aria-hidden="true"
@@ -35,7 +35,7 @@ export function LookupFooter({
   }
   if (status === "failed") {
     return (
-      <div className="flex items-center gap-2 px-2 py-1.5 text-xs">
+      <div className="flex items-center gap-2 px-4 py-2 text-xs">
         <span className="text-destructive">{t("lookup.failed")}</span>
         <Button
           type="button"
@@ -53,7 +53,7 @@ export function LookupFooter({
   }
   if (status === "done" && count === 0) {
     return (
-      <p className="px-2 py-1.5 text-xs text-muted-foreground">
+      <p className="px-4 py-2 text-xs text-muted-foreground">
         {query.trim() === ""
           ? t("lookup.typeToSearch")
           : t("lookup.noResults", { query: query.trim() })}
