@@ -571,6 +571,13 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P66 | A double click on the button of the task in hand                              | One task is done, and the next one is neither done nor opened       | Component   | Today (#723)                |
 | P67 | Home while its tasks cannot be loaded, or may not be read                     | The error with its trace id, or why, and the rest of the page       | Component   | Today (#723)                |
 | P68 | Home when only samples are left                                               | The task, each line and the link to the rest say that they are      | Component   | Today (#723)                |
+| P69 | From one settings section to the next, where a scroll bar takes room          | Nothing moves sideways, and each section ends at the page's edge    | End-to-end  | Today (#724)                |
+| P70 | A profile picture while it is prepared, and while it is sent                  | The page says so, and nothing can be sent until it is over          | Component   | Today (#724)                |
+| P71 | The preview goes: sent, cancelled, or the last picture of the day             | Focus is on the button, or on the note that says why it is off      | Component   | Today (#724)                |
+| P72 | Whether two-step is on cannot be read                                         | The error with its trace id, and Sign out is still there            | Component   | Today (#724)                |
+| P73 | The Orders list in a 1366 px window, beside the page's scroll bar             | Every column fits, and nothing scrolls sideways                     | End-to-end  | Today (#724)                |
+| P74 | The widest pairs of initials beside the mark of a person's availability       | The letters are clear of the mark and inside the ring               | End-to-end  | Today (#725)                |
+| P75 | A person's circle on the page, a card and a row under the pointer             | Letters of 4.5:1 or more and a ring over 3:1, in both themes        | Unit        | Today (#725)                |
 
 ## 5. Entry and exit
 

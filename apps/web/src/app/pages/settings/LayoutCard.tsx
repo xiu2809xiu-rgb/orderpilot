@@ -2,11 +2,7 @@ import { useTranslation } from "react-i18next";
 import { usePanelPreference } from "@/app/shell/usePanelCollapsed";
 import { ChoiceGroup } from "@/components/parts/ChoiceGroup";
 import { Section } from "@/components/parts/Section";
-import {
-  SettingFootnote,
-  SettingList,
-  SettingRow,
-} from "@/components/parts/SettingRow";
+import { SettingList, SettingRow } from "@/components/parts/SettingRow";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /** The tablet breakpoint of the shell: below it the side menu is a sheet, not a panel. */
@@ -46,7 +42,6 @@ export function LayoutCard() {
           }
         />
       </SettingList>
-      <SettingFootnote>{t("appearance.layout.footnote")}</SettingFootnote>
     </Section>
   );
 }

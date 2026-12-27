@@ -34,7 +34,7 @@ describe("summariseHealth", () => {
 });
 
 describe("the system health section", () => {
-  it("says everything is working, and when it was checked, with the services behind Show details", async () => {
+  it("says everything is working, and when it was checked, with the services behind a fold", async () => {
     server.use(http.get(STATUS, () => HttpResponse.json({ data: UP })));
     renderSettings(<HealthPanel />, { role: "SYSTEM_ADMIN" });
     expect(await screen.findByText("Everything is working")).toBeVisible();
@@ -42,7 +42,7 @@ describe("the system health section", () => {
       screen.getByText(/^Last checked at .* Singapore time\.$/),
     ).toBeVisible();
     expect(details()?.open).toBe(false);
-    await userEvent.click(screen.getByText("Show details"));
+    await userEvent.click(screen.getByText("Details"));
     expect(details()?.open).toBe(true);
     expect(screen.getByText("Database")).toBeVisible();
     expect(screen.getByText("Cache and job queue")).toBeVisible();

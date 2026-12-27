@@ -12,43 +12,52 @@ import {
 
 beforeAll(loadTwoStepWords);
 
-const card = () =>
-  screen.getByRole("region", { name: "Two-step verification" });
+const card = () => screen.getByRole("region", { name: "Sign-in" });
 
-describe("the two-step card", () => {
+describe("two-step on the Sign-in card", () => {
   it("says it is checking while the state is on its way", () => {
     serveStatus(OFF);
     renderCard();
-    expect(
-      screen.getByText("Checking two-step verification"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking two-step verification",
+    );
   });
 
-  it("shows two-step as off, with the Turn on button, the footnote and the demo sentence", async () => {
+  it("shows two-step as off, with a quiet Turn on button", async () => {
     serveStatus(OFF);
     renderCard();
+    const turnOn = await screen.findByRole("button", { name: "Turn on" });
+    expect(turnOn).toBeEnabled();
+    // Nothing on the Account section is the one thing to do, so nothing is filled.
+    expect(turnOn).toHaveAttribute("data-variant", "outline");
+    expect(turnOn).toHaveAccessibleDescription(
+      "Ask for a code from your phone when you sign in with your password.",
+    );
     expect(
-      await screen.findByRole("button", { name: "Turn on" }),
-    ).toBeEnabled();
-    expect(within(card()).getByText("Off")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Saved on the server, not on this device\. It applies at once\./,
-      ),
+      within(card()).getByText("Two-step verification"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/The demo role buttons skip this step/),
-    ).toBeInTheDocument();
+    const chip = within(card()).getByText("Off");
+    expect(chip).not.toHaveClass("text-success");
+    expect(chip.querySelector("svg")).toHaveClass("lucide-shield-off");
     expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
   });
 
-  it("leaves out the demo sentence where the demo buttons do not exist", async () => {
-    serveStatus({ ...OFF, demoSignInSkips: false });
-    renderCard();
-    await screen.findByRole("button", { name: "Turn on" });
+  it("offers Sign out in every state of two-step: while it loads, once it is read, and when it cannot be read", async () => {
+    const signOut = () =>
+      within(card()).getByRole("button", { name: "Sign out" });
+    serveStatus(OFF);
+    const read = renderCard();
     expect(
-      screen.queryByText(/The demo role buttons skip this step/),
-    ).toBeNull();
+      screen.getByText("Checking two-step verification"),
+    ).toBeInTheDocument();
+    expect(signOut()).toBeEnabled();
+    await screen.findByRole("button", { name: "Turn on" });
+    expect(signOut()).toBeEnabled();
+    read.unmount();
+    serveStatusError("INTERNAL_ERROR");
+    renderCard();
+    await screen.findByRole("alert");
+    expect(signOut()).toBeEnabled();
   });
 
   it("shows two-step as on, since when, and the buttons to turn off and to make new codes", async () => {
@@ -57,7 +66,14 @@ describe("the two-step card", () => {
     expect(
       await screen.findByRole("button", { name: "Turn off" }),
     ).toBeEnabled();
-    expect(within(card()).getByText("On")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Turn off" }),
+    ).toHaveAccessibleDescription(
+      "A code from your phone is asked for when you sign in with your password.",
+    );
+    const chip = within(card()).getByText("On");
+    expect(chip).toHaveClass("text-success");
+    expect(chip.querySelector("svg")).toHaveClass("lucide-shield-check");
     expect(screen.getByText("On since 20 Nov 2026")).toBeInTheDocument();
     expect(screen.getByText("10 codes left")).toBeInTheDocument();
     expect(
@@ -66,23 +82,35 @@ describe("the two-step card", () => {
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
 
-  it("warns when two or fewer recovery codes are left, and not at three", async () => {
+  it("asks for new codes when two are left, in the codes' own row and once, and not at three", async () => {
     serveStatus({ ...ON, recoveryCodesLeft: 2 });
     const first = renderCard();
+    const warning = await screen.findByText(
+      "Only 2 left. Make new codes soon.",
+    );
+    const row = warning.closest("li");
+    expect(row).toHaveTextContent(/^Recovery codes/);
+    expect(warning).toHaveClass("text-warning");
+    // The button that helps is described by it.
     expect(
-      await screen.findByText("Only 2 left. Make new codes soon."),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "New recovery codes" }),
+    ).toHaveAccessibleDescription("Only 2 left. Make new codes soon.");
+    expect(screen.queryByText("2 codes left")).toBeNull();
     first.unmount();
     serveStatus({ ...ON, recoveryCodesLeft: 3 });
     renderCard();
-    await screen.findByText("3 codes left");
-    expect(screen.queryByText(/Make new codes soon/)).toBeNull();
+    expect(await screen.findByText("3 codes left")).not.toHaveClass(
+      "text-warning",
+    );
+    expect(screen.queryByText(/Make new codes/)).toBeNull();
   });
 
-  it("says one code is left in the singular", async () => {
-    serveStatus({ ...ON, recoveryCodesLeft: 1 });
+  it("says that none is left, and that new ones are needed now", async () => {
+    serveStatus({ ...ON, recoveryCodesLeft: 0 });
     renderCard();
-    expect(await screen.findByText("1 code left")).toBeInTheDocument();
+    expect(
+      await screen.findByText("None left. Make new codes now."),
+    ).toBeInTheDocument();
   });
 
   it("warns of a lock in the last 7 days with its date, whether the card reads on or off", async () => {
@@ -111,7 +139,6 @@ describe("the two-step card", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
-    expect(screen.queryByText(/demo role buttons/)).toBeNull();
   });
 
   it("shows a line and no button for a demo session on an account that could not be undone", async () => {

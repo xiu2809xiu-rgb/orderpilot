@@ -1,14 +1,18 @@
 import type { TwoStepStatus } from "@orderpilot/shared";
 import { ShieldCheck, ShieldOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Alert, AlertTitle } from "@/components/kit/Alert";
 import { StatusChip } from "@/components/kit/StatusChip";
 import { SettingRow } from "@/components/parts/SettingRow";
 import { Button } from "@/components/ui/button";
 import { formatDay } from "@/lib/format";
-import { TwoStepNotes } from "./TwoStepNotes";
-import { hasTwoStepNotes, type TwoStepDialog } from "./twoStepCardRules";
+import type { TwoStepDialog } from "./twoStepRules";
 
-/** The state of two-step and the one button that changes it. Where nothing could work, a line says why instead. */
+/**
+ * The state of two-step and the one button that changes it. Where nothing could
+ * work, a line says why instead. A lock in the last 7 days is a banner under
+ * the row: somebody else may be trying to get in.
+ */
 export function TwoStepMainRow({
   status,
   open,
@@ -32,7 +36,6 @@ export function TwoStepMainRow({
           ? t("account.twoStep.row.descriptionOn")
           : t("account.twoStep.row.descriptionOff"))
       }
-      align="start"
       control={
         refusal
           ? undefined
@@ -54,7 +57,7 @@ export function TwoStepMainRow({
                   </span>
                 ) : null}
                 <Button
-                  variant={on ? "outline" : "default"}
+                  variant="outline"
                   aria-describedby={descriptionId}
                   onClick={() => {
                     open(on ? "disable" : "setup");
@@ -68,7 +71,15 @@ export function TwoStepMainRow({
             )
       }
     >
-      {hasTwoStepNotes(status) ? <TwoStepNotes status={status} /> : null}
+      {status.lastLockedAt ? (
+        <Alert variant="warning">
+          <AlertTitle>
+            {t("account.twoStep.recentLock", {
+              date: formatDay(status.lastLockedAt),
+            })}
+          </AlertTitle>
+        </Alert>
+      ) : null}
     </SettingRow>
   );
 }

@@ -138,9 +138,7 @@ test("a person sends a picture and it waits for review, shown to nobody else", a
   await signIn(page, OWNER);
   await sendPicture(page);
   await expect(
-    page.getByText(
-      "Only you and the reviewers can see this picture until a reviewer approves it.",
-    ),
+    page.getByText("Only you and the reviewers see it until it is approved."),
   ).toBeVisible();
 
   const id = await pendingId(OWNER);

@@ -431,8 +431,8 @@
   font-weight: 600;
 }
 
-/* 6 px each side: eight columns and the row's chips fit the 1048 px a 1366 px
-   window leaves beside the side panel. */
+/* 6 px each side: the columns and the row's chips fit the 1033 px a 1366 px
+   window leaves beside the side panel and the page's scroll bar. */
 .od-table td {
   height: 2.5rem;
   padding: 0.25rem 0.375rem;

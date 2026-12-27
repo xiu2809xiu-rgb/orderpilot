@@ -1,42 +1,41 @@
 import type { MyPicture } from "@orderpilot/shared";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
-import { formatDay } from "@/lib/format";
+import { WaitingPicture } from "./WaitingPicture";
 
-interface PictureStatusProps {
-  picture: MyPicture;
-  /** This person may review pictures, but never their own. */
-  canReview: boolean;
-  /** The picture could not be drawn. */
-  imageFailed: boolean;
-}
+/** With this few uploads left in the day, the card says how many. */
+const FEW_LEFT = 2;
 
 /**
- * What stands with the owner's picture: whether it waits for review and what
- * the AI check did, why a reviewer turned the last one down, or when it was
- * approved. The owner is told whether an AI tool looked, never what it said.
+ * What stands with the owner's picture, only when there is something to know:
+ * that one waits for review, why a reviewer turned the last one down, that it
+ * could not be drawn, or that the day's uploads are nearly used. A picture
+ * that was approved says so by being there.
  */
 export function PictureStatus({
   picture,
-  canReview,
   imageFailed,
-}: PictureStatusProps) {
+  removeAction,
+}: {
+  picture: MyPicture;
+  /** The approved picture could not be drawn. */
+  imageFailed: boolean;
+  /** The button that takes the waiting picture back. */
+  removeAction: ReactNode;
+}) {
   const { t } = useTranslation("settings");
-  const { approved, pending, notice, uploads } = picture;
+  const { pending, notice, uploads } = picture;
   const left = uploads.limit - uploads.used;
   return (
-    <div className="flex min-w-0 flex-col gap-s3">
+    <>
       {pending ? (
-        <Alert variant="info">
-          <AlertTitle>{t("account.picture.pendingTitle")}</AlertTitle>
-          <AlertDescription>
-            <span>{t("account.picture.pendingBody")}</span>
-            <span>{t(`account.picture.ai.${pending.ai.status}`)}</span>
-            {canReview ? (
-              <span>{t("account.picture.pendingOwnReviewer")}</span>
-            ) : null}
-          </AlertDescription>
-        </Alert>
+        <WaitingPicture
+          // Another picture is another state: a failure to draw is not carried over.
+          key={pending.id}
+          picture={pending}
+          removeAction={removeAction}
+        />
       ) : null}
       {notice ? (
         <Alert variant="warning">
@@ -56,26 +55,16 @@ export function PictureStatus({
           </AlertDescription>
         </Alert>
       ) : null}
-      {approved ? (
-        <p className="fs-14 max-w-prose">
-          {t("account.picture.approved", {
-            date: formatDay(approved.decidedAt),
-          })}
-        </p>
-      ) : null}
-      {!approved && !pending && !notice ? (
-        <p className="fs-14 max-w-prose">{t("account.picture.none")}</p>
-      ) : null}
       {imageFailed ? (
         <p className="fs-14 text-muted-foreground">
           {t("account.picture.loadFailed")}
         </p>
       ) : null}
-      {left > 0 && uploads.used > 0 ? (
+      {left > 0 && left <= FEW_LEFT ? (
         <p className="fs-14 text-muted-foreground">
           {t("account.picture.left", { count: left })}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }

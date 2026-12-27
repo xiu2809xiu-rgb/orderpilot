@@ -33,8 +33,8 @@ const press = (user: User, name: string) =>
   user.click(within(dialog()).getByRole("button", { name }));
 
 /** Open the dialog from the card, as a password session or a demo session. */
-async function open(user: User, demo: boolean) {
-  serveStatus(OFF);
+async function open(user: User, demo: boolean, status = OFF) {
+  serveStatus(status);
   const ui = renderCard({ demo, role: "MANAGEMENT" });
   await user.click(await screen.findByRole("button", { name: "Turn on" }));
   await screen.findByRole("dialog");
@@ -104,6 +104,20 @@ describe("the setup dialog", () => {
       within(dialog()).queryByLabelText("Password", { selector: "input" }),
     ).toBeNull();
     expect(dialog()).toHaveTextContent("This is a shared demo account.");
+    expect(dialog()).toHaveTextContent("The demo role buttons skip this step");
+  });
+
+  it("says where the demo role buttons exist that they skip this step, to a password session too, and nowhere else", async () => {
+    const user = userEvent.setup();
+    const demoSystem = await open(user, false);
+    await reachScan(user);
+    expect(dialog()).toHaveTextContent(
+      "The demo role buttons skip this step, so a shared demo account is never locked.",
+    );
+    demoSystem.unmount();
+    await open(user, false, { ...OFF, demoSignInSkips: false });
+    await reachScan(user);
+    expect(dialog()).not.toHaveTextContent("demo role buttons");
   });
 
   it("shows the QR code and the setup key as text, in groups of four, with the 10 minute note", async () => {

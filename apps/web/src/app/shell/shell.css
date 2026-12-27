@@ -2,9 +2,12 @@
    radii and durations are the design tokens. */
 
 /* The page's gutter: 24 px, and 16 px on a phone. A page brings no outer
-   padding of its own, so every page starts at the same line. */
+   padding of its own, so every page starts at the same line. The scroll bar
+   keeps its room on a short page too, so nothing moves sideways between a
+   page that scrolls and one that does not. */
 .dx-main {
   padding: 1.5rem;
+  scrollbar-gutter: stable;
 }
 @media (max-width: 39.99rem) {
   .dx-main {
