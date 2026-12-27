@@ -13,9 +13,9 @@ import { must } from "@/test/must";
 // Sign out and Reset are drawn in the destructive tokens. Their words must
 // stand out of the button's own fill (4.5:1) and of the hover fill, and the
 // border out of the card (3:1), in light and in dark. The resting fill is the
-// page ground, `background`, in both themes (quietDestructive.ts). Measured on
-// the translucent card plus the input wash that the outline variant has in
-// dark, the words were 3.75:1.
+// page ground, `background`, in both themes (quietDestructive.ts). On the
+// input wash that the outline variant has in dark, over a card that let the
+// ground through, the words were 3.75:1.
 
 const tokenFile = readFileSync(
   path.join(import.meta.dirname, "..", "..", "..", "styles", "tokens.css"),

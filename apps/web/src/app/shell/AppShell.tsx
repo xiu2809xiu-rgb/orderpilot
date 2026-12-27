@@ -186,7 +186,7 @@ export function AppShell() {
         </Suspense>
       ) : null}
       <Toaster />
-      {/* Behind everything: on a page change its name glides across the aurora. */}
+      {/* Behind everything: on a page change its name glides across the ground. */}
       <PageWipe />
       <Suspense fallback={null}>
         <AnalyticsRoot dock={dock} />

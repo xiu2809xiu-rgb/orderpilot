@@ -9,7 +9,6 @@ registerAction({
   label: "quickActions.exceptions",
   icon: TriangleAlert,
   permission: "exceptions.read",
-  quick: true,
   keywords: ["mismatch", "problems"],
   run: ({ navigate }) => {
     navigate("/exceptions?state=OPEN");
@@ -29,22 +28,6 @@ export default defineFeature({
       to: "/exceptions?state=OPEN",
       icon: TriangleAlert,
       count: { api: OPEN_EXCEPTIONS_API },
-    },
-  ],
-  cues: [
-    {
-      id: "openExceptions",
-      roles: [
-        "APPROVER",
-        "SUPPORT",
-        "WAREHOUSE",
-        "FINANCE",
-        "LOGISTICS",
-        "MANAGEMENT",
-        "AUDITOR",
-      ],
-      to: "/exceptions?state=OPEN",
-      api: OPEN_EXCEPTIONS_API,
     },
   ],
   Page: lazy(() => import("./ExceptionsPage")),

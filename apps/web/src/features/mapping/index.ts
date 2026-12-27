@@ -15,7 +15,6 @@ export default defineFeature({
       icon: ArrowLeftRight,
     },
   ],
-  cues: [],
   planned: true,
   Page: devOnlyPage(
     import.meta.env.DEV ? () => import("./MappingPage") : undefined,

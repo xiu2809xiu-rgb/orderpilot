@@ -48,8 +48,8 @@ export function listCountQuery(api: string) {
 }
 
 /**
- * The total of an API list. A home tile and a menu entry that name the same
- * list share one query key, so they show one number and cost one request.
+ * The total of an API list. Everyone who asks for the same list shares one
+ * query key, so they show one number and it costs one request.
  * With `enabled` false nothing is requested: pass it when the role may not
  * read the list. It goes through `apiClient`, because the shell holds it and
  * the generated client would join the entry bundle.
@@ -60,14 +60,4 @@ export function useListCount(api: string, enabled = true) {
     enabled,
     select: (count) => count.total,
   });
-}
-
-/** How many samples the same list leaves out, from the same request. */
-export function useSampleCount(api: string, enabled = true): number {
-  const samples = useQuery({
-    ...listCountQuery(api),
-    enabled,
-    select: (count) => count.samples,
-  });
-  return samples.data ?? 0;
 }

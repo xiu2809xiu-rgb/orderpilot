@@ -160,7 +160,7 @@ export function useOrdersWorkspace() {
     showMine,
     /** The view in force: Needs me falls back to All for a role with no tasks. */
     view: query.view === "mine" && !showMine ? ("all" as const) : query.view,
-    /** What the filters show, counted as Home's tiles count it. */
+    /** What the filters show: the stored orders, and the samples apart. */
     shown: countSources(filtered),
     /** Past due, over every order, for the line under the title. */
     late: countSources(

@@ -147,15 +147,14 @@ describe("signed in", () => {
     ).toHaveLength(1);
   });
 
-  it("keeps the page up when a tile cannot load, and offers a retry", async () => {
+  it("keeps Home up when its parts cannot load, and offers a retry in each", async () => {
     renderApp("/", { session: sessionFor("WAREHOUSE") });
-    const tiles = await screen.findByRole("region", { name: "Your numbers" });
-    await waitFor(() => {
+    for (const name of ["My timeline", "Orders in each step"]) {
+      const part = await screen.findByRole("region", { name });
       expect(
-        within(tiles).getAllByRole("button", { name: /Retry/ }),
-      ).toHaveLength(4);
-    });
-    expect(tiles.textContent).not.toMatch(/Planned|No count yet/);
+        await within(part).findByRole("button", { name: "Try again" }),
+      ).toBeInTheDocument();
+    }
     expect(screen.getByRole("heading", { name: GREETING })).toBeInTheDocument();
   });
 
@@ -302,7 +301,6 @@ const notes = defineFeature({
   namespace: "orders",
   path: "notes",
   menu: [],
-  cues: [],
   Page: lazy(() =>
     Promise.resolve({
       default: function NotesPage() {

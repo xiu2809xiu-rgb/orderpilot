@@ -5,9 +5,9 @@ import {
   SettingList,
   SettingRow,
 } from "@/components/parts/SettingRow";
+import { useSparkEntry } from "@/app/shell/demoParts";
 import { SHORTCUTS, type Shortcut } from "@/app/shell/shortcutRegistry";
 import { ShortcutKeys } from "@/app/shell/ShortcutKeys";
-import { useSparkPanel } from "@/app/shell/sparkPanel";
 import { PANEL_GROUPS } from "./panelLayout";
 
 const GROUPS = ["everywhere", "lists"] as const;
@@ -19,8 +19,8 @@ const GROUPS = ["everywhere", "lists"] as const;
  */
 export function ShortcutsPanel() {
   const { t } = useTranslation(["settings", "common"]);
-  const spark = useSparkPanel();
-  const shown = (entry: Shortcut) => entry.needs !== "spark" || spark.available;
+  const hasSpark = useSparkEntry();
+  const shown = (entry: Shortcut) => entry.needs !== "spark" || hasSpark;
   return (
     <div className={PANEL_GROUPS}>
       {GROUPS.map((group) => (

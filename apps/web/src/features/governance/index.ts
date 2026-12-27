@@ -8,7 +8,6 @@ registerAction({
   label: "quickActions.users",
   icon: Users,
   permission: "users.read",
-  quick: true,
   keywords: ["people", "accounts"],
   run: ({ navigate }) => {
     navigate("/governance?tab=users");
@@ -19,7 +18,6 @@ registerAction({
   label: "quickActions.matrix",
   icon: ShieldCheck,
   permission: "roles.read",
-  quick: true,
   keywords: ["roles", "access"],
   run: ({ navigate }) => {
     navigate("/governance?tab=matrix");
@@ -47,21 +45,6 @@ export default defineFeature({
       to: "/governance?tab=matrix",
       icon: ShieldCheck,
       isDefaultTab: true,
-    },
-  ],
-  cues: [
-    {
-      id: "roles",
-      roles: ["SYSTEM_ADMIN", "AUDITOR"],
-      to: "/governance?tab=matrix",
-      api: "/governance/matrix",
-    },
-    {
-      id: "activeUsers",
-      roles: ["SYSTEM_ADMIN"],
-      to: "/governance?tab=users&active=true",
-      api: "/users?active=true",
-      permission: "users.read",
     },
   ],
   Page: lazy(() => import("./GovernancePage")),

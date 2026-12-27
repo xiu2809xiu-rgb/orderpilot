@@ -1,12 +1,15 @@
 import { useTranslation } from "react-i18next";
 import type { Kpi } from "@orderpilot/shared";
+import { KpiSparkline } from "./KpiSparkline";
 
 /**
  * One small chart for each measure, because each has its own unit and a
  * shared axis would mislead. Two bars from zero: by hand (outlined) and with
  * OrderPilot (solid), so the two read apart without colour. Each bar carries
- * its value as text, and the figure has a text label for screen readers. The
- * table view is the full alternative. This is its own chunk (lazy-loaded).
+ * its value as text, and the figure has a text label for screen readers. Under
+ * them the last twelve weeks as a line, which stood on Home before.
+ * The table view is the full alternative of the bars. This is its own chunk
+ * (lazy-loaded), and the only one that brings the chart library.
  */
 export default function KpiBars({ measures }: { measures: readonly Kpi[] }) {
   const { t } = useTranslation("insights");
@@ -66,6 +69,16 @@ export default function KpiBars({ measures }: { measures: readonly Kpi[] }) {
                   </div>
                 ))}
               </div>
+              {kpi.weekly?.length ? (
+                <div className="flex items-center gap-2">
+                  <span className="w-28 shrink-0 text-xs text-muted-foreground">
+                    {t("trend.title")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <KpiSparkline kpi={kpi} unit={kpi.unit} />
+                  </div>
+                </div>
+              ) : null}
             </figure>
           </li>
         );
