@@ -31,12 +31,12 @@ const NAMES_THE_PROBLEM: ReadonlySet<string> = new Set([
 
 /**
  * The problem of an order in one sentence, and who has it: "10 days late,
- * waiting on Logistics". It is read from the row the person pressed and from
- * nothing that loads later, so the sentence never changes under their eyes.
+ * waiting on Logistics". It is read from the order's row in the list and from
+ * nothing the panel loads afterwards, so only a refresh of the list changes it.
  *
  * The order of the rules is what a person has to know first: that an order is
- * over, that it is late, that a check found something, that nobody has it, that
- * stock is short, and only then where it simply waits. An order that is on its
+ * void, a draft or done, that it is late, that a check found something, that
+ * nobody has it, that stock is short, and only then where it simply waits. An order that is on its
  * way gets no praise: nothing here is measured against a promise, so "on time"
  * would be a guess.
  */

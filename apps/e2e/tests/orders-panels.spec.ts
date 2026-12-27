@@ -243,6 +243,10 @@ for (const [name, use] of [
         const search = page.getByRole("searchbox", { name: "Search" });
         const filters = page.getByRole("button", { name: /^Filters/ });
         const more = page.getByRole("button", { name: "More", exact: true });
+        // On a phone the number of filters takes the room of the button's picture, and only then.
+        await expect(filters.locator("svg")).toBeVisible({
+          visible: query === "" || use === LAPTOP,
+        });
         const [a, b, c] = [
           await boxOf(search),
           await boxOf(filters),
@@ -467,9 +471,22 @@ test.describe("Both side panels", () => {
     page,
   }) => {
     await openList(page);
-    await page.addStyleTag({ content: SLOW });
-    const panel = await openFilters(page);
-    const { width } = page.viewportSize() ?? { width: 0 };
-    expect(width - (await boxOf(panel)).right).toBeCloseTo(GAP, 0);
+    // Measured in the moment the panel is put on the page: a panel that comes in
+    // is still outside the window then, however short its way in is.
+    await page.evaluate(() => {
+      const seen = window as unknown as { firstGap?: number };
+      const watch = new MutationObserver(() => {
+        const panel = document.querySelector('[role="dialog"]');
+        if (!panel) return;
+        watch.disconnect();
+        seen.firstGap = window.innerWidth - panel.getBoundingClientRect().right;
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+    });
+    await openFilters(page);
+    const firstGap = await page.evaluate(
+      () => (window as unknown as { firstGap?: number }).firstGap,
+    );
+    expect(firstGap).toBeCloseTo(GAP, 0);
   });
 });
