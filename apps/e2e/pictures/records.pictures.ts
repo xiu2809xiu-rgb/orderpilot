@@ -74,8 +74,9 @@ for (const { size, use } of SIZES) {
       });
     }
 
+    // Support reads the amounts and may start an order, so the page has all it can have.
     test("a customer with a late order", async ({ page, picture }) => {
-      await openPage(page, "FINANCE", `customers/${await lateCustomer()}`);
+      await openPage(page, "SUPPORT", `customers/${await lateCustomer()}`);
       await picture(`records-customer-late-${size}`);
     });
 
@@ -95,7 +96,7 @@ for (const { size, use } of SIZES) {
         height: size === "390" ? 3000 : 2400,
       });
       for (const [role, kind, no] of [
-        ["FINANCE", "customer", await lateCustomer()],
+        ["SUPPORT", "customer", await lateCustomer()],
         ["FINANCE", "vendor", await lateVendor()],
         ["PRODUCT_MANAGER", "item", await shortItem()],
       ] as const) {
