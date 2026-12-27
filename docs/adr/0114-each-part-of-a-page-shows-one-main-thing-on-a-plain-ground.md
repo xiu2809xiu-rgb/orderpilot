@@ -24,7 +24,7 @@
 ## Consequences
 
 - **Management, the auditor, the approver and the Product manager no longer see the measures on Home.** They are one press away, under KPIs in the menu. A person who comes to do work now starts with the work.
-- `styles/tokens.test.ts` still measures every pair of text and surface in both themes. With one ground there is less to sample, and axe can see the ground now. It found a link that only its colour told from the sentence around it, “See its steps” on an order's page: a link inside a sentence is underlined.
+- `styles/tokens.test.ts` still measures every pair of text and surface in both themes. With one ground there is less to sample, and axe can see the ground now. It found a link that only its colour told from the sentence around it, "See its steps" on an order's page: a link inside a sentence is underlined.
 - The name that glides across on a page change (ADR 0055) is still there. [#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729) decides about motion for the whole app.
 - What only the tiles and the old quick actions read went with them: the counts in every area's feature file (`cues`), `quick` on an action, and the hooks that counted for a tile. A number in the menu is still declared beside its entry.
 - The first load is 248.6 KB of its 250 KB. The next addition to the frame around the pages needs room first.
