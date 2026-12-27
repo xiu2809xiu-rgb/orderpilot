@@ -181,8 +181,7 @@
     "region": "Orders table",
     "actions": "Row actions",
     "showing_one": "Showing {{count}} order.",
-    "showing_other": "Showing {{count}} orders.",
-    "peeking": "Side peek open for {{order}}."
+    "showing_other": "Showing {{count}} orders."
   },
   "rowMenu": {
     "open": "Actions for {{order}}",

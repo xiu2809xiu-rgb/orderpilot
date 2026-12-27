@@ -63,7 +63,7 @@ export default function OrdersScreen() {
               onToggle={() => {
                 // On: every other filter clears too, so the count this pill
                 // just said is exactly what the list then shows. Off: only
-                // its own flag goes, same as the toolbar's own switch.
+                // its own flag goes, same as its switch in the Filters panel.
                 w.change(
                   w.query.overdue
                     ? { overdue: false }
@@ -98,7 +98,7 @@ export default function OrdersScreen() {
           )}
         />
       ) : (
-        <OrdersWorkspace w={w} peeked={peekNo} onPeek={setPeekNo} />
+        <OrdersWorkspace w={w} onPeek={setPeekNo} />
       )}
       <OrderPeek
         row={peeked}

@@ -33,7 +33,6 @@ export function OrdersTable({
   filtered,
   sort,
   selection,
-  peeked,
   onSort,
   onPeek,
   onRetry,
@@ -47,7 +46,6 @@ export function OrdersTable({
   filtered: boolean;
   sort: Sort | null;
   selection: TableSelection<OrderRow>;
-  peeked: string | null;
   onSort: (id: SortId) => void;
   onPeek: (orderNo: string) => void;
   onRetry: () => void;
@@ -117,9 +115,6 @@ export function OrdersTable({
           }}
         />
       </Table>
-      <span className="sr-only" aria-live="polite">
-        {peeked ? t("table.peeking", { order: peeked }) : ""}
-      </span>
     </ScrollRegion>
   );
 }

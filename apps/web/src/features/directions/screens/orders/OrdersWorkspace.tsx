@@ -24,11 +24,9 @@ import type { OrdersWorkspace as Workspace } from "./useOrdersWorkspace";
  */
 export function OrdersWorkspace({
   w,
-  peeked,
   onPeek,
 }: {
   w: Workspace;
-  peeked: string | null;
   onPeek: (orderNo: string) => void;
 }) {
   const { t } = useTranslation("directions-orders");
@@ -124,7 +122,6 @@ export function OrdersWorkspace({
             }
             sort={w.sort}
             selection={w.selection.table}
-            peeked={peeked}
             onSort={w.onSort}
             onPeek={onPeek}
             onRetry={data.refetch}
