@@ -11,6 +11,7 @@ import {
   type RuleRowSpec,
 } from "../../../../../test/support/rule-pages.js";
 import { PdfReaderProcess } from "../../reader/pdf-reader-process.js";
+import { GridIndexer } from "../grid-layer.js";
 import type { ReadPage } from "../extraction/segment-index.js";
 import { TextLayerIndexer } from "../text-layer-indexer.js";
 import { PaymentBoxReader, type PaymentBox } from "./payment-box-reader.js";
@@ -41,7 +42,12 @@ const fromPicture = (pages: ReadPage[], ids: readonly string[]): ReadPage[] =>
     ...page,
     segments: page.segments.map((segment) =>
       ids.includes(segment.id)
-        ? { ...segment, flags: [{ flag: "model_read" as const }] }
+        ? {
+            ...segment,
+            flags: [
+              { flag: "model_read" as const, legibility: "clear" as const },
+            ],
+          }
         : segment,
     ),
   }));
@@ -163,6 +169,43 @@ describe("where a box prints its values", () => {
       ],
     );
     expect(summaryOf(box)).toEqual(ALL);
+  });
+
+  it("reads them in the cells of a sheet", () => {
+    const rows = [
+      ["PROFORMA INVOICE"],
+      ["PI No", "PI-0001"],
+      ["Bill to", "Spectra Demo Pte Ltd"],
+      ["Part Number", "Description", "Quantity", "Unit Price", "Amount"],
+      ["SYN-KB-1", "Synthetic keyboard", "10", "5.00", "50.00"],
+      ["Total", "", "", "", "50.00"],
+      ["Beneficiary", "Demo Vendor Supplies Pte Ltd"],
+      ["Account No", ACCOUNT],
+      ["SWIFT", SWIFT],
+      ["IBAN", IBAN],
+      ["Synthetic demo data"],
+    ];
+    const box = new PaymentBoxReader().read(
+      new GridIndexer().index([
+        {
+          pageNo: 1,
+          rows: rows.length,
+          columns: 5,
+          cells: rows.flatMap((cells, row) =>
+            cells.flatMap((text, col) =>
+              text === "" ? [] : [{ row, col, text, hidden: false }],
+            ),
+          ),
+        },
+      ]),
+    );
+    expect(summaryOf(box)).toEqual(ALL);
+    expect(box.parties).toEqual({
+      payeeName: "Demo Vendor Supplies Pte Ltd",
+      payeeIsUs: false,
+      madeOutToUs: true,
+      payeeFromPicture: false,
+    });
   });
 
   it("says where each is printed", () => {
@@ -354,6 +397,38 @@ describe("whose paper it is", () => {
     );
     expect(box.parties.payeeName).toBeNull();
     expect(box.parties.payeeIsUs).toBe(false);
+  });
+
+  it.each([
+    "PI No: PI-PAYEE-001",
+    "All charges outside the beneficiary's country are for the applicant",
+    "Beneficiary bears no bank charges",
+    "Beneficiary's country of origin applies",
+    "Charges are shared with the payee",
+  ])("does not take the words of %j for a payee", (sentence) => {
+    const box = readRows(
+      [[8, "Beneficiary: Spectra Demo Pte Ltd"]],
+      [[8, sentence]],
+      [[8, "SPO-0001"]],
+    );
+    expect(box.parties).toMatchObject({
+      payeeName: "Spectra Demo Pte Ltd",
+      payeeIsUs: true,
+    });
+  });
+
+  it("does not take a sentence about the buyer for who the paper is made out to", () => {
+    expect(
+      readRows([
+        [8, "The buyer pays Spectra Demo Pte Ltd by telegraphic transfer"],
+      ]).parties.madeOutToUs,
+    ).toBe(false);
+  });
+
+  it("reads a name after its label with no colon between them", () => {
+    expect(
+      readRows([[8, "1. Beneficiary Demo Vendor Pte Ltd"]]).parties.payeeName,
+    ).toBe("Demo Vendor Pte Ltd");
   });
 
   it("keeps a payee whose name holds the word bank whole", () => {

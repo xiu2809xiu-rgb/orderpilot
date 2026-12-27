@@ -78,6 +78,9 @@ const FEWEST_LETTERS = 3;
 
 const BEFORE_NAME = /^[\s:：;；,，.\-\p{Pd}]+/u;
 const ENDS_NAME = /[\s:：;；,，\-\p{Pd}]/u;
+const HAS_LETTER = /\p{L}/u;
+/** A capital, a digit, or a letter of a script that has no capitals. */
+const STARTS_NAME = /^[\p{Lu}\p{Lt}\p{Lo}\p{N}]/u;
 
 /** A name after its label: from its first letter or digit, without the punctuation that ends it. */
 function nameIn(text: string): string | null {
@@ -231,13 +234,16 @@ class PaperScan {
   }
 
   /**
-   * The name after a label. A name can hold words that are labels elsewhere
-   * ("Demo Bank Supplies"), so only a label with a colon, or one of several
-   * words that names something, ends it. One across the page counts only when
-   * nothing nearer names anybody: a sheet of two columns has its values there,
-   * and a printed page has another block.
+   * The name after a label. The words of a label stand in sentences too ("The
+   * beneficiary bears no charges"), so without a colon one counts only at the
+   * start of its piece, before a capital. A name can hold words that are labels
+   * elsewhere ("Demo Bank Supplies"), so only a label with a colon, or one of
+   * several words that names something, ends it. One across the page counts only
+   * when nothing nearer names anybody: a sheet of two columns has its values
+   * there, and a printed page has another block.
    */
   private namesAfter(piece: RulePiece, hit: LabelHit): FoundText[] {
+    if (!hit.colon && HAS_LETTER.test(piece.text.slice(0, hit.from))) return [];
     const zone = this.labels.zoneAfter(
       piece,
       hit,
@@ -245,7 +251,9 @@ class PaperScan {
         colon || (label.target !== null && label.words.length > 1),
     );
     const here = nameIn(zone.text);
-    if (here !== null) return [{ text: here, piece }];
+    if (here !== null) {
+      return hit.colon || STARTS_NAME.test(here) ? [{ text: here, piece }] : [];
+    }
     if (!zone.open) return [];
     const near = this.near(piece);
     const isAcross = (other: RulePiece): boolean =>

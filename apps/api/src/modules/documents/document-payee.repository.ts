@@ -11,7 +11,10 @@ import { z } from "zod";
 import { Database } from "../../database/database.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import type { SealedBankDetails } from "../governance/domain/bank-details.js";
-import { sealedBankDetailsSchema } from "../governance/domain/sealed-bank-details.js";
+import {
+  sealedAsJson,
+  sealedBankDetailsSchema,
+} from "../governance/domain/sealed-bank-details.js";
 import type { DocumentRecord } from "./document-types.js";
 
 /** A vendor's part of a decision: who it is, how each detail was given, and the details sealed. */
@@ -92,7 +95,7 @@ export class DocumentPayeeRepository {
       vendorNo: vendor?.vendorNo ?? null,
       vendorName: vendor?.vendorName ?? null,
       ways: vendor === null ? Prisma.DbNull : { ...vendor.ways },
-      sealed: vendor === null ? Prisma.DbNull : asJson(vendor.sealed),
+      sealed: vendor === null ? Prisma.DbNull : sealedAsJson(vendor.sealed),
       decidedById: payee.decidedById,
       decidedAt: payee.decidedAt,
     };
@@ -102,17 +105,4 @@ export class DocumentPayeeRepository {
       update: columns,
     });
   }
-}
-
-/** Prisma's Json input takes plain object types, so the readonly ones are copied field by field. */
-function asJson({ bankAccountNo, swiftCode, iban }: SealedBankDetails) {
-  const plain = (field: SealedBankDetails[BankDetailKey]) =>
-    field === null
-      ? null
-      : { fingerprint: field.fingerprint, masked: field.masked };
-  return {
-    bankAccountNo: plain(bankAccountNo),
-    swiftCode: plain(swiftCode),
-    iban: plain(iban),
-  };
 }

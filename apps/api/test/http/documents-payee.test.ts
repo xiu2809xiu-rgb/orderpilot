@@ -99,10 +99,9 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
 
   // ---- papers and people --------------------------------------------------------------
 
-  let used = 0;
-  /** A vendor no other test here has met, with the account its record holds. */
-  function nextVendor() {
-    const vendor = dataset.vendors[used++];
+  /** One vendor of the synthetic set, with the account its record holds. */
+  function vendorAt(index: number) {
+    const vendor = dataset.vendors[index];
     const account = dataset.vendorBankAccounts.find(
       ({ vendorNo }) => vendorNo === vendor?.no,
     );
@@ -111,11 +110,16 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
     }
     return { vendor, account };
   }
+  /** The vendor of every test that leaves no hold behind and does not ask what is stored. */
+  const anyVendor = () => vendorAt(0);
+  let met = 0;
+  /** A vendor no other test here has met. */
+  const newVendor = () => vendorAt(++met);
 
   let papers = 0;
   function sheetOf({ billTo = SPECTRA, ...paper }: Paper) {
     papers += 1;
-    const number = `PI-PAYEE-${String(papers).padStart(3, "0")}`;
+    const number = `PI-TEST-${String(papers).padStart(3, "0")}`;
     const row = (label: string, value: string | null | undefined) =>
       value === null || value === undefined ? [] : [[label, value]];
     const file = makeCsv([
@@ -186,8 +190,10 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   }
 
   /** A vendor's paper with the account of its record, or with another one printed. */
-  async function fromVendor(over: Paper = {}) {
-    const { vendor, account } = nextVendor();
+  async function fromVendor(
+    over: Paper = {},
+    { vendor, account } = anyVendor(),
+  ) {
     const paper = await arrived({
       payee: vendor.name,
       bankAccountNo: account.bankAccountNo,
@@ -347,7 +353,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   });
 
   it("asks again when the customer is corrected to Spectra after somebody said our own", async () => {
-    const { vendor, account } = nextVendor();
+    const { vendor, account } = anyVendor();
     const { browser, id } = await arrived({
       billTo: null,
       payee: vendor.name,
@@ -437,9 +443,10 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   });
 
   it("holds the vendor's payments when the confirmed account is another one (E2E #4)", async () => {
-    const { browser, id, number, vendor } = await fromVendor({
-      bankAccountNo: CHANGED.bankAccountNo,
-    });
+    const { browser, id, number, vendor } = await fromVendor(
+      { bankAccountNo: CHANGED.bankAccountNo },
+      newVendor(),
+    );
     const told = await decide(browser, id, vendor.no);
     expect(told).toMatchObject({
       check: { outcome: "differs", differingFields: ["bankAccountNo"] },
@@ -550,11 +557,10 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   // ---- what is stored about a vendor ----------------------------------------------------------
 
   it("stores a vendor's details from its record when it is first met, and trusts no account that turns up there later", async () => {
-    const { browser, id, vendor, account } = await fromVendor({
-      bankAccountNo: CHANGED.bankAccountNo,
-      swiftCode: CHANGED.swiftCode,
-      iban: CHANGED.iban,
-    });
+    const { browser, id, vendor, account } = await fromVendor(
+      CHANGED,
+      newVendor(),
+    );
     const stored = () =>
       prismaOf(t).vendorBankBaseline.findMany({
         where: { vendorNo: vendor.no },
@@ -606,9 +612,10 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   });
 
   it("opens one hold for two presses of Confirm, and for a second confirm after a reopen", async () => {
-    const { browser, id, vendor } = await fromVendor({
-      bankAccountNo: CHANGED.bankAccountNo,
-    });
+    const { browser, id, vendor } = await fromVendor(
+      { bankAccountNo: CHANGED.bankAccountNo },
+      newVendor(),
+    );
     const { documentVersion } = await decide(browser, id, vendor.no);
     const presses = await Promise.all([
       h.postConfirm(browser, id, documentVersion),
@@ -631,9 +638,10 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   });
 
   it("never confirms a paper without its hold, nor holds for a paper that was not confirmed", async () => {
-    const { browser, id, vendor } = await fromVendor({
-      bankAccountNo: CHANGED.bankAccountNo,
-    });
+    const { browser, id, vendor } = await fromVendor(
+      { bankAccountNo: CHANGED.bankAccountNo },
+      newVendor(),
+    );
     const { documentVersion } = await decide(browser, id, vendor.no);
     vi.spyOn(
       t.app.get(DocumentReviewAuditor),
@@ -711,7 +719,7 @@ describe("who a proforma invoice asks to be paid (#633)", () => {
   });
 
   it("puts no bank detail in an answer, an audit row, an event, a table or a log", async () => {
-    const { browser, id, vendor } = await fromVendor(CHANGED);
+    const { browser, id, vendor } = await fromVendor(CHANGED, newVendor());
     const { documentVersion } = await viewOf(browser, id);
     const refused = await put(
       browser,

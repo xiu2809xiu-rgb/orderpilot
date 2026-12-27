@@ -10,8 +10,12 @@ const sealedField = z
  * last-four mask for each field, never a number. Every table that keeps them
  * writes and reads them through this one.
  */
-export const sealedBankDetailsSchema: z.ZodType<SealedBankDetails> = z.object({
+export const sealedBankDetailsSchema = z.object({
   bankAccountNo: sealedField,
   swiftCode: sealedField,
   iban: sealedField,
-});
+}) satisfies z.ZodType<SealedBankDetails>;
+
+/** Prisma's Json input takes plain object types, which parsing gives back. */
+export const sealedAsJson = (sealed: SealedBankDetails) =>
+  sealedBankDetailsSchema.parse(sealed);
