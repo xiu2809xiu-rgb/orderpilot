@@ -1,0 +1,114 @@
+[
+ {
+  "id": 9301,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2955,
+  "to": 2990,
+  "put": "            if (settled() || (event.target as Element).closest(\"a\")) return;\n",
+  "line": 77,
+  "what": "only a button that does a task waits, and a link is followed",
+  "was": "            if (settled()) return;\n"
+ },
+ {
+  "id": 9302,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2990,
+  "to": 3026,
+  "put": "",
+  "line": 78,
+  "what": "the browser is left to follow the link",
+  "was": "            event.preventDefault();\n"
+ },
+ {
+  "id": 9303,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 3026,
+  "to": 3063,
+  "put": "",
+  "line": 79,
+  "what": "the button still hears the press",
+  "was": "            event.stopPropagation();\n"
+ },
+ {
+  "id": 9304,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2955,
+  "to": 3063,
+  "put": "",
+  "line": 77,
+  "what": "nothing waits",
+  "was": "            if (settled()) return;\n            event.preventDefault();\n            event.stopPropagation();\n"
+ },
+ {
+  "id": 9305,
+  "file": "apps/web/src/features/exceptions/openExceptions.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/menu.test.ts"
+  ],
+  "from": 229,
+  "to": 267,
+  "put": "\"/exceptions?state=OPEN\"",
+  "line": 6,
+  "what": "the menu counts the sample exceptions too",
+  "was": "\"/exceptions?state=OPEN&source=stored\""
+ },
+ {
+  "id": 9306,
+  "file": "apps/web/src/features/workflows/storedTasks.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/menu.test.ts"
+  ],
+  "from": 654,
+  "to": 676,
+  "put": "",
+  "line": 19,
+  "what": "the menu counts the sample tasks too",
+  "was": "    source: \"stored\",\n"
+ },
+ {
+  "id": 9307,
+  "file": "apps/web/src/lib/useListCount.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useListCount.test.tsx"
+  ],
+  "from": 389,
+  "to": 419,
+  "put": "samples: z.number().default(0).transform(() => 0)",
+  "line": 9,
+  "what": "the samples are not in the answer",
+  "was": "samples: z.number().default(0)"
+ },
+ {
+  "id": 9308,
+  "file": "apps/web/src/lib/useListCount.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useListCount.test.tsx"
+  ],
+  "from": 389,
+  "to": 419,
+  "put": "samples: z.number().default(1)",
+  "line": 9,
+  "what": "a list without samples says it has one",
+  "was": "samples: z.number().default(0)"
+ }
+]
