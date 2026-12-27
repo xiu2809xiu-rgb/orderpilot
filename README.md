@@ -36,11 +36,11 @@ Which folders belong to each of the four areas:
 
 ## Status
 
-**It is live, and it runs on your machine.** The live demo is at [orderpilotapp.com](https://orderpilotapp.com). To run it yourself: `pnpm install`, then `pnpm local:setup` (Docker Desktop must be running), then `pnpm dev`, and open http://localhost:5173 to choose a role; or run `docker compose up --build` and open http://localhost:8080. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. The event bus with live updates, the 3D scene and the slides are still to come.
+**It is live, and it runs on your machine.** The live demo is at [orderpilotapp.com](https://orderpilotapp.com). To run it yourself: `pnpm install`, then `pnpm local:setup` (Docker Desktop must be running), then `pnpm dev`, and open http://localhost:5173 to choose a role; or run `docker compose up --build` and open http://localhost:8080. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps. The 3D scene and the slides are still to come.
 
 ### What works today
 
-- **The app:** the NestJS API with sign-in, roles, document upload and reading, orders made from a confirmed PO, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; Spark, its assistant; the web app for every role; the mock Business Central service; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data, and the AI is a mock unless a key is set.
+- **The app:** the NestJS API with sign-in, roles, document upload and reading, orders made from a confirmed PO, workflows, the tracker and exceptions queue, governance, the audit trail and monitoring; open pages that show by themselves what a colleague changed; Spark, its assistant; the web app for every role; the mock Business Central service; the Docker stack; and Playwright tests of a running stack. All of it runs on synthetic data, and the AI is a mock unless a key is set.
 - **The ground rules:** this README, [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), the ADRs and the agile docs.
 - **The problem and the areas:** [the problem statement](docs/problem-statement.md), research, client questions, design thinking, GRS, and [who owns what](docs/team/module-ownership.md), with a guide for each area.
 - **Repository files:** LF line endings, ignore rules for secrets, samples and AI tool folders, and the Node version.
@@ -54,7 +54,7 @@ Which folders belong to each of the four areas:
 
 | Stories    | What they bring                                                            |
 | ---------- | -------------------------------------------------------------------------- |
-| P-15       | Live updates in the browser, and jobs in the worker                        |
+| P-15       | Background jobs in the worker instead of in the API                        |
 | P-20, P-21 | Writing to Business Central (the mock), and the rest of the demo documents |
 | P-22       | The rest of the Pro UI kits, set up as the design system                   |
 | P-23, P-25 | The 3D scene, and the slides                                               |

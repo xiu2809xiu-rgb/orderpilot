@@ -29,7 +29,7 @@ x-app-env: &app-env
   LOG_LEVEL: ${LOG_LEVEL:-info}
   # The end-to-end run raises both, because it signs in as every role within a
   # minute from one address (apps/e2e, ci.yml). Everyone else keeps the defaults.
-  RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-300}
+  RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-1200}
   AUTH_RATE_LIMIT_MAX_REQUESTS: ${AUTH_RATE_LIMIT_MAX_REQUESTS:-20}
   # Any one of the approver group decides an SPR (ADR 0056, #251); limits stay off.
   APPROVER_GROUP: ${APPROVER_GROUP:-on}

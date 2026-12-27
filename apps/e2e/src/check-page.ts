@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { untilQuiet } from "./quiet.js";
 import { takeProblems } from "./watch.js";
 
 /** The two sizes every page must fit without scrolling sideways. */
@@ -33,7 +34,7 @@ const MIN_MAIN_TEXT = 120;
 
 /** Waits until the page has loaded its data and drawn its content. */
 async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
   const main = page.locator("main").or(page.locator("body")).first();
   await expect(main).toBeVisible();
   await expect

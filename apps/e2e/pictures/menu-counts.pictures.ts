@@ -1,6 +1,6 @@
 import type { Role } from "@orderpilot/shared";
 import type { Page } from "@playwright/test";
-import { expect, signInAs, submitNewOrder } from "../src/index.js";
+import { expect, signInAs, submitNewOrder, untilQuiet } from "../src/index.js";
 import { test } from "../src/picture.js";
 
 // The counts of stored records (#703): the menu, Home, My tasks, Reminders,
@@ -13,7 +13,7 @@ async function openAs(page: Page, role: Role, path: string) {
   await signInAs(page, role);
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await untilQuiet(page);
 }
 
 test.beforeAll(async () => {

@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import {
   getWorkflowsConfirmPaymentMockHandler,
+  getWorkflowsConfirmPaymentResponseMock,
   getWorkflowsInboxRemindersMockHandler,
   getWorkflowsMyRemindersMockHandler,
   getWorkflowsMyRemindersResponseMock,
@@ -15,6 +16,7 @@ import {
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { useToastStore } from "@/components/common/toast";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import { server } from "@/test/server";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
@@ -188,9 +190,13 @@ describe("an order's steps and timeline", () => {
   });
 
   it("offers the payment form only to a role that can confirm, and offers Undo once it is confirmed", async () => {
+    const sent: unknown[] = [];
     server.use(
       getWorkflowsOrderFlowMockHandler(FLOW),
-      getWorkflowsConfirmPaymentMockHandler(),
+      getWorkflowsConfirmPaymentMockHandler(async ({ request }) => {
+        sent.push(await request.json());
+        return getWorkflowsConfirmPaymentResponseMock();
+      }),
     );
     openOrder("FINANCE");
     await screen.findByText("Confirm a payment");
@@ -210,6 +216,49 @@ describe("an order's steps and timeline", () => {
       expect(useToastStore.getState().items.at(-1)?.kind).toBe("done");
     });
     expect(useToastStore.getState().items.at(-1)?.undo).toBeTypeOf("function");
+    // Once, and not while a value was missing.
+    expect(sent).toEqual([
+      {
+        paymentType: "prepayment",
+        amount: "1250.00",
+        currencyCode: "USD",
+        reference: "TT-1",
+        paidOn: "2026-11-02",
+      },
+    ]);
+  });
+
+  it("counts a payment as unsaved from the first figure until it is confirmed, and again when the next one is typed", async () => {
+    server.use(
+      getWorkflowsOrderFlowMockHandler(FLOW),
+      getWorkflowsConfirmPaymentMockHandler(),
+    );
+    openOrder("FINANCE");
+    await screen.findByText("Confirm a payment");
+    const type = (label: string, value: string) => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    };
+    expect(anyFormDirty()).toBe(false);
+    type("Paid on", "2026-11-02");
+    expect(anyFormDirty()).toBe(true);
+    type("Paid on", "");
+    type("Amount (USD)", "1250.00");
+    expect(anyFormDirty()).toBe(true);
+    type("Bank reference", "TT-1");
+    type("Paid on", "2026-11-02");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm payment" }));
+    // The form still shows the payment it has sent, and nothing would be lost with it.
+    await waitFor(() => {
+      expect(anyFormDirty()).toBe(false);
+    });
+    expect(screen.getByLabelText("Bank reference")).toHaveValue("TT-1");
+    type("Bank reference", "TT-2");
+    expect(anyFormDirty()).toBe(true);
+    // An empty form holds nothing either.
+    type("Amount (USD)", "");
+    type("Bank reference", "");
+    type("Paid on", "");
+    expect(anyFormDirty()).toBe(false);
   });
 
   it("puts the payment card before the steps for a role that can confirm, and after them for the rest", async () => {

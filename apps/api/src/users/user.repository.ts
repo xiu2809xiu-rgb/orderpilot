@@ -110,6 +110,17 @@ export class UserRepository extends BaseRepository<UserRecord, string> {
     });
   }
 
+  /** The role of each of these accounts, by id. A disabled account and an unknown id are left out. */
+  async rolesOfOpenAccounts(
+    ids: readonly string[],
+  ): Promise<ReadonlyMap<string, Role>> {
+    const rows = await this.database.client.user.findMany({
+      where: { id: { in: [...new Set(ids)] }, disabledAt: null },
+      select: { id: true, role: true },
+    });
+    return new Map(rows.map((row) => [row.id, row.role]));
+  }
+
   async create(user: NewUser): Promise<UserRecord> {
     const row = await this.database.client.user.create({
       data: { ...user, email: user.email.toLowerCase() },

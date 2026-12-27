@@ -60,6 +60,14 @@ export interface DownloadOptions {
   timeoutMs?: number;
 }
 
+/** What an answer that stays open needs. */
+export interface StreamOptions {
+  /** The media type the answer must have, such as text/event-stream. */
+  mediaType: string;
+  /** Ends the answer, too: nothing else does. */
+  signal: AbortSignal;
+}
+
 /** What `#fetchWith` needs of a route: the JSON routes and a download both fit. */
 type WireRoute = Pick<
   RouteLike<z.ZodType | null, z.ZodType>,
@@ -72,6 +80,7 @@ type WireRoute = Pick<
   | "rawContentType"
 >;
 
+const DEFAULT_TIMEOUT_MS = 15_000;
 const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 /** How a renewal of the session came out. */
@@ -129,6 +138,8 @@ export class ApiClient {
   readonly #options: ApiClientOptions;
   #sessionStarted = false;
   #sessionEnded = false;
+  /** The CSRF token of the session this tab knows of. Another one in the cookie came by another tab. */
+  #known: string | undefined;
   #refreshing: Promise<Renewal> | null = null;
 
   constructor(options: ApiClientOptions = {}) {
@@ -143,12 +154,14 @@ export class ApiClient {
   markSessionStarted(): void {
     this.#sessionStarted = true;
     this.#sessionEnded = false;
+    this.#known = this.#readCookie(COOKIES.csrf);
   }
 
   /** Back to a fresh page load: nothing started, nothing ended. For tests. */
   reset(): void {
     this.#sessionStarted = false;
     this.#sessionEnded = false;
+    this.#known = undefined;
     this.#refreshing = null;
   }
 
@@ -156,6 +169,7 @@ export class ApiClient {
   markSessionEnded(): void {
     this.#sessionStarted = false;
     this.#sessionEnded = true;
+    this.#known = undefined;
   }
 
   /**
@@ -205,6 +219,20 @@ export class ApiClient {
       request: null,
     };
     return this.#withRefresh(route, () => this.#fetchBytes(route, options));
+  }
+
+  /**
+   * Opens an answer that stays open, such as the live updates, and hands over
+   * its body once the headers are in. It takes the same road as `call`: one
+   * refresh and one retry after a 401, and the typed error for a refusal. The
+   * time limit is for the headers alone.
+   */
+  stream(
+    path: string,
+    options: StreamOptions,
+  ): Promise<ReadableStream<Uint8Array>> {
+    const route = { path };
+    return this.#withRefresh(route, () => this.#openStream(path, options));
   }
 
   #callWith<Req extends z.ZodType | null, Res extends z.ZodType>(
@@ -275,6 +303,23 @@ export class ApiClient {
     return this.#refreshing;
   }
 
+  /**
+   * For something that asks by itself and must be sure who it asks for. All
+   * tabs of a browser share the cookies, so since this tab last heard who is
+   * signed in, another one may have renewed the session, or signed somebody
+   * else in. Then it asks, and `onSessionRefreshed` tells the app. False when
+   * there was no answer, or nobody is signed in any more.
+   */
+  async catchUp(): Promise<boolean> {
+    if (
+      this.#known === undefined ||
+      this.#known === this.#readCookie(COOKIES.csrf)
+    ) {
+      return true;
+    }
+    return (await this.refresh(this.#known)).outcome === "renewed";
+  }
+
   async #renew(token: string | undefined): Promise<Renewal> {
     try {
       const session = await this.#renewedSession(token);
@@ -317,7 +362,8 @@ export class ApiClient {
   async #fetchWith(
     route: WireRoute,
     body: unknown,
-    options: CallOptions,
+    /** Null for no limit here: the caller keeps one of its own. */
+    options: Omit<CallOptions, "timeoutMs"> & { timeoutMs?: number | null },
     accept: string,
   ): Promise<{ response: Response; traceId: string }> {
     const requestId = this.#newRequestId();
@@ -362,9 +408,15 @@ export class ApiClient {
           body: payload,
           credentials: "same-origin",
           signal: AbortSignal.any([
-            AbortSignal.timeout(
-              options.timeoutMs ?? this.#options.timeoutMs ?? 15_000,
-            ),
+            ...(options.timeoutMs === null
+              ? []
+              : [
+                  AbortSignal.timeout(
+                    options.timeoutMs ??
+                      this.#options.timeoutMs ??
+                      DEFAULT_TIMEOUT_MS,
+                  ),
+                ]),
             ...(route.signal ? [route.signal] : []),
           ]),
         },
@@ -411,6 +463,43 @@ export class ApiClient {
     return result.data;
   }
 
+  async #openStream(
+    path: string,
+    options: StreamOptions,
+  ): Promise<ReadableStream<Uint8Array>> {
+    const late = new AbortController();
+    const timer = setTimeout(() => {
+      late.abort();
+    }, this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    try {
+      const { response, traceId } = await this.#fetchWith(
+        {
+          method: "GET",
+          path,
+          signal: AbortSignal.any([options.signal, late.signal]),
+          csrf: false,
+          request: null,
+        },
+        undefined,
+        { timeoutMs: null },
+        options.mediaType,
+      );
+      if (!response.ok) throw await refusalOf(response, traceId);
+      // A proxy's page or a cached file would never say anything that can be read here.
+      const type = (response.headers.get("Content-Type") ?? "").toLowerCase();
+      if (!type.startsWith(options.mediaType) || response.body === null) {
+        discard(response);
+        throw new ContractError(
+          "The answer is not the stream that was asked for.",
+          traceId,
+        );
+      }
+      return response.body;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async #fetchBytes(
     route: WireRoute,
     options: DownloadOptions,
@@ -422,15 +511,7 @@ export class ApiClient {
       options.mediaType,
     );
     // The status first: a failure is the JSON envelope, and a success is not read until its headers are checked.
-    if (!response.ok) {
-      const json: unknown = parseJson(await response.text());
-      throw toApiError(
-        response.status,
-        json,
-        traceId,
-        retryAfterOf(response.headers.get("Retry-After")),
-      );
-    }
+    if (!response.ok) throw await refusalOf(response, traceId);
     const type = (response.headers.get("Content-Type") ?? "").toLowerCase();
     if (!type.startsWith(options.mediaType)) {
       discard(response);
@@ -455,6 +536,19 @@ export class ApiClient {
     }
     return bytes;
   }
+}
+
+/** The typed error of an answer that is not ok and has not been read yet. */
+async function refusalOf(
+  response: Response,
+  traceId: string,
+): Promise<ApiError> {
+  return toApiError(
+    response.status,
+    parseJson(await response.text()),
+    traceId,
+    retryAfterOf(response.headers.get("Retry-After")),
+  );
 }
 
 /** Tells the server the body is not wanted. Not awaited: a cancel can wait on a stream that never ends. */

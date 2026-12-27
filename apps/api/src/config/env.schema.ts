@@ -196,12 +196,15 @@ export const envSchema = z
       .min(1)
       .max(3600)
       .default(60),
+    // Counted for each route and client address. One address is often a whole
+    // office, and each of its open pages asks again for what it shows when a
+    // colleague changes that (ADR 0111).
     RATE_LIMIT_MAX_REQUESTS: z.coerce
       .number()
       .int()
       .min(1)
       .max(100_000)
-      .default(300),
+      .default(1200),
 
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])

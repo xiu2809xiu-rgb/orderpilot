@@ -1,5 +1,6 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
+import { lineAnswer } from "./liveLine";
 
 /**
  * The shell asks for the signed-in person's availability whenever it draws, and
@@ -99,14 +100,21 @@ export const orderAttachmentDefaults = [
 ];
 
 /**
+ * The shell opens the stream of live updates once the browser is idle. It stays
+ * open and says nothing, unless a test gives it a line of its own (liveLine.ts).
+ */
+export const liveDefaults = [http.get("*/api/v1/live", () => lineAnswer())];
+
+/**
  * One MSW server for every test file (set up in setup.ts). Apart from the
- * availability and document-page answers above it starts with no handlers: a test adds the ones
+ * answers above it starts with no handlers: a test adds the ones
  * it needs, from the generated mocks (`getSystemMock()` and the like in
  * lib/api/generated/endpoints) or its own, and setup.ts clears them after each
  * test.
  */
 export const server = setupServer(
   ...availabilityDefaults,
+  ...liveDefaults,
   ...documentPageDefaults,
   ...orderSourceDefaults,
   ...orderAttachmentDefaults,

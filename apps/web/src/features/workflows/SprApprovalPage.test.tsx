@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { useToastStore } from "@/components/common/toast";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import { sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { renderWorkflowPage } from "./render";
@@ -220,6 +221,40 @@ describe("the SPR approval page", () => {
       .getAllByRole("button")
       .filter((button) => button.className.includes("bg-primary"));
     expect(primary).toHaveLength(1);
+  });
+
+  it("counts a comment as unsaved until the decision is made, so nothing takes it away without a question", async () => {
+    server.use(
+      getWorkflowsSprMockHandler(spr(null)),
+      getWorkflowsApproveMockHandler(() => {
+        server.use(
+          getWorkflowsSprMockHandler(
+            spr({ outcome: "approved", by: "Sophia Chen" }),
+          ),
+        );
+        return {
+          data: {
+            applied: true,
+            message: "Recorded. The order has moved on.",
+            recordNo: "SPR-20261102-0001",
+            outcome: "approved" as const,
+            comment: "Checked",
+          },
+        };
+      }),
+    );
+    open("APPROVER");
+    await screen.findByText("Your decision");
+    expect(anyFormDirty()).toBe(false);
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "Checked" },
+    });
+    expect(anyFormDirty()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Comment")).toBeNull();
+    });
+    expect(anyFormDirty()).toBe(false);
   });
 
   it("says who an SPR above the limit went to, and offers no Undo, because nothing was decided", async () => {

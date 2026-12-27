@@ -212,7 +212,7 @@ Each row says whether it exists today or which story brings it. Everything marke
 | Icons and type          | Lucide only, and the Geist font with tabular numbers                                                                                                                            | Today (P-11)                         |
 | Containers              | Docker Compose under project name `orderpilot`: the four stores, then the migrations, `api`, `worker` and `web`, plus a samples stack (ADR 0031)                                | Today (P-9, P-13)                    |
 | Tests                   | Vitest, Testing Library, and Playwright 1.66.0 with `@axe-core/playwright` 4.14.1, Chromium only ([ADR 0034](docs/adr/0034-playwright-end-to-end-tests.md))                     | Today (P-8, P-11, P-14)              |
-| Events and live updates | A typed domain event bus with a transactional outbox and idempotency keys (ADR 0111). Live updates over SSE, and jobs in the worker, are planned                                | Today (P-15 step 1); steps 2, 3 next |
+| Events and live updates | A typed domain event bus with a transactional outbox and idempotency keys, and live updates to every open page over SSE (ADR 0111). The worker taking over the jobs is planned  | Today (P-15 steps 1, 2); step 3 next |
 | Diagrams                | Mermaid in `tools/diagrams/` (outside the workspace), rendered to SVG with Playwright's Chromium by `pnpm diagrams`; CI checks the stamps (ADR 0103)                            | Today (P-16)                         |
 | AI                      | `LlmGateway` with four providers: mock (default, offline), OpenAI-compatible (Gemini and Groq as presets), Claude (`@anthropic-ai/sdk`), and optional Bedrock                   | Today (P-17)                         |
 | Document processing     | pdfjs-dist 6.5.438, the legacy build: PDF text read in a child process (ADR 0076), pages drawn in the browser (ADR 0077). Page images for the vision models are planned (P-18)  | Today (P-18 steps 2 and 3)           |
@@ -341,7 +341,7 @@ The API is NestJS, in layers ([ADR 0008](docs/adr/0008-nestjs-layered-modules.md
 | API integration | Every endpoint, with 401, 403 and validation cases                | Vitest              | Today (P-10), with its harness in P-9  |
 | Component       | Components in each of their states                                | Testing Library     | Today (P-11)                           |
 | Contract        | Connectors against the mock                                       | Vitest              | Today (P-20 step 3b): reads and writes |
-| End-to-end      | The smoke test first, then E2E #1 to #4, with WCAG 2.2 AA checked | Playwright with axe | Today (P-14): 30 specs; E2E #3 in part |
+| End-to-end      | The smoke test first, then E2E #1 to #4, with WCAG 2.2 AA checked | Playwright with axe | Today (P-14): 38 specs; E2E #3 in part |
 | Load            | The extraction queue and the order endpoints                      | k6                  | Planned, not yet in a story            |
 | Manual requests | `.http` request files in `apps/api/requests/`                     | Any REST client     | Today (P-8)                            |
 

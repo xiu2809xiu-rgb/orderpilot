@@ -1,6 +1,6 @@
 # Architecture
 
-How the API is built, and how to add to it. The decisions are in [ADR 0008](../adr/0008-nestjs-layered-modules.md) (layers) and [ADR 0009](../adr/0009-observability-baseline.md) (logs and health). The named patterns are in [patterns.md](patterns.md). How to publish a domain event, and how to handle one, is in [domain-events.md](domain-events.md). How a confirmed document reaches the checks is in [documents-to-checks.md](documents-to-checks.md).
+How the API is built, and how to add to it. The decisions are in [ADR 0008](../adr/0008-nestjs-layered-modules.md) (layers) and [ADR 0009](../adr/0009-observability-baseline.md) (logs and health). The named patterns are in [patterns.md](patterns.md). How to publish a domain event, and how to handle one, is in [domain-events.md](domain-events.md). How an open page stays up to date, and what a new table or page has to add for it, is in [live-updates.md](live-updates.md). How a confirmed document reaches the checks is in [documents-to-checks.md](documents-to-checks.md).
 
 The architecture is also drawn as code: C4 context and containers, the two flows, the PO-to-approval sequence, the data model, the data flow and the deployment, rendered to SVG with a check in CI. They are in [docs/diagrams](../diagrams/README.md) ([ADR 0103](../adr/0103-diagrams-as-code.md)).
 

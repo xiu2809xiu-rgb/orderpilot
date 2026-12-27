@@ -95,7 +95,7 @@ F-1 and G-1 have landed. F-2 fills in its item when it does.
   - the `AnalyticsTracker` class (batching, consent, no personal data), a clickstream endpoint and a `ClickstreamEvent` model;
   - the AI usage and cost screen, reading real usage records;
   - the observability and clickstream screens, on mock data, with `it.todo` tests.
-- **From the platform:** the shared roles and permissions (P-7); helmet, CORS and rate limiting (P-8); `AuditEvent` with its append-only trigger and the hash-chained writer (P-9); sessions, the permissions guard and the default matrix (P-10); the masked value, confidence badge and audit link components (P-12); and the AI usage records (P-17).
+- **From the platform:** the shared roles and permissions (P-7); helmet, CORS and rate limiting (P-8); `AuditEvent` with its append-only trigger and the hash-chained writer (P-9); sessions, the permissions guard and the default matrix (P-10); the masked value, confidence badge and audit link components (P-12); the AI usage records (P-17); and live updates (P-15), which ask your policy which lists a role may hear of ([what a new table or page adds](../architecture/live-updates.md)).
 - **Generated hooks and mocks (planned: P-26):** the base's screens use the typed TanStack Query hooks and MSW mocks that orval generates from the API's OpenAPI spec, through the web app's `ApiClient`. Regenerate them when your routes change; CI fails when they are out of date.
 
 ## How another area feeds the operation log

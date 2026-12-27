@@ -18,8 +18,9 @@ export interface ListCount {
 }
 
 /**
- * A count changes when anyone works, so it asks again by itself: every half
- * minute while the window is in front, and when the person comes back to it.
+ * A count changes when anyone works. The live updates tell of it within
+ * seconds. It also asks again by itself, every half minute while the window is
+ * in front and when the person comes back to it, for when they do not arrive.
  */
 export const KEEP_FRESH = {
   refetchInterval: 30_000,
@@ -41,6 +42,7 @@ export function listCountQuery(api: string) {
   return queryOptions({
     queryKey: ["list-count", api],
     queryFn: ({ signal }) => countOf(api, signal),
+    meta: { address: api, whenChanged: "at once" },
     ...KEEP_FRESH,
   });
 }

@@ -92,6 +92,17 @@ describe("the shell around every page", () => {
     ).toBeVisible();
   });
 
+  it("listens for live updates once the page is there, on one line", async () => {
+    const { fetch } = await open();
+    const opened = () =>
+      fetch.mock.calls.filter(
+        ([url]) => typeof url === "string" && url.endsWith("/api/v1/live"),
+      );
+    await waitFor(() => {
+      expect(opened()).toHaveLength(1);
+    });
+  });
+
   it("offers Upload only to a role that may upload documents", async () => {
     await open("MANAGEMENT");
     expect(screen.queryByRole("link", { name: "Upload" })).toBeNull();

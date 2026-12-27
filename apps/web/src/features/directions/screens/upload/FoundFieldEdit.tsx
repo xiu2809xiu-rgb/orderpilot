@@ -7,6 +7,7 @@ import { useEffect, useId, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
+import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -110,6 +111,7 @@ export function FoundFieldEdit({
       }}
       className="flex flex-col gap-1.5"
     >
+      <UnsentText holds={form.formState.isDirty} />
       <label htmlFor={inputId} className="fs-14 font-medium">
         {t("found.edit.label", { label })}
       </label>

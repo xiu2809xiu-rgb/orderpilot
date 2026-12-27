@@ -8,6 +8,11 @@ import { nestOptions } from "../../src/bootstrap/nest-options.js";
 import { configureApp } from "../../src/bootstrap/configure-app.js";
 import { AppConfig } from "../../src/config/app-config.js";
 import { testInfrastructureEnv } from "./infrastructure.js";
+import {
+  checkLiveReads,
+  watchLiveReads,
+  type LiveReads,
+} from "./live-reads.js";
 import { testConfig } from "./reset.js";
 
 /**
@@ -37,6 +42,9 @@ export interface TestApp {
   readonly config: AppConfig;
   /** Every log line written so far, parsed. */
   readonly logLines: () => Record<string, unknown>[];
+  /** Which tables the live routes have read so far. */
+  readonly liveReads: LiveReads;
+  /** Closes the app, and fails when a live route read a table its page would not hear of. */
   readonly close: () => Promise<void>;
 }
 
@@ -62,6 +70,7 @@ export async function createTestApp(
   const app = moduleRef.createNestApplication<NestExpressApplication>(
     nestOptions({ logger: false }),
   );
+  const liveReads = watchLiveReads(app);
   await configureApp(app, config, {
     logStream: {
       write: (line: string) => {
@@ -78,7 +87,11 @@ export async function createTestApp(
         .split("\n")
         .filter((line) => line.length > 0)
         .map((line) => JSON.parse(line) as Record<string, unknown>),
-    close: () => app.close(),
+    liveReads,
+    close: async () => {
+      await app.close();
+      checkLiveReads(liveReads);
+    },
   };
 }
 

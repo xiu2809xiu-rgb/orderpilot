@@ -13,14 +13,17 @@ import { useThemeSwitching } from "./useThemeSwitching";
  * and nothing inside a page ever animates as a page change. React leaves the
  * change instant where the browser has no view transitions, and motion.css
  * switches the animation off under reduced motion.
+ *
+ * Another `drawing` draws the same page anew, with everything it holds itself
+ * back at its start. That is no page change either, so nothing moves.
  */
-export function PageRegion() {
+export function PageRegion({ drawing = 0 }: { drawing?: number }) {
   const key = usePageKey();
   // A theme change owns the view transition for its length; see the hook.
   const motion = useThemeSwitching() ? "none" : "dx-page";
   return (
     <ViewTransition key={key} default="none" enter={motion} exit={motion}>
-      <div>
+      <div key={drawing}>
         <InShellContext value={true}>
           <Suspense fallback={<RouteSkeleton />}>
             <Outlet />

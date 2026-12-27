@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
 import { TypeChange } from "./TypeChange";
 
@@ -30,6 +31,17 @@ async function pick(label: string) {
     .setup()
     .selectOptions(screen.getByLabelText("Type of the document"), label);
 }
+
+describe("a type that was chosen and not saved", () => {
+  it("is asked about before anything takes it away, and the one that stands already is not", async () => {
+    mount({ standing: "CUSTOMER_PO" });
+    expect(anyFormDirty()).toBe(false);
+    await pick("Packing list");
+    expect(anyFormDirty()).toBe(true);
+    await pick("Customer PO");
+    expect(anyFormDirty()).toBe(false);
+  });
+});
 
 describe("the notes before a type is saved", () => {
   it("says a kind that is read will read its fields, when none are stored", async () => {

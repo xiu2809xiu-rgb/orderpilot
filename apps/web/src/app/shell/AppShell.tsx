@@ -1,4 +1,11 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 // Direct paths, never the "@/components/common" barrel: the barrel would put
@@ -8,6 +15,7 @@ import { featureNamespaces } from "@/features/nav";
 import { whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
 import { DemoMark } from "./DemoMark";
+import type { LiveUpdatesProps } from "./LiveUpdates";
 import { CrumbProvider } from "./pageCrumb";
 import { PageRegion } from "./PageRegion";
 import { PageWipe } from "./PageWipe";
@@ -39,6 +47,16 @@ const loadSessionEnded = () => import("../SessionEndedDialog");
 const RecordTabs = lazy(async () => ({
   default: (await loadRecordTabs()).RecordTabs,
 }));
+
+// Live updates (P-15): the stream from the server, what it brings up to date and the
+// notice of a changed page. A chunk of its own, asked for once the browser is idle. The
+// site works without it, so a chunk that does not arrive leaves nothing behind.
+const LiveUpdates = lazy<ComponentType<LiveUpdatesProps>>(() =>
+  import("./LiveUpdates").then(
+    (module) => ({ default: module.LiveUpdates }),
+    () => ({ default: () => null }),
+  ),
+);
 
 // Usage analytics (G-1): the consent banner and the page-view recorder. A separate
 // chunk, so the entry bundle does not grow.
@@ -86,6 +104,8 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteUsed, setPaletteUsed] = useState(false);
   const [dock, setDock] = useState<HTMLElement | null>(null);
+  const [live, setLive] = useState(false);
+  const [drawing, setDrawing] = useState(0);
   const [collapsed, toggleCollapsed] = usePanelCollapsed();
   const main = useScrollToTopOnNewPage();
   const announcement = usePageArrival(main);
@@ -97,6 +117,7 @@ export function AppShell() {
       whenIdle(() => {
         void loadPalette().catch(() => undefined);
         void loadSessionEnded().catch(() => undefined);
+        setLive(true);
       }),
     [],
   );
@@ -134,9 +155,19 @@ export function AppShell() {
               tabIndex={-1}
               className="dx-main min-h-0 flex-1 overflow-y-auto outline-none"
             >
-              <PageRegion />
+              <PageRegion drawing={drawing} />
               <DemoMark />
             </main>
+            {/* Right after `main`: shell.css makes room at its foot while the notice is open. */}
+            <Suspense fallback={null}>
+              {live ? (
+                <LiveUpdates
+                  onShown={() => {
+                    setDrawing((number) => number + 1);
+                  }}
+                />
+              ) : null}
+            </Suspense>
             <div
               role="status"
               aria-live="polite"
