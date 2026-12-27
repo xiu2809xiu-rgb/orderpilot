@@ -9,9 +9,15 @@ const OVER_THE_WORDS = ".sr-edges, .click-pulse-layer";
 const NOT_JUDGED =
   /(?:overlapped|partially obscured) by another element|partially overlaps other elements/;
 
-/** How much of the page its own scroller keeps out of sight. */
+/**
+ * How much of the page its own scroller keeps out of sight. The page follows a
+ * new window only in the next drawn frame, so it is measured after one.
+ */
 const outOfSight = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    await new Promise((drawn) => {
+      requestAnimationFrame(() => requestAnimationFrame(drawn));
+    });
     const main = document.querySelector("main");
     return main ? main.scrollHeight - main.clientHeight : 0;
   });

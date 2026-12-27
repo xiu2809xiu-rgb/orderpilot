@@ -125,7 +125,8 @@ const cutTables = (page: Page) =>
 
 /**
  * The marks in a table that have no room: less than 4 px to the line of their
- * row, or less than 3 px to the words above or below them in the same cell.
+ * row, or less than 3 px to the words above or below them in the same cell. The
+ * words themselves are measured: a link's box is 44 px high under a finger.
  */
 const tightMarks = (page: Page) =>
   page.evaluate(() =>
@@ -139,7 +140,9 @@ const tightMarks = (page: Page) =>
         return [...cell.querySelectorAll("*")].some((words) => {
           if (words.childElementCount > 0 || mark.contains(words)) return false;
           if (!words.textContent.trim()) return false;
-          const box = words.getBoundingClientRect();
+          const ink = document.createRange();
+          ink.selectNodeContents(words);
+          const box = ink.getBoundingClientRect();
           const apart = Math.max(top - box.bottom, box.top - bottom);
           return apart > -1 && apart < 3;
         });
