@@ -549,6 +549,12 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P73 | The Orders list in a 1366 px window, beside the page's scroll bar             | Every column fits, and nothing scrolls sideways                     | End-to-end  | Today (#724)                |
 | P74 | The widest pairs of initials beside the mark of a person's availability       | The letters are clear of the mark and inside the ring               | End-to-end  | Today (#725)                |
 | P75 | A person's circle on the page, a card and a row under the pointer             | Letters of 4.5:1 or more and a ring over 3:1, in both themes        | Unit        | Today (#725)                |
+| P76 | An order in every state, in its side panel                                    | One sentence says what is wrong and who has it; no line repeats it  | Unit        | Today (#726)                |
+| P77 | The side panel of a late order on a laptop and on a phone                     | No scrolling; nine steps on one line; a press moves nothing else    | End-to-end  | Today (#726)                |
+| P78 | Either side panel of Orders opens, with movement and with less of it          | 8 px from the edges, the page dimmed; slides in, or appears at once | End-to-end  | Today (#726)                |
+| P79 | Filters chosen in the Filters panel, and the panel closed                     | The button counts them and gets focus; the list shows what is left  | End-to-end  | Today (#726)                |
+| P80 | The list refreshes, and the order in the open panel is no longer in it        | The panel stays, and says that the order is not in the list now     | Component   | Today (#726)                |
+| P81 | A list sorted by a column that is not on screen                               | A pill names the sort, is not counted as a filter, and stays        | Component   | Today (#726)                |
 
 ## 5. Entry and exit
 

@@ -311,9 +311,20 @@ The first screen (the sign-in page or a role's home page) waits for the entry ch
 | Pattern                        | Where                                                  | Why                                                                                                                                                              |
 | ------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A menu built from a menu       | `apps/web/src/app/shell/panelMenu.ts`                  | The panel's four groups are made from the role's own menu, and Orders and the order tracker become one row, so the panel never offers what a role cannot open    |
-| A page change keyed by path    | `app/shell/PageRegion.tsx`, `app/shell/pageKey.ts`     | The page region runs its view transition only when the pathname changes, so a filter, a tab, a sort or the side peek in the query string never animates the page |
+| A page change keyed by path    | `app/shell/PageRegion.tsx`, `app/shell/pageKey.ts`     | The page region runs its view transition only when the pathname changes, so a filter, a tab or a sort in the query string and an open panel leave the page still |
 | A transition that stands aside | `lib/themeSwitch.ts`, `app/shell/useThemeSwitching.ts` | A theme change owns the view transition for its length, and a page change inside it swaps at once, so neither ends the other early                               |
 | One skin for many controls     | `components/ui/controlSkin.ts`                         | Input, Textarea and SelectTrigger take one rest, hover, focus, read-only, disabled and invalid look from one constant                                            |
+
+## Orders: an order's panel and the Filters panel (#726)
+
+The decision is recorded in [ADR 0116](../adr/0116-an-orders-side-panel-leads-with-its-problem-and-the-list-keeps-one-filters-button.md). The paths are under `apps/web/src`, and those that start with `order` are in `features/directions/screens`.
+
+| Pattern                        | Where                                                               | Why                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One frame for a side panel     | `components/common/SideSheet.tsx`                                   | The gap, the corners, the way in and out and the keyboard's place are in one part, so an order's panel and the Filters panel cannot drift apart                           |
+| A rule without a screen        | `orders/peek/peekLead.ts`                                           | What the panel says first is worked out from the row by one function with no React in it, so every state of an order is a unit test and the panel only draws the answer   |
+| The last value while it leaves | `orders/peek/OrderPeek.tsx`, `components/common/useLeavingChips.ts` | The panel and a pill keep what they last said until they are gone, so nothing turns empty while a person watches it leave                                                 |
+| One reader of the record       | `order/recordPosition.ts`                                           | Which of the nine steps an order entered here is at is read from the workflow's record in one place, and a step the page does not know gives no answer instead of a guess |
 
 ## Spark's orb: one GPU program for the page (#326)
 

@@ -1,0 +1,38 @@
+# ADR 0116: An order's side panel leads with its problem, and the list keeps one Filters button
+
+- **Status:** Accepted for [#726](https://github.com/xiu2809xiu-rgb/orderpilot/issues/726). What the panel says first, its one line of steps, its three facts and the one Filters button are Richie's, of 27 Dec 2026.
+- **Date:** 2026-12-28
+- **Story:** #726 (area 1, M1). It follows the rule of [ADR 0114](0114-each-part-of-a-page-shows-one-main-thing-on-a-plain-ground.md). For the Orders page it changes the filter bar of [ADR 0037](0037-a-list-is-declared-and-the-template-draws-it.md) and the place of the saved views and columns of [ADR 0043](0043-the-list-grid-saved-views-and-a-record-scoped-log.md).
+
+## Context
+
+Somebody opens an order's side panel to see what is wrong with it. The panel began with six facts of the same size, then drew the nine steps one under the other. For an order that was ten days late, the words "10 days late" were not in it, and the step it stood at was below the edge of a laptop's screen.
+
+The list had eleven controls in three rows above it, besides its four tabs. Most of them are used now and then, and they stood as large as the search.
+
+## Decision
+
+1. **The panel says the problem first, in one sentence, and who has it:** "10 days late, waiting on Logistics". It is the one large text in the panel, and how late the order is stands in red. The sentence comes from the row a person pressed and never from an answer that arrives later, so it does not change while it is being read. What comes first is what a person has to know first: that the order is over, that it is late, that a check found something, that no team has it, that stock is short, and only then where it waits. At most two quiet lines follow, each with something the sentence does not say. An order with no problem is not called on time, because nothing here is measured against a promise.
+2. **The nine steps are one line of marks.** A press on a mark shows that step's name, its state and its times under the line, in a space that is always the same height, so nothing else moves. The line opens on the step the order is at. The marks are tabs: the arrow keys walk along them, and a screen reader hears "Step 9 of 9: AWB/BL and permit, Now, late".
+3. **An order entered here has the same line.** The workflow's record knows the step it is at. The record gives every step it has passed the time of the latest move, so a finished step there says that it is done and shows no date. A draft, a void order and an order that no team has say in one sentence why there are no steps.
+4. **Three facts stand small under a thin line:** the value, the ship date and the customer's PO number. Everything else is on the order's own page, one press away.
+5. **One frame for a panel beside a page.** `SideSheet` (`components/common/SideSheet.tsx`) floats over the dimmed page with 8 px to each edge of the window and the round corners of a card. It comes in on the app's own spring and leaves a little faster, and under reduced motion it is simply there. Its head and foot stay, and what is between them scrolls only when it has to. It takes the keyboard's place itself when it opens, so a screen reader says its title first and no button looks chosen before a key was pressed.
+6. **One Filters button holds every filter but the search, and how the list is laid out.** The button says how many filters are on. The panel starts with the five yes-or-no filters, then stage and status, customer and order date. The filters few people need are folded under More filters, which stands open when one of them is on. Below a line come the sort, the columns and the saved views. A choice changes the list at once. The button at the foot says how many orders are left and closes the panel, so there is nothing to apply and nothing to lose.
+7. **What narrows the list stays in sight.** The pills above the list are as they were. A sort by a column that is not on screen has a pill of its own ("Sort: Ship date"), because no heading can show it. That pill is no filter: it is not counted, it is not printed, and "Clear all" leaves it alone.
+8. **An open panel stays open when its order leaves the list.** The list refreshes by itself ([ADR 0111](0111-domain-events-leave-through-an-outbox.md)), and what it brings can take the open order out of what the filters show. The panel then stays and says "Not in this list now" where its place in the list was. Before, it closed without a word.
+
+## Consequences
+
+- Stage and customer take one press more than before. The search, the four tabs, the pills and the address of a filtered list work as they did.
+- The nine marks share the panel's width. On a phone 390 px wide each has about 37 px across and 44 px down, because nine times 44 px does not fit beside one another. That is over the 24 px that WCAG 2.2 AA asks for, and under the 44 px we keep elsewhere on touch screens.
+- The order's age, how it was entered, the expected ship date and the explanations of terms left the panel. The order's page has them.
+- The other lists keep the filter bar of ADR 0037.
+- The panel's files are in `orders/peek/` and the filters are in `orders/filters/`. `OrdersFilters`, `FilterPanel`, `StatusFilter`, `SortMenu` and `ShipLine` are gone.
+
+## Alternatives rejected
+
+- **The name of each step under its mark.** Nine names do not fit beside one another in a panel, even in the smallest text.
+- **A bar in nine parts instead of nine marks.** It was drawn beside the marks on a sheet. A part of a bar does not look like something to press, and it cannot show a number or a tick.
+- **A strip of steps that scrolls on a phone, with 44 px for each.** Then the last steps would be out of sight, and those are where late orders stand.
+- **The filters in a small menu under the button.** They are too many for one: the menu would scroll inside itself, and a phone needs the whole height anyway.
+- **An Apply button.** A person would press it to see what a choice does, and could close the panel and lose what they chose.
