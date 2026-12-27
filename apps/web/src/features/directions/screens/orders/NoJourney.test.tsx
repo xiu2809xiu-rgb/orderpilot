@@ -44,10 +44,10 @@ describe("NoJourney", () => {
       session: sessionFor("SUPPORT"),
     });
     show(HELD, true);
-    expect(screen.getByRole("link", { name: "See its steps" })).toHaveAttribute(
-      "href",
-      `/workflows/orders/${HELD.orderNo}`,
-    );
+    const link = screen.getByRole("link", { name: "See its steps" });
+    expect(link).toHaveAttribute("href", `/workflows/orders/${HELD.orderNo}`);
+    // It stands in a sentence, where its colour alone does not mark it.
+    expect(link).toHaveClass("underline");
   });
 
   it("keeps the words for an order no team holds", () => {

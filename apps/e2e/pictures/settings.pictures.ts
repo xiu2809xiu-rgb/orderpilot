@@ -101,7 +101,7 @@ test.describe("what a person may meet on the Account page", () => {
     await expect(
       page
         .getByRole("region", { name: "What you can do" })
-        .getByRole("listitem")
+        .getByRole("term")
         .first(),
     ).toBeVisible();
     await picture("settings-support-full-list-1440");
@@ -118,7 +118,9 @@ test.describe("what a person may meet on the Account page", () => {
       await page.setViewportSize(viewport);
       await twoStepOn(page);
       await open(page, "SUPPORT", "account");
-      await expect(page.getByText("2 codes left")).toBeVisible();
+      await expect(
+        page.getByText("Only 2 left. Make new codes soon."),
+      ).toBeVisible();
       await picture(`settings-two-step-on-${size}`);
     });
   }

@@ -53,9 +53,9 @@ describe("a person's own profile picture", () => {
   it("shows a loading state first, announced once", () => {
     answerMine(emptyPicture());
     editor();
-    expect(
-      screen.getByText("Loading your profile picture"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading your profile picture",
+    );
   });
 
   it("says what failed, with the trace id and a way to try again", async () => {
@@ -194,6 +194,8 @@ describe("a person's own profile picture", () => {
       ),
     ).toBeInTheDocument();
     expect(choose()).toBeDisabled();
+    // The note says it once: "0 more pictures" is not said as well.
+    expect(screen.queryByText(/You can send/)).toBeNull();
   });
 
   it.each([
@@ -311,13 +313,15 @@ describe("the pictures on the profile card", () => {
     expect(screen.getByText("MT")).toBeInTheDocument();
   });
 
-  it("says so once when the waiting picture cannot be shown", async () => {
+  it("says so once when the waiting picture cannot be shown, and draws the initials in its place", async () => {
     stubImage("fail");
     answerMine(pendingPicture());
-    renderSettings(<ProfileCard />);
+    const { container } = renderSettings(<ProfileCard />);
     expect(
       await screen.findByText("The picture could not be shown."),
     ).toBeInTheDocument();
+    const [, waiting] = container.querySelectorAll('[data-slot="avatar"]');
+    expect(waiting).toHaveTextContent("MT");
   });
 
   it("drops 'could not be shown' once the picture that failed is taken back", async () => {

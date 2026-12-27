@@ -365,6 +365,12 @@ describe("taking a picture back", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(withdrawn).toBe(0);
+    // Back to the button that asked, not to another one.
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Remove picture" }),
+      ).toHaveFocus();
+    });
   });
 
   it("removes it, says so, and puts focus on Choose a picture", async () => {

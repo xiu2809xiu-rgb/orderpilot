@@ -18,9 +18,9 @@ describe("two-step on the Sign-in card", () => {
   it("says it is checking while the state is on its way", () => {
     serveStatus(OFF);
     renderCard();
-    expect(
-      screen.getByText("Checking two-step verification"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking two-step verification",
+    );
   });
 
   it("shows two-step as off, with a quiet Turn on button", async () => {
@@ -30,7 +30,15 @@ describe("two-step on the Sign-in card", () => {
     expect(turnOn).toBeEnabled();
     // Nothing on the Account section is the one thing to do, so nothing is filled.
     expect(turnOn).toHaveAttribute("data-variant", "outline");
-    expect(within(card()).getByText("Off")).toBeInTheDocument();
+    expect(turnOn).toHaveAccessibleDescription(
+      "Ask for a code from your phone when you sign in with your password.",
+    );
+    expect(
+      within(card()).getByText("Two-step verification"),
+    ).toBeInTheDocument();
+    const chip = within(card()).getByText("Off");
+    expect(chip).not.toHaveClass("text-success");
+    expect(chip.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
   });
 
@@ -58,7 +66,12 @@ describe("two-step on the Sign-in card", () => {
     expect(
       await screen.findByRole("button", { name: "Turn off" }),
     ).toBeEnabled();
-    expect(within(card()).getByText("On")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Turn off" }),
+    ).toHaveAccessibleDescription(
+      "A code from your phone is asked for when you sign in with your password.",
+    );
+    expect(within(card()).getByText("On")).toHaveClass("text-success");
     expect(screen.getByText("On since 20 Nov 2026")).toBeInTheDocument();
     expect(screen.getByText("10 codes left")).toBeInTheDocument();
     expect(

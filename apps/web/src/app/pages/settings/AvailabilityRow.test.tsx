@@ -89,7 +89,9 @@ describe("the Availability row", () => {
 
   it("is loading: a skeleton, a spoken line, and the button off", () => {
     row({ status: "loading" });
-    expect(screen.getByText("Loading your availability")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading your availability",
+    );
     expect(button()).toBeDisabled();
   });
 
@@ -136,7 +138,7 @@ describe("the Availability row", () => {
   it("is saving: the new value, Saving beside it, and the button busy but not off, so a press does nothing", async () => {
     const onChange = vi.fn();
     row({ value: "FOCUSING", expiresAt: ENDS, saving: true }, { onChange });
-    expect(screen.getByText("Saving")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Saving");
     expect(button()).toHaveAttribute("aria-busy", "true");
     expect(button()).toBeEnabled();
     await userEvent.setup().click(button());
@@ -163,10 +165,9 @@ describe("the Availability row", () => {
 
   it("says once, as a polite status, that it went back to Available after 12 hours", () => {
     row({ fellBack: true });
-    expect(screen.getByRole("status", { name: "" })).toBeDefined();
-    expect(
-      screen.getByText("It went back to Available after 12 hours."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "It went back to Available after 12 hours.",
+    );
   });
 
   it("says nothing about falling back unless the page watched it", () => {
