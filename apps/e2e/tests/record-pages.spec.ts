@@ -423,6 +423,14 @@ test.describe("The accessibility rules", () => {
         await openFirst(page, records);
         await openFolds(page);
         await expectNoAxeFaults(page, "main", linkedRow(page));
+
+        // The rest of a wide table goes under the first cell, so its light is
+        // solid, and in a plain colour: axe judges no words on a gradient.
+        const lit = linkedRow(page);
+        await lit.hover();
+        const first = lit.locator("td").first();
+        await expect(first).toHaveCSS("background-color", /^rgb\(/);
+        await expect(first).toHaveCSS("background-image", "none");
       });
     }
   }

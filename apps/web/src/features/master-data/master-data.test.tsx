@@ -151,19 +151,20 @@ describe("an item", () => {
     server.use(getMasterDataItemMockHandler(shortItem));
     renderAt("/master-data/items/I-0004");
     const line = await screen.findByText("How Available adds up");
-    const terms = () =>
-      screen
-        .getAllByRole("term")
-        .map((term) => term.textContent)
-        .slice(1, 5);
     expect(screen.getByText("On sales orders")).not.toBeVisible();
     await user.click(line);
     expect(screen.getByText("On sales orders")).toBeVisible();
-    expect(terms()).toEqual([
-      "On hand",
-      "-On sales orders",
-      "+On purchase orders",
-      "=Available",
+    const sum = screen
+      .getAllByRole("term")
+      .map((term) => [
+        term.textContent,
+        must(term.nextElementSibling).textContent,
+      ]);
+    expect(sum.slice(1, 5)).toEqual([
+      ["On hand", "70"],
+      ["-On sales orders", "30"],
+      ["+On purchase orders", "6"],
+      ["=Available", "46"],
     ]);
     expect(
       screen.getByText(

@@ -12,6 +12,7 @@ import { server } from "@/test/server";
 import { itemColumns } from "./itemColumns";
 import {
   filters,
+  hidden,
   load,
   onAPhone,
   renderAt,
@@ -246,7 +247,19 @@ describe("the vendors list", () => {
     await screen.findByText("1 late");
     expect(await csvOfTheList()).toEqual([
       "No.,Name,Late,Open POs,Items supplied,Payment terms,Balance",
-      "V-0002,Synthetic Vendor V-0002,1,3,25,30 days,1200.00",
+      'V-0002,Synthetic Vendor V-0002,1,3,25,30 days,"USD 1,200.00"',
+    ]);
+  });
+
+  it("says in the file too that a balance is hidden", async () => {
+    await load();
+    const balanceLcy = hidden("vendor.balanceLcy", "price");
+    answer("vendors", [{ ...vendor("V-0002", 1), balanceLcy }]);
+    renderAt("/master-data/vendors");
+    await screen.findByText("1 late");
+    expect(await csvOfTheList()).toEqual([
+      "No.,Name,Late,Open POs,Items supplied,Payment terms,Balance",
+      "V-0002,Synthetic Vendor V-0002,1,3,25,30 days,Hidden",
     ]);
   });
 });
@@ -292,7 +305,7 @@ describe("the items list", () => {
     const heads =
       "No.,Description,Availability,Available,On hand,Part number,Price";
     const words =
-      "I-0004,Synthetic switch I-0004,Short,46,120,PN-I-0004,250.00";
+      "I-0004,Synthetic switch I-0004,Short,46,120,PN-I-0004,USD 250.00";
     expect(await csvOfTheList()).toEqual([heads, words]);
 
     const columns = itemColumns(i18n.getFixedT("en", "master-data"), false);
@@ -300,6 +313,10 @@ describe("the items list", () => {
       `${heads},Vendor,Brand,Category,On sales orders,On purchase orders`,
       `${words},V-0001 Synthetic Vendor One,Synthetic Brand,Networking,80,6`,
     ]);
+    const unitPrice = hidden("item.unitPrice", "price");
+    expect(
+      toCsv(columns, [{ ...row("I-0004", "short"), unitPrice }]),
+    ).toContain(",PN-I-0004,Hidden,");
     // The ones that wait behind Columns, and which of all of them sort.
     const names = (keep: (column: (typeof columns)[number]) => unknown) =>
       columns.filter(keep).map((column) => column.id);

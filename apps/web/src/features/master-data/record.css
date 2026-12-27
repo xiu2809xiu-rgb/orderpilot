@@ -218,9 +218,7 @@
 }
 
 .rec-table tbody tr:hover > td.sticky {
-  background:
-    linear-gradient(var(--dx-hover-bg), var(--dx-hover-bg)),
-    var(--dx-card-work-bg);
+  background: var(--dx-hover-solid);
 }
 
 /* The accent is too pale for words on the light of that row (4.3:1), so a link

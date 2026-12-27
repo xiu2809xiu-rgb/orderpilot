@@ -190,6 +190,16 @@ describe.each(SCHEMES)("%s scheme", (scheme) => {
     expect(failures).toEqual([]);
   });
 
+  it("lights the cell that stays in place in the colour of the rest of its row", () => {
+    const { r, g, b } = surface(t, ["dx-hover-bg", "panel-strong"]);
+    expect(colour("dx-hover-solid")).toEqual({
+      r: Math.round(r),
+      g: Math.round(g),
+      b: Math.round(b),
+      a: 1,
+    });
+  });
+
   it("keeps the work panel opaque enough for table text", () => {
     // A card that holds a table or a form takes --dx-card-work-bg.
     expect(t["dx-card-work-bg"]).toBe("var(--panel-strong)");

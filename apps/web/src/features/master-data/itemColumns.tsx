@@ -5,7 +5,7 @@ import { formatQuantity } from "@/lib/format";
 import type { MaskReason } from "@/components/common";
 import { RecordLink } from "@/components/common";
 import { MaskedColumnHeader } from "./MaskedColumnHeader";
-import { AvailabilityBadge, MaskedMoney, QuietDash } from "./pieces";
+import { amountOf, AvailabilityBadge, MaskedMoney, QuietDash } from "./pieces";
 import { StockRule } from "./StockRule";
 
 export const ITEM_SORTABLE = [
@@ -109,7 +109,8 @@ export function itemColumns(
       ) : undefined,
       cell: (row) =>
         priceReason ? <QuietDash /> : <MaskedMoney field={row.unitPrice} />,
-      exportValue: (row) => row.unitPrice.value ?? t("table.hidden"),
+      // With its currency, as on screen: no column says it.
+      exportValue: (row) => amountOf(row.unitPrice) ?? t("table.hidden"),
       kind: "money",
       sortable: !priceHidden,
     },

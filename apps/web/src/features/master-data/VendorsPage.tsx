@@ -20,7 +20,7 @@ import { LateCount } from "./LateCount";
 import { readOnlyActions } from "./listActions";
 import { MaskedColumnHeader } from "./MaskedColumnHeader";
 import { paymentTermsLabel } from "./paymentTerms";
-import { maskedColumnReason, MaskedMoney, QuietDash } from "./pieces";
+import { amountOf, maskedColumnReason, MaskedMoney, QuietDash } from "./pieces";
 
 const URL_FILTERS = {};
 const SORTABLE = [
@@ -105,7 +105,8 @@ function vendorColumns(
       ) : undefined,
       cell: (row) =>
         balanceReason ? <QuietDash /> : <MaskedMoney field={row.balanceLcy} />,
-      exportValue: (row) => row.balanceLcy.value ?? t("table.hidden"),
+      // A file has no column for the currency either, so the amount says it.
+      exportValue: (row) => amountOf(row.balanceLcy) ?? t("table.hidden"),
       kind: "money",
       sortable: balanceReason === null,
     },
