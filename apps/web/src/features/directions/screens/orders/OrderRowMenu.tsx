@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 /**
- * The menu at the end of a row: open the order, look at it in the side peek,
+ * The menu at the end of a row: open the order, look at it in the side panel,
  * or copy its number. Each acts on this row only, whatever is ticked. Quick
- * look is how a keyboard reaches the peek, because a click on the row is a
+ * look is how a keyboard reaches the panel, because a click on the row is a
  * mouse shortcut for it.
  */
 export function OrderRowMenu({

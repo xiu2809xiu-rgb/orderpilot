@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { FilterField } from "./FilterField";
-import type { OrderRow } from "./orderRow";
+import type { OrderRow } from "../orderRow";
 
 export interface CustomerOption {
   no: string;
@@ -38,7 +38,9 @@ export function customersOf(rows: readonly OrderRow[]): CustomerOption[] {
 
 /**
  * Many customers, so a search-as-you-type list rather than a select. The
- * number is what is chosen and what goes in the address.
+ * number is what is chosen and what goes in the address. The list is modal,
+ * because it opens out of a panel that is: one that is not could not be
+ * scrolled with a wheel or a finger there.
  */
 export function CustomerFilter({
   options,
@@ -59,20 +61,23 @@ export function CustomerFilter({
   );
   return (
     <FilterField label={t("filters.customer")} htmlFor={id}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover modal open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             id={id}
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="od-control w-52 justify-between font-normal"
+            className="od-control w-full justify-between font-normal"
           >
             <span className="truncate">{label}</span>
             <ChevronsUpDown aria-hidden="true" className="opacity-60" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 p-0">
+        <PopoverContent
+          align="start"
+          className="w-(--radix-popover-trigger-width) p-0"
+        >
           <Command>
             <CommandInput placeholder={t("filters.customerSearch")} />
             <CommandList>

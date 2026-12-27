@@ -13,7 +13,7 @@ interface RecordedStep {
  * not here is not a step this page can place, so it is ignored: the record may
  * gain steps before this does.
  */
-const POSITION_OF_STEP: ReadonlyMap<string, number> = new Map([
+export const POSITION_OF_STEP: ReadonlyMap<string, number> = new Map([
   ["po-received", 1],
   ["fields-confirmed", 1],
   ["stock-checked", 2],

@@ -1,3 +1,5 @@
+import { TriangleAlert } from "lucide-react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { DemoBadge } from "@/components/common/DemoBadge";
 import { Pagination } from "@/components/common/data-table/Pagination";
@@ -8,18 +10,17 @@ import { BoardState } from "./BoardState";
 import { BulkActionBar } from "./BulkActionBar";
 import { OrderOperationLog } from "./OrderOperationLog";
 import { OrdersBoard } from "./OrdersBoard";
-import { OrdersFilters } from "./OrdersFilters";
 import { OrdersTable } from "./OrdersTable";
 import { OrdersToolbar } from "./OrdersToolbar";
 import { OrdersViews } from "./OrdersViews";
-import { NO_FILTERS, PAGE_SIZES } from "./ordersQuery";
+import { NO_FILTERS, PAGE_SIZES, rangeReversed } from "./ordersQuery";
 import { LOADED } from "./useOrderRows";
 import type { OrdersWorkspace as Workspace } from "./useOrdersWorkspace";
 
 /**
- * The workspace under the title: the views and the toolbar, the filters and
- * what is in force, the notices, and then the table or the board. It draws
- * what the hook worked out and decides nothing of its own.
+ * The workspace under the title: the views, the search and one Filters button
+ * in a row, what is in force, the notices, and then the table or the board. It
+ * draws what the hook worked out and decides nothing of its own.
  */
 export function OrdersWorkspace({
   w,
@@ -43,6 +44,10 @@ export function OrdersWorkspace({
     ...w.chips.map((chip) => chip.label),
   ];
   const ticked = w.selection.selected.length;
+  // A reversed range is ignored, yet the address still holds both dates: with
+  // the panel closed nothing else would say why the list is not narrowed.
+  const warningId = useId();
+  const reversed = rangeReversed(query);
   return (
     <div className="od-work" data-ticked={ticked > 0 || undefined}>
       <div className="od-top">
@@ -58,29 +63,25 @@ export function OrdersWorkspace({
           }}
         />
         <OrdersToolbar
-          query={query}
-          columns={w.table.arranged}
-          shown={w.table.shown}
-          visibleIds={w.table.visibleIds}
-          prefs={w.table.prefs}
+          w={w}
           rows={takeaway}
-          ticked={ticked}
-          status={status}
           appliedWords={appliedWords}
-          sort={w.sort}
-          onSort={w.onSort}
-          valueHidden={w.valueHidden}
-          onApply={change}
+          warningId={reversed ? warningId : undefined}
         />
       </div>
-      <OrdersFilters
-        query={query}
-        stageCounts={status === "ready" ? w.stageCounts : null}
-        customers={w.customers}
-        active={w.chips.length}
+      {reversed ? (
+        <p
+          id={warningId}
+          className="od-range-error fs-14 flex items-center gap-1.5"
+        >
+          <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+          {t("filters.datesNotInOrder")}
+        </p>
+      ) : null}
+      <AppliedFilters
+        chips={w.sortChip ? [...w.chips, w.sortChip] : w.chips}
         onChange={change}
       />
-      <AppliedFilters chips={w.chips} onChange={change} />
       {/* One outage, one message: when the list itself failed, its error says so. */}
       {status === "ready" && data.trackerMissing ? (
         <Alert variant="warning">

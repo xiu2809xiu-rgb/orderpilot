@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { rangeReversed } from "./ordersQuery";
+import { rangeReversed } from "../ordersQuery";
 
 const DAY_MS = 86_400_000;
 
@@ -33,11 +33,11 @@ export function DateRangeField({
   const span = reversed ? null : spanDays(from, to);
   const errorId = `${id}-error`;
   const errorRef = useRef<HTMLParagraphElement>(null);
-  // The panel scrolls inside a short window, and the dates are at its foot: the
-  // message must not be left below the fold of the panel.
+  // The panel scrolls inside a short window, and the dates can stand at the foot
+  // of what is in view: the message must not be left below it.
   useEffect(() => {
     if (!reversed) return;
-    // The popover is still opening on the first frame, so its size is not final.
+    // The panel is still opening on the first frame, so its size is not final.
     const frame = requestAnimationFrame(() => {
       const message = errorRef.current;
       // jsdom has no scrollIntoView, and a test must not fail on that.

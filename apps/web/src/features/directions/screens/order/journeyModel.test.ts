@@ -1,7 +1,7 @@
 import type { TimelineStep } from "@orderpilot/shared";
 import { describe, expect, it } from "vitest";
 import { STEP_TIMES } from "../../data/index";
-import { buildJourney, daysPastShipDate } from "./journeyModel";
+import { buildJourney } from "./journeyModel";
 
 const event = (
   n: number,
@@ -256,15 +256,5 @@ describe("the calendar the wait is counted on", () => {
     expect(waited("2026-11-06T16:07:00.000Z", "2026-11-21")).toBe(14);
     // 6 Nov 15:53 UTC is 6 Nov 23:53 in Singapore: fourteen days before 20 Nov.
     expect(waited("2026-11-06T15:53:00.000Z", "2026-11-20")).toBe(14);
-  });
-});
-
-describe("daysPastShipDate", () => {
-  it("compares the expected day with the order's own ship date", () => {
-    const ship = journey("2026-11-12")?.ship ?? null;
-    expect(daysPastShipDate(ship, "2026-11-12")).toBe(3);
-    expect(daysPastShipDate(ship, "2026-11-20")).toBe(-5);
-    expect(daysPastShipDate(ship, null)).toBeNull();
-    expect(daysPastShipDate(null, "2026-11-12")).toBeNull();
   });
 });

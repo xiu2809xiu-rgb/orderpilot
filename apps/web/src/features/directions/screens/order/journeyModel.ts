@@ -207,12 +207,3 @@ export function buildJourney(input: {
         });
   return { current, steps, ship };
 }
-
-/** How many days later the expected ship day is than the order's own ship date; zero or less means on time. */
-export function daysPastShipDate(
-  ship: ShipEstimate | null,
-  shipmentDate: string | null,
-): number | null {
-  if (!ship || !shipmentDate) return null;
-  return dayNumber(ship.date) - dayNumber(shipmentDate.slice(0, 10));
-}

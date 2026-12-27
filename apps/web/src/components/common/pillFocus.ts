@@ -1,10 +1,13 @@
 const FOCUSABLE = "button:not([disabled]), input, select, a[href]";
+/** The list's search, wherever it stands in the bar (app/shell/shortcuts.ts). */
+const SEARCH = "[data-quick-search]";
 
 /**
- * The first control in the nearest earlier sibling of the row that has one:
- * the filter bar above it. Some pages have none (the row follows a heading, or
- * is the first thing in its panel), and then focus goes to the page's heading,
- * made focusable for the purpose, so it never falls to the top of the page.
+ * The search in the nearest earlier sibling of the row that has a control, or
+ * its first control when it has no search: the filter bar above it. Some pages
+ * have none (the row follows a heading, or is the first thing in its panel),
+ * and then focus goes to the page's heading, made focusable for the purpose,
+ * so it never falls to the top of the page.
  */
 function focusAbove(row: Element) {
   for (
@@ -15,7 +18,8 @@ function focusAbove(row: Element) {
     const target =
       before instanceof HTMLElement && before.matches(FOCUSABLE)
         ? before
-        : before.querySelector<HTMLElement>(FOCUSABLE);
+        : (before.querySelector<HTMLElement>(SEARCH) ??
+          before.querySelector<HTMLElement>(FOCUSABLE));
     if (target) {
       target.focus();
       return;
