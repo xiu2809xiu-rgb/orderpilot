@@ -1,4 +1,4 @@
-import type { Page, Request } from "@playwright/test";
+import type { Locator, Page, Request } from "@playwright/test";
 import {
   changeDraft,
   checkPage,
@@ -7,6 +7,7 @@ import {
   storeNewDraft,
   submitNewOrder,
   test,
+  testWithNetwork,
   untilQuiet,
 } from "../src/index.js";
 
@@ -44,23 +45,19 @@ async function openDraft(page: Page) {
   return { draft, stream };
 }
 
-/** The page's way to the server, which a test can cut and mend. */
-async function networkOf(page: Page) {
-  const browser = await page.context().newCDPSession(page);
-  const set = (offline: boolean) =>
-    browser.send("Network.emulateNetworkConditions", {
-      offline,
-      // Anything but 0. The browser cuts a request that is open already only
-      // when that one began on a network that was being held back, so the
-      // usual `context.setOffline` leaves the stream alive.
-      latency: 1,
-      downloadThroughput: -1,
-      uploadThroughput: -1,
-    });
-  await browser.send("Network.enable");
-  await set(false);
-  return { cut: () => set(true), mend: () => set(false) };
+type Box = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+
+async function boxOf(target: Locator): Promise<Box> {
+  const box = await target.boundingBox();
+  if (box === null) throw new Error("It is not on the screen.");
+  return box;
 }
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
 
 /** Runs `change`, and waits until the page has asked for this order again because of it. */
 async function askedAgainAfter(
@@ -115,6 +112,8 @@ test.describe("What a colleague does", () => {
   test("does not touch a form that is being typed in: the page says that it has changed, and shows the latest when asked", async ({
     page,
   }) => {
+    // High enough that the field is not at the foot, where the notice opens.
+    await page.setViewportSize({ width: 1440, height: 900 });
     const { draft } = await openDraft(page);
     const quantity = quantityOn(page);
     const notice = noticeOn(page);
@@ -159,27 +158,56 @@ test.describe("What a colleague does", () => {
     });
   });
 
-  test("is told after a break in the network too", async ({ page }) => {
-    await page.clock.install();
-    const network = await networkOf(page);
-    const { draft, stream } = await openDraft(page);
-    // Old enough to be asked for by itself once the network is back. A record
-    // is not: its new answer would come unseen, with nothing left to tell.
-    await page.clock.fastForward("00:31");
-    await untilQuiet(page);
+  test("on a phone the notice covers neither the form's bar nor the field that has the focus", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { draft } = await openDraft(page);
+    const quantity = quantityOn(page);
+    const notice = noticeOn(page);
+    await quantity.fill("5");
+    // To the foot of the page, where the notice opens.
+    await quantity.evaluate((field) => {
+      field.scrollIntoView({ block: "end" });
+    });
+    const place = await boxOf(quantity);
 
-    await network.cut();
     await changeDraft("PRODUCT_MANAGER", draft, "7");
-    // The word of the change is what finds the stream broken.
-    await expect.poll(() => stream.failure()).not.toBeNull();
-    await expect(noticeOn(page)).toHaveCount(0);
+    await expect(notice).toBeVisible();
+    // It would be over the field if the page had stayed where it was.
+    expect(overlap(await boxOf(notice), place)).toBe(true);
+    expect(overlap(await boxOf(notice), await boxOf(quantity))).toBe(false);
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    expect(overlap(await boxOf(notice), await boxOf(save))).toBe(false);
+    await expect(save).toBeInViewport({ ratio: 1 });
 
-    await network.mend();
-    await expect(noticeOn(page)).toBeVisible({ timeout: 15_000 });
-    await expect(quantityOn(page)).toHaveValue("2");
-    await noticeOn(page)
-      .getByRole("button", { name: "Show the latest" })
-      .click();
-    await expect(quantityOn(page)).toHaveValue("7");
+    await notice.getByRole("button", { name: "Show the latest" }).click();
+    await expect(notice).toContainText("What you typed here");
+    // Two lines of words and the buttons under them, not one narrow column.
+    expect((await boxOf(notice)).height).toBeLessThan(120);
   });
+
+  testWithNetwork(
+    "is told after a break in the network too",
+    async ({ page, network }) => {
+      await page.clock.install();
+      const { draft, stream } = await openDraft(page);
+      // Old enough to be asked for by itself once the network is back. A record
+      // is not: its new answer would come unseen, with nothing left to tell.
+      await page.clock.fastForward("00:31");
+      await untilQuiet(page);
+
+      await network.cut(page.context());
+      await expect.poll(() => stream.failure()).not.toBeNull();
+      await changeDraft("PRODUCT_MANAGER", draft, "7");
+
+      await network.mend(page.context());
+      await expect(noticeOn(page)).toBeVisible({ timeout: 15_000 });
+      await expect(quantityOn(page)).toHaveValue("2");
+      await noticeOn(page)
+        .getByRole("button", { name: "Show the latest" })
+        .click();
+      await expect(quantityOn(page)).toHaveValue("7");
+    },
+  );
 });

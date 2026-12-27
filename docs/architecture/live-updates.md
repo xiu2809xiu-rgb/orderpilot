@@ -39,7 +39,7 @@ Change rows through the Prisma client. SQL written by hand (`$executeRaw`) is no
 
 - **API:** `openLivePage` in `apps/api/test/support/live-page.ts` opens the stream of a page. `apps/api/test/http/live.test.ts` shows how.
 - **Web:** in a component test the stream is open and says nothing. To send a change, answer the route with a line of your own from `apps/web/src/test/liveLine.ts`: `line.tell("orders")`.
-- **Browser:** Playwright's `networkidle` never comes while the stream is open. Wait with `untilQuiet(page)` from `apps/e2e/src`.
+- **Browser:** Playwright's `networkidle` never comes while the stream is open. Wait with `untilQuiet(page)` from `apps/e2e/src`. Its `setOffline` leaves the stream open: a test of a broken network uses `testWithNetwork`, whose `network.cut` ends it as well.
 
 ## When a page does not change
 
