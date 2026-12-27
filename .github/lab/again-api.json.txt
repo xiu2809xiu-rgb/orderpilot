@@ -1,0 +1,580 @@
+[
+ {
+  "id": 259,
+  "file": "apps/api/src/modules/documents/document-payee-auditor.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 1758,
+  "to": 1796,
+  "put": "",
+  "line": 44,
+  "what": "property gone",
+  "was": "documentId: facts.documentId, "
+ },
+ {
+  "id": 268,
+  "file": "apps/api/src/modules/documents/document-payee-auditor.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2154,
+  "to": 2187,
+  "put": "",
+  "line": 52,
+  "what": "property gone",
+  "was": ", demoSession: actor.demo"
+ },
+ {
+  "id": 211,
+  "file": "apps/api/src/modules/documents/document-payee.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2183,
+  "to": 2185,
+  "put": "&&",
+  "line": 63,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 88,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 8401,
+  "to": 8414,
+  "put": "",
+  "line": 236,
+  "what": "property gone",
+  "was": ", notes: null"
+ },
+ {
+  "id": 163,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 11767,
+  "to": 11790,
+  "put": "",
+  "line": 341,
+  "what": "item gone",
+  "was": ", box.printedValue(key)"
+ },
+ {
+  "id": 175,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12089,
+  "to": 12109,
+  "put": "",
+  "line": 351,
+  "what": "item gone",
+  "was": "...detail.segmentIds"
+ },
+ {
+  "id": 184,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12736,
+  "to": 12769,
+  "put": "(before === null)",
+  "line": 375,
+  "what": "right half gone",
+  "was": "before === null || after === null"
+ },
+ {
+  "id": 193,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12937,
+  "to": 12939,
+  "put": "||",
+  "line": 380,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 277,
+  "file": "apps/api/src/modules/governance/bank-detail-hold.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 6294,
+  "to": 6332,
+  "put": ";",
+  "line": 174,
+  "what": "statement gone",
+  "was": "await this.holds.lockVendor(vendorNo);"
+ },
+ {
+  "id": 254,
+  "file": "apps/api/src/modules/documents/document-payee-auditor.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2204,
+  "to": 2226,
+  "put": "",
+  "line": 55,
+  "what": "property gone",
+  "was": "ip: request.ip, "
+ },
+ {
+  "id": 212,
+  "file": "apps/api/src/modules/documents/document-payee.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2165,
+  "to": 2205,
+  "put": "(vendorNo === null)",
+  "line": 63,
+  "what": "right half gone",
+  "was": "vendorNo === null || vendorName === null"
+ },
+ {
+  "id": 65,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7459,
+  "to": 7465,
+  "put": "",
+  "line": 207,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 68,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7550,
+  "to": 7556,
+  "put": "",
+  "line": 209,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 77,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7844,
+  "to": 7900,
+  "put": "",
+  "line": 218,
+  "what": "property gone",
+  "was": "suggested: this.rules.suggested(paper.parties), "
+ },
+ {
+  "id": 119,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 9773,
+  "to": 9874,
+  "put": "(namesSpectra(field.finalValue ?? field.value ?? \"\"))",
+  "line": 278,
+  "what": "left half gone",
+  "was": "MADE_OUT_TO_FIELDS.includes(field.key) && namesSpectra(field.finalValue ?? field.value ?? \"\")"
+ },
+ {
+  "id": 128,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 9969,
+  "to": 10003,
+  "put": "(namedUs)",
+  "line": 285,
+  "what": "left half gone",
+  "was": "box.parties.madeOutToUs || namedUs"
+ },
+ {
+  "id": 185,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12736,
+  "to": 12769,
+  "put": "(after === null)",
+  "line": 375,
+  "what": "left half gone",
+  "was": "before === null || after === null"
+ },
+ {
+  "id": 188,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12785,
+  "to": 12788,
+  "put": "!==",
+  "line": 375,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 191,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12811,
+  "to": 13021,
+  "put": "(BANK_DETAIL_KEYS.every(\n      (key) =>\n        before.ways[key] === after.ways[key] &&\n        before.sealed[key]?.fingerprint === after.sealed[key]?.fingerprint,\n    ))",
+  "line": 377,
+  "what": "left half gone",
+  "was": "before.vendorNo === after.vendorNo && BANK_DETAIL_KEYS.every( (key) => before.ways[key] === after.ways[key] &&"
+ },
+ {
+  "id": 194,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12900,
+  "to": 13014,
+  "put": "(before.ways[key] === after.ways[key])",
+  "line": 380,
+  "what": "right half gone",
+  "was": "before.ways[key] === after.ways[key] && before.sealed[key]?.fingerprint === after.sealed[key]?.fingerprint"
+ },
+ {
+  "id": 267,
+  "file": "apps/api/src/modules/documents/document-payee-auditor.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2116,
+  "to": 2164,
+  "put": "",
+  "line": 52,
+  "what": "property gone",
+  "was": "documentVersion: facts.documentVersion, "
+ },
+ {
+  "id": 213,
+  "file": "apps/api/src/modules/documents/document-payee.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2165,
+  "to": 2205,
+  "put": "(vendorName === null)",
+  "line": 63,
+  "what": "left half gone",
+  "was": "vendorNo === null || vendorName === null"
+ },
+ {
+  "id": 3,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 2482,
+  "to": 2500,
+  "put": "",
+  "line": 72,
+  "what": "property gone",
+  "was": "ip: request.ip, "
+ },
+ {
+  "id": 21,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 4614,
+  "to": 4620,
+  "put": "",
+  "line": 129,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 24,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 5158,
+  "to": 5163,
+  "put": "true",
+  "line": 144,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 60,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7329,
+  "to": 7335,
+  "put": "",
+  "line": 202,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 66,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7501,
+  "to": 7531,
+  "put": ";",
+  "line": 208,
+  "what": "statement gone",
+  "was": "await this.filing.refresh(id);"
+ },
+ {
+  "id": 75,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7769,
+  "to": 7809,
+  "put": "",
+  "line": 216,
+  "what": "property gone",
+  "was": "documentVersion: after.version, "
+ },
+ {
+  "id": 78,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7900,
+  "to": 7955,
+  "put": "",
+  "line": 219,
+  "what": "property gone",
+  "was": "vendorNo: next.payee.vendor?.vendorNo ?? null, "
+ },
+ {
+  "id": 162,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 11764,
+  "to": 11769,
+  "put": "",
+  "line": 341,
+  "what": "item gone",
+  "was": "key, "
+ },
+ {
+  "id": 183,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12752,
+  "to": 12754,
+  "put": "&&",
+  "line": 375,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 195,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 12900,
+  "to": 13014,
+  "put": "(before.sealed[key]?.fingerprint === after.sealed[key]?.fingerprint)",
+  "line": 380,
+  "what": "left half gone",
+  "was": "before.ways[key] === after.ways[key] && before.sealed[key]?.fingerprint === after.sealed[key]?.fingerprint"
+ },
+ {
+  "id": 9006,
+  "file": "apps/api/src/modules/master-data/vendor-lookup.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 1043,
+  "to": 1084,
+  "put": "vendors.find(({ no, name }) => no === vendorNo || name === vendorNo)",
+  "line": 30,
+  "what": "a vendor is found by name too",
+  "was": "vendors.find(({ no }) => no === vendorNo)"
+ },
+ {
+  "id": 9015,
+  "file": "apps/api/src/modules/documents/document-payee.service.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "integration",
+   "test/http/documents-payee.test.ts",
+   "test/http/governance-first-sight.test.ts"
+  ],
+  "from": 7900,
+  "to": 7946,
+  "put": "vendorNo: JSON.stringify(body),",
+  "line": 219,
+  "what": "the audit row holds what was typed",
+  "was": "vendorNo: next.payee.vendor?.vendorNo ?? null,"
+ }
+]

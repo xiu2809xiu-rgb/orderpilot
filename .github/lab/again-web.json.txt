@@ -1,0 +1,290 @@
+[
+ {
+  "id": 222,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeAnswer.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 1959,
+  "to": 2007,
+  "put": "(formShown)",
+  "line": 57,
+  "what": "right half gone",
+  "was": "formShown && decide.refused?.issuer === \"VENDOR\""
+ },
+ {
+  "id": 225,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeAnswer.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2067,
+  "to": 2089,
+  "put": ";",
+  "line": 60,
+  "what": "statement gone",
+  "was": "decide.clearRefusal();"
+ },
+ {
+  "id": 235,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeAnswer.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2837,
+  "to": 2859,
+  "put": "",
+  "line": 86,
+  "what": "attribute gone",
+  "was": "disabled={decide.busy}"
+ },
+ {
+  "id": 269,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeAnswer.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 5024,
+  "to": 5046,
+  "put": "",
+  "line": 156,
+  "what": "attribute gone",
+  "was": "disabled={decide.busy}"
+ },
+ {
+  "id": 274,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeAnswer.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 5278,
+  "to": 5307,
+  "put": "(shown === \"ours\")",
+  "line": 166,
+  "what": "left half gone",
+  "was": "canDecide && shown === \"ours\""
+ },
+ {
+  "id": 325,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDecided.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 1732,
+  "to": 1783,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": ", time: formatDayTime(decision.decidedAt)"
+ },
+ {
+  "id": 334,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDecided.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2455,
+  "to": 2489,
+  "put": "",
+  "line": 65,
+  "what": "attribute gone",
+  "was": "reason={value.reason ?? undefined}"
+ },
+ {
+  "id": 335,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDecided.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2476,
+  "to": 2478,
+  "put": "&&",
+  "line": 65,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 368,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2279,
+  "to": 2296,
+  "put": "",
+  "line": 62,
+  "what": "property gone",
+  "was": "shouldDirty: true"
+ },
+ {
+  "id": 369,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2292,
+  "to": 2296,
+  "put": "false",
+  "line": 62,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 373,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2358,
+  "to": 2382,
+  "put": ";",
+  "line": 64,
+  "what": "statement gone",
+  "was": "form.clearErrors(value);"
+ },
+ {
+  "id": 392,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 2719,
+  "to": 2749,
+  "put": "",
+  "line": 75,
+  "what": "item gone",
+  "was": "t(\"payee.details.typedBefore\")"
+ },
+ {
+  "id": 407,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 3603,
+  "to": 3621,
+  "put": "",
+  "line": 107,
+  "what": "attribute gone",
+  "was": "autoComplete=\"off\""
+ },
+ {
+  "id": 408,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 3640,
+  "to": 3658,
+  "put": "",
+  "line": 108,
+  "what": "attribute gone",
+  "was": "spellCheck={false}"
+ },
+ {
+  "id": 409,
+  "file": "apps/web/src/features/directions/screens/upload/PayeeDetailField.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 3652,
+  "to": 3657,
+  "put": "true",
+  "line": 108,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/features/directions/screens/upload/payeeForm.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/Payee",
+   "src/features/directions/screens/upload/payee",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.payee.test.tsx",
+   "src/features/directions/screens/upload/reviewState.test.ts"
+  ],
+  "from": 1408,
+  "to": 1417,
+  "put": "",
+  "line": 46,
+  "what": "item gone",
+  "was": ", \"TYPED\""
+ }
+]

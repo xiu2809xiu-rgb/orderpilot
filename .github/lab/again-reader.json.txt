@@ -1,0 +1,978 @@
+[
+ {
+  "id": 7,
+  "file": "apps/api/src/modules/documents/domain/payee/bank-detail-text.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1259,
+  "to": 1264,
+  "put": "",
+  "line": 36,
+  "what": "property gone",
+  "was": "key, "
+ },
+ {
+  "id": 43,
+  "file": "apps/api/src/modules/documents/domain/payee/bank-detail-text.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2521,
+  "to": 2569,
+  "put": "(others.length === 1)",
+  "line": 70,
+  "what": "right half gone",
+  "was": "others.length === 1 && SHORT_NAME.test(only)"
+ },
+ {
+  "id": 44,
+  "file": "apps/api/src/modules/documents/domain/payee/bank-detail-text.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2521,
+  "to": 2569,
+  "put": "(SHORT_NAME.test(only))",
+  "line": 70,
+  "what": "left half gone",
+  "was": "others.length === 1 && SHORT_NAME.test(only)"
+ },
+ {
+  "id": 40,
+  "file": "apps/api/src/modules/documents/domain/payee/bank-detail-text.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2521,
+  "to": 2615,
+  "put": "(others.length === 1 &&\n    SHORT_NAME.test(only))",
+  "line": 70,
+  "what": "right half gone",
+  "was": "others.length === 1 && SHORT_NAME.test(only) && !OTHER_NUMBERS.has(only.toLowerCase())"
+ },
+ {
+  "id": 63,
+  "file": "apps/api/src/modules/documents/domain/payee/bank-detail-text.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3396,
+  "to": 3429,
+  "put": "(isRest)",
+  "line": 97,
+  "what": "right half gone",
+  "was": "isRest && hasShapeOf(key, longer)"
+ },
+ {
+  "id": 78,
+  "file": "apps/api/src/modules/documents/domain/payee/bank-detail-text.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4023,
+  "to": 4041,
+  "put": ";",
+  "line": 112,
+  "what": "statement gone",
+  "was": "starts.push(plus);"
+ },
+ {
+  "id": 109,
+  "file": "apps/api/src/modules/documents/domain/payee/other-banks.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1657,
+  "to": 1719,
+  "put": "(target === null)",
+  "line": 46,
+  "what": "right half gone",
+  "was": "target === null && BOX_ENDS.has(words[words.length - 1] ?? \"\")"
+ },
+ {
+  "id": 189,
+  "file": "apps/api/src/modules/documents/domain/payee/payee-name.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2483,
+  "to": 2528,
+  "put": "(later === undefined)",
+  "line": 49,
+  "what": "right half gone",
+  "was": "later === undefined && VALUE_AFTER.test(rest)"
+ },
+ {
+  "id": 188,
+  "file": "apps/api/src/modules/documents/domain/payee/payee-name.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2503,
+  "to": 2505,
+  "put": "||",
+  "line": 49,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 368,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-labels.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7533,
+  "to": 7568,
+  "put": "(label.place === \"anywhere\")",
+  "line": 208,
+  "what": "left half gone",
+  "was": "alone || label.place === \"anywhere\""
+ },
+ {
+  "id": 392,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-labels.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7836,
+  "to": 7898,
+  "put": "(ACCOUNT_NEXT.test(rest))",
+  "line": 214,
+  "what": "left half gone",
+  "was": "hit.colon || NUMBER_NEXT.test(rest) || ACCOUNT_NEXT.test(rest)"
+ },
+ {
+  "id": 395,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-labels.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7836,
+  "to": 7871,
+  "put": "(NUMBER_NEXT.test(rest))",
+  "line": 214,
+  "what": "left half gone",
+  "was": "hit.colon || NUMBER_NEXT.test(rest)"
+ },
+ {
+  "id": 393,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-labels.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7846,
+  "to": 7848,
+  "put": "&&",
+  "line": 214,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 400,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-labels.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7951,
+  "to": 7997,
+  "put": "(words.length <= FEW_WORDS)",
+  "line": 217,
+  "what": "left half gone",
+  "was": "saysNothing(rest) && words.length <= FEW_WORDS"
+ },
+ {
+  "id": 398,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-labels.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7969,
+  "to": 7971,
+  "put": "||",
+  "line": 217,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 483,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-names.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1690,
+  "to": 1745,
+  "put": "(STARTS_NAME.test(here))",
+  "line": 39,
+  "what": "right half gone",
+  "was": "STARTS_NAME.test(here) && endsLikeCompany(here)"
+ },
+ {
+  "id": 480,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-names.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1690,
+  "to": 1781,
+  "put": "(STARTS_NAME.test(here) &&\n        endsLikeCompany(here))",
+  "line": 39,
+  "what": "right half gone",
+  "was": "STARTS_NAME.test(here) && endsLikeCompany(here) && !zone.text.includes(\":\")"
+ },
+ {
+  "id": 497,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-names.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1937,
+  "to": 1959,
+  "put": "(isLonger)",
+  "line": 45,
+  "what": "left half gone",
+  "was": "!zone.open || isLonger"
+ },
+ {
+  "id": 495,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-names.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1948,
+  "to": 1950,
+  "put": "&&",
+  "line": 45,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 519,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-names.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2963,
+  "to": 2967,
+  "put": "false",
+  "line": 66,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 604,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4868,
+  "to": 4906,
+  "put": "(x <= value.x + SAME_BLOCK)",
+  "line": 121,
+  "what": "left half gone",
+  "was": "x >= from && x <= value.x + SAME_BLOCK"
+ },
+ {
+  "id": 602,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4878,
+  "to": 4880,
+  "put": "||",
+  "line": 121,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 663,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 6560,
+  "to": 6565,
+  "put": "true",
+  "line": 160,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 669,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 6587,
+  "to": 6619,
+  "put": "(further <= INDENT)",
+  "line": 162,
+  "what": "left half gone",
+  "was": "further > 0 && further <= INDENT"
+ },
+ {
+  "id": 678,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7200,
+  "to": 7201,
+  "put": "+",
+  "line": 176,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 688,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7337,
+  "to": 7398,
+  "put": "(saysNothing(before.text.slice(label.to)))",
+  "line": 179,
+  "what": "left half gone",
+  "was": "label?.from === 0 && saysNothing(before.text.slice(label.to))"
+ },
+ {
+  "id": 689,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7349,
+  "to": 7352,
+  "put": "!==",
+  "line": 179,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 686,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-places.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 7355,
+  "to": 7357,
+  "put": "||",
+  "line": 179,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 755,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-scan.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3222,
+  "to": 3238,
+  "put": "",
+  "line": 72,
+  "what": "property gone",
+  "was": ", segmentIds: []"
+ },
+ {
+  "id": 821,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 730,
+  "to": 731,
+  "put": "9",
+  "line": 21,
+  "what": "number plus one",
+  "was": "8"
+ },
+ {
+  "id": 826,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1074,
+  "to": 1086,
+  "put": "",
+  "line": 30,
+  "what": "item gone",
+  "was": "\"accounts\", "
+ },
+ {
+  "id": 830,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1105,
+  "to": 1113,
+  "put": "",
+  "line": 30,
+  "what": "item gone",
+  "was": ", \"iban\""
+ },
+ {
+  "id": 851,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1423,
+  "to": 1438,
+  "put": "",
+  "line": 37,
+  "what": "item gone",
+  "was": ", \"beneficiary\""
+ },
+ {
+  "id": 858,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1768,
+  "to": 1778,
+  "put": "",
+  "line": 43,
+  "what": "item gone",
+  "was": "\"number\", "
+ },
+ {
+  "id": 915,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3950,
+  "to": 3951,
+  "put": "<=",
+  "line": 98,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 931,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4568,
+  "to": 4637,
+  "put": "(DIGITS_ONLY.test(value))",
+  "line": 116,
+  "what": "left half gone",
+  "was": "digitsIn(value) >= FEWEST_DIGITS && DIGITS_ONLY.test(value)"
+ },
+ {
+  "id": 928,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4568,
+  "to": 4667,
+  "put": "(!DAY.test(value))",
+  "line": 116,
+  "what": "left half gone",
+  "was": "digitsIn(value) >= FEWEST_DIGITS && DIGITS_ONLY.test(value) && !DAY.test(value)"
+ },
+ {
+  "id": 930,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4568,
+  "to": 4637,
+  "put": "(digitsIn(value) >= FEWEST_DIGITS)",
+  "line": 116,
+  "what": "right half gone",
+  "was": "digitsIn(value) >= FEWEST_DIGITS && DIGITS_ONLY.test(value)"
+ },
+ {
+  "id": 932,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4584,
+  "to": 4586,
+  "put": ">",
+  "line": 116,
+  "what": "operator changed",
+  "was": ">="
+ },
+ {
+  "id": 937,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4855,
+  "to": 4969,
+  "put": "(this.isLabelled(piece, start + from))",
+  "line": 123,
+  "what": "right half gone",
+  "was": "this.isLabelled(piece, start + from) || leading.some((other) => this.isLabelled(other, other.text.length))"
+ },
+ {
+  "id": 961,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-sentences.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 5575,
+  "to": 5577,
+  "put": "<",
+  "line": 137,
+  "what": "operator changed",
+  "was": "<="
+ },
+ {
+  "id": 968,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1431,
+  "to": 1462,
+  "put": "(colon)",
+  "line": 46,
+  "what": "right half gone",
+  "was": "colon || label.words.length > 1"
+ },
+ {
+  "id": 971,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1461,
+  "to": 1462,
+  "put": "2",
+  "line": 46,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 975,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1650,
+  "to": 1653,
+  "put": "===",
+  "line": 50,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 988,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2857,
+  "to": 2882,
+  "put": "(isClear(hit))",
+  "line": 81,
+  "what": "right half gone",
+  "was": "isClear(hit) || hit.opens"
+ },
+ {
+  "id": 989,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2857,
+  "to": 2882,
+  "put": "(hit.opens)",
+  "line": 81,
+  "what": "left half gone",
+  "was": "isClear(hit) || hit.opens"
+ },
+ {
+  "id": 985,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2857,
+  "to": 2905,
+  "put": "(isClear(hit) || hit.opens)",
+  "line": 81,
+  "what": "right half gone",
+  "was": "isClear(hit) || hit.opens || /[0-9]/.test(value)"
+ },
+ {
+  "id": 987,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2870,
+  "to": 2872,
+  "put": "&&",
+  "line": 81,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 984,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2883,
+  "to": 2885,
+  "put": "&&",
+  "line": 81,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 996,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3458,
+  "to": 3459,
+  "put": ">=",
+  "line": 92,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 1004,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3818,
+  "to": 3834,
+  "put": "!(piece === across)",
+  "line": 100,
+  "what": "choice turned round",
+  "was": "piece === across"
+ },
+ {
+  "id": 1005,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3824,
+  "to": 3827,
+  "put": "!==",
+  "line": 100,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 1040,
+  "file": "apps/api/src/modules/documents/domain/payee/payment-box-values.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 6188,
+  "to": 6190,
+  "put": "&&",
+  "line": 167,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 1140,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-numbers.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1619,
+  "to": 1692,
+  "put": "(group !== undefined &&\n  !DATE.test(group.text))",
+  "line": 43,
+  "what": "right half gone",
+  "was": "group !== undefined && !DATE.test(group.text) && !isWhole(group.text)"
+ },
+ {
+  "id": 1147,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-numbers.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 1721,
+  "to": 1722,
+  "put": "2",
+  "line": 46,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 1174,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-numbers.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2641,
+  "to": 2682,
+  "put": "(after?.before === \"sign\")",
+  "line": 66,
+  "what": "right half gone",
+  "was": "after?.before === \"sign\" && isPart(after)"
+ },
+ {
+  "id": 1173,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-numbers.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 2666,
+  "to": 2668,
+  "put": "||",
+  "line": 66,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 1246,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-numbers.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 4400,
+  "to": 4433,
+  "put": "(goesOn)",
+  "line": 118,
+  "what": "left half gone",
+  "was": "group.before === \"line\" && goesOn"
+ },
+ {
+  "id": 1422,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-swift-codes.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3415,
+  "to": 3434,
+  "put": "!(asked === \"clearly\")",
+  "line": 89,
+  "what": "choice turned round",
+  "was": "asked === \"clearly\""
+ },
+ {
+  "id": 1423,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-swift-codes.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3421,
+  "to": 3424,
+  "put": "!==",
+  "line": 89,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 1424,
+  "file": "apps/api/src/modules/documents/domain/payee/printed-swift-codes.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "--project",
+   "unit",
+   "src/modules/documents/domain/payee"
+  ],
+  "from": 3452,
+  "to": 3456,
+  "put": "false",
+  "line": 89,
+  "what": "true to false",
+  "was": "true"
+ }
+]
