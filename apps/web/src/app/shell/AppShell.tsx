@@ -5,10 +5,8 @@ import { useLocation } from "react-router";
 // every common component in the entry chunk (docs/architecture/patterns.md).
 import { Toaster } from "@/components/common/Toaster";
 import { featureNamespaces } from "@/features/nav";
-import { apiClient } from "@/lib/api/instance";
 import { whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
-import { useSessionStore } from "@/stores/session";
 import { DemoMark } from "./DemoMark";
 import { CrumbProvider } from "./pageCrumb";
 import { PageRegion } from "./PageRegion";
@@ -20,6 +18,7 @@ import { Topbar } from "./Topbar";
 import { usePageArrival } from "./usePageArrival";
 import { matchesShortcut, shortcut } from "./shortcutRegistry";
 import { usePanelCollapsed } from "./usePanelCollapsed";
+import { useScheduledRefresh } from "./useScheduledRefresh";
 import { useScrollerStop } from "./useScrollerStop";
 import "./shell.css";
 
@@ -44,21 +43,6 @@ const RecordTabs = lazy(async () => ({
 // Usage analytics (G-1): the consent banner and the page-view recorder. A separate
 // chunk, so the entry bundle does not grow.
 const AnalyticsRoot = lazy(() => import("@/features/monitoring/AnalyticsRoot"));
-
-/** Refreshes a minute before the access token ends, so a page never trips on it. */
-function useScheduledRefresh() {
-  const expiresAt = useSessionStore((state) => state.session?.expiresAt);
-  useEffect(() => {
-    if (!expiresAt) return;
-    const wait = Math.max(5_000, Date.parse(expiresAt) - Date.now() - 60_000);
-    const timer = setTimeout(() => {
-      void apiClient.refresh();
-    }, wait);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [expiresAt]);
-}
 
 /** Control K or Command K, from anywhere in the shell. */
 function usePaletteShortcut(toggle: () => void) {

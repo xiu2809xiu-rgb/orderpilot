@@ -1,0 +1,48 @@
+import { useEffect } from "react";
+import { waitBeforeTrying } from "@/lib/api/errors";
+import { apiClient } from "@/lib/api/instance";
+import { useSessionStore } from "@/stores/session";
+
+/** A renewal starts this long before the access token ends, so a page never trips on it. */
+const AHEAD_MS = 60_000;
+
+/** After a renewal that failed: a server that restarts is back well inside the minute that is left. */
+const TRY_AGAIN_MS = 10_000;
+
+/**
+ * Renews the session a minute before the access token ends. A renewal the
+ * server could not answer is tried again for as long as the token lives. After
+ * that nothing here asks any more: the next request is told that the token has
+ * ended, and renews it then. A session the server has ended is left alone, for
+ * its page stays under the sign-in dialog.
+ */
+export function useScheduledRefresh(): void {
+  const expiresAt = useSessionStore((state) =>
+    state.status === "active" ? state.session?.expiresAt : undefined,
+  );
+  useEffect(() => {
+    if (!expiresAt) return;
+    const end = Date.parse(expiresAt);
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+
+    async function renew() {
+      const renewal = await apiClient.refresh();
+      // A renewed session has a new end, which starts this again.
+      if (stopped || renewal.outcome !== "failed") return;
+      const wait = waitBeforeTrying(renewal.error, TRY_AGAIN_MS);
+      if (Date.now() + wait < end) plan(wait);
+    }
+    function plan(wait: number) {
+      timer = setTimeout(() => {
+        void renew();
+      }, wait);
+    }
+
+    plan(Math.max(5_000, end - Date.now() - AHEAD_MS));
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [expiresAt]);
+}
