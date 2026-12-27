@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { MyPicture } from "@orderpilot/shared";
 import { axeViolations } from "@/test/axe";
 import { stubImage } from "@/test/fakeImage";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { PictureEditor } from "./PictureEditor";
 import {
@@ -264,12 +265,11 @@ describe("the pictures on the profile card", () => {
       ]);
     });
     const image = document.querySelector("img");
-    const row = image?.closest("div");
+    // The picture has a box of its own at the start of the row.
+    const row = must(image?.closest("div")?.parentElement);
     expect(row).toHaveTextContent("Waiting for review");
     expect(
-      within(row as HTMLElement).getByRole("button", {
-        name: "Remove picture",
-      }),
+      within(row).getByRole("button", { name: "Remove picture" }),
     ).toBeEnabled();
     expect(
       screen.getAllByRole("button", { name: "Remove picture" }),
@@ -284,6 +284,8 @@ describe("the pictures on the profile card", () => {
     expect(own).toHaveClass("size-20");
     expect(own).toHaveTextContent("MT");
     expect(waiting).toHaveClass("size-16");
+    // In a box as wide as the avatar above, so the words share a left edge.
+    expect(waiting?.parentElement).toHaveClass("w-20", "justify-center");
   });
 
   it("draws both while a new picture waits and the approved one still shows", async () => {

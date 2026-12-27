@@ -59,7 +59,8 @@ async function show(page: Page, section: (typeof SECTIONS)[number]) {
 test.describe("Settings", () => {
   for (const size of [
     { width: 1440, height: 900 },
-    { width: 1920, height: 1080 },
+    // Low, so that a section scrolls here as well.
+    { width: 1920, height: 800 },
   ]) {
     test(`at ${String(size.width)} px nothing moves sideways from one section to the next, and each reaches the page's right edge`, async ({
       page,
@@ -109,11 +110,11 @@ test.describe("Settings", () => {
     await signInAs(page, "SUPPORT");
     await page.goto("/settings?section=account");
     const card = page.getByRole("region", { name: "What you can do" });
-    const row = card.getByRole("listitem").first();
+    const orders = card.getByRole("term").filter({ hasText: /^Orders$/ });
     await expect(card).toBeVisible();
-    await expect(row).toBeHidden();
+    await expect(orders).toBeHidden();
     await card.getByText("The full list").click();
-    await expect(row).toBeVisible();
+    await expect(orders).toBeVisible();
     await checkPage(page);
   });
 });

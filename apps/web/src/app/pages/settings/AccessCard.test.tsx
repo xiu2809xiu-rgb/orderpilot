@@ -32,35 +32,30 @@ describe("the What you can do card", () => {
     expect(screen.queryByText(words)).toBeNull();
   });
 
-  it("is a list with one row for each kind of work: its name, then what the role may do", () => {
+  it("lists each kind of work with what the role may do: a name, then its sentence", () => {
     renderSettings(<AccessCard />, { role: "SUPPORT" });
-    const rows = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(rows.length).toBeGreaterThan(2);
-    for (const row of rows) {
-      // A SettingRow holds the name and then the value, in that order.
-      const [name, value] = Array.from(row.querySelectorAll("p"));
-      expect(name?.textContent ?? "").not.toBe("");
-      expect(value?.textContent ?? "").not.toBe("");
-      expect(name).toHaveClass("font-medium");
-    }
-    const orders = rows.find((row) => row.textContent.startsWith("Orders"));
-    expect(orders).toBeDefined();
-    expect(orders).toHaveTextContent(/^Orders.*(view|create)/);
+    const names = screen.getAllByRole("term");
+    const sentences = screen.getAllByRole("definition");
+    expect(names.length).toBeGreaterThan(2);
+    expect(sentences).toHaveLength(names.length);
+    names.forEach((name, at) => {
+      expect(name.textContent).not.toBe("");
+      expect(name.nextElementSibling).toBe(sentences[at]);
+      expect(sentences[at]?.textContent).not.toBe("");
+    });
+    const orders = names.find((name) => name.textContent === "Orders");
+    expect(orders?.nextElementSibling).toHaveTextContent(
+      "View, create and edit draft orders",
+    );
   });
 
-  it("puts the name in a grid column of its own, with the value at the right on a wide screen", () => {
+  it("gives every name the same width, so that the sentences beside them share a left edge", () => {
     renderSettings(<AccessCard />, { role: "SUPPORT" });
-    const row = within(screen.getByRole("list")).getAllByRole("listitem")[0];
-    expect(row).toHaveClass("grid", "sm:grid-cols-[minmax(0,1fr)_auto]");
-  });
-
-  it("gives every sentence the same width, so that they share a left edge", () => {
-    renderSettings(<AccessCard />, { role: "SUPPORT" });
-    const rows = within(screen.getByRole("list")).getAllByRole("listitem");
-    expect(rows.length).toBeGreaterThan(1);
-    for (const row of rows) {
-      const sentence = row.querySelector("p.text-muted-foreground");
-      expect(sentence).toHaveClass("sm:w-80");
+    for (const name of screen.getAllByRole("term")) {
+      expect(name.parentElement).toHaveClass(
+        "grid",
+        "sm:grid-cols-[11rem_minmax(0,1fr)]",
+      );
     }
   });
 });

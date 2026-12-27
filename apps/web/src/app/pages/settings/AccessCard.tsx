@@ -2,11 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Fold } from "@/components/parts/Fold";
 import { Section } from "@/components/parts/Section";
-import {
-  SettingFootnote,
-  SettingList,
-  SettingRow,
-} from "@/components/parts/SettingRow";
+import { SettingFootnote } from "@/components/parts/SettingRow";
 import { Button } from "@/components/ui/button";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { describeAccess } from "./accessGroups";
@@ -36,22 +32,21 @@ export function AccessCard() {
         </p>
       ) : (
         <Fold summary={t("account.access.all")} className="mt-s1">
-          <SettingList className="mt-s2">
+          {/* The names keep one width, so that the sentences beside them
+              share a left edge. */}
+          <dl className="fs-14 mt-s2 flex flex-col gap-s2">
             {groups.map((group) => (
-              <SettingRow
+              <div
                 key={group.id}
-                label={group.title}
-                align="start"
-                control={
-                  // A sentence is long: one fixed width for every row, so that the
-                  // sentences share a left edge and the name keeps its column.
-                  <p className="fs-14 text-muted-foreground sm:w-80">
-                    {group.sentence}
-                  </p>
-                }
-              />
+                className="grid gap-x-s3 sm:grid-cols-[11rem_minmax(0,1fr)]"
+              >
+                <dt className="font-medium">{group.title}</dt>
+                <dd className="max-w-prose text-muted-foreground">
+                  {group.sentence}
+                </dd>
+              </div>
             ))}
-          </SettingList>
+          </dl>
         </Fold>
       )}
       {hasPermission(session, "roles.read") ? (

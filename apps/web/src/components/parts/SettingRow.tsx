@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -42,11 +43,14 @@ export function SettingList({
  * is, one plain line about it, and on the right the control or the value.
  * Under a phone's `sm` width the control moves under the words. A function as
  * `control` receives the ids of the label and the description, so a switch or
- * a button can be named and described by them.
+ * a button can be named and described by them. A line that asks for something
+ * takes the `warning` tone, with the sign before it, instead of a banner: it is
+ * one row's business.
  */
 export function SettingRow({
   label,
   description,
+  descriptionTone = "quiet",
   control,
   value,
   align = "center",
@@ -54,6 +58,7 @@ export function SettingRow({
 }: {
   label: ReactNode;
   description?: string;
+  descriptionTone?: "quiet" | "warning";
   control?: ReactNode | ((ids: RowIds) => ReactNode);
   /** A read-only answer, drawn where a control would be. */
   value?: string;
@@ -81,8 +86,19 @@ export function SettingRow({
         {description ? (
           <p
             id={descriptionId}
-            className="fs-14 max-w-prose text-faint-foreground"
+            className={cn(
+              "fs-14 max-w-prose",
+              descriptionTone === "warning"
+                ? "flex items-start gap-1 text-warning"
+                : "text-faint-foreground",
+            )}
           >
+            {descriptionTone === "warning" ? (
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0"
+              />
+            ) : null}
             {description}
           </p>
         ) : null}

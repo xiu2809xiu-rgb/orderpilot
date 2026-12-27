@@ -22,13 +22,17 @@ export function WaitingPicture({
   const [status, setStatus] = useState<ImageStatus>("idle");
   return (
     <div className="flex flex-wrap items-center gap-s3 border-t border-border pt-s3">
-      <UserAvatar
-        name={session?.user.displayName ?? ""}
-        pictureId={picture.id}
-        className="size-16"
-        textClassName="fs-18"
-        onImageStatus={setStatus}
-      />
+      {/* As wide as the avatar above it, so that the words of both share a left
+          edge. */}
+      <div className="flex w-20 shrink-0 justify-center">
+        <UserAvatar
+          name={session?.user.displayName ?? ""}
+          pictureId={picture.id}
+          className="size-16"
+          textClassName="fs-18"
+          onImageStatus={setStatus}
+        />
+      </div>
       <div className="fs-14 min-w-0 flex-[1_1_11rem]">
         <p className="font-medium">{t("account.picture.pendingTitle")}</p>
         <div className="max-w-prose text-muted-foreground">

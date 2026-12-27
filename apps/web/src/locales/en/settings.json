@@ -330,6 +330,7 @@
         "left_one": "{{count}} code left",
         "left_other": "{{count}} codes left",
         "low": "Only {{count}} left. Make new codes soon.",
+        "low_zero": "None left. Make new codes now.",
         "make": "New recovery codes"
       },
       "noPassword": "This account has no password, so there is no email and password sign-in for two-step to protect.",

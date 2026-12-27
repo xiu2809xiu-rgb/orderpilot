@@ -67,23 +67,35 @@ describe("two-step on the Sign-in card", () => {
     expect(screen.queryByRole("button", { name: "Turn on" })).toBeNull();
   });
 
-  it("warns when two or fewer recovery codes are left, and not at three", async () => {
+  it("asks for new codes when two are left, in the codes' own row and once, and not at three", async () => {
     serveStatus({ ...ON, recoveryCodesLeft: 2 });
     const first = renderCard();
+    const warning = await screen.findByText(
+      "Only 2 left. Make new codes soon.",
+    );
+    const row = warning.closest("li");
+    expect(row).toHaveTextContent(/^Recovery codes/);
+    expect(warning).toHaveClass("text-warning");
+    // The button that helps is described by it.
     expect(
-      await screen.findByText("Only 2 left. Make new codes soon."),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "New recovery codes" }),
+    ).toHaveAccessibleDescription("Only 2 left. Make new codes soon.");
+    expect(screen.queryByText("2 codes left")).toBeNull();
     first.unmount();
     serveStatus({ ...ON, recoveryCodesLeft: 3 });
     renderCard();
-    await screen.findByText("3 codes left");
-    expect(screen.queryByText(/Make new codes soon/)).toBeNull();
+    expect(await screen.findByText("3 codes left")).not.toHaveClass(
+      "text-warning",
+    );
+    expect(screen.queryByText(/Make new codes/)).toBeNull();
   });
 
-  it("says one code is left in the singular", async () => {
-    serveStatus({ ...ON, recoveryCodesLeft: 1 });
+  it("says that none is left, and that new ones are needed now", async () => {
+    serveStatus({ ...ON, recoveryCodesLeft: 0 });
     renderCard();
-    expect(await screen.findByText("1 code left")).toBeInTheDocument();
+    expect(
+      await screen.findByText("None left. Make new codes now."),
+    ).toBeInTheDocument();
   });
 
   it("warns of a lock in the last 7 days with its date, whether the card reads on or off", async () => {
