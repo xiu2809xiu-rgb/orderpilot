@@ -1,6 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ChangeInfo } from "../../src/modules/governance/approval-setup.service.js";
+import { seedVendorBankBaselines } from "../../src/modules/governance/bank-baseline-seed.js";
 import { BankDetailHoldService } from "../../src/modules/governance/bank-detail-hold.service.js";
+import {
+  MASTER_DATA_READER,
+  type MasterDataReader,
+} from "../../src/modules/master-data/domain/master-data-reader.js";
 import { auditEvents } from "../support/auth.js";
 import { prismaOf } from "../support/documents.js";
 import { resetTestData } from "../support/reset.js";
@@ -63,6 +68,35 @@ describe("the bank-detail control before a document is confirmed (#633)", () => 
     const later = [...first, account("NEW", OTHER)];
     expect(await control().recordFirstSight(vendorNo, later, BY)).toBe(0);
     expect(await storedCodes(vendorNo)).toEqual(["EUR", "MAIN"]);
+  });
+
+  it("keeps to the first sight when the seed runs again", async () => {
+    const reader = t.app.get<MasterDataReader>(MASTER_DATA_READER);
+    const [vendor] = await reader.vendors();
+    if (vendor === undefined) throw new Error("no synthetic vendor");
+    const [first] = await reader.vendorBankAccounts(vendor.no);
+    if (first === undefined) throw new Error("no synthetic bank account");
+    const known = vi.spyOn(reader, "vendors").mockResolvedValue([vendor]);
+    expect(await seedVendorBankBaselines(t.app)).toBe(
+      "1 vendor bank accounts stored, 0 of known vendors left alone",
+    );
+
+    // Somebody adds an account to the vendor's record, and the seed runs again.
+    const accounts = vi
+      .spyOn(reader, "vendorBankAccounts")
+      .mockResolvedValue([first, { ...first, ...OTHER, code: "NEW" }]);
+    try {
+      expect(await seedVendorBankBaselines(t.app)).toBe(
+        "0 vendor bank accounts stored, 2 of known vendors left alone",
+      );
+    } finally {
+      known.mockRestore();
+      accounts.mockRestore();
+    }
+    expect(await storedCodes(vendor.no)).toEqual([first.code]);
+    expect(
+      await control().compare(vendor.no, control().seal(OTHER)),
+    ).toMatchObject({ outcome: "differs" });
   });
 
   it("stores one of two sights that race, whole", async () => {
