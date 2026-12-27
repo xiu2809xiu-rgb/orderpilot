@@ -75,6 +75,15 @@ describe("the data of document.confirmed and document.reopened", () => {
     expect(documentConfirmedDataSchema.safeParse(example()).success).toBe(true);
   });
 
+  it("names the vendor of a vendor's paper, and reads an event stored before it could as nobody's", () => {
+    const parsed = (data: unknown) =>
+      documentConfirmedDataSchema.parse(data).vendorNo;
+    expect(parsed({ ...example(), vendorNo: "V-0001" })).toBe("V-0001");
+    expect(parsed({ ...example(), vendorNo: null })).toBeNull();
+    expect(parsed(example())).toBeNull();
+    expect(refusedPaths({ ...example(), vendorNo: "" })).toEqual(["vendorNo"]);
+  });
+
   it("refuses a quantity given as a number", () => {
     const bad = {
       ...example(),

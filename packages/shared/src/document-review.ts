@@ -134,6 +134,14 @@ export const DOCUMENT_REVIEW_REFUSALS = [
   "nothing_to_confirm",
   /** The typed value is the hidden or instruction-like text itself. */
   "same_as_hidden_text",
+  /** Business Central has no vendor of this number (#633). */
+  "vendor_not_found",
+  /** "Our own" for a paper that is made out to Spectra and asks for somebody else to be paid (#633). */
+  "made_out_to_us",
+  /** "Not on the paper" for a bank detail the page prints (#633). */
+  "detail_printed",
+  /** "As printed" for a bank detail that cannot be taken from the page: type it (#633). */
+  "detail_not_read",
   /** The field, line or document changed since it was loaded. Nothing was written. */
   "stale",
   /** The document is not waiting for review. */
@@ -152,6 +160,10 @@ export const DOCUMENT_REVIEW_REFUSALS = [
   "not_read_as_type",
   /** An order was made from the document: it stays closed until that order is voided (P-55). */
   "order_made",
+  /** Nobody has said yet who a proforma invoice asks to be paid (#633). */
+  "payee_left",
+  /** The document is of a type that asks nobody to be paid, or its type is not decided (#633). */
+  "payee_not_asked",
 ] as const;
 export type DocumentReviewRefusal = (typeof DOCUMENT_REVIEW_REFUSALS)[number];
 
