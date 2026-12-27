@@ -255,6 +255,67 @@ describe("the PI rule reader on a page laid out by hand", () => {
   });
 });
 
+describe("the PI rule reader on a sheet with one entry a row", () => {
+  /** The label in one column and its value in the next, so every value shares one left edge. */
+  const entries = (...after: RuleRowSpec[]) =>
+    rows(
+      [[6, "PROFORMA INVOICE"]],
+      [
+        [6, "PI No"],
+        [30, "PI-2026-91"],
+      ],
+      [
+        [6, "Bill to"],
+        [30, "Larkspur Hardware Sdn Bhd"],
+      ],
+      [[30, "Lot 9, Jalan Foxglove 14"]],
+      ...after,
+      [
+        [6, "Item"],
+        [30, "Description"],
+        [60, "Qty"],
+        [70, "Unit price"],
+        [84, "Amount"],
+      ],
+      [
+        [6, "LH-HX-4421"],
+        [30, "Cordless drill driver"],
+        [60, "25"],
+        [70, "10.00"],
+        [84, "250.00"],
+      ],
+    );
+  const read = (...after: RuleRowSpec[]) => {
+    const { outcome } = piReading(rulePages(entries(...after)));
+    return (id: string) => outcome.fields.find((f) => f.id === id)?.value;
+  };
+
+  it("ends an address where the next entry starts", () => {
+    const valueOf = read(
+      [
+        [6, "Ship to"],
+        [30, "Spectra Demo Pte Ltd"],
+      ],
+      [
+        [6, "Currency"],
+        [30, "USD"],
+      ],
+    );
+    expect(valueOf("customerName")).toBe("Larkspur Hardware Sdn Bhd");
+    expect(valueOf("billTo")).toBe("Lot 9, Jalan Foxglove 14");
+    expect(valueOf("shipTo")).toBe("Spectra Demo Pte Ltd");
+    expect(valueOf("currency")).toBe("USD");
+  });
+
+  it("ends it at an entry whose label no list knows", () => {
+    const valueOf = read([
+      [6, "Our buyer's desk"],
+      [30, "Second floor"],
+    ]);
+    expect(valueOf("billTo")).toBe("Lot 9, Jalan Foxglove 14");
+  });
+});
+
 /** A PI in plain wording of a kind no word list was written from: an order reference, "Amount due now", and a bare "Terms". */
 const PLAIN_WORDING = rows(
   [
