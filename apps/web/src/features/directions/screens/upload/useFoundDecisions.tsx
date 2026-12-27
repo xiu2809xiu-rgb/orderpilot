@@ -1,11 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import type { DocumentsFields200Data } from "@/lib/api/generated/model";
 import { useSessionStore } from "@/stores/session";
 import type { Decisions } from "./FoundColumn";
 import type { FoundField } from "./foundFields";
 import { ReviewRefusal } from "./ReviewRefusal";
-import { editId, progressOf, typeLeftOf } from "./reviewState";
+import {
+  editId,
+  progressOf,
+  questionsOf,
+  type PayeeProgress,
+} from "./reviewState";
 import { useFieldReview } from "./useFieldReview";
+import { useFocusTo } from "./useFocusTo";
 
 /**
  * Everything a person needs to decide the fields of one document, put
@@ -19,21 +25,13 @@ export function useFoundDecisions(
   documentId: string,
   result: DocumentsFields200Data | undefined,
   confirmed: boolean,
+  payee: PayeeProgress,
 ) {
   const can = useSessionStore(
     (state) => state.session?.permissions.includes("documents.review") ?? false,
   );
-  // A decision removes the button that was pressed, and focus would fall to the page body.
-  const [focusTo, setFocusTo] = useState<{ id: string; n: number } | null>(
-    null,
-  );
-  const ask = useCallback((id: string) => {
-    setFocusTo((before) => ({ id, n: (before?.n ?? 0) + 1 }));
-  }, []);
-  useEffect(() => {
-    if (focusTo) globalThis.document.getElementById(focusTo.id)?.focus();
-  }, [focusTo]);
-  const review = useFieldReview(documentId, ask);
+  const ask = useFocusTo();
+  const review = useFieldReview(documentId, ask, payee === "open");
   const [editing, setEditing] = useState<string | null>(null);
   const fields = result?.fields ?? [];
   const warnings = result?.warnings ?? [];
@@ -80,8 +78,7 @@ export function useFoundDecisions(
           progress: progressOf(
             result.fields,
             result.lineStates,
-            typeLeftOf(result.classification),
-            Boolean(result.classification),
+            questionsOf(result.classification, payee),
           ),
           busy: review.busy,
           rowReview,

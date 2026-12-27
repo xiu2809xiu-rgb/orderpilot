@@ -106,7 +106,7 @@ Fields: the permit number, the country, the issue and expiry dates, the importer
 ### Vendor PI
 
 - **From:** the vendor, by email, quoting our PO number. **Format:** PDF.
-- **OrderPilot's part:** checked against the vendor PO, and its bank details against the Vendor Bank Account on record. Any difference holds the payment until Finance and a second approver release it (planned: the purchase flow, area 4, E2E #4).
+- **OrderPilot's part:** a person says which vendor it is from, and its bank details are compared with the Vendor Bank Account on record. Any difference holds the vendor's payments until Finance and a second approver release them (today, [ADR 0113](adr/0113-a-person-says-who-a-proforma-invoice-asks-to-be-paid.md)). Checked against the vendor PO (planned: the purchase flow).
 
 | Field on the vendor PI   | Business Central field                                  |
 | ------------------------ | ------------------------------------------------------- |

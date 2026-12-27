@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useToastStore } from "@/components/common/toast";
+import { todayInSingapore } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { must } from "@/test/must";
@@ -33,13 +34,21 @@ import {
 const HOUR = 3_600_000;
 const inHours = (hours: number) =>
   new Date(Date.now() + hours * HOUR).toISOString();
+/**
+ * The first moment of the Singapore day two days before this one. Past 48 hours
+ * the page counts the days on the calendar, so a plain "49 hours ago" is three
+ * days late for the first hour of every day; this is two at any hour.
+ */
+const TWO_DAYS_AGO = new Date(
+  `${todayInSingapore(new Date(Date.now() - 48 * HOUR))}T00:00:00+08:00`,
+).toISOString();
 
 // Warehouse receives its tasks with the prices masked (#275).
 const PACK = makeTask({
   orderNo: "SO-20261102-0100",
   amount: HIDDEN_PRICE,
   customerName: "Synthetic Harbour Traders",
-  dueAt: inHours(-49),
+  dueAt: TWO_DAYS_AGO,
 });
 const SECOND = makeTask({
   orderNo: "SO-20261102-0101",

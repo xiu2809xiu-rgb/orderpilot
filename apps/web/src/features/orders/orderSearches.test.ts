@@ -1,18 +1,22 @@
-import type { ItemRow, Role } from "@orderpilot/shared";
+import type { ItemRow, Role, VendorRow } from "@orderpilot/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
 import { forgetKeptLists } from "@/lib/keptLists";
-import { searchItems } from "./orderSearches";
+import { searchItems, searchVendors } from "./orderSearches";
 
 const items = vi.hoisted(() =>
   vi.fn<(params: { search?: string }) => Promise<unknown>>(),
 );
 const customers = vi.hoisted(() => vi.fn());
+const vendors = vi.hoisted(() =>
+  vi.fn<(params: { search?: string }) => Promise<unknown>>(),
+);
 
 vi.mock("@/lib/api/generated/endpoints/master-data/master-data", () => ({
   masterDataItems: items,
   masterDataCustomers: customers,
+  masterDataVendors: vendors,
 }));
 
 function row(no: string, description: string, price: string | null): ItemRow {
@@ -56,8 +60,46 @@ const wholeListCalls = () =>
 beforeEach(() => {
   items.mockReset();
   customers.mockReset();
+  vendors.mockReset();
   forgetKeptLists();
   signInAs("SUPPORT");
+});
+
+describe("vendors", () => {
+  /** A vendor whose balance this role may see, which no lookup has a use for. */
+  const NORVALE = {
+    no: "V-0001",
+    name: "Norvale Distribution",
+    currencyCode: "USD",
+    balanceLcy: { masked: false, value: "48210.00" },
+  } as unknown as VendorRow;
+  const signal = () => new AbortController().signal;
+
+  it("are found by number or name, with the number, the name and the currency and no balance", async () => {
+    vendors.mockResolvedValue({ data: [NORVALE], meta: { total: 1 } });
+
+    const found = await searchVendors("V-0001", signal());
+
+    expect(vendors.mock.calls[0]?.[0]).toMatchObject({ search: "V-0001" });
+    expect(found).toEqual([
+      { number: "V-0001", name: "Norvale Distribution", detail: "USD" },
+    ]);
+  });
+
+  it("are offered as a possible match when only the name is close, and still with no balance", async () => {
+    vendors.mockImplementation((params) =>
+      Promise.resolve({
+        data: params.search === undefined ? [NORVALE] : [],
+        meta: { total: params.search === undefined ? 1 : 0 },
+      }),
+    );
+
+    const found = await searchVendors("Norvale Distribtion", signal());
+
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ number: "V-0001", possible: true });
+    expect(JSON.stringify(found)).not.toContain("48210");
+  });
 });
 
 describe("the possible matches kept for a minute", () => {

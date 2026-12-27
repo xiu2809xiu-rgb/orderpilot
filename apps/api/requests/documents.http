@@ -318,6 +318,45 @@ X-CSRF-Token: {{csrf}}
 
 { "action": "change", "type": "PACKING_LIST", "documentVersion": 1 }
 
+### Who your own proforma invoice asks to be paid (#633, ADR 0113), once its type is
+### decided. suggested is OWN (it asks for Spectra to be paid), VENDOR (it is made out to
+### Spectra) or null, and left says whether Confirm the document waits for you. Each
+### detail says how the page prints it (read, several, picture or none) and where, never
+### the number: value is masked, and Support sees no part of it. decision, check (match,
+### differs or no-details beside the stored ones) and openHolds follow a decision. 409
+### payee_not_asked for a document of another type.
+GET {{baseUrl}}/api/v1/documents/{{documentId}}/payee
+
+### It is our own: it asks a customer to pay Spectra. 400 made_out_to_us when the paper is
+### made out to Spectra and asks for somebody else.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/payee
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{ "issuer": "OWN", "documentVersion": 1 }
+
+### It is a vendor's, by the vendor's Business Central number, never its name: 400
+### vendor_not_found for any other. Give each detail as printed (READ), typed (TYPED) or
+### not on the paper (NONE): 400 detail_not_read for READ when the page prints no single
+### one, detail_printed for NONE when it prints one, blank or bad_format for a typed one,
+### and never the value itself. When you Confirm the document, details that differ from the
+### stored ones hold that vendor's payments (GET /governance/bank-holds). Made-up details
+### only: V-0001 is a vendor of the synthetic set.
+PUT {{baseUrl}}/api/v1/documents/{{documentId}}/payee
+Content-Type: application/json
+X-CSRF-Token: {{csrf}}
+
+{
+  "issuer": "VENDOR",
+  "documentVersion": 1,
+  "vendorNo": "V-0001",
+  "details": {
+    "bankAccountNo": { "how": "TYPED", "value": "0000 0000 7702" },
+    "swiftCode": { "how": "READ" },
+    "iban": { "how": "NONE" }
+  }
+}
+
 ### A version that is not the one the document is at: 409 stale, nothing written.
 PUT {{baseUrl}}/api/v1/documents/{{documentId}}/type
 Content-Type: application/json
@@ -331,7 +370,8 @@ X-CSRF-Token: {{csrf}}
 ### the same transaction, and the answer says how many (confirmedAsRead). 409 fields_left
 ### lists the undecided field ids as the path of each detail (ids only); 409
 ### warning_blocks_confirm for a document that says it is not a PO or holds more than one
-### currency, 409 type_left while its type is not decided, and 409 not_read_as_type when
+### currency, 409 type_left while its type is not decided, 409 payee_left while nobody has
+### said who a proforma invoice asks to be paid, and 409 not_read_as_type when
 ### the decided type is read now (customer PO, PI, invoice, packing list) and its fields
 ### were not read as that type. A document decided as an AWB, a bill of lading or OTHER
 ### has no fields to decide. Confirming twice by the same person answers 200.

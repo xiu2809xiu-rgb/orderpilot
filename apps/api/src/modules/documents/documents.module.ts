@@ -4,6 +4,8 @@ import { AppConfig } from "../../config/app-config.js";
 import { QueueModule } from "../../queue/queue.module.js";
 import { AiModule } from "../ai/ai.module.js";
 import { MockScriptRegistry } from "../ai/providers/mock-scripts.js";
+import { GovernanceModule } from "../governance/governance.module.js";
+import { MasterDataModule } from "../master-data/master-data.module.js";
 import { DocumentAuditor } from "./document-auditor.js";
 import { DocumentClock, SystemDocumentClock } from "./document-clock.js";
 import { DocumentDeleteAuditor } from "./document-delete-auditor.js";
@@ -15,9 +17,14 @@ import { DocumentFieldsReviewService } from "./document-fields-review.service.js
 import { DocumentFieldsService } from "./document-fields.service.js";
 import { DocumentFileService } from "./document-file.service.js";
 import { DocumentOrderSource } from "./document-order-source.service.js";
+import { DocumentPayeeAuditor } from "./document-payee-auditor.js";
+import { DocumentPayeeController } from "./document-payee.controller.js";
+import { DocumentPayeeRepository } from "./document-payee.repository.js";
+import { DocumentPayeeService } from "./document-payee.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import { DocumentReadService } from "./document-read.service.js";
 import { DocumentReviewAuditor } from "./document-review-auditor.js";
+import { DocumentReviewRunner } from "./document-review-runner.js";
 import { DocumentRetryService } from "./document-retry.service.js";
 import { DocumentSparkAuditor } from "./document-spark-auditor.js";
 import { DocumentSparkReadService } from "./document-spark-read.service.js";
@@ -59,15 +66,23 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
  * of every piece (step 2, ADR 0076), and then its fields are read through the AI
  * gateway by a second job (step 5, ADR 0079). That job first asks what kind of
  * document it is (A-1, ADR 0095) and then reads the fields of the type a
- * person decided, or of a clear customer PO draft (A-2, ADR 0096). Storage,
+ * person decided, or of a clear customer PO draft (A-2, ADR 0096). Who a
+ * proforma invoice asks to be paid is read by rule and decided by a person, and
+ * a vendor's bank details go to area 4's control (#633, ADR 0113). Storage,
  * the database, Redis and the queue are global modules; the guards are the
  * app's. The module registers the Mock AI's rules for reading the type of a
  * document and the fields of each type read, which the gateway runs when the
  * fields job asks.
  */
 @Module({
-  imports: [AuditModule, QueueModule, AiModule],
-  controllers: [DocumentsController],
+  imports: [
+    AuditModule,
+    QueueModule,
+    AiModule,
+    GovernanceModule,
+    MasterDataModule,
+  ],
+  controllers: [DocumentsController, DocumentPayeeController],
   providers: [
     { provide: DocumentClock, useClass: SystemDocumentClock },
     DocumentRepository,
@@ -86,6 +101,10 @@ import { SheetReaderProcess } from "./reader/sheet-reader-process.js";
     DocumentSparkAuditor,
     DocumentSparkReadService,
     DocumentOrderSource,
+    DocumentReviewRunner,
+    DocumentPayeeRepository,
+    DocumentPayeeAuditor,
+    DocumentPayeeService,
     DocumentFieldsReviewService,
     DocumentRetryService,
     DocumentQueue,

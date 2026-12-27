@@ -14,7 +14,7 @@ function appWith(vendors: () => Promise<unknown>): INestApplicationContext {
       MASTER_DATA_READER,
       { vendors, vendorBankAccounts: () => Promise.resolve([]) },
     ],
-    [BankDetailHoldService, { recordBaseline: () => Promise.resolve(true) }],
+    [BankDetailHoldService, { recordFirstSight: () => Promise.resolve(0) }],
   ]);
   return {
     get: (token: unknown) => providers.get(token),
@@ -39,7 +39,7 @@ describe("seedVendorBankBaselines when the connector is down", () => {
   it("stores what it reads when the connector answers", async () => {
     const app = appWith(() => Promise.resolve([{ no: "V-1" }]));
     await expect(seedVendorBankBaselines(app)).resolves.toBe(
-      "0 vendor bank accounts stored, 0 already there",
+      "0 vendor bank accounts stored, 0 of known vendors left alone",
     );
   });
 });

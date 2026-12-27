@@ -30,6 +30,8 @@ export interface ConfirmedFacts {
   >;
   /** The order it names at this moment: the one made from it, or the one it is attached to. */
   readonly orderNo: string | null;
+  /** The vendor whose paper it is, or null: our own papers and a customer's PO. */
+  readonly vendorNo: string | null;
   /** Null for a type whose fields nobody reads yet, whatever an earlier type left behind. */
   readonly values: DecidedValues | null;
 }
@@ -56,6 +58,7 @@ export class ConfirmedDocument {
       confirmedAt: document.confirmedAt.toISOString(),
       confirmedById: document.confirmedById,
       orderNo: facts.orderNo,
+      vendorNo: facts.vendorNo,
       ...(values === null
         ? { currency: null, lines: [], fields: [] }
         : this.valuesOf(values)),

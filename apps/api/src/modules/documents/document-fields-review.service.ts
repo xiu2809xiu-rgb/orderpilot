@@ -1,33 +1,30 @@
 import { Inject, Injectable } from "@nestjs/common";
-import {
-  DOCUMENT_VALUE_CODES,
-  type DocumentConfirmation as ConfirmationAnswer,
-  type DocumentFieldDecision,
-  type DocumentFieldDecisionBody,
-  type DocumentLineDecision,
-  type DocumentLineDecisionBody,
-  type DocumentTypeDecision as TypeAnswer,
-  type DocumentTypeDecisionBody,
-  type FieldIssue,
+import type {
+  DocumentConfirmation as ConfirmationAnswer,
+  DocumentFieldDecision,
+  DocumentFieldDecisionBody,
+  DocumentLineDecision,
+  DocumentLineDecisionBody,
+  DocumentTypeDecision as TypeAnswer,
+  DocumentTypeDecisionBody,
 } from "@orderpilot/shared";
-import {
-  ConflictError,
-  NotFoundError,
-  ValidationFailedError,
-  type DomainError,
-} from "../../common/domain-error.js";
-import { Database } from "../../database/database.js";
 import { DocumentClock } from "./document-clock.js";
 import { DocumentEvents } from "./document-events.js";
 import { DocumentFilingService } from "./document-filing.service.js";
 import { DocumentFieldsReadService } from "./document-fields-read.service.js";
+import { DocumentPayeeService } from "./document-payee.service.js";
 import { DocumentQueue } from "./document-queue.js";
 import {
   DocumentReviewAuditor,
   type FieldChange,
-  type ReviewRefusalCode,
-  type ReviewRoute,
 } from "./document-review-auditor.js";
+import {
+  DocumentReviewRunner,
+  done,
+  refuse,
+  vanished,
+  type Outcome,
+} from "./document-review-runner.js";
 import type {
   DocumentActor,
   DocumentRecord,
@@ -35,7 +32,6 @@ import type {
 } from "./document-types.js";
 import { classificationViewOf } from "./document-view.js";
 import {
-  DocumentAlreadyStoredError,
   DocumentRepository,
   type StoredExtraction,
 } from "./document.repository.js";
@@ -50,86 +46,6 @@ import {
   TypeDecision,
 } from "./domain/review/type-decision.js";
 
-/** A refusal, carried out of the transaction so that its audit row is not rolled back with it. */
-interface Refusal {
-  readonly ok: false;
-  readonly code: ReviewRefusalCode;
-  /** The field's id, only when the field exists. */
-  readonly fieldId?: string;
-  /** Replaces the single detail a code gets by default (fields_left names every field). */
-  readonly details?: readonly FieldIssue[];
-}
-type Outcome<T> = { readonly ok: true; readonly value: T } | Refusal;
-
-const done = <T>(value: T): Outcome<T> => ({ ok: true, value });
-const refuse = (
-  code: ReviewRefusalCode,
-  extra: Pick<Refusal, "fieldId" | "details"> = {},
-): Refusal => ({ ok: false, code, ...extra });
-
-/** An impossible state under the lock: thrown, so the transaction rolls back what was written. */
-const vanished = (): RangeError =>
-  new RangeError("The locked document or its fields vanished.");
-
-const VALUE_CODES: readonly string[] = DOCUMENT_VALUE_CODES;
-
-const CONFLICT_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
-  stale: "This changed since you loaded it. Reload it and try again.",
-  not_in_review: "This document is not waiting for review.",
-  fields_left: "Some fields still need a decision.",
-  warning_blocks_confirm:
-    "This document cannot be confirmed while it carries this warning.",
-  already_stored: "The same file is already being read as another document.",
-  type_left: "The type of this document still needs a decision.",
-  not_read_as_type: "The fields of this document were not read as this type.",
-  not_classified:
-    "This document was read before its type was, so it has none to decide.",
-  order_made:
-    "An order was made from this document, so it cannot be reopened. Void the order first.",
-};
-
-const VALIDATION_TEXT: Readonly<Partial<Record<ReviewRefusalCode, string>>> = {
-  must_be_typed:
-    "This field was read from text that cannot be confirmed. Type the value you can see on the page.",
-  must_be_chosen:
-    "This type was read from text that cannot be confirmed. Choose the type you see on the page.",
-  nothing_to_confirm: "There is no value to confirm. Type one.",
-  same_as_hidden_text:
-    "That is the text the reader took from a hidden or instruction-like piece. Type what you can see on the page.",
-};
-
-/**
- * The error a refusal is answered with. The code is the `message` of a detail,
- * as the upload's refusals do, so that the web words each one itself. Never a
- * value: the typed one is not here to echo.
- */
-function errorFor(refusal: Refusal, versionPath: string): DomainError {
-  const { code } = refusal;
-  if (
-    code === "not_found" ||
-    code === "out_of_scope" ||
-    code === "field_not_found" ||
-    code === "line_not_found"
-  ) {
-    // One shape for someone else's document, an unknown id and an unknown field.
-    return new NotFoundError("Document");
-  }
-  if (VALUE_CODES.includes(code) || code in VALIDATION_TEXT) {
-    return new ValidationFailedError([
-      {
-        path: code in VALIDATION_TEXT ? "action" : "value",
-        message: code,
-      },
-    ]);
-  }
-  const details = refusal.details ?? [
-    { path: code === "stale" ? versionPath : "document", message: code },
-  ];
-  return new ConflictError(CONFLICT_TEXT[code] ?? "This cannot be done now.", [
-    ...details,
-  ]);
-}
-
 /**
  * A person's decisions about the fields of their own document (P-18, step 6,
  * ADR 0084): confirm, correct or reopen a field, drop or restore a line,
@@ -141,7 +57,8 @@ function errorFor(refusal: Refusal, versionPath: string): DomainError {
  * The lock is what makes a confirm and a reopen take turns, so a document is
  * never CONFIRMED with an undecided field, and no field changes once it is.
  * A refusal ends the transaction with nothing written, and its audit row is
- * written after it.
+ * written after it (DocumentReviewRunner). Who a proforma invoice asks to be
+ * paid is decided beside the fields, in DocumentPayeeService.
  */
 @Injectable()
 export class DocumentFieldsReviewService {
@@ -157,11 +74,13 @@ export class DocumentFieldsReviewService {
     @Inject(DocumentReviewAuditor)
     private readonly auditor: DocumentReviewAuditor,
     @Inject(DocumentClock) private readonly clock: DocumentClock,
-    @Inject(Database) private readonly database: Database,
+    @Inject(DocumentReviewRunner) private readonly runner: DocumentReviewRunner,
     @Inject(DocumentQueue) private readonly queue: DocumentQueue,
     @Inject(DocumentFilingService)
     private readonly filing: DocumentFilingService,
     @Inject(DocumentEvents) private readonly events: DocumentEvents,
+    @Inject(DocumentPayeeService)
+    private readonly payees: DocumentPayeeService,
   ) {}
 
   async decideField(
@@ -172,8 +91,13 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<DocumentFieldDecision> {
     await this.gate.open(actor, id, request, "field.review");
-    return this.run(actor, id, "field.review", request, "fieldVersion", () =>
-      this.fieldInLock(actor, id, fieldId, body, request),
+    return this.runner.run(
+      actor,
+      id,
+      "field.review",
+      request,
+      "fieldVersion",
+      () => this.fieldInLock(actor, id, fieldId, body, request),
     );
   }
 
@@ -185,8 +109,13 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<DocumentLineDecision> {
     await this.gate.open(actor, id, request, "line.review");
-    return this.run(actor, id, "line.review", request, "documentVersion", () =>
-      this.lineInLock(actor, id, lineIndex, body, request),
+    return this.runner.run(
+      actor,
+      id,
+      "line.review",
+      request,
+      "documentVersion",
+      () => this.lineInLock(actor, id, lineIndex, body, request),
     );
   }
 
@@ -203,7 +132,7 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<TypeAnswer> {
     await this.gate.open(actor, id, request, "type.review");
-    const result = await this.run(
+    const result = await this.runner.run(
       actor,
       id,
       "type.review",
@@ -224,8 +153,13 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<ConfirmationAnswer> {
     await this.gate.open(actor, id, request, "confirm");
-    return this.run(actor, id, "confirm", request, "documentVersion", () =>
-      this.confirmInLock(actor, id, documentVersion, request),
+    return this.runner.run(
+      actor,
+      id,
+      "confirm",
+      request,
+      "documentVersion",
+      () => this.confirmInLock(actor, id, documentVersion, request),
     );
   }
 
@@ -236,46 +170,14 @@ export class DocumentFieldsReviewService {
     request: DocumentRequest,
   ): Promise<ConfirmationAnswer> {
     await this.gate.open(actor, id, request, "reopen");
-    return this.run(actor, id, "reopen", request, "documentVersion", () =>
-      this.reopenInLock(actor, id, documentVersion, request),
-    );
-  }
-
-  /** Runs the work in one transaction, and turns a refusal into its audit row and its answer. */
-  private async run<T>(
-    actor: DocumentActor,
-    id: string,
-    route: ReviewRoute,
-    request: DocumentRequest,
-    versionPath: string,
-    work: () => Promise<Outcome<T>>,
-  ): Promise<T> {
-    let outcome: Outcome<T>;
-    try {
-      outcome = await this.database.transaction(work);
-    } catch (error) {
-      if (!(error instanceof DocumentAlreadyStoredError)) throw error;
-      // Reopening put this document back inside the unique index, and the same file is there.
-      outcome = refuse("already_stored");
-    }
-    if (outcome.ok) return outcome.value;
-    await this.auditor.refused(
+    return this.runner.run(
       actor,
       id,
-      outcome.code,
-      route,
+      "reopen",
       request,
-      outcome.fieldId,
+      "documentVersion",
+      () => this.reopenInLock(actor, id, documentVersion, request),
     );
-    throw errorFor(outcome, versionPath);
-  }
-
-  /** The row under the lock, only if it is waiting for review. */
-  private async lockedForReview(id: string): Promise<DocumentRecord | Refusal> {
-    const locked = await this.documents.lock(id);
-    // A deleted upload is an unknown id, so the page can say it was removed (ADR 0090).
-    if (locked === null || !isLive(locked)) return refuse("not_found");
-    return locked.status === "NEEDS_REVIEW" ? locked : refuse("not_in_review");
   }
 
   private async fieldInLock(
@@ -285,7 +187,7 @@ export class DocumentFieldsReviewService {
     body: DocumentFieldDecisionBody,
     request: DocumentRequest,
   ): Promise<Outcome<DocumentFieldDecision>> {
-    const locked = await this.lockedForReview(id);
+    const locked = await this.runner.lockedForReview(id);
     if ("ok" in locked) return locked;
     // Not decided while the type to act on is not the type the fields were read as (A-1, A-2).
     if (!servesStoredOrNone(locked)) return refuse("not_in_review");
@@ -382,7 +284,7 @@ export class DocumentFieldsReviewService {
     body: DocumentLineDecisionBody,
     request: DocumentRequest,
   ): Promise<Outcome<DocumentLineDecision>> {
-    const locked = await this.lockedForReview(id);
+    const locked = await this.runner.lockedForReview(id);
     if ("ok" in locked) return locked;
     if (!servesStoredOrNone(locked)) return refuse("not_in_review");
     const extraction = await this.documents.extractionOf(id);
@@ -452,8 +354,7 @@ export class DocumentFieldsReviewService {
       locked.readAs,
     );
     if (!typeCheck.ok) return refuse(typeCheck.code);
-    const at = this.clock.now();
-    let asRead = 0;
+    let readsToConfirm: readonly string[] | null = null;
     if (typeCheck.checksFields) {
       const extraction = await this.documents.extractionOf(id);
       if (extraction === null) return refuse("not_in_review");
@@ -473,7 +374,15 @@ export class DocumentFieldsReviewService {
           })),
         });
       }
-      asRead = await this.documents.confirmAsRead(id, check.asRead, {
+      readsToConfirm = check.asRead;
+    }
+    if (await this.payees.isLeft(locked)) return refuse("payee_left");
+
+    // Nothing is written before this line, and nothing is refused after it.
+    const at = this.clock.now();
+    let asRead = 0;
+    if (readsToConfirm !== null) {
+      asRead = await this.documents.confirmAsRead(id, readsToConfirm, {
         userId: actor.userId,
         at,
       });
@@ -489,8 +398,9 @@ export class DocumentFieldsReviewService {
       throw new RangeError("The locked document changed under the lock.");
     const after = await this.documents.findById(id);
     if (after === null) throw vanished();
-    // Before the audit row, whose writer holds the one audit chain until the commit.
+    // Before the audit rows, whose writer holds the one audit chain until the commit.
     await this.events.confirmed(actor, after, typeCheck.checksFields, request);
+    const payee = await this.payees.reportConfirmed(actor, after, request);
     await this.auditor.documentConfirmed(
       actor,
       {
@@ -499,6 +409,7 @@ export class DocumentFieldsReviewService {
         documentVersion: after.version,
         documentType: decidedTypeOf(locked),
         readAs: typeCheck.checksFields ? locked.readAs : null,
+        payee,
       },
       request,
     );

@@ -24,6 +24,10 @@ export async function factsFromScratch(
   const link = await prismaOf(t).salesOrderAttachment.findUnique({
     where: { documentId },
   });
+  const payee = await prismaOf(t).documentPayee.findUnique({
+    where: { documentId },
+  });
+  const isPi = document.classification?.decidedType === "PROFORMA_INVOICE";
   return {
     documentId,
     fileName: document.fileName,
@@ -42,6 +46,7 @@ export async function factsFromScratch(
     droppedLines: extraction?.droppedLines ?? [],
     madeOrderNo: document.orderNo,
     attachedOrderNo: link?.orderNo ?? null,
+    vendorName: isPi ? (payee?.vendorName ?? null) : null,
   };
 }
 
