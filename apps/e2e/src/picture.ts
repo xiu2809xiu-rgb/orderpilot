@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import path from "node:path";
 import { test as base } from "./fixtures.js";
 
@@ -17,9 +18,10 @@ export interface PictureFixtures {
   /**
    * Takes `<name>-<theme>.png` of the window as it stands. The page scrolls in
    * a panel of its own, so a full-page picture would cut it off: to show more,
-   * give the set a taller viewport.
+   * give the set a taller viewport. With a `part` it takes that part alone:
+   * with a `deviceScaleFactor` above 1, that shows a small thing large.
    */
-  readonly picture: (name: string) => Promise<void>;
+  readonly picture: (name: string, part?: Locator) => Promise<void>;
 }
 
 /** The `test` of a picture set: each page opens in the theme of its project. */
@@ -32,11 +34,11 @@ export const test = base.extend<PictureFixtures>({
       },
       { key: THEME_KEY, value: theme },
     );
-    await use(async (name) => {
+    await use(async (name, part) => {
       await page.evaluate(async () => {
         await document.fonts.ready;
       });
-      await page.screenshot({
+      await (part ?? page).screenshot({
         path: path.join(PICTURES_DIR, `${name}-${theme}.png`),
         animations: "disabled",
       });
