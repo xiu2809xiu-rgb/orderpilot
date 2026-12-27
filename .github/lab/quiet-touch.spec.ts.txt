@@ -1,0 +1,40 @@
+import { expect, signInAs, test, untilQuiet } from "../src/index.js";
+
+// Not a test of the repository: a finger on the notice of a page that rests.
+test.use({ hasTouch: true, viewport: { width: 820, height: 1180 } });
+
+for (const address of ["/orders", "/workflows"]) {
+  test(`a tap on the notice of ${address} presses nothing under it`, async ({ page }) => {
+    await page.clock.install();
+    await signInAs(page, "SUPPORT");
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await untilQuiet(page);
+    await page.clock.fastForward("31:00");
+    const rests = page.getByTestId("page-rests");
+    await expect(rests).toBeVisible();
+    await page.waitForTimeout(500);
+    const box = await rests.boundingBox();
+    if (!box) throw new Error("no box");
+    // Each part of the notice, so that something lies under one of them.
+    const at = { x: box.x + box.width * 0.7, y: box.y + box.height / 2 };
+    const under = await page.evaluate(({ x, y }) => {
+      const notice = document.querySelector<HTMLElement>("[data-testid='page-rests']");
+      const names = document.elementsFromPoint(x, y).filter((one) => !notice?.contains(one)).slice(0, 5).map((one) => `${one.tagName} ${(one.textContent ?? "").slice(0, 30)}`);
+      const store = window as unknown as { presses: string[] };
+      store.presses = [];
+      document.addEventListener("click", ({ target }) => {
+        const one = target as HTMLElement;
+        store.presses.push(one.closest("[data-testid='page-rests']") ? "the notice" : `${one.tagName} ${(one.textContent ?? "").slice(0, 30)}`);
+      }, true);
+      return names;
+    }, at);
+    console.log("under the notice:", JSON.stringify(under));
+    await page.touchscreen.tap(at.x, at.y);
+    await page.waitForTimeout(1_500);
+    const presses = await page.evaluate(() => (window as unknown as { presses: string[] }).presses);
+    console.log("pressed:", JSON.stringify(presses));
+    expect(presses).toEqual(["the notice"]);
+    await expect(rests).toHaveCount(0);
+  });
+}
