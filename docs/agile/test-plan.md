@@ -523,6 +523,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P51 | A person signs out, is disabled or gets other rights with a page open         | The live connection ends, and a new one follows the new rights      | Integration | Today (P-15)                |
 | P52 | Redis goes away while pages are open                                          | Every live connection ends, and a page can open one once it is back | Integration | Today (P-15)                |
 | P53 | Somebody else signs in at another tab of the same browser                     | This page asks who is signed in before it asks for what changed     | Unit        | Today (P-15)                |
+| P54 | Something changes while a page has lost the network                           | Once it is back, the page asks for what changed and says so         | End-to-end  | Today (P-15)                |
 
 ## 5. Entry and exit
 
