@@ -7,6 +7,7 @@ import type {
 } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api/errors";
 import { anyFormOpen } from "@/lib/dirty-forms";
+import { isHere, onPresence } from "@/lib/presence";
 import type { HeldChanges } from "./held-changes";
 import {
   asksByItself,
@@ -48,6 +49,7 @@ export class LiveRefresher {
   readonly #asking = new Set<Query>();
   readonly #stopped = new AbortController();
   readonly #unsubscribe: () => void;
+  readonly #stopWatching: () => void;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #rounds = ROUNDS_AT_ONCE;
   #countedAt = performance.now();
@@ -66,6 +68,9 @@ export class LiveRefresher {
     this.#catchUp = catchUp;
     this.#unsubscribe = client.getQueryCache().subscribe((event) => {
       this.#onQueryEvent(event);
+    });
+    this.#stopWatching = onPresence(() => {
+      this.#schedule();
     });
   }
 
@@ -92,6 +97,7 @@ export class LiveRefresher {
     this.#stopped.abort();
     clearTimeout(this.#timer);
     this.#unsubscribe();
+    this.#stopWatching();
     this.#held.clear();
   }
 
@@ -123,6 +129,8 @@ export class LiveRefresher {
   }
 
   async #round(): Promise<void> {
+    // Nobody would see it. It is asked for when somebody is back.
+    if (!isHere()) return;
     // The cookies are the browser's and not this tab's. Once somebody else has
     // signed in at another tab, the answers are for them, and so must the page be.
     if (!(await this.#catchUp())) {

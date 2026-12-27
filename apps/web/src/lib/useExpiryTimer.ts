@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { whenHere } from "./presence";
 
 const MIN_DELAY_MS = 1_000;
 // A value lasts 12 hours, so a longer wait means a wrong clock; setTimeout also breaks above 2^31 ms.
@@ -14,8 +15,8 @@ const MAX_RETRY_MS = 300_000;
  * it then waits 30 s, 60 s, 120 s and so on up to 5 minutes, so a skewed
  * laptop makes only a few requests (the default limit is shared by everyone
  * behind one address). `ask` answers with the end the server still names, or
- * null when it has ended. The timer is cleared when the end changes or the
- * component goes away.
+ * null when it has ended. A page that nobody is at asks when they are back. The
+ * timer is cleared when the end changes or the component goes away.
  */
 export function useExpiryTimer(
   expiresAt: string | null,
@@ -30,12 +31,17 @@ export function useExpiryTimer(
     if (expiresAt === null) return;
     let stopped = false;
     let attempt = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancel = (): void => undefined;
 
     const arm = (delay: number) => {
-      timer = setTimeout(() => {
-        void run();
+      const timer = setTimeout(() => {
+        cancel = whenHere(() => {
+          void run();
+        });
       }, delay);
+      cancel = () => {
+        clearTimeout(timer);
+      };
     };
     const run = async () => {
       const still = await latest.current();
@@ -53,7 +59,7 @@ export function useExpiryTimer(
     );
     return () => {
       stopped = true;
-      clearTimeout(timer);
+      cancel();
     };
   }, [expiresAt]);
 }

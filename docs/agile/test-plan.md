@@ -532,6 +532,12 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P56 | The worker is away when a document is uploaded                                | The document waits, and is read once the worker runs                | Integration | Today (P-15)                |
 | P57 | After a release the API answers, but the worker does not come up              | The release goes back to the last version                           | Unit        | Today (P-15)                |
 | P58 | Redis goes away while the worker runs, and comes back                         | The worker counts as unhealthy, and as healthy again after it       | Unit        | Today (P-15)                |
+| P59 | Nobody uses the site for a while                                              | The sweeps ask the database once an hour, all in the same minute    | Unit        | Today (#716)                |
+| P60 | Somebody comes to the site after a quiet spell                                | The sweeps look again within a minute, and then every minute        | Integration | Today (#716)                |
+| P61 | The database has gone to sleep and has closed its connections                 | The next question to it is answered, on a new connection            | Integration | Today (#716)                |
+| P62 | A page is left open and nobody uses it for half an hour                       | It asks for nothing, says so, and catches up once somebody is back  | End-to-end  | Today (#716)                |
+| P63 | A tab is left open for a day                                                  | It stops renewing its session                                       | Unit        | Today (#716)                |
+| P64 | The server's file asks Docker to check /health/ready again                    | The check of the deployment files refuses it                        | Unit        | Today (#716)                |
 
 ## 5. Entry and exit
 

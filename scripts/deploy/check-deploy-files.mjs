@@ -17,6 +17,8 @@
 //    passed is ignored without a word, however the server's .env sets it.
 // 8. The API leaves the background jobs to the worker. It would read documents
 //    too otherwise, and a long read is what the worker keeps away from it.
+// 9. The API's health check does not ask the database. One question every ten
+//    seconds would keep Neon awake, and its free hours are counted (ADR 0112).
 
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -49,6 +51,7 @@ export function checkCompose(text) {
 
   let service = "";
   let redisUser = "";
+  let apiCheck = "";
   let inServices = false;
   for (const line of lines) {
     if (/^services:/.test(line)) inServices = true;
@@ -60,6 +63,8 @@ export function checkCompose(text) {
     }
     const user = /^ {4}user:\s*(\S+)/.exec(line);
     if (inServices && service === "redis" && user) redisUser = user[1] ?? "";
+    const health = /127\.0\.0\.1:3000(\/health\/[a-z]+)/.exec(line);
+    if (inServices && service === "api" && health) apiCheck = health[1] ?? "";
     const image = /^\s+image:\s*(\S+)/.exec(line);
     if (image?.[1]) {
       const ref = image[1];
@@ -85,6 +90,11 @@ export function checkCompose(text) {
   if (!lines.includes('  API_RUNS_JOBS: "false"')) {
     problems.push(
       'API_RUNS_JOBS must be "false": the worker runs the background jobs',
+    );
+  }
+  if (apiCheck !== "/health/live") {
+    problems.push(
+      "the api's health check must ask /health/live: the image's own asks the database, which then never sleeps",
     );
   }
   if (lines.some((line) => /^\s+S3_ENDPOINT:/.test(line))) {

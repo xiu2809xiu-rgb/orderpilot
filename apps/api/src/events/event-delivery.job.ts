@@ -10,8 +10,7 @@ import { DELIVER_EVENTS_JOB, EVENTS_QUEUE } from "./event-wake-up.js";
 
 /**
  * Hands out the events of the outbox (ADR 0111). A job in the queue wakes it,
- * and its sweep looks at start-up and every minute, so an event whose wake-up
- * was lost waits a minute and no longer.
+ * and its sweep finds an event whose wake-up was lost.
  */
 @Injectable()
 export class EventDeliveryJob extends QueueConsumer {

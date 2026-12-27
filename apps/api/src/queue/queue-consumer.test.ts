@@ -3,7 +3,12 @@ import { UnrecoverableError, type Job } from "bullmq";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { RunningProcess } from "../config/running-process.js";
-import { connection, made, redis } from "../../test/support/made-workers.js";
+import {
+  connection,
+  made,
+  redis,
+  site,
+} from "../../test/support/made-workers.js";
 import { QueueConsumer, type ConsumerSettings } from "./queue-consumer.js";
 
 vi.mock("bullmq", async (original) => {
@@ -54,6 +59,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
   made.length = 0;
+  site.inUse = true;
 });
 
 describe("a consumer starts by itself", () => {
@@ -102,10 +108,11 @@ describe("a consumer starts by itself", () => {
 });
 
 describe("the sweep of a consumer", () => {
-  it("runs at the start and every minute, and no more once it is stopped", async () => {
+  it("runs at the start and every minute while somebody uses the site, and no more once it is stopped", async () => {
     const look = vi.fn(() => Promise.resolve());
     const consumer = new Sweeping(look);
     consumer.start();
+    await vi.advanceTimersByTimeAsync(0);
     expect(look).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(59_999);
     expect(look).toHaveBeenCalledTimes(1);
@@ -116,6 +123,19 @@ describe("the sweep of a consumer", () => {
     await consumer.stop();
     await vi.advanceTimersByTimeAsync(180_000);
     expect(look).toHaveBeenCalledTimes(3);
+  });
+
+  it("runs at the start and once an hour while nobody uses the site", async () => {
+    vi.setSystemTime("2026-12-27T01:17:00Z");
+    site.inUse = false;
+    const look = vi.fn(() => Promise.resolve());
+    new Sweeping(look).start();
+    await vi.advanceTimersByTimeAsync(42 * 60_000);
+    expect(look).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(look).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(59 * 60_000);
+    expect(look).toHaveBeenCalledTimes(2);
   });
 
   it("does not start again while the last one is still running", async () => {

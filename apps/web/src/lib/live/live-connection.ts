@@ -1,5 +1,6 @@
 import { liveChangeSchema, type LiveList } from "@orderpilot/shared";
 import { ApiError } from "@/lib/api/errors";
+import { isHere, onPresence } from "@/lib/presence";
 import { readEvents } from "./read-events";
 
 /** The server says something every 25 seconds. After this long without a word the line is dead. */
@@ -29,11 +30,12 @@ function waitFor(failures: number, error: unknown): number {
 }
 
 /**
- * Keeps one stream of live updates open for as long as the tab is looked at,
+ * Keeps one stream of live updates open for as long as somebody is at the tab,
  * and opens it again when it ends: the server ends it with the sign-in, with a
  * change of rights and when it restarts. A hidden tab gives its stream up,
  * because nobody sees what it would refresh and a browser that speaks HTTP/1.1
- * has only six connections for all the tabs of a site.
+ * has only six connections for all the tabs of a site. One that is in front of
+ * nobody keeps it, because an open stream costs nothing, but opens no other.
  *
  * Returns the way to stop.
  */
@@ -83,7 +85,7 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
   function connect() {
     clearTimeout(retry);
     retry = undefined;
-    if (current || document.visibilityState === "hidden") return;
+    if (current || !isHere()) return;
     current = new AbortController();
     void follow(current);
   }
@@ -96,22 +98,28 @@ export function keepConnected(options: LiveConnectionOptions): () => void {
     open?.abort();
   }
 
+  function onBack() {
+    // A wait that is still running was asked for, by the server or by its silence.
+    if (retry === undefined) connect();
+  }
+
   function onVisibility() {
     clearTimeout(hidden);
     if (document.visibilityState === "hidden") {
       hidden = setTimeout(giveUp, HIDDEN_MS);
-    } else if (retry === undefined) {
-      // A wait that is still running was asked for, by the server or by its silence.
-      connect();
+    } else {
+      onBack();
     }
   }
 
+  const stopWatching = onPresence(onBack);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("online", connect);
   connect();
 
   return () => {
     clearTimeout(hidden);
+    stopWatching();
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("online", connect);
     giveUp();

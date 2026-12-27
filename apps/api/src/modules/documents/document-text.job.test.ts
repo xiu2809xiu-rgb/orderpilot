@@ -45,10 +45,12 @@ describe("DocumentTextJob", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("sweeps the documents", () => {
+  it("sweeps the documents", async () => {
     const { job, sweep } = jobWith();
     job.sweepOnce();
-    expect(sweep).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(sweep).toHaveBeenCalledTimes(1);
+    });
   });
 
   it.each([

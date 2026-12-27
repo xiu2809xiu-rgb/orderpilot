@@ -109,6 +109,45 @@ test.describe("What a colleague does", () => {
     await expect(noticeOn(page)).toHaveCount(0);
   });
 
+  test("waits while nobody uses the page, which says so, and shows as soon as somebody is back", async ({
+    page,
+  }) => {
+    // The page's own clock, so that half an hour takes no time.
+    await page.clock.install();
+    await submitNewOrder();
+    const line = page.waitForRequest("**/api/v1/live");
+    await signInAs(page, "PRODUCT_MANAGER");
+    await page.goto("/workflows");
+    const waiting = page.getByRole("region", { name: "Waiting on you" });
+    await expect(waiting.getByRole("listitem").first()).toBeVisible();
+    await line;
+    await untilQuiet(page);
+
+    await page.clock.fastForward("31:00");
+    const rests = page.getByTestId("page-rests");
+    await expect(rests).toContainText(
+      "This page stopped updating after half an hour without use.",
+    );
+    await checkPage(page);
+    await untilQuiet(page);
+
+    // Neither what a colleague does nor a whole night makes it ask, not even
+    // to renew its sign-in: the server's database can sleep.
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      asked.push(request.url());
+    });
+    const orderNo = await submitNewOrder();
+    await page.clock.fastForward("10:00:00");
+    await page.waitForTimeout(2_000);
+    expect(asked).toEqual([]);
+    await expect(waiting.getByText(orderNo)).toHaveCount(0);
+
+    await page.mouse.move(400, 300);
+    await expect(rests).toHaveCount(0);
+    await expect(waiting.getByText(orderNo).first()).toBeVisible();
+  });
+
   test("does not touch a form that is being typed in: the page says that it has changed, and shows the latest when asked", async ({
     page,
   }) => {

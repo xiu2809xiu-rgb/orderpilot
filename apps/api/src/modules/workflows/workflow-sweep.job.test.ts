@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../../config/app-config.js";
 import type { RunningProcess } from "../../config/running-process.js";
 import type { QueueService } from "../../queue/queue.service.js";
@@ -6,12 +6,14 @@ import type { RedisService } from "../../redis/redis.service.js";
 import type { TaskSweepService } from "./task-sweep.service.js";
 import { WorkflowSweepJob } from "./workflow-sweep.job.js";
 
-function jobWith(sweepSeconds: number, runsJobs = true) {
+function jobWith(sweepSeconds: number, runsJobs = true, notes = 1) {
   const sweep = vi.fn(() => Promise.resolve());
   const job = new WorkflowSweepJob(
     { workflows: { sweepSeconds } } as unknown as AppConfig,
     { runsJobs } as unknown as RunningProcess,
-    {} as unknown as RedisService,
+    {
+      client: { status: "ready", exists: () => Promise.resolve(notes) },
+    } as unknown as RedisService,
     {} as unknown as QueueService,
     { sweep } as unknown as TaskSweepService,
   );
@@ -30,9 +32,40 @@ describe("WorkflowSweepJob", () => {
     expect(start).toHaveBeenCalledTimes(times);
   });
 
-  it("sweeps the tasks for each job", async () => {
-    const { job, sweep } = jobWith(60);
-    await job.handle();
-    expect(sweep).toHaveBeenCalledTimes(1);
+  describe("a run that the queue brings", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime("2026-12-27T01:17:00Z");
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("sweeps the tasks each time while somebody uses the site", async () => {
+      const { job, sweep } = jobWith(60);
+      await job.handle();
+      await job.handle();
+      expect(sweep).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves them alone while nobody does, but for the first one of an hour", async () => {
+      const { job, sweep } = jobWith(60, true, 0);
+      await job.handle();
+      await job.handle();
+      expect(sweep).toHaveBeenCalledTimes(1);
+      vi.setSystemTime("2026-12-27T02:00:00Z");
+      await job.handle();
+      await job.handle();
+      expect(sweep).toHaveBeenCalledTimes(2);
+    });
+
+    it("fails with its sweep, and the next try of the queue sweeps again", async () => {
+      const { job, sweep } = jobWith(60, true, 0);
+      const error = new Error("One notice could not be sent");
+      sweep.mockRejectedValueOnce(error);
+      await expect(job.handle()).rejects.toBe(error);
+      await job.handle();
+      expect(sweep).toHaveBeenCalledTimes(2);
+    });
   });
 });

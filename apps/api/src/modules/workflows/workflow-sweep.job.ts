@@ -43,8 +43,9 @@ export class WorkflowSweepJob extends QueueConsumer {
       });
   }
 
+  /** The queue brings a run every so often. While nobody uses the site, only the first of an hour looks. */
   async handle(): Promise<void> {
-    await this.sweeps.sweep();
+    await this.rhythm.look(() => this.sweeps.sweep());
   }
 
   protected failed(error: unknown): void {

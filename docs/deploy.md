@@ -76,8 +76,9 @@ Richie did this for `orderpilotapp.com` on 26 Dec 2026. Follow it again only for
 2. In the project, **Connect**. Switch **Connection pooling** on and copy that string: its host has `-pooler`. It is `DATABASE_URL` in `.env`.
 3. Switch pooling off and copy the string again. That is `DIRECT_URL`.
 4. Both end in `?sslmode=require`. Keep that. Paste them into the server's `.env` yourself. Never into chat.
-5. Neon's free plan puts the database to sleep when idle, so the first click after a quiet spell waits a second or more. That is normal.
-6. Neon keeps its own history of changes, but for how long depends on the plan, so the nightly dump (section 9) is the copy this runbook relies on.
+5. **The database sleeps while nobody uses the site.** Neon puts it to sleep after five minutes without a question, so the first click after a quiet spell waits a second or more. That is normal, and it is needed: the free plan gives 100 compute hours a month, which is 400 hours awake at the smallest size (0.25 CU), and a month has about 730. So the app leaves the database alone while nobody is there, and looks at it once an hour. A reminder, or work that Redis lost, can wait that long then ([ADR 0112](adr/0112-the-database-sleeps-while-nobody-uses-the-site.md)).
+6. **See how many hours are left** once a week: Neon's console, the project, **Overview**, the **Usage** panel. It counts from the start of the billing period and can be an hour behind. When the hours are used up, Neon switches the database off until the next billing period begins, and the site and the nightly dump do not work until then. No data is lost. The way out before that is Neon's Launch plan, which costs money, so Richie decides it.
+7. Neon keeps its own history of changes, but for how long depends on the plan, so the nightly dump (section 9) is the copy this runbook relies on.
 
 ### 4. The buckets
 
