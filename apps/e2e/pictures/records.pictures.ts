@@ -1,0 +1,131 @@
+import type { Page } from "@playwright/test";
+import { callAs, expect, signInAs, untilQuiet } from "../src/index.js";
+import { test } from "../src/picture.js";
+
+// The records people look up: customers, vendors and items. Each list as it
+// opens, and the page of one record in the states a person meets: something is
+// late, nothing is, and a role that may not see the amounts.
+
+type Role = Parameters<typeof signInAs>[1];
+
+async function openPage(page: Page, role: Role, path: string) {
+  await signInAs(page, role);
+  await page.goto(`/master-data/${path}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await untilQuiet(page);
+}
+
+/** The number of the first row of a list that is as the picture needs it, since the sample dates move with the day. */
+async function firstNo(
+  list: "customers" | "vendors" | "items",
+  wanted: (row: Record<string, unknown>) => boolean,
+): Promise<string> {
+  const { body } = await callAs(
+    "PRODUCT_MANAGER",
+    "GET",
+    `/master-data/${list}?pageSize=200`,
+  );
+  const rows = (body as { data: Record<string, unknown>[] }).data;
+  const row = rows.find(wanted);
+  if (!row) throw new Error(`None of the ${list} is as the picture needs it.`);
+  return String(row.no);
+}
+
+const lateCustomer = () =>
+  firstNo("customers", (row) => Number(row.overdueOrders) > 0);
+const quietCustomer = () =>
+  firstNo(
+    "customers",
+    (row) => row.overdueOrders === 0 && Number(row.openOrders) > 1,
+  );
+const vendorWithOrders = () =>
+  firstNo("vendors", (row) => Number(row.openPurchaseOrders) > 1);
+const shortItem = () => firstNo("items", (row) => row.availability === "short");
+const itemInStock = () => firstNo("items", (row) => row.availability === "ok");
+
+const SIZES = [
+  { size: "1440", use: { viewport: { width: 1440, height: 1100 } } },
+  {
+    size: "390",
+    use: {
+      viewport: { width: 390, height: 1100 },
+      hasTouch: true,
+      isMobile: true,
+    },
+  },
+];
+
+for (const { size, use } of SIZES) {
+  test.describe(size, () => {
+    test.use(use);
+
+    for (const list of ["customers", "vendors", "items"]) {
+      test(`the list of ${list}`, async ({ page, picture }) => {
+        await openPage(page, "PRODUCT_MANAGER", list);
+        await expect(page.locator("main tbody tr").first()).toBeVisible();
+        await picture(`records-${list}-${size}`);
+      });
+    }
+
+    test("a customer with a late order", async ({ page, picture }) => {
+      await openPage(page, "FINANCE", `customers/${await lateCustomer()}`);
+      await picture(`records-customer-late-${size}`);
+    });
+
+    test("a vendor", async ({ page, picture }) => {
+      await openPage(page, "FINANCE", `vendors/${await vendorWithOrders()}`);
+      await picture(`records-vendor-${size}`);
+    });
+
+    test("an item that is short", async ({ page, picture }) => {
+      await openPage(page, "PRODUCT_MANAGER", `items/${await shortItem()}`);
+      await picture(`records-item-short-${size}`);
+    });
+  });
+}
+
+test.describe("the other states", () => {
+  test.use({ viewport: { width: 1440, height: 1100 } });
+
+  test("a customer with nothing late", async ({ page, picture }) => {
+    await openPage(page, "SUPPORT", `customers/${await quietCustomer()}`);
+    await picture("records-customer-quiet-1440");
+  });
+
+  test("a customer, for a role that may not see amounts", async ({
+    page,
+    picture,
+  }) => {
+    await openPage(page, "WAREHOUSE", `customers/${await lateCustomer()}`);
+    await picture("records-customer-masked-1440");
+  });
+
+  test("a vendor, for a role that may not see its bank", async ({
+    page,
+    picture,
+  }) => {
+    await openPage(page, "SUPPORT", `vendors/${await vendorWithOrders()}`);
+    await picture("records-vendor-masked-1440");
+  });
+
+  test("an item with enough stock", async ({ page, picture }) => {
+    await openPage(page, "PRODUCT_MANAGER", `items/${await itemInStock()}`);
+    await picture("records-item-1440");
+  });
+
+  test("everything folded away, opened", async ({ page, picture }) => {
+    await page.setViewportSize({ width: 1440, height: 2400 });
+    for (const [role, kind, no] of [
+      ["FINANCE", "customer", await lateCustomer()],
+      ["FINANCE", "vendor", await vendorWithOrders()],
+      ["PRODUCT_MANAGER", "item", await shortItem()],
+    ] as const) {
+      await openPage(page, role, `${kind}s/${no}`);
+      for (const fold of await page.locator("main details > summary").all()) {
+        await fold.click();
+      }
+      await untilQuiet(page);
+      await picture(`records-${kind}-open-1440`);
+    }
+  });
+});
