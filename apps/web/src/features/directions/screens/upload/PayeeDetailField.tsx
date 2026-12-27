@@ -46,16 +46,19 @@ export function PayeeDetailField({
   const beside = WAYS_BY_FIND[found].find((way) => way !== "TYPED") ?? null;
   const label = t(`payee.details.names.${key}`);
   const inWords = midSentence(label);
-  // The input is drawn by the press that asks for it, and takes focus after that.
-  const wanted = useRef(false);
+  // The press that draws the input takes focus into it, and the one that takes
+  // it away keeps focus on the button.
+  const pressed = useRef<HTMLButtonElement>(null);
   const { setFocus } = form;
   useEffect(() => {
-    if (!typing || !wanted.current) return;
-    wanted.current = false;
-    setFocus(value);
+    const button = pressed.current;
+    pressed.current = null;
+    if (button === null) return;
+    if (typing) setFocus(value);
+    else button.focus();
   }, [typing, setFocus, value]);
-  const change = (next: PayeeDetailWay) => {
-    wanted.current = next === "TYPED";
+  const change = (next: PayeeDetailWay, button: HTMLButtonElement) => {
+    pressed.current = button;
     form.setValue(how, next, { shouldDirty: true });
     form.setValue(value, "", { shouldDirty: true });
     form.clearErrors(value);
@@ -138,8 +141,8 @@ export function PayeeDetailField({
                 variant="ghost"
                 size="sm"
                 aria-label={`${other}: ${inWords}`}
-                onClick={() => {
-                  change(typing ? beside : "TYPED");
+                onClick={({ currentTarget }) => {
+                  change(typing ? beside : "TYPED", currentTarget);
                 }}
                 className="pointer-coarse:h-11"
               >

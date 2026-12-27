@@ -177,12 +177,32 @@ describe("a bank detail of a vendor's paper", () => {
     expect(
       screen.queryByRole("textbox", { name: /Account number/ }),
     ).toBeNull();
+    // The button that was pressed is the one that types again.
+    expect(await typeInstead("account number")).toHaveFocus();
     // What was typed is gone, not kept behind the button.
     await user.click(await typeInstead("account number"));
     expect(
       await screen.findByRole("textbox", { name: /Account number/ }),
     ).toHaveValue("");
     expect(stand.bodies).toEqual([]);
+  });
+
+  it("keeps focus in an empty box while a button is pressed, so no error line moves the button away", async () => {
+    servePayee();
+    serveVendors();
+    const { user } = mountPayee();
+    await user.click(await typeInstead("account number"));
+    const box = await screen.findByRole("textbox", { name: /Account number/ });
+    const back = await press("Use what is printed: account number");
+    await user.pointer({ keys: "[MouseLeft>]", target: back });
+    expect(box).toHaveFocus();
+    expect(screen.queryByText("Type the account number.")).toBeNull();
+    await user.pointer({ keys: "[/MouseLeft]", target: back });
+    expect(box).not.toBeInTheDocument();
+    // Left in any other way, an empty box says what is missing.
+    await user.click(await typeInstead("account number"));
+    await user.tab();
+    expect(await screen.findByText("Type the account number.")).toBeVisible();
   });
 
   it("is sent as typed, and is nowhere on the page or in the library's memory once it was saved", async () => {

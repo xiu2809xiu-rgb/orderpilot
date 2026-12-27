@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FormShell,
@@ -17,6 +17,25 @@ import {
 import { PayeeDetailField } from "./PayeeDetailField";
 import { PAYEE_FORM_ID, type Payee } from "./payeeState";
 import { PayeeVendorField } from "./PayeeVendorField";
+
+/**
+ * A press on a button first takes focus out of the box being typed in. An empty
+ * one then gets its error line, the button moves down from under the pointer,
+ * and the click is lost. So a press on a button here leaves focus in the box.
+ * The vendor's search is left as it is: it looks its text up when focus leaves.
+ */
+function holdFocus(event: MouseEvent) {
+  const box = document.activeElement;
+  if (
+    event.target instanceof Element &&
+    event.target.closest("button") !== null &&
+    box instanceof HTMLInputElement &&
+    box.getAttribute("role") !== "combobox" &&
+    event.currentTarget.contains(box)
+  ) {
+    event.preventDefault();
+  }
+}
 
 /**
  * Which vendor a proforma invoice asks to be paid, and into which account. It
@@ -57,6 +76,7 @@ export function PayeeVendorForm({
       id={PAYEE_FORM_ID}
       aria-label={t("payee.form.name")}
       className="w-full"
+      onMouseDown={holdFocus}
     >
       <PayeeVendorField form={form} printedName={payee.printedName} />
       <div className="flex flex-col gap-3">
