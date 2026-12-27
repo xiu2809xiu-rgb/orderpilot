@@ -740,7 +740,7 @@
     "form": {
       "name": "The vendor that gets paid",
       "printed": "The page names {{name}}.",
-      "like": "Vendors with a name like it. Check the number before you use one.",
+      "like": "The page names {{name}}. Check the number before you use one of these.",
       "use": "Use",
       "chosen": "Chosen",
       "useLabel": "Use vendor {{number}} {{name}}",
@@ -748,7 +748,7 @@
       "vendor": "Vendor in Business Central",
       "vendorMissing": "Choose the vendor from the list.",
       "details": "Where the money goes",
-      "hidden": "The numbers stay hidden here. Check them on the page itself."
+      "hidden": "Check the numbers on the page itself."
     },
     "details": {
       "names": {
@@ -759,7 +759,7 @@
       "onPage": "on page {{page}}",
       "inFile": "in the file",
       "taken": {
-        "read": "Taken as printed {{where}}.",
+        "read": "As printed {{where}}.",
         "unclear": "Left out. Something {{where}} may be one.",
         "none": "None was found."
       },

@@ -35,52 +35,49 @@ export function PayeeVendorField({
     <div className="flex flex-col gap-3">
       {printedName === null ? null : (
         <p className="fs-14">
-          {t("payee.form.printed", { name: printedName })}
+          {t(offered.length === 0 ? "payee.form.printed" : "payee.form.like", {
+            name: printedName,
+          })}
         </p>
       )}
       {offered.length === 0 ? null : (
-        <div className="flex flex-col gap-2">
-          <p className="fs-14 text-muted-foreground">{t("payee.form.like")}</p>
-          <ul className="flex flex-col gap-2">
-            {offered.map(({ number, name }) => {
-              const isChosen = chosen?.number === number;
-              return (
-                <li
-                  key={number}
-                  className="fs-14 flex flex-wrap items-center gap-2"
-                >
-                  <span className="min-w-0 flex-1 basis-40">
-                    <code className="font-mono">{number}</code> {name}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    // Not `disabled`: that would drop the keyboard focus the press has.
-                    aria-disabled={isChosen ? "true" : undefined}
-                    aria-label={t(
-                      isChosen
-                        ? "payee.form.chosenLabel"
-                        : "payee.form.useLabel",
+        <ul className="flex flex-col gap-2">
+          {offered.map(({ number, name }) => {
+            const isChosen = chosen?.number === number;
+            return (
+              <li
+                key={number}
+                className="fs-14 flex flex-wrap items-center gap-2"
+              >
+                <span className="min-w-0 flex-1 basis-40">
+                  <code className="font-mono">{number}</code> {name}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  // Not `disabled`: that would drop the keyboard focus the press has.
+                  aria-disabled={isChosen ? "true" : undefined}
+                  aria-label={t(
+                    isChosen ? "payee.form.chosenLabel" : "payee.form.useLabel",
+                    { number, name },
+                  )}
+                  onClick={() => {
+                    if (isChosen) return;
+                    form.setValue(
+                      "vendor",
                       { number, name },
-                    )}
-                    onClick={() => {
-                      if (isChosen) return;
-                      form.setValue(
-                        "vendor",
-                        { number, name },
-                        { shouldDirty: true, shouldValidate: true },
-                      );
-                    }}
-                    className="pointer-coarse:h-11"
-                  >
-                    {t(isChosen ? "payee.form.chosen" : "payee.form.use")}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                      { shouldDirty: true, shouldValidate: true },
+                    );
+                  }}
+                  className="pointer-coarse:h-11"
+                >
+                  {t(isChosen ? "payee.form.chosen" : "payee.form.use")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
       )}
       <LookupField
         control={form.control}

@@ -379,9 +379,7 @@ describe("a bank detail that the page prints", () => {
     await screen.findByRole("form", { name: "The vendor that gets paid" });
     expect(screen.getAllByRole("img", { name: "Hidden" })).toHaveLength(1);
     expect(
-      screen.getByText(
-        "The numbers stay hidden here. Check them on the page itself.",
-      ),
+      screen.getByText("Check the numbers on the page itself."),
     ).toBeVisible();
   });
 });

@@ -35,10 +35,12 @@ describe("which vendor gets paid", () => {
         "This page bills Spectra, so it is a vendor's proforma invoice.",
       ),
     ).toBeVisible();
-    expect(
-      screen.getByText("The page names Norvale Distribution."),
-    ).toBeVisible();
     await like();
+    expect(
+      screen.getByText(
+        "The page names Norvale Distribution. Check the number before you use one of these.",
+      ),
+    ).toBeVisible();
     expect(await vendor()).toHaveValue("");
     // There is no other answer to go back to.
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
@@ -111,7 +113,6 @@ describe("which vendor gets paid", () => {
     mountPayee();
     await vendor();
     expect(screen.queryByText(/^The page names/)).toBeNull();
-    expect(screen.queryByText(/^Vendors with a name like it/)).toBeNull();
   });
 
   it("puts a vendor that Business Central no longer has at its field, and keeps the rest", async () => {
@@ -142,8 +143,8 @@ describe("a bank detail of a vendor's paper", () => {
     const { user, shown } = mountPayee();
     await user.click(await press("Show on page: SWIFT code"));
     expect(shown).toHaveBeenCalledExactlyOnceWith(2, "swiftCode-1");
-    expect(screen.getByText("Taken as printed on page 1.")).toBeVisible();
-    expect(screen.getByText("Taken as printed on page 2.")).toBeVisible();
+    expect(screen.getByText("As printed on page 1.")).toBeVisible();
+    expect(screen.getByText("As printed on page 2.")).toBeVisible();
     expect(screen.getByText("None was found.")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Show on page: IBAN" }),
@@ -154,9 +155,9 @@ describe("a bank detail of a vendor's paper", () => {
     servePayee();
     serveVendors();
     mountPayee({ sheet: true });
-    expect(
-      await screen.findAllByText("Taken as printed in the file."),
-    ).toHaveLength(2);
+    expect(await screen.findAllByText("As printed in the file.")).toHaveLength(
+      2,
+    );
     expect(screen.queryByRole("button", { name: /^Show on page/ })).toBeNull();
   });
 
