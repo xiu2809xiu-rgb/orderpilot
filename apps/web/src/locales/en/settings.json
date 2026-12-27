@@ -154,7 +154,7 @@
     "picture": {
       "loading": "Loading your profile picture",
       "pendingTitle": "Waiting for review",
-      "pendingBody": "Only you and the reviewers can see this picture until a reviewer approves it.",
+      "pendingBody": "Only you and the reviewers see it until it is approved.",
       "pendingOwnReviewer": "You may review pictures, but not your own. Another administrator has to review this one.",
       "aiLooked": "An AI tool looked at it and told the reviewer what it saw. It decided nothing.",
       "notice": {

@@ -38,7 +38,7 @@ describe("two-step on the Sign-in card", () => {
     ).toBeInTheDocument();
     const chip = within(card()).getByText("Off");
     expect(chip).not.toHaveClass("text-success");
-    expect(chip.querySelector("svg")).not.toBeNull();
+    expect(chip.querySelector("svg")).toHaveClass("lucide-shield-off");
     expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
   });
 
@@ -71,7 +71,9 @@ describe("two-step on the Sign-in card", () => {
     ).toHaveAccessibleDescription(
       "A code from your phone is asked for when you sign in with your password.",
     );
-    expect(within(card()).getByText("On")).toHaveClass("text-success");
+    const chip = within(card()).getByText("On");
+    expect(chip).toHaveClass("text-success");
+    expect(chip.querySelector("svg")).toHaveClass("lucide-shield-check");
     expect(screen.getByText("On since 20 Nov 2026")).toBeInTheDocument();
     expect(screen.getByText("10 codes left")).toBeInTheDocument();
     expect(

@@ -100,7 +100,7 @@ describe("a person's own profile picture", () => {
     expect(await screen.findByText("Waiting for review")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Only you and the reviewers can see this picture until a reviewer approves it.",
+        "Only you and the reviewers see it until it is approved.",
       ),
     ).toBeInTheDocument();
     expect(another()).toBeEnabled();
@@ -301,6 +301,8 @@ describe("the pictures on the profile card", () => {
         `/api/v1/profile-pictures/${PENDING_ID}/image`,
       ]);
     });
+    // Both could be drawn, so nothing says otherwise.
+    expect(screen.queryByText("The picture could not be shown.")).toBeNull();
   });
 
   it("keeps the initials and says so when the approved picture cannot be shown", async () => {
