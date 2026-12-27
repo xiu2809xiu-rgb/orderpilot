@@ -8,11 +8,11 @@ For the owners of areas 2, 3 and 4. When a change is stored, every open page tha
 2. Every API process hears the names of these tables through Redis. Each open page is told which lists read them, of those its role may read: `{"lists":["orders","workflows"]}`.
 3. The page asks again for what it shows of these lists, through the routes it always uses.
 
-| What is on the screen               | What it does with the new answer                                                                                        |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| A count or a mark in the frame      | It changes at once                                                                                                      |
-| A list, or a page that is only read | It changes once nobody is in the middle of something: unsaved words, an open dialog or menu, a pointer or a key in use  |
-| A page about one record             | It stays as it is. A notice says that something on it has changed, and its button "Show the latest" draws the page anew |
+| What is on the screen               | What it does with the new answer                                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A count or a mark in the frame      | It changes at once                                                                                                                                                |
+| A list, or a page that is only read | It changes once nobody is in the middle of something: unsaved words, an open dialog or menu, a pointer or a key used in the last second (for ten seconds at most) |
+| A page about one record             | It stays as it is. A notice says that something on it has changed, and its button "Show the latest" draws the page anew                                           |
 
 A new answer that looks like the one on the screen changes nothing and says nothing.
 
@@ -20,18 +20,20 @@ A new answer that looks like the one on the screen changes nothing and says noth
 
 The API does not compile until the new model has a line in `LISTS_OF_TABLE` (`apps/api/src/live/live-tables.ts`). Name each list whose `GET` routes read the table. Leave the line empty, with a word of why, when no live route reads it. An HTTP test that calls a live route fails when the route reads a table that is not named for it, and says which line to add.
 
-Change rows through the Prisma client. SQL written by hand (`$executeRaw`) is not noticed.
+Change rows through the Prisma client. SQL written by hand (`$executeRaw`) is not noticed. A row written through its parent (`lines: { create: [...] }`), or removed with it, is told as a change of the parent only, so the parent has to name the lists of both.
+
+No table is named for the tracker yet, because it shows samples only. Area 3 adds its tables when it reads stored orders.
 
 ## Add a route
 
-`LIVE_LISTS` in `packages/shared/src/live.ts` holds the lists by the address of their route, each with the permission that route needs. An address below a list, such as `/orders/{orderNo}/versions`, belongs to that list already.
+`LIVE_LISTS` in `packages/shared/src/live.ts` holds the lists by the address of their route, each with the permission that route needs. An address below a list, such as `/orders/{orderNo}/po-versions`, belongs to that list already.
 
 ## Add a page
 
 - **A generated hook needs nothing.** Its key holds the address.
 - **A query written by hand says which address it reads:** `meta: { address: "/orders" }`.
-- **The address decides what the page does.** The list itself is refreshed. An address below it is about one record, so the page tells.
-- **Say so where that is wrong:** `meta: { whenChanged: "refresh" }` for a page that is only read, and `"tell"` for a list with a decision in its rows. Never refresh a page by itself when it has a button that sends the version it holds, or that acts on what the person has just read.
+- **The address decides what the page does.** The list itself is refreshed. An address below it is about one record, so the page tells. `live-queries.ts` names the exceptions: tasks, reminders, master data, the tracker and the files of a record are refreshed, and the permission matrix and the profile pictures tell.
+- **Say so where that is wrong for a new page:** `meta: { whenChanged: "refresh" }` for a page that is only read, and `"tell"` for a list with a decision in its rows. Never refresh a page by itself when it has a button that sends the version it holds, or that acts on what the person has just read.
 - **Typed words belong in the form kit.** A small form that keeps them in its own state puts `<UnsentText holds={...} />` inside it, as `PaymentPanel` does. Then a list waits for them, and the notice and the sign-out ask before they are dropped.
 - **A page may copy an answer into its state.** "Show the latest" draws the page anew, so the copy is made again.
 
