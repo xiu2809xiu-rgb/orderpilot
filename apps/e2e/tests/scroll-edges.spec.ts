@@ -421,7 +421,8 @@ test.describe("Scroll areas show which side has more: a box that fits", () => {
   test.use({ viewport: { width: 1366, height: 900 } });
 
   // The Orders list fits its box at 1366 px: its columns are fitted to the
-  // width (orderFit.ts), so nothing lies past an edge.
+  // width (orderFit.ts), so nothing lies past an edge. The page keeps the room
+  // of its scroll bar here too, where Chromium hides the bar itself.
   test("shows no mark", async ({ page }) => {
     await signInAs(page, "SUPPORT");
     await page.goto("/orders?source=sample");

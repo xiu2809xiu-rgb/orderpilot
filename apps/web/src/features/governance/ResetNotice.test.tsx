@@ -36,7 +36,7 @@ beforeAll(async () => {
 /** A person who signs in with a password, so setup asks for it first and calls nothing. */
 const renderForPerson = () => renderCard({ role: "LOGISTICS", demo: false });
 
-describe("the notice of a two-step reset, on the two-step card (#390)", () => {
+describe("the notice of a two-step reset, on the Sign-in card (#390)", () => {
   it("draws nothing when there is nothing to tell", async () => {
     serveStatus(OFF);
     renderForPerson();
@@ -172,9 +172,7 @@ describe("the notice of a two-step reset, on the two-step card (#390)", () => {
     serveStatus(RESET);
     record("/reset-notice/seen", () => json({ data: OFF }));
     const { container } = renderForPerson();
-    const card = await screen.findByRole("region", {
-      name: "Two-step verification",
-    });
+    const card = await screen.findByRole("region", { name: "Sign-in" });
     await within(card).findByText(WORDS);
     expect(await axeViolations(container)).toEqual([]);
 

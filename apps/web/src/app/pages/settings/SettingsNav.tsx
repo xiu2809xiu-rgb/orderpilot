@@ -3,13 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Session } from "@orderpilot/shared";
 import { PicturesNavCount } from "./PicturesNavCount";
-import { visibleSections, type SectionId } from "./sections";
+import { SECTION_GROUPS, visibleSections, type SectionId } from "./sections";
 import "./settings.css";
 
-const GROUPS = ["you", "app"] as const;
-
 /**
- * The list of sections: links down the side of the page, and on a phone one
+ * The list of sections: a card of links beside the content, and on a phone one
  * row of pills. Each is a real link to `?section=`, so Back works and a
  * teammate can be sent to one. A group with nothing for the role is not drawn.
  */
@@ -37,7 +35,7 @@ export function SettingsNav({
 
   return (
     <nav ref={nav} aria-label={t("nav.label")} className="sx-nav">
-      {GROUPS.map((group) => {
+      {SECTION_GROUPS.map((group) => {
         const items = sections.filter((section) => section.group === group);
         if (items.length === 0) return null;
         return (
@@ -57,7 +55,7 @@ export function SettingsNav({
                 aria-current={id === current ? "page" : undefined}
                 className="sx-link"
               >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
                 {t(`nav.sections.${id}`)}
                 {id === "pictures" ? <PicturesNavCount /> : null}
               </Link>

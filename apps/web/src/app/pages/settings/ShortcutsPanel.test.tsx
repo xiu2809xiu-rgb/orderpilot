@@ -69,7 +69,7 @@ describe("the keyboard shortcuts section", () => {
     ).toEqual(["Esc"]);
   });
 
-  it("explains the two keys that need a page to work with, and that they cannot be changed", () => {
+  it("explains the two keys that need a page to work with, and when the letter keys rest", () => {
     mount();
     expect(
       screen.getByText("Works on pages that have a search box."),
@@ -79,7 +79,7 @@ describe("the keyboard shortcuts section", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Letter keys do nothing while you are typing in a field. Shortcuts cannot be changed.",
+        "Letter keys do nothing while you are typing in a field.",
       ),
     ).toBeInTheDocument();
   });

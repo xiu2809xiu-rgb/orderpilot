@@ -165,7 +165,7 @@ test("turns two-step on, signs in with the second step, and turns it off with a 
       await expect(page).toHaveURL((url) => url.pathname !== "/login");
     });
 
-    const card = page.getByRole("region", { name: "Two-step verification" });
+    const card = page.getByRole("region", { name: "Sign-in" });
     const dialog = page.getByRole("dialog");
 
     await test.step("turns two-step on from Settings, Account", async () => {

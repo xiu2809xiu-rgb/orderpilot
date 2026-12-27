@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { AvailabilityControl } from "@/components/kit/availability-picker/AvailabilityControl";
-import { UserAvatar } from "@/components/parts/UserAvatar";
+import { UserAvatar, type ImageStatus } from "@/components/parts/UserAvatar";
 import type { UseAvailability } from "@/lib/useAvailability";
 
 /**
@@ -12,6 +12,7 @@ import type { UseAvailability } from "@/lib/useAvailability";
 export function ProfileAvatar({
   name,
   pictureId,
+  onImageStatus,
   availability,
   open,
   onOpenChange,
@@ -20,6 +21,8 @@ export function ProfileAvatar({
 }: {
   name: string;
   pictureId: string | undefined;
+  /** Tells the card when the picture loaded or failed, so it can say so in words. */
+  onImageStatus: (status: ImageStatus) => void;
   availability: UseAvailability;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -31,6 +34,7 @@ export function ProfileAvatar({
       <UserAvatar
         name={name}
         pictureId={pictureId}
+        onImageStatus={onImageStatus}
         className="size-20"
         textClassName="fs-28"
       />

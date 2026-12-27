@@ -14,6 +14,8 @@ interface SetupScanStepProps {
   otpauthUri: string;
   /** A demo session turns this on for a shared account, and is told so. */
   demo: boolean;
+  /** The demo role buttons exist, and they skip the second step. */
+  demoSkips: boolean;
   onEnabled: (answer: EnabledAnswer) => void;
   onSetupEnded: (failure: TwoStepFailure) => void;
   onBusy: (busy: boolean) => void;
@@ -35,6 +37,7 @@ export function SetupScanStep({
   setupKey,
   otpauthUri,
   demo,
+  demoSkips,
   onEnabled,
   onSetupEnded,
   onBusy,
@@ -81,6 +84,11 @@ export function SetupScanStep({
               minutes: TWO_STEP_SETUP_MINUTES,
             })}
           </p>
+          {demoSkips ? (
+            <p className="fs-12 text-muted-foreground">
+              {t("account.twoStep.setup.demoSkips")}
+            </p>
+          ) : null}
         </div>
       </div>
       <p className="fs-14 font-medium">

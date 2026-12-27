@@ -7,6 +7,7 @@ import { OPEN_GUARD_MS } from "@/components/kit/availability-picker/openingPress
 import { apiClient } from "@/lib/api/instance";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { answerMine, emptyPicture } from "./pictureTestKit";
 import { ProfileCard } from "./ProfileCard";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
@@ -20,6 +21,8 @@ loadPicker();
 beforeEach(() => {
   document.cookie = "op_csrf=csrf-token-1";
   apiClient.markSessionStarted();
+  // The card asks for the person's picture too.
+  answerMine(emptyPicture());
 });
 
 function serverHolding(start: object) {
@@ -156,17 +159,16 @@ describe("availability on the profile card", () => {
     expect(screen.getByText("Available")).toBeInTheDocument();
   });
 
-  it("says the account is shared in a demo session, and keeps the footnote", async () => {
+  it("says what still reaches the person while a choice is on, and nothing while they are Available", async () => {
+    const still = "Reminders, approvals and deadlines still reach you.";
+    serverHolding({ value: "FOCUSING", setAt: SET_AT, expiresAt: ENDS });
+    const away = renderSettings(<ProfileCard />);
+    await ring();
+    expect(screen.getByText(still)).toBeInTheDocument();
+    away.unmount();
     serverHolding(free);
     renderSettings(<ProfileCard />);
     await ring();
-    expect(
-      screen.getByText(/This is a shared demo account/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Saved on the server, not on this device. It applies at once.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(still)).toBeNull();
   });
 });

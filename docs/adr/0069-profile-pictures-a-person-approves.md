@@ -2,6 +2,7 @@
 
 - **Status:** Accepted on 26 Dec 2026: Richie asked for the recommendation to be followed on each open question.
 - **Date:** 2026-11-25
+- **Amended:** 27 Dec 2026 ([#724](https://github.com/xiu2809xiu-rgb/orderpilot/issues/724)) by [ADR 0115](0115-settings-is-a-card-of-sections-and-a-note-stands-where-it-matters.md): the first consequence. The owner's words no longer say that other pages do not show the picture. Still no string says that colleagues see it.
 - **Story:** [#381](https://github.com/xiu2809xiu-rgb/orderpilot/issues/381)
 
 ## Context

@@ -3,6 +3,9 @@ import path from "node:path";
 import { render } from "@testing-library/react";
 import { beforeAll, describe, expect, it } from "vitest";
 import { SettingList, SettingRow } from "@/components/parts/SettingRow";
+import { AccountPanel } from "./AccountPanel";
+import { AppearancePanel } from "./AppearancePanel";
+import { HelpPanel } from "./HelpPanel";
 import { PANEL_GROUPS } from "./panelLayout";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 import { ShortcutsPanel } from "./ShortcutsPanel";
@@ -28,15 +31,17 @@ function stepRem(step: string): number {
   return parseFloat(declared(tokens, space));
 }
 
-describe("the space between the groups of a Settings panel", () => {
-  it("takes its gap from a spacing token above the old step, in one shared class", () => {
+describe("the space between the cards of a Settings panel", () => {
+  it("is the one stack of the app, in one shared class", () => {
     const gap = /^flex flex-col gap-(s\d)$/.exec(PANEL_GROUPS)?.[1];
     expect(gap, "PANEL_GROUPS is a column with a token gap").toBeDefined();
-    expect(stepRem("s4")).toBe(2);
-    expect(stepRem(gap ?? "")).toBeGreaterThan(stepRem("s4"));
+    // --dx-stack is var(--space-4), and the utility's step is the same token.
+    const stack = declared(tokens, "--dx-stack").slice("var(".length, -1);
+    expect(declared(theme, `--spacing-${gap ?? ""}`)).toBe(`var(${stack})`);
+    expect(stepRem(gap ?? "")).toBe(2);
   });
 
-  it("is wider than the space inside a group: a tight list sits closer than the default row", () => {
+  it("sits a tight list closer than the default row, inside a card", () => {
     // The default row has s3 above and below; a tight list has s2.
     expect(stepRem("s2")).toBeLessThan(stepRem("s3"));
     const tight = render(
@@ -53,8 +58,13 @@ describe("the space between the groups of a Settings panel", () => {
     expect(plain.container.querySelector("ul")).not.toHaveClass("[&>li]:py-s2");
   });
 
-  it("is used by the Shortcuts panel", () => {
-    const { container } = renderSettings(<ShortcutsPanel />);
+  it.each([
+    ["Account", AccountPanel],
+    ["Appearance", AppearancePanel],
+    ["Keyboard shortcuts", ShortcutsPanel],
+    ["Help and words", HelpPanel],
+  ])("is used by the %s panel", (_name, Panel) => {
+    const { container } = renderSettings(<Panel />);
     expect(container.firstElementChild).toHaveClass(...PANEL_GROUPS.split(" "));
   });
 });

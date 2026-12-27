@@ -38,7 +38,14 @@ type Step = "start" | "scan" | "codes";
  * nothing is written to the query or mutation cache (ADR 0068). The last step
  * cannot be closed until the box is ticked and Done is pressed.
  */
-export function TwoStepSetupDialog({ onClose }: { onClose: () => void }) {
+export function TwoStepSetupDialog({
+  onClose,
+  demoSkips,
+}: {
+  onClose: () => void;
+  /** The demo role buttons exist, and they skip the second step. */
+  demoSkips: boolean;
+}) {
   const { t } = useTranslation("settings");
   const { t: tSignin } = useTranslation("signin");
   const { t: tCommon } = useTranslation();
@@ -162,6 +169,7 @@ export function TwoStepSetupDialog({ onClose }: { onClose: () => void }) {
             setupKey={setup.setupKey}
             otpauthUri={setup.otpauthUri}
             demo={demo}
+            demoSkips={demoSkips}
             onEnabled={enabled}
             onSetupEnded={setupEnded}
             onBusy={setBusy}

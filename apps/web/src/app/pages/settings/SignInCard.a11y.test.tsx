@@ -18,7 +18,7 @@ beforeAll(loadTwoStepWords);
 
 const LOCKED = "2026-11-22T03:00:00.000Z";
 
-describe("the two-step card for a screen reader", () => {
+describe("the Sign-in card for a screen reader", () => {
   it.each([
     ["off", OFF],
     ["on", ON],
