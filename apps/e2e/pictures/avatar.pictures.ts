@@ -111,7 +111,11 @@ test.describe("the whole window", () => {
   });
 
   test.describe("on a phone", () => {
-    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    test.use({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
 
     test("the Account page, and the menu", async ({ page, picture }) => {
       await openAccount(page, "SUPPORT");
