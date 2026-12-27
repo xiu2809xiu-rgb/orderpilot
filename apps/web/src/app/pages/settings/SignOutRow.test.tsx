@@ -53,6 +53,25 @@ describe("Sign out on the Account section", () => {
     unregister();
   });
 
+  it("is off while the sign-out is on its way, so that it is asked for once", async () => {
+    let answer: () => void = () => undefined;
+    logout.mockReturnValue(
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    renderRow();
+    const button = screen.getByRole("button", { name: "Sign out" });
+    await userEvent.click(button);
+    expect(button).toBeDisabled();
+    await userEvent.click(button);
+    expect(logout).toHaveBeenCalledTimes(1);
+    answer();
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+  });
+
   it("signs out at once when nothing is unsaved", async () => {
     renderRow();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
