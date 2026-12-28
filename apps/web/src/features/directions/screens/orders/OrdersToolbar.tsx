@@ -45,7 +45,11 @@ export function OrdersToolbar({
       <MoreTools
         columns={w.table.shown}
         rows={rows}
-        exportOptions={{ fileName: "orders" }}
+        exportOptions={{
+          fileName: "orders",
+          // All of them, not only the page on screen, and they are here already.
+          loadRows: () => Promise.resolve(rows),
+        }}
         print={{
           label: t("toolbar.print"),
           title: t("title"),

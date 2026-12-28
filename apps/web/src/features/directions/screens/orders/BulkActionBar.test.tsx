@@ -67,18 +67,18 @@ describe("the bulk-action bar", () => {
     expect(count).toBeVisible();
     // The live region is just the count, not the whole bar: a screen reader
     // announcing it on every tick should not also re-announce Export,
-    // Print and Clear as if they had changed too (ExportMenu and
-    // PrintButton each carry their own sr-only status span for their own
-    // feedback, so "status" alone is ambiguous here). The bar itself is a
+    // Print and Clear as if they had changed too. The bar itself is a
     // labelled group, not something assistive tech treats as a live
     // announcement in its own right.
-    expect(count).toHaveAttribute("role", "status");
+    expect(screen.getByRole("status")).toBe(count);
     expect(
       screen.getByRole("group", { name: "Actions for the ticked orders" }),
     ).toContainElement(count);
     expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Export" }));
+    // It takes the ticked rows, on whichever page they stand.
+    expect(screen.queryByText(/rows on this page/)).toBeNull();
     await user.click(screen.getByRole("menuitem", { name: "Export as CSV" }));
     await waitFor(() => {
       expect(createObjectURL).toHaveBeenCalledOnce();

@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { VendorRow } from "@orderpilot/shared";
 import {
-  allPages,
   apiParams,
   RecordLink,
   useUrlQuery,
@@ -153,13 +152,8 @@ export default function VendorsPage() {
       onQueryChange={setQuery}
       list={list}
       actions={ACTIONS}
-      exportOptions={{
-        fileName: "vendors",
-        loadRows: () =>
-          allPages(async (page) =>
-            masterDataVendors({ ...params, page, pageSize: 200 }),
-          ),
-      }}
+      loadPage={(page) => masterDataVendors({ ...params, page, pageSize: 200 })}
+      exportOptions={{ fileName: "vendors" }}
       empty={{
         title: t("vendors.emptyTitle"),
         description: t("emptyDescription"),

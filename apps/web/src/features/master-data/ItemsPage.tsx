@@ -5,12 +5,7 @@ import {
 } from "@orderpilot/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  allPages,
-  apiParams,
-  useUrlQuery,
-  type TableQuery,
-} from "@/components/common";
+import { apiParams, useUrlQuery, type TableQuery } from "@/components/common";
 import { ListPage, type ListFilter } from "@/components/list-page";
 import {
   masterDataItems,
@@ -132,13 +127,8 @@ export default function ItemsPage() {
       list={list}
       filters={filters}
       actions={ACTIONS}
-      exportOptions={{
-        fileName: "items",
-        loadRows: () =>
-          allPages(async (page) =>
-            masterDataItems({ ...params, page, pageSize: 200 }),
-          ),
-      }}
+      loadPage={(page) => masterDataItems({ ...params, page, pageSize: 200 })}
+      exportOptions={{ fileName: "items" }}
       empty={{
         title: t("items.emptyTitle"),
         description: t("emptyDescription"),

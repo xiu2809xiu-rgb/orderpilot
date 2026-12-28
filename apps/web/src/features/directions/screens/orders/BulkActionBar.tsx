@@ -54,7 +54,12 @@ export function BulkActionBar({
         <span aria-hidden="true" className="od-bulk-sep">
           {MIDDLE_DOT}
         </span>
-        <ExportMenu columns={columns} rows={rows} fileName="orders" />
+        <ExportMenu
+          columns={columns}
+          rows={rows}
+          fileName="orders"
+          loadRows={() => Promise.resolve(rows)}
+        />
         <span aria-hidden="true" className="od-bulk-sep">
           {MIDDLE_DOT}
         </span>

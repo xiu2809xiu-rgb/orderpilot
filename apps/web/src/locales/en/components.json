@@ -60,7 +60,8 @@
     "working": "Working on it"
   },
   "work": {
-    "step": "Step {{step}} of {{steps}}"
+    "step": "Step {{step}} of {{steps}}",
+    "rows": "{{done, number}} of {{total, number}} rows"
   },
   "header": {
     "total_one": "{{count}} record",

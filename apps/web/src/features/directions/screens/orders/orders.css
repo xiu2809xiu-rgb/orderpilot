@@ -1443,11 +1443,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-
-  /* A failed export or a print's progress reads across the whole row. */
-  .od-toolbar > .lp-tool-note {
-    grid-column: 1 / -1;
-  }
 }
 
 /* The narrowest phones, and a page zoomed in to four times its size: the search

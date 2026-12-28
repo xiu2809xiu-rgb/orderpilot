@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { MenuAction } from "./MenuAction";
 import type { DataTableColumn } from "./types";
 import { useExport } from "./useExport";
 
@@ -15,10 +15,12 @@ export interface ExportOptions<Row> {
   /** Without extension, for example "orders". */
   fileName: string;
   /**
-   * Fetches every row that matches the current view. Without it, an export
-   * holds the rows on screen, and the menu says so.
+   * Fetches every row that matches the current view, and tells how many are in.
+   * Without it, an export holds the rows on screen, and the menu says so.
    */
-  loadRows?: () => Promise<readonly Row[]>;
+  loadRows?: (
+    tell?: (done: number, total: number) => void,
+  ) => Promise<readonly Row[]>;
 }
 
 interface ExportMenuProps<Row> extends ExportOptions<Row> {
@@ -35,48 +37,29 @@ export function ExportMenu<Row>({
   loadRows,
 }: ExportMenuProps<Row>) {
   const { t } = useTranslation("components");
-  const { run, message, failed } = useExport(columns, rows, {
-    fileName,
-    loadRows,
-  });
+  const { run, running } = useExport(columns, rows, { fileName, loadRows });
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline">
-            <Download aria-hidden="true" />
-            {t("table.export")}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {loadRows ? null : (
-            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-              {t("table.exportPageNote")}
-            </DropdownMenuLabel>
-          )}
-          <DropdownMenuItem
-            onSelect={() => {
-              void run("csv");
-            }}
-          >
-            {t("table.exportCsv")}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              void run("xlsx");
-            }}
-          >
-            {t("table.exportExcel")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <span
-        role="status"
-        className={failed ? "text-sm text-destructive" : "sr-only"}
-      >
-        {message}
-      </span>
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">
+          <Download aria-hidden="true" />
+          {t("table.export")}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {loadRows ? null : (
+          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+            {t("table.exportPageNote")}
+          </DropdownMenuLabel>
+        )}
+        <MenuAction off={running} onRun={() => void run("csv")}>
+          {t("table.exportCsv")}
+        </MenuAction>
+        <MenuAction off={running} onRun={() => void run("xlsx")}>
+          {t("table.exportExcel")}
+        </MenuAction>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
