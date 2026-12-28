@@ -59,11 +59,20 @@ describe("what a button shows of its work", () => {
     expect(button.last()).toBe("idle");
   });
 
-  it("takes the tick away when the failure is known only a moment later", () => {
+  it("shows no tick either when the failure is put away soon after", () => {
     const button = shown({ working: true });
-    button.become({ working: false });
     button.become({ working: false, failed: true });
+    button.become({ working: false, failed: false });
     expect(button.last()).toBe("idle");
+  });
+
+  it("lets the tick stand its whole time, however long the work took", () => {
+    const button = shown({ working: false });
+    button.become({ working: true });
+    wait(1_000);
+    button.become({ working: false });
+    wait(1_199);
+    expect(button.last()).toBe("done");
   });
 
   it("shows the ring again when it starts once more, and the next tick stands its whole time", () => {

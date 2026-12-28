@@ -13,7 +13,7 @@ interface ReviewRowProps {
   /** A decision on this picture is being sent. */
   busy: boolean;
   /** That decision is to approve it: the others have a dialog of their own. */
-  approving?: boolean;
+  approving: boolean;
   onApprove: (item: ReviewItem) => void;
   onReject: (item: ReviewItem) => void;
   onTakeDown: (item: ReviewItem) => void;
@@ -29,7 +29,7 @@ interface ReviewRowProps {
 export function ReviewRow({
   item,
   busy,
-  approving = false,
+  approving,
   onApprove,
   onReject,
   onTakeDown,

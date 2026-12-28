@@ -16,7 +16,6 @@ import type {
   DocumentsFields200Data,
   DocumentsDecideFieldBody,
 } from "@/lib/api/generated/model";
-import { onThePage } from "@/lib/onThePage";
 import type { FoundField } from "./foundFields";
 import { payeeProgressIn } from "./payeeState";
 import {
@@ -156,9 +155,8 @@ export function useFieldReview(
       else focus = origin;
       outcome = { ok: false, refusal: failed };
     }
-    // The ring stays until the page shows the answer. Then the other buttons can
-    // be used again, and only a button that can be used takes focus.
-    await onThePage();
+    // The page that holds the fields runs this too, so one drawing shows the
+    // answer and lets the other buttons be used again: only then can one take focus.
     inFlight.current = false;
     setRunning(null);
     if (focus) onFocus(focus);

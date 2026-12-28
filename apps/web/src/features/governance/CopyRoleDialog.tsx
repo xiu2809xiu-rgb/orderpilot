@@ -119,7 +119,6 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
               </Button>
               <ProgressButton
                 progress={copying ? "working" : "idle"}
-                disabled={busy && !copying}
                 onClick={() => void submit()}
               >
                 {t("matrix.copy.confirm")}

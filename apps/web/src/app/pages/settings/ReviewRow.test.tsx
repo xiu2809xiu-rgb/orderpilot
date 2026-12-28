@@ -89,6 +89,8 @@ describe("a picture waiting for review", () => {
     expect(screen.getByRole("listitem")).toHaveAttribute("aria-busy", "true");
     const approve = screen.getByRole("button", { name: /^Approve picture/ });
     expect(approve).toHaveAttribute("data-progress", "working");
+    // Not switched off, so the keyboard stays on it.
+    expect(approve).toBeEnabled();
     await userEvent.setup().click(approve);
     expect(onApprove).not.toHaveBeenCalled();
     expect(

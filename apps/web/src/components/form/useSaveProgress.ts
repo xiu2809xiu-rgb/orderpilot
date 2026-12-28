@@ -4,7 +4,7 @@ import { useProgress, type Progress } from "@/components/common/useProgress";
 /** The save a form started last: which one, when it has several, and whether it went through. */
 interface LastSave {
   by: string | undefined;
-  through: boolean;
+  through?: boolean;
 }
 
 // Keyed by the form's control, as the store of its lookups is. It is written
@@ -13,7 +13,7 @@ interface LastSave {
 const lastSaves = new WeakMap<object, LastSave>();
 
 export function noteSave(control: object, by?: string): void {
-  lastSaves.set(control, { by, through: false });
+  lastSaves.set(control, { by });
 }
 
 export function noteSaveWentThrough(control: object): void {

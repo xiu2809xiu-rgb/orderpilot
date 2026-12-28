@@ -30,5 +30,5 @@ export function useProgress(working: boolean, failed = false): Progress {
   }, [done]);
 
   if (working) return "working";
-  return done && !failed ? "done" : "idle";
+  return done ? "done" : "idle";
 }
