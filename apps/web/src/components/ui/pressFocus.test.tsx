@@ -1,24 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./select";
 import { Tabs, TabsList, TabsTrigger } from "./tabs";
 
 // jsdom draws no ring, so this reads what a press asks the browser for. The
-// ring itself is looked at in a browser: on tabs in apps/e2e/tests/
-// orders-panels.spec.ts, on the rows of a menu in menus.spec.ts.
+// ring itself is looked at in a browser (apps/e2e/tests/orders-panels.spec.ts).
 
 function press(init: MouseEventInit) {
   render(
@@ -56,47 +41,4 @@ describe("a press on a tab", () => {
     expect(focus).not.toHaveBeenCalled();
     expect(tab).toHaveAttribute("aria-selected", "false");
   });
-});
-
-describe("a press on the button of", () => {
-  it.each([
-    [
-      "a select",
-      "listbox",
-      <Select key="select">
-        <SelectTrigger aria-label="Brand" data-testid="button">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="dell">Dell</SelectItem>
-        </SelectContent>
-      </Select>,
-    ],
-    [
-      "a menu",
-      "menu",
-      <DropdownMenu key="menu">
-        <DropdownMenuTrigger data-testid="button">More</DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem>Print</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>,
-    ],
-  ])(
-    "%s asks for no ring before a row takes the keyboard's place",
-    async (_, role, parts) => {
-      render(parts);
-      const button = screen.getByTestId("button");
-      const focus = vi.spyOn(HTMLElement.prototype, "focus");
-      await userEvent.click(button);
-      const list = await screen.findByRole(role);
-      // Found by the button: a list of the test before may still give the place back.
-      const pressed = focus.mock.contexts.indexOf(button);
-      expect(focus.mock.calls[pressed]).toEqual([{ focusVisible: false }]);
-      const inside = focus.mock.contexts.findIndex((element) =>
-        list.contains(element as Node),
-      );
-      expect(inside).toBeGreaterThan(pressed);
-    },
-  );
 });

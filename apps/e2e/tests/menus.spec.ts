@@ -101,6 +101,10 @@ async function openColumns(page: Page, how: "click" | "tap") {
 const hasLine = async (row: Locator) =>
   (await styleOf(row, "box-shadow")).includes("inset");
 
+/** Whether a closed field has the ring that says so of it. */
+const hasRing = async (closed: Locator) =>
+  (await styleOf(closed, "box-shadow")).includes(" 3px");
+
 test.describe("a dropdown on a laptop", () => {
   test.use(LAPTOP);
 
@@ -181,27 +185,38 @@ test.describe("a dropdown on a laptop", () => {
     await page.keyboard.press("Enter");
     await expect(listOf(page)).toHaveCount(0);
     await expect(brand).toBeFocused();
+    expect(await hasRing(brand)).toBe(true);
     await expect(brand).toHaveText(wanted);
     await expect(page).toHaveURL(
       (url) => url.searchParams.get("brand") === wanted,
     );
   });
 
-  test("has a row under the mouse that is lit and has no line", async ({
+  test("lights a row for the mouse without the keyboard's line, from its opening to the choice", async ({
     page,
   }) => {
     await openItems(page);
     await open(page, "Brand");
-    const row = rowsOf(page).nth(2);
-    const still = await styleOf(row, "background-color");
-    await row.hover();
-    await expect.poll(() => styleOf(row, "background-color")).not.toBe(still);
-    expect(await hasLine(row)).toBe(false);
+    const rows = rowsOf(page);
+    await expect(rows.first()).toBeFocused();
+    expect(await hasLine(rows.first())).toBe(false);
+    const still = await styleOf(rows.nth(2), "background-color");
+    await rows.nth(2).hover();
+    await expect
+      .poll(() => styleOf(rows.nth(2), "background-color"))
+      .not.toBe(still);
+    expect(await hasLine(rows.nth(2))).toBe(false);
 
-    // A key brings the line back, so the test above does not pass on a list that has none.
+    // A key brings the line, and the mouse takes it away again.
     await page.keyboard.press("ArrowDown");
-    await expect.poll(() => hasLine(rowsOf(page).nth(3))).toBe(true);
-    await page.keyboard.press("Escape");
+    await expect.poll(() => hasLine(rows.nth(3))).toBe(true);
+    await rows.nth(5).hover();
+    await expect(rows.nth(5)).toBeFocused();
+    expect(await hasLine(rows.nth(5))).toBe(false);
+    await rows.nth(5).click();
+    const brand = field(page, "Brand");
+    await expect(brand).toBeFocused();
+    expect(await hasRing(brand)).toBe(false);
 
     // And so for a menu of actions.
     await page.getByRole("button", { name: "More", exact: true }).click();
@@ -283,16 +298,15 @@ test.describe("a dropdown on a laptop", () => {
   test("a list to search starts level with its field, with its tick at the row's end", async ({
     page,
   }) => {
-    await openItems(page);
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/audit");
     await page.getByRole("button", { name: /^More filters/ }).click();
     await untilQuiet(page);
-    const vendor = await boxOf(field(page, "Vendor"));
-    await open(page, "Vendor");
-    const card = await boxOf(
-      page.locator("[data-slot=popover-content]").last(),
-    );
-    expect(Math.abs(card.x - vendor.x)).toBeLessThanOrEqual(SAME);
-    // Nothing is chosen yet, so the tick is at the first row, "All vendors".
+    const action = await boxOf(field(page, "Action"));
+    await open(page, "Action");
+    const card = await boxOf(page.locator("[data-slot=popover-content]"));
+    expect(Math.abs(card.x - action.x)).toBeLessThanOrEqual(SAME);
+    // Nothing is chosen yet, so the tick is at the first row, "Any action".
     const row = rowsOf(page).first();
     const tick = await boxOf(row.locator("svg"));
     expect((await boxOf(row)).right - tick.right).toBeLessThanOrEqual(16);
@@ -479,8 +493,9 @@ test.describe("the accessibility rules", () => {
       page,
     }) => {
       await page.emulateMedia({ colorScheme: scheme });
+      // Two lists that fit: axe judges no words that a list has out of sight.
       await openItems(page);
-      await open(page, "Brand");
+      await open(page, "Availability");
       await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2), {
         menuOpen: true,
       });
@@ -498,10 +513,10 @@ test.describe("the accessibility rules", () => {
         .first()
         .click();
       await untilQuiet(page);
-      await field(page, "Customer").click();
-      const rows = page.getByRole("option");
-      await expect(rows.nth(2)).toBeVisible();
-      await expectNoAxeFaults(page, "[role=listbox]", rows.nth(2));
+      await open(page, "Customer");
+      await page.keyboard.type("Security");
+      await expect(rowsOf(page)).toHaveCount(4);
+      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2));
     });
   }
 });

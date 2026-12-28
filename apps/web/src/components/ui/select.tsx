@@ -7,7 +7,6 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { CONTROL_SKIN } from "./controlSkin";
-import { focusByPress } from "./pressFocus";
 import {
   MENU_CARD,
   MENU_EDGE,
@@ -51,10 +50,11 @@ function SelectTrigger({
         // a column that spaces all but its last child would push it apart.
         "m-0 flex w-full items-center justify-between gap-2 rounded-md px-3 py-1 text-sm whitespace-nowrap data-[placeholder]:text-muted-foreground data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2",
         CONTROL_SKIN,
+        // No ring after a choice with the mouse, until a key is used (lib/pointing.ts).
+        "in-data-pointing:focus-visible:border-input in-data-pointing:focus-visible:ring-0",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
       )}
-      onPointerDown={focusByPress}
       {...props}
     >
       {children}

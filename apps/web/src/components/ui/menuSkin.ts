@@ -24,7 +24,8 @@ export const MENU_ROW =
 /**
  * A row that holds the keyboard. The tint is what a list's row takes under the
  * pointer; it is too faint to find by itself, so the keyboard draws a line
- * round the row as well.
+ * round the row as well. A row that a mouse or a finger lit has no line, which
+ * the browser alone does not get right (lib/pointing.ts).
  */
 export const MENU_ROW_FOCUS =
-  "focus:bg-(--dx-hover-bg) focus-visible:inset-ring-2 focus-visible:inset-ring-ring data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
+  "focus:bg-(--dx-hover-bg) not-in-data-pointing:focus-visible:inset-ring-2 focus-visible:inset-ring-ring data-[disabled]:pointer-events-none data-[disabled]:opacity-50";
