@@ -1,0 +1,1460 @@
+[
+ {
+  "id": 595,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2290,
+  "to": 2295,
+  "put": "true",
+  "line": 53,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 596,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2300,
+  "to": 2432,
+  "put": ";",
+  "line": 54,
+  "what": "statement gone",
+  "was": "useEffect(() => { if (wasHidden.current && !hidden) readButton.current?.focus(); wasHidden.current = hidden; }"
+ },
+ {
+  "id": 597,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2326,
+  "to": 2354,
+  "put": "!(wasHidden.current && !hidden)",
+  "line": 55,
+  "what": "condition turned round",
+  "was": "wasHidden.current && !hidden"
+ },
+ {
+  "id": 598,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2344,
+  "to": 2346,
+  "put": "||",
+  "line": 55,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 599,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2326,
+  "to": 2354,
+  "put": "(wasHidden.current)",
+  "line": 55,
+  "what": "right half gone",
+  "was": "wasHidden.current && !hidden"
+ },
+ {
+  "id": 600,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2326,
+  "to": 2354,
+  "put": "(!hidden)",
+  "line": 55,
+  "what": "left half gone",
+  "was": "wasHidden.current && !hidden"
+ },
+ {
+  "id": 601,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2356,
+  "to": 2384,
+  "put": ";",
+  "line": 55,
+  "what": "statement gone",
+  "was": "readButton.current?.focus();"
+ },
+ {
+  "id": 602,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2389,
+  "to": 2416,
+  "put": ";",
+  "line": 56,
+  "what": "statement gone",
+  "was": "wasHidden.current = hidden;"
+ },
+ {
+  "id": 603,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 2423,
+  "to": 2429,
+  "put": "",
+  "line": 57,
+  "what": "item gone",
+  "was": "hidden"
+ },
+ {
+  "id": 604,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4475,
+  "to": 4481,
+  "put": "!(stored)",
+  "line": 107,
+  "what": "condition turned round",
+  "was": "stored"
+ },
+ {
+  "id": 605,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4483,
+  "to": 4500,
+  "put": ";",
+  "line": 107,
+  "what": "statement gone",
+  "was": "remove(first.id);"
+ },
+ {
+  "id": 606,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4526,
+  "to": 4541,
+  "put": "",
+  "line": 111,
+  "what": "attribute gone",
+  "was": "hidden={hidden}"
+ },
+ {
+  "id": 607,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4566,
+  "to": 4588,
+  "put": "",
+  "line": 113,
+  "what": "attribute gone",
+  "was": "title={t(\"add.title\")}"
+ },
+ {
+  "id": 608,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4597,
+  "to": 4619,
+  "put": "",
+  "line": 114,
+  "what": "attribute gone",
+  "was": "intro={t(\"add.intro\")}"
+ },
+ {
+  "id": 609,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4628,
+  "to": 4632,
+  "put": "",
+  "line": 115,
+  "what": "attribute gone",
+  "was": "work"
+ },
+ {
+  "id": 610,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4641,
+  "to": 4661,
+  "put": "",
+  "line": 116,
+  "what": "attribute gone",
+  "was": "headingRef={heading}"
+ },
+ {
+  "id": 611,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4731,
+  "to": 4741,
+  "put": "",
+  "line": 119,
+  "what": "attribute gone",
+  "was": "ref={zone}"
+ },
+ {
+  "id": 612,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4796,
+  "to": 4894,
+  "put": "",
+  "line": 121,
+  "what": "attribute gone",
+  "was": "onFiles={(files) => { sender.reset(); add(files); }}"
+ },
+ {
+  "id": 613,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4834,
+  "to": 4849,
+  "put": ";",
+  "line": 122,
+  "what": "statement gone",
+  "was": "sender.reset();"
+ },
+ {
+  "id": 614,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4866,
+  "to": 4877,
+  "put": ";",
+  "line": 123,
+  "what": "statement gone",
+  "was": "add(files);"
+ },
+ {
+  "id": 615,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4909,
+  "to": 4978,
+  "put": "",
+  "line": 125,
+  "what": "attribute gone",
+  "was": "onDemo={() => { onSample(DEMO_NAME); }}"
+ },
+ {
+  "id": 616,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 4941,
+  "to": 4961,
+  "put": ";",
+  "line": 126,
+  "what": "statement gone",
+  "was": "onSample(DEMO_NAME);"
+ },
+ {
+  "id": 617,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5047,
+  "to": 5062,
+  "put": "",
+  "line": 131,
+  "what": "attribute gone",
+  "was": "notes={refused}"
+ },
+ {
+  "id": 618,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5075,
+  "to": 5285,
+  "put": "",
+  "line": 132,
+  "what": "attribute gone",
+  "was": "onDismiss={(id) => { dismiss(id); // The message that had focus is gone: the drop zone is the next place. zone"
+ },
+ {
+  "id": 619,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5110,
+  "to": 5122,
+  "put": ";",
+  "line": 133,
+  "what": "statement gone",
+  "was": "dismiss(id);"
+ },
+ {
+  "id": 620,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5223,
+  "to": 5270,
+  "put": ";",
+  "line": 135,
+  "what": "statement gone",
+  "was": "zone.current?.querySelector(\"button\")?.focus();"
+ },
+ {
+  "id": 621,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5310,
+  "to": 5325,
+  "put": "!(rows.length > 0)",
+  "line": 138,
+  "what": "choice turned round",
+  "was": "rows.length > 0"
+ },
+ {
+  "id": 622,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5322,
+  "to": 5323,
+  "put": ">=",
+  "line": 138,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 623,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5360,
+  "to": 5370,
+  "put": "",
+  "line": 140,
+  "what": "attribute gone",
+  "was": "ref={list}"
+ },
+ {
+  "id": 624,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5385,
+  "to": 5414,
+  "put": "",
+  "line": 141,
+  "what": "attribute gone",
+  "was": "aria-label={t(\"files.label\")}"
+ },
+ {
+  "id": 625,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5584,
+  "to": 5593,
+  "put": "",
+  "line": 147,
+  "what": "attribute gone",
+  "was": "row={row}"
+ },
+ {
+  "id": 626,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5612,
+  "to": 5630,
+  "put": "",
+  "line": 148,
+  "what": "attribute gone",
+  "was": "sample={note(row)}"
+ },
+ {
+  "id": 627,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5649,
+  "to": 5942,
+  "put": "",
+  "line": 149,
+  "what": "attribute gone",
+  "was": "onRemove={(id) => { setAfter({ index: rows.findIndex((item) => item.id === id), }); if (id === first?.id) send"
+ },
+ {
+  "id": 628,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5689,
+  "to": 5794,
+  "put": ";",
+  "line": 150,
+  "what": "statement gone",
+  "was": "setAfter({ index: rows.findIndex((item) => item.id === id), });"
+ },
+ {
+  "id": 629,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5722,
+  "to": 5770,
+  "put": "",
+  "line": 151,
+  "what": "property gone",
+  "was": "index: rows.findIndex((item) => item.id === id),"
+ },
+ {
+  "id": 630,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5762,
+  "to": 5765,
+  "put": "!==",
+  "line": 151,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 631,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5819,
+  "to": 5835,
+  "put": "!(id === first?.id)",
+  "line": 153,
+  "what": "condition turned round",
+  "was": "id === first?.id"
+ },
+ {
+  "id": 632,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5822,
+  "to": 5825,
+  "put": "!==",
+  "line": 153,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 633,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5837,
+  "to": 5853,
+  "put": ";",
+  "line": 153,
+  "what": "statement gone",
+  "was": "sender.cancel();"
+ },
+ {
+  "id": 634,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5874,
+  "to": 5889,
+  "put": ";",
+  "line": 154,
+  "what": "statement gone",
+  "was": "sender.reset();"
+ },
+ {
+  "id": 635,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 5910,
+  "to": 5921,
+  "put": ";",
+  "line": 155,
+  "what": "statement gone",
+  "was": "remove(id);"
+ },
+ {
+  "id": 636,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6029,
+  "to": 6044,
+  "put": "!(rows.length > 0)",
+  "line": 161,
+  "what": "choice turned round",
+  "was": "rows.length > 0"
+ },
+ {
+  "id": 637,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6041,
+  "to": 6042,
+  "put": ">=",
+  "line": 161,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 638,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6091,
+  "to": 6105,
+  "put": "",
+  "line": 163,
+  "what": "attribute gone",
+  "was": "value={origin}"
+ },
+ {
+  "id": 639,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6120,
+  "to": 6140,
+  "put": "",
+  "line": 164,
+  "what": "attribute gone",
+  "was": "onChange={setOrigin}"
+ },
+ {
+  "id": 640,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6155,
+  "to": 6173,
+  "put": "",
+  "line": 165,
+  "what": "attribute gone",
+  "was": "disabled={sending}"
+ },
+ {
+  "id": 641,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6246,
+  "to": 6266,
+  "put": "",
+  "line": 169,
+  "what": "attribute gone",
+  "was": "state={sender.state}"
+ },
+ {
+  "id": 642,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6279,
+  "to": 6456,
+  "put": "",
+  "line": 170,
+  "what": "attribute gone",
+  "was": "onRetry={() => { // The message goes with its button, and Read shows the work. readButton.current?.focus(); vo"
+ },
+ {
+  "id": 643,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6386,
+  "to": 6414,
+  "put": ";",
+  "line": 172,
+  "what": "statement gone",
+  "was": "readButton.current?.focus();"
+ },
+ {
+  "id": 644,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6429,
+  "to": 6441,
+  "put": ";",
+  "line": 173,
+  "what": "statement gone",
+  "was": "void read();"
+ },
+ {
+  "id": 645,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6501,
+  "to": 6512,
+  "put": "",
+  "line": 177,
+  "what": "attribute gone",
+  "was": "hint={hint}"
+ },
+ {
+  "id": 646,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6525,
+  "to": 6573,
+  "put": "",
+  "line": 178,
+  "what": "attribute gone",
+  "was": "disabled={checking || !first || origin === null}"
+ },
+ {
+  "id": 647,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6554,
+  "to": 6556,
+  "put": "&&",
+  "line": 178,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 648,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6535,
+  "to": 6572,
+  "put": "(checking || !first)",
+  "line": 178,
+  "what": "right half gone",
+  "was": "checking || !first || origin === null"
+ },
+ {
+  "id": 649,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6535,
+  "to": 6572,
+  "put": "(origin === null)",
+  "line": 178,
+  "what": "left half gone",
+  "was": "checking || !first || origin === null"
+ },
+ {
+  "id": 650,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6544,
+  "to": 6546,
+  "put": "&&",
+  "line": 178,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 651,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6535,
+  "to": 6553,
+  "put": "(checking)",
+  "line": 178,
+  "what": "right half gone",
+  "was": "checking || !first"
+ },
+ {
+  "id": 652,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6535,
+  "to": 6553,
+  "put": "(!first)",
+  "line": 178,
+  "what": "left half gone",
+  "was": "checking || !first"
+ },
+ {
+  "id": 653,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6564,
+  "to": 6567,
+  "put": "!==",
+  "line": 178,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 654,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6671,
+  "to": 6699,
+  "put": "",
+  "line": 180,
+  "what": "attribute gone",
+  "was": "sending={sending && !hidden}"
+ },
+ {
+  "id": 655,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6688,
+  "to": 6690,
+  "put": "||",
+  "line": 180,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 656,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6680,
+  "to": 6698,
+  "put": "(sending)",
+  "line": 180,
+  "what": "right half gone",
+  "was": "sending && !hidden"
+ },
+ {
+  "id": 657,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6680,
+  "to": 6698,
+  "put": "(!hidden)",
+  "line": 180,
+  "what": "left half gone",
+  "was": "sending && !hidden"
+ },
+ {
+  "id": 658,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6712,
+  "to": 6769,
+  "put": "",
+  "line": 181,
+  "what": "attribute gone",
+  "was": "onRead={() => { void read(); }}"
+ },
+ {
+  "id": 659,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6742,
+  "to": 6754,
+  "put": ";",
+  "line": 182,
+  "what": "statement gone",
+  "was": "void read();"
+ },
+ {
+  "id": 660,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx",
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 6782,
+  "to": 6804,
+  "put": "",
+  "line": 184,
+  "what": "attribute gone",
+  "was": "buttonRef={readButton}"
+ },
+ {
+  "id": 28,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14219,
+  "to": 14221,
+  "put": "&&",
+  "line": 406,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14279,
+  "to": 14840,
+  "put": ";",
+  "line": 409,
+  "what": "statement gone",
+  "was": "response = await send(route.absolute ? route.path : apiPath(route.path), { method: route.method, headers, body"
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14290,
+  "to": 14296,
+  "put": "",
+  "line": 409,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14301,
+  "to": 14315,
+  "put": "!(route.absolute)",
+  "line": 409,
+  "what": "choice turned round",
+  "was": "route.absolute"
+ },
+ {
+  "id": 32,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14362,
+  "to": 14392,
+  "put": "",
+  "line": 410,
+  "what": "property gone",
+  "was": "method: route.method, "
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14392,
+  "to": 14409,
+  "put": "",
+  "line": 411,
+  "what": "property gone",
+  "was": "headers, "
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14409,
+  "to": 14432,
+  "put": "",
+  "line": 412,
+  "what": "property gone",
+  "was": "body: payload, "
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14432,
+  "to": 14468,
+  "put": "",
+  "line": 413,
+  "what": "property gone",
+  "was": "credentials: \"same-origin\", "
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14458,
+  "to": 14829,
+  "put": "",
+  "line": 413,
+  "what": "property gone",
+  "was": ", signal: AbortSignal.any([ ...(options.timeoutMs === null ? [] : [ AbortSignal.timeout( options.timeoutMs ?? "
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14504,
+  "to": 14778,
+  "put": "",
+  "line": 415,
+  "what": "item gone",
+  "was": "...(options.timeoutMs === null ? [] : [ AbortSignal.timeout( options.timeoutMs ?? this.#options.timeoutMs ?? D"
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14766,
+  "to": 14817,
+  "put": "",
+  "line": 423,
+  "what": "item gone",
+  "was": ", ...(route.signal ? [route.signal] : [])"
+ },
+ {
+  "id": 39,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14508,
+  "to": 14534,
+  "put": "!(options.timeoutMs === null)",
+  "line": 415,
+  "what": "choice turned round",
+  "was": "options.timeoutMs === null"
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14526,
+  "to": 14529,
+  "put": "!==",
+  "line": 415,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 41,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14584,
+  "to": 14749,
+  "put": "",
+  "line": 418,
+  "what": "item gone",
+  "was": "AbortSignal.timeout( options.timeoutMs ?? this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS, ),"
+ },
+ {
+  "id": 42,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14688,
+  "to": 14690,
+  "put": "&&",
+  "line": 420,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 43,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14641,
+  "to": 14643,
+  "put": "&&",
+  "line": 419,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 44,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14782,
+  "to": 14794,
+  "put": "!(route.signal)",
+  "line": 424,
+  "what": "choice turned round",
+  "was": "route.signal"
+ },
+ {
+  "id": 45,
+  "file": "apps/web/src/lib/api/client.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/client.test.ts",
+   "src/lib/api/client.timeout.test.ts",
+   "src/lib/api/send-with-progress.test.ts"
+  ],
+  "from": 14798,
+  "to": 14810,
+  "put": "",
+  "line": 424,
+  "what": "item gone",
+  "was": "route.signal"
+ },
+ {
+  "id": 258,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1232,
+  "to": 1242,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": "fileName, "
+ },
+ {
+  "id": 259,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1240,
+  "to": 1250,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": ", loadRows"
+ },
+ {
+  "id": 260,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1313,
+  "to": 1320,
+  "put": "",
+  "line": 44,
+  "what": "attribute gone",
+  "was": "asChild"
+ },
+ {
+  "id": 261,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1503,
+  "to": 1514,
+  "put": "",
+  "line": 50,
+  "what": "attribute gone",
+  "was": "align=\"end\""
+ },
+ {
+  "id": 262,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1525,
+  "to": 1533,
+  "put": "!(loadRows)",
+  "line": 51,
+  "what": "choice turned round",
+  "was": "loadRows"
+ },
+ {
+  "id": 263,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1731,
+  "to": 1744,
+  "put": "",
+  "line": 56,
+  "what": "attribute gone",
+  "was": "off={running}"
+ },
+ {
+  "id": 264,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1745,
+  "to": 1774,
+  "put": "",
+  "line": 56,
+  "what": "attribute gone",
+  "was": "onRun={() => void run(\"csv\")}"
+ },
+ {
+  "id": 265,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1851,
+  "to": 1864,
+  "put": "",
+  "line": 59,
+  "what": "attribute gone",
+  "was": "off={running}"
+ },
+ {
+  "id": 266,
+  "file": "apps/web/src/components/common/data-table/ExportMenu.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 1865,
+  "to": 1895,
+  "put": "",
+  "line": 59,
+  "what": "attribute gone",
+  "was": "onRun={() => void run(\"xlsx\")}"
+ },
+ {
+  "id": 329,
+  "file": "apps/web/src/features/directions/screens/orders/OrdersToolbar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.parity.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1946,
+  "to": 2134,
+  "put": "",
+  "line": 48,
+  "what": "attribute gone",
+  "was": "exportOptions={{ fileName: \"orders\", // All of them, not only the page on screen, and they are here already. l"
+ },
+ {
+  "id": 330,
+  "file": "apps/web/src/features/directions/screens/orders/OrdersToolbar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.parity.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1973,
+  "to": 2085,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": "fileName: \"orders\", // All of them, not only the page on screen, and they are here already. "
+ },
+ {
+  "id": 331,
+  "file": "apps/web/src/features/directions/screens/orders/OrdersToolbar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.parity.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1991,
+  "to": 2122,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": ", // All of them, not only the page on screen, and they are here already. loadRows: () => Promise.resolve(rows"
+ }
+]

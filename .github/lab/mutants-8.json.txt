@@ -1,0 +1,1802 @@
+[
+ {
+  "id": 64,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 781,
+  "to": 803,
+  "put": "!(Number.isFinite(value))",
+  "line": 21,
+  "what": "choice turned round",
+  "was": "Number.isFinite(value)"
+ },
+ {
+  "id": 65,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 815,
+  "to": 818,
+  "put": "101",
+  "line": 21,
+  "what": "number plus one",
+  "was": "100"
+ },
+ {
+  "id": 66,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1322,
+  "to": 1323,
+  "put": "2",
+  "line": 35,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 67,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1337,
+  "to": 1342,
+  "put": "true",
+  "line": 36,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 68,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1607,
+  "to": 1619,
+  "put": "!(next > shown)",
+  "line": 43,
+  "what": "condition turned round",
+  "was": "next > shown"
+ },
+ {
+  "id": 69,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1612,
+  "to": 1613,
+  "put": ">=",
+  "line": 43,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 70,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1621,
+  "to": 1636,
+  "put": ";",
+  "line": 43,
+  "what": "statement gone",
+  "was": "setShown(next);"
+ },
+ {
+  "id": 71,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1832,
+  "to": 1833,
+  "put": "/",
+  "line": 46,
+  "what": "operator changed",
+  "was": "*"
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1825,
+  "to": 1826,
+  "put": "*",
+  "line": 46,
+  "what": "operator changed",
+  "was": "/"
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1827,
+  "to": 1830,
+  "put": "101",
+  "line": 46,
+  "what": "number plus one",
+  "was": "100"
+ },
+ {
+  "id": 74,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1849,
+  "to": 1850,
+  "put": "7",
+  "line": 46,
+  "what": "number plus one",
+  "was": "6"
+ },
+ {
+  "id": 75,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1880,
+  "to": 1898,
+  "put": "",
+  "line": 49,
+  "what": "attribute gone",
+  "was": "role=\"progressbar\""
+ },
+ {
+  "id": 76,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1905,
+  "to": 1923,
+  "put": "",
+  "line": 50,
+  "what": "attribute gone",
+  "was": "aria-label={label}"
+ },
+ {
+  "id": 77,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1930,
+  "to": 1947,
+  "put": "",
+  "line": 51,
+  "what": "attribute gone",
+  "was": "aria-valuemin={0}"
+ },
+ {
+  "id": 78,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1954,
+  "to": 1973,
+  "put": "",
+  "line": 52,
+  "what": "attribute gone",
+  "was": "aria-valuemax={100}"
+ },
+ {
+  "id": 79,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1969,
+  "to": 1972,
+  "put": "101",
+  "line": 52,
+  "what": "number plus one",
+  "was": "100"
+ },
+ {
+  "id": 80,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1980,
+  "to": 2013,
+  "put": "",
+  "line": 53,
+  "what": "attribute gone",
+  "was": "aria-valuenow={Math.round(shown)}"
+ },
+ {
+  "id": 81,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2020,
+  "to": 2046,
+  "put": "",
+  "line": 54,
+  "what": "attribute gone",
+  "was": "aria-valuetext={valueText}"
+ },
+ {
+  "id": 82,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2115,
+  "to": 2128,
+  "put": "",
+  "line": 57,
+  "what": "property gone",
+  "was": "length: parts"
+ },
+ {
+  "id": 83,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2310,
+  "to": 2312,
+  "put": "&&",
+  "line": 62,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 84,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2255,
+  "to": 2322,
+  "put": "((running && full < parts && part === Math.floor(full)))",
+  "line": 62,
+  "what": "right half gone",
+  "was": "(running && full < parts && part === Math.floor(full)) || undefined"
+ },
+ {
+  "id": 85,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2255,
+  "to": 2322,
+  "put": "(undefined)",
+  "line": 62,
+  "what": "left half gone",
+  "was": "(running && full < parts && part === Math.floor(full)) || undefined"
+ },
+ {
+  "id": 86,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2280,
+  "to": 2282,
+  "put": "||",
+  "line": 62,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 87,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2256,
+  "to": 2308,
+  "put": "(running && full < parts)",
+  "line": 62,
+  "what": "right half gone",
+  "was": "running && full < parts && part === Math.floor(full)"
+ },
+ {
+  "id": 88,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2256,
+  "to": 2308,
+  "put": "(part === Math.floor(full))",
+  "line": 62,
+  "what": "left half gone",
+  "was": "running && full < parts && part === Math.floor(full)"
+ },
+ {
+  "id": 89,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2264,
+  "to": 2266,
+  "put": "||",
+  "line": 62,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 90,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2256,
+  "to": 2279,
+  "put": "(running)",
+  "line": 62,
+  "what": "right half gone",
+  "was": "running && full < parts"
+ },
+ {
+  "id": 91,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2256,
+  "to": 2279,
+  "put": "(full < parts)",
+  "line": 62,
+  "what": "left half gone",
+  "was": "running && full < parts"
+ },
+ {
+  "id": 92,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2272,
+  "to": 2273,
+  "put": "<=",
+  "line": 62,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 93,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2288,
+  "to": 2291,
+  "put": "!==",
+  "line": 62,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 94,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2473,
+  "to": 2576,
+  "put": "",
+  "line": 69,
+  "what": "attribute gone",
+  "was": "style={{ width: `${String(Math.min(1, Math.max(0, full - part)) * 100)}%`, }}"
+ },
+ {
+  "id": 95,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2496,
+  "to": 2561,
+  "put": "",
+  "line": 70,
+  "what": "property gone",
+  "was": "width: `${String(Math.min(1, Math.max(0, full - part)) * 100)}%`,"
+ },
+ {
+  "id": 96,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2551,
+  "to": 2552,
+  "put": "/",
+  "line": 70,
+  "what": "operator changed",
+  "was": "*"
+ },
+ {
+  "id": 97,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2522,
+  "to": 2523,
+  "put": "2",
+  "line": 70,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 98,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2542,
+  "to": 2543,
+  "put": "+",
+  "line": 70,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 99,
+  "file": "apps/web/src/components/common/ProgressBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/ProgressBar.test.tsx",
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 2553,
+  "to": 2556,
+  "put": "101",
+  "line": 70,
+  "what": "number plus one",
+  "was": "100"
+ },
+ {
+  "id": 357,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 929,
+  "to": 930,
+  "put": "5",
+  "line": 28,
+  "what": "number plus one",
+  "was": "4"
+ },
+ {
+  "id": 358,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1037,
+  "to": 1041,
+  "put": "1.95",
+  "line": 31,
+  "what": "number plus one",
+  "was": "0.95"
+ },
+ {
+  "id": 359,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1165,
+  "to": 1167,
+  "put": ">",
+  "line": 35,
+  "what": "operator changed",
+  "was": ">="
+ },
+ {
+  "id": 360,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1189,
+  "to": 1224,
+  "put": "",
+  "line": 37,
+  "what": "property gone",
+  "was": "doing: all ? \"store\" : \"send\", "
+ },
+ {
+  "id": 361,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1224,
+  "to": 1237,
+  "put": "",
+  "line": 38,
+  "what": "property gone",
+  "was": "done: 0, "
+ },
+ {
+  "id": 362,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1237,
+  "to": 1255,
+  "put": "",
+  "line": 39,
+  "what": "property gone",
+  "was": "steps: STEPS, "
+ },
+ {
+  "id": 363,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1255,
+  "to": 1315,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": "share: Math.min(all ? 1 : sent / size, ALL_BUT_STORED), "
+ },
+ {
+  "id": 364,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1315,
+  "to": 1380,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": "count: all ? null : { of: \"bytes\", now: sent, total: size }, "
+ },
+ {
+  "id": 365,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1374,
+  "to": 1393,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": ", running: true"
+ },
+ {
+  "id": 366,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1196,
+  "to": 1199,
+  "put": "!(all)",
+  "line": 37,
+  "what": "choice turned round",
+  "was": "all"
+ },
+ {
+  "id": 367,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1271,
+  "to": 1274,
+  "put": "!(all)",
+  "line": 40,
+  "what": "choice turned round",
+  "was": "all"
+ },
+ {
+  "id": 368,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1277,
+  "to": 1278,
+  "put": "2",
+  "line": 40,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 369,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1286,
+  "to": 1287,
+  "put": "*",
+  "line": 40,
+  "what": "operator changed",
+  "was": "/"
+ },
+ {
+  "id": 370,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1322,
+  "to": 1325,
+  "put": "!(all)",
+  "line": 41,
+  "what": "choice turned round",
+  "was": "all"
+ },
+ {
+  "id": 371,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1337,
+  "to": 1350,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": "of: \"bytes\", "
+ },
+ {
+  "id": 372,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1350,
+  "to": 1361,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": "now: sent, "
+ },
+ {
+  "id": 373,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1359,
+  "to": 1372,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": ", total: size"
+ },
+ {
+  "id": 374,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1389,
+  "to": 1393,
+  "put": "false",
+  "line": 42,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 375,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1656,
+  "to": 1659,
+  "put": "!==",
+  "line": 51,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 376,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1711,
+  "to": 1730,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": "doing: \"turn\", "
+ },
+ {
+  "id": 377,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1730,
+  "to": 1794,
+  "put": "",
+  "line": 54,
+  "what": "property gone",
+  "was": "done: steps.filter((step) => step.state === \"done\").length, "
+ },
+ {
+  "id": 378,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1794,
+  "to": 1819,
+  "put": "",
+  "line": 55,
+  "what": "property gone",
+  "was": "steps: steps.length, "
+ },
+ {
+  "id": 379,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1819,
+  "to": 1833,
+  "put": "",
+  "line": 56,
+  "what": "property gone",
+  "was": "share: 0, "
+ },
+ {
+  "id": 380,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1833,
+  "to": 1850,
+  "put": "",
+  "line": 57,
+  "what": "property gone",
+  "was": "count: null, "
+ },
+ {
+  "id": 381,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1844,
+  "to": 1879,
+  "put": "",
+  "line": 57,
+  "what": "property gone",
+  "was": ", running: active !== undefined"
+ },
+ {
+  "id": 382,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1770,
+  "to": 1773,
+  "put": "!==",
+  "line": 54,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 383,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1866,
+  "to": 1869,
+  "put": "===",
+  "line": 58,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 384,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1892,
+  "to": 1932,
+  "put": "!(active === \"type\" || active === \"fields\")",
+  "line": 60,
+  "what": "condition turned round",
+  "was": "active === \"type\" || active === \"fields\""
+ },
+ {
+  "id": 385,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1910,
+  "to": 1912,
+  "put": "&&",
+  "line": 60,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 386,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1892,
+  "to": 1932,
+  "put": "(active === \"type\")",
+  "line": 60,
+  "what": "right half gone",
+  "was": "active === \"type\" || active === \"fields\""
+ },
+ {
+  "id": 387,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1892,
+  "to": 1932,
+  "put": "(active === \"fields\")",
+  "line": 60,
+  "what": "left half gone",
+  "was": "active === \"type\" || active === \"fields\""
+ },
+ {
+  "id": 388,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1899,
+  "to": 1902,
+  "put": "!==",
+  "line": 60,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 389,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1920,
+  "to": 1923,
+  "put": "!==",
+  "line": 60,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 390,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1949,
+  "to": 1958,
+  "put": "",
+  "line": 61,
+  "what": "property gone",
+  "was": "...wait, "
+ },
+ {
+  "id": 391,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1956,
+  "to": 1971,
+  "put": "",
+  "line": 61,
+  "what": "property gone",
+  "was": ", doing: active"
+ },
+ {
+  "id": 392,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1985,
+  "to": 2002,
+  "put": "!(active !== \"read\")",
+  "line": 63,
+  "what": "condition turned round",
+  "was": "active !== \"read\""
+ },
+ {
+  "id": 393,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 1992,
+  "to": 1995,
+  "put": "===",
+  "line": 63,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 394,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2023,
+  "to": 2030,
+  "put": "!(!vision)",
+  "line": 64,
+  "what": "condition turned round",
+  "was": "!vision"
+ },
+ {
+  "id": 395,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2041,
+  "to": 2050,
+  "put": "",
+  "line": 64,
+  "what": "property gone",
+  "was": "...wait, "
+ },
+ {
+  "id": 396,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2048,
+  "to": 2063,
+  "put": "",
+  "line": 64,
+  "what": "property gone",
+  "was": ", doing: \"text\""
+ },
+ {
+  "id": 397,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2189,
+  "to": 2203,
+  "put": "!(pagesTotal < 2)",
+  "line": 67,
+  "what": "condition turned round",
+  "was": "pagesTotal < 2"
+ },
+ {
+  "id": 398,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2200,
+  "to": 2201,
+  "put": "<=",
+  "line": 67,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 399,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2202,
+  "to": 2203,
+  "put": "3",
+  "line": 67,
+  "what": "number plus one",
+  "was": "2"
+ },
+ {
+  "id": 400,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2214,
+  "to": 2223,
+  "put": "",
+  "line": 67,
+  "what": "property gone",
+  "was": "...wait, "
+ },
+ {
+  "id": 401,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2221,
+  "to": 2239,
+  "put": "",
+  "line": 67,
+  "what": "property gone",
+  "was": ", doing: \"picture\""
+ },
+ {
+  "id": 402,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2258,
+  "to": 2271,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "...wait, "
+ },
+ {
+  "id": 403,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2271,
+  "to": 2291,
+  "put": "",
+  "line": 70,
+  "what": "property gone",
+  "was": "doing: \"pages\", "
+ },
+ {
+  "id": 404,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2291,
+  "to": 2326,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": "share: pagesRead / pagesTotal, "
+ },
+ {
+  "id": 405,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2320,
+  "to": 2432,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": ", count: { of: \"pages\", now: Math.min(pagesRead + 1, pagesTotal), total: pagesTotal, }"
+ },
+ {
+  "id": 406,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2308,
+  "to": 2309,
+  "put": "*",
+  "line": 71,
+  "what": "operator changed",
+  "was": "/"
+ },
+ {
+  "id": 407,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2341,
+  "to": 2360,
+  "put": "",
+  "line": 73,
+  "what": "property gone",
+  "was": "of: \"pages\", "
+ },
+ {
+  "id": 408,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2360,
+  "to": 2408,
+  "put": "",
+  "line": 74,
+  "what": "property gone",
+  "was": "now: Math.min(pagesRead + 1, pagesTotal), "
+ },
+ {
+  "id": 409,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2400,
+  "to": 2425,
+  "put": "",
+  "line": 74,
+  "what": "property gone",
+  "was": ", total: pagesTotal"
+ },
+ {
+  "id": 410,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2384,
+  "to": 2385,
+  "put": "-",
+  "line": 74,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 411,
+  "file": "apps/web/src/features/directions/screens/upload/readingWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/readingWait.test.ts"
+  ],
+  "from": 2386,
+  "to": 2387,
+  "put": "2",
+  "line": 74,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 412,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 337,
+  "to": 342,
+  "put": "true",
+  "line": 10,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 413,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 640,
+  "to": 673,
+  "put": "",
+  "line": 21,
+  "what": "attribute gone",
+  "was": "label={t(\"wait.label\", { name })}"
+ },
+ {
+  "id": 414,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 665,
+  "to": 669,
+  "put": "",
+  "line": 21,
+  "what": "property gone",
+  "was": "name"
+ },
+ {
+  "id": 415,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 680,
+  "to": 708,
+  "put": "",
+  "line": 22,
+  "what": "attribute gone",
+  "was": "now={t(`wait.now.${doing}`)}"
+ },
+ {
+  "id": 416,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 715,
+  "to": 726,
+  "put": "",
+  "line": 23,
+  "what": "attribute gone",
+  "was": "done={done}"
+ },
+ {
+  "id": 417,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 733,
+  "to": 746,
+  "put": "",
+  "line": 24,
+  "what": "attribute gone",
+  "was": "steps={steps}"
+ },
+ {
+  "id": 418,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 753,
+  "to": 766,
+  "put": "",
+  "line": 25,
+  "what": "attribute gone",
+  "was": "share={share}"
+ },
+ {
+  "id": 419,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 773,
+  "to": 1079,
+  "put": "",
+  "line": 26,
+  "what": "attribute gone",
+  "was": "count={ count === null ? undefined : count.of === \"pages\" ? t(\"wait.page\", { page: count.now, total: count.tot"
+ },
+ {
+  "id": 420,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 789,
+  "to": 803,
+  "put": "!(count === null)",
+  "line": 27,
+  "what": "choice turned round",
+  "was": "count === null"
+ },
+ {
+  "id": 421,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 795,
+  "to": 798,
+  "put": "!==",
+  "line": 27,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 422,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 838,
+  "to": 858,
+  "put": "!(count.of === \"pages\")",
+  "line": 29,
+  "what": "choice turned round",
+  "was": "count.of === \"pages\""
+ },
+ {
+  "id": 423,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 847,
+  "to": 850,
+  "put": "!==",
+  "line": 29,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 424,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 890,
+  "to": 907,
+  "put": "",
+  "line": 30,
+  "what": "property gone",
+  "was": "page: count.now, "
+ },
+ {
+  "id": 425,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 905,
+  "to": 925,
+  "put": "",
+  "line": 30,
+  "what": "property gone",
+  "was": ", total: count.total"
+ },
+ {
+  "id": 426,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 977,
+  "to": 1023,
+  "put": "",
+  "line": 32,
+  "what": "property gone",
+  "was": "sent: sizeText(t, count.now), "
+ },
+ {
+  "id": 427,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1005,
+  "to": 1053,
+  "put": "",
+  "line": 32,
+  "what": "property gone",
+  "was": ", size: sizeText(t, count.total)"
+ },
+ {
+  "id": 428,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1086,
+  "to": 1115,
+  "put": "",
+  "line": 36,
+  "what": "attribute gone",
+  "was": "running={running && !stalled}"
+ },
+ {
+  "id": 429,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1103,
+  "to": 1105,
+  "put": "||",
+  "line": 36,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 430,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1095,
+  "to": 1114,
+  "put": "(running)",
+  "line": 36,
+  "what": "right half gone",
+  "was": "running && !stalled"
+ },
+ {
+  "id": 431,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1095,
+  "to": 1114,
+  "put": "(!stalled)",
+  "line": 36,
+  "what": "left half gone",
+  "was": "running && !stalled"
+ },
+ {
+  "id": 317,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 885,
+  "to": 892,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": "title, "
+ },
+ {
+  "id": 318,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 892,
+  "to": 901,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": "filters, "
+ },
+ {
+  "id": 319,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 901,
+  "to": 910,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": "columns, "
+ },
+ {
+  "id": 320,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 910,
+  "to": 916,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": "rows, "
+ },
+ {
+  "id": 321,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 914,
+  "to": 921,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": ", pages"
+ },
+ {
+  "id": 322,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 987,
+  "to": 1026,
+  "put": "",
+  "line": 31,
+  "what": "attribute gone",
+  "was": "progress={running ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 323,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 997,
+  "to": 1004,
+  "put": "!(running)",
+  "line": 31,
+  "what": "choice turned round",
+  "was": "running"
+ },
+ {
+  "id": 324,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/BulkActionBar.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1033,
+  "to": 1061,
+  "put": "",
+  "line": 32,
+  "what": "attribute gone",
+  "was": "onClick={() => void start()}"
+ },
+ {
+  "id": 661,
+  "file": "apps/web/src/features/directions/screens/upload/ReadBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1227,
+  "to": 1242,
+  "put": "",
+  "line": 40,
+  "what": "attribute gone",
+  "was": "ref={buttonRef}"
+ },
+ {
+  "id": 662,
+  "file": "apps/web/src/features/directions/screens/upload/ReadBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1273,
+  "to": 1312,
+  "put": "",
+  "line": 42,
+  "what": "attribute gone",
+  "was": "progress={sending ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 663,
+  "file": "apps/web/src/features/directions/screens/upload/ReadBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1283,
+  "to": 1290,
+  "put": "!(sending)",
+  "line": 42,
+  "what": "choice turned round",
+  "was": "sending"
+ },
+ {
+  "id": 664,
+  "file": "apps/web/src/features/directions/screens/upload/UploadOutcome.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1259,
+  "to": 1283,
+  "put": "!(state.phase !== \"failed\")",
+  "line": 41,
+  "what": "condition turned round",
+  "was": "state.phase !== \"failed\""
+ },
+ {
+  "id": 665,
+  "file": "apps/web/src/features/directions/screens/upload/UploadOutcome.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 1271,
+  "to": 1274,
+  "put": "===",
+  "line": 41,
+  "what": "operator changed",
+  "was": "!=="
+ }
+]

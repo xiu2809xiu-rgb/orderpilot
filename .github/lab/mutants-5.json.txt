@@ -1,0 +1,1463 @@
+[
+ {
+  "id": 269,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 467,
+  "to": 490,
+  "put": "",
+  "line": 10,
+  "what": "property gone",
+  "was": "dateStyle: \"medium\", "
+ },
+ {
+  "id": 270,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 490,
+  "to": 512,
+  "put": "",
+  "line": 11,
+  "what": "property gone",
+  "was": "timeStyle: \"short\", "
+ },
+ {
+  "id": 271,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 508,
+  "to": 538,
+  "put": "",
+  "line": 11,
+  "what": "property gone",
+  "was": ", timeZone: \"Asia/Singapore\""
+ },
+ {
+  "id": 272,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1665,
+  "to": 1670,
+  "put": "true",
+  "line": 47,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 273,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1731,
+  "to": 1811,
+  "put": ";",
+  "line": 49,
+  "what": "statement gone",
+  "was": "useEffect( () => () => { current.current?.abort(); }, [], );"
+ },
+ {
+  "id": 274,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1766,
+  "to": 1791,
+  "put": ";",
+  "line": 51,
+  "what": "statement gone",
+  "was": "current.current?.abort();"
+ },
+ {
+  "id": 275,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1863,
+  "put": "!(current.current)",
+  "line": 57,
+  "what": "condition turned round",
+  "was": "current.current"
+ },
+ {
+  "id": 276,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1865,
+  "to": 1872,
+  "put": ";",
+  "line": 57,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 277,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1923,
+  "to": 1952,
+  "put": ";",
+  "line": 59,
+  "what": "statement gone",
+  "was": "current.current = controller;"
+ },
+ {
+  "id": 278,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1957,
+  "to": 1974,
+  "put": ";",
+  "line": 60,
+  "what": "statement gone",
+  "was": "setRunning(true);"
+ },
+ {
+  "id": 279,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 1968,
+  "to": 1972,
+  "put": "false",
+  "line": 60,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 280,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2029,
+  "to": 2083,
+  "put": ";",
+  "line": 62,
+  "what": "statement gone",
+  "was": "controller.signal.addEventListener(\"abort\", work.end);"
+ },
+ {
+  "id": 281,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2122,
+  "to": 2135,
+  "put": "",
+  "line": 64,
+  "what": "property gone",
+  "was": "title, "
+ },
+ {
+  "id": 282,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2135,
+  "to": 2275,
+  "put": "",
+  "line": 65,
+  "what": "property gone",
+  "was": "filters: filters.length > 0 ? t(\"print.filters\", { filters: filters.join(\"; \") }) : t(\"print.noFilters\"), "
+ },
+ {
+  "id": 283,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2275,
+  "to": 2349,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "printedOn: t(\"print.printedOn\", { when: WHEN.format(new Date()) }), "
+ },
+ {
+  "id": 284,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2349,
+  "to": 2385,
+  "put": "",
+  "line": 70,
+  "what": "property gone",
+  "was": "demo: tc(\"badges.synthetic\"), "
+ },
+ {
+  "id": 285,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2385,
+  "to": 2460,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": "pageOf: t(\"print.pageOf\", { page: \"{{page}}\", pages: \"{{pages}}\" }), "
+ },
+ {
+  "id": 286,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2452,
+  "to": 2503,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": ", rows: (count) => t(\"print.rows\", { count })"
+ },
+ {
+  "id": 287,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2152,
+  "to": 2170,
+  "put": "!(filters.length > 0)",
+  "line": 66,
+  "what": "choice turned round",
+  "was": "filters.length > 0"
+ },
+ {
+  "id": 288,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2167,
+  "to": 2168,
+  "put": ">=",
+  "line": 66,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 289,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2204,
+  "to": 2231,
+  "put": "",
+  "line": 67,
+  "what": "property gone",
+  "was": "filters: filters.join(\"; \")"
+ },
+ {
+  "id": 290,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2309,
+  "to": 2338,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "when: WHEN.format(new Date())"
+ },
+ {
+  "id": 291,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2413,
+  "to": 2431,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": "page: \"{{page}}\", "
+ },
+ {
+  "id": 292,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2429,
+  "to": 2449,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": ", pages: \"{{pages}}\""
+ },
+ {
+  "id": 293,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2495,
+  "to": 2500,
+  "put": "",
+  "line": 72,
+  "what": "property gone",
+  "was": "count"
+ },
+ {
+  "id": 294,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2528,
+  "to": 2776,
+  "put": ";",
+  "line": 75,
+  "what": "statement gone",
+  "was": "await printRows({ words, columns: columns.filter((column) => column.exportValue), pages: pages ? pages() : one"
+ },
+ {
+  "id": 295,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2528,
+  "to": 2534,
+  "put": "",
+  "line": 75,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 296,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2554,
+  "to": 2569,
+  "put": "",
+  "line": 76,
+  "what": "property gone",
+  "was": "words, "
+ },
+ {
+  "id": 297,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2569,
+  "to": 2634,
+  "put": "",
+  "line": 77,
+  "what": "property gone",
+  "was": "columns: columns.filter((column) => column.exportValue), "
+ },
+ {
+  "id": 298,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2634,
+  "to": 2682,
+  "put": "",
+  "line": 78,
+  "what": "property gone",
+  "was": "pages: pages ? pages() : onePage(rows), "
+ },
+ {
+  "id": 299,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2682,
+  "to": 2717,
+  "put": "",
+  "line": 79,
+  "what": "property gone",
+  "was": "signal: controller.signal, "
+ },
+ {
+  "id": 300,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2717,
+  "to": 2748,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": "onProgress: work.tell, "
+ },
+ {
+  "id": 301,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2738,
+  "to": 2765,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": ", onReady: work.end"
+ },
+ {
+  "id": 302,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2641,
+  "to": 2646,
+  "put": "!(pages)",
+  "line": 78,
+  "what": "choice turned round",
+  "was": "pages"
+ },
+ {
+  "id": 303,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2801,
+  "to": 2827,
+  "put": "!(!controller.signal.aborted)",
+  "line": 84,
+  "what": "condition turned round",
+  "was": "!controller.signal.aborted"
+ },
+ {
+  "id": 304,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2829,
+  "to": 2861,
+  "put": ";",
+  "line": 84,
+  "what": "statement gone",
+  "was": "toast.failed(t(\"print.failed\"));"
+ },
+ {
+  "id": 305,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2884,
+  "to": 2895,
+  "put": ";",
+  "line": 86,
+  "what": "statement gone",
+  "was": "work.end();"
+ },
+ {
+  "id": 306,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2902,
+  "to": 2920,
+  "put": ";",
+  "line": 87,
+  "what": "statement gone",
+  "was": "setRunning(false);"
+ },
+ {
+  "id": 307,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2913,
+  "to": 2918,
+  "put": "true",
+  "line": 87,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 308,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2927,
+  "to": 2950,
+  "put": ";",
+  "line": 88,
+  "what": "statement gone",
+  "was": "current.current = null;"
+ },
+ {
+  "id": 309,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2973,
+  "to": 2980,
+  "put": "",
+  "line": 92,
+  "what": "property gone",
+  "was": "start, "
+ },
+ {
+  "id": 310,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/MoreTools.test.tsx",
+   "src/components/list-page/printDocument.test.ts",
+   "src/features/directions/screens/orders/OrdersScreen.print.test.tsx"
+  ],
+  "from": 2978,
+  "to": 2987,
+  "put": "",
+  "line": 92,
+  "what": "property gone",
+  "was": ", running"
+ },
+ {
+  "id": 1,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 242,
+  "to": 251,
+  "put": "!(colon > 0)",
+  "line": 7,
+  "what": "condition turned round",
+  "was": "colon > 0"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 248,
+  "to": 249,
+  "put": ">=",
+  "line": 7,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 261,
+  "to": 328,
+  "put": ";",
+  "line": 8,
+  "what": "statement gone",
+  "was": "headers.append(line.slice(0, colon), line.slice(colon + 1).trim());"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 315,
+  "to": 316,
+  "put": "-",
+  "line": 8,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 317,
+  "to": 318,
+  "put": "2",
+  "line": 8,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 792,
+  "to": 817,
+  "put": ";",
+  "line": 22,
+  "what": "statement gone",
+  "was": "signal?.throwIfAborted();"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 891,
+  "to": 907,
+  "put": ";",
+  "line": 25,
+  "what": "statement gone",
+  "was": "request.abort();"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 919,
+  "to": 959,
+  "put": ";",
+  "line": 27,
+  "what": "statement gone",
+  "was": "signal?.addEventListener(\"abort\", stop);"
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 964,
+  "to": 990,
+  "put": ";",
+  "line": 28,
+  "what": "statement gone",
+  "was": "request.open(method, url);"
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 995,
+  "to": 1095,
+  "put": ";",
+  "line": 29,
+  "what": "statement gone",
+  "was": "new Headers(headers).forEach((value, name) => { request.setRequestHeader(name, value); });"
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1049,
+  "to": 1087,
+  "put": ";",
+  "line": 30,
+  "what": "statement gone",
+  "was": "request.setRequestHeader(name, value);"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1100,
+  "to": 1192,
+  "put": ";",
+  "line": 32,
+  "what": "statement gone",
+  "was": "request.upload.addEventListener(\"progress\", (event) => { onSent(event.loaded); });"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1163,
+  "to": 1184,
+  "put": ";",
+  "line": 33,
+  "what": "statement gone",
+  "was": "onSent(event.loaded);"
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1197,
+  "to": 1356,
+  "put": ";",
+  "line": 35,
+  "what": "statement gone",
+  "was": "await new Promise((ended) => { request.addEventListener(\"loadend\", ended); request.send(body as XMLHttpRequest"
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1197,
+  "to": 1203,
+  "put": "",
+  "line": 35,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1234,
+  "to": 1277,
+  "put": ";",
+  "line": 36,
+  "what": "statement gone",
+  "was": "request.addEventListener(\"loadend\", ended);"
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1284,
+  "to": 1348,
+  "put": ";",
+  "line": 37,
+  "what": "statement gone",
+  "was": "request.send(body as XMLHttpRequestBodyInit | null | undefined);"
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1361,
+  "to": 1404,
+  "put": ";",
+  "line": 39,
+  "what": "statement gone",
+  "was": "signal?.removeEventListener(\"abort\", stop);"
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1409,
+  "to": 1434,
+  "put": ";",
+  "line": 40,
+  "what": "statement gone",
+  "was": "signal?.throwIfAborted();"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1518,
+  "to": 1538,
+  "put": "!(request.status === 0)",
+  "line": 42,
+  "what": "condition turned round",
+  "was": "request.status === 0"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1533,
+  "to": 1536,
+  "put": "!==",
+  "line": 42,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1707,
+  "to": 1709,
+  "put": "&&",
+  "line": 44,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1686,
+  "to": 1714,
+  "put": "(request.responseText)",
+  "line": 44,
+  "what": "right half gone",
+  "was": "request.responseText || null"
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1686,
+  "to": 1714,
+  "put": "(null)",
+  "line": 44,
+  "what": "left half gone",
+  "was": "request.responseText || null"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1724,
+  "to": 1754,
+  "put": "",
+  "line": 45,
+  "what": "property gone",
+  "was": "status: request.status, "
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1754,
+  "to": 1792,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": "statusText: request.statusText, "
+ },
+ {
+  "id": 27,
+  "file": "apps/web/src/lib/api/send-with-progress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/api/send-with-progress.test.ts",
+   "src/features/directions/screens/upload/useDocumentUpload.test.tsx"
+  ],
+  "from": 1784,
+  "to": 1819,
+  "put": "",
+  "line": 46,
+  "what": "property gone",
+  "was": ", headers: headersOf(request)"
+ },
+ {
+  "id": 100,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1023,
+  "to": 1027,
+  "put": "false",
+  "line": 32,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 101,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1126,
+  "to": 1159,
+  "put": "",
+  "line": 35,
+  "what": "property gone",
+  "was": "step: Math.min(done + 1, steps), "
+ },
+ {
+  "id": 102,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1157,
+  "to": 1164,
+  "put": "",
+  "line": 35,
+  "what": "property gone",
+  "was": ", steps"
+ },
+ {
+  "id": 103,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1146,
+  "to": 1147,
+  "put": "-",
+  "line": 35,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 104,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1148,
+  "to": 1149,
+  "put": "2",
+  "line": 35,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 105,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1340,
+  "to": 1353,
+  "put": "",
+  "line": 39,
+  "what": "attribute gone",
+  "was": "role=\"status\""
+ },
+ {
+  "id": 106,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1616,
+  "to": 1618,
+  "put": "&&",
+  "line": 47,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 107,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1678,
+  "to": 1691,
+  "put": "",
+  "line": 51,
+  "what": "attribute gone",
+  "was": "label={label}"
+ },
+ {
+  "id": 108,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1700,
+  "to": 1738,
+  "put": "",
+  "line": 52,
+  "what": "attribute gone",
+  "was": "value={((done + share) / steps) * 100}"
+ },
+ {
+  "id": 109,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1732,
+  "to": 1733,
+  "put": "/",
+  "line": 52,
+  "what": "operator changed",
+  "was": "*"
+ },
+ {
+  "id": 110,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1723,
+  "to": 1724,
+  "put": "*",
+  "line": 52,
+  "what": "operator changed",
+  "was": "/"
+ },
+ {
+  "id": 111,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1714,
+  "to": 1715,
+  "put": "-",
+  "line": 52,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 112,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1734,
+  "to": 1737,
+  "put": "101",
+  "line": 52,
+  "what": "number plus one",
+  "was": "100"
+ },
+ {
+  "id": 113,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1747,
+  "to": 1804,
+  "put": "",
+  "line": 53,
+  "what": "attribute gone",
+  "was": "valueText={[step, now, count].filter(Boolean).join(\", \")}"
+ },
+ {
+  "id": 114,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1759,
+  "to": 1765,
+  "put": "",
+  "line": 53,
+  "what": "item gone",
+  "was": "step, "
+ },
+ {
+  "id": 115,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1765,
+  "to": 1770,
+  "put": "",
+  "line": 53,
+  "what": "item gone",
+  "was": "now, "
+ },
+ {
+  "id": 116,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1768,
+  "to": 1775,
+  "put": "",
+  "line": 53,
+  "what": "item gone",
+  "was": ", count"
+ },
+ {
+  "id": 117,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1813,
+  "to": 1826,
+  "put": "",
+  "line": 54,
+  "what": "attribute gone",
+  "was": "parts={steps}"
+ },
+ {
+  "id": 118,
+  "file": "apps/web/src/components/common/WorkBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WorkBar.test.tsx"
+  ],
+  "from": 1835,
+  "to": 1852,
+  "put": "",
+  "line": 55,
+  "what": "attribute gone",
+  "was": "running={running}"
+ },
+ {
+  "id": 311,
+  "file": "apps/web/src/components/list-page/printDocument.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/printDocument.test.ts",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 4853,
+  "to": 4855,
+  "put": "51",
+  "line": 150,
+  "what": "number plus one",
+  "was": "50"
+ },
+ {
+  "id": 312,
+  "file": "apps/web/src/components/list-page/printDocument.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/printDocument.test.ts",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 6725,
+  "to": 6736,
+  "put": "!(job.onReady)",
+  "line": 200,
+  "what": "condition turned round",
+  "was": "job.onReady"
+ },
+ {
+  "id": 313,
+  "file": "apps/web/src/components/list-page/printDocument.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/printDocument.test.ts",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 6746,
+  "to": 6760,
+  "put": ";",
+  "line": 201,
+  "what": "statement gone",
+  "was": "job.onReady();"
+ },
+ {
+  "id": 314,
+  "file": "apps/web/src/components/list-page/printDocument.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/printDocument.test.ts",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 6767,
+  "to": 6787,
+  "put": ";",
+  "line": 202,
+  "what": "statement gone",
+  "was": "await wait(DRAW_MS);"
+ },
+ {
+  "id": 315,
+  "file": "apps/web/src/components/list-page/printDocument.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/printDocument.test.ts",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 6767,
+  "to": 6773,
+  "put": "",
+  "line": 202,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 316,
+  "file": "apps/web/src/components/list-page/printDocument.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/printDocument.test.ts",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 6794,
+  "to": 6823,
+  "put": ";",
+  "line": 203,
+  "what": "statement gone",
+  "was": "job.signal?.throwIfAborted();"
+ },
+ {
+  "id": 267,
+  "file": "apps/web/src/components/common/data-table/useUrlQuery.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useUrlQuery.test.tsx"
+  ],
+  "from": 8455,
+  "to": 8479,
+  "put": ";",
+  "line": 251,
+  "what": "statement gone",
+  "was": "rows.push(...page.rows);"
+ },
+ {
+  "id": 268,
+  "file": "apps/web/src/components/common/data-table/useUrlQuery.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useUrlQuery.test.tsx"
+  ],
+  "from": 8527,
+  "to": 8582,
+  "put": ";",
+  "line": 253,
+  "what": "statement gone",
+  "was": "tell?.(rows.length, Math.max(page.total, rows.length));"
+ }
+]
