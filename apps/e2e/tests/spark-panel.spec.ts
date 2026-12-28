@@ -356,9 +356,9 @@ for (const [device, use] of [
       const listening = spark(page).getByText(/^Listening on this computer/);
       await microphone.click();
       await expect(listening).toBeVisible();
-      expect((await boxOf(listening)).bottom).toBeLessThanOrEqual(words.y);
       expect(await boxOf(microphone)).toEqual(two);
       expect(await boxOf(send)).toEqual(three);
+      expect((await boxOf(listening)).bottom).toBeLessThanOrEqual(words.y);
       await microphone.click();
       await expect(listening).toBeHidden();
       expect(await boxOf(microphone)).toEqual(two);
