@@ -33,6 +33,8 @@ interface SelectMenuProps<Value extends string> extends Pick<
   onChange: (value: Value) => void;
   /** What the closed field says while its value is none of the options. */
   placeholder?: string;
+  /** As wide as the choice it shows, not as its longest one: for a place where nothing else moves with it. */
+  fitsChoice?: boolean;
 }
 
 /**
@@ -57,6 +59,7 @@ export function SelectMenu<Value extends string>({
   options,
   onChange,
   placeholder,
+  fitsChoice = false,
   className,
   disabled,
   ...trigger
@@ -81,7 +84,9 @@ export function SelectMenu<Value extends string>({
       >
         <span
           className="select-menu-value"
-          data-labels={[placeholder ?? "", ...labels].join("\n")}
+          data-labels={
+            fitsChoice ? undefined : [placeholder ?? "", ...labels].join("\n")
+          }
         >
           <SelectValue placeholder={placeholder}>
             {chosen ? (

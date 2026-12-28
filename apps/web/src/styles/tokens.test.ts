@@ -403,10 +403,7 @@ describe("the values of the design", () => {
       }
     }
     expect(wanted.size).toBeGreaterThan(10);
-    // --dx-chrome-h is set at run time by the preview tag, with a fallback.
-    expect(
-      [...wanted].filter((n) => n !== "dx-chrome-h" && light[n] === undefined),
-    ).toEqual([]);
+    expect([...wanted].filter((n) => light[n] === undefined)).toEqual([]);
   });
 
   it("puts every spacing token on the 8-pt grid", () => {
