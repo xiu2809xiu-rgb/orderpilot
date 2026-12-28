@@ -149,6 +149,12 @@ describe("a choice from a few", () => {
     );
   });
 
+  it("is as wide as its own choice where the caller asks for that", () => {
+    const { container } = render(<Held fitsChoice />);
+    expect(field()).toHaveTextContent(/^All brands$/);
+    expect(container.querySelector("[data-labels]")).toBeNull();
+  });
+
   it("opens nothing while it is locked", async () => {
     const user = userEvent.setup();
     render(<Held start="ACME" disabled />);

@@ -1,3 +1,8 @@
+const MARK = "data-pointing";
+
+/** Whether a mouse, a finger or a pen is what the person used last. */
+export const isPointing = () => document.documentElement.hasAttribute(MARK);
+
 /**
  * Marks the page while a mouse, a finger or a pen is what the person used last.
  * The first key takes the mark away. A select and a menu move the keyboard's
@@ -9,7 +14,7 @@
  */
 export function watchPointing(): void {
   const mark = (pointing: boolean) => () => {
-    document.documentElement.toggleAttribute("data-pointing", pointing);
+    document.documentElement.toggleAttribute(MARK, pointing);
   };
   // Capture: a control that keeps the event to itself is still heard.
   const options = { capture: true, passive: true };

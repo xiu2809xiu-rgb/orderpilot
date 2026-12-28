@@ -123,20 +123,22 @@ describe("dictation languages: the choice", () => {
     );
   });
 
-  it("keeps the picker out of the input row, under it, with a visible label", async () => {
+  it("stands right before the microphone, and both before Send, in the box of the question", async () => {
     installFakeSpeech({ available: ["available"] });
-    const { dialog } = await start();
+    const { dialog, field } = await start();
     await within(dialog).findByRole("button", MIC);
-    const select = picker(dialog);
-    expect(select.closest(".kit-prompt-bar")).toBeNull();
-    expect(mic(dialog).closest(".kit-prompt-bar")).not.toBeNull();
-    const bar = must(dialog.querySelector(".kit-prompt-bar"));
-    expect(
-      bar.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    const label = within(dialog).getByText("Dictation language");
-    expect(label).toHaveAttribute("aria-hidden", "true");
-    expect(label).toBeVisible();
+    const bar = must(field.closest<HTMLElement>(".kit-prompt-bar"));
+    const controls = [
+      ...bar.querySelectorAll("textarea, button, [role=combobox]"),
+    ];
+    expect(controls).toEqual([
+      field,
+      picker(dialog),
+      mic(dialog),
+      within(dialog).getByRole("button", { name: "Send question" }),
+    ]);
+    // Its name is for a screen reader: what it is about stands beside it.
+    expect(within(dialog).queryByText("Dictation language")).toBeNull();
   });
 
   it.each([
@@ -190,11 +192,35 @@ describe("dictation languages: the choice", () => {
         name: "Dictate your question in Chinese (Mandarin, Simplified)",
       }),
     ).toBeVisible();
+    // Said and not shown: the field beside the microphone shows it.
+    const said = within(dialog).getByText(
+      "Dictation language: Chinese (Mandarin, Simplified).",
+    );
+    expect(said).toHaveRole("status");
+    expect(said).toHaveClass("sr-only");
+  });
+
+  it("shows what the microphone is doing over the question, not between it and the foot", async () => {
+    const browser = installFakeSpeech({ available: ["available"] });
+    const view = await start();
+    const { dialog } = view;
+    // With nothing to say, neither its line nor the answers' takes any room there.
+    const silent = within(dialog)
+      .getAllByRole("status")
+      .filter((line) => line.textContent === "");
+    expect(silent).toHaveLength(2);
+    for (const line of silent) expect(line).toHaveClass("sr-only");
+    await press(view, browser);
+    act(() => {
+      browser.latest().begin();
+    });
+    const listening = within(dialog).getByText(/^Listening on this computer/);
+    expect(listening).not.toHaveClass("sr-only");
+    const question = within(dialog).getByRole("textbox", { name: "Ask Spark" });
     expect(
-      within(dialog).getByText(
-        "Dictation language: Chinese (Mandarin, Simplified).",
-      ),
-    ).toBeVisible();
+      listening.compareDocumentPosition(question) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("is locked while setting up, and a press on it then opens nothing", async () => {

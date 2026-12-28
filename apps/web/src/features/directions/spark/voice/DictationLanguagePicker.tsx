@@ -7,6 +7,10 @@ import {
   type DictationLanguageId,
 } from "./dictationLanguage";
 
+/** No edge and no ground of its own until it is pointed at, opened or reached with the keys. */
+const QUIET =
+  "w-auto border-transparent bg-transparent ps-3 pe-2 text-muted-foreground hover:border-transparent hover:bg-(--dx-hover-bg) hover:text-foreground data-[state=open]:bg-(--dx-hover-bg) data-[state=open]:text-foreground in-data-pointing:focus-visible:border-transparent disabled:hover:border-transparent disabled:hover:bg-transparent";
+
 interface DictationLanguagePickerProps {
   language: DictationLanguageId;
   onChange: (language: DictationLanguageId) => void;
@@ -16,7 +20,8 @@ interface DictationLanguagePickerProps {
 
 /**
  * The language of dictation. Each option is in its own script and carries its
- * own `lang`, so a screen reader voices it in that language. When the field is
+ * own `lang`, so a screen reader voices it in that language. It is drawn as
+ * quietly as the microphone beside it, inside the box of the question. When it is
  * locked while it holds the keyboard, the keyboard goes to the microphone
  * rather than being lost.
  */
@@ -36,8 +41,8 @@ export function DictationLanguagePicker({
   return (
     <SelectMenu
       aria-label={t("input.dictation.language.label")}
-      size="sm"
-      className="fs-12 w-auto shrink-0"
+      fitsChoice
+      className={QUIET}
       value={language}
       disabled={disabled}
       options={DICTATION_LANGUAGES.map((entry) => ({

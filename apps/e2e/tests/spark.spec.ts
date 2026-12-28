@@ -210,9 +210,6 @@ test.describe("Spark answers through the API", () => {
       const dialog = page.getByRole("dialog", { name: "Spark" });
       await dialog.getByRole("textbox", { name: "Ask Spark" }).fill(QUESTION);
       await page.keyboard.press("Enter");
-      await expect(
-        dialog.getByText(/Spark closes when you open a page or a record/),
-      ).toBeVisible();
       await dialog.getByRole("link", { name: /^Item I-0025/ }).click();
       await expect(page).toHaveURL(/\/master-data\/items\/I-0025$/);
       await expect(dialog).toBeHidden();

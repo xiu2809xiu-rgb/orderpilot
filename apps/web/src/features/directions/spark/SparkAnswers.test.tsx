@@ -66,8 +66,12 @@ describe("a question while Spark works", () => {
       name: /Working on it/,
     });
     expect(line).toHaveTextContent(/^Working on it\d+ s$/);
+    const mark = within(dialog).getByRole("img", { name: "Spark is working" });
+    expect(mark).toBeVisible();
+    expect(mark).toHaveAttribute("data-state", "thinking");
+    // Under the name too, where a screen reader is told of the change.
     expect(
-      within(dialog).getByRole("img", { name: "Spark is working" }),
+      within(dialog).getByText("Working on it", { selector: "[role=status]" }),
     ).toBeVisible();
     // No answer, and no label of who wrote one, until there is an answer.
     expect(thread(dialog).queryByText("Mock AI")).toBeNull();
