@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import type { PrimaryAction } from "./primaryAction";
+import { ProgressButton } from "./ProgressButton";
 
 /**
  * The page's one primary button, with the N key's hint. It is a link when the
@@ -11,10 +12,7 @@ export function PrimaryButton({ action }: { action: PrimaryAction }) {
   const Icon = action.icon ?? Plus;
   const content = (
     <>
-      <Icon
-        aria-hidden="true"
-        className={action.busy ? "motion-safe:animate-spin" : undefined}
-      />
+      <Icon aria-hidden="true" />
       {action.label}
       <kbd
         aria-hidden="true"
@@ -32,15 +30,13 @@ export function PrimaryButton({ action }: { action: PrimaryAction }) {
     );
   }
   return (
-    <Button
-      onClick={action.busy ? undefined : action.onRun}
+    <ProgressButton
+      progress={action.busy ? "working" : "idle"}
       disabled={action.disabled}
-      aria-disabled={action.busy ? true : undefined}
-      aria-busy={action.busy ? true : undefined}
       aria-keyshortcuts="N"
-      className="aria-disabled:cursor-wait aria-disabled:opacity-70"
+      onClick={action.onRun}
     >
       {content}
-    </Button>
+    </ProgressButton>
   );
 }

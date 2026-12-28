@@ -35,14 +35,20 @@ const ICON_EDGE = {
  * (#638). The marks are important on purpose: a variant's dark-theme and press
  * fills come later in the stylesheet than these, and its dark hover fill is more
  * specific, so without the marks they would draw over the state.
+ *
+ * A button that shows its own work (ProgressButton) keeps its colour meanwhile.
+ * The buttons beside it turn grey only after 300 ms, so a save that is quicker
+ * than that does not make them blink. The keyboard's ring never waits.
  */
+const OFF_WAITS =
+  "disabled:delay-300 aria-disabled:delay-300 focus-visible:delay-0!";
 const OFF_FILLED =
-  "disabled:bg-disabled! disabled:text-disabled-foreground! aria-disabled:bg-disabled! aria-disabled:text-disabled-foreground!";
+  "disabled:bg-disabled! disabled:text-disabled-foreground! aria-disabled:not-data-progress:bg-disabled! aria-disabled:not-data-progress:text-disabled-foreground!";
 const OFF_QUIET =
-  "disabled:bg-transparent! disabled:text-disabled-foreground! aria-disabled:bg-transparent! aria-disabled:text-disabled-foreground!";
+  "disabled:bg-transparent! disabled:text-disabled-foreground! aria-disabled:not-data-progress:bg-transparent! aria-disabled:not-data-progress:text-disabled-foreground!";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-(--motion-fast) outline-none motion-safe:pointer-coarse:active:scale-98 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  `${OFF_WAITS} inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all duration-(--motion-fast) outline-none motion-safe:pointer-coarse:active:scale-98 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4`,
   {
     variants: {
       variant: {

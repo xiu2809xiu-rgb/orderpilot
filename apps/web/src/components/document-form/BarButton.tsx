@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
+import type { Progress } from "@/components/common/useProgress";
 import {
   Tooltip,
   TooltipContent,
@@ -14,6 +15,8 @@ interface BarButtonProps {
   /** Why it cannot run yet. The button stays in the Tab order and says so. */
   blocked?: string | undefined;
   shortcut?: string;
+  /** What it shows of the save it started, or that Ctrl+S did. */
+  progress?: Progress;
   onRun: () => void;
   /** Called when a blocked button is pressed, so the bar can say why in plain sight. */
   onBlockedPress?: () => void;
@@ -35,6 +38,7 @@ export function BarButton({
   primary = false,
   blocked,
   shortcut,
+  progress = "idle",
   onRun,
   onBlockedPress,
 }: BarButtonProps) {
@@ -43,10 +47,11 @@ export function BarButton({
     <>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button
+          <ProgressButton
             type="button"
             variant={primary ? "default" : "outline"}
             size="sm"
+            progress={progress}
             aria-disabled={blocked ? true : undefined}
             aria-describedby={blocked ? reasonId : undefined}
             aria-keyshortcuts={shortcut}
@@ -58,7 +63,7 @@ export function BarButton({
           >
             {Icon ? <Icon aria-hidden="true" /> : null}
             {label}
-          </Button>
+          </ProgressButton>
         </TooltipTrigger>
         {blocked ? <TooltipContent>{blocked}</TooltipContent> : null}
       </Tooltip>

@@ -3,13 +3,16 @@ import {
   ACTION_REASON_MAX_LENGTH,
 } from "@orderpilot/shared";
 import { useEffect } from "react";
+import { useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { matchesShortcut, shortcut } from "@/app/shell/shortcutRegistry";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { toast } from "@/components/common/toast";
 import {
   FormShell,
   TextAreaField,
   useFormSave,
+  useSaveProgress,
   useZodForm,
 } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -65,6 +68,8 @@ export function ReasonDialog({
       onOpenChange(false);
     },
   });
+  const { isSubmitting } = useFormState({ control: form.control });
+  const { progress } = useSaveProgress(form, isSubmitting);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -112,15 +117,16 @@ export function ReasonDialog({
             >
               {t("reason.cancel")}
             </Button>
-            <Button
+            <ProgressButton
               type="button"
+              progress={progress}
               className="pointer-coarse:h-11"
               onClick={() => {
                 void confirm();
               }}
             >
               {confirmLabel}
-            </Button>
+            </ProgressButton>
           </DialogFooter>
         </FormShell>
       </DialogContent>
