@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Download, Locator, Page } from "@playwright/test";
+import type { Download, Locator, Page, Request } from "@playwright/test";
 import {
   chooseAttachment,
   chooseOrder,
@@ -48,6 +48,11 @@ const cornerOf = (page: Page) => page.getByRole("region", { name: "Messages" });
 
 const barOf = (page: Page) =>
   page.getByRole("progressbar", { name: "Reading customer order.pdf" });
+
+/** Whether this is the file on its way to the server. */
+const isTheFile = (request: Request) =>
+  request.method() === "POST" &&
+  new URL(request.url()).pathname === "/api/v1/documents";
 
 /** What the card says at each moment of the reading, and how full its bar is. */
 const SAYS = {
@@ -181,7 +186,10 @@ for (const { name, size } of BOTH) {
       await chooseOrder(page, { padding: SCAN });
       await slowUploads(page, VERY_SLOW);
       await readOf(page).click();
+      // Seen to stop here: any file ends with its page, and this one is left below.
+      const stopped = page.waitForEvent("requestfailed", isTheFile);
       await cardOf(page).getByRole("button", { name: "Cancel" }).click();
+      await stopped;
       await expect(readOf(page)).toBeFocused();
       await expect(readOf(page)).toBeEnabled();
       await expect(cardOf(page)).toHaveCount(0);
@@ -244,11 +252,7 @@ test.describe("A purchase order whose page is left while it is on its way", () =
     await signInAs(page, "SUPPORT", { fresh: true });
     await chooseOrder(page, { padding: SCAN });
     await slowUploads(page, SLOW);
-    const answer = page.waitForResponse(
-      (each) =>
-        each.request().method() === "POST" &&
-        new URL(each.url()).pathname === "/api/v1/documents",
-    );
+    const answer = page.waitForResponse((each) => isTheFile(each.request()));
     await readOf(page).click();
     await expect(cardOf(page)).toBeVisible();
     await page
