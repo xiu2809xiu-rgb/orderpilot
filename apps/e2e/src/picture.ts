@@ -20,8 +20,15 @@ export interface PictureFixtures {
    * a panel of its own, so a full-page picture would cut it off: to show more,
    * give the set a taller viewport. With a `part` it takes that part alone:
    * with a `deviceScaleFactor` above 1, that shows a small thing large.
+   *
+   * Every movement is brought to its end first. `held` leaves it where the set
+   * has stopped it, for a picture of something on its way.
    */
-  readonly picture: (name: string, part?: Locator) => Promise<void>;
+  readonly picture: (
+    name: string,
+    part?: Locator,
+    options?: { held?: boolean },
+  ) => Promise<void>;
 }
 
 /** The `test` of a picture set: each page opens in the theme of its project. */
@@ -34,13 +41,13 @@ export const test = base.extend<PictureFixtures>({
       },
       { key: THEME_KEY, value: theme },
     );
-    await use(async (name, part) => {
+    await use(async (name, part, { held = false } = {}) => {
       await page.evaluate(async () => {
         await document.fonts.ready;
       });
       await (part ?? page).screenshot({
         path: path.join(PICTURES_DIR, `${name}-${theme}.png`),
-        animations: "disabled",
+        animations: held ? "allow" : "disabled",
       });
     });
   },

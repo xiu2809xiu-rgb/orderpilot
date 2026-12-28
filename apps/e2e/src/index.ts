@@ -7,6 +7,7 @@ export { decideTheFields } from "./decide-fields.js";
 export { BASE_URL, apiUrl } from "./env.js";
 export { changeDraft, storeNewDraft, submitNewOrder } from "./orders.js";
 export { expect, test, type E2eOptions } from "./fixtures.js";
+export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { testWithNetwork } from "./network.js";
 export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";

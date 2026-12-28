@@ -190,6 +190,15 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A398 | An answer, and the conversations before it, in light and in dark         | Every word of the panel has a contrast of 4.5:1 or more, also on a row under the pointer                           | End-to-end | Today (#728: `spark-panel.spec.ts`) |
 | A399 | The Spark button is pointed at and pressed, then the mouse closes Spark  | The button's hint goes at the press, and the focus that comes back to the button does not bring it back            | End-to-end | Today (#728: `spark-panel.spec.ts`) |
 
+### Movement that informs (area 1, #729)
+
+| #    | Case                                                              | Expected                                                                                               | Level      | Status                                                     |
+| ---- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------- |
+| A400 | Another page, tab, section or open record is picked               | The highlight sets off where the last one had it, is seen whole on its way, and ends on the picked one | End-to-end | Today (#729: `motion.spec.ts`)                             |
+| A401 | A second section is picked while the highlight is on its way      | It sets off from where it is by then, and there is still one highlight                                 | End-to-end | Today (#729: `motion.spec.ts`)                             |
+| A402 | An entry is picked with reduced motion                            | The highlight is on it at once, and nothing moves                                                      | End-to-end | Today (#729: `motion.spec.ts`)                             |
+| A403 | The movement cannot be loaded, or the browser knows no animations | The highlight changes its place at once, and picking works                                             | Unit       | Today (#729: `useGlide.offline.test.tsx`, `glide.test.ts`) |
+
 ### The type of a document (area 1, #64)
 
 | #    | Case                                                                                         | Expected                                                                                                                                                  | Level                 | Status                                                                      |

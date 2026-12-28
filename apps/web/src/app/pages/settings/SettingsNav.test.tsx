@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { fakeMotion } from "@/test/fakeMotion";
 import { SettingsPage } from "../SettingsPage";
 import { pictureItem, serveReview } from "./reviewTestKit";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
@@ -26,6 +27,20 @@ describe("the section list", () => {
       "role",
       "status",
     );
+  });
+
+  it("lets the mark of the section glide to the section a person picks", async () => {
+    const runs = fakeMotion();
+    renderSettings(<SettingsPage />);
+    const link = within(nav()).getByRole("link", { name: "Appearance" });
+    await waitFor(() => {
+      expect(nav()).toHaveAttribute("data-glides");
+    });
+    await userEvent.click(link);
+    await waitFor(() => {
+      expect(link).toHaveAttribute("data-glide", "on");
+    });
+    expect(runs.map((run) => run.entry)).toEqual([link, link]);
   });
 
   it("falls back to Account when the section is missing or unknown", async () => {
