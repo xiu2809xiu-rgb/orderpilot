@@ -1,0 +1,61 @@
+[
+ {
+  "id": 82,
+  "file": "apps/web/src/components/ui/glide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/glide.test.ts"
+  ],
+  "from": 4093,
+  "to": 4127,
+  "put": "",
+  "line": 115,
+  "what": "property gone",
+  "was": "attributeFilter: [attribute], "
+ },
+ {
+  "id": 110,
+  "file": "apps/web/src/components/ui/useGlide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/useGlide.test.tsx",
+   "src/components/ui/useGlide.offline.test.tsx"
+  ],
+  "from": 1697,
+  "to": 1708,
+  "put": "",
+  "line": 57,
+  "what": "item gone",
+  "was": "attribute, "
+ },
+ {
+  "id": 111,
+  "file": "apps/web/src/components/ui/useGlide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/useGlide.test.tsx",
+   "src/components/ui/useGlide.offline.test.tsx"
+  ],
+  "from": 1708,
+  "to": 1715,
+  "put": "",
+  "line": 57,
+  "what": "item gone",
+  "was": "value, "
+ },
+ {
+  "id": 112,
+  "file": "apps/web/src/components/ui/useGlide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/useGlide.test.tsx",
+   "src/components/ui/useGlide.offline.test.tsx"
+  ],
+  "from": 1713,
+  "to": 1719,
+  "put": "",
+  "line": 57,
+  "what": "item gone",
+  "was": ", also"
+ }
+]
