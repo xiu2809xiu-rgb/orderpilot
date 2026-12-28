@@ -12,10 +12,10 @@ const LEAVE_MS = 120;
 
 interface HoverTipOptions {
   /**
-   * The element stands round a button and is not the button itself. Focus does
-   * not bubble, so it listens for `focusin` and `focusout`. Such a tip says what
-   * the button does before it is pressed: a press puts it away, and the focus
-   * that comes with a press, or is given back after one, does not bring it back.
+   * The element stands round a button. Its tip says what the button does before
+   * it is pressed, so a press puts it away, and focus that a mouse or a finger
+   * brings does not show it again. A word has no press: a finger that taps it
+   * reads its tip for as long as the word has the focus.
    */
   aroundAButton?: boolean;
   /** Called on each pointer or focus, to ask for the tooltip's code; keep it stable. */
@@ -78,9 +78,7 @@ export function useHoverTip(
       onArm?.();
       setArmed(true);
     };
-    const onEnter = (event: PointerEvent) => {
-      // A finger on a button presses it: there is no moment before.
-      if (aroundAButton && event.pointerType === "touch") return;
+    const onEnter = () => {
       arm();
       enterElement();
     };
@@ -92,19 +90,18 @@ export function useHoverTip(
     const onBlur = () => {
       setFocused(false);
     };
-    const focusIn = aroundAButton ? "focusin" : "focus";
-    const focusOut = aroundAButton ? "focusout" : "blur";
     if (aroundAButton) el.addEventListener("pointerdown", close);
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", settle);
-    el.addEventListener(focusIn, onFocus);
-    el.addEventListener(focusOut, onBlur);
+    // These two also reach an element that stands round the one with the focus.
+    el.addEventListener("focusin", onFocus);
+    el.addEventListener("focusout", onBlur);
     return () => {
       el.removeEventListener("pointerdown", close);
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", settle);
-      el.removeEventListener(focusIn, onFocus);
-      el.removeEventListener(focusOut, onBlur);
+      el.removeEventListener("focusin", onFocus);
+      el.removeEventListener("focusout", onBlur);
       window.clearTimeout(timer.current);
     };
   }, [element, aroundAButton, onArm, enterElement, settle, close]);

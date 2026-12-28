@@ -83,6 +83,18 @@ describe("the tip of a top bar button", () => {
     expect(button).toHaveFocus();
   });
 
+  it("shows its words on keyboard focus, and goes when the focus moves on", async () => {
+    const { user, button } = renderHint();
+    await user.tab();
+    expect(button).toHaveFocus();
+    await tipBox();
+    await user.tab();
+    expect(button).not.toHaveFocus();
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+  });
+
   it("closes when the pointer leaves both the button and the tip", async () => {
     const { user, button } = renderHint();
     await user.hover(button);
