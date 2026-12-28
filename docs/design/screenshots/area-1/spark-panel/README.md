@@ -6,7 +6,7 @@ Taken on 28 Dec 2026 by the pictures workflow from Docker builds, with the seede
 | ---------------------------------------------- | ----------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Just opened                                    | 1440 by 900 | [light](before-empty-1440-light.png), [dark](before-empty-1440-dark.png) | [light](after-empty-1440-light.png), [dark](after-empty-1440-dark.png)         |
 | The same on a phone                            | 390 by 844  | [light](before-empty-390-light.png), [dark](before-empty-390-dark.png)   | [light](after-empty-390-light.png), [dark](after-empty-390-dark.png)           |
-| The mark beside the name, three times its size | 1440 by 900 | [light](before-orb-light.png), [dark](before-orb-dark.png)               | [light](after-orb-light.png), [dark](after-orb-dark.png)                       |
+| The panel with its mark in motion, at 3 pixels | 1440 by 900 | [light](before-orb-light.png), [dark](before-orb-dark.png)               | [light](after-orb-light.png), [dark](after-orb-dark.png)                       |
 | An answer with its sources                     | 1440 by 900 | [light](before-sources-1440-light.png)                                   | [light](after-sources-1440-light.png), [dark](after-sources-1440-dark.png)     |
 | The same on a phone                            | 390 by 844  | [light](before-sources-390-light.png)                                    | [light](after-sources-390-light.png), [dark](after-sources-390-dark.png)       |
 | The conversations before this one, on a phone  | 390 by 844  | [light](before-recent-390-light.png)                                     | [light](after-recent-390-light.png)                                            |
@@ -17,4 +17,4 @@ Taken on 28 Dec 2026 by the pictures workflow from Docker builds, with the seede
 | Beside two open records                        | 1440 by 900 | [light](before-strip-1440-light.png)                                     | [light](after-strip-1440-light.png)                                            |
 | Maximised                                      | 1440 by 900 | [light](before-maximised-1440-light.png)                                 | [light](after-maximised-1440-light.png), [dark](after-maximised-1440-dark.png) |
 
-All but the pictures of the mark are taken with reduced motion, so they show its still version. The set had no picture of the listening before this change.
+The third row is the panel alone, with three pixels where the others have one. All the others are taken with reduced motion, so they show the still version of the mark. The set had no picture of the listening before this change.
