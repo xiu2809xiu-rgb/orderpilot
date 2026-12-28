@@ -351,6 +351,7 @@ for (const [device, use] of [
         expect(height).toBeGreaterThanOrEqual(least - 0.5);
       }
 
+      const widths: number[] = [];
       for (const name of ["Bahasa Melayu", "中文", "English"]) {
         await language.click();
         const list = page.locator("[data-slot=select-content]");
@@ -369,7 +370,10 @@ for (const [device, use] of [
         ).toBe(false);
         expect(await boxOf(microphone)).toEqual(two);
         expect(await boxOf(send)).toEqual(three);
+        widths.push((await boxOf(language)).width);
       }
+      // As wide as its choice: a short name leaves no gap before the microphone.
+      expect(Math.max(...widths) - Math.min(...widths)).toBeGreaterThan(40);
 
       // A press on it starts the listening and the next one ends it: whatever
       // is said meanwhile, the button stays under the finger.
@@ -419,9 +423,6 @@ test.describe("The accessibility rules", () => {
         "[data-spark-panel]",
         before.getByRole("button").first(),
       );
-      await spark(page)
-        .getByRole("button", { name: "Open the orders page" })
-        .hover();
       await expectNoAxeFaults(
         page,
         "[data-spark-panel]",

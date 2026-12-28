@@ -18,6 +18,7 @@ import {
   conversationIdOf,
   loadSparkWords,
   message,
+  never,
   openPanel,
   panel,
   problemBody,
@@ -155,6 +156,17 @@ describe("the recent conversations", () => {
     }),
     conversation({ id: conversationIdOf(8), title: null, messageCount: 1 }),
   ];
+
+  it("says that they are on their way, to a screen reader too", async () => {
+    serveSpark();
+    server.use(http.get("*/api/v1/spark/conversations", () => never()));
+    panel();
+    const dialog = await openPanel();
+    expect(
+      within(dialog).getByText("Loading your recent conversations")
+        .parentElement,
+    ).toHaveRole("status");
+  });
 
   it("lists the person's own, newest first as the API gives them, and says when each was last used", async () => {
     const ago = (days: number) =>

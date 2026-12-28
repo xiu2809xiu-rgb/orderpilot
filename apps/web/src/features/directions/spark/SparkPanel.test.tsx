@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { tokenSpring } from "@/components/kit/spring";
 import { axeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import SparkPanel from "./SparkPanel";
@@ -157,6 +158,15 @@ describe("the Spark panel", () => {
     expect(label).toHaveClass("text-muted-foreground");
     expect(label).not.toHaveClass("text-foreground");
     expect(timer).toHaveClass("text-faint-foreground");
+  });
+
+  it("hands its style sheet the spring of the page's own tokens", async () => {
+    serveSpark();
+    panel();
+    const { style } = await openPanel();
+    const { css, ms } = tokenSpring();
+    expect(style.getPropertyValue("--spark-ease")).toBe(css);
+    expect(style.getPropertyValue("--spark-ms")).toBe(`${String(ms)}ms`);
   });
 
   it("closes from its button", async () => {

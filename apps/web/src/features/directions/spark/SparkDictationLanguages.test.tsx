@@ -203,11 +203,17 @@ describe("dictation languages: the choice", () => {
   it("shows what the microphone is doing over the question, not between it and the foot", async () => {
     const browser = installFakeSpeech({ available: ["available"] });
     const view = await start();
+    const { dialog } = view;
+    // With nothing to say, neither its line nor the answers' takes any room there.
+    const silent = within(dialog)
+      .getAllByRole("status")
+      .filter((line) => line.textContent === "");
+    expect(silent).toHaveLength(2);
+    for (const line of silent) expect(line).toHaveClass("sr-only");
     await press(view, browser);
     act(() => {
       browser.latest().begin();
     });
-    const { dialog } = view;
     const listening = within(dialog).getByText(/^Listening on this computer/);
     expect(listening).not.toHaveClass("sr-only");
     const question = within(dialog).getByRole("textbox", { name: "Ask Spark" });
