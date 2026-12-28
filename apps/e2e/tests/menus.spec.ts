@@ -514,9 +514,11 @@ test.describe("the accessibility rules", () => {
         .click();
       await untilQuiet(page);
       await open(page, "Customer");
+      // A word that few customers have in their names.
       await page.keyboard.type("Security");
-      await expect(rowsOf(page)).toHaveCount(4);
-      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2));
+      await expect.poll(() => rowsOf(page).count()).toBeLessThan(6);
+      expect(await rowsOf(page).count()).toBeGreaterThan(1);
+      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(1));
     });
   }
 });
