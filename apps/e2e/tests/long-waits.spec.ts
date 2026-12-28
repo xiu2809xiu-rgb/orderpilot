@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Download, Locator, Page } from "@playwright/test";
 import {
+  chooseAttachment,
   chooseOrder,
   expect,
   expectNoAxeFaults,
@@ -8,6 +9,7 @@ import {
   openItemsAndHoldTheRest,
   signInAs,
   slowUploads,
+  storeNewDraft,
   tellTheReading,
   test,
   untilQuiet,
@@ -42,6 +44,8 @@ const readOf = (page: Page) =>
 const cardOf = (page: Page) =>
   page.getByRole("region", { name: "customer order.pdf", exact: true });
 
+const cornerOf = (page: Page) => page.getByRole("region", { name: "Messages" });
+
 const barOf = (page: Page) =>
   page.getByRole("progressbar", { name: "Reading customer order.pdf" });
 
@@ -54,15 +58,14 @@ const SAYS = {
   fields: { now: "Reading the fields", count: "Step 4 of 4", full: "75" },
 } satisfies Record<(typeof WAITING_MOMENTS)[number], unknown>;
 
-/** Notes, before each picture is drawn, whether Read has its ring and how full which bar is. */
+/** Notes, before each picture is drawn, whether Read is seen with its ring and how full which bar is. */
 const noteTheWait = (page: Page) =>
   page.evaluateHandle(() => {
     const bars = new Set<Element>();
     const noted = { ring: false, bars, full: [] as number[] };
     new MutationObserver(() => {
-      if (document.querySelector('button[data-progress="working"]')) {
-        noted.ring = true;
-      }
+      const read = document.querySelector('button[data-progress="working"]');
+      if (read?.checkVisibility()) noted.ring = true;
       const bar = document.querySelector(
         '[role="progressbar"][aria-label^="Reading "]',
       );
@@ -116,10 +119,13 @@ for (const { name, size } of BOTH) {
       await expect(readOf(page)).toBeHidden();
       await expect(card.getByText("Sending your file")).toBeVisible();
       await expect(card.getByText(/^\d+ K?B of \d+ KB$/)).toBeVisible();
-      await expect(card.getByRole("button", { name: "Cancel" })).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(card.getByRole("button", { name: "Cancel" })).toBeFocused();
       const places = await placesIn(card);
       expect(places).toHaveLength(2);
       await stored;
+      // Cancel has gone, and what stands there now is not pressed by mistake.
+      await expect(title).toBeFocused();
 
       for (const moment of WAITING_MOMENTS) {
         await tell(moment);
@@ -189,6 +195,46 @@ for (const { name, size } of BOTH) {
   });
 }
 
+for (const { name, size } of BOTH) {
+  test.describe(`A file for an order on ${name}`, () => {
+    test.use(size);
+
+    test("shows in the dialog how much of it has left, until it is attached", async ({
+      page,
+    }) => {
+      const { orderNo } = await storeNewDraft();
+      await signInAs(page, "SUPPORT", { fresh: true });
+      const dialog = await chooseAttachment(page, orderNo, { padding: SCAN });
+      const letGo = await slowUploads(page, VERY_SLOW);
+      const attach = dialog.getByRole("button", {
+        name: "Attach",
+        exact: true,
+      });
+      await attach.click();
+      const bar = dialog.getByRole("progressbar", {
+        name: "Attaching customer order.pdf",
+      });
+      await expect(bar).toBeVisible();
+      await expect(bar).toHaveAttribute("aria-valuetext", /^\d+ KB of \d+ KB$/);
+      // Half of the bar is the file, and half is its link to the order.
+      const share = Number(await bar.getAttribute("aria-valuenow"));
+      expect(share).toBeGreaterThan(0);
+      expect(share).toBeLessThan(50);
+      await expect(attach).toHaveAttribute("data-progress", "working");
+      await expectNoAxeFaults(page, '[role="dialog"]');
+      await expect(dialog).toBeVisible();
+      await letGo();
+      await expect(dialog).toBeHidden({ timeout: 30_000 });
+      await expect(
+        cornerOf(page).getByText(`File attached to ${orderNo}`),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "customer order.pdf" }),
+      ).toBeVisible();
+    });
+  });
+}
+
 test.describe("A purchase order whose page is left while it is on its way", () => {
   test.use(LAPTOP);
 
@@ -221,8 +267,6 @@ test.describe("A purchase order whose page is left while it is on its way", () =
     ).toBeVisible();
   });
 });
-
-const cornerOf = (page: Page) => page.getByRole("region", { name: "Messages" });
 
 /** Where the tools of a list stand, and how wide they are. */
 const toolsOf = (page: Page) =>

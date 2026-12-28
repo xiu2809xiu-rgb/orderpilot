@@ -1,10 +1,12 @@
 import {
+  chooseAttachment,
   chooseOrder,
   expect,
   exportAsCsv,
   openItemsAndHoldTheRest,
   signInAs,
   slowUploads,
+  storeNewDraft,
   tellTheReading,
   WAITING_MOMENTS,
 } from "../src/index.js";
@@ -57,6 +59,22 @@ for (const { width, height, phone } of [
       ).toBeVisible({ timeout: 30_000 });
       await page.mouse.move(1, 1);
       await picture(`wait-read-${String(width)}`);
+    });
+
+    test("a file is attached to an order", async ({ page, picture }) => {
+      const { orderNo } = await storeNewDraft();
+      await signInAs(page, "SUPPORT", { fresh: true });
+      const dialog = await chooseAttachment(page, orderNo, {
+        padding: 240_000,
+      });
+      await slowUploads(page, 20_000);
+      await dialog.getByRole("button", { name: "Attach", exact: true }).click();
+      await page.mouse.move(1, 1);
+      const bar = dialog.getByRole("progressbar");
+      await expect
+        .poll(async () => Number(await bar.getAttribute("aria-valuenow")))
+        .toBeGreaterThan(10);
+      await picture(`wait-attach-${String(width)}`);
     });
 
     test("an export is put together", async ({ page, picture }) => {

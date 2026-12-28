@@ -12,6 +12,7 @@ export { testWithNetwork } from "./network.js";
 export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";
 export {
+  chooseAttachment,
   chooseOrder,
   exportAsCsv,
   openItemsAndHoldTheRest,

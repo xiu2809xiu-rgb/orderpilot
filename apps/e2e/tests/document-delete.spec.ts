@@ -66,10 +66,18 @@ test("Support deletes their own upload after reading it, and the page leaves it"
   await expect(page.getByText("customer order to delete.pdf")).toHaveCount(0);
   // The address of the deleted upload now says it is gone, as a notice: nothing
   // failed that could be checked again.
+  let asked = 0;
+  const id = new URL(address).searchParams.get("document") ?? "";
+  page.on("request", (request) => {
+    if (request.url().endsWith(`/api/v1/documents/${id}`)) asked += 1;
+  });
   await page.goto(address);
   await expect(
     page.getByText(/was removed, or it is not one of yours/),
   ).toBeVisible();
+  // While a document is read the page asks every second, and never of this one.
+  await page.waitForTimeout(2_500);
+  expect(asked).toBe(1);
   await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
     0,
   );

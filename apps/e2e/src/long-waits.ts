@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { untilQuiet } from "./quiet.js";
 
 const DEMO_PDF = path.resolve(
@@ -23,38 +23,73 @@ async function newOrder(padding: number): Promise<Buffer> {
   return Buffer.concat([order, Buffer.from(more, "latin1")]);
 }
 
-/**
- * Chooses a new demo order on the upload page and says that it is synthetic, so
- * that Read can be pressed. One sign-in may send ten files an hour.
- */
-export async function chooseOrder(
-  page: Page,
-  { name = "customer order.pdf", padding = 0 } = {},
+/** Puts such a file into a file field, and says that it is synthetic. */
+async function choose(
+  within: Page | Locator,
+  field: Locator,
+  { name = "customer order.pdf", padding = 0 },
 ): Promise<void> {
-  await page.goto("/upload");
-  await page.locator('input[type="file"]').setInputFiles({
+  await field.setInputFiles({
     name,
     mimeType: "application/pdf",
     buffer: await newOrder(padding),
   });
-  await page
+  await within
     .getByRole("radio", { name: "Synthetic demo data: I made this file" })
     .click();
 }
 
-/** From now on the page sends no more than so many bytes a second. */
+/**
+ * Chooses a new demo order on the upload page, so that Read can be pressed. One
+ * sign-in may send ten files an hour.
+ */
+export async function chooseOrder(
+  page: Page,
+  file: { name?: string; padding?: number } = {},
+): Promise<void> {
+  await page.goto("/upload");
+  await choose(page, page.locator('input[type="file"]'), file);
+}
+
+/**
+ * Opens the page of a stored order and its attach dialog, and chooses a new
+ * demo order there, so that Attach can be pressed. Returns the dialog.
+ */
+export async function chooseAttachment(
+  page: Page,
+  orderNo: string,
+  file: { name?: string; padding?: number } = {},
+): Promise<Locator> {
+  await page.goto(`/orders/${orderNo}`);
+  await page.getByRole("button", { name: "Attach a file" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: `Attach a file to ${orderNo}`,
+  });
+  await choose(dialog, dialog.getByLabel("File to attach"), file);
+  return dialog;
+}
+
+/**
+ * From now on the page sends no more than so many bytes a second. What is
+ * returned gives it back its speed, also for a file that is on its way.
+ */
 export async function slowUploads(
   page: Page,
   bytesPerSecond: number,
-): Promise<void> {
+): Promise<() => Promise<void>> {
   const browser = await page.context().newCDPSession(page);
+  const speed = (uploadThroughput: number) =>
+    browser.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput,
+    });
   await browser.send("Network.enable");
-  await browser.send("Network.emulateNetworkConditions", {
-    offline: false,
-    latency: 0,
-    downloadThroughput: -1,
-    uploadThroughput: bytesPerSecond,
-  });
+  await speed(bytesPerSecond);
+  return async () => {
+    await speed(-1);
+  };
 }
 
 type Step = "done" | "active" | "waiting" | "stopped";
