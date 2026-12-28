@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { PayeeDecided } from "./PayeeDecided";
 import { PayeeVendorForm } from "./PayeeVendorForm";
@@ -131,12 +132,12 @@ export function PayeeAnswer({
             )}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
+            <ProgressButton
               id={PAYEE_OWN_ID}
               type="button"
               variant="outline"
               size="sm"
-              disabled={decide.busy}
+              progress={decide.busy ? "working" : "idle"}
               onClick={() => {
                 void decide.decideOwn(documentVersion).then((saved) => {
                   if (saved) close();
@@ -146,7 +147,7 @@ export function PayeeAnswer({
               className="pointer-coarse:h-11"
             >
               {t("payee.ask.own")}
-            </Button>
+            </ProgressButton>
             {vendorButton(t("payee.ask.vendor"))}
             {opened === "ask" ? (
               <Button

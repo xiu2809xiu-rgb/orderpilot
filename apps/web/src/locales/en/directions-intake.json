@@ -256,7 +256,6 @@
       "reader_error": "The reader met an error.",
       "storage_error": "The stored file could not be fetched.",
       "retry": "Try again",
-      "retrying": "Starting again",
       "noMore": "It has been tried the most times it can be. Add the file again to start over.",
       "retryFailed": "Could not start reading again",
       "ai_unavailable": "The reader of the fields could not be reached or did not answer. The text is read and kept: try again.",
@@ -653,7 +652,6 @@
     "confirmedFirst": "Reopen this document before deleting it.",
     "cancel": "Cancel",
     "confirm": "Delete upload",
-    "deleting": "Deleting",
     "retry": "Try again",
     "name": "Deleted upload"
   },

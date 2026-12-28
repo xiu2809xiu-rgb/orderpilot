@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Alert, AlertDescription } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +25,7 @@ export function DeleteUploadDialog({
   open,
   working,
   pending,
+  again,
   error,
   onCancel,
   onDelete,
@@ -32,6 +34,8 @@ export function DeleteUploadDialog({
   /** A job may still be running for it. */
   working: boolean;
   pending: boolean;
+  /** A try has failed since the dialog opened. */
+  again: boolean;
   error: unknown;
   onCancel: () => void;
   onDelete: () => void;
@@ -85,18 +89,14 @@ export function DeleteUploadDialog({
           >
             {t("delete.cancel")}
           </Button>
-          <Button
+          <ProgressButton
             type="button"
             variant="destructive"
-            disabled={pending}
+            progress={pending ? "working" : "idle"}
             onClick={onDelete}
           >
-            {pending
-              ? t("delete.deleting")
-              : error !== null
-                ? t("delete.retry")
-                : t("delete.confirm")}
-          </Button>
+            {again ? t("delete.retry") : t("delete.confirm")}
+          </ProgressButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

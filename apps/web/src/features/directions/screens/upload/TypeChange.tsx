@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { SelectMenu } from "@/components/common/SelectMenu";
 import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
@@ -77,18 +78,19 @@ export function TypeChange({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button
+        <ProgressButton
           type="button"
           variant="outline"
           size="sm"
-          disabled={busy || picked === null || picked === standing}
+          progress={busy ? "working" : "idle"}
+          disabled={picked === null || picked === standing}
           onClick={() => {
             if (picked) onSave(picked);
           }}
           className="pointer-coarse:h-11"
         >
           {t("type.actions.save")}
-        </Button>
+        </ProgressButton>
         {onCancel ? (
           <Button
             type="button"

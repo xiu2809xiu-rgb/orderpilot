@@ -14,16 +14,28 @@ export interface LineState {
 /** The ids of the controls of a row and a line, which focus is sent to by id. */
 export const confirmId = (field: FoundField) => `found-confirm-${field.id}`;
 export const editId = (field: FoundField) => `found-edit-${field.id}`;
+export const saveId = (field: FoundField) => `found-save-${field.id}`;
 export const reopenId = (field: FoundField) => `found-reopen-${field.id}`;
 export const dropId = (lineIndex: number) => `found-drop-${String(lineIndex)}`;
 export const restoreId = (lineIndex: number) =>
   `found-restore-${String(lineIndex)}`;
 export const CONFIRM_DOCUMENT_ID = "found-confirm-document";
+export const REOPEN_DOCUMENT_ID = "found-reopen-document";
 export const CONFIRMED_HEADING_ID = "found-confirmed-heading";
 /** Where focus goes when the only thing left is the type: the card that holds its buttons. */
 export const TYPE_CARD_ID = "document-type-card";
 /** The same for who gets paid. */
 export const PAYEE_CARD_ID = "document-payee-card";
+
+/** The id of the button whose decision is on its way, or null: there is one at a time. */
+export type Running = string | null;
+
+/** A button while a decision is on its way: a ring on the one that was pressed, and the others wait. */
+export const whileRunning = (running: Running, id: string) =>
+  ({
+    progress: running === id ? "working" : "idle",
+    disabled: running !== null && running !== id,
+  }) as const;
 
 export const isDecided = (field: FoundField) =>
   field.review.status !== "PENDING";

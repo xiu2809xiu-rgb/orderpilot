@@ -17,6 +17,7 @@ import type {
   DocumentsDecideFieldBody,
 } from "@/lib/api/generated/model";
 import type { FoundField } from "./foundFields";
+import { onThePage } from "./onThePage";
 import { payeeProgressIn } from "./payeeState";
 import {
   CONFIRM_DOCUMENT_ID,
@@ -30,9 +31,12 @@ import {
   progressOf,
   questionsLeft,
   questionsOf,
+  REOPEN_DOCUMENT_ID,
   reopenId,
   TYPE_CARD_ID,
   restoreId,
+  saveId,
+  type Running,
 } from "./reviewState";
 import { isConflict, refusalOf, type Refusal } from "./refusalCode";
 
@@ -58,6 +62,7 @@ export function useFieldReview(
   const client = useQueryClient();
   const fieldsKey = getDocumentsFieldsQueryKey(documentId);
   const inFlight = useRef(false);
+  const [running, setRunning] = useState<Running>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -86,10 +91,6 @@ export function useFieldReview(
         documentVersion: call.version,
       }),
   });
-  const busy =
-    fieldMutation.isPending ||
-    lineMutation.isPending ||
-    confirmMutation.isPending;
 
   const current = () =>
     client.getQueryData<DocumentsFields200>(fieldsKey)?.data;
@@ -123,32 +124,45 @@ export function useFieldReview(
       ),
     );
 
-  /** Runs one decision: alone, with its refusal kept and its origin refocused when it fails. */
+  /**
+   * Runs one decision, alone. `pressed` is the button that shows it, and `done`
+   * writes the answer down and names what takes focus next. A refusal is kept,
+   * and focus goes back to `origin`.
+   */
   async function run<T>(
     scope: Refusal["scope"],
     key: string,
+    pressed: string,
     origin: string | null,
     call: () => Promise<T>,
-    done: (answer: T) => void,
+    done: (answer: T) => string | null,
   ): Promise<Outcome> {
     if (inFlight.current) return null;
     inFlight.current = true;
     setRefusal(null);
+    setRunning(pressed);
+    let focus: string | null;
+    let outcome: Outcome;
     try {
-      done(await call());
-      return { ok: true };
+      focus = done(await call());
+      outcome = { ok: true };
     } catch (error) {
       const failed = refusalOf(scope, key, error);
       setRefusal(failed);
       if (isConflict(error)) await refetch();
       // A question about the document itself is on its card, not on the button that was pressed.
-      if (failed.code === "type_left") onFocus(TYPE_CARD_ID);
-      else if (failed.code === "payee_left") onFocus(PAYEE_CARD_ID);
-      else if (origin) onFocus(origin);
-      return { ok: false, refusal: failed };
-    } finally {
-      inFlight.current = false;
+      if (failed.code === "type_left") focus = TYPE_CARD_ID;
+      else if (failed.code === "payee_left") focus = PAYEE_CARD_ID;
+      else focus = origin;
+      outcome = { ok: false, refusal: failed };
     }
+    // The ring stays until the page shows the answer. Then the other buttons can
+    // be used again, and only a button that can be used takes focus.
+    await onThePage();
+    inFlight.current = false;
+    setRunning(null);
+    if (focus) onFocus(focus);
+    return outcome;
   }
 
   const said = (what: string, data = current()) => {
@@ -164,13 +178,15 @@ export function useFieldReview(
   function decideField(
     field: FoundField,
     body: DocumentsDecideFieldBody,
+    pressed: string,
     origin: string | null,
-    finish: (data: DocumentsFields200Data) => void,
+    next: (data: DocumentsFields200Data) => string | null,
     spoken: "confirmed" | "corrected" | "reopened",
   ) {
     return run(
       "field",
       field.id,
+      pressed,
       origin,
       () => fieldMutation.mutateAsync({ field, body }),
       (answer) => {
@@ -183,14 +199,14 @@ export function useFieldReview(
         const say = () => {
           said(t(`found.live.${spoken}`, { label: labelOf(field, t) }));
         };
-        const data = current();
-        if (data) finish(data);
         // The next press never waits for these: only the count of what is left does.
         if (cleared.length > 0) void refetch().then(say);
         // Whom it is made out to says whose paper it is.
         else if (MADE_OUT_TO_FIELDS.includes(field.key))
           void askPayee().then(say);
         else say();
+        const data = current();
+        return data ? next(data) : null;
       },
     );
   }
@@ -203,6 +219,7 @@ export function useFieldReview(
     return run(
       "document",
       "document",
+      reopen ? REOPEN_DOCUMENT_ID : CONFIRM_DOCUMENT_ID,
       reopen ? null : CONFIRM_DOCUMENT_ID,
       () =>
         confirmMutation.mutateAsync({ version: data.documentVersion, reopen }),
@@ -217,14 +234,6 @@ export function useFieldReview(
           confirmedById,
         }));
         void refetch();
-        const after = current();
-        if (reopen && after) {
-          onFocus(
-            nextTarget(after.fields, after.lineStates, null, questions(after)),
-          );
-        } else {
-          onFocus(CONFIRMED_HEADING_ID);
-        }
         setAnnouncement(
           t(
             reopen
@@ -232,12 +241,16 @@ export function useFieldReview(
               : "found.live.confirmedDocument",
           ),
         );
+        const after = current();
+        return reopen && after
+          ? nextTarget(after.fields, after.lineStates, null, questions(after))
+          : CONFIRMED_HEADING_ID;
       },
     );
   }
 
   return {
-    busy,
+    running,
     refusal,
     announcement,
     clearRefusal: () => {
@@ -248,11 +261,9 @@ export function useFieldReview(
         field,
         { action: "confirm", fieldVersion: version(field) },
         confirmId(field),
-        (data) => {
-          onFocus(
-            nextTarget(data.fields, data.lineStates, field, questions(data)),
-          );
-        },
+        confirmId(field),
+        (data) =>
+          nextTarget(data.fields, data.lineStates, field, questions(data)),
         "confirmed",
       ),
     /** The form shows its own refusal at its input, and focus stays there or returns to Edit. */
@@ -260,8 +271,9 @@ export function useFieldReview(
       decideField(
         field,
         { action: "correct", fieldVersion: version(field), value },
+        saveId(field),
         null,
-        () => undefined,
+        () => null,
         "corrected",
       ),
     reopenField: (field: FoundField) =>
@@ -269,22 +281,23 @@ export function useFieldReview(
         field,
         { action: "reopen", fieldVersion: version(field) },
         reopenId(field),
-        () => {
-          onFocus(
-            field.review.mustBeTyped || field.value === null
-              ? editId(field)
-              : confirmId(field),
-          );
-        },
+        reopenId(field),
+        () =>
+          field.review.mustBeTyped || field.value === null
+            ? editId(field)
+            : confirmId(field),
         "reopened",
       ),
     decideLine: (lineIndex: number, action: "drop" | "restore") => {
       const data = current();
       if (!data) return Promise.resolve(null);
+      const pressed =
+        action === "drop" ? dropId(lineIndex) : restoreId(lineIndex);
       return run(
         "line",
         String(lineIndex),
-        action === "drop" ? dropId(lineIndex) : restoreId(lineIndex),
+        pressed,
+        pressed,
         () =>
           lineMutation.mutateAsync({
             lineIndex,
@@ -307,9 +320,9 @@ export function useFieldReview(
               }),
             );
           };
-          onFocus(dropped ? restoreId(lineIndex) : dropId(lineIndex));
           if (cleared.length > 0) void refetch().then(say);
           else say();
+          return dropped ? restoreId(lineIndex) : dropId(lineIndex);
         },
       );
     },
