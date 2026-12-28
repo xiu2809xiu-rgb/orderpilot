@@ -1,0 +1,1011 @@
+[
+ {
+  "id": 97,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 4162,
+  "to": 4186,
+  "put": "",
+  "line": 98,
+  "what": "attribute gone",
+  "was": "running={decide.running}"
+ },
+ {
+  "id": 98,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6010,
+  "to": 6034,
+  "put": "",
+  "line": 148,
+  "what": "attribute gone",
+  "was": "id={CONFIRM_DOCUMENT_ID}"
+ },
+ {
+  "id": 99,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6081,
+  "to": 6111,
+  "put": "",
+  "line": 150,
+  "what": "attribute gone",
+  "was": "progress={confirming.progress}"
+ },
+ {
+  "id": 100,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6128,
+  "to": 6183,
+  "put": "",
+  "line": 151,
+  "what": "attribute gone",
+  "was": "disabled={!decided || notReadAs || confirming.disabled}"
+ },
+ {
+  "id": 101,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6160,
+  "to": 6162,
+  "put": "&&",
+  "line": 151,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 102,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6138,
+  "to": 6182,
+  "put": "(!decided || notReadAs)",
+  "line": 151,
+  "what": "right half gone",
+  "was": "!decided || notReadAs || confirming.disabled"
+ },
+ {
+  "id": 103,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6138,
+  "to": 6182,
+  "put": "(confirming.disabled)",
+  "line": 151,
+  "what": "left half gone",
+  "was": "!decided || notReadAs || confirming.disabled"
+ },
+ {
+  "id": 104,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6147,
+  "to": 6149,
+  "put": "&&",
+  "line": 151,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 105,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6138,
+  "to": 6159,
+  "put": "(!decided)",
+  "line": 151,
+  "what": "right half gone",
+  "was": "!decided || notReadAs"
+ },
+ {
+  "id": 106,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6138,
+  "to": 6159,
+  "put": "(notReadAs)",
+  "line": 151,
+  "what": "left half gone",
+  "was": "!decided || notReadAs"
+ },
+ {
+  "id": 152,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 4926,
+  "to": 4946,
+  "put": ";",
+  "line": 133,
+  "what": "statement gone",
+  "was": "setRunning(pressed);"
+ },
+ {
+  "id": 153,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5012,
+  "to": 5016,
+  "put": "false",
+  "line": 136,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 154,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5034,
+  "to": 5067,
+  "put": ";",
+  "line": 138,
+  "what": "statement gone",
+  "was": "focus = await done(await call());"
+ },
+ {
+  "id": 155,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5042,
+  "to": 5048,
+  "put": "",
+  "line": 138,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 156,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5053,
+  "to": 5059,
+  "put": "",
+  "line": 138,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 157,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5194,
+  "to": 5209,
+  "put": ";",
+  "line": 142,
+  "what": "statement gone",
+  "was": "focus = origin;"
+ },
+ {
+  "id": 158,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5216,
+  "to": 5227,
+  "put": ";",
+  "line": 143,
+  "what": "statement gone",
+  "was": "ok = false;"
+ },
+ {
+  "id": 159,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5221,
+  "to": 5226,
+  "put": "true",
+  "line": 143,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 160,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5238,
+  "to": 5256,
+  "put": ";",
+  "line": 145,
+  "what": "statement gone",
+  "was": "await onThePage();"
+ },
+ {
+  "id": 161,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5238,
+  "to": 5244,
+  "put": "",
+  "line": 145,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 162,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5261,
+  "to": 5286,
+  "put": ";",
+  "line": 146,
+  "what": "statement gone",
+  "was": "inFlight.current = false;"
+ },
+ {
+  "id": 163,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5280,
+  "to": 5285,
+  "put": "true",
+  "line": 146,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 164,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5291,
+  "to": 5308,
+  "put": ";",
+  "line": 147,
+  "what": "statement gone",
+  "was": "setRunning(null);"
+ },
+ {
+  "id": 165,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5317,
+  "to": 5322,
+  "put": "!(focus)",
+  "line": 148,
+  "what": "condition turned round",
+  "was": "focus"
+ },
+ {
+  "id": 166,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5324,
+  "to": 5339,
+  "put": ";",
+  "line": 148,
+  "what": "statement gone",
+  "was": "onFocus(focus);"
+ },
+ {
+  "id": 167,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 6920,
+  "to": 6926,
+  "put": "!(reopen)",
+  "line": 197,
+  "what": "choice turned round",
+  "was": "reopen"
+ },
+ {
+  "id": 168,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 7646,
+  "to": 7652,
+  "put": "!(reopen)",
+  "line": 216,
+  "what": "choice turned round",
+  "was": "reopen"
+ },
+ {
+  "id": 169,
+  "file": "apps/web/src/features/directions/screens/upload/useTypeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 7729,
+  "to": 7742,
+  "put": "",
+  "line": 222,
+  "what": "property gone",
+  "was": "running, "
+ },
+ {
+  "id": 201,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4869,
+  "to": 4871,
+  "put": "||",
+  "line": 154,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 202,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4852,
+  "to": 4900,
+  "put": "(decide.isPending)",
+  "line": 154,
+  "what": "right half gone",
+  "was": "decide.isPending && decide.variables === outcome"
+ },
+ {
+  "id": 203,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4852,
+  "to": 4900,
+  "put": "(decide.variables === outcome)",
+  "line": 154,
+  "what": "left half gone",
+  "was": "decide.isPending && decide.variables === outcome"
+ },
+ {
+  "id": 204,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4889,
+  "to": 4892,
+  "put": "!==",
+  "line": 154,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 205,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4921,
+  "to": 4967,
+  "put": "",
+  "line": 156,
+  "what": "property gone",
+  "was": "progress: working ? \"working\" : \"idle\", "
+ },
+ {
+  "id": 206,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4959,
+  "to": 5005,
+  "put": "",
+  "line": 156,
+  "what": "property gone",
+  "was": ", disabled: decide.isPending && !working"
+ },
+ {
+  "id": 207,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4931,
+  "to": 4938,
+  "put": "!(working)",
+  "line": 156,
+  "what": "choice turned round",
+  "was": "working"
+ },
+ {
+  "id": 208,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4994,
+  "to": 4996,
+  "put": "||",
+  "line": 157,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 209,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4977,
+  "to": 5005,
+  "put": "(decide.isPending)",
+  "line": 157,
+  "what": "right half gone",
+  "was": "decide.isPending && !working"
+ },
+ {
+  "id": 210,
+  "file": "apps/web/src/features/workflows/SprDecisionForm.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 4977,
+  "to": 5005,
+  "put": "(!working)",
+  "line": 157,
+  "what": "left half gone",
+  "was": "decide.isPending && !working"
+ },
+ {
+  "id": 211,
+  "file": "apps/web/src/features/workflows/SprRaisePanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 2006,
+  "to": 2053,
+  "put": "",
+  "line": 59,
+  "what": "attribute gone",
+  "was": "progress={raise.isPending ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 212,
+  "file": "apps/web/src/features/workflows/SprRaisePanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 2016,
+  "to": 2031,
+  "put": "!(raise.isPending)",
+  "line": 59,
+  "what": "choice turned round",
+  "was": "raise.isPending"
+ },
+ {
+  "id": 213,
+  "file": "apps/web/src/features/workflows/SprRaisePanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/SprApprovalPage.test.tsx"
+  ],
+  "from": 2135,
+  "to": 2140,
+  "put": "!(again)",
+  "line": 64,
+  "what": "choice turned round",
+  "was": "again"
+ },
+ {
+  "id": 57,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx"
+  ],
+  "from": 1972,
+  "to": 1997,
+  "put": "",
+  "line": 58,
+  "what": "attribute gone",
+  "was": "progress={shown.progress}"
+ },
+ {
+  "id": 58,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx"
+  ],
+  "from": 2006,
+  "to": 2051,
+  "put": "",
+  "line": 59,
+  "what": "attribute gone",
+  "was": "disabled={blocked !== null || shown.disabled}"
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx"
+  ],
+  "from": 2033,
+  "to": 2035,
+  "put": "&&",
+  "line": 59,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx"
+  ],
+  "from": 2016,
+  "to": 2050,
+  "put": "(blocked !== null)",
+  "line": 59,
+  "what": "right half gone",
+  "was": "blocked !== null || shown.disabled"
+ },
+ {
+  "id": 61,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx"
+  ],
+  "from": 2016,
+  "to": 2050,
+  "put": "(shown.disabled)",
+  "line": 59,
+  "what": "left half gone",
+  "was": "blocked !== null || shown.disabled"
+ },
+ {
+  "id": 62,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx"
+  ],
+  "from": 2024,
+  "to": 2027,
+  "put": "===",
+  "line": 59,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 71,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentTypeCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DocumentTypeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 2460,
+  "to": 2463,
+  "put": "===",
+  "line": 61,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentTypeCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DocumentTypeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 4070,
+  "to": 4081,
+  "put": "",
+  "line": 106,
+  "what": "attribute gone",
+  "was": "busy={busy}"
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentTypeCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DocumentTypeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 4880,
+  "to": 4916,
+  "put": "",
+  "line": 132,
+  "what": "attribute gone",
+  "was": "progress={busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 74,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentTypeCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DocumentTypeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 4890,
+  "to": 4894,
+  "put": "!(busy)",
+  "line": 132,
+  "what": "choice turned round",
+  "was": "busy"
+ },
+ {
+  "id": 75,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentTypeCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DocumentTypeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.type.test.tsx"
+  ],
+  "from": 5421,
+  "to": 5436,
+  "put": "",
+  "line": 148,
+  "what": "attribute gone",
+  "was": "disabled={busy}"
+ },
+ {
+  "id": 190,
+  "file": "apps/web/src/features/orders/RevisionButtons.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/PoRevisionPanel.saved.test.tsx",
+   "src/features/orders/PoRevisionPanel.test.tsx"
+  ],
+  "from": 1894,
+  "to": 1930,
+  "put": "",
+  "line": 64,
+  "what": "attribute gone",
+  "was": "progress={busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 191,
+  "file": "apps/web/src/features/orders/RevisionButtons.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/PoRevisionPanel.saved.test.tsx",
+   "src/features/orders/PoRevisionPanel.test.tsx"
+  ],
+  "from": 1904,
+  "to": 1908,
+  "put": "!(busy)",
+  "line": 64,
+  "what": "choice turned round",
+  "was": "busy"
+ },
+ {
+  "id": 192,
+  "file": "apps/web/src/features/orders/RevisionButtons.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/PoRevisionPanel.saved.test.tsx",
+   "src/features/orders/PoRevisionPanel.test.tsx"
+  ],
+  "from": 1937,
+  "to": 1956,
+  "put": "",
+  "line": 65,
+  "what": "attribute gone",
+  "was": "onClick={onConfirm}"
+ },
+ {
+  "id": 193,
+  "file": "apps/web/src/features/orders/RevisionButtons.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/PoRevisionPanel.saved.test.tsx",
+   "src/features/orders/PoRevisionPanel.test.tsx"
+  ],
+  "from": 1999,
+  "to": 2003,
+  "put": "",
+  "line": 67,
+  "what": "property gone",
+  "was": "next"
+ },
+ {
+  "id": 184,
+  "file": "apps/web/src/features/governance/ResetTwoStepDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/governance/UsersTab.twoStepReset.test.tsx"
+  ],
+  "from": 3064,
+  "to": 3100,
+  "put": "",
+  "line": 98,
+  "what": "attribute gone",
+  "was": "progress={busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 185,
+  "file": "apps/web/src/features/governance/ResetTwoStepDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/governance/UsersTab.twoStepReset.test.tsx"
+  ],
+  "from": 3074,
+  "to": 3078,
+  "put": "!(busy)",
+  "line": 98,
+  "what": "choice turned round",
+  "was": "busy"
+ },
+ {
+  "id": 186,
+  "file": "apps/web/src/features/governance/ResetTwoStepDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/governance/UsersTab.twoStepReset.test.tsx"
+  ],
+  "from": 3290,
+  "to": 3305,
+  "put": "!(pressed.current)",
+  "line": 102,
+  "what": "condition turned round",
+  "was": "pressed.current"
+ },
+ {
+  "id": 187,
+  "file": "apps/web/src/features/governance/ResetTwoStepDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/governance/UsersTab.twoStepReset.test.tsx"
+  ],
+  "from": 3307,
+  "to": 3314,
+  "put": ";",
+  "line": 102,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 53,
+  "file": "apps/web/src/features/audit/ChainCheckCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx"
+  ],
+  "from": 3152,
+  "to": 3200,
+  "put": "",
+  "line": 99,
+  "what": "attribute gone",
+  "was": "progress={check.isFetching ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 54,
+  "file": "apps/web/src/features/audit/ChainCheckCard.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx"
+  ],
+  "from": 3162,
+  "to": 3178,
+  "put": "!(check.isFetching)",
+  "line": 99,
+  "what": "choice turned round",
+  "was": "check.isFetching"
+ },
+ {
+  "id": 107,
+  "file": "apps/web/src/features/directions/screens/upload/UploadDenied.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadDenied.test.tsx"
+  ],
+  "from": 1871,
+  "to": 1907,
+  "put": "",
+  "line": 53,
+  "what": "attribute gone",
+  "was": "progress={busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 108,
+  "file": "apps/web/src/features/directions/screens/upload/UploadDenied.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadDenied.test.tsx"
+  ],
+  "from": 1881,
+  "to": 1885,
+  "put": "!(busy)",
+  "line": 53,
+  "what": "choice turned round",
+  "was": "busy"
+ },
+ {
+  "id": 182,
+  "file": "apps/web/src/features/governance/ResetNotice.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/governance/ResetNotice.test.tsx"
+  ],
+  "from": 3797,
+  "to": 3843,
+  "put": "",
+  "line": 112,
+  "what": "attribute gone",
+  "was": "progress={mark.isPending ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 183,
+  "file": "apps/web/src/features/governance/ResetNotice.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/governance/ResetNotice.test.tsx"
+  ],
+  "from": 3807,
+  "to": 3821,
+  "put": "!(mark.isPending)",
+  "line": 112,
+  "what": "choice turned round",
+  "was": "mark.isPending"
+ },
+ {
+  "id": 233,
+  "file": "apps/web/src/app/pages/settings/ProofFormButtons.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/TwoStepDisableDialog.test.tsx"
+  ],
+  "from": 1196,
+  "to": 1232,
+  "put": "",
+  "line": 45,
+  "what": "attribute gone",
+  "was": "progress={busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 234,
+  "file": "apps/web/src/app/pages/settings/ProofFormButtons.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/TwoStepDisableDialog.test.tsx"
+  ],
+  "from": 1206,
+  "to": 1210,
+  "put": "!(busy)",
+  "line": 45,
+  "what": "choice turned round",
+  "was": "busy"
+ },
+ {
+  "id": 86,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReviewRing.test.tsx"
+  ],
+  "from": 4278,
+  "to": 4302,
+  "put": "",
+  "line": 103,
+  "what": "attribute gone",
+  "was": "running={decide.running}"
+ }
+]

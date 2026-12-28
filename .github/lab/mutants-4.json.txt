@@ -1,0 +1,1157 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 258,
+  "to": 263,
+  "put": "1201",
+  "line": 7,
+  "what": "number plus one",
+  "was": "1_200"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 484,
+  "to": 489,
+  "put": "true",
+  "line": 13,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 581,
+  "to": 586,
+  "put": "true",
+  "line": 15,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 595,
+  "to": 610,
+  "put": "!(was !== working)",
+  "line": 16,
+  "what": "condition turned round",
+  "was": "was !== working"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 599,
+  "to": 602,
+  "put": "===",
+  "line": 16,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 689,
+  "to": 705,
+  "put": ";",
+  "line": 18,
+  "what": "statement gone",
+  "was": "setWas(working);"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 710,
+  "to": 739,
+  "put": ";",
+  "line": 19,
+  "what": "statement gone",
+  "was": "setDone(!working && !failed);"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 727,
+  "to": 729,
+  "put": "||",
+  "line": 19,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 718,
+  "to": 737,
+  "put": "(!working)",
+  "line": 19,
+  "what": "right half gone",
+  "was": "!working && !failed"
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 718,
+  "to": 737,
+  "put": "(!failed)",
+  "line": 19,
+  "what": "left half gone",
+  "was": "!working && !failed"
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 747,
+  "to": 930,
+  "put": ";",
+  "line": 22,
+  "what": "statement gone",
+  "was": "useEffect(() => { if (!done) return; const timer = setTimeout(() => { setDone(false); }, DONE_MS); return () ="
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 773,
+  "to": 778,
+  "put": "!(!done)",
+  "line": 23,
+  "what": "condition turned round",
+  "was": "!done"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 780,
+  "to": 787,
+  "put": ";",
+  "line": 23,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 831,
+  "to": 846,
+  "put": ";",
+  "line": 25,
+  "what": "statement gone",
+  "was": "setDone(false);"
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 839,
+  "to": 844,
+  "put": "true",
+  "line": 25,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 889,
+  "to": 909,
+  "put": ";",
+  "line": 28,
+  "what": "statement gone",
+  "was": "clearTimeout(timer);"
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 923,
+  "to": 927,
+  "put": "",
+  "line": 30,
+  "what": "item gone",
+  "was": "done"
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 938,
+  "to": 945,
+  "put": "!(working)",
+  "line": 32,
+  "what": "condition turned round",
+  "was": "working"
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/components/common/useProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/useProgress.test.tsx"
+  ],
+  "from": 974,
+  "to": 978,
+  "put": "!(done)",
+  "line": 33,
+  "what": "choice turned round",
+  "was": "done"
+ },
+ {
+  "id": 214,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2012,
+  "to": 2030,
+  "put": ";",
+  "line": 46,
+  "what": "statement gone",
+  "was": "await onThePage();"
+ },
+ {
+  "id": 215,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2012,
+  "to": 2018,
+  "put": "",
+  "line": 46,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 216,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2950,
+  "to": 2952,
+  "put": "||",
+  "line": 78,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 217,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2933,
+  "to": 2990,
+  "put": "(answer.isPending)",
+  "line": 78,
+  "what": "right half gone",
+  "was": "answer.isPending && answer.variables === stockCoversOrder"
+ },
+ {
+  "id": 218,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2933,
+  "to": 2990,
+  "put": "(answer.variables === stockCoversOrder)",
+  "line": 78,
+  "what": "left half gone",
+  "was": "answer.isPending && answer.variables === stockCoversOrder"
+ },
+ {
+  "id": 219,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 2970,
+  "to": 2973,
+  "put": "!==",
+  "line": 78,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 220,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3130,
+  "to": 3169,
+  "put": "",
+  "line": 85,
+  "what": "attribute gone",
+  "was": "progress={working ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 221,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3140,
+  "to": 3147,
+  "put": "!(working)",
+  "line": 85,
+  "what": "choice turned round",
+  "was": "working"
+ },
+ {
+  "id": 222,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3178,
+  "to": 3217,
+  "put": "",
+  "line": 86,
+  "what": "attribute gone",
+  "was": "disabled={answer.isPending && !working}"
+ },
+ {
+  "id": 223,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3205,
+  "to": 3207,
+  "put": "||",
+  "line": 86,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 224,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3188,
+  "to": 3216,
+  "put": "(answer.isPending)",
+  "line": 86,
+  "what": "right half gone",
+  "was": "answer.isPending && !working"
+ },
+ {
+  "id": 225,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3188,
+  "to": 3216,
+  "put": "(!working)",
+  "line": 86,
+  "what": "left half gone",
+  "was": "answer.isPending && !working"
+ },
+ {
+  "id": 226,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3226,
+  "to": 3296,
+  "put": "",
+  "line": 87,
+  "what": "attribute gone",
+  "was": "onClick={() => { answer.mutate(stockCoversOrder); }}"
+ },
+ {
+  "id": 227,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3253,
+  "to": 3285,
+  "put": ";",
+  "line": 88,
+  "what": "statement gone",
+  "was": "answer.mutate(stockCoversOrder);"
+ },
+ {
+  "id": 228,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 3316,
+  "to": 3332,
+  "put": "!(stockCoversOrder)",
+  "line": 91,
+  "what": "choice turned round",
+  "was": "stockCoversOrder"
+ },
+ {
+  "id": 229,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 4111,
+  "to": 4115,
+  "put": "false",
+  "line": 114,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 230,
+  "file": "apps/web/src/features/workflows/StockCheckPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/StockCheckPanel.test.tsx"
+  ],
+  "from": 4146,
+  "to": 4151,
+  "put": "true",
+  "line": 115,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 27,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 3490,
+  "to": 3506,
+  "put": "!(item.description)",
+  "line": 115,
+  "what": "choice turned round",
+  "was": "item.description"
+ },
+ {
+  "id": 28,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 3647,
+  "to": 3649,
+  "put": "||",
+  "line": 121,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 3630,
+  "to": 3658,
+  "put": "(item.description)",
+  "line": 121,
+  "what": "right half gone",
+  "was": "item.description && \"mt-0.5\""
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 3630,
+  "to": 3658,
+  "put": "(\"mt-0.5\")",
+  "line": 121,
+  "what": "left half gone",
+  "was": "item.description && \"mt-0.5\""
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 3670,
+  "to": 3676,
+  "put": "!(failed)",
+  "line": 122,
+  "what": "choice turned round",
+  "was": "failed"
+ },
+ {
+  "id": 32,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 5409,
+  "to": 5410,
+  "put": ">=",
+  "line": 176,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 7135,
+  "to": 7153,
+  "put": "",
+  "line": 226,
+  "what": "attribute gone",
+  "was": "aria-live=\"polite\""
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx",
+   "src/components/common/ProgressButton.test.tsx"
+  ],
+  "from": 7184,
+  "to": 7191,
+  "put": "!(working)",
+  "line": 227,
+  "what": "choice turned round",
+  "was": "working"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 641,
+  "to": 672,
+  "put": ";",
+  "line": 16,
+  "what": "statement gone",
+  "was": "lastSaves.set(control, { by });"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 666,
+  "to": 668,
+  "put": "",
+  "line": 16,
+  "what": "property gone",
+  "was": "by"
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 782,
+  "to": 786,
+  "put": "!(last)",
+  "line": 21,
+  "what": "condition turned round",
+  "was": "last"
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 788,
+  "to": 808,
+  "put": ";",
+  "line": 21,
+  "what": "statement gone",
+  "was": "last.through = true;"
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 803,
+  "to": 807,
+  "put": "false",
+  "line": 21,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 1214,
+  "to": 1267,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": "progress: useProgress(isSubmitting, !last?.through), "
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/components/form/useSaveProgress.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/form/saveProgress.test.tsx",
+   "src/components/document-form/DocumentBar.progress.test.tsx"
+  ],
+  "from": 1265,
+  "to": 1279,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": ", by: last?.by"
+ },
+ {
+  "id": 146,
+  "file": "apps/web/src/features/directions/screens/upload/usePayeeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/PayeeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 1542,
+  "to": 1547,
+  "put": "true",
+  "line": 36,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 147,
+  "file": "apps/web/src/features/directions/screens/upload/usePayeeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/PayeeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2834,
+  "to": 2848,
+  "put": ";",
+  "line": 70,
+  "what": "statement gone",
+  "was": "setBusy(true);"
+ },
+ {
+  "id": 148,
+  "file": "apps/web/src/features/directions/screens/upload/usePayeeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/PayeeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 2842,
+  "to": 2846,
+  "put": "false",
+  "line": 70,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 149,
+  "file": "apps/web/src/features/directions/screens/upload/usePayeeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/PayeeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 3484,
+  "to": 3499,
+  "put": ";",
+  "line": 90,
+  "what": "statement gone",
+  "was": "setBusy(false);"
+ },
+ {
+  "id": 150,
+  "file": "apps/web/src/features/directions/screens/upload/usePayeeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/PayeeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 3492,
+  "to": 3497,
+  "put": "true",
+  "line": 90,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 151,
+  "file": "apps/web/src/features/directions/screens/upload/usePayeeDecision.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/PayeeCard.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx"
+  ],
+  "from": 3526,
+  "to": 3536,
+  "put": "",
+  "line": 95,
+  "what": "property gone",
+  "was": "busy, "
+ },
+ {
+  "id": 63,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 1730,
+  "to": 1735,
+  "put": "true",
+  "line": 44,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 64,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 2369,
+  "to": 2383,
+  "put": "!(!isGone(error))",
+  "line": 61,
+  "what": "condition turned round",
+  "was": "!isGone(error)"
+ },
+ {
+  "id": 65,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 2395,
+  "to": 2410,
+  "put": ";",
+  "line": 62,
+  "what": "statement gone",
+  "was": "setAgain(true);"
+ },
+ {
+  "id": 66,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 2404,
+  "to": 2408,
+  "put": "false",
+  "line": 62,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 67,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 2419,
+  "to": 2426,
+  "put": ";",
+  "line": 63,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 68,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 2832,
+  "to": 2848,
+  "put": ";",
+  "line": 85,
+  "what": "statement gone",
+  "was": "setAgain(false);"
+ },
+ {
+  "id": 69,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 2841,
+  "to": 2846,
+  "put": "true",
+  "line": 85,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 70,
+  "file": "apps/web/src/features/directions/screens/upload/DeleteUpload.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/DeleteUpload.test.tsx"
+  ],
+  "from": 3146,
+  "to": 3159,
+  "put": "",
+  "line": 97,
+  "what": "attribute gone",
+  "was": "again={again}"
+ },
+ {
+  "id": 196,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4367,
+  "to": 4416,
+  "put": "",
+  "line": 124,
+  "what": "attribute gone",
+  "was": "progress={reissue.isPending ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 197,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4377,
+  "to": 4394,
+  "put": "!(reissue.isPending)",
+  "line": 124,
+  "what": "choice turned round",
+  "was": "reissue.isPending"
+ },
+ {
+  "id": 198,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4468,
+  "to": 4487,
+  "put": "",
+  "line": 126,
+  "what": "property gone",
+  "was": "issue: pi.issue + 1"
+ },
+ {
+  "id": 199,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4484,
+  "to": 4485,
+  "put": "-",
+  "line": 126,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 200,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4486,
+  "to": 4487,
+  "put": "2",
+  "line": 126,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/components/common/PrimaryButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/connectors/ConnectorsPage.test.tsx"
+  ],
+  "from": 996,
+  "to": 1039,
+  "put": "",
+  "line": 34,
+  "what": "attribute gone",
+  "was": "progress={action.busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/components/common/PrimaryButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/connectors/ConnectorsPage.test.tsx"
+  ],
+  "from": 1006,
+  "to": 1017,
+  "put": "!(action.busy)",
+  "line": 34,
+  "what": "choice turned round",
+  "was": "action.busy"
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/components/common/PrimaryButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/connectors/ConnectorsPage.test.tsx"
+  ],
+  "from": 1107,
+  "to": 1129,
+  "put": "",
+  "line": 37,
+  "what": "attribute gone",
+  "was": "onClick={action.onRun}"
+ },
+ {
+  "id": 87,
+  "file": "apps/web/src/features/directions/screens/upload/ReadingFailed.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadReading.test.tsx"
+  ],
+  "from": 2191,
+  "to": 2231,
+  "put": "",
+  "line": 68,
+  "what": "attribute gone",
+  "was": "progress={retrying ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 88,
+  "file": "apps/web/src/features/directions/screens/upload/ReadingFailed.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadReading.test.tsx"
+  ],
+  "from": 2201,
+  "to": 2209,
+  "put": "!(retrying)",
+  "line": 68,
+  "what": "choice turned round",
+  "was": "retrying"
+ },
+ {
+  "id": 172,
+  "file": "apps/web/src/features/drafts/DraftEditor.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts/MessagesTab.edit.test.tsx"
+  ],
+  "from": 4380,
+  "to": 4416,
+  "put": "",
+  "line": 168,
+  "what": "attribute gone",
+  "was": "progress={busy ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 173,
+  "file": "apps/web/src/features/drafts/DraftEditor.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/drafts/MessagesTab.edit.test.tsx"
+  ],
+  "from": 4390,
+  "to": 4394,
+  "put": "!(busy)",
+  "line": 168,
+  "what": "choice turned round",
+  "was": "busy"
+ },
+ {
+  "id": 231,
+  "file": "apps/web/src/app/pages/settings/AiProbeRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/AiPanel.test.tsx"
+  ],
+  "from": 2306,
+  "to": 2354,
+  "put": "",
+  "line": 59,
+  "what": "attribute gone",
+  "was": "progress={probe.isFetching ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 232,
+  "file": "apps/web/src/app/pages/settings/AiProbeRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/AiPanel.test.tsx"
+  ],
+  "from": 2316,
+  "to": 2332,
+  "put": "!(probe.isFetching)",
+  "line": 59,
+  "what": "choice turned round",
+  "was": "probe.isFetching"
+ },
+ {
+  "id": 254,
+  "file": "apps/web/src/app/pages/settings/SetupPasswordStep.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/TwoStepSetupDialog.test.tsx"
+  ],
+  "from": 2794,
+  "to": 2834,
+  "put": "",
+  "line": 84,
+  "what": "attribute gone",
+  "was": "progress={starting ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 255,
+  "file": "apps/web/src/app/pages/settings/SetupPasswordStep.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/TwoStepSetupDialog.test.tsx"
+  ],
+  "from": 2804,
+  "to": 2812,
+  "put": "!(starting)",
+  "line": 84,
+  "what": "choice turned round",
+  "was": "starting"
+ }
+]
