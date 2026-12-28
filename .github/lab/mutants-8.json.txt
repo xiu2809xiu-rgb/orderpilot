@@ -1,0 +1,1800 @@
+[
+ {
+  "id": 127,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 288,
+  "to": 291,
+  "put": "401",
+  "line": 7,
+  "what": "number plus one",
+  "was": "400"
+ },
+ {
+  "id": 128,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 852,
+  "to": 940,
+  "put": ";",
+  "line": 25,
+  "what": "statement gone",
+  "was": "useWorkStatus.setState(({ cards }) => ({ cards: new Map(cards).set(id, card), }));"
+ },
+ {
+  "id": 129,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 897,
+  "to": 933,
+  "put": "",
+  "line": 26,
+  "what": "property gone",
+  "was": "cards: new Map(cards).set(id, card),"
+ },
+ {
+  "id": 130,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 974,
+  "to": 1087,
+  "put": ";",
+  "line": 31,
+  "what": "statement gone",
+  "was": "useWorkStatus.setState(({ cards }) => ({ cards: new Map([...cards].filter(([other]) => other !== id)), }));"
+ },
+ {
+  "id": 131,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1019,
+  "to": 1080,
+  "put": "",
+  "line": 32,
+  "what": "property gone",
+  "was": "cards: new Map([...cards].filter(([other]) => other !== id)),"
+ },
+ {
+  "id": 132,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1035,
+  "to": 1043,
+  "put": "",
+  "line": 32,
+  "what": "item gone",
+  "was": "...cards"
+ },
+ {
+  "id": 133,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1071,
+  "to": 1074,
+  "put": "===",
+  "line": 32,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 134,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1444,
+  "to": 1445,
+  "put": "2",
+  "line": 42,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 135,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1720,
+  "to": 1737,
+  "put": "!(state !== \"shown\")",
+  "line": 52,
+  "what": "condition turned round",
+  "was": "state !== \"shown\""
+ },
+ {
+  "id": 136,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1726,
+  "to": 1729,
+  "put": "===",
+  "line": 52,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 137,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1739,
+  "to": 1746,
+  "put": ";",
+  "line": 52,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 138,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1751,
+  "to": 1822,
+  "put": ";",
+  "line": 53,
+  "what": "statement gone",
+  "was": "put(id, createElement(WorkCard, { label, steps, step, share, count }));"
+ },
+ {
+  "id": 139,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1785,
+  "to": 1792,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": "label, "
+ },
+ {
+  "id": 140,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1792,
+  "to": 1799,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": "steps, "
+ },
+ {
+  "id": 141,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1799,
+  "to": 1805,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": "step, "
+ },
+ {
+  "id": 142,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1805,
+  "to": 1812,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": "share, "
+ },
+ {
+  "id": 143,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1810,
+  "to": 1817,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": ", count"
+ },
+ {
+  "id": 144,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1867,
+  "to": 1883,
+  "put": ";",
+  "line": 56,
+  "what": "statement gone",
+  "was": "state = \"shown\";"
+ },
+ {
+  "id": 145,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1888,
+  "to": 1895,
+  "put": ";",
+  "line": 57,
+  "what": "statement gone",
+  "was": "draw();"
+ },
+ {
+  "id": 146,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1948,
+  "to": 1965,
+  "put": "!(state === \"ended\")",
+  "line": 61,
+  "what": "condition turned round",
+  "was": "state === \"ended\""
+ },
+ {
+  "id": 147,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1954,
+  "to": 1957,
+  "put": "!==",
+  "line": 61,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 148,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1967,
+  "to": 1974,
+  "put": ";",
+  "line": 61,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 149,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 1979,
+  "to": 1999,
+  "put": ";",
+  "line": 62,
+  "what": "statement gone",
+  "was": "clearTimeout(timer);"
+ },
+ {
+  "id": 150,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2004,
+  "to": 2019,
+  "put": ";",
+  "line": 63,
+  "what": "statement gone",
+  "was": "forgetPerson();"
+ },
+ {
+  "id": 151,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2024,
+  "to": 2035,
+  "put": ";",
+  "line": 64,
+  "what": "statement gone",
+  "was": "endWords();"
+ },
+ {
+  "id": 152,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2044,
+  "to": 2061,
+  "put": "!(state === \"shown\")",
+  "line": 65,
+  "what": "condition turned round",
+  "was": "state === \"shown\""
+ },
+ {
+  "id": 153,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2050,
+  "to": 2053,
+  "put": "!==",
+  "line": 65,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 154,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2063,
+  "to": 2072,
+  "put": ";",
+  "line": 65,
+  "what": "statement gone",
+  "was": "take(id);"
+ },
+ {
+  "id": 155,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2077,
+  "to": 2093,
+  "put": ";",
+  "line": 66,
+  "what": "statement gone",
+  "was": "state = \"ended\";"
+ },
+ {
+  "id": 156,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2164,
+  "to": 2186,
+  "put": "!(personNow() !== person)",
+  "line": 69,
+  "what": "condition turned round",
+  "was": "personNow() !== person"
+ },
+ {
+  "id": 157,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2176,
+  "to": 2179,
+  "put": "===",
+  "line": 69,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 158,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2188,
+  "to": 2194,
+  "put": ";",
+  "line": 69,
+  "what": "statement gone",
+  "was": "end();"
+ },
+ {
+  "id": 159,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2217,
+  "to": 2337,
+  "put": "",
+  "line": 73,
+  "what": "property gone",
+  "was": "tell(done, total) { count = { done, total }; share = total > 0 ? done / total : 0; draw(); }, "
+ },
+ {
+  "id": 160,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2337,
+  "to": 2405,
+  "put": "",
+  "line": 78,
+  "what": "property gone",
+  "was": "next() { step += 1; share = 0; draw(); }, "
+ },
+ {
+  "id": 161,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2405,
+  "to": 2414,
+  "put": "",
+  "line": 83,
+  "what": "property gone",
+  "was": "end, "
+ },
+ {
+  "id": 162,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2408,
+  "to": 2445,
+  "put": "",
+  "line": 83,
+  "what": "property gone",
+  "was": ", isOver: () => state === \"ended\""
+ },
+ {
+  "id": 163,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2243,
+  "to": 2267,
+  "put": ";",
+  "line": 74,
+  "what": "statement gone",
+  "was": "count = { done, total };"
+ },
+ {
+  "id": 164,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2253,
+  "to": 2259,
+  "put": "",
+  "line": 74,
+  "what": "property gone",
+  "was": "done, "
+ },
+ {
+  "id": 165,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2257,
+  "to": 2264,
+  "put": "",
+  "line": 74,
+  "what": "property gone",
+  "was": ", total"
+ },
+ {
+  "id": 166,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2274,
+  "to": 2311,
+  "put": ";",
+  "line": 75,
+  "what": "statement gone",
+  "was": "share = total > 0 ? done / total : 0;"
+ },
+ {
+  "id": 167,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2282,
+  "to": 2291,
+  "put": "!(total > 0)",
+  "line": 75,
+  "what": "choice turned round",
+  "was": "total > 0"
+ },
+ {
+  "id": 168,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2288,
+  "to": 2289,
+  "put": ">=",
+  "line": 75,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 169,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2299,
+  "to": 2300,
+  "put": "*",
+  "line": 75,
+  "what": "operator changed",
+  "was": "/"
+ },
+ {
+  "id": 170,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2318,
+  "to": 2325,
+  "put": ";",
+  "line": 76,
+  "what": "statement gone",
+  "was": "draw();"
+ },
+ {
+  "id": 171,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2352,
+  "to": 2362,
+  "put": ";",
+  "line": 79,
+  "what": "statement gone",
+  "was": "step += 1;"
+ },
+ {
+  "id": 172,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2360,
+  "to": 2361,
+  "put": "2",
+  "line": 79,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 173,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2369,
+  "to": 2379,
+  "put": ";",
+  "line": 80,
+  "what": "statement gone",
+  "was": "share = 0;"
+ },
+ {
+  "id": 174,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2386,
+  "to": 2393,
+  "put": ";",
+  "line": 81,
+  "what": "statement gone",
+  "was": "draw();"
+ },
+ {
+  "id": 175,
+  "file": "apps/web/src/components/common/longWork.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/longWork.test.tsx",
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2434,
+  "to": 2437,
+  "put": "!==",
+  "line": 84,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 271,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 467,
+  "to": 490,
+  "put": "",
+  "line": 10,
+  "what": "property gone",
+  "was": "dateStyle: \"medium\", "
+ },
+ {
+  "id": 272,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 490,
+  "to": 512,
+  "put": "",
+  "line": 11,
+  "what": "property gone",
+  "was": "timeStyle: \"short\", "
+ },
+ {
+  "id": 273,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 508,
+  "to": 538,
+  "put": "",
+  "line": 11,
+  "what": "property gone",
+  "was": ", timeZone: \"Asia/Singapore\""
+ },
+ {
+  "id": 274,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1665,
+  "to": 1670,
+  "put": "true",
+  "line": 47,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 275,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1731,
+  "to": 1811,
+  "put": ";",
+  "line": 49,
+  "what": "statement gone",
+  "was": "useEffect( () => () => { current.current?.abort(); }, [], );"
+ },
+ {
+  "id": 276,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1766,
+  "to": 1791,
+  "put": ";",
+  "line": 51,
+  "what": "statement gone",
+  "was": "current.current?.abort();"
+ },
+ {
+  "id": 277,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1863,
+  "put": "!(current.current)",
+  "line": 57,
+  "what": "condition turned round",
+  "was": "current.current"
+ },
+ {
+  "id": 278,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1865,
+  "to": 1872,
+  "put": ";",
+  "line": 57,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 279,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1923,
+  "to": 1952,
+  "put": ";",
+  "line": 59,
+  "what": "statement gone",
+  "was": "current.current = controller;"
+ },
+ {
+  "id": 280,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1957,
+  "to": 1974,
+  "put": ";",
+  "line": 60,
+  "what": "statement gone",
+  "was": "setRunning(true);"
+ },
+ {
+  "id": 281,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 1968,
+  "to": 1972,
+  "put": "false",
+  "line": 60,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 282,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2029,
+  "to": 2083,
+  "put": ";",
+  "line": 62,
+  "what": "statement gone",
+  "was": "controller.signal.addEventListener(\"abort\", work.end);"
+ },
+ {
+  "id": 283,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2122,
+  "to": 2135,
+  "put": "",
+  "line": 64,
+  "what": "property gone",
+  "was": "title, "
+ },
+ {
+  "id": 284,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2135,
+  "to": 2275,
+  "put": "",
+  "line": 65,
+  "what": "property gone",
+  "was": "filters: filters.length > 0 ? t(\"print.filters\", { filters: filters.join(\"; \") }) : t(\"print.noFilters\"), "
+ },
+ {
+  "id": 285,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2275,
+  "to": 2349,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "printedOn: t(\"print.printedOn\", { when: WHEN.format(new Date()) }), "
+ },
+ {
+  "id": 286,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2349,
+  "to": 2385,
+  "put": "",
+  "line": 70,
+  "what": "property gone",
+  "was": "demo: tc(\"badges.synthetic\"), "
+ },
+ {
+  "id": 287,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2385,
+  "to": 2460,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": "pageOf: t(\"print.pageOf\", { page: \"{{page}}\", pages: \"{{pages}}\" }), "
+ },
+ {
+  "id": 288,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2452,
+  "to": 2503,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": ", rows: (count) => t(\"print.rows\", { count })"
+ },
+ {
+  "id": 289,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2152,
+  "to": 2170,
+  "put": "!(filters.length > 0)",
+  "line": 66,
+  "what": "choice turned round",
+  "was": "filters.length > 0"
+ },
+ {
+  "id": 290,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2167,
+  "to": 2168,
+  "put": ">=",
+  "line": 66,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 291,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2204,
+  "to": 2231,
+  "put": "",
+  "line": 67,
+  "what": "property gone",
+  "was": "filters: filters.join(\"; \")"
+ },
+ {
+  "id": 292,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2309,
+  "to": 2338,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "when: WHEN.format(new Date())"
+ },
+ {
+  "id": 293,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2413,
+  "to": 2431,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": "page: \"{{page}}\", "
+ },
+ {
+  "id": 294,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2429,
+  "to": 2449,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": ", pages: \"{{pages}}\""
+ },
+ {
+  "id": 295,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2495,
+  "to": 2500,
+  "put": "",
+  "line": 72,
+  "what": "property gone",
+  "was": "count"
+ },
+ {
+  "id": 296,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2528,
+  "to": 2776,
+  "put": ";",
+  "line": 75,
+  "what": "statement gone",
+  "was": "await printRows({ words, columns: columns.filter((column) => column.exportValue), pages: pages ? pages() : one"
+ },
+ {
+  "id": 297,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2528,
+  "to": 2534,
+  "put": "",
+  "line": 75,
+  "what": "await gone",
+  "was": "await "
+ },
+ {
+  "id": 298,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2554,
+  "to": 2569,
+  "put": "",
+  "line": 76,
+  "what": "property gone",
+  "was": "words, "
+ },
+ {
+  "id": 299,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2569,
+  "to": 2634,
+  "put": "",
+  "line": 77,
+  "what": "property gone",
+  "was": "columns: columns.filter((column) => column.exportValue), "
+ },
+ {
+  "id": 300,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2634,
+  "to": 2682,
+  "put": "",
+  "line": 78,
+  "what": "property gone",
+  "was": "pages: pages ? pages() : onePage(rows), "
+ },
+ {
+  "id": 301,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2682,
+  "to": 2717,
+  "put": "",
+  "line": 79,
+  "what": "property gone",
+  "was": "signal: controller.signal, "
+ },
+ {
+  "id": 302,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2717,
+  "to": 2748,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": "onProgress: work.tell, "
+ },
+ {
+  "id": 303,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2738,
+  "to": 2765,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": ", onReady: work.end"
+ },
+ {
+  "id": 304,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2641,
+  "to": 2646,
+  "put": "!(pages)",
+  "line": 78,
+  "what": "choice turned round",
+  "was": "pages"
+ },
+ {
+  "id": 305,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2801,
+  "to": 2827,
+  "put": "!(!controller.signal.aborted)",
+  "line": 84,
+  "what": "condition turned round",
+  "was": "!controller.signal.aborted"
+ },
+ {
+  "id": 306,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2829,
+  "to": 2861,
+  "put": ";",
+  "line": 84,
+  "what": "statement gone",
+  "was": "toast.failed(t(\"print.failed\"));"
+ },
+ {
+  "id": 307,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2884,
+  "to": 2895,
+  "put": ";",
+  "line": 86,
+  "what": "statement gone",
+  "was": "work.end();"
+ },
+ {
+  "id": 308,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2902,
+  "to": 2920,
+  "put": ";",
+  "line": 87,
+  "what": "statement gone",
+  "was": "setRunning(false);"
+ },
+ {
+  "id": 309,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2913,
+  "to": 2918,
+  "put": "true",
+  "line": 87,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 310,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2927,
+  "to": 2950,
+  "put": ";",
+  "line": 88,
+  "what": "statement gone",
+  "was": "current.current = null;"
+ },
+ {
+  "id": 311,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2973,
+  "to": 2980,
+  "put": "",
+  "line": 92,
+  "what": "property gone",
+  "was": "start, "
+ },
+ {
+  "id": 312,
+  "file": "apps/web/src/components/list-page/usePrint.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/usePrint.test.tsx",
+   "src/components/list-page/MoreTools.test.tsx"
+  ],
+  "from": 2978,
+  "to": 2987,
+  "put": "",
+  "line": 92,
+  "what": "property gone",
+  "was": ", running"
+ },
+ {
+  "id": 885,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 560,
+  "to": 563,
+  "put": "401",
+  "line": 11,
+  "what": "number plus one",
+  "was": "400"
+ },
+ {
+  "id": 886,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1164,
+  "to": 1190,
+  "put": "!(upload.phase === \"sending\")",
+  "line": 33,
+  "what": "choice turned round",
+  "was": "upload.phase === \"sending\""
+ },
+ {
+  "id": 887,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1177,
+  "to": 1180,
+  "put": "!==",
+  "line": 33,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 888,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1742,
+  "to": 1806,
+  "put": "",
+  "line": 48,
+  "what": "attribute gone",
+  "was": "aria-label={t(\"attachments.dialog.remove\", { name: file.name })}"
+ },
+ {
+  "id": 889,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1787,
+  "to": 1802,
+  "put": "",
+  "line": 48,
+  "what": "property gone",
+  "was": "name: file.name"
+ },
+ {
+  "id": 890,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1817,
+  "to": 1832,
+  "put": "",
+  "line": 49,
+  "what": "attribute gone",
+  "was": "disabled={busy}"
+ },
+ {
+  "id": 891,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1843,
+  "to": 1861,
+  "put": "",
+  "line": 50,
+  "what": "attribute gone",
+  "was": "onClick={onRemove}"
+ },
+ {
+  "id": 892,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1945,
+  "to": 1949,
+  "put": "!(slow)",
+  "line": 55,
+  "what": "choice turned round",
+  "was": "slow"
+ },
+ {
+  "id": 893,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 1985,
+  "to": 2046,
+  "put": "",
+  "line": 57,
+  "what": "attribute gone",
+  "was": "label={t(\"attachments.dialog.progress\", { name: file.name })}"
+ },
+ {
+  "id": 894,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2027,
+  "to": 2042,
+  "put": "",
+  "line": 57,
+  "what": "property gone",
+  "was": "name: file.name"
+ },
+ {
+  "id": 895,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2132,
+  "to": 2141,
+  "put": "",
+  "line": 59,
+  "what": "attribute gone",
+  "was": "parts={2}"
+ },
+ {
+  "id": 896,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2139,
+  "to": 2140,
+  "put": "3",
+  "line": 59,
+  "what": "number plus one",
+  "was": "2"
+ },
+ {
+  "id": 897,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2152,
+  "to": 2183,
+  "put": "",
+  "line": 60,
+  "what": "attribute gone",
+  "was": "value={(wait?.share ?? 1) * 50}"
+ },
+ {
+  "id": 898,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2178,
+  "to": 2179,
+  "put": "/",
+  "line": 60,
+  "what": "operator changed",
+  "was": "*"
+ },
+ {
+  "id": 899,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2172,
+  "to": 2174,
+  "put": "&&",
+  "line": 60,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 900,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2175,
+  "to": 2176,
+  "put": "2",
+  "line": 60,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 901,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2180,
+  "to": 2182,
+  "put": "51",
+  "line": 60,
+  "what": "number plus one",
+  "was": "50"
+ },
+ {
+  "id": 902,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2194,
+  "to": 2431,
+  "put": "",
+  "line": 61,
+  "what": "attribute gone",
+  "was": "valueText={ wait?.count ? ti(\"wait.bytes\", { sent: sizeText(ti, wait.count.now), size: sizeText(ti, wait.count"
+ },
+ {
+  "id": 903,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2218,
+  "to": 2229,
+  "put": "!(wait?.count)",
+  "line": 62,
+  "what": "choice turned round",
+  "was": "wait?.count"
+ },
+ {
+  "id": 904,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2283,
+  "to": 2337,
+  "put": "",
+  "line": 64,
+  "what": "property gone",
+  "was": "sent: sizeText(ti, wait.count.now), "
+ },
+ {
+  "id": 905,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2317,
+  "to": 2373,
+  "put": "",
+  "line": 64,
+  "what": "property gone",
+  "was": ", size: sizeText(ti, wait.count.total)"
+ },
+ {
+  "id": 906,
+  "file": "apps/web/src/features/orders/ChosenFile.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2442,
+  "to": 2449,
+  "put": "",
+  "line": 69,
+  "what": "attribute gone",
+  "was": "running"
+ },
+ {
+  "id": 907,
+  "file": "apps/web/src/features/orders/AttachFileBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2448,
+  "to": 2459,
+  "put": "",
+  "line": 74,
+  "what": "attribute gone",
+  "was": "file={file}"
+ },
+ {
+  "id": 908,
+  "file": "apps/web/src/features/orders/AttachFileBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2470,
+  "to": 2485,
+  "put": "",
+  "line": 75,
+  "what": "attribute gone",
+  "was": "upload={upload}"
+ },
+ {
+  "id": 909,
+  "file": "apps/web/src/features/orders/AttachFileBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2496,
+  "to": 2507,
+  "put": "",
+  "line": 76,
+  "what": "attribute gone",
+  "was": "busy={busy}"
+ },
+ {
+  "id": 910,
+  "file": "apps/web/src/features/orders/AttachFileBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2518,
+  "to": 2574,
+  "put": "",
+  "line": 77,
+  "what": "attribute gone",
+  "was": "onRemove={() => { onFile(null); }}"
+ },
+ {
+  "id": 911,
+  "file": "apps/web/src/features/orders/AttachFileBody.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/AttachFile.busy.test.tsx",
+   "src/features/orders/AttachFile.test.tsx"
+  ],
+  "from": 2548,
+  "to": 2561,
+  "put": ";",
+  "line": 78,
+  "what": "statement gone",
+  "was": "onFile(null);"
+ },
+ {
+  "id": 688,
+  "file": "apps/web/src/features/directions/screens/upload/ReadingError.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadReading.test.tsx"
+  ],
+  "from": 1995,
+  "to": 2035,
+  "put": "",
+  "line": 58,
+  "what": "attribute gone",
+  "was": "progress={checking ? \"working\" : \"idle\"}"
+ },
+ {
+  "id": 689,
+  "file": "apps/web/src/features/directions/screens/upload/ReadingError.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadReading.test.tsx"
+  ],
+  "from": 2005,
+  "to": 2013,
+  "put": "!(checking)",
+  "line": 58,
+  "what": "choice turned round",
+  "was": "checking"
+ }
+]
