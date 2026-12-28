@@ -12,6 +12,7 @@ import {
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { lateNews } from "@/test/lateNews";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import OrderStepsPage from "./OrderStepsPage";
@@ -182,6 +183,7 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     });
     const states = watchProgress(no);
     const beside = watchProgress(yes);
+    lateNews();
 
     fireEvent.click(no);
     await waitFor(() => {

@@ -343,7 +343,10 @@ describe("deciding", () => {
     });
     expect(toasts()[0]).not.toMatch(/Approved/);
     expect(rows()).toHaveLength(1);
-    expect(approveButton("Arjun Rao")).toBeEnabled();
+    await waitFor(() => {
+      expect(rejectButton("Arjun Rao")).toBeEnabled();
+    });
+    expect(approveButton("Arjun Rao")).not.toHaveAttribute("data-progress");
   });
 
   it("moves focus to the row that took its place, and to the heading when none is left", async () => {

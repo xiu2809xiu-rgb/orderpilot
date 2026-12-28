@@ -5,6 +5,8 @@ import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { held } from "@/test/held";
+import { lateNews } from "@/test/lateNews";
 import { watchProgress } from "@/test/watchProgress";
 import { signIn } from "./reviewMount";
 import { CONFIRM_DOCUMENT_ID, REOPEN_DOCUMENT_ID } from "./reviewState";
@@ -102,6 +104,7 @@ describe("a document with a type and no fields to show", () => {
     });
     const confirming = watchProgress(`#${CONFIRM_DOCUMENT_ID}`);
     const reopening = watchProgress(`#${REOPEN_DOCUMENT_ID}`);
+    lateNews();
     await user.click(await confirmDocument());
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Confirmed" })).toHaveFocus();
@@ -109,6 +112,32 @@ describe("a document with a type and no fields to show", () => {
     expect(screen.getByRole("button", { name: "Reopen" })).toBeEnabled();
     expect(confirming).toEqual(["at rest", "working", "gone"]);
     expect(reopening).toEqual(["gone", "at rest"]);
+  });
+
+  it("lets a reopened document be confirmed only once the reopening has ended", async () => {
+    const stand = serveType({
+      classification: classification({
+        type: "AWB",
+        decision: {
+          type: "AWB",
+          decidedAt: "2026-12-22T05:00:00.000Z",
+          decidedById: "00000000-0000-4000-8000-000000000004",
+        },
+      }),
+      status: "CONFIRMED",
+    });
+    upload(undefined, ADDRESS);
+    const reopen = await screen.findByRole("button", { name: "Reopen" });
+    const reading = held();
+    stand.holdRead = reading.promise;
+    await userEvent.click(reopen);
+    const confirm = await confirmDocument();
+    expect(confirm).toBeDisabled();
+    expect(confirm).not.toHaveAttribute("data-progress");
+    reading.release();
+    await waitFor(() => {
+      expect(confirm).toBeEnabled();
+    });
   });
 
   it("changes the type to another one, and says both the new type and what the AI read", async () => {

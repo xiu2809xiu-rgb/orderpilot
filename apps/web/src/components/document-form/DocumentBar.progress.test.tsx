@@ -65,6 +65,13 @@ describe("a bar with two saves", () => {
     expect(shown("Save")).toBe("done");
   });
 
+  it("gives the main button an edge too, one that is not seen, and leaves the others theirs", async () => {
+    await changed();
+    expect(button("Save")).toHaveClass("border", "border-transparent");
+    expect(button("Save and new")).toHaveClass("border");
+    expect(button("Save and new")).not.toHaveClass("border-transparent");
+  });
+
   it("keeps the emphasis on Save while it shows its work, then moves it to what comes next", async () => {
     const { user, end } = await changed();
     expect(emphasised()).toEqual(["Save"]);

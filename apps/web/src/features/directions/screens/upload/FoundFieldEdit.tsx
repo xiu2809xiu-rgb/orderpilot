@@ -142,7 +142,6 @@ export function FoundFieldEdit({
       ) : null}
       <div className="flex flex-wrap gap-2">
         <ProgressButton
-          id={saveId(field)}
           type="submit"
           size="sm"
           variant="outline"

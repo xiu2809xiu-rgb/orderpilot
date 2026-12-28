@@ -349,4 +349,31 @@ describe("the type card, while a decision is on its way", () => {
       { action: "change", type: "PACKING_LIST", documentVersion: 1 },
     ]);
   });
+
+  it("keeps the choice when it is refused, with Save type at rest, and sends it again", async () => {
+    const user = userEvent.setup();
+    const stand = serveType();
+    stand.fail = { status: 400, code: "VALIDATION_FAILED" };
+    mount({ documentVersion: 1 });
+    await user.click(screen.getByRole("button", { name: "Change type" }));
+    await choose(
+      user,
+      screen.getByLabelText("Type of the document"),
+      "Packing list",
+    );
+    const save = screen.getByRole("button", { name: "Save type" });
+    await user.click(save);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByLabelText("Type of the document")).toHaveTextContent(
+      /^Packing list$/,
+    );
+    await waitFor(() => {
+      expect(save).not.toHaveAttribute("data-progress");
+    });
+    await user.click(save);
+    expect(
+      await screen.findByRole("button", { name: "Change type" }),
+    ).toBeEnabled();
+    expect(stand.bodies).toHaveLength(2);
+  });
 });

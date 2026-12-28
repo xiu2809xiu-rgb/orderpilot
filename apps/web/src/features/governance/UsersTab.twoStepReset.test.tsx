@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "i18next";
 import { HttpResponse, http } from "msw";
@@ -10,7 +10,9 @@ import { useToastStore } from "@/components/common/toast";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import { UsersTab } from "./UsersTab";
 
@@ -60,7 +62,7 @@ function serveUsers(
 }
 
 /** Answers the reset and counts the calls, per person. */
-function serveReset(answer: () => Response) {
+function serveReset(answer: () => Response | Promise<Response>) {
   const calls: string[] = [];
   server.use(
     http.post("*/api/v1/users/:id/two-step/reset", ({ params }) => {
@@ -204,6 +206,34 @@ describe("Reset two-step on the users tab (#388)", () => {
     await waitFor(async () => {
       expect(resetButtonIn(await rowOf("Synthetic On"))).toBeNull();
     });
+  });
+
+  it("shows the ring until it is done, and sends one reset for two quick presses", async () => {
+    serveUsers(true);
+    const answer = held();
+    const calls = serveReset(async () => {
+      await answer.promise;
+      return resetDone(true, 2)();
+    });
+    renderTab();
+    const dialog = await openReset("Synthetic On");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Reset two-step",
+    });
+    const seen = watchProgress(confirm);
+    // Both come before the page has drawn that the first one works.
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+    await waitFor(() => {
+      expect(seen).toEqual(["at rest", "working"]);
+    });
+    answer.release();
+    await waitFor(() => {
+      expect(seen).toEqual(["at rest", "working", "gone"]);
+    });
+    expect(calls).toEqual([ON_ID]);
   });
 
   it("says nothing changed when two-step was already off", async () => {

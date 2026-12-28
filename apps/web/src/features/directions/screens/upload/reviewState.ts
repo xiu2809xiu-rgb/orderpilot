@@ -14,6 +14,7 @@ export interface LineState {
 /** The ids of the controls of a row and a line, which focus is sent to by id. */
 export const confirmId = (field: FoundField) => `found-confirm-${field.id}`;
 export const editId = (field: FoundField) => `found-edit-${field.id}`;
+/** Save never takes focus: this one only says which button was pressed. */
 export const saveId = (field: FoundField) => `found-save-${field.id}`;
 export const reopenId = (field: FoundField) => `found-reopen-${field.id}`;
 export const dropId = (lineIndex: number) => `found-drop-${String(lineIndex)}`;
