@@ -198,6 +198,12 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A401 | A second section is picked while the highlight is on its way      | It sets off from where it is by then, and there is still one highlight                                 | End-to-end | Today (#729: `motion.spec.ts`)                             |
 | A402 | An entry is picked with reduced motion                            | The highlight is on it at once, and nothing moves                                                      | End-to-end | Today (#729: `motion.spec.ts`)                             |
 | A403 | The movement cannot be loaded, or the browser knows no animations | The highlight changes its place at once, and picking works                                             | Unit       | Today (#729: `useGlide.offline.test.tsx`, `glide.test.ts`) |
+| A404 | Save is pressed on a draft order, on a laptop and on a phone      | A ring while it works, then a tick; its words, colour, width and the keyboard's place do not change    | End-to-end | Today (#729: `saves.spec.ts`)                              |
+| A405 | A payment is confirmed, with a button that has no icon            | The ring stands over the middle of it; the words are not seen, but keep their room and its name        | End-to-end | Today (#729: `saves.spec.ts`)                              |
+| A406 | The server refuses a save                                         | The ring ends without a tick, and the button can be pressed again                                      | End-to-end | Today (#729: `saves.spec.ts`)                              |
+| A407 | An order is saved with reduced motion                             | The ring stands still, and the tick is there at once                                                   | End-to-end | Today (#729: `saves.spec.ts`)                              |
+| A408 | One of several buttons is pressed, as in the review of a document | Only that one has the ring, until the page shows the answer; the buttons beside it wait                | Unit       | Today (#729: `ReviewRing.test.tsx`)                        |
+| A409 | What a press started takes longer than half a second              | A screen reader hears "Working on it", and no more of it once the work has ended                       | Unit       | Today (#729: `ProgressButton.test.tsx`)                    |
 
 ### The type of a document (area 1, #64)
 

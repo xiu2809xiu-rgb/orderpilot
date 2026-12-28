@@ -14,3 +14,20 @@ A picture stands still, so the browser holds the movement at four moments: where
 | The menu of Settings on a phone, Account to Privacy | 390 by 844  | [light](glide-settings-390-light.png), [dark](glide-settings-390-dark.png) |
 
 The colour of the words is the one of that moment too. With reduced motion the highlight changes its place at once, so there is nothing to show.
+
+## Save shows that it works, then a tick
+
+Taken on 29 Dec 2026 by the pictures workflow from a Docker build of 8b871c26, with the seeded synthetic data ([run 52379344212](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52379344212)).
+
+The browser held the server's answer for the second picture of each button, and let the tick stay for the third. The answer to Confirm payment is the browser's own, because a payment on a sample order is never stored. A script then put the three on one, with the words above them, and cut the laptop's bar of an order to its buttons.
+
+| What is pressed                                             | Window      | Picture                                                                  |
+| ----------------------------------------------------------- | ----------- | ------------------------------------------------------------------------ |
+| Save on a draft order                                       | 1440 by 900 | [light](save-order-1440-light.png), [dark](save-order-1440-dark.png)     |
+| The same on a phone                                         | 390 by 844  | [light](save-order-390-light.png), [dark](save-order-390-dark.png)       |
+| Confirm payment, which has no icon                          | 1440 by 900 | [light](save-payment-1440-light.png), [dark](save-payment-1440-dark.png) |
+| The same on a phone                                         | 390 by 844  | [light](save-payment-390-light.png), [dark](save-payment-390-dark.png)   |
+| The page right after a save, with the message in its corner | 1440 by 900 | [light](save-page-1440-light.png), [dark](save-page-1440-dark.png)       |
+| The same on a phone                                         | 390 by 844  | [light](save-page-390-light.png), [dark](save-page-390-dark.png)         |
+
+Submit order and Void are grey at first because the order has a change that is not saved yet. With reduced motion the ring stands still and the tick is there at once.

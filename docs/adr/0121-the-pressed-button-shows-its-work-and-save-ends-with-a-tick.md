@@ -2,7 +2,7 @@
 
 - **Status:** Accepted for [#729](https://github.com/xiu2809xiu-rgb/orderpilot/issues/729). That Save shows progress and then a tick, and that less motion is respected, is Richie's, of 27 Dec 2026.
 - **Date:** 2026-12-29
-- **Story:** #729 (area 1, M1), its second of four pull requests, after the highlight that glides ([ADR 0120](0120-the-highlight-glides-to-the-entry-a-person-picks.md)). Waiting, and the steps that are hard to undo, follow.
+- **Story:** #729 (area 1, M1), its second pull request, after the highlight that glides ([ADR 0120](0120-the-highlight-glides-to-the-entry-a-person-picks.md)). Waiting, and the steps that are hard to undo, follow.
 
 ## Context
 
@@ -23,7 +23,7 @@ A button that stores or sends something said so in another way on every page. So
 - In a form, `SaveButton` and the bar of the document form do all this by themselves. Elsewhere a button that leaves with its work takes `progress={isPending ? "working" : "idle"}`, and one that stays takes `useProgress(isPending, isError)`.
 - React Query puts an answer on the page a moment after the request has ended. A component that keeps its own note of what is running, and gets the data from another component, waits for that with `onThePage()` before it clears the note. Where one component holds both, one drawing shows both.
 - The primary button of a form's bar has a thin edge in no colour, as wide as the edge of the others. Without it the whole bar moved by 2 px whenever Save became the primary button or stopped being it.
-- These stay as they were: the buttons of the sign-in page, which lead to another page; Spark's Send, which turns into Stop; a message to a customer, which has a card of its own while the AI writes it; the bell's "Mark as read" and the Undo in the corner, because their code is in the first download; and the switches and pickers that say "Saving" beside themselves.
+- These stay as they were: the buttons of the sign-in page and of the page for a server that cannot be reached, which lead to another page; Read with Spark on the upload page, where a line names the file that is being sent and a bar follows with the waits; Spark's Send, which turns into Stop; a message to a customer, which has a card of its own while the AI writes it; the bell's "Mark as read" and the Undo in the corner, because their code is in the first download; and the switches and pickers that say "Saving" beside themselves.
 - Submit, Approve, Reject and Void in the bar have no ring there. Where they open a dialog, the button of the dialog has it.
 
 ## Alternatives rejected
