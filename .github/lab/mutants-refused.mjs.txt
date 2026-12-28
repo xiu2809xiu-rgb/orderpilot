@@ -1,0 +1,46 @@
+// Says which faults the type checker refuses, so that nobody writes a test for them.
+//   node refused.mjs <working copy> <app folder, such as apps/web> <mutants.json> [<ids file or "-">]
+// One language service holds the app; each fault is put into its file and that file is checked.
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+const [root, app, file, idsFile = "-"] = process.argv.slice(2);
+const require = createRequire(path.join(root, app, "package.json"));
+const ts = require("typescript");
+const dir = path.join(root, app).replaceAll("\\", "/");
+const all = JSON.parse(readFileSync(file, "utf8")).filter((m) => m.cwd === app);
+const ids = idsFile === "-" ? null : new Set(readFileSync(idsFile, "utf8").split(/\s+/).filter(Boolean));
+const wanted = ids ? all.filter((m) => ids.has(String(m.id))) : all;
+const configPath = ts.findConfigFile(dir, ts.sys.fileExists, "tsconfig.json");
+const config = ts.parseJsonConfigFileContent(ts.readConfigFile(configPath, ts.sys.readFile).config, ts.sys, dir);
+const full = (f) => path.join(root, f).replaceAll("\\", "/");
+const files = [...new Set(wanted.map((m) => full(m.file)))];
+const ambient = config.fileNames.filter((f) => f.endsWith(".d.ts"));
+const versions = new Map();
+const texts = new Map();
+const host = {
+  getScriptFileNames: () => [...files, ...ambient],
+  getScriptVersion: (f) => String(versions.get(f) ?? 0),
+  getScriptSnapshot: (f) => { const t = texts.get(f) ?? ts.sys.readFile(f); return t === undefined ? undefined : ts.ScriptSnapshot.fromString(t); },
+  getCurrentDirectory: () => dir,
+  getCompilationSettings: () => ({ ...config.options, noEmit: true, incremental: false, composite: false }),
+  getDefaultLibFileName: (o) => ts.getDefaultLibFilePath(o),
+  fileExists: ts.sys.fileExists, readFile: ts.sys.readFile, readDirectory: ts.sys.readDirectory,
+  directoryExists: ts.sys.directoryExists, getDirectories: ts.sys.getDirectories, realpath: ts.sys.realpath,
+};
+const service = ts.createLanguageService(host, ts.createDocumentRegistry());
+const errors = (f) => [...service.getSyntacticDiagnostics(f), ...service.getSemanticDiagnostics(f)];
+for (const f of files) { const n = errors(f).length; if (n) console.log("CLEAN FILE HAS ERRORS", f, n); }
+let refused = 0;
+for (const m of wanted) {
+  const f = full(m.file);
+  const clean = ts.sys.readFile(f);
+  texts.set(f, clean.slice(0, m.from) + m.put + clean.slice(m.to));
+  versions.set(f, (versions.get(f) ?? 0) + 1);
+  const found = errors(f);
+  if (found.length) { refused += 1; console.log(`R|${m.id}|${ts.flattenDiagnosticMessageText(found[0].messageText, " ").slice(0, 110)}`); }
+  else console.log(`O|${m.id}`);
+  texts.set(f, clean);
+  versions.set(f, versions.get(f) + 1);
+}
+console.log("faults", wanted.length, "refused", refused);
