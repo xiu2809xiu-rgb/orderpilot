@@ -361,7 +361,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
    | A time, a copyable id                            | `RelativeTime`, `CopyButton`                                                                            |
    | The change history under a detail page           | `OperationLog` (rows as props), or `EntityOperationLog` to fill it from the audit trail (F-2)           |
    | An amount, a list's main button, a message       | `Money`, `PageHeader`'s `primaryAction`, `toast.done` / `toast.failed`                                  |
-   | A button that stores, sends or checks something  | `ProgressButton` with `progress`: a ring while it works (`useProgress` adds the tick where it stays)    |
+   | A button that stores, sends or checks something  | `ProgressButton` with `progress`: a ring while it works (`useProgress` adds a tick at the end)          |
    | A loading shape, or something to run from Ctrl+K | `ListPageSkeleton`, `TableSkeleton`, `PageHeaderSkeleton`, `SectionCardSkeleton`; `registerAction`      |
 
    **Lists, keys, actions and toasts.** Every screen gets these without extra work; use them the same way.

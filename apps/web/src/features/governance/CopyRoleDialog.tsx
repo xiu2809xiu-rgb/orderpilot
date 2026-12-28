@@ -119,6 +119,8 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
               </Button>
               <ProgressButton
                 progress={copying ? "working" : "idle"}
+                // An undone switch can be on its way while this question stands.
+                disabled={busy && !copying}
                 onClick={() => void submit()}
               >
                 {t("matrix.copy.confirm")}

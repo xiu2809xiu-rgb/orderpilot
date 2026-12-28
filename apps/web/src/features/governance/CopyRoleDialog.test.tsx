@@ -20,6 +20,7 @@ import { held } from "@/test/held";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
+import { CopyRoleDialog } from "./CopyRoleDialog";
 import GovernancePage from "./GovernancePage";
 
 // A small matrix with sets known by heart, so each count below is written out:
@@ -158,6 +159,23 @@ describe("copying a role (#276)", () => {
     const again = await askToCopy();
     expect(again).toBeEnabled();
     expect(again).not.toHaveAttribute("data-progress");
+  });
+
+  it("waits while a switch of the matrix is being stored, with no ring of its own", async () => {
+    const dialog = (busy: boolean) => (
+      <CopyRoleDialog
+        roles={matrix.roles}
+        busy={busy}
+        onCopy={() => Promise.resolve()}
+      />
+    );
+    const view = render(dialog(false));
+    const confirm = await askToCopy();
+    view.rerender(dialog(true));
+    expect(confirm).toBeDisabled();
+    expect(confirm).not.toHaveAttribute("data-progress");
+    view.rerender(dialog(false));
+    expect(confirm).toBeEnabled();
   });
 
   it("says when a copy would widen a role by only what it gains", async () => {
