@@ -20,6 +20,7 @@ import { useToastStore } from "@/components/common/toast";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { choose, rowsOf } from "@/test/choose";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
 import RemindersPage from "./RemindersPage";
@@ -213,11 +214,17 @@ describe("an order's steps and timeline", () => {
     fireEvent.change(screen.getByLabelText("Paid on"), {
       target: { value: "2026-11-02" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm payment" }));
+    const confirm = screen.getByRole("button", { name: "Confirm payment" });
+    const states = watchProgress(confirm);
+    fireEvent.click(confirm);
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)?.kind).toBe("done");
     });
     expect(useToastStore.getState().items.at(-1)?.undo).toBeTypeOf("function");
+    // The form stays, so its button says that the payment is recorded.
+    await waitFor(() => {
+      expect(states).toEqual(["at rest", "working", "done"]);
+    });
     // Once, and not while a value was missing.
     expect(sent).toEqual([
       {

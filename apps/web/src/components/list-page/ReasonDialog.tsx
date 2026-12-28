@@ -12,7 +12,6 @@ import {
   FormShell,
   TextAreaField,
   useFormSave,
-  useSaveProgress,
   useZodForm,
 } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -69,7 +68,6 @@ export function ReasonDialog({
     },
   });
   const { isSubmitting } = useFormState({ control: form.control });
-  const { progress } = useSaveProgress(form, isSubmitting);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -119,7 +117,8 @@ export function ReasonDialog({
             </Button>
             <ProgressButton
               type="button"
-              progress={progress}
+              // No tick: the dialog goes with its work, and the message has one.
+              progress={isSubmitting ? "working" : "idle"}
               className="pointer-coarse:h-11"
               onClick={() => {
                 void confirm();

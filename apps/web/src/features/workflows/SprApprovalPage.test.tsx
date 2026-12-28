@@ -5,6 +5,7 @@ import {
   getWorkflowsApproveMockHandler,
   getWorkflowsCompleteTaskMockHandler,
   getWorkflowsCompleteTaskResponseMock,
+  getWorkflowsRejectMockHandler,
   getWorkflowsSprMockHandler,
   getWorkflowsSprResponseMock,
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
@@ -12,11 +13,15 @@ import { axeViolations } from "@/test/axe";
 import { useToastStore } from "@/components/common/toast";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { renderWorkflowPage } from "./render";
 import SprApprovalPage from "./SprApprovalPage";
 
-function spr(decision: null | { outcome: "approved"; by: string }) {
+function spr(
+  decision: null | { outcome: "approved" | "rejected"; by: string },
+) {
   const base = getWorkflowsSprResponseMock();
   return {
     ...base,
@@ -221,6 +226,51 @@ describe("the SPR approval page", () => {
       .getAllByRole("button")
       .filter((button) => button.className.includes("bg-primary"));
     expect(primary).toHaveLength(1);
+  });
+
+  it("shows the ring on the decision that was pressed until the page has it, and the other one waits", async () => {
+    const reply = held();
+    server.use(
+      getWorkflowsSprMockHandler(spr(null)),
+      getWorkflowsRejectMockHandler(async () => {
+        await reply.promise;
+        server.use(
+          getWorkflowsSprMockHandler(
+            spr({ outcome: "rejected", by: "Anita Rao" }),
+          ),
+        );
+        return {
+          data: {
+            applied: true,
+            message: "Recorded.",
+            recordNo: "SPR-20261102-0001",
+            outcome: "rejected" as const,
+            comment: "Too many.",
+          },
+        };
+      }),
+    );
+    open("APPROVER");
+    const reject = await screen.findByRole("button", { name: "Reject" });
+    const approve = screen.getByRole("button", { name: "Approve" });
+    const states = watchProgress(reject);
+    const beside = watchProgress(approve);
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "Too many." },
+    });
+
+    fireEvent.click(reject);
+    await waitFor(() => {
+      expect(approve).toBeDisabled();
+    });
+    expect(reject).toHaveAttribute("data-progress", "working");
+
+    reply.release();
+    await waitFor(() => {
+      expect(reject).not.toBeInTheDocument();
+    });
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(beside).toEqual(["at rest", "gone"]);
   });
 
   it("counts a comment as unsaved until the decision is made, so nothing takes it away without a question", async () => {

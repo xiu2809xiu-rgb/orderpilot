@@ -16,7 +16,9 @@ import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import AuditPage from "./AuditPage";
 import { EntityOperationLog } from "./EntityOperationLog";
@@ -333,27 +335,39 @@ describe("AuditPage", () => {
   });
 
   it("reports a verified chain up to a sequence", async () => {
+    const answer = held();
     server.use(
-      getAuditViewerChainMockHandler({
-        data: {
-          ok: true,
-          checked: 40,
-          verifiedThrough: 57,
-          brokenAtSequence: null,
-          brokenAtEventId: null,
-          problem: null,
-          checkedAt: new Date().toISOString(),
-        },
+      getAuditViewerChainMockHandler(async () => {
+        await answer.promise;
+        return {
+          data: {
+            ok: true,
+            checked: 40,
+            verifiedThrough: 57,
+            brokenAtSequence: null,
+            brokenAtEventId: null,
+            problem: null,
+            checkedAt: new Date().toISOString(),
+          },
+        };
       }),
     );
     const user = userEvent.setup();
     renderAt();
-    await user.click(
-      await screen.findByRole("button", { name: "Check the chain" }),
-    );
+    const check = await screen.findByRole("button", {
+      name: "Check the chain",
+    });
+    const states = watchProgress(check);
+    await user.click(check);
+    await waitFor(() => {
+      expect(check).toHaveAttribute("data-progress", "working");
+    });
+    answer.release();
     expect(
       await screen.findByText("Verified up to sequence 57"),
     ).toBeInTheDocument();
+    // A check found something out and stored nothing, so it gets no tick.
+    expect(states).toEqual(["at rest", "working", "at rest"]);
     // The picture (F-10) numbers only what the check sent: 40 events checked
     // up to 57 says nothing about the numbers in between.
     await waitFor(() => {

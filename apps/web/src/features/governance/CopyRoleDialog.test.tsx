@@ -16,7 +16,9 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import GovernancePage from "./GovernancePage";
 
@@ -105,6 +107,44 @@ describe("copying a role (#276)", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toHaveTextContent(change);
     });
+  });
+
+  it("shows the ring while the copy is sent, sends it once, and closes when it is done", async () => {
+    const answer = held();
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/api/v1/governance/matrix/copy", async ({ request }) => {
+        sent.push(await request.json());
+        await answer.promise;
+        return HttpResponse.json({ data: matrix });
+      }),
+    );
+    renderPage();
+    const dialog = await openCopy();
+    await choose(
+      userEvent,
+      within(dialog).getByLabelText("Copy from"),
+      "Finance",
+    );
+    await choose(
+      userEvent,
+      within(dialog).getByLabelText("Copy to"),
+      "Logistics",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy" }));
+    const confirm = await screen.findByRole("button", {
+      name: "Copy and replace",
+    });
+    const states = watchProgress(confirm);
+    await userEvent.click(confirm);
+    expect(confirm).toHaveAttribute("data-progress", "working");
+    await userEvent.click(confirm);
+    answer.release();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(sent).toEqual([{ fromRole: "FINANCE", toRole: "LOGISTICS" }]);
   });
 
   it("says when a copy would widen a role by only what it gains", async () => {

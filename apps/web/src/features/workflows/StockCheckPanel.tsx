@@ -8,6 +8,7 @@ import {
   workflowsCheckStock,
   workflowsUndoStockCheck,
 } from "@/lib/api/generated/endpoints/workflows/workflows";
+import { onThePage } from "@/lib/onThePage";
 import { useSessionStore } from "@/stores/session";
 import { CancelOrderDialog } from "./CancelOrderDialog";
 import { StockCheckLines } from "./StockCheckLines";
@@ -40,6 +41,9 @@ export function StockCheckPanel({
       workflowsCheckStock(orderNo, { stockCoversOrder }),
     onSuccess: async (_, stockCoversOrder) => {
       await queryClient.invalidateQueries();
+      // Our own state is drawn at once, so without this wait the old question
+      // would stand there for a moment more, with both buttons at rest.
+      await onThePage();
       setJustAnswered(true);
       toast.done(
         t(
