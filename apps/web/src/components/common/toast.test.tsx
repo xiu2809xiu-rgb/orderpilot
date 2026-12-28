@@ -50,6 +50,17 @@ describe("toast", () => {
     expect(assertive()).toBeEmptyDOMElement();
   });
 
+  it("draws a tick for what is done, and none for what failed", () => {
+    render(<Toaster />);
+    act(() => {
+      toast.done("Saved");
+      toast.failed("The change was not saved");
+    });
+    expect(polite().querySelector(".toast-tick")).not.toBeNull();
+    expect(assertive().querySelector("svg")).not.toBeNull();
+    expect(assertive().querySelector(".toast-tick")).toBeNull();
+  });
+
   it("leaves on its own after a few seconds", () => {
     vi.useFakeTimers();
     render(<Toaster />);
