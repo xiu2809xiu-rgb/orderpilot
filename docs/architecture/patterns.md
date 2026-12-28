@@ -371,6 +371,8 @@ The decision is recorded in [ADR 0119](../adr/0119-sparks-panel-stands-under-the
 | Words for a screen reader only | `components/kit/PromptBar.tsx` (`wordsHidden`)            | The field keeps its name and its help where its hint already says the name on the screen                                                                                             |
 | A hint that a press puts away  | `components/common/useHoverTip.ts`, `lib/pointing.ts`     | It says what a button does before it is pressed. The mark of the pointer tells the focus that a press gives a button from the focus that the keys give it                            |
 | A highlight on its way         | `components/ui/glide.ts`, `components/ui/useGlide.ts`     | The picked entry draws it with its own `::before`, so it ends where that entry stands whatever the page does meanwhile, and at rest there is nothing to keep in step                 |
+| One button for all work        | `components/common/ProgressButton.tsx`, `useProgress.ts`  | A page says only that it works, and whether that failed. The button alone decides how it looks and what a screen reader hears, so no page needs a look or words of its own           |
+| Wait for the page              | `lib/onThePage.ts`                                        | React Query puts an answer on the page a moment after the request has ended. A note kept in another component is cleared only then, so the old state does not show in between        |
 
 ## The AI gateway (P-17)
 

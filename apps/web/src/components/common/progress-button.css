@@ -11,8 +11,8 @@
 }
 
 /* The buttons that wait for it turn grey only after a moment, so a save that is
-   quicker than that does not make them blink. A button that is off for another
-   reason says so at once, and the keyboard's ring never waits. */
+   quicker than that does not make them blink. While nothing works, a button that
+   is off says so at once, and the keyboard's ring never waits. */
 body:has([data-progress="working"])
   button:is(:disabled, [aria-disabled="true"]):not(
     [data-progress],
