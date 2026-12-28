@@ -64,6 +64,19 @@ Iok Teck asked that the screenshots be saved in
 from the local app, not from the Docker screenshot workflow described in
 `CONTRIBUTING.md`; this was stated before the screenshot commit.
 
+Afterward, Iok Teck asked to complete the Docker screenshots first. With his
+approval, a temporary picture set covered all seven roles with
+`exceptions.read` (Support, Warehouse, Finance, Logistics, Approver,
+Management and Auditor) at 1440 by 900 and 390 by 844, in light and dark. All
+28 Playwright cases passed; two extra Support captures show the mobile table
+after horizontal scrolling. The 30 images were dimension-checked, saved in the
+Area 3 folder, and the temporary picture spec was removed. The four generic
+Support screenshots now come from the Docker build; six other role-specific
+sets and the two scrolled Support images were added. This screenshot update
+was committed separately as `d28de728`. Iok Teck then asked to stop the stack;
+`docker compose down` removed its containers and network without removing
+volumes.
+
 ## 5. Verification and result
 
 The focused Exceptions page test file passed all 15 tests, the web typecheck
