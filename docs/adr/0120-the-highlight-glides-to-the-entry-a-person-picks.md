@@ -20,7 +20,7 @@ When a person picked a tab or a page, the highlight went out in one place and ca
 
 ## Consequences
 
-- A new strip gets the glide with one line: `ref={useGlide("aria-current", "page")}`, with the attribute that marks its current entry. The set of tabs has it already.
+- A new strip gets the glide with one line, `ref={useGlide("aria-current", "page")}`, with the attribute that marks its current entry. That entry has to take its ground and its thin edge from the tokens of every current entry (`--dx-current-bg`, `--dx-current-shadow`), because the glide hides them on the way. The set of tabs has the line already.
 - The highlight lies under the words of the entries it passes. For that each strip is a stacking context of its own (`isolation: isolate`), so a menu that opens from inside a strip has to be drawn outside it, as ours are.
 - On a phone the side menu closes at the press, so nobody sees its highlight move there.
 - The links of the workflow pages (`WorkflowNav`) look like tabs but leave with their page, so theirs does not glide. Choices in a form do not either: they are not places.
