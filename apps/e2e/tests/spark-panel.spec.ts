@@ -54,13 +54,28 @@ async function openSpark(page: Page) {
 const off = async (page: Page, edge: "y" | "right" | "bottom", at: number) =>
   Math.abs((await boxOf(spark(page)))[edge] - at);
 
-/** A stand-in for the browser's speech recognition, which a test browser may not have. */
+/**
+ * A stand-in for the browser's speech recognition, which a test browser may not
+ * have. It listens on this computer from a press until the next one, and hears
+ * nothing.
+ */
 const canDictate = (page: Page) =>
   page.addInitScript(() => {
-    function SpeechRecognition() {
-      return undefined;
+    class SpeechRecognition {
+      static available = () => Promise.resolve("available");
+      processLocally = false;
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => this.onstart?.(), 20);
+      }
+      stop() {
+        setTimeout(() => this.onend?.(), 20);
+      }
+      abort() {
+        this.stop();
+      }
     }
-    SpeechRecognition.available = () => Promise.resolve("available");
     Object.assign(window, { SpeechRecognition });
   });
 
@@ -103,6 +118,22 @@ test.describe("Spark's panel on a laptop", () => {
     // The bar stays in reach: its own button puts the panel away.
     await press(page).click();
     await expect(spark(page)).toBeHidden();
+  });
+
+  test("puts the hint of its button away at the press, and closing with the mouse does not bring it back", async ({
+    page,
+  }) => {
+    await openPage(page);
+    // Eight pixels of it would stand between the bar and the panel.
+    const hint = page.locator("[data-slot=tooltip-content]");
+    await press(page).hover();
+    await expect(hint).toBeVisible();
+    await openSpark(page);
+    await expect(hint).toHaveCount(0);
+    await spark(page).getByRole("button", { name: "Close Spark" }).click();
+    await expect(spark(page)).toBeHidden();
+    await expect(press(page)).toBeFocused();
+    await expect(hint).toHaveCount(0);
   });
 
   test("follows the strip of open records, which stays in reach above it", async ({
@@ -319,6 +350,18 @@ for (const [device, use] of [
         expect(await boxOf(microphone)).toEqual(two);
         expect(await boxOf(send)).toEqual(three);
       }
+
+      // A press on it starts the listening and the next one ends it: whatever
+      // is said meanwhile, the button stays under the finger.
+      const listening = spark(page).getByText(/^Listening on this computer/);
+      await microphone.click();
+      await expect(listening).toBeVisible();
+      expect((await boxOf(listening)).bottom).toBeLessThanOrEqual(words.y);
+      expect(await boxOf(microphone)).toEqual(two);
+      expect(await boxOf(send)).toEqual(three);
+      await microphone.click();
+      await expect(listening).toBeHidden();
+      expect(await boxOf(microphone)).toEqual(two);
     });
   });
 }

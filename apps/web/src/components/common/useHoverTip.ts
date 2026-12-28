@@ -5,17 +5,19 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { isPointing } from "@/lib/pointing";
 
 /** How long a tip outlasts the pointer, so the pointer can cross onto the tip. */
 const LEAVE_MS = 120;
 
 interface HoverTipOptions {
   /**
-   * The element holds the focusable thing instead of being it, such as a
-   * wrapper round a button. Focus does not bubble, so the wrapper listens
-   * for `focusin` and `focusout`.
+   * The element stands round a button and is not the button itself. Focus does
+   * not bubble, so it listens for `focusin` and `focusout`. Such a tip says what
+   * the button does before it is pressed: a press puts it away, and the focus
+   * that comes with a press, or is given back after one, does not bring it back.
    */
-  holdsFocus?: boolean;
+  aroundAButton?: boolean;
   /** Called on each pointer or focus, to ask for the tooltip's code; keep it stable. */
   onArm?: () => void;
 }
@@ -32,7 +34,7 @@ interface HoverTipOptions {
  */
 export function useHoverTip(
   element: RefObject<HTMLElement | null>,
-  { holdsFocus = false, onArm }: HoverTipOptions = {},
+  { aroundAButton = false, onArm }: HoverTipOptions = {},
 ) {
   const [armed, setArmed] = useState(false);
   const [pointer, setPointer] = useState(false);
@@ -76,31 +78,36 @@ export function useHoverTip(
       onArm?.();
       setArmed(true);
     };
-    const onEnter = () => {
+    const onEnter = (event: PointerEvent) => {
+      // A finger on a button presses it: there is no moment before.
+      if (aroundAButton && event.pointerType === "touch") return;
       arm();
       enterElement();
     };
     const onFocus = () => {
+      if (aroundAButton && isPointing()) return;
       arm();
       setFocused(true);
     };
     const onBlur = () => {
       setFocused(false);
     };
-    const focusIn = holdsFocus ? "focusin" : "focus";
-    const focusOut = holdsFocus ? "focusout" : "blur";
+    const focusIn = aroundAButton ? "focusin" : "focus";
+    const focusOut = aroundAButton ? "focusout" : "blur";
+    if (aroundAButton) el.addEventListener("pointerdown", close);
     el.addEventListener("pointerenter", onEnter);
     el.addEventListener("pointerleave", settle);
     el.addEventListener(focusIn, onFocus);
     el.addEventListener(focusOut, onBlur);
     return () => {
+      el.removeEventListener("pointerdown", close);
       el.removeEventListener("pointerenter", onEnter);
       el.removeEventListener("pointerleave", settle);
       el.removeEventListener(focusIn, onFocus);
       el.removeEventListener(focusOut, onBlur);
       window.clearTimeout(timer.current);
     };
-  }, [element, holdsFocus, onArm, enterElement, settle]);
+  }, [element, aroundAButton, onArm, enterElement, settle, close]);
   return {
     armed,
     open: pointer || focused,

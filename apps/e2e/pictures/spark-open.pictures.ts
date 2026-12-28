@@ -4,17 +4,27 @@ import { test } from "../src/picture.js";
 
 // Spark's panel (#688, #728): an answer with its sources, one with a button to
 // open a place, one with neither, the empty panel before a first question and
-// with the conversations before it, the list of languages, and on a laptop the
-// panel beside two open records and maximised.
+// with the conversations before it, the list of languages, the microphone while
+// it listens, and on a laptop the panel beside two open records and maximised.
 
 /** Signs in afresh, so each picture's question has its own per-minute window. */
 async function openSpark(page: Page, address = "/") {
   // A stand-in for the browser's speech recognition, which a test browser may not have.
   await page.addInitScript(() => {
-    function SpeechRecognition() {
-      return undefined;
+    class SpeechRecognition {
+      static available = () => Promise.resolve("available");
+      processLocally = false;
+      onstart: (() => void) | null = null;
+      start() {
+        setTimeout(() => this.onstart?.(), 20);
+      }
+      stop() {
+        // It listens for as long as the picture takes.
+      }
+      abort() {
+        // As stop.
+      }
     }
-    SpeechRecognition.available = () => Promise.resolve("available");
     Object.assign(window, { SpeechRecognition });
   });
   await signInAs(page, "SUPPORT", { fresh: true });
@@ -100,6 +110,18 @@ for (const { size, use } of [
       await page.getByRole("combobox", { name: "Dictation language" }).click();
       await expect(page.getByRole("option")).toHaveCount(5);
       await picture(`spark-language-${size}`);
+    });
+
+    test("listening", async ({ page, picture }) => {
+      const dialog = await openSpark(page);
+      await dialog
+        .getByRole("button", { name: /^Dictate your question in/ })
+        .click();
+      await expect(
+        dialog.getByText(/^Listening on this computer/),
+      ).toBeVisible();
+      await page.mouse.move(1, 1);
+      await picture(`spark-listening-${size}`);
     });
   });
 }
