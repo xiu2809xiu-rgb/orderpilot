@@ -14,6 +14,7 @@ import {
   pictureReviewTakeDown,
 } from "@/lib/api/generated/endpoints/profile-pictures/profile-pictures";
 import { describeError } from "@/lib/errors";
+import { onThePage } from "@/lib/onThePage";
 import { WAITING_COUNT_KEY } from "@/lib/pictures/waitingCount";
 import { refusalOf } from "./pictureRefusal";
 
@@ -81,6 +82,8 @@ export function useReviewActions() {
           queryKey: getPictureReviewListQueryKey(),
         }),
       ]);
+      // Until the row has gone, or it would stand there at rest for a moment.
+      await onThePage();
     }
     setRunning(null);
     return outcome;

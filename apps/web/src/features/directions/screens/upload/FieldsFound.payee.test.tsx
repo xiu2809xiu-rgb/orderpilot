@@ -118,7 +118,9 @@ describe("who gets paid, on the review page", () => {
       "Say who gets paid first.",
     );
     // With every field decided, focus goes to the one question that is left.
-    expect(card()).toHaveFocus();
+    await waitFor(() => {
+      expect(card()).toHaveFocus();
+    });
 
     await user.click(await button("Use vendor V-0001 Norvale Distribution"));
     await user.click(await button("Save who gets paid"));
@@ -182,7 +184,9 @@ describe("who gets paid, on the review page", () => {
     await user.click(await button("Change who gets paid"));
     await user.click(await button("Confirm PO number"));
     await liveSays("PO number confirmed. 1 left.");
-    expect(card()).toHaveFocus();
+    await waitFor(() => {
+      expect(card()).toHaveFocus();
+    });
   });
 
   it("asks nobody about our own paper: it is not counted, and holds nothing back", async () => {
@@ -194,8 +198,8 @@ describe("who gets paid, on the review page", () => {
     await user.click(await button("Confirm PO number"));
     await waitFor(() => {
       expect(confirmDocument()).toBeEnabled();
+      expect(confirmDocument()).toHaveFocus();
     });
-    expect(confirmDocument()).toHaveFocus();
   });
 
   it("takes focus to the question when the server says that nobody has answered it", async () => {

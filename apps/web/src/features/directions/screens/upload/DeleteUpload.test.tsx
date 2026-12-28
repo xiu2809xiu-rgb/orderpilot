@@ -177,8 +177,12 @@ describe("Delete upload", () => {
   it("keeps the dialog on a failure, with the words of the error and its trace id, and tries again", async () => {
     const user = userEvent.setup();
     let calls = 0;
+    let release: () => void = () => undefined;
+    const second = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     server.use(
-      http.delete(`*/api/v1/documents/${ID}`, () => {
+      http.delete(`*/api/v1/documents/${ID}`, async () => {
         calls += 1;
         if (calls === 1) {
           return HttpResponse.json(
@@ -193,6 +197,7 @@ describe("Delete upload", () => {
             { status: 500 },
           );
         }
+        await second;
         return HttpResponse.json({
           data: {
             id: ID,
@@ -216,6 +221,11 @@ describe("Delete upload", () => {
     expect(await screen.findByText("trace-500")).toBeVisible();
     expect(onDeleted).not.toHaveBeenCalled();
     await user.click(confirm());
+    // The error is gone meanwhile, and the words under the pointer stay.
+    expect(screen.queryByText("trace-500")).toBeNull();
+    expect(confirm()).toHaveAttribute("aria-busy", "true");
+    expect(confirm()).toHaveTextContent("Try again");
+    release();
     await waitFor(() => {
       expect(onDeleted).toHaveBeenCalledTimes(1);
     });

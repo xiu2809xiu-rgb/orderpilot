@@ -14,7 +14,7 @@ import type {
   DocumentsFields200,
   DocumentsRead200,
 } from "@/lib/api/generated/model";
-import { onThePage } from "./onThePage";
+import { onThePage } from "@/lib/onThePage";
 import {
   CONFIRM_DOCUMENT_ID,
   CONFIRMED_HEADING_ID,

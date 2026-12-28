@@ -7,6 +7,7 @@ import { axeViolations } from "@/test/axe";
 import { stubImage } from "@/test/fakeImage";
 import { errorBody } from "@/test/fixtures";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { SettingsPage } from "../SettingsPage";
 import { PictureReviewPanel } from "./PictureReviewPanel";
 import { LIST, pictureItem, serveReview } from "./reviewTestKit";
@@ -129,6 +130,24 @@ describe("deciding", () => {
       },
     ]);
     expect(toasts()).toEqual(["Approved the picture from Arjun Rao"]);
+  });
+
+  it("shows the ring on Approve until the row has gone, and not on the other rows", async () => {
+    serveReview([pictureItem(1), pictureItem(2)]);
+    draw();
+    await screen.findAllByRole("listitem");
+    const first = watchProgress(
+      '[aria-label="Approve picture from Arjun Rao"]',
+    );
+    const other = watchProgress(
+      '[aria-label="Approve picture from Siti Aminah"]',
+    );
+    await userEvent.setup().click(approveButton("Arjun Rao"));
+    await waitFor(() => {
+      expect(rows()).toHaveLength(1);
+    });
+    expect(first).toEqual(["at rest", "working", "gone"]);
+    expect(other).toEqual(["at rest"]);
   });
 
   it("needs a reason to reject, and a note for another reason", async () => {

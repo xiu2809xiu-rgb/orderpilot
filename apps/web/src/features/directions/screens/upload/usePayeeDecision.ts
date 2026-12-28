@@ -13,7 +13,7 @@ import type {
   DocumentsFields200,
   DocumentsRead200,
 } from "@/lib/api/generated/model";
-import { onThePage } from "./onThePage";
+import { onThePage } from "@/lib/onThePage";
 import { payeeBodyOf, wordedRefusal, type PayeeFormSent } from "./payeeForm";
 import type { Payee } from "./payeeState";
 import { checkWords } from "./payeeWords";

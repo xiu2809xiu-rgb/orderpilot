@@ -16,8 +16,8 @@ import type {
   DocumentsFields200Data,
   DocumentsDecideFieldBody,
 } from "@/lib/api/generated/model";
+import { onThePage } from "@/lib/onThePage";
 import type { FoundField } from "./foundFields";
-import { onThePage } from "./onThePage";
 import { payeeProgressIn } from "./payeeState";
 import {
   CONFIRM_DOCUMENT_ID,
