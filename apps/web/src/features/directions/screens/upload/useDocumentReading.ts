@@ -28,20 +28,19 @@ export const isGone = (error: unknown): boolean =>
  * Follows one stored document until its reading has finished (the id is in the
  * address, so a reload picks it up again), and starts a new run of a failed one.
  * Nothing is asked while there is no document yet, because its file is still on
- * its way. While the server cannot say how it is, the page keeps asking, and
- * goes on by itself once it can. The retry is a mutation over the generated
- * call, because orval makes a query of a POST with no body.
+ * its way, nor again about one that is gone, also when a live update says that
+ * some document has changed. While the server cannot say how it is, the page
+ * keeps asking, and goes on by itself once it can. The retry is a mutation over
+ * the generated call, because orval makes a query of a POST with no body.
  */
 export function useDocumentReading(documentId: string | null) {
   const client = useQueryClient();
   const id = documentId ?? "";
   const query = useDocumentsRead(id, {
     query: {
-      enabled: documentId !== null,
+      enabled: (q) => documentId !== null && !isGone(q.state.error),
       refetchInterval: (q) =>
-        !isGone(q.state.error) && isStillWorking(q.state.data?.data.status)
-          ? READING_POLL_MS
-          : false,
+        isStillWorking(q.state.data?.data.status) ? READING_POLL_MS : false,
       retry: (failures, error) => failures < 1 && !isGone(error),
     },
   });

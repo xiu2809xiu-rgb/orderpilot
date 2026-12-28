@@ -1,8 +1,19 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import i18n from "@/i18n";
+import { HeldChanges } from "@/lib/live/held-changes";
+import { LiveRefresher } from "@/lib/live/live-refresher";
+import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { held } from "@/test/held";
@@ -422,7 +433,8 @@ describe("following the reading of a stored document", () => {
         });
       }),
     );
-    const { router } = upload(undefined, ADDRESS);
+    const client = createQueryClient();
+    const { router } = upload(client, ADDRESS);
     // A 404 is not a failure to check again: it is said as a notice.
     expect(
       await screen.findByText(
@@ -438,7 +450,17 @@ describe("following the reading of a stored document", () => {
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
     expect(screen.getByText("trace-gone-4")).toBeVisible();
-    // It does not come back, so nobody asks on.
+    // It does not come back, so nobody asks on, also when other documents change.
+    const live = new LiveRefresher(
+      client,
+      new HeldChanges(client),
+      () => false,
+      () => Promise.resolve(true),
+    );
+    onTestFinished(() => {
+      live.stop();
+    });
+    live.told(["documents"]);
     await new Promise((resolve) => setTimeout(resolve, 2_200));
     expect(calls).toBe(1);
     await user.click(screen.getByRole("button", { name: "Add another file" }));

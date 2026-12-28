@@ -75,7 +75,8 @@ test("Support deletes their own upload after reading it, and the page leaves it"
   await expect(
     page.getByText(/was removed, or it is not one of yours/),
   ).toBeVisible();
-  // While a document is read the page asks every second, and never of this one.
+  // A document that is read is asked about every second, and any page asks
+  // again when some document changes, as those of the tests beside this one do.
   await page.waitForTimeout(2_500);
   expect(asked).toBe(1);
   await expect(page.getByRole("button", { name: "Check again" })).toHaveCount(
