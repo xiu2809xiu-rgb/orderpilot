@@ -280,6 +280,24 @@ test.describe("a dropdown on a laptop", () => {
     await expectToGoOn(listOf(page));
   });
 
+  test("a list to search starts level with its field, with its tick at the row's end", async ({
+    page,
+  }) => {
+    await openItems(page);
+    await page.getByRole("button", { name: /^More filters/ }).click();
+    await untilQuiet(page);
+    const vendor = await boxOf(field(page, "Vendor"));
+    await open(page, "Vendor");
+    const card = await boxOf(
+      page.locator("[data-slot=popover-content]").last(),
+    );
+    expect(Math.abs(card.x - vendor.x)).toBeLessThanOrEqual(SAME);
+    // Nothing is chosen yet, so the tick is at the first row, "All vendors".
+    const row = rowsOf(page).first();
+    const tick = await boxOf(row.locator("svg"));
+    expect((await boxOf(row)).right - tick.right).toBeLessThanOrEqual(16);
+  });
+
   test("shows the eleven columns of the items at once", async ({ page }) => {
     await openItems(page);
     const list = await openColumns(page, "click");

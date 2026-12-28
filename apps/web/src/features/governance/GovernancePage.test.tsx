@@ -894,6 +894,51 @@ describe("GovernancePage", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks about the provider, the origin and the classification that were chosen", async () => {
+    signIn("SYSTEM_ADMIN");
+    const asked: unknown[] = [];
+    const rule = (provider: string) => ({
+      provider,
+      origins: ["synthetic"],
+      classifications: ["public"],
+    });
+    server.use(
+      http.get("*/api/v1/governance/ai-destinations", () =>
+        HttpResponse.json({ data: [rule("mock"), rule("anthropic")] }),
+      ),
+      http.post(
+        "*/api/v1/governance/ai-destinations/check",
+        async ({ request }) => {
+          asked.push(await request.json());
+          return HttpResponse.json({
+            data: { allowed: true, rule: "matrix", reason: "It may go." },
+          });
+        },
+      ),
+    );
+    renderPage("/governance?tab=ai");
+    const field = (name: string) => screen.findByRole("combobox", { name });
+    expect(await rowsOf(userEvent, await field("Provider"))).toEqual([
+      "Mock",
+      "Claude",
+    ]);
+    await userEvent.click(screen.getByRole("option", { name: "Claude" }));
+    await choose(userEvent, await field("Data origin"), "Synthetic");
+    await choose(userEvent, await field("Classification"), "Restricted");
+    await userEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText("It may go.")).toBeInTheDocument();
+    expect(asked).toEqual([
+      {
+        provider: "anthropic",
+        origin: "synthetic",
+        classification: "restricted",
+      },
+    ]);
+    // And back again: both origins are there to choose.
+    await choose(userEvent, await field("Data origin"), "Real");
+    expect(await field("Data origin")).toHaveTextContent(/^Real$/);
+  });
+
   it("names each classification in the request form as the badges do", async () => {
     signIn("SYSTEM_ADMIN");
     server.use(

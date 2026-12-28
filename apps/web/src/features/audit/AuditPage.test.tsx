@@ -14,6 +14,7 @@ import {
 import type { AuditViewerList200DataItem } from "@/lib/api/generated/model";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
+import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { useSessionStore } from "@/stores/session";
@@ -561,6 +562,60 @@ describe("the person and action pickers (F-9)", () => {
       );
     });
   });
+
+  it.each([
+    {
+      name: "Actor type",
+      key: "actorKind",
+      row: "The AI",
+      sends: "ai",
+      any: "Any",
+      rows: ["Any", "A person", "The system", "The AI"],
+    },
+    {
+      name: "Role",
+      key: "role",
+      row: "Finance",
+      sends: "FINANCE",
+      any: "Any role",
+      rows: [
+        "Any role",
+        "System admin",
+        "Product manager",
+        "Management approver",
+        "Support",
+        "Warehouse",
+        "Finance",
+        "Logistics",
+        "Management",
+        "Auditor",
+      ],
+    },
+  ])(
+    "narrows by $name, and takes the choice back with its first row",
+    async ({ name, key, row, sends, any, rows }) => {
+      const user = userEvent.setup();
+      renderAt();
+      await screen.findByText("Farah Finance");
+      await openMoreFilters(user);
+      const field = screen.getByRole("combobox", { name });
+      expect(field).toHaveTextContent(any);
+      expect(await rowsOf(user, field)).toEqual(rows);
+      await user.click(screen.getByRole("option", { name: row }));
+      await waitFor(() => {
+        expect(seen.at(-1)?.searchParams.get(key)).toBe(sends);
+      });
+      expect(
+        screen.getByRole("button", { name: "More filters (1 in use)" }),
+      ).toBeInTheDocument();
+      // Its answer is the first one, which is still fresh: no request to look at.
+      await choose(user, field, any);
+      expect(
+        await screen.findByRole("button", { name: "More filters" }),
+      ).toBeInTheDocument();
+      expect(field.textContent).toBe(any);
+    },
+  );
 
   it("keeps an action prefix from an older link", async () => {
     renderAt("/audit?action=auth.");

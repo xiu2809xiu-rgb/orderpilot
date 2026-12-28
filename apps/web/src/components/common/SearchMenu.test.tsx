@@ -14,6 +14,12 @@ const PEOPLE: SearchOption[] = [
 
 const asked = vi.fn();
 
+/** The rows whose words are heavier, as the chosen one's are. */
+const heavy = () =>
+  rows()
+    .filter((row) => row.querySelector(".font-medium"))
+    .map((row) => row.textContent);
+
 /** The field over a value of its own, as a page holds it. */
 function Held({ start = "" }: { start?: string }) {
   const [value, setValue] = useState(start);
@@ -67,6 +73,7 @@ describe("a choice from a list too long to scan", () => {
       "Asha LimNight shift",
     ]);
     expect(ticked()).toEqual(["Anyone"]);
+    expect(heavy()).toEqual(["Anyone"]);
     await user.click(screen.getByRole("option", { name: "Ben Koh" }));
     expect(asked.mock.calls).toEqual([["u-2"]]);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -84,6 +91,14 @@ describe("a choice from a list too long to scan", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(asked.mock.calls).toEqual([["u-3"]]);
     expect(field()).toHaveFocus();
+  });
+
+  it("finds a row by its value too, which the row may not show", async () => {
+    const user = userEvent.setup();
+    render(<Held />);
+    await user.click(field());
+    await user.keyboard("u-2");
+    expect(words()).toEqual(["Ben Koh"]);
   });
 
   it("leaves the choice as it was after Escape, and begins a new search the next time", async () => {
