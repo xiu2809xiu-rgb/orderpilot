@@ -5,6 +5,7 @@ import {
   signInAs,
   test,
   untilQuiet,
+  wordsAreCut,
 } from "../src/index.js";
 
 // Issue #728: where Spark's panel stands, and what stands beside its microphone.
@@ -123,16 +124,37 @@ test.describe("Spark's panel on a laptop", () => {
   test("puts the hint of its button away at the press, and closing with the mouse does not bring it back", async ({
     page,
   }) => {
-    await openPage(page);
+    // A quick hand presses before the hint is drawn: here the hint's code is
+    // held back until after the press.
+    let letItCome: () => void = () => undefined;
+    const pressed = new Promise<void>((done) => {
+      letItCome = done;
+    });
+    await page.route(/\/HintTipBody-/, async (route) => {
+      await pressed;
+      await route.continue();
+    });
+    await signInAs(page, "SUPPORT");
+    const asked = page.waitForRequest(/\/HintTipBody-/);
+    // The page does not end loading before its code does.
+    await page.goto("/", { waitUntil: "commit" });
+    await asked;
+    await press(page).click();
+    await expect(spark(page)).toBeVisible();
+    letItCome();
+    await untilQuiet(page);
     // Eight pixels of it would stand between the bar and the panel.
     const hint = page.locator("[data-slot=tooltip-content]");
-    await press(page).hover();
-    await expect(hint).toBeVisible();
-    await openSpark(page);
     await expect(hint).toHaveCount(0);
     await spark(page).getByRole("button", { name: "Close Spark" }).click();
     await expect(spark(page)).toBeHidden();
     await expect(press(page)).toBeFocused();
+    await expect(hint).toHaveCount(0);
+
+    // A hand that rests there reads it, and the press puts it away too.
+    await press(page).hover();
+    await expect(hint).toBeVisible();
+    await openSpark(page);
     await expect(hint).toHaveCount(0);
   });
 
@@ -342,11 +364,9 @@ for (const [device, use] of [
         await list.getByRole("option", { name, exact: true }).click();
         await expect(language).toHaveText(name);
         expect(
-          await language
-            .getByText(name)
-            .evaluate((el) => el.scrollWidth <= el.clientWidth),
-          `${name} is not cut`,
-        ).toBe(true);
+          await wordsAreCut(language.getByText(name)),
+          `${name} is cut`,
+        ).toBe(false);
         expect(await boxOf(microphone)).toEqual(two);
         expect(await boxOf(send)).toEqual(three);
       }

@@ -5,6 +5,7 @@ import {
   signInAs,
   test,
   untilQuiet,
+  wordsAreCut,
 } from "../src/index.js";
 
 // Issue #728: every dropdown is one of ours. Where a list opens, what fits in
@@ -151,11 +152,7 @@ test.describe("a dropdown on a laptop", () => {
     const long = await boxOf(rows);
     expect(Math.abs(long.width - short.width)).toBeLessThanOrEqual(SAME);
     // And the longest number is not cut.
-    expect(
-      await rows
-        .getByText("100")
-        .evaluate((el) => el.scrollWidth <= el.clientWidth),
-    ).toBe(true);
+    expect(await wordsAreCut(rows.getByText("100"))).toBe(false);
   });
 
   test("is used by the keyboard alone, which sees where it is", async ({

@@ -120,6 +120,24 @@ describe("the tip of a top bar button", () => {
     await tipBox();
   });
 
+  it("stays away when the press comes before it is drawn", async () => {
+    // No pause between the two, so the drawn tip has no moment to hear the press itself.
+    const user = userEvent.setup({ delay: null });
+    render(
+      <HintTip hint={WORDS}>
+        <button type="button">Spark</button>
+      </HintTip>,
+    );
+    const button = screen.getByRole("button", { name: "Spark" });
+    await user.pointer([
+      { target: button },
+      { keys: "[MouseLeft>]", target: button },
+    ]);
+    await wait();
+    expect(button).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
   it("does not come back with the focus that a mouse's press gives back, and does with a key's", async () => {
     const user = userEvent.setup();
     const giveBack = () => {
