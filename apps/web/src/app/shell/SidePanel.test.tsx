@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { allFeatures } from "@/features/registry";
 import { axeViolations } from "@/test/axe";
+import { fakeMotion } from "@/test/fakeMotion";
 import { sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { useSessionStore } from "@/stores/session";
@@ -133,6 +134,21 @@ describe("the side panel", () => {
     expect(screen.getByRole("link", { name: "Roles" })).not.toHaveAttribute(
       "aria-current",
     );
+  });
+
+  it("lets the mark of the open page glide to the page a person picks", async () => {
+    serve({ tasks: 0, exceptions: 0 });
+    const runs = fakeMotion();
+    renderIn("SUPPORT");
+    const link = screen.getByRole("link", { name: "Orders" });
+    await waitFor(() => {
+      expect(link.closest("[data-glides]")).not.toBeNull();
+    });
+    await userEvent.click(link);
+    await waitFor(() => {
+      expect(link).toHaveAttribute("data-glide", "on");
+    });
+    expect(runs.map((run) => run.entry)).toEqual([link, link]);
   });
 
   it("keeps Orders marked on an order", () => {

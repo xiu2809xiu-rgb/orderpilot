@@ -1,6 +1,7 @@
 import { Fragment, useId, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
+import { useGlide } from "@/components/ui/useGlide";
 import { featureNamespaces } from "@/features/nav";
 import { cn } from "@/lib/utils";
 import { useSessionStore } from "@/stores/session";
@@ -31,6 +32,7 @@ export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
   const groups = panelMenu(session);
   const here = currentRow(groups, { pathname, search });
   const edges = useScrollEdges<HTMLDivElement>();
+  const glide = useGlide<HTMLDivElement>("aria-current", "page");
   // The panel is drawn a second time in the sheet of a narrow window, so its
   // headings need ids of their own.
   const id = useId();
@@ -55,7 +57,7 @@ export function SidePanel({ collapsed, onNavigate }: SidePanelProps) {
           data-more-above={edges.above}
           data-more-below={edges.below}
         >
-          <div className="dx-groups">
+          <div ref={glide} className="dx-groups">
             {groups.map((group, index) => (
               <Fragment key={group.id}>
                 {index > 0 ? (
