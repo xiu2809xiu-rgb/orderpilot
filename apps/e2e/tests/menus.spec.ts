@@ -135,33 +135,25 @@ test.describe("a dropdown on a laptop", () => {
     expect(after).toEqual(before);
   });
 
-  test("keeps the width of its field, whichever language is chosen", async ({
+  test("keeps the width of its field, whichever number of rows is chosen", async ({
     page,
   }) => {
-    // A stand-in for the browser's speech recognition, which a test browser may not have.
-    await page.addInitScript(() => {
-      function SpeechRecognition() {
-        return undefined;
-      }
-      SpeechRecognition.available = () => Promise.resolve("available");
-      Object.assign(window, { SpeechRecognition });
-    });
     await signInAs(page, "SUPPORT");
-    await page.goto("/");
-    await page.getByRole("button", { name: "Spark", exact: true }).click();
-    const language = field(page, "Dictation language");
-    await expect(language).toBeVisible();
+    await page.goto("/orders");
+    await expect(page.locator("main tbody tr").first()).toBeVisible();
+    const rows = field(page, "Rows per page");
+    await rows.scrollIntoViewIfNeeded();
     await untilQuiet(page);
-    const short = await boxOf(language);
-    await open(page, "Dictation language");
-    await rowsOf(page).filter({ hasText: "Bahasa Melayu" }).click();
-    await expect(language).toHaveText("Bahasa Melayu");
-    const long = await boxOf(language);
+    const short = await boxOf(rows);
+    await open(page, "Rows per page");
+    await rowsOf(page).filter({ hasText: "100" }).click();
+    await expect(rows).toHaveText("100");
+    const long = await boxOf(rows);
     expect(Math.abs(long.width - short.width)).toBeLessThanOrEqual(SAME);
-    // And the longest name is not cut.
+    // And the longest number is not cut.
     expect(
-      await language
-        .getByText("Bahasa Melayu")
+      await rows
+        .getByText("100")
         .evaluate((el) => el.scrollWidth <= el.clientWidth),
     ).toBe(true);
   });
