@@ -370,6 +370,7 @@ The decision is recorded in [ADR 0119](../adr/0119-sparks-panel-stands-under-the
 | One spring for both panels     | `components/kit/spring.ts` (`tokenSpring`)                | CSS cannot work a spring out, so the panel of an order and Spark's take its curve and its time from the same tokens                                                                  |
 | Words for a screen reader only | `components/kit/PromptBar.tsx` (`wordsHidden`)            | The field keeps its name and its help where its hint already says the name on the screen                                                                                             |
 | A hint that a press puts away  | `components/common/useHoverTip.ts`, `lib/pointing.ts`     | It says what a button does before it is pressed. The mark of the pointer tells the focus that a press gives a button from the focus that the keys give it                            |
+| A highlight on its way         | `components/ui/glide.ts`, `components/ui/useGlide.ts`     | The picked entry draws it with its own `::before`, so it ends where that entry stands whatever the page does meanwhile, and at rest there is nothing to keep in step                 |
 
 ## The AI gateway (P-17)
 
