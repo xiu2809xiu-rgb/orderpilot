@@ -2,9 +2,8 @@ import type { SprDetail } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
+import { ErrorPanel, ProgressButton, toast } from "@/components/common";
 import { UnsentText } from "@/components/form/UnsentText";
-import { Button } from "@/components/ui/button";
 import { CONTROL_SKIN } from "@/components/ui/controlSkin";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -150,6 +149,14 @@ export function SprDecisionForm({
     setMissing(empty);
     if (!empty) decide.mutate(outcome);
   }
+  /** The pressed button shows that it works, and the other one waits. */
+  const stateOf = (outcome: Outcome) => {
+    const working = decide.isPending && decide.variables === outcome;
+    return {
+      progress: working ? "working" : "idle",
+      disabled: decide.isPending && !working,
+    } as const;
+  };
 
   return (
     <form
@@ -187,26 +194,26 @@ export function SprDecisionForm({
       </div>
       {decide.isError ? <ErrorPanel error={decide.error} /> : null}
       <div className="flex flex-wrap gap-2">
-        <Button
+        <ProgressButton
           type="submit"
           size="lg"
           className="min-h-11"
-          disabled={decide.isPending}
+          {...stateOf("approved")}
         >
-          {decide.isPending ? t("spr.sending") : t("spr.approve")}
-        </Button>
-        <Button
+          {t("spr.approve")}
+        </ProgressButton>
+        <ProgressButton
           type="button"
           variant="outline"
           size="lg"
           className="min-h-11"
-          disabled={decide.isPending}
+          {...stateOf("rejected")}
           onClick={() => {
             submit("rejected");
           }}
         >
           {t("spr.reject")}
-        </Button>
+        </ProgressButton>
       </div>
       <p className="text-sm text-muted-foreground">{t("spr.nextStep")}</p>
     </form>

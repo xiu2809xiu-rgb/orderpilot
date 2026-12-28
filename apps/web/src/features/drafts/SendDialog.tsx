@@ -1,6 +1,7 @@
 import type { Draft } from "@orderpilot/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { ScrollRegion } from "@/components/common/ScrollRegion";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,11 +68,6 @@ export function SendDialog({
         >
           <DraftText text={draft.body} />
         </ScrollRegion>
-        {busy ? (
-          <p role="status" className="fs-14 text-muted-foreground">
-            {t("send.busy")}
-          </p>
-        ) : null}
         <DialogFooter>
           <Button
             ref={cancel}
@@ -83,11 +79,10 @@ export function SendDialog({
           >
             {t("send.cancel")}
           </Button>
-          <Button
+          <ProgressButton
             type="button"
             className="max-sm:min-h-11"
-            aria-disabled={busy}
-            aria-busy={busy}
+            progress={busy ? "working" : "idle"}
             onClick={() => {
               if (going.current) return;
               going.current = true;
@@ -96,7 +91,7 @@ export function SendDialog({
             }}
           >
             {t("send.confirm")}
-          </Button>
+          </ProgressButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

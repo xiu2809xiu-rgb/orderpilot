@@ -1,4 +1,4 @@
-import { Loader2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertAction, AlertTitle } from "@/components/kit/Alert";
 import { FileDropzone } from "@/components/kit/FileDropzone";
@@ -103,18 +103,6 @@ export function AttachFileBody({
       ) : null}
       <OriginQuestion value={origin} onChange={onOrigin} disabled={busy} />
       <UploadOutcome state={upload} onRetry={onRetry} />
-      {attach.phase === "attaching" ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Loader2
-            aria-hidden="true"
-            className="size-4 motion-safe:animate-spin"
-          />
-          {t("attachments.dialog.attaching")}
-        </p>
-      ) : null}
       {attach.phase === "refused" || attach.phase === "failed" ? (
         <Alert variant="destructive">
           <AlertTitle>

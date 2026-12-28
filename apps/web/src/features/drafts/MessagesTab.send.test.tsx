@@ -75,10 +75,8 @@ describe("sending a message", () => {
     await user.click(press);
     await user.click(press);
     await user.keyboard("{Escape}");
-    expect(within(dialog).getByRole("status")).toHaveTextContent(
-      "Sending the message",
-    );
     expect(press).toHaveAttribute("aria-busy", "true");
+    expect(press).toHaveFocus();
     open();
     expect(await within(card).findByText(/Sent by Sara Tan/)).toBeVisible();
     expect(requests.sent).toEqual([{ version: 3 }]);

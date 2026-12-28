@@ -3,6 +3,7 @@ import { ArrowRight, Check, ClipboardPlus } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { TaskTip } from "./TaskTip";
 import { sprHref, stepsHref, useOrderLinks } from "./homeLinks";
@@ -61,10 +62,10 @@ export function TaskButton({
     const Icon = task.kind === "RAISE_SPR" ? ClipboardPlus : Check;
     return (
       <TaskTip hint={records} beside className="w-full sm:w-auto">
-        <Button
+        <ProgressButton
           {...look}
           {...hooks}
-          disabled={busy}
+          progress={busy ? "working" : "idle"}
           aria-label={label}
           aria-describedby={recordsId}
           onClick={onComplete}
@@ -74,7 +75,7 @@ export function TaskButton({
           <span id={recordsId} className="sr-only">
             {records}
           </span>
-        </Button>
+        </ProgressButton>
       </TaskTip>
     );
   }

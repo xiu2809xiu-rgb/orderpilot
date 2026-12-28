@@ -1,6 +1,7 @@
 import { DRAFT_REASON_MAX_LENGTH } from "@orderpilot/shared";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,11 +78,6 @@ export function DiscardDialog({
             })}
           </p>
         </div>
-        {busy ? (
-          <p role="status" className="fs-14 text-muted-foreground">
-            {t("discard.busy")}
-          </p>
-        ) : null}
         <DialogFooter>
           <Button
             ref={keep}
@@ -93,12 +89,11 @@ export function DiscardDialog({
           >
             {t("discard.keep")}
           </Button>
-          <Button
+          <ProgressButton
             type="button"
             variant="destructive"
             className="max-sm:min-h-11"
-            aria-disabled={busy}
-            aria-busy={busy}
+            progress={busy ? "working" : "idle"}
             onClick={() => {
               if (going.current) return;
               going.current = true;
@@ -107,7 +102,7 @@ export function DiscardDialog({
             }}
           >
             {t("discard.confirm")}
-          </Button>
+          </ProgressButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -60,7 +60,6 @@
     "send": "Send",
     "discard": "Discard",
     "save": "Save",
-    "saving": "Saving",
     "cancel": "Cancel",
     "show": "Show the message",
     "hide": "Hide the message",
@@ -81,7 +80,6 @@
     "line": "This exact text goes to the Mailpit test inbox. No customer receives it.",
     "region": "The message to be sent",
     "confirm": "Send",
-    "busy": "Sending the message",
     "cancel": "Cancel"
   },
   "discard": {
@@ -90,7 +88,6 @@
     "reason": "Reason (optional)",
     "reasonCount": "{{count}} of {{max}} characters",
     "confirm": "Discard",
-    "busy": "Discarding the message",
     "keep": "Keep it"
   },
   "toast": {

@@ -2,7 +2,7 @@ import type { OrderStockCheck } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
+import { ErrorPanel, ProgressButton, toast } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   workflowsCheckStock,
@@ -69,6 +69,25 @@ export function StockCheckPanel({
     }
   }, [justAnswered, check.stockCoversOrder]);
 
+  /** The pressed answer shows that it works, and the other one waits. */
+  const answerButton = (stockCoversOrder: boolean) => {
+    const working = answer.isPending && answer.variables === stockCoversOrder;
+    return (
+      <ProgressButton
+        type="button"
+        variant="outline"
+        size="lg"
+        className="min-h-11"
+        progress={working ? "working" : "idle"}
+        disabled={answer.isPending && !working}
+        onClick={() => {
+          answer.mutate(stockCoversOrder);
+        }}
+      >
+        {t(stockCoversOrder ? "stockCheck.yes" : "stockCheck.no")}
+      </ProgressButton>
+    );
+  };
   const open = check.stockCoversOrder === null;
   const mayAnswer = role === "PRODUCT_MANAGER";
   return (
@@ -76,7 +95,7 @@ export function StockCheckPanel({
       <StockCheckLines lines={check.lines} />
       {open ? (
         mayAnswer ? (
-          <fieldset className="space-y-s2" disabled={answer.isPending}>
+          <fieldset className="space-y-s2">
             <legend className="font-medium">{t("stockCheck.question")}</legend>
             {answer.isError ? (
               <ErrorPanel
@@ -87,35 +106,10 @@ export function StockCheckPanel({
                 }}
               />
             ) : null}
-            <div className="flex flex-wrap gap-2" aria-busy={answer.isPending}>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="min-h-11"
-                onClick={() => {
-                  answer.mutate(true);
-                }}
-              >
-                {t("stockCheck.yes")}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="min-h-11"
-                onClick={() => {
-                  answer.mutate(false);
-                }}
-              >
-                {t("stockCheck.no")}
-              </Button>
+            <div className="flex flex-wrap gap-2">
+              {answerButton(true)}
+              {answerButton(false)}
             </div>
-            {answer.isPending ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                {t("stockCheck.sending")}
-              </p>
-            ) : null}
           </fieldset>
         ) : (
           <p role="status" className="text-muted-foreground">
