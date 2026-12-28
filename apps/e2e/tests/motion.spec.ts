@@ -122,10 +122,14 @@ const placeOf = (target: Locator): Promise<Place> =>
     return { left, top, right, bottom };
   });
 
+/** The colour of an entry's own ground, and its thin edge. */
 const groundOf = (target: Locator) =>
-  target.evaluate((element) => getComputedStyle(element).backgroundColor);
+  target.evaluate((element) => {
+    const { backgroundColor, boxShadow } = getComputedStyle(element);
+    return `${backgroundColor} ${boxShadow}`;
+  });
 
-const NO_GROUND = "rgba(0, 0, 0, 0)";
+const NO_GROUND = "rgba(0, 0, 0, 0) none";
 
 test.describe("The highlight glides", () => {
   test.use({ reducedMotion: "no-preference" });
@@ -145,16 +149,20 @@ test.describe("The highlight glides", () => {
         const to = each.entry(strip, each.to);
         const ground = await groundOf(from);
         expect(ground).not.toBe(NO_GROUND);
+        // There is one highlight at a time: neither entry has a ground of its own.
+        const expectNoOther = async () => {
+          expect(await groundOf(from)).toBe(NO_GROUND);
+          expect(await groundOf(to)).toBe(NO_GROUND);
+        };
         await holdGlides(strip);
 
         // By keyboard, so that no pointer rests on the entry and tints it.
         await (each.press?.(to) ?? to).press("Enter");
         const start = await glideAt(strip, 0);
         expectSamePlace(start.now, await placeOf(from));
-        // There is one highlight at a time, and it looks like the one at rest.
+        // It looks like the one at rest.
         expect(start.ground).toBe(ground);
-        expect(await groundOf(from)).toBe(NO_GROUND);
-        expect(await groundOf(to)).toBe(NO_GROUND);
+        await expectNoOther();
 
         // On the way it is between the two, and nothing cuts it off or covers it.
         await untilQuiet(page);
@@ -166,6 +174,8 @@ test.describe("The highlight glides", () => {
         expect(way(now)).toBeGreaterThan(least + 1);
         expect(way(now)).toBeLessThan(most - 1);
         expectSamePlace(await seenOf(page, strip), now, 2);
+        // Asked again, because at the first moment a ground that fades in is not there yet.
+        await expectNoOther();
 
         const last = await glideAt(strip, 1);
         expectSamePlace(last.now, last.end);
@@ -216,6 +226,6 @@ test("With less motion the highlight changes its place at once", async ({
   const picked = link(strip, /^Appearance/);
   await picked.click();
   await expect(picked).toHaveAttribute("aria-current", "page");
-  await expect(picked).toHaveCSS("background-color", ground);
+  await expect.poll(() => groundOf(picked)).toBe(ground);
   await expect(page.locator("body")).not.toHaveAttribute("data-glided");
 });

@@ -13,6 +13,7 @@ export interface Glide {
   now: Place;
   /** Where the entry it goes to stands. */
   end: Place;
+  /** Its colour and its thin edge. */
   ground: string;
 }
 
@@ -71,7 +72,7 @@ export async function glideAt(strip: Locator, share: number): Promise<Glide> {
         bottom: now.top + Number.parseFloat(light.height),
       },
       end: { left, top, right, bottom },
-      ground: light.backgroundColor,
+      ground: `${light.backgroundColor} ${light.boxShadow}`,
     };
   }, share);
   if (!glide) throw new Error("No highlight is on its way in this strip.");
