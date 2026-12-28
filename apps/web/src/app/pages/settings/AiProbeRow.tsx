@@ -1,7 +1,7 @@
 import { RotateCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { SettingRow } from "@/components/parts/SettingRow";
-import { Button } from "@/components/ui/button";
 import { useAiProbe } from "@/lib/api/generated/endpoints/ai/ai";
 import type { AiProbe200Data } from "@/lib/api/generated/model";
 import type { Translate } from "@/lib/translate";
@@ -54,20 +54,17 @@ export function AiProbeRow() {
       label={t("ai.probe.label")}
       description={t("ai.probe.description")}
       control={({ descriptionId }) => (
-        <Button
+        <ProgressButton
           variant="outline"
-          disabled={probe.isFetching}
+          progress={probe.isFetching ? "working" : "idle"}
           aria-describedby={descriptionId}
           onClick={() => {
             void probe.refetch();
           }}
         >
-          <RotateCw
-            aria-hidden="true"
-            className={probe.isFetching ? "motion-safe:animate-spin" : ""}
-          />
-          {probe.isFetching ? t("ai.probe.sending") : t("ai.probe.button")}
-        </Button>
+          <RotateCw aria-hidden="true" />
+          {t("ai.probe.button")}
+        </ProgressButton>
       )}
     >
       <div aria-live="polite" className="fs-14 text-muted-foreground">

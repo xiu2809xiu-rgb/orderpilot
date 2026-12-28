@@ -10,6 +10,7 @@ import {
   type PictureTakeDownRequest,
   type ReviewItem,
 } from "@orderpilot/shared";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -157,11 +158,10 @@ export function RejectDialog({
           >
             {t("pictures.dialog.cancel")}
           </Button>
-          <Button
+          <ProgressButton
             type="button"
             variant="destructive"
-            disabled={sending}
-            aria-busy={sending}
+            progress={sending ? "working" : "idle"}
             onClick={() => {
               void confirm();
             }}
@@ -169,7 +169,7 @@ export function RejectDialog({
             {kind === "reject"
               ? t("pictures.dialog.confirmReject")
               : t("pictures.dialog.confirmTakeDown")}
-          </Button>
+          </ProgressButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

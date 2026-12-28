@@ -42,7 +42,6 @@ export function ChoosePictureButton({
       />
       <p role="status" className="sr-only">
         {upload.phase === "preparing" ? t("account.picture.preparing") : ""}
-        {upload.phase === "sending" ? t("account.picture.sending") : ""}
       </p>
       <Button
         ref={ref}

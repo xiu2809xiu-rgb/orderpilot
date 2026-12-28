@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { twoStepStatusKey } from "@/app/pages/settings/useTwoStepStatus";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { toast } from "@/components/common/toast";
 import {
   Alert,
@@ -106,9 +107,9 @@ export function ResetNotice({
             {t("resetNotice.turnOn")}
           </Button>
         ) : null}
-        <Button
+        <ProgressButton
           variant="ghost"
-          disabled={mark.isPending}
+          progress={mark.isPending ? "working" : "idle"}
           aria-describedby={titleId}
           onClick={() => {
             if (sentFor.current === notice.id) return;
@@ -117,7 +118,7 @@ export function ResetNotice({
           }}
         >
           {t("resetNotice.gotIt")}
-        </Button>
+        </ProgressButton>
       </AlertAction>
     </Alert>
   );

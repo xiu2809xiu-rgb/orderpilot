@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import type { UsersList200DataItem } from "@/lib/api/generated/model";
 import { ResetTwoStepDialog } from "./ResetTwoStepDialog";
 import { UserHistoryDialog } from "./UserHistoryDialog";
@@ -17,6 +17,7 @@ export function UserRowActions({
   canManage,
   self,
   busy,
+  changing,
   onToggle,
   resetAvailable,
   resetting,
@@ -26,7 +27,10 @@ export function UserRowActions({
   canManage: boolean;
   /** True on the signed-in person's own row. */
   self: boolean;
+  /** A change is being sent, for this user or another. */
   busy: boolean;
+  /** It is this user's. */
+  changing: boolean;
   onToggle: (user: UsersList200DataItem) => void;
   /** The server's word on whether a two-step reset works here at all. */
   resetAvailable: boolean;
@@ -41,9 +45,10 @@ export function UserRowActions({
         <ResetTwoStepDialog user={user} busy={resetting} onConfirm={onReset} />
       ) : null}
       {canManage && !self ? (
-        <Button
+        <ProgressButton
           variant="outline"
           size="xs"
+          progress={changing ? "working" : "idle"}
           aria-disabled={busy}
           className="pointer-coarse:h-11 aria-disabled:pointer-events-none"
           aria-label={t(
@@ -57,7 +62,7 @@ export function UserRowActions({
           }}
         >
           {user.disabled ? t("users.enable") : t("users.disable")}
-        </Button>
+        </ProgressButton>
       ) : null}
     </div>
   );

@@ -156,13 +156,10 @@ describe("while a picture is on its way", () => {
     renderSettings(<PictureEditor imageFailed={false} />);
     await screen.findByRole("button", { name: "Choose another" });
     await userEvent.upload(field(), file());
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Send for review" }),
-    );
-    const sending = await screen.findByRole("button", { name: "Sending" });
-    expect(sending).toBeDisabled();
-    expect(sending).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("status")).toHaveTextContent("Sending");
+    const send = await screen.findByRole("button", { name: "Send for review" });
+    await userEvent.click(send);
+    expect(send).toHaveAttribute("aria-busy", "true");
+    expect(send).toHaveAttribute("aria-disabled", "true");
     for (const name of ["Cancel", "Choose another", "Remove picture"]) {
       expect(button(name), name).toBeDisabled();
     }

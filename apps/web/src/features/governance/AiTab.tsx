@@ -6,12 +6,12 @@ import {
   CLASSIFICATIONS,
   EmptyState,
   LoadingState,
+  ProgressButton,
   ScrollRegion,
   SectionCard,
   StatusBadge,
 } from "@/components/common";
 import { SelectMenu } from "@/components/common/SelectMenu";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Table,
@@ -149,13 +149,13 @@ export function AiTab() {
               onChange={setClassification}
             />
           </div>
-          <Button
+          <ProgressButton
             type="submit"
-            disabled={check.isPending}
+            progress={check.isPending ? "working" : "idle"}
             className="pointer-coarse:h-11"
           >
-            {check.isPending ? t("ai.checking") : t("ai.check")}
-          </Button>
+            {t("ai.check")}
+          </ProgressButton>
         </form>
         <div role="status" className="pt-s2">
           {decision ? (

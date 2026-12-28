@@ -129,6 +129,7 @@ export function PictureReviewPanel() {
                     key={item.id}
                     item={item}
                     busy={actions.busyId === item.id}
+                    approving={actions.approvingId === item.id}
                     onApprove={(row) => {
                       void decide(row, () => actions.approve(row));
                     }}
