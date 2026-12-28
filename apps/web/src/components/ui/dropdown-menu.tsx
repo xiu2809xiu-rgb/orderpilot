@@ -11,6 +11,7 @@ import {
   MENU_ROW,
   MENU_ROW_FOCUS,
 } from "./menuSkin";
+import { focusByPress } from "./pressFocus";
 
 function DropdownMenu({
   ...props
@@ -32,6 +33,7 @@ function DropdownMenuTrigger({
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
+      onPointerDown={focusByPress}
       {...props}
     />
   );

@@ -7,6 +7,7 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { CONTROL_SKIN } from "./controlSkin";
+import { focusByPress } from "./pressFocus";
 import {
   MENU_CARD,
   MENU_EDGE,
@@ -53,6 +54,7 @@ function SelectTrigger({
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
       )}
+      onPointerDown={focusByPress}
       {...props}
     >
       {children}

@@ -197,6 +197,18 @@ test.describe("a dropdown on a laptop", () => {
     await row.hover();
     await expect.poll(() => styleOf(row, "background-color")).not.toBe(still);
     expect(await hasLine(row)).toBe(false);
+
+    // A key brings the line back, so the test above does not pass on a list that has none.
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(() => hasLine(rowsOf(page).nth(3))).toBe(true);
+    await page.keyboard.press("Escape");
+
+    // And so for a menu of actions.
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    const print = page.getByRole("menuitem", { name: "Print" });
+    await print.hover();
+    await expect(print).toBeFocused();
+    expect(await hasLine(print)).toBe(false);
   });
 
   test("opens upwards at the foot of a page", async ({ page }) => {
@@ -435,7 +447,13 @@ test.describe("the accessibility rules", () => {
       await page.emulateMedia({ colorScheme: scheme });
       await openItems(page);
       await open(page, "Brand");
-      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2));
+      await expectNoAxeFaults(page, "[role=listbox]", rowsOf(page).nth(2), {
+        menuOpen: true,
+      });
+      for (const key of ["Tab", "Shift+Tab"]) {
+        await page.keyboard.press(key);
+        await expect(listOf(page).locator(":focus")).toHaveCount(1);
+      }
       await page.keyboard.press("Escape");
 
       await signInAs(page, "SUPPORT");
