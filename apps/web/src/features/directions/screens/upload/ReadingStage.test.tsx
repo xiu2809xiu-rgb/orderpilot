@@ -1,0 +1,169 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { http } from "msw";
+import type { ComponentProps } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import i18n from "@/i18n";
+import { getDocumentsReadQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
+import { createQueryClient } from "@/lib/query";
+import { axeViolations } from "@/test/axe";
+import { must } from "@/test/must";
+import { server } from "@/test/server";
+import { ReadingStage } from "./ReadingStage";
+import { documentView, signInAsSupport, STORED_ID } from "./uploadHarness";
+
+beforeAll(async () => {
+  await i18n.loadNamespaces(["components", "directions-intake"]);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const nothing = () => undefined;
+
+/** The card, with a document the page knows already when it is given one; the server never answers. */
+function card(
+  props: Partial<ComponentProps<typeof ReadingStage>>,
+  known?: Record<string, unknown>,
+) {
+  signInAsSupport();
+  server.use(
+    http.get("*/api/v1/documents/:id", () => new Promise<never>(nothing)),
+  );
+  const client = createQueryClient();
+  if (known) {
+    client.setQueryData(getDocumentsReadQueryKey(STORED_ID), {
+      data: documentView(known),
+    });
+  }
+  const of = (over: Partial<ComponentProps<typeof ReadingStage>>) => (
+    <QueryClientProvider client={client}>
+      <ReadingStage
+        sending={null}
+        documentId={null}
+        onCancel={nothing}
+        onDemo={nothing}
+        onAgain={nothing}
+        {...over}
+      />
+    </QueryClientProvider>
+  );
+  const view = render(of(props));
+  return {
+    ...view,
+    client,
+    now: (over: Partial<ComponentProps<typeof ReadingStage>>) => {
+      view.rerender(of(over));
+    },
+  };
+}
+
+const sending = (sent: number) => ({
+  name: "customer order.pdf",
+  size: 8 * 1024 * 1024,
+  sent,
+});
+const bar = () =>
+  screen.getByRole("progressbar", { name: "Reading customer order.pdf" });
+
+describe("the card while the file is on its way", () => {
+  it("says how much has left, fills the first of four parts by it, and offers to stop", async () => {
+    const { container, now } = card({ sending: sending(2 * 1024 * 1024) });
+    expect(
+      screen.getByRole("heading", { name: "customer order.pdf" }),
+    ).toBeVisible();
+    expect(screen.getByText("Sending your file")).toBeVisible();
+    expect(screen.getByText("2.0 MB of 8.0 MB")).toBeVisible();
+    expect(bar()).toHaveAttribute("aria-valuenow", "6");
+    expect(bar()).toHaveAttribute(
+      "aria-valuetext",
+      "Step 1 of 4, Sending your file, 2.0 MB of 8.0 MB",
+    );
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Delete upload" })).toBeNull();
+    now({ sending: sending(8 * 1024 * 1024) });
+    // Everything has left, but it is not stored until the server says so.
+    expect(screen.getByText("Storing your file")).toBeVisible();
+    expect(screen.getByText("Step 1 of 4")).toBeVisible();
+    expect(bar()).toHaveAttribute("aria-valuenow", "24");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("goes on as the same card with the same bar once it is stored", () => {
+    const { now } = card(
+      { sending: sending(1_000), focusOnOpen: true },
+      { name: "customer order.pdf", status: "UPLOADED" },
+    );
+    const heading = screen.getByRole("heading", { name: "customer order.pdf" });
+    const first = bar();
+    expect(heading).toHaveFocus();
+    now({ documentId: STORED_ID });
+    expect(heading).toHaveFocus();
+    expect(bar()).toBe(first);
+    expect(first).toHaveAttribute("aria-valuenow", "25");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete upload" })).toBeVisible();
+  });
+});
+
+describe("the end of a reading", () => {
+  /** What a screen reader is told by the card, apart from its bar and its outcome. */
+  const said = () =>
+    [...document.querySelectorAll('p.sr-only[role="status"]')]
+      .map((one) => one.textContent)
+      .join();
+
+  it("is said when it comes, in a line that was there before", async () => {
+    const { client, now } = card(
+      { documentId: STORED_ID },
+      { status: "READING" },
+    );
+    const line = must(document.querySelector('p.sr-only[role="status"]'));
+    expect(said()).toBe("");
+    act(() => {
+      client.setQueryData(getDocumentsReadQueryKey(STORED_ID), {
+        data: documentView({ status: "READ" }),
+      });
+    });
+    await waitFor(() => {
+      expect(said()).toBe("Reading is finished");
+    });
+    expect(line).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    // Another try is a wait again.
+    now({ sending: sending(0) });
+    expect(said()).toBe("");
+  });
+
+  it("is not said of a document that was read before the page opened", () => {
+    card({ documentId: STORED_ID }, { status: "READ" });
+    expect(said()).toBe("");
+  });
+});
+
+describe("a reading that takes long", () => {
+  const LEAVE = /^You can leave this page\. Reading goes on/;
+
+  it("says after eight seconds that the person may leave, and not before", () => {
+    vi.useFakeTimers();
+    card({ documentId: STORED_ID }, { status: "READING" });
+    act(() => {
+      vi.advanceTimersByTime(7_900);
+    });
+    expect(screen.queryByText(LEAVE)).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(screen.getByText(LEAVE)).toBeVisible();
+  });
+
+  it("never says it of a document that is read", () => {
+    vi.useFakeTimers();
+    card({ documentId: STORED_ID }, { status: "READ" });
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(screen.queryByText(LEAVE)).toBeNull();
+  });
+});

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -45,30 +45,28 @@ function serveViews(...views: Record<string, unknown>[]) {
 /** The counts of a document whose pages are stored. */
 const STORED = { pages: 1, segments: 12, characters: 240, hidden: 0 };
 
-const steps = () => screen.findByRole("list", { name: /^Steps for / });
 const pageRegion = () =>
   screen.queryByRole("region", { name: /^The pages of / });
 
-describe("the third step, the fields", () => {
-  it("shows the fields step in progress while they are read, and stops asking at NEEDS_REVIEW", async () => {
+describe("the last step, the fields", () => {
+  it("shows that the fields are being read, and stops asking at NEEDS_REVIEW", async () => {
     const served = serveViews(
       documentView({ status: "READING" }),
-      documentView({ status: "EXTRACTING" }),
+      documentView({
+        status: "EXTRACTING",
+        classification: { type: "CUSTOMER_PO" },
+      }),
       documentView({ status: "NEEDS_REVIEW" }),
     );
     const asked = serveFields();
     upload(undefined, ADDRESS);
-    const list = await steps();
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
-    await waitFor(
-      () => {
-        expect(within(list).getByText("Read the fields")).toBeVisible();
-        expect(
-          within(list).getByText("Read the fields").closest("li"),
-        ).toHaveTextContent("In progress");
-      },
-      { timeout: 6_000 },
-    );
+    expect(
+      await screen.findByText("Reading the fields", undefined, {
+        timeout: 6_000,
+      }),
+    ).toBeVisible();
+    const bar = screen.getByRole("progressbar", { name: "Reading po.pdf" });
+    expect(bar).toHaveAttribute("aria-valuenow", "75");
     // The fields are asked for only when there are some to ask for.
     expect(asked.count).toBe(0);
     expect(
@@ -78,14 +76,16 @@ describe("the third step, the fields", () => {
         { timeout: 6_000 },
       ),
     ).toBeVisible();
-    expect(within(list).getAllByText("Done")).toHaveLength(3);
+    expect(bar).not.toBeInTheDocument();
     expect(served.calls()).toBe(3);
     await new Promise((resolve) => setTimeout(resolve, 1_300));
     expect(served.calls()).toBe(3);
     expect(asked.count).toBe(1);
   }, 20_000);
 
-  it("does not call a stopped step a fault when the document was only too long, and does when it failed", async () => {
+  it("is said as a notice when the document was only too long, and as a fault when reading it failed", async () => {
+    const said = async (title: string) =>
+      (await screen.findByText(title)).closest('[data-slot="alert"]');
     serveViews(
       documentView({
         status: "UNSUPPORTED",
@@ -94,10 +94,12 @@ describe("the third step, the fields", () => {
       }),
     );
     const view = upload(undefined, ADDRESS);
-    const list = await steps();
-    const fields = within(list).getByText("Read the fields").closest("li");
-    expect(fields).toHaveTextContent("Stopped");
-    expect(fields?.querySelector(".text-destructive")).toBeNull();
+    expect(await said("Its fields were not read")).toHaveAttribute(
+      "role",
+      "status",
+    );
+    // It has come to its end, so nothing says how far it is.
+    expect(screen.queryByRole("progressbar")).toBeNull();
     view.unmount();
 
     serveViews(
@@ -109,11 +111,11 @@ describe("the third step, the fields", () => {
       }),
     );
     upload(undefined, ADDRESS);
-    const failed = within(await steps())
-      .getByText("Read the fields")
-      .closest("li");
-    expect(failed).toHaveTextContent("Stopped");
-    expect(failed?.querySelector(".text-destructive")).not.toBeNull();
+    expect(await said("Reading did not finish")).toHaveAttribute(
+      "role",
+      "alert",
+    );
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });
 

@@ -21,24 +21,25 @@ export function isStillWorking(status: DocumentStatus | undefined): boolean {
 /**
  * Follows one stored document until its reading has finished (the id is in the
  * address, so a reload picks it up again), and starts a new run of a failed one.
- * The retry is a mutation over the generated call, because orval makes a query
- * of a POST with no body.
+ * Nothing is asked while there is no document yet, because its file is still on
+ * its way. The retry is a mutation over the generated call, because orval makes
+ * a query of a POST with no body.
  */
-export function useDocumentReading(documentId: string) {
+export function useDocumentReading(documentId: string | null) {
   const client = useQueryClient();
-  const query = useDocumentsRead(documentId, {
+  const id = documentId ?? "";
+  const query = useDocumentsRead(id, {
     query: {
+      enabled: documentId !== null,
       refetchInterval: (q) =>
         isStillWorking(q.state.data?.data.status) ? READING_POLL_MS : false,
       retry: 1,
     },
   });
   const retry = useMutation({
-    mutationFn: () => documentsRetry(documentId),
+    mutationFn: () => documentsRetry(id),
     onSuccess: () =>
-      client.invalidateQueries({
-        queryKey: getDocumentsReadQueryKey(documentId),
-      }),
+      client.invalidateQueries({ queryKey: getDocumentsReadQueryKey(id) }),
   });
   return {
     query,

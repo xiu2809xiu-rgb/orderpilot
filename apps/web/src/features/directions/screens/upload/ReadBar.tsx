@@ -1,6 +1,7 @@
 import { Info, ScanText } from "lucide-react";
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 
 /**
  * The foot of the first step: what Read will do, why it is not ready yet, and
@@ -9,12 +10,17 @@ import { Button } from "@/components/ui/button";
 export function ReadBar({
   hint,
   disabled,
+  sending,
   onRead,
+  buttonRef,
 }: {
   /** Why Read is off, in words, or null when it is on. */
   hint: string | null;
   disabled: boolean;
+  /** The file is on its way, and the button shows it. */
+  sending: boolean;
   onRead: () => void;
+  buttonRef: Ref<HTMLButtonElement>;
 }) {
   const { t } = useTranslation("directions-intake");
   return (
@@ -30,15 +36,17 @@ export function ReadBar({
           </p>
         ) : null}
       </div>
-      <Button
+      <ProgressButton
+        ref={buttonRef}
         type="button"
+        progress={sending ? "working" : "idle"}
         disabled={disabled}
         onClick={onRead}
         className="pointer-coarse:h-11"
       >
         <ScanText aria-hidden="true" />
         {t("start")}
-      </Button>
+      </ProgressButton>
     </div>
   );
 }

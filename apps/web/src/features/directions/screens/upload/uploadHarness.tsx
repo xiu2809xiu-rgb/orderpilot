@@ -49,7 +49,7 @@ export function pick(label: string): HTMLElement {
   );
 }
 
-/** Reduced motion: the reading is short and its steps are all there at once. */
+/** Reduced motion: the scripted reading of a sample is short. */
 export function reduceMotion() {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce"),
@@ -73,39 +73,50 @@ const WAITING = { startedAt: null, finishedAt: null };
 const WITH_PAGES = ["READ", "EXTRACTING", "NEEDS_REVIEW", "CONFIRMED"];
 
 /**
- * The steps of a document as the server reports them (decision 1 of #503):
- * READ from before has no fields step, and a document that stopped keeps its
- * fields step "stopped" when its pages are stored, and "waiting" when not.
+ * The steps of a document as the server reports them (`stepsOf` in its
+ * document-lifecycle.ts): READ from before has no type and no fields, and a
+ * document that stopped keeps the step it stopped at.
  */
-function stepsFor(status: string, stored: boolean) {
+function stepsFor(
+  status: string,
+  { stored, typed }: { stored: boolean; typed: boolean },
+) {
   const done = { state: "done", ...STAMP };
   const active = { state: "active", ...ACTIVE };
   const waiting = { state: "waiting", ...WAITING };
   const stopped = { state: "stopped", ...STAMP };
   const first = { key: "stored", ...done };
   const read = (step: Record<string, unknown>) => ({ key: "read", ...step });
+  const type = (step: Record<string, unknown>) => ({ key: "type", ...step });
   const fields = (step: Record<string, unknown>) => ({
     key: "fields",
     ...step,
   });
   switch (status) {
     case "UPLOADED":
-      return [first, read(waiting), fields(waiting)];
+      return [first, read(waiting), type(waiting), fields(waiting)];
     case "READING":
-      return [first, read(active), fields(waiting)];
+      return [first, read(active), type(waiting), fields(waiting)];
     case "READ":
       return [first, read(done)];
     case "EXTRACTING":
-      return [first, read(done), fields(active)];
+      return typed
+        ? [first, read(done), type(done), fields(active)]
+        : [first, read(done), type(active), fields(waiting)];
     case "NEEDS_REVIEW":
     case "CONFIRMED":
-      return [first, read(done), fields(done)];
+      return typed
+        ? [first, read(done), type(done), fields(done)]
+        : [first, read(done), fields(done)];
     case "REFUSED":
       return [first, read(stopped)];
     default:
-      return stored
-        ? [first, read(done), fields(stopped)]
-        : [first, read(stopped), fields(waiting)];
+      if (!stored) {
+        return [first, read(stopped), type(waiting), fields(waiting)];
+      }
+      return typed
+        ? [first, read(done), type(done), fields(stopped)]
+        : [first, read(done), type(stopped), fields(waiting)];
   }
 }
 
@@ -135,7 +146,10 @@ export function documentView(
     reasonCode: null,
     traceId: null,
     objectDeleted: false,
-    steps: stepsFor(status, counts !== null),
+    steps: stepsFor(status, {
+      stored: counts !== null,
+      typed: Boolean(over.classification),
+    }),
     canRetry: false,
     // The server always says; a picture being read by a model has one.
     vision: null,

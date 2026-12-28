@@ -221,6 +221,8 @@ describe("the upload screen", () => {
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
     await openDemoReview(user);
+    // The server has just read this very file, so no scripted reading follows.
+    expect(screen.queryByText("Demo: this reading is scripted")).toBeNull();
     await screen.findByRole("heading", { name: "Review what Spark read" });
     expect(fetchMock).toHaveBeenCalledWith("/directions/po-4471-26.json");
     // Only the quantity is below the threshold, and its page image is this PO's own.

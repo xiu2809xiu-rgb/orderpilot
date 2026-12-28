@@ -12,8 +12,10 @@ import {
 } from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import {
   answer,
   documentView,
@@ -49,6 +51,49 @@ async function addPdfs(...files: File[]) {
 }
 
 const read = () => screen.getByRole("button", { name: "Read with Spark" });
+const card = (name: string) => screen.findByRole("heading", { name });
+
+/**
+ * Answers POST /documents only once the test lets it go, so the file stays on its
+ * way: stored, or refused with this status. The document can be read by then.
+ */
+function serveSlowly(name: string, refusal?: number) {
+  const gate = held();
+  const seen = { calls: 0 };
+  server.use(
+    http.get("*/api/v1/documents/:id", ({ params }) =>
+      HttpResponse.json({ data: documentView({ name, id: params.id }) }),
+    ),
+    http.post("*/api/v1/documents", async () => {
+      seen.calls += 1;
+      await gate.promise;
+      return refusal === undefined
+        ? HttpResponse.json(
+            {
+              data: {
+                ...documentView({ name, status: "UPLOADED" }),
+                id: SLOW_ID,
+                duplicate: false,
+              },
+            },
+            { status: 202 },
+          )
+        : HttpResponse.json(
+            {
+              error: {
+                code: "VALIDATION_FAILED",
+                message: "refused",
+                traceId: "trace-doc-9",
+                details: [{ path: "document", message: "encrypted" }],
+              },
+            },
+            { status: refusal },
+          );
+    }),
+  );
+  return { release: gate.release, calls: () => seen.calls };
+}
+const SLOW_ID = "0192b2b0-0000-7000-8000-000000000a02";
 
 function refuse(
   status: number,
@@ -86,7 +131,14 @@ describe("sending a file to be stored", () => {
 
   it("sends the file as a PDF with its name percent-encoded and the statement that it is synthetic, then follows its reading, with its name, size and fingerprint", async () => {
     const seen = serveStore();
-    const { user } = await addPdfs(pdf("PO 4501 \u2013 Acme.pdf"));
+    // Its real bytes go out, and not the words "[object File]", which are 13 too.
+    const { user } = await addPdfs(
+      new File(
+        [new TextEncoder().encode("%PDF-1.7 a purchase order")],
+        "PO 4501 \u2013 Acme.pdf",
+        { type: "application/pdf" },
+      ),
+    );
     await answer(user, "synthetic");
     // The upload waits 60 seconds: the page's other calls keep the client's 15.
     const timeout = vi.spyOn(AbortSignal, "timeout");
@@ -99,11 +151,8 @@ describe("sending a file to be stored", () => {
     } finally {
       timeout.mockRestore();
     }
-    expect(
-      screen.getByText(
-        "PO 4501 \u2013 Acme.pdf, 13 B, fingerprint a1b2c3d4e5f6",
-      ),
-    ).toBeVisible();
+    expect(await card("PO 4501 \u2013 Acme.pdf")).toBeVisible();
+    expect(screen.getByText("13 B, fingerprint a1b2c3d4e5f6")).toBeVisible();
     expect(screen.getByText("Its fields come in the next step.")).toBeVisible();
     expect(seen).toHaveLength(1);
     const request = must(seen[0]);
@@ -113,7 +162,7 @@ describe("sending a file to be stored", () => {
     );
     expect(request.headers.get("X-File-Name")).not.toContain("\u2013");
     expect(request.headers.get("X-Synthetic-Attested")).toBe("true");
-    expect(request.bytes).toBe(13);
+    expect(request.bytes).toBe(25);
     // No reading starts for a file that is not one of the two samples.
     expect(
       screen.queryByRole("heading", { name: "Review what Spark read" }),
@@ -148,18 +197,13 @@ describe("sending a file to be stored", () => {
     });
     await answer(user, "synthetic");
     await user.click(read());
-    await waitFor(() => {
-      expect(
-        screen.getByRole("heading", { name: "Reading your document" }),
-      ).toHaveFocus();
-    });
+    const heading = await card("po.pdf");
+    expect(heading).toHaveFocus();
     // The heading keeps focus while the card fills in with what was read.
     expect(
       await screen.findByText("Read 1 page and 12 pieces of text"),
     ).toBeVisible();
-    expect(
-      screen.getByRole("heading", { name: "Reading your document" }),
-    ).toHaveFocus();
+    expect(heading).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Add another file" }));
     await waitFor(() => {
       expect(
@@ -195,9 +239,7 @@ describe("sending a file to be stored", () => {
     await act(async () => {
       await router.navigate(-1);
     });
-    expect(
-      await screen.findByRole("heading", { name: "Reading your document" }),
-    ).not.toHaveFocus();
+    expect(await card("po.pdf")).not.toHaveFocus();
     await act(async () => {
       await router.navigate(1);
     });
@@ -237,43 +279,162 @@ describe("sending a file to be stored", () => {
     expect(must(seen[0]).headers.get("X-File-Name")).toBe("a.pdf");
   });
 
-  it("shows the sending state while the file is on its way, and keeps Read off", async () => {
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let calls = 0;
-    server.use(
-      http.get("*/api/v1/documents/:id", () =>
-        HttpResponse.json({ data: documentView({ name: "slow.pdf" }) }),
-      ),
-      http.post("*/api/v1/documents", async () => {
-        calls += 1;
-        await gate;
-        return HttpResponse.json(
-          {
-            data: {
-              ...documentView({ name: "slow.pdf", status: "UPLOADED" }),
-              id: "0192b2b0-0000-7000-8000-000000000a02",
-              duplicate: false,
-            },
-          },
-          { status: 202 },
-        );
-      }),
-    );
+  it("shows a ring on Read at first, and when it takes longer one card for the file that stays until it is read", async () => {
+    const store = serveSlowly("slow.pdf");
     const { user } = await addPdfs(pdf("slow.pdf"));
     await answer(user, "synthetic");
     await user.click(read());
+    expect(read()).toHaveAttribute("data-progress", "working");
+    expect(read()).toHaveFocus();
+    // A second press while it works is nothing.
+    await user.click(read());
+    const heading = await card("slow.pdf");
+    expect(heading).toHaveFocus();
     expect(
-      await screen.findByText("Sending slow.pdf to be stored"),
+      screen.getByRole("progressbar", { name: "Reading slow.pdf" }),
     ).toBeVisible();
-    expect(read()).toBeDisabled();
-    release();
+    // The form is out of sight, and its button says nothing any more.
+    expect(
+      screen.queryByRole("button", { name: "Read with Spark" }),
+    ).toBeNull();
+    store.release();
     expect(
       await screen.findByText("Read 1 page and 12 pieces of text"),
     ).toBeVisible();
-    expect(calls).toBe(1);
+    // The same card, with the same heading, which still has the focus.
+    expect(heading).toHaveFocus();
+    expect(store.calls()).toBe(1);
+  });
+
+  it("stops the file on Cancel, and brings the form back as it was, with the focus on Read", async () => {
+    const store = serveSlowly("slow.pdf");
+    const { user, router } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await card("slow.pdf");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(read()).toHaveFocus();
+    });
+    expect(read()).toBeEnabled();
+    expect(read()).not.toHaveAttribute("data-progress");
+    expect(screen.queryByRole("heading", { name: "slow.pdf" })).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(
+      screen.getByRole("radio", {
+        name: "Synthetic demo data: I made this file",
+      }),
+    ).toHaveAttribute("aria-checked", "true");
+    // An answer that comes now is nobody's.
+    store.release();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(router.state.location.search).toBe("");
+    // The file is still in the list and can be sent again.
+    await user.click(read());
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    expect(store.calls()).toBe(2);
+  });
+
+  it("brings the form back with the reason when the file is refused after a while, and the focus to Read", async () => {
+    const store = serveSlowly("slow.pdf", 400);
+    const { user } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await card("slow.pdf");
+    store.release();
+    expect(await screen.findByText(/This PDF is protected/)).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "slow.pdf" })).toBeNull();
+    expect(read()).toHaveFocus();
+  });
+
+  it("leaves focus where a person has moved it when the file is refused at once: the form never went", async () => {
+    refuse(400, {
+      code: "VALIDATION_FAILED",
+      details: [{ path: "document", message: "encrypted" }],
+    });
+    const { user } = await addPdfs(pdf("po.pdf"));
+    await answer(user, "synthetic");
+    const seen = watchProgress(read());
+    await user.click(read());
+    const choose = screen.getByRole("button", { name: "Choose files" });
+    choose.focus();
+    expect(await screen.findByText(/This PDF is protected/)).toBeVisible();
+    expect(choose).toHaveFocus();
+    expect(seen).toEqual(["at rest", "working", "at rest"]);
+  });
+
+  it("stops a file that is taken out of the list while it is on its way", async () => {
+    const store = serveSlowly("slow.pdf");
+    const { user, router } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await user.click(screen.getByRole("button", { name: "Remove slow.pdf" }));
+    store.release();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    expect(read()).toBeDisabled();
+    expect(screen.queryByRole("heading", { name: "slow.pdf" })).toBeNull();
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("leaves a person where they went while the file was on its way", async () => {
+    const store = serveSlowly("slow.pdf");
+    const { user, router } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await act(async () => {
+      await router.navigate("/elsewhere");
+    });
+    store.release();
+    await waitFor(() => {
+      expect(store.calls()).toBe(1);
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(router.state.location.pathname).toBe("/elsewhere");
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("stays with a document that a link opened while the file was on its way", async () => {
+    const store = serveSlowly("other.pdf");
+    const { user, router } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await card("slow.pdf");
+    const other = "?document=0192b2b0-0000-7000-8000-000000000a09";
+    await act(async () => {
+      await router.navigate(`/upload${other}`);
+    });
+    expect(await card("other.pdf")).toBeVisible();
+    store.release();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(router.state.location.search).toBe(other);
+    expect(await card("other.pdf")).toBeVisible();
+  });
+
+  it("does not disturb the demo that was started while the file was on its way", async () => {
+    const store = serveSlowly("slow.pdf");
+    const { user, router } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await user.click(
+      screen.getByRole("button", { name: "Use the demo purchase order" }),
+    );
+    store.release();
+    expect(await card("po-boxed-so-0102.pdf")).toBeVisible();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(router.state.location.search).toBe("");
+    expect(screen.queryByRole("heading", { name: "slow.pdf" })).toBeNull();
   });
 
   it("leaves the stored file out of the form that Add another file brings back, so the next file is first", async () => {
@@ -300,9 +461,7 @@ describe("sending a file to be stored", () => {
     expect(
       await screen.findByText("Read 1 page and 12 pieces of text"),
     ).toBeVisible();
-    expect(
-      screen.getByText("again.pdf, 13 B, fingerprint a1b2c3d4e5f6"),
-    ).toBeVisible();
+    expect(await card("again.pdf")).toBeVisible();
   });
 
   it("words a refusal from its code, with the trace id and a button that copies it", async () => {
@@ -354,8 +513,12 @@ describe("sending a file to be stored", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("The file could not be sent")).toBeVisible();
     expect(within(alert).getByText(/could not reach the server/)).toBeVisible();
-    serveStore();
+    // The message goes with its button, so Read takes the focus and shows the work.
+    const store = serveSlowly("offline.pdf");
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(read()).toHaveFocus();
+    expect(read()).toHaveAttribute("data-progress", "working");
+    store.release();
     expect(
       await screen.findByText("Read 1 page and 12 pieces of text"),
     ).toBeVisible();

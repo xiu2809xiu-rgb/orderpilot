@@ -1,49 +1,63 @@
-import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
 import { Button } from "@/components/ui/button";
-import { sampleFor, type PreviewName } from "./demoDocument";
+import { sizeText } from "@/lib/sizeText";
+import { useLongerThan } from "@/lib/useLongerThan";
 import { DeleteUpload } from "./DeleteUpload";
+import { sampleFor, type PreviewName } from "./demoDocument";
+import { DocumentBar } from "./DocumentBar";
 import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
-import { ReadingSteps } from "./ReadingSteps";
-import { sizeText } from "@/lib/sizeText";
-import { VisionProgress } from "./VisionProgress";
+import { ReadingSkeleton } from "./ReadingSkeleton";
+import { waitOfReading, waitOfSending } from "./readingWait";
 import { isStillWorking, useDocumentReading } from "./useDocumentReading";
+import type { Sending } from "./useDocumentUpload";
+
+/** A reading that takes this long may go on without the person. */
+const LEAVE_AFTER_MS = 8_000;
 
 /**
- * Follows a stored document while the server reads it, about once a second,
- * and ends on what it found or the plain reason it found nothing. The document
- * id is in the address, so a reload goes on from where it was. The two sample
- * files go on to their scripted review, labelled as a demo, once they are read.
+ * One card for a document, from the moment its file is sent until it is read:
+ * its name, how far it is, and in the same place what came of it, or the plain
+ * reason why nothing did. The server is asked about once a second. The document
+ * is in the address, so a reload goes on from where it was.
  */
 export function ReadingStage({
+  sending,
   documentId,
+  onCancel,
   onDemo,
   onAgain,
   focusOnOpen = false,
-  onFocused,
   startPage,
 }: {
-  documentId: string;
+  /** The file while it is on its way; null once it is stored. */
+  sending: Sending | null;
+  /** The stored document; null while its file is on its way. */
+  documentId: string | null;
+  /** Stops the file that is on its way. */
+  onCancel: () => void;
   onDemo: (sample: PreviewName) => void;
   onAgain: () => void;
   /** True when the card takes the place of the Read button that was just pressed, which leaves the page. */
   focusOnOpen?: boolean;
-  /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
-  onFocused?: () => void;
   /** The page the address asks for, from a link in Spark. */
   startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!focusOnOpen) return;
-    heading.current?.focus();
-    onFocused?.();
-  }, [focusOnOpen, onFocused]);
+    if (focusOnOpen) heading.current?.focus();
+  }, [focusOnOpen]);
   const { query, retry, retrying } = useDocumentReading(documentId);
   const document = query.data?.data;
+  const reading = document !== undefined && isStillWorking(document.status);
+  const mayLeave = useLongerThan(reading, LEAVE_AFTER_MS);
+  const waiting = sending !== null || reading;
+  const [waited, setWaited] = useState(waiting);
+  if (waiting && !waited) setWaited(true);
 
   const failure = query.isError ? (
     <ReadingError
@@ -52,52 +66,60 @@ export function ReadingStage({
       onAgain={onAgain}
     />
   ) : null;
-  // Nothing was ever answered: the address holds no document this visitor can reach.
-  if (failure && !document) {
-    return (
-      <Section title={t("readText.title")} work headingRef={heading}>
+  if (!sending && !document) {
+    // Nothing was ever answered: the address holds no document this visitor can reach.
+    return failure ? (
+      <Section title={t("wait.unknown")} work headingRef={heading}>
         {failure}
       </Section>
-    );
-  }
-  if (!document) {
-    return (
-      <Section title={t("readText.title")} work headingRef={heading}>
-        <p role="status" className="fs-14 text-muted-foreground">
-          {t("readText.checking", { name: documentId })}
-        </p>
-      </Section>
+    ) : (
+      <ReadingSkeleton />
     );
   }
 
-  const sample = sampleFor(document.name);
-  // A deleted upload keeps no name, so none is ever drawn for one (ADR 0090).
-  const shownName =
-    document.status === "DELETED" ? t("delete.name") : document.name;
+  const name =
+    sending?.name ??
+    // A deleted upload keeps no name, so none is ever drawn for one (ADR 0090).
+    (document?.status === "DELETED" ? t("delete.name") : document?.name) ??
+    "";
+  const wait = sending
+    ? waitOfSending(sending)
+    : reading
+      ? waitOfReading(document)
+      : null;
+  const sample = sampleFor(name);
   return (
-    <Section title={t("readText.title")} work headingRef={heading}>
+    <Section
+      title={name}
+      intro={
+        document
+          ? t("send.facts", {
+              size: sizeText(t, document.byteSize),
+              fingerprint: document.fingerprint,
+            })
+          : sizeText(t, sending?.size ?? 0)
+      }
+      work
+      headingRef={heading}
+      className="wrap-anywhere"
+    >
       <div className="flex flex-col gap-4">
-        {failure}
-        <p className="fs-14 numeral text-muted-foreground">
-          {t("send.facts", {
-            name: shownName,
-            size: sizeText(t, document.byteSize),
-            fingerprint: document.fingerprint,
-          })}
+        {/* The bar says each step, and goes with the last one: a screen reader hears the end from here. */}
+        <p role="status" className="sr-only">
+          {waited && !waiting ? t("wait.over") : null}
         </p>
-        <div role="status" aria-live="polite">
-          <ReadingSteps
-            steps={document.steps}
-            name={shownName}
-            failed={
-              document.status === "REFUSED" || document.status === "FAILED"
-            }
+        {failure}
+        {wait ? (
+          // One bar from the first byte to the last field. Another document in
+          // the address starts its own.
+          <DocumentBar
+            key={name}
+            name={name}
+            wait={wait}
+            stalled={failure !== null}
           />
-          {document.vision && isStillWorking(document.status) ? (
-            <VisionProgress vision={document.vision} />
-          ) : null}
-        </div>
-        {isStillWorking(document.status) ? null : (
+        ) : null}
+        {document && !waiting ? (
           <ReadingOutcome
             document={document}
             demo={
@@ -112,9 +134,9 @@ export function ReadingStage({
               if (sample) onDemo(sample);
             }}
           />
-        )}
+        ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          {isStillWorking(document.status) ? null : (
+          {waiting ? null : (
             <Button
               type="button"
               variant="outline"
@@ -124,11 +146,26 @@ export function ReadingStage({
               {t("readText.again")}
             </Button>
           )}
-          <DeleteUpload
-            documentId={document.id}
-            status={document.status}
-            onDeleted={onAgain}
-          />
+          {document ? (
+            <DeleteUpload
+              documentId={document.id}
+              status={document.status}
+              onDeleted={onAgain}
+            />
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              className="pointer-coarse:h-11"
+            >
+              <X aria-hidden="true" />
+              {t("wait.cancel")}
+            </Button>
+          )}
+          {mayLeave ? (
+            <p className="fs-14 text-muted-foreground">{t("wait.leave")}</p>
+          ) : null}
         </div>
       </div>
     </Section>

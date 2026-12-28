@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -39,37 +39,41 @@ function serveViews(...views: Record<string, unknown>[]) {
   return { calls: () => calls };
 }
 
-const steps = () => screen.findByRole("list", { name: /^Steps for / });
+const bar = () => screen.findByRole("progressbar", { name: /^Reading / });
+/** The next thing the card says it is doing; the server is asked once a second. */
+const says = (words: string) =>
+  screen.findByText(words, undefined, { timeout: 4_000 });
 
 describe("following the reading of a stored document", () => {
-  it("shows each step as the server reports it, about once a second, until the text is read", async () => {
+  it("shows how far the server is, about once a second, in one bar until the text is read", async () => {
     const served = serveViews(
       documentView({ status: "UPLOADED" }),
       documentView({ status: "READING" }),
+      documentView({ status: "EXTRACTING" }),
       documentView({ status: "READ" }),
     );
     upload(undefined, ADDRESS);
-    const list = await steps();
-    // Once stored, two steps wait: the text, then the fields.
-    expect(within(list).getAllByText("Waiting")).toHaveLength(2);
+    expect(await says("Waiting for its turn")).toBeVisible();
+    const seen = await bar();
+    const at = () => seen.getAttribute("aria-valuetext");
+    // It is stored, and that is the first of the four.
+    expect(seen).toHaveAttribute("aria-valuenow", "25");
+    expect(at()).toBe("Step 2 of 4, Waiting for its turn");
     expect(screen.queryByText(/^Read \d+ page/)).toBeNull();
-    await waitFor(
-      () => {
-        expect(within(list).getByText("In progress")).toBeVisible();
-      },
-      { timeout: 4_000 },
-    );
-    expect(
-      await screen.findByText("Read 1 page and 12 pieces of text", undefined, {
-        timeout: 4_000,
-      }),
-    ).toBeVisible();
-    expect(within(list).getAllByText("Done")).toHaveLength(2);
+    expect(await says("Reading the text")).toBeVisible();
+    expect(seen).toHaveAttribute("aria-valuenow", "25");
+    expect(await says("Finding out what it is")).toBeVisible();
+    // The same bar has gone on.
+    expect(seen).toHaveAttribute("aria-valuenow", "50");
+    expect(at()).toBe("Step 3 of 4, Finding out what it is");
+    expect(await says("Read 1 page and 12 pieces of text")).toBeVisible();
+    // What was read takes its place.
+    expect(seen).not.toBeInTheDocument();
     expect(screen.getByText("Its fields come in the next step.")).toBeVisible();
-    // Three answers, and no more once it is read.
-    expect(served.calls()).toBe(3);
+    // Four answers, and no more once it is read.
+    expect(served.calls()).toBe(4);
     await new Promise((resolve) => setTimeout(resolve, 1_300));
-    expect(served.calls()).toBe(3);
+    expect(served.calls()).toBe(4);
   }, 15_000);
 
   it("picks up where it was after a reload: the document is in the address", async () => {
@@ -82,9 +86,32 @@ describe("following the reading of a stored document", () => {
       screen.queryByRole("button", { name: "Read with Spark" }),
     ).toBeNull();
     // Nothing was pressed on this page, so focus is left where it is.
+    expect(screen.getByRole("heading", { name: "po.pdf" })).not.toHaveFocus();
+    expect(screen.getByText("13 B, fingerprint a1b2c3d4e5f6")).toBeVisible();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("shows the shape of the card while the document is looked up", async () => {
+    const answer = held();
+    server.use(
+      http.get("*/api/v1/documents/:id", async () => {
+        await answer.promise;
+        return HttpResponse.json({ data: documentView() });
+      }),
+    );
+    upload(undefined, ADDRESS);
+    const words = await screen.findByText("Looking up your document");
+    expect(words.closest('[role="status"]')).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    // How far it is, nobody knows yet.
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    answer.release();
     expect(
-      screen.getByRole("heading", { name: "Reading your document" }),
-    ).not.toHaveFocus();
+      await screen.findByRole("heading", { name: "po.pdf" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Looking up your document")).toBeNull();
   });
 
   it("says pages and pieces in the plural, and how many pieces may not be seen", async () => {
@@ -381,7 +408,7 @@ describe("following the reading of a stored document", () => {
     expect(router.state.location.search).toBe("");
   }, 15_000);
 
-  it("shows the error above the steps when a later answer fails, instead of going on saying In progress", async () => {
+  it("shows the error above the bar when a later answer fails, and the bar has no light: nobody knows whether it goes on", async () => {
     const user = userEvent.setup();
     let calls = 0;
     server.use(
@@ -403,7 +430,9 @@ describe("following the reading of a stored document", () => {
       }),
     );
     const { router } = upload(undefined, ADDRESS);
-    await steps();
+    const lit = async () =>
+      (await bar()).querySelectorAll("[data-running]").length;
+    expect(await lit()).toBe(1);
     expect(
       await screen.findByText(
         "Could not check how reading is going",
@@ -414,7 +443,7 @@ describe("following the reading of a stored document", () => {
       ),
     ).toBeVisible();
     expect(screen.getByText("trace-later-5")).toBeVisible();
-    expect(await steps()).toBeVisible();
+    expect(await lit()).toBe(0);
     await user.click(screen.getByRole("button", { name: "Add another file" }));
     expect(
       await screen.findByRole("button", { name: "Read with Spark" }),
@@ -453,7 +482,7 @@ describe("following the reading of a stored document", () => {
   it("has no accessibility violations while it reads, once it is read, and when it was refused", async () => {
     serveViews(documentView({ status: "READING" }));
     const view = upload(undefined, ADDRESS);
-    await steps();
+    await bar();
     expect(await axeViolations(view.container)).toEqual([]);
     view.unmount();
 
