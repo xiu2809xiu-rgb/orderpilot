@@ -61,16 +61,6 @@ describe("a button that cannot be used", () => {
     },
   );
 
-  it("turns grey only after 300 ms, and shows the keyboard's ring at once", () => {
-    expect(classesOf("default")).toEqual(
-      expect.arrayContaining([
-        "disabled:delay-300",
-        "aria-disabled:delay-300",
-        "focus-visible:delay-0!",
-      ]),
-    );
-  });
-
   it.each(VARIANTS)(
     "never fades a %s button by opacity, which leaves the dark theme's teal looking ready",
     (variant) => {

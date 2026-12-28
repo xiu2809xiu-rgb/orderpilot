@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface BarButtonProps {
   label: string;
@@ -55,7 +56,12 @@ export function BarButton({
             aria-disabled={blocked ? true : undefined}
             aria-describedby={blocked ? reasonId : undefined}
             aria-keyshortcuts={shortcut}
-            className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed"
+            className={cn(
+              "pointer-coarse:h-11 aria-disabled:cursor-not-allowed",
+              // As wide as with the line of the others, so nothing moves when
+              // another button becomes the primary one.
+              primary && "border border-transparent",
+            )}
             onClick={() => {
               if (blocked) onBlockedPress?.();
               else onRun();

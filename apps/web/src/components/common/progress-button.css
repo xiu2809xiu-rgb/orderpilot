@@ -10,6 +10,17 @@
   cursor: progress;
 }
 
+/* The buttons that wait for it turn grey only after a moment, so a save that is
+   quicker than that does not make them blink. A button that is off for another
+   reason says so at once, and the keyboard's ring never waits. */
+body:has([data-progress="working"])
+  button:is(:disabled, [aria-disabled="true"]):not(
+    [data-progress],
+    :focus-visible
+  ) {
+  transition-delay: 300ms;
+}
+
 /* In the place of the icon before the words. */
 .pg-for-icon > .pg-mark + svg {
   display: none;
