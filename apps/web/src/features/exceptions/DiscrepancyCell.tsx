@@ -6,6 +6,13 @@ import { checkLabelOf } from "./checkLabels";
 /** An item's own number, such as "I-0074", read out of a summary sentence. */
 const ITEM_NO_PATTERN = /\b([A-Z]{1,3}-\d{2,})\b/;
 
+// Exceptions do not carry chipKind, so keep the current blocking rules here.
+const BLOCKING_RULE_IDS = new Set([
+  "mock.bc.customer-record",
+  "mock.doc.pl-awb",
+  "mock.sample-awb-due",
+]);
+
 /** "$92.28" from "92.28": every amount here is in USD. */
 function money(value: string): string {
   return value.startsWith("$") ? value : `$${value}`;
@@ -114,29 +121,43 @@ export function DiscrepancyCell({
   row,
   expectedLabel,
   actualLabel,
+  blockingLabel,
+  warningLabel,
 }: {
   row: CheckException;
   expectedLabel: string;
   actualLabel: string;
+  blockingLabel: string;
+  warningLabel: string;
 }) {
   const { subject, detail } = subjectAndDetailOf(
     row,
     expectedLabel,
     actualLabel,
   );
+  const blocks = BLOCKING_RULE_IDS.has(row.ruleId);
+  const impactLabel = blocks ? blockingLabel : warningLabel;
+  const impactTone = blocks ? "text-destructive" : "text-warning";
 
   return (
-    <div className="flex w-full items-center gap-s3">
-      <div className="min-w-0">
-        <p className="truncate font-bold text-foreground">{subject}</p>
-        <p className="truncate text-xs text-muted-foreground">{detail}</p>
+    <div className="w-full min-w-0">
+      <div className="flex min-w-0 items-center gap-s2">
+        <p className="min-w-0 truncate font-bold text-foreground">{subject}</p>
+        <Badge
+          variant="outline"
+          className="ml-auto shrink-0 font-mono tabular-nums"
+        >
+          {varianceOf(row)}
+        </Badge>
       </div>
-      <Badge
-        variant="outline"
-        className="ml-auto shrink-0 font-mono tabular-nums"
-      >
-        {varianceOf(row)}
-      </Badge>
+      <div className="flex min-w-0 items-center gap-s2">
+        <p className="min-w-0 truncate text-xs text-muted-foreground">
+          {detail}
+        </p>
+        <Badge variant="outline" className={`shrink-0 px-1 py-0 ${impactTone}`}>
+          {impactLabel}
+        </Badge>
+      </div>
     </div>
   );
 }
