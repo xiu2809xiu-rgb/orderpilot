@@ -65,7 +65,7 @@ describe("the Spark panel", () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        "Spark is an AI assistant and can be wrong. It reads what your role may see and changes nothing.",
+        "Spark is an AI and can be wrong. It changes nothing.",
       ),
     ).toBeVisible();
     // The old preview words are gone: answers are real, and each says who wrote it.
@@ -73,7 +73,7 @@ describe("the Spark panel", () => {
     expect(within(dialog).queryByText(/No AI model is connected/)).toBeNull();
   });
 
-  it("left-aligns the welcome's heading and intro, as body text is never centred", async () => {
+  it("begins with what it can be asked, and nothing stands between that and the questions", async () => {
     serveSpark();
     panel();
     const dialog = await openPanel();
@@ -81,9 +81,46 @@ describe("the Spark panel", () => {
       level: 3,
       name: "Ask about orders or stock",
     });
-    const block = must(heading.closest(".flex-col")?.parentElement);
-    expect(block).not.toHaveClass("text-center");
-    expect(heading.nextElementSibling).not.toHaveClass("mx-auto");
+    const questions = within(dialog).getByRole("group", {
+      name: "Suggested questions",
+    });
+    expect(heading.nextElementSibling).toBe(questions);
+    expect(within(questions).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("names its field on the field itself, and tells a screen reader the keys", async () => {
+    serveSpark();
+    panel();
+    const dialog = await openPanel();
+    const field = within(dialog).getByRole("textbox", { name: "Ask Spark" });
+    expect(field).toHaveAttribute("placeholder", "Ask Spark");
+    expect(field).toHaveAccessibleDescription(
+      "Enter sends. Shift and Enter start a new line.",
+    );
+    // The label and the keys are for a screen reader: the panel shows the words once.
+    expect(
+      within(dialog).getByText("Ask Spark", { selector: "label" }),
+    ).toHaveClass("sr-only");
+    expect(within(dialog).getByText(/^Enter sends\./)).toHaveClass("sr-only");
+  });
+
+  it("offers a new conversation only while there is one to leave", async () => {
+    serveSpark();
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    const fresh = { name: "New conversation" };
+    expect(within(dialog).queryByRole("button", fresh)).toBeNull();
+    await user.click(
+      within(dialog).getByRole("button", { name: STOCK_QUESTION }),
+    );
+    await user.click(await within(dialog).findByRole("button", fresh));
+    expect(within(dialog).queryByRole("button", fresh)).toBeNull();
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Ask about orders or stock",
+      }),
+    ).toBeVisible();
   });
 
   it("draws the working line quieter than the answer it leads to", async () => {

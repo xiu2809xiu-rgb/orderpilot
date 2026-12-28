@@ -1,7 +1,8 @@
 import type { SparkMessage } from "@orderpilot/shared";
-import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+// A direct path: the panel is a chunk of its own, and the barrel would put every shared part in it.
+import { RelativeTime } from "@/components/common/RelativeTime";
 import { Skeleton } from "@/components/ui/skeleton";
 import { sparkRead } from "@/lib/api/generated/endpoints/spark/spark";
 import { SparkProblem } from "./SparkProblem";
@@ -13,10 +14,10 @@ interface SparkRecentProps {
 }
 
 /**
- * The person's recent conversations, under the welcome. Each is a real button
- * that reads the conversation with its messages and opens it. Nothing is shown
- * for a person who has none yet; a list that cannot be read says so and can
- * be asked for again.
+ * The person's recent conversations, under the questions. Each is a real button
+ * that reads the conversation with its messages and opens it, and says when it
+ * was last used. Nothing is shown for a person who has none yet; a list that
+ * cannot be read says so and can be asked for again.
  */
 export function SparkRecent({ onOpen }: SparkRecentProps) {
   const { t } = useTranslation("directions-spark");
@@ -43,22 +44,20 @@ export function SparkRecent({ onOpen }: SparkRecentProps) {
 
   if (list.isPending) {
     return (
-      <div role="status" className="flex flex-col gap-2 px-5">
+      <div role="status">
         <span className="sr-only">{t("recent.loading")}</span>
-        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-10 w-full" />
       </div>
     );
   }
   if (list.isError) {
     return (
-      <div className="px-5">
-        <SparkProblem
-          text={t("recent.error")}
-          onRetry={() => {
-            void list.refetch();
-          }}
-        />
-      </div>
+      <SparkProblem
+        text={t("recent.error")}
+        onRetry={() => {
+          void list.refetch();
+        }}
+      />
     );
   }
   const items = list.data.data;
@@ -66,15 +65,16 @@ export function SparkRecent({ onOpen }: SparkRecentProps) {
   return (
     <section
       aria-labelledby="spark-recent-title"
-      className="flex flex-col gap-2 px-5 pb-4"
+      className="flex flex-col gap-1"
     >
       <h3
         id="spark-recent-title"
-        className="fs-12 font-medium text-muted-foreground"
+        className="fs-14 font-semibold text-foreground"
       >
         {t("recent.title")}
       </h3>
-      <ul className="flex flex-col gap-2">
+      {/* The rows reach past the words by their own padding, so the words keep the panel's left edge. */}
+      <ul className="-mx-2.5">
         {items.map((conversation) => {
           const title = conversation.title ?? t("recent.untitled");
           return (
@@ -82,20 +82,16 @@ export function SparkRecent({ onOpen }: SparkRecentProps) {
               <button
                 type="button"
                 disabled={opening !== null}
-                aria-label={t("recent.open", { title })}
                 onClick={() => {
                   open(conversation.id);
                 }}
-                className="fs-14 flex min-h-11 w-full items-center gap-3 border border-border bg-card px-3 py-2 text-left text-foreground outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                style={{ borderRadius: "var(--radius-card)" }}
+                className="fs-14 flex min-h-10 w-full items-center justify-between gap-4 rounded-sm px-2.5 text-left text-foreground outline-none hover:bg-(--dx-hover-bg) focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 pointer-coarse:min-h-11"
               >
-                <MessagesSquare
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-ring"
-                />
-                <span className="min-w-0 flex-1 truncate">{title}</span>
+                <span className="min-w-0 truncate">
+                  <span className="sr-only">{t("recent.open")}</span> {title}
+                </span>{" "}
                 <span className="fs-12 shrink-0 text-muted-foreground">
-                  {t("recent.messages", { count: conversation.messageCount })}
+                  <RelativeTime value={conversation.updatedAt} />
                 </span>
               </button>
             </li>
