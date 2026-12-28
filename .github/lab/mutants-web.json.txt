@@ -1,0 +1,44 @@
+[
+ {
+  "id": 3,
+  "file": "apps/web/src/components/ui/glide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/glide.test.ts"
+  ],
+  "from": 616,
+  "to": 618,
+  "put": "&&",
+  "line": 18,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/components/ui/glide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/glide.test.ts"
+  ],
+  "from": 619,
+  "to": 620,
+  "put": "2",
+  "line": 18,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/components/ui/glide.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/glide.test.ts"
+  ],
+  "from": 638,
+  "to": 677,
+  "put": "",
+  "line": 20,
+  "what": "property gone",
+  "was": "left: end.left + from.left * left, "
+ }
+]
