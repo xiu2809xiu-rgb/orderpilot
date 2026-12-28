@@ -40,8 +40,8 @@ interface SearchMenuProps {
 }
 
 /**
- * SelectMenu for a list too long to scan, such as customers, vendors or items:
- * the closed field looks the same, and the open list starts with a search box.
+ * SelectMenu for a list too long to scan, such as customers or people: the
+ * closed field looks the same, and the open list starts with a search box.
  * What is chosen is the value, a Business Central number and never a name. A
  * value that none of the options has still narrows the list, so it is said.
  */

@@ -455,7 +455,7 @@ useSaveShortcut(form, save);
 
 ## Building a list
 
-Every list is a `ListPage` from `@/components/list-page`. Never hand-roll a toolbar, a filter select or a table around `DataTable`. `/gallery` shows one with its filters, actions, reason dialog, Export and Print.
+Every list is a `ListPage` from `@/components/list-page`. Never hand-roll a toolbar, a filter select or a table around `DataTable`. `/gallery` shows one with its filters, actions, reason dialog, Export and Print. A form takes `SelectField` or `LookupField`. For a choice anywhere else take `SelectMenu` from `@/components/common/SelectMenu`, or `SearchMenu` from the file beside it when the list is too long to scan. Lint refuses the browser's own `<select>` ([ADR 0118](docs/adr/0118-every-dropdown-is-one-of-our-own-two-menus.md)).
 
 ```tsx
 const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
