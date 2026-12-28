@@ -13,6 +13,7 @@ export interface Glide {
   now: Place;
   /** Where the entry it goes to stands. */
   end: Place;
+  /** Its colour and its thin edge. */
   ground: string;
 }
 
@@ -35,8 +36,8 @@ export async function holdGlides(strip: Locator): Promise<void> {
 }
 
 /**
- * Waits for a highlight to set off, moves it to a share of its time, from 0 to
- * 1, and says where it is.
+ * Waits for a highlight to set off, moves the strip to a share of its time, from
+ * 0 to 1, and says where the highlight is then.
  */
 export async function glideAt(strip: Locator, share: number): Promise<Glide> {
   // The entry is marked when the page it opens is ready, not at the press.
@@ -44,11 +45,20 @@ export async function glideAt(strip: Locator, share: number): Promise<Glide> {
   const glide = await strip.evaluate((element, part) => {
     const entry = element.querySelector('[data-glide="on"]');
     if (!entry) return null;
-    for (const motion of entry.getAnimations({ subtree: true })) {
-      const { effect } = motion;
-      if (!(effect instanceof KeyframeEffect) || !effect.pseudoElement)
-        continue;
-      motion.currentTime = part * Number(effect.getComputedTiming().duration);
+    const endOf = (motion: Animation) =>
+      Number(motion.effect?.getComputedTiming().endTime);
+    const way = entry
+      .getAnimations({ subtree: true })
+      .find(
+        ({ effect }) =>
+          effect instanceof KeyframeEffect && effect.pseudoElement !== null,
+      );
+    if (!way) return null;
+    const time = part * endOf(way);
+    for (const motion of element.getAnimations({ subtree: true })) {
+      // A hair before its end at the most: a browser no longer lists a movement
+      // that stands there, and then nothing could let go of it.
+      motion.currentTime = Math.min(time, endOf(motion) - 0.01);
     }
     const { left, top, right, bottom } = entry.getBoundingClientRect();
     const light = getComputedStyle(entry, "::before");
@@ -62,7 +72,7 @@ export async function glideAt(strip: Locator, share: number): Promise<Glide> {
         bottom: now.top + Number.parseFloat(light.height),
       },
       end: { left, top, right, bottom },
-      ground: light.backgroundColor,
+      ground: `${light.backgroundColor} ${light.boxShadow}`,
     };
   }, share);
   if (!glide) throw new Error("No highlight is on its way in this strip.");
@@ -79,9 +89,11 @@ export async function letGlide(strip: Locator): Promise<void> {
 }
 
 /**
- * The part of the window that changes when the held highlight is taken away:
- * what a person sees of it. A box that is worked out right can still be cut off
- * or covered, and only a picture shows that.
+ * The part of the window in which a person sees the held highlight. A box that
+ * is worked out right can still be cut off or covered, and only a picture shows
+ * that. The highlight is magenta in it, which nothing else is: a comparison
+ * with a picture without it also finds words that are drawn a hair differently.
+ * Its round ends and its own layer can cost it a pixel or two on each side.
  */
 export async function seenOf(page: Page, strip: Locator): Promise<Place> {
   const area = await strip.boundingBox();
@@ -95,51 +107,47 @@ export async function seenOf(page: Page, strip: Locator): Promise<Place> {
     width: Math.min(window.width, Math.ceil(area.x + area.width)) - x,
     height: Math.min(window.height, Math.ceil(area.y + area.height)) - y,
   };
-  const withIt = await page.screenshot({ clip });
-  const away = await page.addStyleTag({
-    content: '[data-glide="on"]::before { visibility: hidden; }',
+  const loud = await page.addStyleTag({
+    content:
+      '[data-glide="on"]::before { background: #f0f !important; box-shadow: none !important; }',
   });
-  const without = await page.screenshot({ clip });
-  await away.evaluate((element) => {
+  const picture = await page.screenshot({ clip });
+  await loud.evaluate((element) => {
     (element as Element).remove();
   });
-  const changed = await page.evaluate(
-    async (pictures) => {
-      const [a, b] = await Promise.all(
-        pictures.map(async (picture) => {
-          const bytes = Uint8Array.from(atob(picture), (letter) =>
-            letter.charCodeAt(0),
-          );
-          const image = await createImageBitmap(new Blob([bytes]));
-          const sheet = new OffscreenCanvas(image.width, image.height);
-          const context = sheet.getContext("2d");
-          if (!context) throw new Error("This browser draws no pictures.");
-          context.drawImage(image, 0, 0);
-          return context.getImageData(0, 0, image.width, image.height);
-        }),
-      );
-      if (!a || !b) return null;
-      let [left, top, right, bottom] = [a.width, a.height, 0, 0];
-      for (let at = 0; at < a.data.length; at += 1) {
-        // A step or two is the rounding of a colour, not a change.
-        if (Math.abs((a.data[at] ?? 0) - (b.data[at] ?? 0)) < 4) continue;
-        const pixel = Math.floor(at / 4);
-        const column = pixel % a.width;
-        const row = Math.floor(pixel / a.width);
-        left = Math.min(left, column);
-        right = Math.max(right, column + 1);
-        top = Math.min(top, row);
-        bottom = Math.max(bottom, row + 1);
-      }
-      return right === 0 ? null : { left, top, right, bottom };
-    },
-    [withIt.toString("base64"), without.toString("base64")],
-  );
-  if (!changed) throw new Error("Nothing of the highlight can be seen.");
+  const seen = await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (letter) =>
+      letter.charCodeAt(0),
+    );
+    const image = await createImageBitmap(new Blob([bytes]));
+    const sheet = new OffscreenCanvas(image.width, image.height);
+    const context = sheet.getContext("2d");
+    if (!context) throw new Error("This browser draws no pictures.");
+    context.drawImage(image, 0, 0);
+    const { data, width, height } = context.getImageData(
+      0,
+      0,
+      image.width,
+      image.height,
+    );
+    let [left, top, right, bottom] = [width, height, 0, 0];
+    for (let at = 0; at < data.length; at += 4) {
+      const [red = 0, green = 255, blue = 0] = data.subarray(at, at + 3);
+      if (red < 200 || green > 60 || blue < 200) continue;
+      const column = (at / 4) % width;
+      const row = Math.floor(at / 4 / width);
+      left = Math.min(left, column);
+      right = Math.max(right, column + 1);
+      top = Math.min(top, row);
+      bottom = Math.max(bottom, row + 1);
+    }
+    return right === 0 ? null : { left, top, right, bottom };
+  }, picture.toString("base64"));
+  if (!seen) throw new Error("Nothing of the highlight can be seen.");
   return {
-    left: changed.left + x,
-    top: changed.top + y,
-    right: changed.right + x,
-    bottom: changed.bottom + y,
+    left: seen.left + x,
+    top: seen.top + y,
+    right: seen.right + x,
+    bottom: seen.bottom + y,
   };
 }

@@ -177,6 +177,28 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A366 | An answer shows no source and no button, or this session cannot open a place it was offered           | One line from the steps, never the text: searched, or looked at none; a plain line instead of a dead button                | Component         | Today (#688: `SparkOpens.test.tsx`)                                                              |
 | A367 | Support opens an order's checks from Spark by keyboard; Warehouse asks for the roles page             | The Checks tab with Spark still open; a refusal in words with no button; axe finds nothing                                 | End-to-end        | Today (#688: `spark.spec.ts`)                                                                    |
 
+### Spark's panel and its microphone (area 1, #728)
+
+| #    | Case                                                                     | Expected                                                                                                           | Level      | Status                              |
+| ---- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------------------------- |
+| A392 | The panel opens on a laptop and on a phone                               | It starts under the top bar, whose buttons stay in reach; on a laptop it ends level with the bar and the side menu | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A393 | Two records are open, and one of them is closed while the panel is open  | The panel stands under the strip of open records, and takes its room when the strip goes                           | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A394 | A first visit, with the question about analytics at the foot of the page | The panel ends above it, No thanks can be pressed, and the panel grows once it is answered                         | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A395 | The panel is maximised, and the side menu is made narrow beside it       | It goes from the bar's one end to its other, follows it, and goes back to its own width                            | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A396 | The panel opens with movement, and with reduced motion                   | It comes in from the window's edge; with reduced motion it is in its place from its first moment                   | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A397 | Another language is chosen, then the microphone is pressed twice         | The language is not cut; the microphone and Send keep their place then, and while the microphone listens           | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A398 | An answer, and the conversations before it, in light and in dark         | Every word of the panel has a contrast of 4.5:1 or more, also on a row under the pointer                           | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+| A399 | The Spark button is pointed at and pressed, then the mouse closes Spark  | The button's hint goes at the press, and the focus that comes back to the button does not bring it back            | End-to-end | Today (#728: `spark-panel.spec.ts`) |
+
+### Movement that informs (area 1, #729)
+
+| #    | Case                                                              | Expected                                                                                               | Level      | Status                                                     |
+| ---- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------- |
+| A400 | Another page, tab, section or open record is picked               | The highlight sets off where the last one had it, is seen whole on its way, and ends on the picked one | End-to-end | Today (#729: `motion.spec.ts`)                             |
+| A401 | A second section is picked while the highlight is on its way      | It sets off from where it is by then, and there is still one highlight                                 | End-to-end | Today (#729: `motion.spec.ts`)                             |
+| A402 | An entry is picked with reduced motion                            | The highlight is on it at once, and nothing moves                                                      | End-to-end | Today (#729: `motion.spec.ts`)                             |
+| A403 | The movement cannot be loaded, or the browser knows no animations | The highlight changes its place at once, and picking works                                             | Unit       | Today (#729: `useGlide.offline.test.tsx`, `glide.test.ts`) |
+
 ### The type of a document (area 1, #64)
 
 | #    | Case                                                                                         | Expected                                                                                                                                                  | Level                 | Status                                                                      |

@@ -360,6 +360,18 @@ The decision is recorded in [ADR 0057](../adr/0057-sparks-orb-is-prepared-once-a
 | Observer of loss                      | `orbGpu.ts` (`onOrbGpuLoss`)                            | A lost device is forgotten and every orb that borrowed it is told once, so each falls back to WebGL and the page does not try WebGPU again                 |
 | A trigger that stays out of the entry | `spark/orb/prepareAhead.ts`, `app/shell/sparkPanel.tsx` | The entry bundle holds only the scheduling; the GPU module and its shader are fetched at an idle moment, and never in a hidden tab or under reduced motion |
 
+## Where Spark's panel stands (#728)
+
+The decision is recorded in [ADR 0119](../adr/0119-sparks-panel-stands-under-the-top-bar-and-its-place-is-measured.md). The paths are under `apps/web/src`.
+
+| Pattern                        | Where                                                     | Why                                                                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A place that is measured       | `features/directions/spark/usePanelPlace.ts`, `spark.css` | The shell's own boxes say where the panel may stand, so a bar that is taller on a touch screen, a strip that comes and goes and a card at the foot need no number written down twice |
+| One spring for both panels     | `components/kit/spring.ts` (`tokenSpring`)                | CSS cannot work a spring out, so the panel of an order and Spark's take its curve and its time from the same tokens                                                                  |
+| Words for a screen reader only | `components/kit/PromptBar.tsx` (`wordsHidden`)            | The field keeps its name and its help where its hint already says the name on the screen                                                                                             |
+| A hint that a press puts away  | `components/common/useHoverTip.ts`, `lib/pointing.ts`     | It says what a button does before it is pressed. The mark of the pointer tells the focus that a press gives a button from the focus that the keys give it                            |
+| A highlight on its way         | `components/ui/glide.ts`, `components/ui/useGlide.ts`     | The picked entry draws it with its own `::before`, so it ends where that entry stands whatever the page does meanwhile, and at rest there is nothing to keep in step                 |
+
 ## The AI gateway (P-17)
 
 The decision is recorded in [ADR 0059](../adr/0059-the-ai-gateway-and-the-person-in-the-loop.md). Everything is under `apps/api/src/modules/ai/`.

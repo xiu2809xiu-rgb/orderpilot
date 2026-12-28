@@ -15,16 +15,15 @@
   },
   "empty": {
     "title": "Ask about orders or stock",
-    "intro": "Spark looks things up in the orders and the item list, as you, and says what it found and where. It can be wrong, and it changes nothing. A person decides and sends.",
     "suggestions": "Suggested questions",
     "stock": "How many HP monitors do we have?",
     "waiting": "Which orders are waiting for stock?",
     "open": "Open the orders page"
   },
-  "note": "Spark is an AI assistant and can be wrong. It reads what your role may see and changes nothing.",
+  "note": "Spark is an AI and can be wrong. It changes nothing.",
   "input": {
     "label": "Ask Spark",
-    "placeholder": "Ask about orders or stock",
+    "placeholder": "Ask Spark",
     "help": "Enter sends. Shift and Enter start a new line.",
     "send": "Send question",
     "stop": "Stop answering",
@@ -188,16 +187,14 @@
     "rangeValue": "{{low}} to {{high}}"
   },
   "recent": {
-    "title": "Recent conversations",
+    "title": "Recent",
     "loading": "Loading your recent conversations",
     "error": "Your recent conversations could not be loaded.",
     "retry": "Try again",
     "untitled": "Untitled conversation",
-    "open": "Open the conversation: {{title}}",
+    "open": "Open the conversation:",
     "opening": "Opening the conversation",
-    "openError": "That conversation could not be opened.",
-    "messages_one": "{{count}} message",
-    "messages_other": "{{count}} messages"
+    "openError": "That conversation could not be opened."
   },
   "answer": {
     "by": "Answered by",
@@ -207,7 +204,6 @@
     "searchedNothing": "Spark searched, and opened no record for this answer.",
     "openOrder": "Open order {{no}}",
     "openItem": "Open item {{no}}",
-    "phoneNote": "On a phone Spark closes when you open a page or a record. Press Spark to bring the conversation back.",
     "openDocument": "Open the review page of {{name}}, page {{page}}",
     "openDocumentNoPage": "Open the review page of {{name}}"
   },

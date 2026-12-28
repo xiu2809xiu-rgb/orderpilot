@@ -44,7 +44,6 @@ export function SparkAnswerBody({ answer, fresh }: SparkAnswerBodyProps) {
   const by = providerWords(t, answer.provider);
   const offers = useOpenOffers()(answer.opens);
   const { sources } = answer;
-  const linked = sources.length > 0 || offers.some(({ to }) => to !== null);
   return (
     <div className="flex flex-col gap-3">
       {by === null ? null : (
@@ -77,11 +76,6 @@ export function SparkAnswerBody({ answer, fresh }: SparkAnswerBodyProps) {
           {sources.length === 0 && offers.length === 0 ? (
             <p className="fs-12 text-muted-foreground">
               {noSourceWords(t, answer.steps)}
-            </p>
-          ) : null}
-          {linked ? (
-            <p className="fs-12 text-muted-foreground sm:hidden">
-              {t("answer.phoneNote")}
             </p>
           ) : null}
         </>
