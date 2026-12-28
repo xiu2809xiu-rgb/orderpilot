@@ -59,6 +59,9 @@
     "dismiss": "Close message",
     "working": "Working on it"
   },
+  "work": {
+    "step": "Step {{step}} of {{steps}}"
+  },
   "header": {
     "total_one": "{{count}} record",
     "total_other": "{{count}} records",
