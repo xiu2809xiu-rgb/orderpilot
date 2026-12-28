@@ -15,6 +15,7 @@ import {
 import { useToastStore } from "@/components/common/toast";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
 
 const NOTICE: TwoStepResetNotice = {
   id: "00000000-0000-7000-8000-000000000390",
@@ -106,6 +107,22 @@ describe("the notice of a two-step reset, on the Sign-in card (#390)", () => {
     expect(bodies).toEqual([{ id: NOTICE.id }]);
     expect(screen.queryByText(WORDS)).toBeNull();
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
+  });
+
+  it("shows the ring on Got it while the mark is on its way", async () => {
+    const user = userEvent.setup();
+    serveStatus(RESET);
+    const reply = held();
+    record("/reset-notice/seen", async () => {
+      await reply.promise;
+      return json({ data: OFF });
+    });
+    renderForPerson();
+    const gotIt = await screen.findByRole("button", { name: "Got it" });
+    await user.click(gotIt);
+    expect(gotIt).toHaveAttribute("data-progress", "working");
+    reply.release();
+    expect(await screen.findByText(SEEN_WORDS)).toBeInTheDocument();
   });
 
   it("says why it could not be marked seen, with the trace ID, and keeps the notice", async () => {

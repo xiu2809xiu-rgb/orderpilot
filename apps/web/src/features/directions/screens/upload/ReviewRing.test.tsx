@@ -129,4 +129,40 @@ describe("the document itself", () => {
     });
     expect(confirming).toEqual(["gone", "at rest"]);
   });
+
+  it("shows it on Confirm the document until the page is the confirmed one, and none on Reopen then", async () => {
+    const user = userEvent.setup();
+    const stand = serveConfirmed();
+    mountReview({ status: "CONFIRMED" });
+    await user.click(await button("Reopen"));
+    const confirm = await button("Confirm the document");
+    await waitFor(() => {
+      expect(confirm).toBeEnabled();
+    });
+    stand.delay = SLOW_MS;
+    const seen = watchProgress(`#${CONFIRM_DOCUMENT_ID}`);
+    const reopening = watchProgress(`#${REOPEN_DOCUMENT_ID}`);
+    await user.click(confirm);
+    expectRingOn(confirm);
+    expect(await button("Reopen")).toBeVisible();
+    expect(seen).toEqual(["at rest", "working", "gone"]);
+    expect(reopening).toEqual(["gone", "at rest"]);
+  });
+
+  it("makes Confirm the document wait, with no ring on it, while a field is opened again", async () => {
+    const user = userEvent.setup();
+    const stand = serveConfirmed();
+    mountReview({ status: "CONFIRMED" });
+    await user.click(await button("Reopen"));
+    const confirm = await button("Confirm the document");
+    await waitFor(() => {
+      expect(confirm).toBeEnabled();
+    });
+    stand.delay = SLOW_MS;
+    const reopen = await button("Reopen PO number");
+    await user.click(reopen);
+    expectRingOn(reopen);
+    expect(confirm).toBeDisabled();
+    expect(await button("Confirm PO number")).toBeVisible();
+  });
 });

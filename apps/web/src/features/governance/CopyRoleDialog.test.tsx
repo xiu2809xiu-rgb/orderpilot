@@ -15,7 +15,7 @@ import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { choose } from "@/test/choose";
-import { sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
@@ -54,6 +54,15 @@ async function openCopy() {
     await screen.findByRole("button", { name: "Copy a role" }),
   );
   return screen.findByRole("dialog");
+}
+
+/** Finance's rights for Logistics, as far as the last question. */
+async function askToCopy() {
+  const dialog = within(await openCopy());
+  await choose(userEvent, dialog.getByLabelText("Copy from"), "Finance");
+  await choose(userEvent, dialog.getByLabelText("Copy to"), "Logistics");
+  await userEvent.click(dialog.getByRole("button", { name: "Copy" }));
+  return screen.findByRole("button", { name: "Copy and replace" });
 }
 
 describe("copying a role (#276)", () => {
@@ -120,21 +129,7 @@ describe("copying a role (#276)", () => {
       }),
     );
     renderPage();
-    const dialog = await openCopy();
-    await choose(
-      userEvent,
-      within(dialog).getByLabelText("Copy from"),
-      "Finance",
-    );
-    await choose(
-      userEvent,
-      within(dialog).getByLabelText("Copy to"),
-      "Logistics",
-    );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Copy" }));
-    const confirm = await screen.findByRole("button", {
-      name: "Copy and replace",
-    });
+    const confirm = await askToCopy();
     const states = watchProgress(confirm);
     await userEvent.click(confirm);
     expect(confirm).toHaveAttribute("data-progress", "working");
@@ -145,6 +140,24 @@ describe("copying a role (#276)", () => {
     });
     expect(states).toEqual(["at rest", "working", "gone"]);
     expect(sent).toEqual([{ fromRole: "FINANCE", toRole: "LOGISTICS" }]);
+  });
+
+  it("shows nothing of a copy that failed when it is opened again", async () => {
+    server.use(
+      http.post("*/api/v1/governance/matrix/copy", () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-copy-1"), {
+          status: 500,
+        }),
+      ),
+    );
+    renderPage();
+    await userEvent.click(await askToCopy());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    const again = await askToCopy();
+    expect(again).toBeEnabled();
+    expect(again).not.toHaveAttribute("data-progress");
   });
 
   it("says when a copy would widen a role by only what it gains", async () => {

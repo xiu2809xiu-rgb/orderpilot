@@ -56,7 +56,10 @@ export function serveStatusError(code: Parameters<typeof errorBody>[0]) {
 }
 
 /** Records every body a route receives, in order. */
-export function record(path: string, answer: () => Response) {
+export function record(
+  path: string,
+  answer: () => Response | Promise<Response>,
+) {
   const bodies: unknown[] = [];
   server.use(
     http.post(URL_OF(path), async ({ request }) => {

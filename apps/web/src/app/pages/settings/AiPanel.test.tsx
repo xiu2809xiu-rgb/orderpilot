@@ -4,7 +4,9 @@ import { HttpResponse, delay, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { AiPanel } from "./AiPanel";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
@@ -196,6 +198,27 @@ describe("the test of the connection", () => {
         "The AI answered in 320 ms. It read 18 tokens and wrote 7.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the ring until the answer is there, and no tick: nothing was stored", async () => {
+    status(GEMINI);
+    const answer = held();
+    server.use(
+      http.post(PROBE, async () => {
+        await answer.promise;
+        return HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-ai-5"), {
+          status: 500,
+        });
+      }),
+    );
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    await screen.findByText("Google Gemini");
+    const seen = watchProgress(sendTest());
+    await userEvent.click(sendTest());
+    expect(sendTest()).toHaveAttribute("data-progress", "working");
+    answer.release();
+    expect(await screen.findByText(/^The test could not run\./)).toBeVisible();
+    expect(seen).toEqual(["at rest", "working", "at rest"]);
   });
 
   it("leaves the token figures out when there are none", async () => {

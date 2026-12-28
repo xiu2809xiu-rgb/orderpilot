@@ -9,6 +9,7 @@ import {
   getWorkflowsReissuePiMockHandler,
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
@@ -89,10 +90,12 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
 
   it("asks why before reversing, then reissues it", async () => {
     let sent: unknown = null;
+    const reply = held();
     server.use(
       getWorkflowsOrderFlowMockHandler(flow(PI)),
       getWorkflowsReissuePiMockHandler(async ({ request }) => {
         sent = await request.json();
+        await reply.promise;
         return {
           data: {
             applied: true,
@@ -121,9 +124,14 @@ describe("the PI on an order's steps page (#251, point 6)", () => {
     });
     // Nothing takes the reason away without a question.
     expect(anyFormDirty()).toBe(true);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Reverse and send issue 3" }),
-    );
+    const confirm = screen.getByRole("button", {
+      name: "Reverse and send issue 3",
+    });
+    fireEvent.click(confirm);
+    await waitFor(() => {
+      expect(confirm).toHaveAttribute("data-progress", "working");
+    });
+    reply.release();
 
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)?.message).toBe(

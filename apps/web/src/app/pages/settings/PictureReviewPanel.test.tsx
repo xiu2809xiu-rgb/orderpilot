@@ -6,6 +6,8 @@ import { useToastStore } from "@/components/common/toast";
 import { axeViolations } from "@/test/axe";
 import { stubImage } from "@/test/fakeImage";
 import { errorBody } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { SettingsPage } from "../SettingsPage";
@@ -19,6 +21,8 @@ const toasts = () => useToastStore.getState().items.map((item) => item.message);
 const rows = () => screen.queryAllByRole("listitem");
 const approveButton = (name: string) =>
   screen.getByRole("button", { name: `Approve picture from ${name}` });
+const rejectButton = (name: string) =>
+  screen.getByRole("button", { name: `Reject picture from ${name}` });
 
 function many(count: number) {
   return Array.from({ length: count }, (_, index) => pictureItem(index + 1));
@@ -132,8 +136,9 @@ describe("deciding", () => {
     expect(toasts()).toEqual(["Approved the picture from Arjun Rao"]);
   });
 
-  it("shows the ring on Approve until the row has gone, and not on the other rows", async () => {
-    serveReview([pictureItem(1), pictureItem(2)]);
+  it("shows the ring on Approve until the row has gone, and the row waits, but no other", async () => {
+    const answer = held();
+    serveReview([pictureItem(1), pictureItem(2)]).hold = answer.promise;
     draw();
     await screen.findAllByRole("listitem");
     const first = watchProgress(
@@ -143,11 +148,37 @@ describe("deciding", () => {
       '[aria-label="Approve picture from Siti Aminah"]',
     );
     await userEvent.setup().click(approveButton("Arjun Rao"));
+    expect(rejectButton("Arjun Rao")).toBeDisabled();
+    expect(rejectButton("Siti Aminah")).toBeEnabled();
+    expect(approveButton("Siti Aminah")).toBeEnabled();
+    answer.release();
     await waitFor(() => {
       expect(rows()).toHaveLength(1);
     });
     expect(first).toEqual(["at rest", "working", "gone"]);
     expect(other).toEqual(["at rest"]);
+  });
+
+  it("shows the ring on Reject picture until the question has gone with the row", async () => {
+    const answer = held();
+    serveReview([pictureItem(1)]).hold = answer.promise;
+    draw();
+    const user = userEvent.setup();
+    await screen.findAllByRole("listitem");
+    await user.click(rejectButton("Arjun Rao"));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(must(dialog.getAllByRole("radio")[0]));
+    const reject = dialog.getByRole("button", { name: "Reject picture" });
+    const seen = watchProgress(reject);
+    await user.click(reject);
+    expect(reject).toHaveAttribute("data-progress", "working");
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    answer.release();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(rows()).toHaveLength(0);
+    expect(seen).toEqual(["at rest", "working", "gone"]);
   });
 
   it("needs a reason to reject, and a note for another reason", async () => {

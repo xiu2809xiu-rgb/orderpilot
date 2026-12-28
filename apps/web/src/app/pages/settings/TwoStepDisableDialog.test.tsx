@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import { useToastStore } from "@/components/common/toast";
+import { held } from "@/test/held";
+import { watchProgress } from "@/test/watchProgress";
 import {
   json,
   loadTwoStepWords,
@@ -117,6 +119,29 @@ describe("the turn-off dialog", () => {
     );
     expect(password()).toHaveValue("");
     expect(codeInput()).toHaveValue("123456");
+  });
+
+  it("shows the ring on Turn off while the code is checked, and the other buttons wait", async () => {
+    const user = userEvent.setup();
+    await open(user, true);
+    const answer = held();
+    record("/disable", async () => {
+      await answer.promise;
+      return refusal("TWO_STEP_CODE_INVALID", 422);
+    });
+    const seen = watchProgress(turnOff());
+    await user.type(codeInput(), "123456");
+    await waitFor(() => {
+      expect(turnOff()).toHaveAttribute("data-progress", "working");
+    });
+    for (const name of ["Cancel", "Use a recovery code instead"]) {
+      expect(within_().getByRole("button", { name }), name).toBeDisabled();
+    }
+    answer.release();
+    await within_().findByRole("alert");
+    await waitFor(() => {
+      expect(seen).toEqual(["at rest", "working", "at rest"]);
+    });
   });
 
   it("shows a wrong code and clears it", async () => {

@@ -15,7 +15,7 @@ import i18n from "@/i18n";
 import { apiClient } from "@/lib/api/instance";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
 import { server } from "@/test/server";
 import { DeleteUpload } from "./DeleteUpload";
 import { ReadingError } from "./ReadingError";
@@ -230,6 +230,32 @@ describe("Delete upload", () => {
       expect(onDeleted).toHaveBeenCalledTimes(1);
     });
     expect(calls).toBe(2);
+  });
+
+  it("starts afresh when it is opened again after a failure", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.delete(`*/api/v1/documents/${ID}`, () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-500"), {
+          status: 500,
+        }),
+      ),
+    );
+    signIn(["documents.delete"]);
+    mount();
+    const opener = screen.getByRole("button", { name: "Delete upload" });
+    await user.click(opener);
+    const first = within(await screen.findByRole("dialog"));
+    await user.click(first.getByRole("button", { name: "Delete upload" }));
+    expect(
+      await first.findByRole("button", { name: "Try again" }),
+    ).toBeVisible();
+    await user.click(first.getByRole("button", { name: "Cancel" }));
+
+    await user.click(opener);
+    const second = within(await screen.findByRole("dialog"));
+    expect(second.getByRole("button", { name: "Delete upload" })).toBeVisible();
+    expect(second.queryByRole("alert")).toBeNull();
   });
 
   it("says to reopen first when the document was confirmed meanwhile (409 document_confirmed)", async () => {

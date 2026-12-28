@@ -188,6 +188,8 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
       expect(yes).toBeDisabled();
     });
     expect(no).toHaveAttribute("data-progress", "working");
+    // Not switched off, so the keyboard stays on it.
+    expect(no).toBeEnabled();
 
     reply.release();
     await waitFor(() => {
@@ -241,6 +243,10 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent("trace-stock-1");
+    // The work is over, though the answer was refused.
+    expect(
+      screen.getByRole("button", { name: "Yes, it covers the order" }),
+    ).not.toHaveAttribute("data-progress");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText(/the stock covers the order\. Support checks/),
