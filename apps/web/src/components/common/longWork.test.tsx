@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { sessionFor } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { startWork } from "./longWork";
 import { toast } from "./toast";
@@ -116,6 +118,51 @@ describe("long work", () => {
     expect(cards()).toHaveLength(0);
     // Counted down once: a second time would hide the words of other work.
     expect(useWorkStatus.getState().slow).toBe(0);
+  });
+
+  it.each([
+    ["signs out", null],
+    ["is followed by somebody else", sessionFor("AUDITOR")],
+  ])(
+    "goes with the person who started it when that person %s",
+    (_, session) => {
+      const sign = (who: ReturnType<typeof sessionFor> | null) => {
+        act(() => {
+          useSessionStore.setState({
+            status: who ? "active" : "anonymous",
+            session: who,
+          });
+        });
+      };
+      sign(sessionFor("SUPPORT"));
+      const work = startWork("Preparing the file");
+      work.tell(200, 1204);
+      passes(500);
+      expect(cards()).toHaveLength(1);
+      // Signed in again as the same person, for example after a renewal.
+      sign(sessionFor("SUPPORT"));
+      expect(cards()).toHaveLength(1);
+      expect(work.isOver()).toBe(false);
+      sign(session);
+      expect(cards()).toHaveLength(0);
+      expect(useWorkStatus.getState().slow).toBe(0);
+      expect(work.isOver()).toBe(true);
+      // What still comes in is not shown to whoever sits there now.
+      then(() => {
+        work.tell(400, 1204);
+        work.end();
+      });
+      expect(cards()).toHaveLength(0);
+      expect(useWorkStatus.getState().slow).toBe(0);
+    },
+  );
+
+  it("counts one row as one", () => {
+    const work = startWork("Preparing the file");
+    work.tell(1, 1);
+    passes(400);
+    expect(screen.getByText("1 of 1 row")).toBeVisible();
+    then(work.end);
   });
 
   it("says that it is working to a screen reader once, not each count", () => {

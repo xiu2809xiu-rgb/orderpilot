@@ -1,4 +1,5 @@
 import { createElement, type ReactNode } from "react";
+import { useSessionStore } from "@/stores/session";
 import { WorkCard } from "./WorkCard";
 import { sayWorking, useWorkStatus } from "./workStatus";
 
@@ -12,7 +13,11 @@ export interface LongWork {
   next: () => void;
   /** All of it has ended, well or not. The message about that is the caller's. */
   end: () => void;
+  /** True once it has ended, also when the person who started it has gone. */
+  isOver: () => boolean;
 }
+
+const personNow = () => useSessionStore.getState().session?.user.id;
 
 let lastId = 0;
 
@@ -31,10 +36,12 @@ function take(id: number) {
 /**
  * Shows how far something long has got, in the corner where messages come, once
  * it has taken a while. It belongs to the work and not to a page, so it stays
- * when the person goes on elsewhere.
+ * when the person goes on elsewhere. It is theirs alone: it ends when they sign
+ * out, and whoever signs in after them never sees it.
  */
 export function startWork(label: string, steps = 1): LongWork {
   const id = ++lastId;
+  const person = personNow();
   const endWords = sayWorking();
   let state: "quick" | "shown" | "ended" = "quick";
   let step = 0;
@@ -50,6 +57,18 @@ export function startWork(label: string, steps = 1): LongWork {
     draw();
   }, SHOW_AFTER_MS);
 
+  const end = () => {
+    if (state === "ended") return;
+    clearTimeout(timer);
+    forgetPerson();
+    endWords();
+    if (state === "shown") take(id);
+    state = "ended";
+  };
+  const forgetPerson = useSessionStore.subscribe(() => {
+    if (personNow() !== person) end();
+  });
+
   return {
     tell(done, total) {
       count = { done, total };
@@ -61,12 +80,7 @@ export function startWork(label: string, steps = 1): LongWork {
       share = 0;
       draw();
     },
-    end() {
-      if (state === "ended") return;
-      clearTimeout(timer);
-      endWords();
-      if (state === "shown") take(id);
-      state = "ended";
-    },
+    end,
+    isOver: () => state === "ended",
   };
 }

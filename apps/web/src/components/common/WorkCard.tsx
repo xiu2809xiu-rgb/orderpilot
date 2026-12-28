@@ -19,7 +19,9 @@ interface WorkCardProps {
  */
 export function WorkCard({ label, steps, step, share, count }: WorkCardProps) {
   const { t } = useTranslation("components");
-  const words = count ? t("work.rows", count) : undefined;
+  const words = count
+    ? t("work.rows", { ...count, count: count.total })
+    : undefined;
   return (
     <div
       data-slot="work-card"

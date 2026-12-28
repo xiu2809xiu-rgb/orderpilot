@@ -192,10 +192,16 @@ describe("an export", () => {
       const good = held();
       const bad = held();
       const answers = [good, bad];
-      const loadRows = vi.fn(async () => {
+      let pages = 0;
+      const loadRows = vi.fn<LoadRows>(async (tell) => {
         const answer = answers[loadRows.mock.calls.length - 1];
+        pages += 1;
+        tell?.(1, 2);
         await answer?.promise;
         if (answer === bad) throw new Error("signed out");
+        tell?.(1, 2);
+        // The next page would be asked for with the other person's cookies.
+        pages += 1;
         return ROWS;
       });
       show(loadRows);
@@ -205,12 +211,15 @@ describe("an export", () => {
           session: sessionFor("SUPPORT"),
         });
         await choose("Export as CSV");
+        expect(await screen.findByText("1 of 2 rows")).toBeVisible();
         act(() => {
           useSessionStore.setState({
             status: session ? "active" : "anonymous",
             session,
           });
         });
+        // How far it was goes with them, not only when the next page comes.
+        expect(screen.queryByText("1 of 2 rows")).toBeNull();
         answer.release();
         await user.click(screen.getByRole("button", { name: "More" }));
         await waitFor(() => {
@@ -221,6 +230,7 @@ describe("an export", () => {
         await user.keyboard("{Escape}");
       }
       expect(loadRows).toHaveBeenCalledTimes(2);
+      expect(pages).toBe(2);
       expect(files).toEqual([]);
       expect(messages()).toEqual([]);
     },
