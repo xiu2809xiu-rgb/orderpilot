@@ -144,6 +144,10 @@ describe("the highlight of a strip", () => {
     entry("second").dataset.state = "inactive";
     entry("third").dataset.state = "active";
     await heard();
+    // Another mark of an entry that says the same word is not theirs.
+    entry("second").dataset.mode = "active";
+    entry("second").dataset.mode = "quiet";
+    await heard();
     expect(runs.map((run) => run.entry)).toEqual([
       entry("third"),
       entry("third"),
