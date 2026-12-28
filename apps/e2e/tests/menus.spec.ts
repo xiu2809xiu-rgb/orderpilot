@@ -296,6 +296,22 @@ test.describe("a dropdown on a laptop", () => {
     const row = rowsOf(page).first();
     const tick = await boxOf(row.locator("svg"));
     expect((await boxOf(row)).right - tick.right).toBeLessThanOrEqual(16);
+
+    // A customer's number stands right before the tick, at the end too.
+    await signInAs(page, "SUPPORT");
+    await page.goto("/orders");
+    await expect(page.locator("main tbody tr").first()).toBeVisible();
+    await page
+      .getByRole("button", { name: /^Filters/ })
+      .first()
+      .click();
+    await untilQuiet(page);
+    await open(page, "Customer");
+    const second = rowsOf(page).nth(1);
+    const number = await boxOf(second.getByText(/^C-\d{4}$/));
+    const place = await boxOf(second.locator("svg"));
+    expect(place.x - number.right).toBeLessThanOrEqual(12);
+    expect((await boxOf(second)).right - place.right).toBeLessThanOrEqual(16);
   });
 
   test("shows the eleven columns of the items at once", async ({ page }) => {
