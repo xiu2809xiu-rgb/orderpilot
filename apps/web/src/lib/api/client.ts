@@ -40,12 +40,17 @@ const FIXED_HEADERS: ReadonlySet<string> = new Set([
   HEADERS.csrf.toLowerCase(),
 ]);
 
+/** How a request leaves: `fetch`, or something that answers as it does. */
+export type Send = (url: string, init: RequestInit) => Promise<Response>;
+
 /** What one call may set for itself. */
 export interface CallOptions {
   /** Extra request headers, such as a file name. They never replace the accept, content type, CSRF or request id headers, whatever their case. */
   headers?: Readonly<Record<string, string>>;
   /** For this call only: a large upload, or an answer from a model, needs longer than the client's default. */
   timeoutMs?: number;
+  /** Another way to send this call, such as one that says how much of a file has left. */
+  send?: Send;
 }
 
 /** What a binary download needs to know: what it must be, and how big it may be. */
@@ -398,29 +403,27 @@ export class ApiClient {
       if (token) headers[HEADERS.csrf] = token;
     }
 
+    const send = options.send ?? this.#fetch;
     let response: Response;
     try {
-      response = await this.#fetch(
-        route.absolute ? route.path : apiPath(route.path),
-        {
-          method: route.method,
-          headers,
-          body: payload,
-          credentials: "same-origin",
-          signal: AbortSignal.any([
-            ...(options.timeoutMs === null
-              ? []
-              : [
-                  AbortSignal.timeout(
-                    options.timeoutMs ??
-                      this.#options.timeoutMs ??
-                      DEFAULT_TIMEOUT_MS,
-                  ),
-                ]),
-            ...(route.signal ? [route.signal] : []),
-          ]),
-        },
-      );
+      response = await send(route.absolute ? route.path : apiPath(route.path), {
+        method: route.method,
+        headers,
+        body: payload,
+        credentials: "same-origin",
+        signal: AbortSignal.any([
+          ...(options.timeoutMs === null
+            ? []
+            : [
+                AbortSignal.timeout(
+                  options.timeoutMs ??
+                    this.#options.timeoutMs ??
+                    DEFAULT_TIMEOUT_MS,
+                ),
+              ]),
+          ...(route.signal ? [route.signal] : []),
+        ]),
+      });
     } catch (cause) {
       throw new NetworkError("The API did not answer.", requestId, { cause });
     }
