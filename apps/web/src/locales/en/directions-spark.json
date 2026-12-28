@@ -204,7 +204,6 @@
     "searchedNothing": "Spark searched, and opened no record for this answer.",
     "openOrder": "Open order {{no}}",
     "openItem": "Open item {{no}}",
-    "phoneNote": "On a phone Spark closes when you open a page or a record. Press Spark to bring the conversation back.",
     "openDocument": "Open the review page of {{name}}, page {{page}}",
     "openDocumentNoPage": "Open the review page of {{name}}"
   },

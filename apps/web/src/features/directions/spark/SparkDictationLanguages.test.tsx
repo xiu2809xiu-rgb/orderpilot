@@ -192,11 +192,29 @@ describe("dictation languages: the choice", () => {
         name: "Dictate your question in Chinese (Mandarin, Simplified)",
       }),
     ).toBeVisible();
+    // Said and not shown: the field beside the microphone shows it.
+    const said = within(dialog).getByText(
+      "Dictation language: Chinese (Mandarin, Simplified).",
+    );
+    expect(said).toHaveRole("status");
+    expect(said).toHaveClass("sr-only");
+  });
+
+  it("shows what the microphone is doing over the question, not between it and the foot", async () => {
+    const browser = installFakeSpeech({ available: ["available"] });
+    const view = await start();
+    await press(view, browser);
+    act(() => {
+      browser.latest().begin();
+    });
+    const { dialog } = view;
+    const listening = within(dialog).getByText(/^Listening on this computer/);
+    expect(listening).not.toHaveClass("sr-only");
+    const question = within(dialog).getByRole("textbox", { name: "Ask Spark" });
     expect(
-      within(dialog).getByText(
-        "Dictation language: Chinese (Mandarin, Simplified).",
-      ),
-    ).toBeVisible();
+      listening.compareDocumentPosition(question) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("is locked while setting up, and a press on it then opens nothing", async () => {

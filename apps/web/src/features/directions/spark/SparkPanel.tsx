@@ -161,6 +161,11 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
                   onChoose={dictation.choose}
                 />
               ) : null}
+              <DictationStatus
+                dictation={dictation}
+                language={languageGloss}
+                languageChanged={dictation.changedTo !== null}
+              />
               <SparkPrompt
                 draft={draft}
                 onDraft={(text) => {
@@ -179,11 +184,6 @@ export default function SparkPanel({ open, onOpenChange }: SparkPanelProps) {
                     />
                   )
                 }
-              />
-              <DictationStatus
-                dictation={dictation}
-                language={languageGloss}
-                languageChanged={dictation.changedTo !== null}
               />
               <p className="fs-12 text-muted-foreground">{t("note")}</p>
               {/* The one place an arriving answer is said aloud, once: the thread itself is not live. */}
