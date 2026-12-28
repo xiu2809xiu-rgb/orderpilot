@@ -1,12 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { http } from "msw";
+import { HttpResponse, http } from "msw";
 import type { ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { getDocumentsReadQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
+import { errorBody } from "@/test/fixtures";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { ReadingStage } from "./ReadingStage";
@@ -105,6 +106,35 @@ describe("the card while the file is on its way", () => {
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     expect(screen.getByRole("button", { name: "Delete upload" })).toBeVisible();
   });
+
+  it("keeps its bar when the server stores the file under another name", () => {
+    const { now } = card(
+      { sending: sending(1_000) },
+      { name: "customer order, page 1.pdf", status: "UPLOADED" },
+    );
+    const first = bar();
+    now({ documentId: STORED_ID });
+    expect(
+      screen.getByRole("heading", { name: "customer order, page 1.pdf" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("progressbar", {
+        name: "Reading customer order, page 1.pdf",
+      }),
+    ).toBe(first);
+  });
+
+  it("offers Cancel only while some of the file has not left, and gives the keyboard its title when the button goes", () => {
+    const whole = 8 * 1024 * 1024;
+    const { now } = card({ sending: sending(whole - 1) });
+    screen.getByRole("button", { name: "Cancel" }).focus();
+    now({ sending: sending(whole) });
+    // The server has it all, and stores it whatever this page does.
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "customer order.pdf" }),
+    ).toHaveFocus();
+  });
 });
 
 describe("the end of a reading", () => {
@@ -157,6 +187,35 @@ describe("a reading that takes long", () => {
     });
     expect(screen.getByText(LEAVE)).toBeVisible();
   });
+
+  it.each([
+    [503, "Could not check how reading is going"],
+    [404, "This upload was removed, or it is not one of yours."],
+  ])(
+    "does not say it while nobody knows whether the reading goes on (%i)",
+    async (status, words) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const { client } = card({ documentId: STORED_ID }, { status: "READING" });
+      act(() => {
+        vi.advanceTimersByTime(8_000);
+      });
+      expect(screen.getByText(LEAVE)).toBeVisible();
+      server.use(
+        http.get("*/api/v1/documents/:id", () =>
+          HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-1"), {
+            status,
+          }),
+        ),
+      );
+      // The question that never got an answer is dropped, and asked again.
+      await act(async () => {
+        await client.cancelQueries();
+        vi.advanceTimersByTime(3_000);
+      });
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(screen.queryByText(LEAVE)).toBeNull();
+    },
+  );
 
   it("never says it of a document that is read", () => {
     vi.useFakeTimers();

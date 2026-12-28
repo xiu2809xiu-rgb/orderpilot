@@ -101,10 +101,10 @@ export function AddStage({
     if (!first || origin === null) return;
     const file = uploads.fileOf(first.id);
     if (!file) return;
-    const stored = await sender.send(file, origin === "synthetic");
+    const document = await sender.send(file, origin === "synthetic");
     // The stored file leaves the list: Add another file, or a delete of the
     // upload, comes back to the files still to send, never to this one again.
-    if (stored) remove(first.id);
+    if (document) remove(first.id);
   }
 
   return (
@@ -176,8 +176,9 @@ export function AddStage({
           <ReadBar
             hint={hint}
             disabled={checking || !first || origin === null}
-            // Behind the card nobody sees the ring, and the card says what is done.
-            sending={sending && !hidden}
+            // Behind the card nobody sees the ring, but a screen reader is
+            // told of the work from here: the card's first words came with it.
+            sending={sending}
             onRead={() => {
               void read();
             }}

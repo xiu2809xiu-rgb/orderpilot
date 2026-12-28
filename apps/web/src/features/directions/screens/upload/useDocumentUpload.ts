@@ -39,9 +39,12 @@ const IDLE: SendState = { phase: "idle" };
 
 export interface DocumentSender {
   state: SendState;
-  /** Sends the file. Resolves with true once it is stored. */
-  send: (file: File, syntheticAttested: boolean) => Promise<boolean>;
-  /** Stops the file that is on its way. */
+  /** Sends the file. Resolves with the stored document, or with null when it was not stored. */
+  send: (
+    file: File,
+    syntheticAttested: boolean,
+  ) => Promise<DocumentUpload | null>;
+  /** Stops the file that is on its way. One that has left whole is stored whatever this page does. */
   cancel: () => void;
   /** Forgets how the last one ended. The one on its way goes on. */
   reset: () => void;
@@ -59,13 +62,16 @@ export function useDocumentUpload(): DocumentSender {
   const client = useQueryClient();
   const [state, setState] = useState<SendState>(IDLE);
   // The one on its way: a second press meanwhile is one request, not two.
-  const running = useRef<AbortController | null>(null);
+  const running = useRef<{ stop: AbortController; whole: boolean } | null>(
+    null,
+  );
 
   const send = useCallback(
     async (file: File, syntheticAttested: boolean) => {
-      if (running.current) return false;
+      if (running.current) return null;
       const stop = new AbortController();
-      running.current = stop;
+      const run = { stop, whole: false };
+      running.current = run;
       setState({
         phase: "sending",
         name: file.name,
@@ -91,6 +97,7 @@ export function useDocumentUpload(): DocumentSender {
             },
             timeoutMs: UPLOAD_TIMEOUT_MS,
             send: sendWithProgress((sent) => {
+              run.whole = sent >= file.size;
               setState((now) =>
                 now.phase === "sending" ? { ...now, sent } : now,
               );
@@ -104,7 +111,7 @@ export function useDocumentUpload(): DocumentSender {
           { updatedAt: 0 },
         );
         setState({ phase: "stored", document: answer.data });
-        return true;
+        return answer.data;
       } catch (error) {
         setState(
           stop.signal.aborted
@@ -116,7 +123,7 @@ export function useDocumentUpload(): DocumentSender {
               ? { phase: "refused", error, limitMb: maxMbOf(kind) }
               : { phase: "failed", error },
         );
-        return false;
+        return null;
       } finally {
         running.current = null;
       }
@@ -125,7 +132,8 @@ export function useDocumentUpload(): DocumentSender {
   );
 
   const cancel = useCallback(() => {
-    running.current?.abort();
+    const now = running.current;
+    if (now && !now.whole) now.stop.abort();
   }, []);
   const reset = useCallback(() => {
     if (!running.current) setState(IDLE);

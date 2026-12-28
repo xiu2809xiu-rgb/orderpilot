@@ -55,6 +55,10 @@ export default function UploadScreen() {
   const stored =
     followed === null && sent.phase === "stored" ? sent.document.id : null;
   const inDemo = demo !== null;
+  // The document of the file that was sent from here. The server may know it
+  // by another name, so only this says that the card goes on with it.
+  const [own, setOwn] = useState<string | null>(null);
+  if (stored !== null && stored !== own) setOwn(stored);
   useEffect(() => {
     if (followed !== null) reset();
     // From here on a reload goes on with it. The review of a sample is not disturbed.
@@ -67,7 +71,9 @@ export default function UploadScreen() {
   const startAgain = () => {
     setAgain(true);
     setDemo(null);
-    reset();
+    // What came of a file while something else was on the page has not been
+    // seen yet: it is shown now.
+    if (followed === null && !inDemo) reset();
     follow(null);
   };
 
@@ -95,6 +101,7 @@ export default function UploadScreen() {
               uploads={uploads}
               sender={sender}
               onSample={(sample) => {
+                reset();
                 setDemo({ sample, read: true });
               }}
               focusOnOpen={again}
@@ -103,6 +110,11 @@ export default function UploadScreen() {
           ) : null}
           {card ? (
             <ReadingStage
+              // One card from the press until the file is read. Another
+              // document in the address gets a card of its own.
+              key={
+                documentId === null || documentId === own ? "own" : documentId
+              }
               sending={sending}
               documentId={documentId}
               startPage={startPage}

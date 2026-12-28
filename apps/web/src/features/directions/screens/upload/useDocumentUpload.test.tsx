@@ -69,9 +69,9 @@ describe("useDocumentUpload", () => {
       gate.release();
       first = await one;
     });
-    expect(second).toBe(false);
+    expect(second).toBeNull();
     expect(calls()).toBe(1);
-    expect(first).toBe(true);
+    expect(first).toMatchObject({ id: stored.id });
     expect(result.current.state).toMatchObject({
       phase: "stored",
       document: { id: stored.id },
@@ -80,7 +80,7 @@ describe("useDocumentUpload", () => {
 
   it("says which file is on its way, how large it is and how much of it has left", async () => {
     const { result, gate } = setUp();
-    let sent: Promise<boolean> | undefined;
+    let sent: Promise<unknown> | undefined;
     act(() => {
       sent = result.current.send(pdf("twice.pdf"), true);
     });
@@ -125,7 +125,7 @@ describe("useDocumentUpload", () => {
 
   it("is at rest again after a cancel, and takes the next file", async () => {
     const { result, gate, calls } = setUp();
-    let sent: Promise<boolean> | undefined;
+    let sent: Promise<unknown> | undefined;
     act(() => {
       sent = result.current.send(pdf("twice.pdf"), true);
     });
@@ -139,16 +139,50 @@ describe("useDocumentUpload", () => {
     });
     await act(async () => {
       result.current.cancel();
-      expect(await sent).toBe(false);
+      expect(await sent).toBeNull();
     });
     expect(result.current.state).toEqual({ phase: "idle" });
     gate.release();
     await act(async () => {
-      expect(await result.current.send(pdf("twice.pdf"), true)).toBe(true);
+      expect(await result.current.send(pdf("twice.pdf"), true)).toMatchObject({
+        id: stored.id,
+      });
     });
     expect(calls()).toBe(2);
     act(() => {
       result.current.reset();
+    });
+    expect(result.current.state).toEqual({ phase: "idle" });
+  });
+
+  it("does not stop a file that has left whole: the server stores it, so the page must not say that it did not", async () => {
+    const { result, gate } = setUp();
+    let sent: Promise<unknown> | undefined;
+    act(() => {
+      sent = result.current.send(pdf("twice.pdf"), true);
+    });
+    act(() => {
+      link.sent(13);
+      result.current.cancel();
+    });
+    expect(result.current.state.phase).toBe("sending");
+    gate.release();
+    await act(async () => {
+      expect(await sent).toMatchObject({ id: stored.id });
+    });
+    expect(result.current.state.phase).toBe("stored");
+  });
+
+  it("stops one of which a last byte is still here", async () => {
+    const { result } = setUp();
+    let sent: Promise<unknown> | undefined;
+    act(() => {
+      sent = result.current.send(pdf("twice.pdf"), true);
+    });
+    await act(async () => {
+      link.sent(12);
+      result.current.cancel();
+      expect(await sent).toBeNull();
     });
     expect(result.current.state).toEqual({ phase: "idle" });
   });

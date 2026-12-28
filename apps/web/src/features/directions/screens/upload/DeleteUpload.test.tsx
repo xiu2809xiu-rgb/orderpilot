@@ -313,6 +313,7 @@ describe("opening an upload that is gone", () => {
     render(
       <ReadingError
         error={new ApiError("NOT_FOUND", "Document was not found.", 404, "t-2")}
+        checking={false}
         onCheck={vi.fn()}
         onAgain={vi.fn()}
       />,
@@ -332,6 +333,7 @@ describe("opening an upload that is gone", () => {
     render(
       <ReadingError
         error={new ApiError("INTERNAL_ERROR", "down", 503, "t-3")}
+        checking={false}
         onCheck={vi.fn()}
         onAgain={vi.fn()}
       />,

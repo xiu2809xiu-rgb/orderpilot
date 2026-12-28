@@ -15,6 +15,7 @@ import { axeViolations } from "@/test/axe";
 import { held } from "@/test/held";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { useWorkStatus } from "@/components/common/workStatus";
 import { watchProgress } from "@/test/watchProgress";
 import {
   answer,
@@ -23,6 +24,7 @@ import {
   reduceMotion,
   serveStore,
   signInAsSupport,
+  stubDemo,
   upload,
 } from "./uploadHarness";
 
@@ -293,7 +295,7 @@ describe("sending a file to be stored", () => {
     expect(
       screen.getByRole("progressbar", { name: "Reading slow.pdf" }),
     ).toBeVisible();
-    // The form is out of sight, and its button says nothing any more.
+    // The form is out of sight.
     expect(
       screen.queryByRole("button", { name: "Read with Spark" }),
     ).toBeNull();
@@ -304,6 +306,32 @@ describe("sending a file to be stored", () => {
     // The same card, with the same heading, which still has the focus.
     expect(heading).toHaveFocus();
     expect(store.calls()).toBe(1);
+  });
+
+  it("goes on in the same card when the server stores the file under another name", async () => {
+    const store = serveSlowly("sent before.pdf");
+    const { user } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    const heading = await card("slow.pdf");
+    store.release();
+    expect(await card("sent before.pdf")).toBe(heading);
+    expect(heading).toHaveFocus();
+  });
+
+  it("tells a screen reader that it works for as long as the file is on its way, also behind the card", async () => {
+    const store = serveSlowly("slow.pdf");
+    const { user } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await card("slow.pdf");
+    // The Toaster says "Working on it" while this counts more than none.
+    await waitFor(() => {
+      expect(useWorkStatus.getState().slow).toBe(1);
+    });
+    store.release();
+    await screen.findByText("Read 1 page and 12 pieces of text");
+    expect(useWorkStatus.getState().slow).toBe(0);
   });
 
   it("stops the file on Cancel, and brings the form back as it was, with the focus on Read", async () => {
@@ -420,7 +448,43 @@ describe("sending a file to be stored", () => {
     expect(await card("other.pdf")).toBeVisible();
   });
 
+  it.each([
+    ["stored", undefined],
+    ["refused", 400],
+  ])(
+    "shows what came of a file that was %s while another document was on the page, on Add another file",
+    async (_, refusal) => {
+      const store = serveSlowly("slow.pdf", refusal);
+      const { user, router } = await addPdfs(pdf("slow.pdf"));
+      await answer(user, "synthetic");
+      await user.click(read());
+      await card("slow.pdf");
+      await act(async () => {
+        await router.navigate(
+          "/upload?document=0192b2b0-0000-7000-8000-000000000a09",
+        );
+      });
+      await screen.findByText("Read 1 page and 12 pieces of text");
+      store.release();
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      });
+      await user.click(
+        screen.getByRole("button", { name: "Add another file" }),
+      );
+      if (refusal === undefined) {
+        await waitFor(() => {
+          expect(router.state.location.search).toBe(`?document=${SLOW_ID}`);
+        });
+        expect(await card("slow.pdf")).toBeVisible();
+      } else {
+        expect(await screen.findByText(/This PDF is protected/)).toBeVisible();
+      }
+    },
+  );
+
   it("does not disturb the demo that was started while the file was on its way", async () => {
+    stubDemo();
     const store = serveSlowly("slow.pdf");
     const { user, router } = await addPdfs(pdf("slow.pdf"));
     await answer(user, "synthetic");
@@ -435,6 +499,15 @@ describe("sending a file to be stored", () => {
     });
     expect(router.state.location.search).toBe("");
     expect(screen.queryByRole("heading", { name: "slow.pdf" })).toBeNull();
+    // Out of the demo, the file that was stored meanwhile is shown.
+    await user.click(
+      await screen.findByRole("button", { name: "Start again" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Leave the review" }),
+    );
+    expect(await card("slow.pdf")).toBeVisible();
+    expect(router.state.location.search).toBe(`?document=${SLOW_ID}`);
   });
 
   it("leaves the stored file out of the form that Add another file brings back, so the next file is first", async () => {
