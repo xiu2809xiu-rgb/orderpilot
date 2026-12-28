@@ -105,6 +105,11 @@ describe("ProgressBar", () => {
     expect(lit()).toEqual([false, false]);
   });
 
+  it("has no light unless it is told that something is under way", () => {
+    render(<ProgressBar value={40} label="Progress for report.pdf" />);
+    expect(bar().children[0]).not.toHaveAttribute("data-running");
+  });
+
   it.each([3, 6, 7])(
     "is at the start of the next part after one of %i, and not just before it",
     (parts) => {

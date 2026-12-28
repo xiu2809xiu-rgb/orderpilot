@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSessionStore } from "@/stores/session";
@@ -6,26 +12,35 @@ import { sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
 import { useToastStore } from "../toast";
 import { Toaster } from "../Toaster";
+import { toCsv } from "./export/csv";
 import type { ExportOptions } from "./ExportMenu";
 import { MoreExport } from "./MoreExport";
 import type { DataTableColumn } from "./types";
+import { useExport } from "./useExport";
 
-const excel = vi.hoisted(() => ({ asked: false, fails: false }));
+const excel = vi.hoisted(() => ({
+  asked: false,
+  fails: false,
+  until: Promise.resolve(),
+}));
 vi.mock("./export/excel", () => {
   excel.asked = true;
   return {
-    toXlsx: () =>
-      excel.fails
-        ? Promise.reject(new Error("no file"))
-        : Promise.resolve(new ArrayBuffer(8)),
+    toXlsx: async () => {
+      await excel.until;
+      if (excel.fails) throw new Error("no file");
+      return "a workbook";
+    },
   };
 });
 const files = vi.hoisted(() => [] as string[]);
+const last = vi.hoisted(() => ({ content: "", type: "" }));
 vi.mock("./export/download", () => ({
   CSV_MIME: "text/csv",
   XLSX_MIME: "xlsx",
-  downloadFile: (name: string) => {
+  downloadFile: (name: string, content: string, type: string) => {
     files.push(name);
+    Object.assign(last, { content, type });
   },
 }));
 
@@ -40,6 +55,7 @@ const ROWS: readonly Row[] = [{ no: "C-0001" }, { no: "C-0002" }];
 beforeEach(() => {
   files.length = 0;
   excel.fails = false;
+  excel.until = Promise.resolve();
   useSessionStore.setState({
     status: "active",
     session: sessionFor("SUPPORT"),
@@ -107,14 +123,61 @@ describe("an export", () => {
     });
     await choose("Export as CSV");
     expect(await screen.findByText("1 of 2 rows")).toBeVisible();
+    expect(screen.getByRole("progressbar").children).toHaveLength(1);
     expect(files).toEqual([]);
     expect(messages()).toEqual([]);
     wait.release();
     expect(await screen.findByText("The file was downloaded.")).toBeVisible();
     expect(files).toEqual(["customers.csv"]);
+    // Excel reads the letters of a CSV right only after this mark.
+    expect(last).toEqual({
+      content: `\ufeff${toCsv(columns, ROWS)}`,
+      type: "text/csv",
+    });
     expect(messages()).toEqual([["done", "The file was downloaded."]]);
     // Its place is taken: how far it was is of no use any more.
     expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("has a second part for Excel, while the file is made of the rows", async () => {
+    const wait = held();
+    const file = held();
+    excel.until = file.promise;
+    show(async (tell) => {
+      tell?.(1, 2);
+      await wait.promise;
+      return ROWS;
+    });
+    await choose("Export as Excel");
+    const bar = await screen.findByRole("progressbar", {
+      name: "Preparing the file",
+    });
+    expect(bar.children).toHaveLength(2);
+    expect(bar).toHaveAttribute("aria-valuenow", "25");
+    wait.release();
+    await waitFor(() => {
+      expect(bar).toHaveAttribute("aria-valuenow", "50");
+    });
+    expect(files).toEqual([]);
+    file.release();
+    await waitFor(() => {
+      expect(files).toEqual(["customers.xlsx"]);
+    });
+    expect(last).toEqual({ content: "a workbook", type: "xlsx" });
+  });
+
+  it("is one export when it is asked for twice before the page has drawn it", async () => {
+    const loadRows = vi.fn(() => Promise.resolve(ROWS));
+    const { result } = renderHook(() =>
+      useExport(columns, ROWS, { fileName: "customers", loadRows }),
+    );
+    await act(async () => {
+      await Promise.all([result.current.run("csv"), result.current.run("csv")]);
+    });
+    expect(loadRows).toHaveBeenCalledTimes(1);
+    expect(files).toEqual(["customers.csv"]);
+    await act(() => result.current.run("csv"));
+    expect(files).toHaveLength(2);
   });
 
   it("takes no second one until it has ended", async () => {

@@ -37,7 +37,7 @@ export function waitOfSending({ size, sent }: Sending): DocumentWait {
     doing: all ? "store" : "send",
     done: 0,
     steps: STEPS,
-    share: Math.min(all ? 1 : sent / size, ALL_BUT_STORED),
+    share: all ? ALL_BUT_STORED : Math.min(sent / size, ALL_BUT_STORED),
     count: all ? null : { of: "bytes", now: sent, total: size },
     running: true,
   };

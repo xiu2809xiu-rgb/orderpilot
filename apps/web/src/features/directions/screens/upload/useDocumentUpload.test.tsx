@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { getDocumentsReadQueryKey } from "@/lib/api/generated/endpoints/documents/documents";
 import type * as Sender from "@/lib/api/send-with-progress";
 import { createQueryClient } from "@/lib/query";
+import { errorBody } from "@/test/fixtures";
 import { held } from "@/test/held";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
@@ -109,6 +110,42 @@ describe("useDocumentUpload", () => {
     });
     expect(result.current.state.phase).toBe("stored");
   });
+
+  it("has a minute for a large file over a slow line, not the usual fifteen seconds", async () => {
+    const { result, gate } = setUp();
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    gate.release();
+    await act(async () => {
+      await result.current.send(pdf("twice.pdf"), true);
+    });
+    expect(limit.mock.calls).toEqual([[60_000]]);
+    limit.mockRestore();
+  });
+
+  it.each([
+    ["the API refuses it", 413, "VALIDATION_FAILED", "refused"],
+    ["the API is at fault", 500, "INTERNAL_ERROR", "failed"],
+    ["something on the way to the API refuses it", 413, null, "failed"],
+  ] as const)(
+    "can be tried again unless the API itself refused the file: %s",
+    async (_, status, code, phase) => {
+      const { result } = setUp();
+      server.use(
+        http.post("*/api/v1/documents", () =>
+          code
+            ? HttpResponse.json(errorBody(code), { status })
+            : new HttpResponse("<h1>Too large</h1>", {
+                status,
+                headers: { "Content-Type": "text/html" },
+              }),
+        ),
+      );
+      await act(async () => {
+        expect(await result.current.send(pdf("twice.pdf"), true)).toBeNull();
+      });
+      expect(result.current.state.phase).toBe(phase);
+    },
+  );
 
   it("keeps the answer for the page that follows the document, and marks it as old, so the page asks at once", async () => {
     const { result, client, gate } = setUp();

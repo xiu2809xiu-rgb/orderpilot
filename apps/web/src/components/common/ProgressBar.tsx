@@ -58,9 +58,7 @@ export function ProgressBar({
         <span
           key={part}
           data-slot="progress-part"
-          data-running={
-            (running && full < parts && part === Math.floor(full)) || undefined
-          }
+          data-running={(running && part === Math.floor(full)) || undefined}
           className="pb-part"
         >
           <span

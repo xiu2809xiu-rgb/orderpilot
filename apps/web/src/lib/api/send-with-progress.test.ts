@@ -19,7 +19,11 @@ describe("sending with its progress", () => {
         };
         return HttpResponse.json(
           { data: "stored" },
-          { status: 202, headers: { "X-Request-Id": "trace-1" } },
+          {
+            status: 202,
+            statusText: "Taken",
+            headers: { "X-Request-Id": "trace-1" },
+          },
         );
       }),
     );
@@ -34,6 +38,7 @@ describe("sending with its progress", () => {
       body: "%PDF-1.7 the whole file",
     });
     expect(answer.status).toBe(202);
+    expect(answer.statusText).toBe("Taken");
     expect(answer.ok).toBe(true);
     expect(answer.headers.get("X-Request-Id")).toBe("trace-1");
     expect(answer.headers.get("Content-Type")).toBe("application/json");

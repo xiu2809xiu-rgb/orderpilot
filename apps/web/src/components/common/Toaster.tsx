@@ -206,7 +206,7 @@ export function Toaster() {
       className={cn(
         "pointer-events-none fixed z-50 flex flex-col items-end gap-2",
         // Empty, it is a one-pixel listening post in the corner, never a box over the page.
-        items.length + cards.size === 0
+        items.length === 0 && cards.size === 0
           ? "right-0 bottom-0 size-px overflow-hidden"
           : "inset-x-s2 bottom-s2 sm:left-auto sm:w-96",
       )}

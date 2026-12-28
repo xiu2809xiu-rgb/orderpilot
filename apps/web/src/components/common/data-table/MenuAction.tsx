@@ -5,7 +5,7 @@ interface MenuActionProps {
   children: ReactNode;
   onRun: () => void;
   /** It cannot run now. A press then leaves the menu open. */
-  off?: boolean;
+  off: boolean;
   /** The id of the words that say why it is off. */
   reasonId?: string | undefined;
 }
@@ -17,7 +17,7 @@ interface MenuActionProps {
 export function MenuAction({
   children,
   onRun,
-  off = false,
+  off,
   reasonId,
 }: MenuActionProps) {
   return (

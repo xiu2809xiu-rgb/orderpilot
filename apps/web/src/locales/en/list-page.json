@@ -39,8 +39,8 @@
     "filters": "Filters: {{filters}}",
     "noFilters": "Filters: none",
     "printedOn": "Printed {{when}}",
-    "rows_one": "{{count}} row",
-    "rows_other": "{{count}} rows",
+    "rows_one": "{{count, number}} row",
+    "rows_other": "{{count, number}} rows",
     "pageOf": "Page {{page}} of {{pages}}"
   },
   "selection": {

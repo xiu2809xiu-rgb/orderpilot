@@ -41,6 +41,9 @@ describe("the scripted reading of a sample", () => {
       screen.getByRole("heading", { name: "po-boxed-so-0102.pdf" }),
     ).toHaveFocus();
     expect(screen.getByText("Demo: this reading is scripted")).toBeVisible();
+    expect(screen.getByRole("progressbar")).toHaveAccessibleName(
+      "Reading po-boxed-so-0102.pdf",
+    );
     expect([doing(), filled()]).toEqual(["Reading the text", "0"]);
     pass(899);
     expect(doing()).toBe("Reading the text");
@@ -55,6 +58,19 @@ describe("the scripted reading of a sample", () => {
     expect(onDone).not.toHaveBeenCalled();
     pass(1);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not open the review after the person has left", () => {
+    const onDone = vi.fn();
+    const { unmount } = render(
+      <ReadStage name="po-boxed-so-0102.pdf" onDone={onDone} />,
+    );
+    pass(900);
+    pass(900);
+    pass(900);
+    unmount();
+    pass(1_000);
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it("is over in half a second for a person who asked for less motion", () => {

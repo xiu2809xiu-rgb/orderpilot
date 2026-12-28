@@ -107,21 +107,32 @@ describe("the More menu", () => {
     expect(more).toBeEnabled();
     more.focus();
     await user.keyboard("{Enter}");
-    const csv = await screen.findByRole("menuitem", { name: "Export as CSV" });
-    expect(csv).toHaveFocus();
-    expect(csv).toHaveAttribute("aria-disabled", "true");
-    expect(csv).toHaveAccessibleDescription("The list is still loading.");
-    await user.keyboard("{Enter}");
+    await screen.findByRole("menu");
+    for (const name of ["Export as CSV", "Export as Excel", "Print"]) {
+      const item = screen.getByRole("menuitem", { name });
+      expect(item).toHaveFocus();
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      expect(item).toHaveAccessibleDescription("The list is still loading.");
+      await user.keyboard("{Enter}");
+      expect(screen.getByRole("menu")).toBeVisible();
+      await user.keyboard("{ArrowDown}");
+    }
     expect(loadRows).not.toHaveBeenCalled();
-    expect(screen.getByRole("menu")).toBeVisible();
-    await user.keyboard("{End}");
-    const print = screen.getByRole("menuitem", { name: "Print" });
-    expect(print).toHaveFocus();
-    expect(print).toHaveAttribute("aria-disabled", "true");
-    await user.keyboard("{Enter}");
-    expect(printed.signal).toBeUndefined();
     expect(printed.calls).toBe(0);
-    expect(screen.getByRole("menu")).toBeVisible();
+  });
+
+  it("draws a line between Export and Print, and none when it holds only one of them", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(tools());
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await screen.findByRole("menu");
+    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    rerender(tools({ print: undefined }));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    expect(screen.queryByRole("separator")).toBeNull();
+    rerender(tools({ exportOptions: undefined }));
+    expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+    expect(screen.queryByRole("separator")).toBeNull();
   });
 
   it("does not start a second print while one is running", async () => {

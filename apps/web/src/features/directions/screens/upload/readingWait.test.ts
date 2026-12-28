@@ -91,6 +91,14 @@ describe("a document that is being read", () => {
     });
   });
 
+  it("counts them from two pages on", () => {
+    expect(reading(pages(0, 2))).toMatchObject({
+      doing: "pages",
+      share: 0,
+      count: { now: 1, total: 2 },
+    });
+  });
+
   it("has no pages to count for a single picture", () => {
     expect(reading(pages(0, 1))).toMatchObject({
       doing: "picture",

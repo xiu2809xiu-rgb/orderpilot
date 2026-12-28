@@ -50,6 +50,12 @@ describe("WorkBar", () => {
     );
   });
 
+  it("is three quarters full with one of four steps to go", () => {
+    render(<WorkBar label="Reading po.pdf" now="Last" done={3} steps={4} />);
+    expect(screen.getByText("Step 4 of 4")).toBeVisible();
+    expect(bar()).toHaveAttribute("aria-valuenow", "75");
+  });
+
   it("does not count past its last step", () => {
     render(<WorkBar label="Reading po.pdf" now="Done" done={3} steps={3} />);
     expect(screen.getByText("Step 3 of 3")).toBeVisible();
