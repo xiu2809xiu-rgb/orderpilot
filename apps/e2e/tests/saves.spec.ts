@@ -99,13 +99,16 @@ const coloursOf = (button: Locator) =>
     return `${backgroundColor} ${color} ${opacity}`;
   });
 
-/** The movements of a mark that are still going on. */
+/**
+ * The names of the movements that a mark and what is in it are given. Not what
+ * runs at this moment: with less motion a change of colour is cut to 0.01 ms, and
+ * for one picture that too counts as running.
+ */
 const movesOf = (mark: Locator) =>
-  mark.evaluate(
-    (element) =>
-      element
-        .getAnimations({ subtree: true })
-        .filter((one) => one.playState === "running").length,
+  mark.evaluate((element) =>
+    [element, ...element.querySelectorAll("*")]
+      .map((one) => getComputedStyle(one).animationName)
+      .filter((name) => name !== "none"),
   );
 
 const saveOf = (page: Page) =>
@@ -158,7 +161,7 @@ for (const { name, size } of [
       await save.press("Enter");
       const ring = save.locator(".pg-mark svg");
       await expect(ring).toBeVisible();
-      expect(await movesOf(ring)).toBe(1);
+      expect(await movesOf(ring)).toEqual(["spin"]);
       // A button that waits for it turns grey only after a moment.
       await expect(submit).toHaveCSS("transition-delay", "0.3s");
       // It is said too, once it takes a moment, and it has the colour it had.
@@ -268,8 +271,8 @@ test("With less motion the ring stands still and the tick is there at once", asy
   await save.press("Enter");
   const mark = save.locator(".pg-mark");
   await expect(mark.locator("svg")).toBeVisible();
-  expect(await movesOf(mark)).toBe(0);
+  expect(await movesOf(mark)).toEqual([]);
   letGo();
   await expect(save.locator(".pg-tick")).toBeVisible();
-  expect(await movesOf(mark)).toBe(0);
+  expect(await movesOf(mark)).toEqual([]);
 });
