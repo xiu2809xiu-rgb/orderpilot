@@ -6,8 +6,8 @@ export interface FakeRun {
   first: Keyframe;
   options: KeyframeAnimationOptions;
   cancelled: boolean;
-  /** How far it has come, from 0 to 1. */
-  progress: number;
+  /** How far it has come, from 0 to 1, and null once it is over. */
+  progress: number | null;
   /** Lets it run to its end. */
   finish: () => void;
 }
@@ -36,7 +36,7 @@ export function fakeMotion(): FakeRun[] {
       cancelled: false,
       progress: 0,
       finish: () => {
-        run.progress = 1;
+        run.progress = null;
         for (const end of ends) end();
       },
     };

@@ -125,6 +125,16 @@ describe("the highlight of a strip", () => {
     });
   });
 
+  it("sets off from the entry itself in the moment it arrives, before the browser has said so", async () => {
+    await pick("third");
+    for (const run of runs) run.progress = null;
+    await pick("first");
+    expect(runs.slice(2).map((run) => run.first)).toEqual([
+      { translate: "180px 40px", offset: 0 },
+      { width: "70px", height: "40px", offset: 0 },
+    ]);
+  });
+
   it("follows the marks the strip uses, and only those", async () => {
     end();
     end = watchGlide(strip, "data-state", "active");

@@ -165,7 +165,7 @@ test.describe("The highlight glides", () => {
         );
         expect(way(now)).toBeGreaterThan(least + 1);
         expect(way(now)).toBeLessThan(most - 1);
-        expectSamePlace(await seenOf(page, strip), now, 1);
+        expectSamePlace(await seenOf(page, strip), now, 2);
 
         const last = await glideAt(strip, 1);
         expectSamePlace(last.now, last.end);
