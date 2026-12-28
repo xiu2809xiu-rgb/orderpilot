@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { DocumentTypeCard } from "./DocumentTypeCard";
 import { signIn } from "./reviewMount";
 import { classification } from "./typeHarness";
@@ -250,19 +251,26 @@ describe("the type card, its buttons", () => {
     expect(screen.getByRole("button", { name: "Change type" })).toBeVisible();
   });
 
-  it("starts the select on a blank option, saves only a chosen type, and by keyboard", async () => {
+  it("starts the select with no type, saves only a chosen one, and by keyboard", async () => {
     const user = userEvent.setup();
     mount();
     await user.click(screen.getByRole("button", { name: "Change type" }));
     const select = screen.getByLabelText("Type of the document");
     expect(select).toHaveFocus();
-    expect(select).toHaveValue("");
+    expect(select).toHaveTextContent(/^Choose a type$/);
     const save = screen.getByRole("button", { name: "Save type" });
     expect(save).toBeDisabled();
-    await user.selectOptions(select, "Packing list");
-    expect(save).toBeEnabled();
-    await user.selectOptions(select, "");
+    // Escape puts the list away and chooses nothing.
+    await user.keyboard("{Enter}{ArrowDown}{Escape}");
+    expect(select).toHaveFocus();
+    expect(select).toHaveTextContent(/^Choose a type$/);
     expect(save).toBeDisabled();
+    await user.keyboard("{Enter}");
+    await user.keyboard("pack");
+    await user.keyboard("{Enter}");
+    expect(select).toHaveTextContent(/^Packing list$/);
+    expect(select).toHaveFocus();
+    expect(save).toBeEnabled();
   });
 
   it("closes the select on Cancel and puts focus back on Change type", async () => {
@@ -278,7 +286,8 @@ describe("the type card, its buttons", () => {
     const user = userEvent.setup();
     const view = mount({ fieldsMissing: true });
     await user.click(screen.getByRole("button", { name: "Change type" }));
-    await user.selectOptions(
+    await choose(
+      user,
       screen.getByLabelText("Type of the document"),
       "Customer PO",
     );
@@ -288,7 +297,8 @@ describe("the type card, its buttons", () => {
     view.unmount();
     mount({ fieldsMissing: false });
     await user.click(screen.getByRole("button", { name: "Change type" }));
-    await user.selectOptions(
+    await choose(
+      user,
       screen.getByLabelText("Type of the document"),
       "Customer PO",
     );

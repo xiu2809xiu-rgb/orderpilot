@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, toast } from "@/components/common";
-import { NativeSelect } from "@/components/common/data-table/Field";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,8 @@ export function PaymentPanel({
   canConfirm: boolean;
 }) {
   const { t } = useTranslation("workflows");
-  const [type, setType] = useState<string>("prepayment");
+  const [type, setType] =
+    useState<(typeof PAYMENT_TYPES)[number]>("prepayment");
   const [amount, setAmount] = useState("");
   const [reference, setReference] = useState("");
   const [paidOn, setPaidOn] = useState("");
@@ -46,7 +47,7 @@ export function PaymentPanel({
   const confirm = useMutation({
     mutationFn: () =>
       workflowsConfirmPayment(orderNo, {
-        paymentType: type as (typeof PAYMENT_TYPES)[number],
+        paymentType: type,
         amount,
         currencyCode: "USD",
         reference,
@@ -130,20 +131,15 @@ export function PaymentPanel({
           <div className="grid gap-s2 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="pay-type">{t("payment.form.type")}</Label>
-              <NativeSelect
+              <SelectMenu
                 id="pay-type"
-                className="w-full"
                 value={type}
-                onChange={(event) => {
-                  setType(event.target.value);
-                }}
-              >
-                {PAYMENT_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`payment.types.${value}`)}
-                  </option>
-                ))}
-              </NativeSelect>
+                options={PAYMENT_TYPES.map((value) => ({
+                  value,
+                  label: t(`payment.types.${value}`),
+                }))}
+                onChange={setType}
+              />
             </div>
             <div className="space-y-1">
               <Label htmlFor="pay-amount">{t("payment.form.amount")}</Label>

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
@@ -17,6 +18,7 @@ import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { useToastStore } from "@/components/common/toast";
 import { anyFormDirty } from "@/lib/dirty-forms";
+import { choose, rowsOf } from "@/test/choose";
 import { server } from "@/test/server";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
@@ -226,6 +228,41 @@ describe("an order's steps and timeline", () => {
         paidOn: "2026-11-02",
       },
     ]);
+  });
+
+  it("sends the type of payment that was chosen", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      getWorkflowsOrderFlowMockHandler(FLOW),
+      getWorkflowsConfirmPaymentMockHandler(async ({ request }) => {
+        sent.push(await request.json());
+        return getWorkflowsConfirmPaymentResponseMock();
+      }),
+    );
+    openOrder("FINANCE");
+    const field = await screen.findByRole("combobox", { name: "Payment type" });
+    expect(field).toHaveTextContent(/^Prepayment$/);
+    const user = userEvent.setup();
+    expect(await rowsOf(user, field)).toEqual([
+      "Prepayment",
+      "Deposit",
+      "Balance",
+      "Full payment",
+    ]);
+    await user.keyboard("{Escape}");
+    await choose(user, field, "Balance");
+    expect(field).toHaveTextContent(/^Balance$/);
+    await user.type(screen.getByLabelText("Amount (USD)"), "1250.00");
+    await user.type(screen.getByLabelText("Bank reference"), "TT-1");
+    fireEvent.change(screen.getByLabelText("Paid on"), {
+      target: { value: "2026-11-02" },
+    });
+    await user.click(screen.getByRole("button", { name: "Confirm payment" }));
+    await waitFor(() => {
+      expect(sent).toEqual([
+        expect.objectContaining({ paymentType: "balance", amount: "1250.00" }),
+      ]);
+    });
   });
 
   it("counts a payment as unsaved from the first figure until it is confirmed, and again when the next one is typed", async () => {

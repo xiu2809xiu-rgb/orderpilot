@@ -3,11 +3,8 @@ import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FilterChips, type TableFilters } from "@/components/common";
-import {
-  Field,
-  NativeSelect,
-  ToggleChip,
-} from "@/components/common/data-table/Field";
+import { Field, ToggleChip } from "@/components/common/data-table/Field";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { Button } from "@/components/ui/button";
 import { AuditPickers } from "./AuditPickers";
 import { CommitInput } from "./CommitInput";
@@ -121,36 +118,38 @@ export function AuditFilters({
             setFilter={setFilter}
           />
           <Field label={t("filters.kind")} htmlFor="audit-filter-kind">
-            <NativeSelect
+            <SelectMenu
               id="audit-filter-kind"
+              className="dt-control"
               value={text("kind")}
-              onChange={(event) => {
-                setFilter("kind", event.target.value || undefined);
+              options={[
+                { value: "", label: t("filters.kinds.any") },
+                ...(["user", "system", "ai"] as const).map((kind) => ({
+                  value: kind,
+                  label: t(`filters.kinds.${kind}`),
+                })),
+              ]}
+              onChange={(kind) => {
+                setFilter("kind", kind || undefined);
               }}
-            >
-              <option value="">{t("filters.kinds.any")}</option>
-              {(["user", "system", "ai"] as const).map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(`filters.kinds.${kind}`)}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </Field>
           <Field label={t("filters.role")} htmlFor="audit-filter-role">
-            <NativeSelect
+            <SelectMenu
               id="audit-filter-role"
+              className="dt-control"
               value={text("role")}
-              onChange={(event) => {
-                setFilter("role", event.target.value || undefined);
+              options={[
+                { value: "", label: t("filters.anyRole") },
+                ...ROLES.map((role) => ({
+                  value: role,
+                  label: tc(`roles.${role}`),
+                })),
+              ]}
+              onChange={(role) => {
+                setFilter("role", role || undefined);
               }}
-            >
-              <option value="">{t("filters.anyRole")}</option>
-              {ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {tc(`roles.${role}`)}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </Field>
           {text_input("entity", t("filters.entity"), {
             placeholder: t("filters.entityHint"),

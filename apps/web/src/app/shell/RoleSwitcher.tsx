@@ -111,7 +111,7 @@ export function RoleSwitcher() {
             <span className="max-sm:sr-only">{t("demo.switcher")}</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={14} className="w-96">
+        <DropdownMenuContent align="end" sideOffset={14} className="w-[25rem]">
           <DropdownMenuLabel className="font-normal text-muted-foreground">
             {t("demo.switcherHint")}
           </DropdownMenuLabel>

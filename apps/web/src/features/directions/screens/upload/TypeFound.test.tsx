@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
 import { signIn } from "./reviewMount";
 import { classification, serveType } from "./typeHarness";
@@ -92,7 +93,8 @@ describe("a document with a type and no fields to show", () => {
     await user.click(
       await screen.findByRole("button", { name: "Change type" }),
     );
-    await user.selectOptions(
+    await choose(
+      user,
       screen.getByLabelText("Type of the document"),
       "Air waybill (AWB)",
     );

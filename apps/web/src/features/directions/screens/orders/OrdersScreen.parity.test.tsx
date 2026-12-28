@@ -14,6 +14,7 @@ import {
 import { useGlobalShortcuts } from "@/app/shell/shortcuts";
 import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import OrdersScreen from "./OrdersScreen";
 import {
@@ -245,7 +246,7 @@ describe("the Orders workspace keeps what the old list gave", () => {
     expect(await screen.findByText("Showing 26 to 30 of 30")).toBeVisible();
     expect(here()).toContain("page=2");
     expect(await bodyRows()).toHaveLength(5);
-    await user.selectOptions(screen.getByLabelText("Rows per page"), "10");
+    await choose(user, screen.getByLabelText("Rows per page"), "10");
     await waitFor(() => {
       expect(here()).toContain("size=10");
     });

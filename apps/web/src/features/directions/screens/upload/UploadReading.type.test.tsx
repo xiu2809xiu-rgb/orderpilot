@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
+import { choose } from "@/test/choose";
 import { server } from "@/test/server";
 import { fieldsView, serveFields } from "./fieldsHarness";
 import { classification } from "./typeHarness";
@@ -241,7 +242,8 @@ describe("where a document at rest goes", () => {
     await user.click(
       await screen.findByRole("button", { name: "Change type" }),
     );
-    await user.selectOptions(
+    await choose(
+      user,
       screen.getByLabelText("Type of the document"),
       "Proforma invoice",
     );

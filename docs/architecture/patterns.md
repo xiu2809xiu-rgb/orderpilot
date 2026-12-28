@@ -326,6 +326,28 @@ The decision is recorded in [ADR 0116](../adr/0116-an-orders-side-panel-leads-wi
 | The last value while it leaves | `orders/peek/OrderPeek.tsx`, `components/common/useLeavingChips.ts` | The panel and a pill keep what they last said until they are gone, so nothing turns empty while a person watches it leave                                                 |
 | One reader of the record       | `order/recordPosition.ts`                                           | Which of the nine steps an order entered here is at is read from the workflow's record in one place, and a step the page does not know gives no answer instead of a guess |
 
+## The pages of customers, vendors and items (#727)
+
+The decision is recorded in [ADR 0117](../adr/0117-a-record-page-leads-with-what-needs-a-look-in-three-layers.md).
+
+| Pattern                             | Where                                                                        | Why                                                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| A rule without a screen             | `features/master-data/customerLead.ts`, `vendorLead.ts`, `itemLead.ts` (web) | What a record's page says first is worked out by a function with no React in it, so every case of it is a unit test       |
+| One judge of lateness               | `checks/domain/mock-samples.ts`, `master-data/domain/lateness.ts` (API)      | An order's lateness comes from the tracker's functions and a delivery's from one of its own, so two pages cannot disagree |
+| An order until somebody chooses one | `components/common/data-table/useUrlQuery.ts` (`apiParams`)                  | A list asks for its own order only while the address has no sort, so the viewer's choice always wins                      |
+
+## Every dropdown is ours (#728)
+
+The decision is recorded in [ADR 0118](../adr/0118-every-dropdown-is-one-of-our-own-two-menus.md). The paths are under `apps/web`.
+
+| Pattern                           | Where                                            | Why                                                                                                                                                                 |
+| --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One skin for every menu           | `src/components/ui/menuSkin.ts`                  | The card, the gap it keeps to the window's edge and the height of a row stand in one file, so a dropdown, a menu of actions and a list to search cannot drift apart |
+| A name for the empty value        | `src/components/common/SelectMenu.tsx` (`EMPTY`) | Radix reads an empty value as no choice at all, so "All brands" goes in under a name that no option has and comes out as the empty value again                      |
+| The widest choice sizes the field | `src/components/common/select-menu.css`          | All the choices stand unseen in the place of the chosen one, so what is beside a field stays where it is when another choice is made                                |
+| The page knows what was used last | `src/lib/pointing.ts`                            | To a browser, a focus that a script moves after a press can look like the keyboard's. A mark on the page says that a pointer was used last, and no line is drawn    |
+| A rule where the code is typed    | `eslint.config.js` (`noNativeDropdown`)          | The browser's dropdown is refused in the editor, with the name of the part to use instead                                                                           |
+
 ## Spark's orb: one GPU program for the page (#326)
 
 The decision is recorded in [ADR 0057](../adr/0057-sparks-orb-is-prepared-once-and-ahead.md).

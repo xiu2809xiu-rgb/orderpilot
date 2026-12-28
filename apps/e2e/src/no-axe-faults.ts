@@ -42,11 +42,17 @@ async function showWholePage(page: Page): Promise<void> {
  * makes sure that no word is left out. The pointer can rest on something
  * meanwhile, such as a row of a table: the light of that row takes contrast
  * from its words, which no still page shows.
+ *
+ * `menuOpen` says that a select or a menu is open. Radix hides the rest of the
+ * page from a screen reader meanwhile, and axe objects that its buttons could
+ * still take the keyboard's place, which it says of no open dialog. They could
+ * not: the caller shows that Tab stays in the list.
  */
 export async function expectNoAxeFaults(
   page: Page,
   inside: string,
   underThePointer?: Locator,
+  { menuOpen = false }: { menuOpen?: boolean } = {},
 ): Promise<void> {
   const size = page.viewportSize();
   await showWholePage(page);
@@ -57,6 +63,7 @@ export async function expectNoAxeFaults(
   });
   const { violations } = await new AxeBuilder({ page })
     .withTags(WCAG_TAGS)
+    .disableRules(menuOpen ? ["aria-hidden-focus"] : [])
     .analyze();
   expect(
     violations.map(

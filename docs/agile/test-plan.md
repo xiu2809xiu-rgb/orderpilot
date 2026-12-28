@@ -598,6 +598,10 @@ Each row is a case some test must cover. The story is the one that brings the te
 | P93 | The viewer sorts one of those lists, and then takes the sort away again       | Their order at once; then the late or short ones are first again    | Component   | Today (#727)                |
 | P94 | A link on the row under the pointer, in light and in dark                     | The contrast of its words is 4.5:1 or more                          | End-to-end  | Today (#727)                |
 | P95 | The list of vendors or of items as a file, for two roles                      | An amount has its currency, and a hidden one says Hidden            | Component   | Today (#727)                |
+| P96 | A dropdown used by the keyboard alone                                         | A line shows where it is; Enter chooses and goes back to the field  | End-to-end  | Today (#728)                |
+| P97 | A list opened with the mouse, and the pointer on one of its rows              | The row is lit, its words have 4.5:1, and it has no keyboard's line | End-to-end  | Today (#728)                |
+| P98 | A list at the foot of a page, in a low window, and on a phone                 | It stays inside the window; a list to search says that it goes on   | End-to-end  | Today (#728)                |
+| P99 | The first row of a filter, such as All brands, after another choice           | The filter is gone, and the field says All brands                   | Component   | Today (#728)                |
 
 ## 5. Entry and exit
 

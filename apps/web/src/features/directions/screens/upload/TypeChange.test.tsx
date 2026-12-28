@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { anyFormDirty } from "@/lib/dirty-forms";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { TypeChange } from "./TypeChange";
 
 beforeAll(async () => {
@@ -26,11 +27,8 @@ function mount(over: Partial<Props> = {}) {
   );
 }
 
-async function pick(label: string) {
-  await userEvent
-    .setup()
-    .selectOptions(screen.getByLabelText("Type of the document"), label);
-}
+const pick = (type: string) =>
+  choose(userEvent, screen.getByLabelText("Type of the document"), type);
 
 describe("a type that was chosen and not saved", () => {
   it("is asked about before anything takes it away, and the one that stands already is not", async () => {

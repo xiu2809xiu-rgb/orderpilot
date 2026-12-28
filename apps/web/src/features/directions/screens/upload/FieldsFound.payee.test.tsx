@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
+import { choose } from "@/test/choose";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
@@ -266,15 +267,12 @@ describe("who gets paid, on the review page", () => {
     mountReview({ fieldsReadAs: "PROFORMA_INVOICE" });
     const changeTo = async (type: string) => {
       await user.click(await button("Change type"));
-      await user.selectOptions(
-        screen.getByLabelText("Type of the document"),
-        type,
-      );
+      await choose(user, screen.getByLabelText("Type of the document"), type);
       await user.click(await button("Save type"));
     };
     await button("Change who gets paid");
     expect(stand.asked).toBe(1);
-    await changeTo("PACKING_LIST");
+    await changeTo("Packing list");
     await waitFor(() => {
       expect(card()).toBeNull();
     });
@@ -282,7 +280,7 @@ describe("who gets paid, on the review page", () => {
     stand.payee = decidedVendor({
       decision: { ...must(stand.payee.decision), vendorNo: "V-0003" },
     });
-    await changeTo("PROFORMA_INVOICE");
+    await changeTo("Proforma invoice");
     expect(await screen.findByText("V-0003")).toBeVisible();
   });
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NativeSelect } from "@/components/common/data-table/Field";
+import { SelectMenu } from "@/components/common/SelectMenu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -136,23 +136,16 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
                   <Label htmlFor={`copy-${key}`}>
                     {t(`matrix.copy.${key}`)}
                   </Label>
-                  <NativeSelect
+                  <SelectMenu<Role>
                     id={`copy-${key}`}
-                    className="w-full"
                     value={value}
-                    onChange={(event) => {
-                      set(event.target.value as Role);
-                    }}
-                  >
-                    <option value="" disabled>
-                      {t("matrix.copy.choose")}
-                    </option>
-                    {roles.map(({ role }) => (
-                      <option key={role} value={role}>
-                        {tc(`roles.${role}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                    placeholder={t("matrix.copy.choose")}
+                    options={roles.map(({ role }) => ({
+                      value: role,
+                      label: tc(`roles.${role}`),
+                    }))}
+                    onChange={set}
+                  />
                 </div>
               ))}
             </div>
