@@ -110,11 +110,15 @@ function ToastCard({ item }: { item: ToastItem }) {
   return (
     <div
       ref={card}
-      className="pointer-events-auto flex w-full items-start gap-s1 rounded-lg border bg-popover px-s2 py-s1 text-sm text-popover-foreground shadow-md"
+      className={cn(
+        "pointer-events-auto flex w-full gap-s1 rounded-lg border bg-popover px-s2 py-s1 text-sm text-popover-foreground shadow-md",
+        item.description ? "items-start" : "items-center",
+      )}
     >
       <Icon
         className={cn(
-          "mt-0.5 size-4 shrink-0",
+          "size-4 shrink-0",
+          item.description && "mt-0.5",
           failed ? "text-destructive" : "toast-tick text-success",
         )}
         aria-hidden="true"
