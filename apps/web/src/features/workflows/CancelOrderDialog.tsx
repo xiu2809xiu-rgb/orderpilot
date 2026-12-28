@@ -2,7 +2,7 @@ import { orderCancelInputSchema } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
+import { ErrorPanel, ProgressButton, toast } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -112,16 +112,15 @@ export function CancelOrderDialog({
           >
             {t("cancel.keep")}
           </Button>
-          <Button
+          <ProgressButton
             type="button"
             variant="destructive"
             className="min-h-11"
-            disabled={cancel.isPending}
-            aria-busy={cancel.isPending}
+            progress={cancel.isPending ? "working" : "idle"}
             onClick={confirm}
           >
-            {cancel.isPending ? t("cancel.sending") : t("cancel.confirm")}
-          </Button>
+            {t("cancel.confirm")}
+          </ProgressButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

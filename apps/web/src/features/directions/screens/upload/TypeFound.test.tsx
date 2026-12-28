@@ -5,7 +5,11 @@ import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { held } from "@/test/held";
+import { lateNews } from "@/test/lateNews";
+import { watchProgress } from "@/test/watchProgress";
 import { signIn } from "./reviewMount";
+import { CONFIRM_DOCUMENT_ID, REOPEN_DOCUMENT_ID } from "./reviewState";
 import { classification, serveType } from "./typeHarness";
 import {
   reduceMotion,
@@ -72,7 +76,9 @@ describe("a document with a type and no fields to show", () => {
     );
     expect(await screen.findByText(/^Confirmed by you, /)).toBeVisible();
     expect(stand.bodies).toEqual([{ action: "confirm", documentVersion: 1 }]);
-    expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();
+    });
     await user.click(await confirmDocument());
     await screen.findByRole("heading", { name: "Confirmed" });
     await waitFor(() => {
@@ -84,6 +90,54 @@ describe("a document with a type and no fields to show", () => {
     expect(
       screen.queryByRole("button", { name: "Confirm the document" }),
     ).toBeNull();
+  });
+
+  it("shows the ring on Confirm the document, and none on the Reopen that comes with the answer", async () => {
+    const user = userEvent.setup();
+    serveType({ classification: classification({ type: "AWB" }) });
+    upload(undefined, ADDRESS);
+    await user.click(
+      await screen.findByRole("button", { name: "Confirm type" }),
+    );
+    await waitFor(async () => {
+      expect(await confirmDocument()).toBeEnabled();
+    });
+    const confirming = watchProgress(`#${CONFIRM_DOCUMENT_ID}`);
+    const reopening = watchProgress(`#${REOPEN_DOCUMENT_ID}`);
+    lateNews();
+    await user.click(await confirmDocument());
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Confirmed" })).toHaveFocus();
+    });
+    expect(screen.getByRole("button", { name: "Reopen" })).toBeEnabled();
+    expect(confirming).toEqual(["at rest", "working", "gone"]);
+    expect(reopening).toEqual(["gone", "at rest"]);
+  });
+
+  it("lets a reopened document be confirmed only once the reopening has ended", async () => {
+    const stand = serveType({
+      classification: classification({
+        type: "AWB",
+        decision: {
+          type: "AWB",
+          decidedAt: "2026-12-22T05:00:00.000Z",
+          decidedById: "00000000-0000-4000-8000-000000000004",
+        },
+      }),
+      status: "CONFIRMED",
+    });
+    upload(undefined, ADDRESS);
+    const reopen = await screen.findByRole("button", { name: "Reopen" });
+    const reading = held();
+    stand.holdRead = reading.promise;
+    await userEvent.click(reopen);
+    const confirm = await confirmDocument();
+    expect(confirm).toBeDisabled();
+    expect(confirm).not.toHaveAttribute("data-progress");
+    reading.release();
+    await waitFor(() => {
+      expect(confirm).toBeEnabled();
+    });
   });
 
   it("changes the type to another one, and says both the new type and what the AI read", async () => {
@@ -107,7 +161,9 @@ describe("a document with a type and no fields to show", () => {
     expect(stand.bodies).toEqual([
       { action: "change", type: "AWB", documentVersion: 1 },
     ]);
-    expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Change type" })).toHaveFocus();
+    });
   });
 
   it("shows the note of a PO draft that did not go on, and follows the reading once Customer PO is chosen", async () => {

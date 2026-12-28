@@ -41,6 +41,20 @@ describe("a type that was chosen and not saved", () => {
   });
 });
 
+describe("Save type", () => {
+  it("is off until a type is picked that differs from the one that stands", async () => {
+    const onSave = vi.fn();
+    mount({ standing: "CUSTOMER_PO", onSave });
+    const save = screen.getByRole("button", { name: "Save type" });
+    expect(save).toBeDisabled();
+    await pick("Customer PO");
+    expect(save).toBeDisabled();
+    await pick("Packing list");
+    await userEvent.click(save);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith("PACKING_LIST");
+  });
+});
+
 describe("the notes before a type is saved", () => {
   it("says a kind that is read will read its fields, when none are stored", async () => {
     mount({ startsReading: true });

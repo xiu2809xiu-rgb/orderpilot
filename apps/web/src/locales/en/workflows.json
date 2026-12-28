@@ -171,7 +171,6 @@
       "reference": "Bank reference",
       "paidOn": "Paid on",
       "submit": "Confirm payment",
-      "submitting": "Checking",
       "invalid": "Fill in every field. The amount must be more than zero."
     }
   },
@@ -252,7 +251,6 @@
     "commentRequired": "Write a comment before you decide.",
     "approve": "Approve",
     "reject": "Reject",
-    "sending": "Checking",
     "readOnly": "Your role can read this request but not decide it.",
     "handedNoPermission": "Your role cannot decide this yet, so it stays waiting until an administrator gives it the permission.",
     "notFoundTitle": "This request is not in the sample data",
@@ -279,7 +277,6 @@
       "introAgain": "Correct what the approver asked for, then raise it again. It goes back to the management approvers.",
       "button": "Raise the SPR",
       "buttonAgain": "Raise it again",
-      "sending": "Raising",
       "others": "The product manager has not raised this SPR yet, so it has not gone to the approvers.",
       "othersAgain": "It is back with the product manager to correct and raise again.",
       "done": "{{ref}} raised and sent to the approvers",
@@ -298,7 +295,6 @@
     "reasonHint": "Kept with the PI and in the audit trail. Issue {{issue}} replaces it, and this cannot be undone.",
     "reasonRequired": "Say why before reversing it.",
     "confirm": "Reverse and send issue {{issue}}",
-    "sending": "Reissuing",
     "cancel": "Cancel",
     "locked": "A payment or the packing has followed this PI, so it is not reissued here.",
     "toast": {
@@ -320,7 +316,6 @@
     "question": "Does the stock on hand cover this order?",
     "yes": "Yes, it covers the order",
     "no": "No, the stock is short",
-    "sending": "Saving the answer",
     "waiting": "Waiting on the product manager to answer.",
     "covered": "Answered: the stock covers the order. Support checks and sends the PI next.",
     "short": "Answered: the stock is short. The order is held until the customer sends a revised PO, and Support asks for it.",
@@ -340,7 +335,6 @@
     "reasonRequired": "Say why the order is cancelled.",
     "keep": "Keep the order",
     "confirm": "Cancel the order",
-    "sending": "Cancelling",
     "notice": {
       "title": "Cancelled on {{date}}",
       "reason": "Reason: {{reason}}"

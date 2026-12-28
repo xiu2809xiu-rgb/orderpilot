@@ -3,8 +3,10 @@ import {
   ACTION_REASON_MAX_LENGTH,
 } from "@orderpilot/shared";
 import { useEffect } from "react";
+import { useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { matchesShortcut, shortcut } from "@/app/shell/shortcutRegistry";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { toast } from "@/components/common/toast";
 import {
   FormShell,
@@ -65,6 +67,7 @@ export function ReasonDialog({
       onOpenChange(false);
     },
   });
+  const { isSubmitting } = useFormState({ control: form.control });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -112,15 +115,17 @@ export function ReasonDialog({
             >
               {t("reason.cancel")}
             </Button>
-            <Button
+            <ProgressButton
               type="button"
+              // No tick: the dialog goes with its work, and the message has one.
+              progress={isSubmitting ? "working" : "idle"}
               className="pointer-coarse:h-11"
               onClick={() => {
                 void confirm();
               }}
             >
               {confirmLabel}
-            </Button>
+            </ProgressButton>
           </DialogFooter>
         </FormShell>
       </DialogContent>

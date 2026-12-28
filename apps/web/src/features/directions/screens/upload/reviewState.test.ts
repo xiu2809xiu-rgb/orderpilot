@@ -6,6 +6,7 @@ import {
   nextTarget,
   PAYEE_CARD_ID,
   questionsLeft,
+  whileRunning,
   type PayeeProgress,
 } from "./reviewState";
 
@@ -26,6 +27,22 @@ describe("who gets paid, among what is left", () => {
     (payee, left, target) => {
       expect(questionsLeft(questions(payee))).toBe(left);
       expect(nextTarget([], [], null, questions(payee))).toBe(target);
+    },
+  );
+});
+
+describe("what a button shows while a decision is on its way", () => {
+  it.each([
+    [null, "idle", false],
+    ["found-confirm-poNumber", "working", false],
+    ["found-confirm-currency", "idle", true],
+  ] as const)(
+    "with %s running, Confirm PO number is %s, and off: %s",
+    (running, progress, disabled) => {
+      expect(whileRunning(running, "found-confirm-poNumber")).toEqual({
+        progress,
+        disabled,
+      });
     },
   );
 });

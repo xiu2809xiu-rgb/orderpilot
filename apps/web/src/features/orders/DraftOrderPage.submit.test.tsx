@@ -669,7 +669,7 @@ describe("Submit order on a draft's form", () => {
     await user.click(confirm);
     expect(confirm).toHaveAttribute("aria-busy", "true");
     expect(confirm).toHaveAttribute("aria-disabled", "true");
-    expect(confirm).toHaveTextContent("Submitting");
+    expect(confirm).toHaveAccessibleName("Submit order");
     expect(confirm).toHaveFocus();
     // Escape does nothing while the order is on its way.
     await user.keyboard("{Escape}");

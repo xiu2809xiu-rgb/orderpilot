@@ -4,7 +4,9 @@ import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import {
   documentView,
   reduceMotion,
@@ -199,6 +201,7 @@ describe("following the reading of a stored document", () => {
 
   it("offers Try again for a failed read, starts a new run and follows it", async () => {
     const user = userEvent.setup();
+    const answer = held();
     let retried = 0;
     let state: "failed" | "again" = "failed";
     server.use(
@@ -215,8 +218,9 @@ describe("following the reading of a stored document", () => {
               : documentView({ status: "READ" }),
         }),
       ),
-      http.post("*/api/v1/documents/:id/retry", () => {
+      http.post("*/api/v1/documents/:id/retry", async () => {
         retried += 1;
+        await answer.promise;
         state = "again";
         return HttpResponse.json(
           { data: documentView({ status: "UPLOADED" }) },
@@ -229,13 +233,18 @@ describe("following the reading of a stored document", () => {
     expect(
       screen.getByText("Reading took too long and was stopped."),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    const again = screen.getByRole("button", { name: "Try again" });
+    const seen = watchProgress(again);
+    await user.click(again);
+    expect(again).toHaveAttribute("data-progress", "working");
+    answer.release();
     expect(
       await screen.findByText("Read 1 page and 12 pieces of text", undefined, {
         timeout: 4_000,
       }),
     ).toBeVisible();
     expect(retried).toBe(1);
+    expect(seen).toEqual(["at rest", "working", "gone"]);
   }, 15_000);
 
   it("says no tries are left when a failed document cannot be read again", async () => {

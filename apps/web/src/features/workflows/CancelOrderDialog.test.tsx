@@ -10,7 +10,9 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
 
@@ -82,6 +84,16 @@ function openOrder(role: "SUPPORT" | "PRODUCT_MANAGER") {
   });
 }
 
+/** The server's answer to a cancel that went through. */
+const CANCELLED = {
+  data: {
+    applied: true as const,
+    message: "Cancelled.",
+    orderNo: ORDER,
+    status: "Cancelled" as const,
+  },
+};
+
 async function openDialog() {
   fireEvent.click(await screen.findByRole("button", { name: "Cancel order" }));
   return screen.findByRole("dialog", { name: `Cancel ${ORDER}?` });
@@ -135,14 +147,7 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
       getWorkflowsCancelShortOrderMockHandler(async ({ request }) => {
         sent = await request.json();
         cancelled = true;
-        return {
-          data: {
-            applied: true,
-            message: "Cancelled.",
-            orderNo: ORDER,
-            status: "Cancelled",
-          },
-        };
+        return CANCELLED;
       }),
     );
     openOrder("SUPPORT");
@@ -170,6 +175,40 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
     const toast = useToastStore.getState().items.at(-1);
     expect(toast?.message).toBe(`${ORDER} is cancelled, with its open tasks.`);
     expect(toast?.undo).toBeUndefined();
+  });
+
+  it("shows the ring on Cancel the order until the dialog closes, and Keep the order waits", async () => {
+    const answer = held();
+    server.use(
+      getWorkflowsOrderFlowMockHandler(flow(false)),
+      getWorkflowsCancelShortOrderMockHandler(async () => {
+        await answer.promise;
+        return CANCELLED;
+      }),
+    );
+    openOrder("SUPPORT");
+    const dialog = await openDialog();
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: "Why is it cancelled?" }),
+      { target: { value: WHY } },
+    );
+
+    const confirm = within(dialog).getByRole("button", {
+      name: "Cancel the order",
+    });
+    const seen = watchProgress(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() => {
+      expect(seen).toEqual(["at rest", "working"]);
+    });
+    expect(
+      within(dialog).getByRole("button", { name: "Keep the order" }),
+    ).toBeDisabled();
+    answer.release();
+    await waitFor(() => {
+      expect(seen).toEqual(["at rest", "working", "gone"]);
+    });
   });
 
   it("keeps the order and sends nothing when Support changes their mind", async () => {

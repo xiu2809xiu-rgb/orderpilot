@@ -15,9 +15,12 @@ import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { choose } from "@/test/choose";
-import { sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
+import { CopyRoleDialog } from "./CopyRoleDialog";
 import GovernancePage from "./GovernancePage";
 
 // A small matrix with sets known by heart, so each count below is written out:
@@ -52,6 +55,15 @@ async function openCopy() {
     await screen.findByRole("button", { name: "Copy a role" }),
   );
   return screen.findByRole("dialog");
+}
+
+/** Finance's rights for Logistics, as far as the last question. */
+async function askToCopy() {
+  const dialog = within(await openCopy());
+  await choose(userEvent, dialog.getByLabelText("Copy from"), "Finance");
+  await choose(userEvent, dialog.getByLabelText("Copy to"), "Logistics");
+  await userEvent.click(dialog.getByRole("button", { name: "Copy" }));
+  return screen.findByRole("button", { name: "Copy and replace" });
 }
 
 describe("copying a role (#276)", () => {
@@ -105,6 +117,65 @@ describe("copying a role (#276)", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toHaveTextContent(change);
     });
+  });
+
+  it("shows the ring while the copy is sent, sends it once, and closes when it is done", async () => {
+    const answer = held();
+    const sent: unknown[] = [];
+    server.use(
+      http.post("*/api/v1/governance/matrix/copy", async ({ request }) => {
+        sent.push(await request.json());
+        await answer.promise;
+        return HttpResponse.json({ data: matrix });
+      }),
+    );
+    renderPage();
+    const confirm = await askToCopy();
+    const states = watchProgress(confirm);
+    await userEvent.click(confirm);
+    expect(confirm).toHaveAttribute("data-progress", "working");
+    await userEvent.click(confirm);
+    answer.release();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(sent).toEqual([{ fromRole: "FINANCE", toRole: "LOGISTICS" }]);
+  });
+
+  it("shows nothing of a copy that failed when it is opened again", async () => {
+    server.use(
+      http.post("*/api/v1/governance/matrix/copy", () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-copy-1"), {
+          status: 500,
+        }),
+      ),
+    );
+    renderPage();
+    await userEvent.click(await askToCopy());
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    const again = await askToCopy();
+    expect(again).toBeEnabled();
+    expect(again).not.toHaveAttribute("data-progress");
+  });
+
+  it("waits while a switch of the matrix is being stored, with no ring of its own", async () => {
+    const dialog = (busy: boolean) => (
+      <CopyRoleDialog
+        roles={matrix.roles}
+        busy={busy}
+        onCopy={() => Promise.resolve()}
+      />
+    );
+    const view = render(dialog(false));
+    const confirm = await askToCopy();
+    view.rerender(dialog(true));
+    expect(confirm).toBeDisabled();
+    expect(confirm).not.toHaveAttribute("data-progress");
+    view.rerender(dialog(false));
+    expect(confirm).toBeEnabled();
   });
 
   it("says when a copy would widen a role by only what it gains", async () => {

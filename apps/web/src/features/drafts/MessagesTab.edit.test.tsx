@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
+import { watchProgress } from "@/test/watchProgress";
 import {
   draft,
   gate,
@@ -240,15 +241,17 @@ describe("editing a message", () => {
     expect(router.state.location.search).toBe("?tab=lines");
   });
 
-  it("stays open on Cancel while a save is on its way", async () => {
+  it("shows the ring on Save and stays open on Cancel while a save is on its way", async () => {
     const { hold, open } = gate();
     const { user, subject, save, requests } = await editing({ hold });
     await user.type(subject(), " mine");
+    const seen = watchProgress(screen.getByRole("button", { name: "Save" }));
     await save();
     const cancel = screen.getByRole("button", { name: "Cancel" });
     await user.click(cancel);
     expect(subject()).toHaveValue("Update on your order PO-7731 mine");
     expect(cancel).toHaveAttribute("aria-disabled", "true");
+    expect(seen).toEqual(["at rest", "working"]);
     open();
     expect(await screen.findByText("Message saved")).toBeVisible();
     expect(requests.updated).toHaveLength(1);

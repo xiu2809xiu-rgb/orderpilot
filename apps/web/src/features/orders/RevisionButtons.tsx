@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import type { RevisionPhase } from "./revisionRun";
 
@@ -57,17 +58,14 @@ export function RevisionButtons({
     </Button>
   );
   const confirm = (
-    <Button
+    <ProgressButton
       type="button"
       className={WRAP}
-      aria-disabled={busy}
-      aria-busy={busy}
-      onClick={() => {
-        if (!busy) onConfirm();
-      }}
+      progress={busy ? "working" : "idle"}
+      onClick={onConfirm}
     >
-      {t(busy ? "form.revision.working" : "form.revision.confirm", { next })}
-    </Button>
+      {t("form.revision.confirm", { next })}
+    </ProgressButton>
   );
   let before;
   if (phase.kind === "previewFailed") {

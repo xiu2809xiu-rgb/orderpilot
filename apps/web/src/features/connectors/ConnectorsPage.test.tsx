@@ -280,7 +280,6 @@ describe("the connectors page", () => {
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toBeEnabled();
     expect(button).toHaveFocus();
-    expect(screen.getByText("Checking connections")).toBeInTheDocument();
     await userEvent.click(button);
     expect(posts).toBe(1);
     release();

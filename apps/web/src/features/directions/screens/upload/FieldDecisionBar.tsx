@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import type { FoundField } from "./foundFields";
 import {
@@ -9,6 +10,8 @@ import {
   mayConfirm,
   midSentence,
   reopenId,
+  whileRunning,
+  type Running,
 } from "./reviewState";
 
 /**
@@ -16,18 +19,19 @@ import {
  * was read, Edit to type the right one, and Reopen once it is decided. A field
  * read from hidden or instruction-like text has no Confirm at all, because the
  * person has to type what the page shows. Every button is named by its field
- * and line, because a screen reader lists them out of their row. While any
- * decision is on its way they are all off, so a second press sends nothing.
+ * and line, because a screen reader lists them out of their row. While a
+ * decision is on its way the pressed one shows a ring and the others are off, so
+ * a second press sends nothing.
  */
 export function FieldDecisionBar({
   field,
-  busy,
+  running,
   onConfirm,
   onEdit,
   onReopen,
 }: {
   field: FoundField;
-  busy: boolean;
+  running: Running;
   onConfirm: () => void;
   onEdit: () => void;
   onReopen: () => void;
@@ -38,25 +42,25 @@ export function FieldDecisionBar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {decided ? null : mayConfirm(field) ? (
-        <Button
+        <ProgressButton
           id={confirmId(field)}
           type="button"
           size="sm"
           variant="outline"
-          disabled={busy}
+          {...whileRunning(running, confirmId(field))}
           aria-label={t("found.act.confirmLabel", { label })}
           onClick={onConfirm}
           className="pointer-coarse:h-11"
         >
           {t("found.act.confirm")}
-        </Button>
+        </ProgressButton>
       ) : null}
       <Button
         id={editId(field)}
         type="button"
         size="sm"
         variant="ghost"
-        disabled={busy}
+        disabled={running !== null}
         aria-label={t("found.act.editLabel", { label })}
         onClick={onEdit}
         className="pointer-coarse:h-11"
@@ -64,18 +68,18 @@ export function FieldDecisionBar({
         {t("found.act.edit")}
       </Button>
       {decided ? (
-        <Button
+        <ProgressButton
           id={reopenId(field)}
           type="button"
           size="sm"
           variant="ghost"
-          disabled={busy}
+          {...whileRunning(running, reopenId(field))}
           aria-label={t("found.act.reopenLabel", { label })}
           onClick={onReopen}
           className="pointer-coarse:h-11"
         >
           {t("found.act.reopen")}
-        </Button>
+        </ProgressButton>
       ) : null}
     </div>
   );

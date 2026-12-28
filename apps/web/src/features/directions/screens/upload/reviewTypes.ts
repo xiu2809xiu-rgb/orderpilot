@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
+import type { Running } from "./reviewState";
 import type { Outcome } from "./useFieldReview";
 
 /** What one row needs to let a person decide its field. Absent, the row is only read. */
 export interface RowReview {
-  busy: boolean;
+  running: Running;
   editing: boolean;
   onConfirm: () => void;
   onEdit: () => void;

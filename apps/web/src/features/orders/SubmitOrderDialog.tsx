@@ -2,6 +2,7 @@ import type { SalesOrderDetail } from "@orderpilot/shared";
 import { CircleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -166,19 +167,16 @@ export function SubmitOrderDialog({
               {t("form.submit.reload")}
             </Button>
           ) : (
-            <Button
+            <ProgressButton
               key="confirm"
               ref={confirm}
               type="button"
-              aria-disabled={submitting || undefined}
-              aria-busy={submitting || undefined}
-              className={`pointer-coarse:h-11 ${PRESSABLE}`}
-              onClick={() => {
-                if (!submitting) onConfirm();
-              }}
+              progress={submitting ? "working" : "idle"}
+              className="pointer-coarse:h-11"
+              onClick={onConfirm}
             >
-              {t(submitting ? "form.submit.working" : "form.submit.confirm")}
-            </Button>
+              {t("form.submit.confirm")}
+            </ProgressButton>
           )}
         </DialogFooter>
       </DialogContent>

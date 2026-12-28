@@ -6,10 +6,14 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
+import {
+  ErrorPanel,
+  ProgressButton,
+  toast,
+  useProgress,
+} from "@/components/common";
 import { SelectMenu } from "@/components/common/SelectMenu";
 import { UnsentText } from "@/components/form/UnsentText";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoney } from "@/lib/format";
@@ -65,6 +69,7 @@ export function PaymentPanel({
     },
     onError: () => toast.failed(t("payment.toast.failed")),
   });
+  const progress = useProgress(confirm.isPending, confirm.isError);
 
   const notDueYet =
     step === "upcoming" && Number(payment.prepaymentPercent) > 0;
@@ -183,16 +188,14 @@ export function PaymentPanel({
             </p>
           ) : null}
           {confirm.isError ? <ErrorPanel error={confirm.error} /> : null}
-          <Button
+          <ProgressButton
             type="submit"
             size="lg"
             className="min-h-11"
-            disabled={confirm.isPending}
+            progress={progress}
           >
-            {confirm.isPending
-              ? t("payment.form.submitting")
-              : t("payment.form.submit")}
-          </Button>
+            {t("payment.form.submit")}
+          </ProgressButton>
         </form>
       ) : null}
     </div>

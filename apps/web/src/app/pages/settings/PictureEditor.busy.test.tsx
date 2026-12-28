@@ -14,9 +14,11 @@ import {
 import type * as PrepareModule from "@/lib/pictures/prepare-picture";
 import { stubImage } from "@/test/fakeImage";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { PictureEditor } from "./PictureEditor";
 import {
   answerMine,
+  APPROVED_ID,
   approvedPicture,
   emptyPicture,
   MINE,
@@ -156,13 +158,10 @@ describe("while a picture is on its way", () => {
     renderSettings(<PictureEditor imageFailed={false} />);
     await screen.findByRole("button", { name: "Choose another" });
     await userEvent.upload(field(), file());
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Send for review" }),
-    );
-    const sending = await screen.findByRole("button", { name: "Sending" });
-    expect(sending).toBeDisabled();
-    expect(sending).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("status")).toHaveTextContent("Sending");
+    const send = await screen.findByRole("button", { name: "Send for review" });
+    await userEvent.click(send);
+    expect(send).toHaveAttribute("aria-busy", "true");
+    expect(send).toHaveAttribute("aria-disabled", "true");
     for (const name of ["Cancel", "Choose another", "Remove picture"]) {
       expect(button(name), name).toBeDisabled();
     }
@@ -171,6 +170,34 @@ describe("while a picture is on its way", () => {
     expect(await screen.findByText("Waiting for review")).toBeInTheDocument();
     expect(button("Choose another")).toBeEnabled();
     expect(button("Remove picture")).toBeEnabled();
+  });
+
+  it("shows the ring on Remove until the picture is gone and the question with it", async () => {
+    stubImage("load");
+    answerMine(approvedPicture());
+    const answer = held<undefined>();
+    server.use(
+      http.post(
+        `*/api/v1/profile-pictures/${APPROVED_ID}/withdraw`,
+        async () => {
+          await answer.wait;
+          return HttpResponse.json({ data: emptyPicture(1) });
+        },
+      ),
+    );
+    renderSettings(<PictureEditor imageFailed={false} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove picture" }),
+    );
+    const remove = await screen.findByRole("button", { name: "Remove" });
+    const seen = watchProgress(remove);
+    await userEvent.click(remove);
+    expect(remove).toHaveAttribute("data-progress", "working");
+    answer.release(undefined);
+    expect(
+      await screen.findByRole("button", { name: "Choose a picture" }),
+    ).toBeEnabled();
+    expect(seen).toEqual(["at rest", "working", "gone"]);
   });
 });
 

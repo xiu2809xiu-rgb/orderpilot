@@ -3,6 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { DueTimer } from "@/components/parts/DueTimer";
 import { stepsHref } from "../home/homeLinks";
@@ -82,9 +83,9 @@ export function OrderAction({
     <>
       {canComplete(task) ? (
         <TaskTip hint={records}>
-          <Button
+          <ProgressButton
             className="pointer-coarse:h-11"
-            disabled={completion.isBusy(task)}
+            progress={completion.isBusy(task) ? "working" : "idle"}
             aria-describedby={recordsId}
             onClick={() => {
               completion.complete(task);
@@ -92,7 +93,7 @@ export function OrderAction({
           >
             <Check aria-hidden="true" />
             {verb}
-          </Button>
+          </ProgressButton>
         </TaskTip>
       ) : (
         <TaskTip hint={records} enabled={paying}>

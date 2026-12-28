@@ -130,7 +130,7 @@ export function FoundFieldRow({
         review.editing ? (
           <FoundFieldEdit
             field={field}
-            busy={review.busy}
+            running={review.running}
             refused={review.refusal !== null}
             words={review.refusal ?? (() => null)}
             onSave={review.onSave}
@@ -141,7 +141,7 @@ export function FoundFieldRow({
           <>
             <FieldDecisionBar
               field={field}
-              busy={review.busy}
+              running={review.running}
               onConfirm={review.onConfirm}
               onEdit={review.onEdit}
               onReopen={review.onReopen}

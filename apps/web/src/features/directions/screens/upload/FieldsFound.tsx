@@ -100,7 +100,7 @@ export function FieldsFound({
           isCustomerPo={document.fieldsReadAs === "CUSTOMER_PO"}
           by={result?.confirmedById ?? null}
           at={result?.confirmedAt ?? null}
-          busy={decide.busy}
+          running={decide.running}
           canReopen={decide.can}
           refusal={decide.reopenRefusal}
           onReopen={decide.reopenDocument}

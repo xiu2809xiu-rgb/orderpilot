@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ReadableDocumentType } from "@orderpilot/shared";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import { ReviewRefusal } from "./ReviewRefusal";
 import { ShowOnPageButton } from "./ShowOnPageButton";
@@ -56,6 +57,8 @@ export function DocumentTypeCard({
   useTakeTypeHandoff(documentId, decide.say);
   const [choosing, setChoosing] = useState(false);
   const { decision } = classification;
+  // The card holds one button that decides at a time: Confirm type, or Save type.
+  const busy = decide.running !== null;
   const selecting =
     canDecide && (choosing || (classification.mustBeChosen && !decision));
   const shown = effectiveType(classification);
@@ -100,7 +103,7 @@ export function DocumentTypeCard({
               standing={decision?.type ?? null}
               startsReading={fieldsMissing}
               readAs={readAs}
-              busy={decide.busy}
+              busy={busy}
               onSave={(type) => {
                 void decide.changeType(type, documentVersion).then((ok) => {
                   if (!ok) return;
@@ -122,11 +125,11 @@ export function DocumentTypeCard({
         ) : (
           <div className="flex flex-wrap gap-2">
             {decision ? null : (
-              <Button
+              <ProgressButton
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={decide.busy}
+                progress={busy ? "working" : "idle"}
                 onClick={() => {
                   void decide.confirmType(documentVersion).then((ok) => {
                     if (ok) ask(TYPE_CHANGE_ID);
@@ -135,14 +138,14 @@ export function DocumentTypeCard({
                 className="pointer-coarse:h-11"
               >
                 {t("type.actions.confirm")}
-              </Button>
+              </ProgressButton>
             )}
             <Button
               id={TYPE_CHANGE_ID}
               type="button"
               variant="outline"
               size="sm"
-              disabled={decide.busy}
+              disabled={busy}
               onClick={() => {
                 setChoosing(true);
                 ask(TYPE_SELECT_ID);

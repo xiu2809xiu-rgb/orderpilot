@@ -3,9 +3,9 @@ import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { startAsNewRole } from "@/app/shell/roleSwitch";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { EmptyState } from "@/components/parts/EmptyState";
 import { PageHeader } from "@/components/parts/PageHeader";
-import { Button } from "@/components/ui/button";
 import { demoLogin } from "@/lib/api/auth";
 import { useSessionStore } from "@/stores/session";
 
@@ -48,15 +48,15 @@ export function UploadDenied() {
           action={
             demo ? (
               <>
-                <Button
+                <ProgressButton
                   type="button"
-                  disabled={busy}
+                  progress={busy ? "working" : "idle"}
                   onClick={() => {
                     void switchToSupport();
                   }}
                 >
                   {t("denied.switch")}
-                </Button>
+                </ProgressButton>
                 {failed ? (
                   <p role="alert" className="fs-14 text-destructive">
                     {t("denied.failed")}

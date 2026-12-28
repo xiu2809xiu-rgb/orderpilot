@@ -63,12 +63,12 @@ describe("Sign out on the Account section", () => {
     renderRow();
     const button = screen.getByRole("button", { name: "Sign out" });
     await userEvent.click(button);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
     await userEvent.click(button);
     expect(logout).toHaveBeenCalledTimes(1);
     answer();
     await waitFor(() => {
-      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute("aria-busy");
     });
   });
 

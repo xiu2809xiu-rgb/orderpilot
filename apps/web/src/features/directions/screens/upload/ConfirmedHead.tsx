@@ -5,11 +5,16 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/kit/Alert";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { formatDayTime } from "@/lib/format";
 import { useSessionStore } from "@/stores/session";
 import { OrderFromDocument } from "./OrderFromDocument";
-import { CONFIRMED_HEADING_ID } from "./reviewState";
+import {
+  CONFIRMED_HEADING_ID,
+  REOPEN_DOCUMENT_ID,
+  whileRunning,
+  type Running,
+} from "./reviewState";
 
 /**
  * The top of a confirmed document: who confirmed it and when, the plain
@@ -25,7 +30,7 @@ export function ConfirmedHead({
   isCustomerPo,
   by,
   at,
-  busy,
+  running,
   canReopen,
   refusal,
   onReopen,
@@ -36,7 +41,7 @@ export function ConfirmedHead({
   isCustomerPo: boolean;
   by: string | null;
   at: string | null;
-  busy: boolean;
+  running: Running;
   canReopen: boolean;
   refusal: React.ReactNode;
   onReopen: () => void;
@@ -73,16 +78,17 @@ export function ConfirmedHead({
           <p className="fs-14 text-muted-foreground">
             {t("found.confirmedView.reopenNote")}
           </p>
-          <Button
+          <ProgressButton
+            id={REOPEN_DOCUMENT_ID}
             type="button"
             variant="outline"
             size="sm"
-            disabled={busy}
+            {...whileRunning(running, REOPEN_DOCUMENT_ID)}
             onClick={onReopen}
             className="pointer-coarse:h-11"
           >
             {t("found.confirmedView.reopen")}
-          </Button>
+          </ProgressButton>
           {refusal}
         </AlertAction>
       ) : null}

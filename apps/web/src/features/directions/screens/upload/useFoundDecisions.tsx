@@ -49,7 +49,7 @@ export function useFoundDecisions(
     );
   };
   const rowReview = (field: FoundField) => ({
-    busy: review.busy,
+    running: review.running,
     editing: editing === field.id,
     onConfirm: () => void review.confirmField(field),
     onEdit: () => {
@@ -80,7 +80,7 @@ export function useFoundDecisions(
             result.lineStates,
             questionsOf(result.classification, payee),
           ),
-          busy: review.busy,
+          running: review.running,
           rowReview,
           onDrop: (lineIndex) => void review.decideLine(lineIndex, "drop"),
           onRestore: (lineIndex) =>
@@ -99,7 +99,7 @@ export function useFoundDecisions(
   return {
     can,
     decisions,
-    busy: review.busy,
+    running: review.running,
     announcement: review.announcement,
     reopenDocument: () => void review.reopenDocument(),
     reopenRefusal: refusal("document", "document")?.("found-document-refusal"),

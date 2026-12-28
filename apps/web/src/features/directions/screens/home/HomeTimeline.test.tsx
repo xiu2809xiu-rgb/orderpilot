@@ -14,6 +14,7 @@ import { useSessionStore } from "@/stores/session";
 import { axeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import {
   HIDDEN_PRICE,
   leadSays,
@@ -353,20 +354,26 @@ describe("a task done from the timeline", () => {
       letGo = done;
     });
     serveHome({ tasks: [PACK, SECOND] });
+    let calls = 0;
     server.use(
       http.post("*/api/v1/workflows/tasks/:id/complete", async () => {
+        calls += 1;
         await held;
       }),
     );
     renderHome("WAREHOUSE");
     const button = await packed("SO-20261102-0100");
-    expect(button).toBeEnabled();
+    const seen = watchProgress(`[data-task-id="${PACK.id}"]`);
     fireEvent.click(button);
     await waitFor(() => {
-      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute("aria-busy", "true");
     });
+    fireEvent.click(button);
     letGo();
     expect(await packed("SO-20261102-0101")).toBeEnabled();
+    expect(calls).toBe(1);
+    // The ring stands until the next task has taken the place of this one.
+    expect(seen).toEqual(["at rest", "working", "gone"]);
   });
 
   it("leaves in one click: the next one takes its place, Done today says so and Undo is offered", async () => {

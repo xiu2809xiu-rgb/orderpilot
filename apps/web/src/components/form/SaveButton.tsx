@@ -2,7 +2,9 @@ import type { ComponentProps } from "react";
 import { useId } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
+import type { Button } from "@/components/ui/button";
+import { useSaveProgress } from "./useSaveProgress";
 import { useSaveReason, type SaveOptions } from "./useSaveReason";
 
 interface SaveButtonProps<T extends FieldValues, O> extends SaveOptions {
@@ -34,6 +36,7 @@ export function SaveButton<T extends FieldValues, O = T>({
     allowClean,
   });
   const blocked = !ready;
+  const { progress } = useSaveProgress(form, isSubmitting);
   return (
     <>
       {reason === undefined ? null : (
@@ -41,9 +44,10 @@ export function SaveButton<T extends FieldValues, O = T>({
           {reason}
         </span>
       )}
-      <Button
+      <ProgressButton
         type="button"
         variant={variant}
+        progress={progress}
         aria-disabled={blocked}
         aria-describedby={reason === undefined ? undefined : reasonId}
         className="aria-disabled:cursor-not-allowed pointer-coarse:h-11"
@@ -51,8 +55,8 @@ export function SaveButton<T extends FieldValues, O = T>({
           if (!blocked) void onSave();
         }}
       >
-        {isSubmitting ? t("save.saving") : (label ?? t("save.label"))}
-      </Button>
+        {label ?? t("save.label")}
+      </ProgressButton>
     </>
   );
 }

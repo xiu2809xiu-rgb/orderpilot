@@ -60,7 +60,7 @@ const PDF = () =>
   new File(["%PDF-1.4 synthetic"], "scan.pdf", { type: "application/pdf" });
 
 describe("the Attach dialog while the upload is on its way", () => {
-  it("shows Attaching and aria-busy, and takes no second press, Cancel or Escape", async () => {
+  it("shows that it works, and takes no second press, Cancel or Escape", async () => {
     const hold = gate();
     const seen = serveStore();
     const attached = serveAttach(() => attachedReply());
@@ -85,11 +85,11 @@ describe("the Attach dialog while the upload is on its way", () => {
     await user.click(
       await dialog.findByRole("radio", { name: /Synthetic demo data/ }),
     );
-    await user.click(dialog.getByRole("button", { name: "Attach" }));
+    const attach = dialog.getByRole("button", { name: "Attach" });
+    await user.click(attach);
 
-    const working = await dialog.findByRole("button", { name: "Attaching" });
-    expect(working).toHaveAttribute("aria-busy", "true");
-    await user.click(working);
+    expect(attach).toHaveAttribute("aria-busy", "true");
+    await user.click(attach);
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toBeVisible();

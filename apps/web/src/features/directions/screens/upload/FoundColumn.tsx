@@ -11,14 +11,14 @@ import { ConfirmDocument } from "./ConfirmDocument";
 import { PayeeCard, type PayeeQuestion } from "./PayeeCard";
 import { ReadAsNote } from "./ReadAsNote";
 import { useTranslation } from "react-i18next";
-import { droppedLines, type Progress } from "./reviewState";
+import { droppedLines, type Progress, type Running } from "./reviewState";
 import { effectiveType, type RowReview } from "./reviewTypes";
 import type { Selection } from "./useFieldSelection";
 
 /** What a person who may decide gets beside the list. Absent, the list is only read. */
 export interface Decisions {
   progress: Progress;
-  busy: boolean;
+  running: Running;
   rowReview: (field: FoundField) => RowReview | undefined;
   onDrop: (lineIndex: number) => void;
   onRestore: (lineIndex: number) => void;
@@ -131,7 +131,7 @@ export function FoundColumn({
         <FoundLines
           fields={result.fields}
           lineStates={result.lineStates}
-          busy={decisions?.busy ?? false}
+          running={decisions?.running ?? null}
           onDrop={decisions?.onDrop}
           onRestore={decisions?.onRestore}
         />
@@ -144,7 +144,7 @@ export function FoundColumn({
           <ConfirmDocument
             progress={decisions.progress}
             warnings={result.warnings}
-            busy={decisions.busy}
+            running={decisions.running}
             refusal={decisions.documentRefusal}
             onConfirm={decisions.onConfirm}
           />

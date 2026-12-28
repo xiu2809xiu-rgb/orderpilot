@@ -41,6 +41,7 @@ export function DeleteUpload({
   );
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [again, setAgain] = useState(false);
   // The Documents page lists this upload too. A page that opens with cached
   // rows draws them before it asks again, so the list's pages go with the
   // document's own read: the key is a prefix of every list page and of no
@@ -57,7 +58,10 @@ export function DeleteUpload({
       onDeleted();
     },
     onError: (error) => {
-      if (!isGone(error)) return;
+      if (!isGone(error)) {
+        setAgain(true);
+        return;
+      }
       setOpen(false);
       forget();
       onDeleted();
@@ -78,6 +82,7 @@ export function DeleteUpload({
         variant="outline"
         onClick={() => {
           remove.reset();
+          setAgain(false);
           setOpen(true);
         }}
         className="pointer-coarse:h-11"
@@ -89,6 +94,7 @@ export function DeleteUpload({
         open={open}
         working={isStillWorking(status)}
         pending={remove.isPending}
+        again={again}
         error={remove.isError && !isGone(remove.error) ? remove.error : null}
         onCancel={() => {
           setOpen(false);
