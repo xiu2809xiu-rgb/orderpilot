@@ -21,7 +21,7 @@ import "./kit.css";
 interface PromptBarProps {
   /** The id of the field, for a caller that moves focus to it. */
   inputId?: string;
-  /** The name of the field: always shown, never replaced by the placeholder. */
+  /** The name of the field. It is on the screen too, unless `wordsHidden` says that the page has it already. */
   label: string;
   placeholder: string;
   /** Spark is working: the border glows and the button becomes Stop. */
@@ -32,9 +32,11 @@ interface PromptBarProps {
   stopLabel: string;
   /** The help line under the field: keys, and what the bar can do. */
   help?: string;
+  /** The name and the help line are for a screen reader only: for a caller whose placeholder says the name. */
+  wordsHidden?: boolean;
   maxRows?: number;
   className?: string;
-  /** A control for the row, placed before Send (a caller's microphone, say). The bar knows nothing of it. */
+  /** Controls placed before Send (a caller's microphone, say). With them the text has a line of its own above. The bar knows nothing else of them. */
   beforeSend?: ReactNode;
 }
 
@@ -97,8 +99,8 @@ function SendGlyph({ busy }: { busy: boolean }) {
  * round it) while it does. Enter sends, Shift and Enter start a new line. The
  * original's attachment, model and effort menus, its own dictation and spark
  * particles are left out: Spark has no such choices, and a caller that offers
- * dictation passes its button as `beforeSend`. A label and a help line are
- * always shown, and nothing is sent while the field is empty.
+ * dictation passes its controls as `beforeSend`. The field always has a name
+ * and a help line, and nothing is sent while it is empty.
  */
 export function PromptBar({
   inputId,
@@ -110,6 +112,7 @@ export function PromptBar({
   sendLabel,
   stopLabel,
   help,
+  wordsHidden = false,
   maxRows = 5,
   className,
   beforeSend,
@@ -148,13 +151,20 @@ export function PromptBar({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="fs-14 font-medium text-foreground">
+      <label
+        htmlFor={id}
+        className={
+          wordsHidden ? "sr-only" : "fs-14 font-medium text-foreground"
+        }
+      >
         {label}
       </label>
       <div
         data-busy={busy}
-        className="kit-prompt-bar relative flex items-end gap-2 border border-border bg-card p-2 focus-within:border-ring"
-        style={{ borderRadius: "var(--radius-card)" }}
+        className={cn(
+          "kit-prompt-bar relative flex items-end gap-x-2 rounded-(--radius-card) border border-input bg-(--control-bg) p-2 transition-[border-color,box-shadow] duration-150 has-[textarea:focus]:border-ring has-[textarea:focus]:ring-[3px] has-[textarea:focus]:ring-ring/35",
+          beforeSend ? "flex-wrap justify-end" : null,
+        )}
       >
         <textarea
           ref={field}
@@ -167,7 +177,10 @@ export function PromptBar({
             setDraft(event.target.value);
           }}
           onKeyDown={onKeyDown}
-          className="fs-14 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-foreground outline-none placeholder:text-muted-foreground"
+          className={cn(
+            "fs-14 min-h-9 resize-none bg-transparent px-2 py-1.5 text-foreground outline-none placeholder:text-muted-foreground",
+            beforeSend ? "w-full" : "flex-1",
+          )}
         />
         {beforeSend}
         <button
@@ -183,7 +196,10 @@ export function PromptBar({
         {busy ? <BorderBeam size={96} duration={3.2} /> : null}
       </div>
       {help ? (
-        <p id={helpId} className="fs-12 text-muted-foreground">
+        <p
+          id={helpId}
+          className={wordsHidden ? "sr-only" : "fs-12 text-muted-foreground"}
+        >
           {help}
         </p>
       ) : null}

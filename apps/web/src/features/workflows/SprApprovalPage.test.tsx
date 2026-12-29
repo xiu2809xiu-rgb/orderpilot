@@ -1,22 +1,30 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import {
   getWorkflowsApproveMockHandler,
   getWorkflowsCompleteTaskMockHandler,
   getWorkflowsCompleteTaskResponseMock,
+  getWorkflowsRejectMockHandler,
   getWorkflowsSprMockHandler,
   getWorkflowsSprResponseMock,
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { useToastStore } from "@/components/common/toast";
 import { anyFormDirty } from "@/lib/dirty-forms";
-import { sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
+import { held } from "@/test/held";
+import { holdBack } from "@/test/holdBack";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { renderWorkflowPage } from "./render";
 import SprApprovalPage from "./SprApprovalPage";
 
-function spr(decision: null | { outcome: "approved"; by: string }) {
+function spr(
+  decision: null | { outcome: "approved" | "rejected"; by: string },
+) {
   const base = getWorkflowsSprResponseMock();
   return {
     ...base,
@@ -116,6 +124,24 @@ function open(role: "APPROVER" | "PRODUCT_MANAGER" | "MANAGEMENT") {
 describe("the SPR approval page", () => {
   beforeAll(async () => {
     await i18n.loadNamespaces(["workflows", "directions-home"]);
+  });
+
+  it("names the requisition at once, and keeps the place of its label and its line", async () => {
+    server.use(getWorkflowsSprMockHandler(spr(null)));
+    const letGo = holdBack("*/api/v1/workflows/*");
+    open("APPROVER");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "SPR-20261102-0001",
+    );
+    const [label, line, ...more] = headBlocks();
+    expect(label?.textContent).toBe("Synthetic demo data");
+    expect(line).toHaveClass("dx-page-intro");
+    expect(more).toEqual([]);
+    letGo();
+    expect(
+      await screen.findByText("Overdue since 3 Nov 2026"),
+    ).toBeInTheDocument();
+    expect(headBlocks()).toEqual([]);
   });
 
   it("marks the suggested fields and shows both numbers, the stock basis and the approver", async () => {
@@ -221,6 +247,75 @@ describe("the SPR approval page", () => {
       .getAllByRole("button")
       .filter((button) => button.className.includes("bg-primary"));
     expect(primary).toHaveLength(1);
+  });
+
+  it("shows the ring on the decision that was pressed until the page has it, and the other one waits", async () => {
+    const reply = held();
+    server.use(
+      getWorkflowsSprMockHandler(spr(null)),
+      getWorkflowsRejectMockHandler(async () => {
+        await reply.promise;
+        server.use(
+          getWorkflowsSprMockHandler(
+            spr({ outcome: "rejected", by: "Anita Rao" }),
+          ),
+        );
+        return {
+          data: {
+            applied: true,
+            message: "Recorded.",
+            recordNo: "SPR-20261102-0001",
+            outcome: "rejected" as const,
+            comment: "Too many.",
+          },
+        };
+      }),
+    );
+    open("APPROVER");
+    const reject = await screen.findByRole("button", { name: "Reject" });
+    const approve = screen.getByRole("button", { name: "Approve" });
+    const states = watchProgress(reject);
+    const beside = watchProgress(approve);
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "Too many." },
+    });
+
+    fireEvent.click(reject);
+    await waitFor(() => {
+      expect(approve).toBeDisabled();
+    });
+    expect(reject).toHaveAttribute("data-progress", "working");
+    // Switched off, it would lose the keyboard's place.
+    expect(reject).toBeEnabled();
+
+    reply.release();
+    await waitFor(() => {
+      expect(reject).not.toBeInTheDocument();
+    });
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(beside).toEqual(["at rest", "gone"]);
+  });
+
+  it("puts both decisions back to rest when the server refuses one", async () => {
+    server.use(
+      getWorkflowsSprMockHandler(spr(null)),
+      http.post("*/api/v1/workflows/sprs/:recordNo/approve", () =>
+        HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-spr-1"), {
+          status: 500,
+        }),
+      ),
+    );
+    open("APPROVER");
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    const states = watchProgress(approve);
+    fireEvent.change(screen.getByLabelText("Comment"), {
+      target: { value: "Checked" },
+    });
+    fireEvent.click(approve);
+    expect(await screen.findByText("trace-spr-1")).toBeInTheDocument();
+    expect(states).toEqual(["at rest", "working", "at rest"]);
+    expect(approve).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
   });
 
   it("counts a comment as unsaved until the decision is made, so nothing takes it away without a question", async () => {
@@ -447,6 +542,7 @@ describe("the SPR approval page", () => {
 
   it("lets the product manager raise a suggested SPR from the page, with Undo", async () => {
     const taskId = "00000000-0000-4000-8000-000000000901";
+    const reply = held();
     server.use(
       getWorkflowsSprMockHandler({
         ...spr(null),
@@ -457,14 +553,17 @@ describe("the SPR approval page", () => {
           due: null,
         },
       }),
-      getWorkflowsCompleteTaskMockHandler({
-        ...getWorkflowsCompleteTaskResponseMock(),
-        data: {
-          applied: true,
-          message: "Recorded. The order has moved on.",
-          taskId,
-          status: "DONE",
-        },
+      getWorkflowsCompleteTaskMockHandler(async () => {
+        await reply.promise;
+        return {
+          ...getWorkflowsCompleteTaskResponseMock(),
+          data: {
+            applied: true,
+            message: "Recorded. The order has moved on.",
+            taskId,
+            status: "DONE" as const,
+          },
+        };
       }),
     );
     const { container } = open("PRODUCT_MANAGER");
@@ -480,7 +579,12 @@ describe("the SPR approval page", () => {
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Raise the SPR" }));
+    const raise = screen.getByRole("button", { name: "Raise the SPR" });
+    fireEvent.click(raise);
+    await waitFor(() => {
+      expect(raise).toHaveAttribute("data-progress", "working");
+    });
+    reply.release();
 
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)?.message).toBe(

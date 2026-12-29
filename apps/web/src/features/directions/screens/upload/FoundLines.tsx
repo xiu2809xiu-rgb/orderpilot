@@ -1,9 +1,16 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { cn } from "@/lib/utils";
 import type { FoundField } from "./foundFields";
-import { dropId, droppedLines, restoreId, type LineState } from "./reviewState";
+import {
+  dropId,
+  droppedLines,
+  restoreId,
+  whileRunning,
+  type LineState,
+  type Running,
+} from "./reviewState";
 
 const HEADING =
   "fs-14 border-t border-b border-border bg-muted/50 px-3 py-1.5 font-semibold text-foreground";
@@ -30,13 +37,13 @@ function wordsOf(
 export function FoundLines({
   fields,
   lineStates,
-  busy,
+  running,
   onDrop,
   onRestore,
 }: {
   fields: readonly FoundField[];
   lineStates: readonly LineState[];
-  busy: boolean;
+  running: Running;
   onDrop?: (lineIndex: number) => void;
   onRestore?: (lineIndex: number) => void;
 }) {
@@ -78,12 +85,12 @@ export function FoundLines({
                 {gone ? ` (${t("found.lines.dropped")})` : ""}
               </span>
               {gone && onRestore ? (
-                <Button
+                <ProgressButton
                   id={restoreId(lineIndex)}
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={busy}
+                  {...whileRunning(running, restoreId(lineIndex))}
                   aria-label={t("found.lines.restoreLabel", { number })}
                   onClick={() => {
                     onRestore(lineIndex);
@@ -91,15 +98,15 @@ export function FoundLines({
                   className="pointer-coarse:h-11"
                 >
                   {t("found.lines.restore")}
-                </Button>
+                </ProgressButton>
               ) : null}
               {!gone && onDrop ? (
-                <Button
+                <ProgressButton
                   id={dropId(lineIndex)}
                   type="button"
                   size="sm"
                   variant="ghost"
-                  disabled={busy}
+                  {...whileRunning(running, dropId(lineIndex))}
                   aria-label={t("found.lines.dropLabel", { number })}
                   onClick={() => {
                     onDrop(lineIndex);
@@ -107,7 +114,7 @@ export function FoundLines({
                   className="pointer-coarse:h-11"
                 >
                   {t("found.lines.drop")}
-                </Button>
+                </ProgressButton>
               ) : null}
             </li>
           );

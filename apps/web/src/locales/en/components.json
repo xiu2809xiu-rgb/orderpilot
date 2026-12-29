@@ -56,7 +56,13 @@
     "undone": "Undone",
     "undoHint": "Press Control Z to undo.",
     "undoFailed": "Could not undo. Try again from the record.",
-    "dismiss": "Close message"
+    "dismiss": "Close message",
+    "working": "Working on it"
+  },
+  "work": {
+    "step": "Step {{step}} of {{steps}}",
+    "rows_one": "{{done, number}} of {{total, number}} row",
+    "rows_other": "{{done, number}} of {{total, number}} rows"
   },
   "header": {
     "total_one": "{{count}} record",

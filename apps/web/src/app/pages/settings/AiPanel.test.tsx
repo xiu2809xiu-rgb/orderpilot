@@ -1,10 +1,13 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, delay, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { AiPanel } from "./AiPanel";
 import { loadSettingsWords, renderSettings } from "./settingsTestKit";
 
@@ -77,10 +80,43 @@ describe("the AI assistant section", () => {
   it("says the answers are scripted, with a Mock AI label, when the mock is in use", async () => {
     status(MOCK);
     renderSettings(<AiPanel />);
-    expect(await screen.findByText("Mock AI")).toBeInTheDocument();
     expect(
-      screen.getByText("Scripted sample answers. No real model is used."),
+      await screen.findByText(
+        "Scripted sample answers. No real model is used.",
+      ),
     ).toBeInTheDocument();
+    // The label itself, and not the block that stood for it.
+    expect(
+      screen.getByText("Mock AI").closest('[data-slot="skeleton"]'),
+    ).toBeNull();
+  });
+
+  it("keeps the names of its rows while the server is asked, with a block for what each will say", async () => {
+    const gate = held();
+    server.use(
+      http.get(STATUS, async () => {
+        await gate.promise;
+        return HttpResponse.json(errorBody("INTERNAL_ERROR"), { status: 500 });
+      }),
+    );
+    renderSettings(<AiPanel />);
+    expect(screen.getByRole("status")).toHaveTextContent(/\S/);
+    const rows = screen.getAllByRole("listitem");
+    const names = ["Model in use", "What it can see"];
+    expect(rows).toHaveLength(names.length);
+    for (const [index, row] of rows.entries()) {
+      expect(within(row).getByText(must(names[index]))).toBeVisible();
+      expect(row.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+    }
+    gate.release();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    // What it can see is said without the server too, and no block is left.
+    expect(must(rows[1])).toHaveTextContent(
+      "The server's data policy decides what may be sent.",
+    );
+    expect(
+      document.querySelector('[data-slot="skeleton"]'),
+    ).not.toBeInTheDocument();
   });
 
   it("names a real provider and its model", async () => {
@@ -196,6 +232,27 @@ describe("the test of the connection", () => {
         "The AI answered in 320 ms. It read 18 tokens and wrote 7.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows the ring until the answer is there, and no tick: nothing was stored", async () => {
+    status(GEMINI);
+    const answer = held();
+    server.use(
+      http.post(PROBE, async () => {
+        await answer.promise;
+        return HttpResponse.json(errorBody("INTERNAL_ERROR", "trace-ai-5"), {
+          status: 500,
+        });
+      }),
+    );
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    await screen.findByText("Google Gemini");
+    const seen = watchProgress(sendTest());
+    await userEvent.click(sendTest());
+    expect(sendTest()).toHaveAttribute("data-progress", "working");
+    answer.release();
+    expect(await screen.findByText(/^The test could not run\./)).toBeVisible();
+    expect(seen).toEqual(["at rest", "working", "at rest"]);
   });
 
   it("leaves the token figures out when there are none", async () => {
@@ -319,6 +376,21 @@ describe("today's use of the real AI", () => {
     expect(
       screen.getByRole("progressbar", { name: "Estimated cost today" }),
     ).toHaveAttribute("aria-valuenow", "8");
+  });
+
+  it("keeps what stands under it back until its height is known", async () => {
+    status(MOCK);
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    await screen.findByText("Mock AI");
+    expect(sendTest().closest("li")).toHaveClass("dx-late");
+    expect(
+      screen.getByText(
+        "The provider and model are set on the server, not here.",
+      ),
+    ).toHaveClass("dx-late");
+    expect(screen.getByText("Model in use").closest("li")).not.toHaveClass(
+      "dx-late",
+    );
   });
 
   it("says it is loading while today's use is asked", async () => {

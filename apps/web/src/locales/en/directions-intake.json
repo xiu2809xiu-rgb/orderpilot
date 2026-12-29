@@ -56,19 +56,6 @@
   "start": "Read with Spark",
   "startNeeds": "Add a file or use the demo purchase order first.",
   "startOrigin": "Say whether the file is synthetic demo data first.",
-  "reading": {
-    "title": "Spark is reading the document",
-    "label": "Reading the document",
-    "done": "Read the document",
-    "steps": {
-      "page": "Looked at the pages",
-      "classify": "Decided it is a customer PO",
-      "fields": "Read {{count}} fields and how sure it is of each"
-    },
-    "toggle": "Show or hide the steps",
-    "seconds": "{{value}} s",
-    "mock": "Mock AI"
-  },
   "review": {
     "title": "Review what Spark read",
     "documentType": "Customer PO",
@@ -157,8 +144,7 @@
     "realWarning": "Only synthetic demo data may be used here. A real document is stored, marked as not synthetic, and nothing reads it."
   },
   "send": {
-    "sending": "Sending {{name}} to be stored",
-    "facts": "{{name}}, {{size}}, fingerprint {{fingerprint}}",
+    "facts": "{{size}}, fingerprint {{fingerprint}}",
     "failed": "The file could not be sent",
     "retry": "Try again",
     "refusals": {
@@ -180,25 +166,31 @@
       "formula_in_csv": "A cell in this CSV starts with = + - or @ and would run as a formula when opened in Excel, so it was not stored. Plain numbers such as -12.50 are fine."
     }
   },
+  "wait": {
+    "label": "Reading {{name}}",
+    "now": {
+      "send": "Sending your file",
+      "store": "Storing your file",
+      "turn": "Waiting for its turn",
+      "text": "Reading the text",
+      "picture": "Reading the picture",
+      "pages": "Reading the pages",
+      "type": "Finding out what it is",
+      "fields": "Reading the fields"
+    },
+    "bytes": "{{sent}} of {{size}}",
+    "page": "Page {{page}} of {{total}}",
+    "over": "Reading is finished",
+    "cancel": "Cancel",
+    "leave": "You can leave this page. Reading goes on, and you find the file under Documents.",
+    "looking": "Looking up your document",
+    "unknown": "Your document",
+    "script": "Demo: this reading is scripted"
+  },
   "readText": {
-    "title": "Reading your document",
-    "checking": "Checking on {{name}}",
     "checkingFailed": "Could not check how reading is going",
     "checkingRetry": "Check again",
     "gone": "This upload was removed, or it is not one of yours.",
-    "stepsLabel": "Steps for {{name}}",
-    "steps": {
-      "stored": "Stored",
-      "read": "Read the text",
-      "type": "Read what the document is",
-      "fields": "Read the fields"
-    },
-    "states": {
-      "done": "Done",
-      "active": "In progress",
-      "waiting": "Waiting",
-      "stopped": "Stopped"
-    },
     "pages_one": "{{count}} page",
     "pages_other": "{{count}} pages",
     "pieces_one": "{{count}} piece of text",
@@ -256,7 +248,6 @@
       "reader_error": "The reader met an error.",
       "storage_error": "The stored file could not be fetched.",
       "retry": "Try again",
-      "retrying": "Starting again",
       "noMore": "It has been tried the most times it can be. Add the file again to start over.",
       "retryFailed": "Could not start reading again",
       "ai_unavailable": "The reader of the fields could not be reached or did not answer. The text is read and kept: try again.",
@@ -284,8 +275,6 @@
       "ai_not_allowed": "The data rule does not allow this picture to be sent to a reader, so it was not read. It is stored, and nothing was sent anywhere."
     },
     "vision": {
-      "reading": "Reading the picture with AI",
-      "progress": "Looking at page {{page}} of {{total}}",
       "partial_one": "{{count}} of {{total}} pages was read and kept. Try again reads the rest.",
       "partial_other": "{{count}} of {{total}} pages were read and kept. Try again reads the rest."
     }
@@ -494,6 +483,7 @@
     },
     "demoNote": "The two sample files also have a scripted demo review. It is not read from your file.",
     "notConfirmedSome": "Your decisions are saved. The document is not confirmed until you confirm it, and no order is made.",
+    "notConfirmedDocument": "The document is not confirmed yet, and no order is made.",
     "noDecide": "You can see these fields but you cannot decide them. Support decides the fields of a document.",
     "act": {
       "nameLine": "{{name}}, line {{line}}",
@@ -653,7 +643,6 @@
     "confirmedFirst": "Reopen this document before deleting it.",
     "cancel": "Cancel",
     "confirm": "Delete upload",
-    "deleting": "Deleting",
     "retry": "Try again",
     "name": "Deleted upload"
   },

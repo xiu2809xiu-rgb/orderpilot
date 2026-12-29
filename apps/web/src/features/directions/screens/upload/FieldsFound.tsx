@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { asksToBePaid } from "@orderpilot/shared";
 import {
   useDocumentPayeeRead,
   useDocumentsFields,
 } from "@/lib/api/generated/endpoints/documents/documents";
 import type { DocumentsRead200Data } from "@/lib/api/generated/model";
+import { useFirstWait } from "@/lib/useFirstWait";
 import { FieldsHead } from "./FieldsHead";
 import { ConfirmedHead } from "./ConfirmedHead";
 import { FoundColumn } from "./FoundColumn";
 import { FoundPage } from "./FoundPage";
 import { ModelReadBanner } from "./ModelReadBanner";
 import { ModelReadLines } from "./ModelReadLines";
+import { OpenDemoReview } from "./OpenDemoReview";
 import { payeeProgressOf, type PayeeOpened } from "./payeeState";
 import { useFoundDecisions } from "./useFoundDecisions";
 import { isSheetName } from "./uploadRules";
@@ -54,6 +55,9 @@ export function FieldsFound({
   const payee = useDocumentPayeeRead(document.id, {
     query: { enabled: asksToBePaid(type), retry: false },
   });
+  const coming = useFirstWait(query.isPending);
+  // Who gets paid stands above the list, so the two come together.
+  const listComing = useFirstWait(query.isPending || payee.isLoading);
   const [payeeOpened, setPayeeOpened] = useState<PayeeOpened>(null);
   const [line, setLine] = useState<string | null>(null);
   const { selection, page, setPage, choose, revealed } =
@@ -100,7 +104,8 @@ export function FieldsFound({
           isCustomerPo={document.fieldsReadAs === "CUSTOMER_PO"}
           by={result?.confirmedById ?? null}
           at={result?.confirmedAt ?? null}
-          busy={decide.busy}
+          waiting={coming}
+          running={decide.running}
           canReopen={decide.can}
           refusal={decide.reopenRefusal}
           onReopen={decide.reopenDocument}
@@ -111,6 +116,7 @@ export function FieldsFound({
           sheet={sheet}
           canDecide={decide.can}
           result={result}
+          waiting={coming}
         />
       )}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
@@ -118,6 +124,7 @@ export function FieldsFound({
           <FoundPage
             documentId={document.id}
             name={document.name}
+            sheets={document.counts.pages}
             result={result}
             page={page}
             onPage={setPage}
@@ -134,7 +141,7 @@ export function FieldsFound({
           tabIndex={-1}
           className="flex flex-col gap-4 outline-none"
         >
-          {modelRead ? (
+          {modelRead && !listComing ? (
             <>
               <ModelReadBanner modelRead={modelRead} />
               <ModelReadLines
@@ -151,6 +158,7 @@ export function FieldsFound({
             documentId={document.id}
             query={query}
             result={result}
+            waiting={listComing}
             retry={() => {
               retrying.current = true;
               void query.refetch();
@@ -181,16 +189,7 @@ export function FieldsFound({
         </div>
       </div>
       {demo ? (
-        <div className="flex flex-col items-start gap-2">
-          <p className="fs-14 text-muted-foreground">{t("found.demoNote")}</p>
-          <Button
-            type="button"
-            onClick={onDemo}
-            className="pointer-coarse:h-11"
-          >
-            {t("readText.demoOpen")}
-          </Button>
-        </div>
+        <OpenDemoReview note={t("found.demoNote")} onDemo={onDemo} />
       ) : null}
     </div>
   );

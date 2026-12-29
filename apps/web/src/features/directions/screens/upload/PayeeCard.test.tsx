@@ -138,7 +138,8 @@ describe("a page that does not say whose paper it is", () => {
       answer = resolve;
     });
     await user.click(await press("Spectra's own"));
-    for (const name of ["Spectra's own", "A vendor's", "Cancel"]) {
+    expect(await press("Spectra's own")).toHaveAttribute("aria-busy", "true");
+    for (const name of ["A vendor's", "Cancel"]) {
       expect(await press(name)).toBeDisabled();
     }
     answer();

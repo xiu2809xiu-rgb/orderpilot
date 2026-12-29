@@ -6,10 +6,11 @@ import { Money } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Amount } from "../orders/Amount";
 import { BlockPart } from "./BlockPart";
+import { LeadBones, LineBones } from "./HomeBones";
 import { HomeLead } from "./HomeLead";
 import { HomeLine } from "./HomeLine";
 import { useOrderLinks } from "./homeLinks";
-import type { useBlockQueries } from "./useBlockQueries";
+import { BLOCK_ROWS, type useBlockQueries } from "./useBlockQueries";
 
 /** The whole list this block is the top of. */
 const ALL = "/orders?overdue=true";
@@ -85,6 +86,16 @@ export function OverdueBlock({
           orderNo={order.orderNo}
         />
       )}
+      waiting={
+        lead ? (
+          <>
+            <LeadBones manyFacts />
+            <LineBones rows={BLOCK_ROWS - 1} className="mt-4" more />
+          </>
+        ) : (
+          <LineBones rows={BLOCK_ROWS} more />
+        )
+      }
       empty={{
         title: tHome("overdue.emptyTitle"),
         description: tHome("overdue.emptyDescription"),

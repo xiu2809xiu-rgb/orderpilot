@@ -29,10 +29,21 @@ export function HealthPanel() {
   return (
     <Section title={t("health.title")}>
       {query.isPending ? (
-        <div role="status">
-          <span className="sr-only">{t("health.loading")}</span>
-          <Bone className="h-10 w-full" />
-        </div>
+        <>
+          <SettingList>
+            <SettingRow
+              label={<Bone className="h-6 w-44" />}
+              waiting="short"
+              control={
+                <div role="status">
+                  <span className="sr-only">{t("health.loading")}</span>
+                  <Bone className="h-9 w-32 pointer-coarse:h-11" />
+                </div>
+              }
+            />
+          </SettingList>
+          <Bone className="mt-s3 h-6 w-18 pointer-coarse:h-11" />
+        </>
       ) : query.isError ? (
         <ErrorPanel
           error={query.error}

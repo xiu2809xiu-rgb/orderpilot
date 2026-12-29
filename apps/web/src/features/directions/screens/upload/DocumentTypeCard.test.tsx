@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -7,9 +7,10 @@ import i18n from "@/i18n";
 import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
+import { held } from "@/test/held";
 import { DocumentTypeCard } from "./DocumentTypeCard";
 import { signIn } from "./reviewMount";
-import { classification } from "./typeHarness";
+import { classification, serveType } from "./typeHarness";
 import { STORED_ID } from "./uploadHarness";
 
 beforeAll(async () => {
@@ -303,5 +304,76 @@ describe("the type card, its buttons", () => {
       "Customer PO",
     );
     expect(screen.queryByText(/^OrderPilot will read its fields/)).toBeNull();
+  });
+});
+
+describe("the type card, while a decision is on its way", () => {
+  it("shows the ring on Confirm type, and Change type waits", async () => {
+    const user = userEvent.setup();
+    const answer = held();
+    serveType().hold = answer.promise;
+    mount({ documentVersion: 1 });
+    const confirm = screen.getByRole("button", { name: "Confirm type" });
+    const change = screen.getByRole("button", { name: "Change type" });
+    await user.click(confirm);
+    expect(confirm).toHaveAttribute("data-progress", "working");
+    expect(change).toBeDisabled();
+    answer.release();
+    await waitFor(() => {
+      expect(change).toBeEnabled();
+    });
+    expect(confirm).not.toHaveAttribute("data-progress");
+  });
+
+  it("shows the ring on Save type, and Cancel waits", async () => {
+    const user = userEvent.setup();
+    const answer = held();
+    const stand = serveType();
+    stand.hold = answer.promise;
+    mount({ documentVersion: 1 });
+    await user.click(screen.getByRole("button", { name: "Change type" }));
+    await choose(
+      user,
+      screen.getByLabelText("Type of the document"),
+      "Packing list",
+    );
+    const save = screen.getByRole("button", { name: "Save type" });
+    await user.click(save);
+    expect(save).toHaveAttribute("data-progress", "working");
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    answer.release();
+    expect(
+      await screen.findByRole("button", { name: "Change type" }),
+    ).toBeEnabled();
+    expect(stand.bodies).toEqual([
+      { action: "change", type: "PACKING_LIST", documentVersion: 1 },
+    ]);
+  });
+
+  it("keeps the choice when it is refused, with Save type at rest, and sends it again", async () => {
+    const user = userEvent.setup();
+    const stand = serveType();
+    stand.fail = { status: 400, code: "VALIDATION_FAILED" };
+    mount({ documentVersion: 1 });
+    await user.click(screen.getByRole("button", { name: "Change type" }));
+    await choose(
+      user,
+      screen.getByLabelText("Type of the document"),
+      "Packing list",
+    );
+    const save = screen.getByRole("button", { name: "Save type" });
+    await user.click(save);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByLabelText("Type of the document")).toHaveTextContent(
+      /^Packing list$/,
+    );
+    await waitFor(() => {
+      expect(save).not.toHaveAttribute("data-progress");
+    });
+    await user.click(save);
+    expect(
+      await screen.findByRole("button", { name: "Change type" }),
+    ).toBeEnabled();
+    expect(stand.bodies).toHaveLength(2);
   });
 });

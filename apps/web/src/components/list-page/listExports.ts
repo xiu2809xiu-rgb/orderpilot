@@ -19,7 +19,7 @@ export function exportsOf<Row>(
 } {
   const exportOptions: ExportOptions<Row> = {
     fileName,
-    ...(loadPage ? { loadRows: () => allPages(loadPage) } : {}),
+    ...(loadPage ? { loadRows: (tell) => allPages(loadPage, tell) } : {}),
     ...given,
   };
   const { loadRows } = exportOptions;

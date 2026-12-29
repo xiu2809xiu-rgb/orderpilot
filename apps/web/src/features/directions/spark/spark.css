@@ -1,150 +1,113 @@
-/* Spark: the panel, the head, the still orb and the glow while it opens.
-   Colours, radii and motion are the design tokens. */
+/* Spark: the panel, the orb and an answer's formatted text. Colours, radii and
+   motion are the design tokens. */
+
+/* The panel floats over the page like every other one: 8 px under the top bar,
+   and 12 px from the window's edges, where the bar and the side menu end too.
+   What stands above it, beside it and under it is measured (usePanelPlace.ts). */
 .spark-panel {
   position: fixed;
   z-index: 50;
-  inset-block: 0;
-  right: 0;
+  inset: calc(var(--spark-top, 4.25rem) + 0.5rem) 0.75rem
+    max(0.75rem, calc(var(--spark-dock, 0px) + 0.5rem));
   display: flex;
-  width: 100%;
   flex-direction: column;
   /* Clip, not hidden: a clipped box can never be scrolled, so no script can slide
      the head and the input out of the panel. */
   overflow: hidden;
   overflow: clip;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-card);
+  background: var(--panel-strong);
+  box-shadow: var(--shadow-pop);
   color: var(--foreground);
+}
+
+@media (min-width: 40rem) {
+  .spark-panel {
+    left: auto;
+    width: 420px;
+  }
+  /* Maximised, as a window on Windows: from the top bar's one end to its other. */
+  .spark-panel[data-maximised="true"] {
+    width: calc(100% - var(--spark-left, 0px) - 1.5rem);
+  }
+  /* Then the conversation keeps a readable measure in the middle. */
+  .spark-panel[data-maximised="true"] .spark-measure {
+    padding-inline: max(1.25rem, calc((100% - 72ch) / 2));
+  }
+}
+
+/* On a phone the panel already has the page's whole width, so there is nothing to maximise. */
+@media (max-width: 39.99rem) {
+  .spark-size {
+    display: none;
+  }
 }
 
 /* The thread's region: the one thing in the panel that scrolls. It contains its
    own positioned children (the screen-reader-only labels), which otherwise
    reach out to the panel and make the panel itself scrollable. It never
    scrolls smoothly: the thread follows the newest answer as it grows, and a
-   smooth scroll would be aimed at a place the answer has already left. */
+   smooth scroll would be aimed at a place the answer has already left. What
+   goes on above or below it fades out over the room it keeps there, so no line
+   is needed to end it. */
 .spark-scroll {
   position: relative;
   overscroll-behavior: contain;
+  padding-block: 1rem;
+  scroll-padding-block: 1rem;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 1rem,
+    #000 calc(100% - 1rem),
+    transparent
+  );
 }
 
-@media (min-width: 40rem) {
-  .spark-panel {
-    width: 420px;
-    /* Below the preview bar, so its switches stay reachable. */
-    inset-block-start: calc(
-      var(--dx-chrome-h, 2.5rem) + var(--dx-panel-edge, 0rem)
-    );
-    /* Above the strip under the page while it holds the analytics card. */
-    inset-block-end: calc(var(--spark-dock, 0px) + var(--dx-panel-edge, 0rem));
-    right: var(--dx-panel-edge, 0rem);
-  }
-  /* Maximised, as a window on Windows: the panel fills the width, edge to edge. */
-  .spark-panel[data-maximised="true"] {
-    width: calc(100% - 2 * var(--dx-panel-edge, 0rem));
-  }
-}
-@media (max-width: 39.99rem) {
-  .spark-panel {
-    inset-block-end: var(--spark-dock, 0px);
-  }
-  /* On a phone the panel already fills the screen, so there is nothing to maximise. */
-  .spark-size {
-    display: none;
-  }
-}
+/* In from its own edge on the page's calm spring, and out a little faster: by
+   then it is in the way. */
 @media (prefers-reduced-motion: no-preference) {
   .spark-panel {
-    transition: width var(--motion-base, 220ms) var(--ease-out, ease-out);
+    transition: width var(--motion-base) var(--ease-out);
   }
-}
-.spark-panel {
-  border-radius: var(--radius-card);
-}
-/* Maximised, the conversation keeps a readable measure in the middle. */
-.spark-panel[data-maximised="true"] .spark-measure {
-  padding-inline: max(var(--space-2), calc((100% - 72ch) / 2));
-}
-
-.spark-orb-wrap {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  transition:
-    width var(--motion-slow, 200ms) var(--ease-out, ease-out),
-    height var(--motion-slow, 200ms) var(--ease-out, ease-out);
-}
-
-.spark-head[data-compact="true"] .spark-orb-wrap {
-  width: 56px;
-  height: 56px;
-}
-
-.spark-head[data-compact="false"] .spark-orb-wrap {
-  width: 168px;
-  height: 168px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
   .spark-panel[data-state="open"] {
-    animation:
-      spark-in var(--motion-slow, 200ms) var(--ease-out, ease-out) both,
-      spark-glow 700ms var(--ease-out, ease-out) backwards;
+    animation: spark-in var(--spark-ms, 380ms)
+      var(--spark-ease, var(--ease-out)) backwards;
   }
-
   .spark-panel[data-state="closed"] {
-    animation: spark-out var(--motion-base, 160ms) var(--ease-out, ease-out)
-      both;
-  }
-
-  /* Spectra moves its panels on a spring (stiffness about 260, damping about 28). */
-  .spark-panel[data-state="open"] {
-    animation:
-      spark-in 480ms
-        linear(
-          0,
-          0.16 6%,
-          0.52 14%,
-          0.83 24%,
-          1.03 34%,
-          1.06 42%,
-          1.02 54%,
-          0.995 68%,
-          1
-        )
-        both,
-      spark-glow 700ms var(--ease-out, ease-out) backwards;
-  }
-
-  @keyframes spark-in {
-    from {
-      opacity: 0;
-      transform: translateX(28px);
-    }
-
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes spark-out {
-    to {
-      opacity: 0;
-      transform: translateX(20px);
-    }
-  }
-  /* The short glow as the panel opens: a ring of the accent that fades. */
-  @keyframes spark-glow {
-    from {
-      box-shadow:
-        0 0 0 2px color-mix(in srgb, var(--ring) 55%, transparent),
-        0 0 48px color-mix(in srgb, var(--ring) 40%, transparent);
-    }
-
-    to {
-      box-shadow:
-        0 0 0 0 transparent,
-        0 0 0 transparent;
-    }
+    animation: spark-out var(--motion-base) var(--ease-out) forwards;
   }
 }
+
+@keyframes spark-in {
+  from {
+    transform: translateX(calc(100% + 0.75rem));
+  }
+}
+
+@keyframes spark-out {
+  to {
+    transform: translateX(calc(100% + 0.75rem));
+  }
+}
+
+/* The orb as an icon by the name: a ball of 32 px that starts where the words
+   under it start. An engine draws its ball smaller than its box (the CSS orb
+   88% of it, the WebGPU one 72.6%) and keeps the rest for its glow, so each has
+   the box that gives the same ball, and the margin takes back what is left. */
+.spark-head-orb {
+  --spark-orb-glow: 8px;
+  --spark-orb-glow-busy: 14px;
+  flex: none;
+  width: 36px;
+  margin: -2px;
+}
+.spark-head-orb[data-engine="webgpu"] {
+  width: 44px;
+  margin: -6px;
+}
+
 /* The CSS orb: what shows from the first render until the drawn orb has its
    first frame, and what stays under reduced motion or where neither WebGPU
    nor WebGL works. A lit sphere in the accent. Still under reduced motion;
@@ -168,13 +131,15 @@
     );
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ring) 30%, transparent),
-    0 0 32px color-mix(in srgb, var(--ring) 32%, transparent);
+    0 0 var(--spark-orb-glow, 32px)
+      color-mix(in srgb, var(--ring) 32%, transparent);
 }
 
 .spark-orb-still[data-state="thinking"] {
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ring) 55%, transparent),
-    0 0 44px color-mix(in srgb, var(--ring) 55%, transparent);
+    0 0 var(--spark-orb-glow-busy, 44px)
+      color-mix(in srgb, var(--ring) 55%, transparent);
 }
 
 /* Under the WebGPU orb the CSS orb takes that orb's size. The shader draws its

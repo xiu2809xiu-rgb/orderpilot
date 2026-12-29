@@ -71,7 +71,11 @@ describe("the exceptions queue", () => {
     server.use(getExceptionsListMockHandler(queue([mismatch])));
     const view = renderPage();
     expect(await screen.findByText("Item 1000")).toBeVisible();
+    expect(screen.getByText("Item 1000").parentElement?.textContent).toContain(
+      "Warns",
+    );
     expect(screen.getByText("PL: 40 \u00b7 PO: 50")).toBeVisible();
+    expect(screen.getByText("Warns")).toBeVisible();
     expect(screen.getByText("10 units fewer")).toBeVisible();
     expect(screen.getByText("PL vs PO")).toBeVisible();
     expect(screen.queryByText(/sample result/)).toBeNull();
@@ -178,7 +182,7 @@ describe("the exceptions queue", () => {
     const awb = {
       ...mismatch,
       id: "e3",
-      ruleId: "mock.sample-shipping",
+      ruleId: "mock.sample-awb-due",
       ruleLabel: "Shipping document received on time (sample result)",
       summary: "The bill of lading was due on 2026-11-09 and has not arrived",
       expected: "2026-11-09",
@@ -189,7 +193,11 @@ describe("the exceptions queue", () => {
     server.use(getExceptionsListMockHandler(queue([awb])));
     renderPage();
     expect(await screen.findByText("Bill of lading")).toBeVisible();
+    expect(
+      screen.getByText("Bill of lading").parentElement?.textContent,
+    ).toContain("Blocks");
     expect(screen.getByText("Due 9 Nov 2026")).toBeVisible();
+    expect(screen.getByText("Blocks")).toBeVisible();
     expect(screen.getByText("2 days late")).toBeVisible();
   });
 

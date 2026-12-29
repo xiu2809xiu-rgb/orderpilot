@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PictureRefusalAlert } from "./PictureRefusalAlert";
 import type { PictureUpload } from "./usePictureUpload";
 
@@ -28,10 +30,7 @@ export function PicturePreview({
 
   if (!prepared) {
     return phase === "preparing" ? (
-      <div
-        aria-hidden="true"
-        className="size-32 animate-pulse rounded-md bg-accent motion-reduce:animate-none"
-      />
+      <Skeleton aria-hidden="true" className="size-32" />
     ) : null;
   }
   const sending = phase === "sending";
@@ -59,14 +58,14 @@ export function PicturePreview({
           <PictureRefusalAlert refusal={refusal} limit={limit} />
         )}
         <div className="flex flex-wrap items-center gap-s1">
-          <Button
+          <ProgressButton
             type="button"
-            aria-busy={sending}
-            disabled={busy}
+            progress={sending ? "working" : "idle"}
+            disabled={phase === "preparing"}
             onClick={() => void upload.send()}
           >
-            {sending ? t("account.picture.sending") : t("account.picture.send")}
-          </Button>
+            {t("account.picture.send")}
+          </ProgressButton>
           <Button
             type="button"
             variant="outline"

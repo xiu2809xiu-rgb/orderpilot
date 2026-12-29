@@ -3,9 +3,9 @@ import type { TFunction } from "i18next";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "@/components/common";
+import { StandIn } from "@/components/common/StandIn";
 import { SettingRow } from "@/components/parts/SettingRow";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatTime } from "@/lib/format";
 import type { UseAvailability } from "@/lib/useAvailability";
 import { AvailabilityRefused } from "./AvailabilityRefused";
@@ -49,7 +49,10 @@ export function AvailabilityRow({
       <div className="flex flex-wrap items-center gap-s3 sm:justify-end">
         {status === "loading" ? (
           <>
-            <Skeleton className="h-5 w-32" />
+            {/* What it says for nearly everybody, so that the button keeps its place. */}
+            <StandIn className="fs-14">
+              {t("common:availability.values.AVAILABLE")}
+            </StandIn>
             <span className="sr-only" role="status">
               {t("account.availability.loading")}
             </span>

@@ -17,13 +17,18 @@ import { RecordList } from "./RecordList";
 import { RecordNumber } from "./RecordNumber";
 import { BackToList, RecordSheet, RecordState } from "./RecordState";
 
-function CustomerRecord({ customer }: { customer: CustomerDetail }) {
-  const { t } = useTranslation("master-data");
-  const navigate = useNavigate();
-  const mayOrder = hasPermission(
+/** Whether the person may enter an order, which gives the page its button. */
+function useMayOrder(): boolean {
+  return hasPermission(
     useSessionStore((state) => state.session),
     "orders.create",
   );
+}
+
+function CustomerRecord({ customer }: { customer: CustomerDetail }) {
+  const { t } = useTranslation("master-data");
+  const navigate = useNavigate();
+  const mayOrder = useMayOrder();
   // Both pages read the customer from their address, by number.
   const forCustomer = `?customer=${encodeURIComponent(customer.no)}`;
   const newOrder = `/orders/new${forCustomer}`;
@@ -86,9 +91,18 @@ export default function CustomerDetailPage() {
   const { t } = useTranslation("master-data");
   const { no = "" } = useParams();
   const query = useMasterDataCustomer(no);
+  const mayOrder = useMayOrder();
   return (
     <RecordState
       query={query}
+      shape={{
+        button: mayOrder,
+        sentence: 1,
+        note: 2,
+        under: "bar",
+        rows: 1,
+        folds: 1,
+      }}
       back={
         <BackToList to="/master-data/customers" label={t("customer.back")} />
       }

@@ -1,8 +1,4 @@
-import {
-  notifyManager,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,16 +13,11 @@ import type {
   DocumentsFields200,
   DocumentsRead200,
 } from "@/lib/api/generated/model";
+import { onThePage } from "@/lib/onThePage";
 import { payeeBodyOf, wordedRefusal, type PayeeFormSent } from "./payeeForm";
 import type { Payee } from "./payeeState";
 import { checkWords } from "./payeeWords";
 import { isConflict, refusalOf, type Refusal } from "./refusalCode";
-
-/** What is written into the cache reaches the page in a later task: this waits for it. */
-const onThePage = () =>
-  new Promise<void>((resolve) => {
-    notifyManager.schedule(resolve);
-  });
 
 /**
  * A person's answer to "who gets paid", over the generated calls. The answer is
@@ -42,13 +33,14 @@ export function usePayeeDecision(documentId: string) {
   const readKey = getDocumentsReadQueryKey(documentId);
   const fieldsKey = getDocumentsFieldsQueryKey(documentId);
   const inFlight = useRef(false);
+  const [busy, setBusy] = useState(false);
   /** The answer that was refused last, and why. */
   const [refused, setRefused] = useState<{
     issuer: DocumentPayeeDecideBody["issuer"];
     refusal: Refusal;
   } | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const { mutateAsync, isPending, reset } = useMutation({
+  const { mutateAsync, reset } = useMutation({
     mutationFn: (body: DocumentPayeeDecideBody) =>
       documentPayeeDecide(documentId, body),
     // With `reset` below: a typed number does not stay in the library's memory once it was answered.
@@ -75,6 +67,7 @@ export function usePayeeDecision(documentId: string) {
 
   async function decide(body: DocumentPayeeDecideBody): Promise<void> {
     setRefused(null);
+    setBusy(true);
     try {
       const answer = await mutateAsync(body);
       keep(answer);
@@ -94,11 +87,12 @@ export function usePayeeDecision(documentId: string) {
       reset();
       // The card moves focus next, to a control that this answer draws.
       await onThePage();
+      setBusy(false);
     }
   }
 
   return {
-    busy: isPending,
+    busy,
     refused,
     announcement,
     clearRefusal: () => {

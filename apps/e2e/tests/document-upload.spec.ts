@@ -49,16 +49,11 @@ test("Support stores a demo PDF sent under another name, and sees it read", asyn
   await expect(read).toBeEnabled();
   await read.click();
 
-  // The server stores the file, reads its text, then its fields: the steps, then the counts.
-  const steps = page.getByRole("list", { name: /^Steps for customer order/ });
-  await expect(steps).toContainText("Stored");
+  // The server stores the file, reads its text, then its fields: the counts.
+  // How the page shows that meanwhile is long-waits.spec.ts's.
   await expect(
     page.getByText(/^Read \d+ pages? and \d+ pieces? of text$/),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(steps).toContainText("Read the text");
-  await expect(steps).toContainText("Read what the document is");
-  await expect(steps).toContainText("Read the fields");
-
   await expectItsFields(page);
   // The document is in the address, so a reload follows it again, to the same fields.
   await expect(page).toHaveURL(/[?&]document=[0-9a-f-]{36}/);

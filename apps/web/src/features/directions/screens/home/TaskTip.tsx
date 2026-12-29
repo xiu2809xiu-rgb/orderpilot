@@ -65,7 +65,7 @@ function TipBox({
   children: ReactNode;
 }) {
   const box = useRef<HTMLSpanElement>(null);
-  const tip = useHoverTip(box, { holdsFocus: true });
+  const tip = useHoverTip(box, { aroundAButton: true });
   const touch = useMediaQuery(TOUCH);
   const wide = useMediaQuery(WIDE);
   return (

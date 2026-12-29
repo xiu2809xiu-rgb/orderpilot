@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DataTableColumn } from "@/components/common";
 import type { RowPage } from "@/components/common/data-table/useUrlQuery";
+import { startWork } from "@/components/common/longWork";
 import { toast } from "@/components/common/toast";
 import { onePage, printRows, type PrintWords } from "./printDocument";
 
@@ -23,17 +24,16 @@ export interface PrintSource<Row> {
 
 export interface PrintRun {
   start: () => Promise<void>;
-  /** True while rows are being gathered. */
+  /** True until the print dialog has closed. Another print does nothing until then. */
   running: boolean;
-  /** How far it has got, in words; empty when no print is running. */
-  preparing: string;
 }
 
 /**
  * Print: streams every row the filter shows into a print document of its own,
- * saying how far it has got, then opens the browser's print dialog. Leaving
- * the component that holds the hook cancels a running print, so that
- * component must stay mounted while a menu opens and closes.
+ * showing in the corner how far it has got, then opens the browser's print
+ * dialog. Leaving the component that holds the hook cancels a running print:
+ * its dialog would come up over another page. So that component must stay
+ * mounted while a menu opens and closes.
  */
 export function usePrint<Row>({
   title,
@@ -44,20 +44,22 @@ export function usePrint<Row>({
 }: PrintSource<Row>): PrintRun {
   const { t } = useTranslation("list-page");
   const { t: tc } = useTranslation("components");
-  const [progress, setProgress] = useState<{ done: number; total: number }>();
-  const running = useRef<AbortController | null>(null);
+  const [running, setRunning] = useState(false);
+  const current = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
-      running.current?.abort();
+      current.current?.abort();
     },
     [],
   );
 
   async function start() {
-    if (running.current) return;
+    if (current.current) return;
     const controller = new AbortController();
-    running.current = controller;
-    setProgress({ done: 0, total: 0 });
+    current.current = controller;
+    setRunning(true);
+    const work = startWork(t("print.preparing"));
+    controller.signal.addEventListener("abort", work.end);
     const words: PrintWords = {
       title,
       filters:
@@ -75,22 +77,17 @@ export function usePrint<Row>({
         columns: columns.filter((column) => column.exportValue),
         pages: pages ? pages() : onePage(rows),
         signal: controller.signal,
-        onProgress: (done, total) => {
-          setProgress({ done, total });
-        },
+        onProgress: work.tell,
+        onReady: work.end,
       });
     } catch {
       if (!controller.signal.aborted) toast.failed(t("print.failed"));
     } finally {
-      if (!controller.signal.aborted) setProgress(undefined);
-      running.current = null;
+      work.end();
+      setRunning(false);
+      current.current = null;
     }
   }
 
-  const preparing = progress
-    ? progress.total > 0
-      ? t("print.preparingCount", progress)
-      : t("print.preparing")
-    : "";
-  return { start, running: progress !== undefined, preparing };
+  return { start, running };
 }

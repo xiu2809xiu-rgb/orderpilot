@@ -348,6 +348,31 @@ describe("focus and the live region", () => {
   });
 });
 
+describe("reopening a field that has no Confirm", () => {
+  it.each([
+    ["its words were hidden", "incoterms"],
+    ["nothing was read for it", "unit price, line 1"],
+  ])("puts focus on Edit when %s", async (_, label) => {
+    const user = userEvent.setup();
+    const stand = serveReview();
+    for (const field of stand.fields) {
+      field.review = {
+        ...field.review,
+        status: "CORRECTED",
+        finalValue: "12.50",
+        reviewedAt: "2026-12-16T05:31:00.000Z",
+      };
+    }
+    mountReview();
+    await user.click(await button(`Reopen ${label}`));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: `Edit ${label}` }),
+      ).toHaveFocus();
+    });
+  });
+});
+
 describe("one press, one request, and what a refusal leaves", () => {
   it("sends one request for a double press, and turns every button off while it is on its way", async () => {
     const user = userEvent.setup();

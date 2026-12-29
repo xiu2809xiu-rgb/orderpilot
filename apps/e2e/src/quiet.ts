@@ -47,9 +47,13 @@ export function followRequests(page: Page): void {
 /**
  * Waits until the page has loaded and nothing it asked for is on its way.
  * Playwright's own "networkidle" never comes here: the live updates hold one
- * request open for as long as somebody is signed in.
+ * request open for as long as somebody is signed in. `but` names what the test
+ * itself holds back, which would never end either.
  */
-export async function untilQuiet(page: Page): Promise<void> {
+export async function untilQuiet(
+  page: Page,
+  { but = () => false }: { but?: (request: Request) => boolean } = {},
+): Promise<void> {
   const state = traffic.get(page);
   if (!state) {
     throw new Error(
@@ -60,7 +64,9 @@ export async function untilQuiet(page: Page): Promise<void> {
   await expect
     .poll(
       () => ({
-        onTheWay: [...state.onTheWay].map((request) => request.url()),
+        onTheWay: [...state.onTheWay]
+          .filter((request) => !but(request))
+          .map((request) => request.url()),
         quiet: Date.now() - state.quietSince >= QUIET_MS,
       }),
       {

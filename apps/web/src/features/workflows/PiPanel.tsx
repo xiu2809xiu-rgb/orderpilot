@@ -2,7 +2,7 @@ import type { OrderPi } from "@orderpilot/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorPanel, toast } from "@/components/common";
+import { ErrorPanel, ProgressButton, toast } from "@/components/common";
 import { UnsentText } from "@/components/form/UnsentText";
 import { Button } from "@/components/ui/button";
 import { CONTROL_SKIN } from "@/components/ui/controlSkin";
@@ -116,17 +116,15 @@ export function PiPanel({
             </div>
             {reissue.isError ? <ErrorPanel error={reissue.error} /> : null}
             <div className="flex flex-wrap gap-2">
-              <Button
+              <ProgressButton
                 type="submit"
                 variant="outline"
                 size="lg"
                 className="min-h-11"
-                disabled={reissue.isPending}
+                progress={reissue.isPending ? "working" : "idle"}
               >
-                {reissue.isPending
-                  ? t("pi.sending")
-                  : t("pi.confirm", { issue: pi.issue + 1 })}
-              </Button>
+                {t("pi.confirm", { issue: pi.issue + 1 })}
+              </ProgressButton>
               <Button
                 type="button"
                 variant="ghost"

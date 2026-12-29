@@ -4,7 +4,7 @@ import { useWorkflowsOpenRules } from "@/lib/api/generated/endpoints/workflows/w
 import type { AddedBlock, HomeBlock } from "./homeAccess";
 
 /** Entries each block lists before it points at the whole list. */
-const ROWS = 5;
+export const BLOCK_ROWS = 5;
 
 /**
  * The request behind each block of a role with no inbox, and behind the block
@@ -17,11 +17,11 @@ const ROWS = 5;
 export function useBlockQueries(block: HomeBlock, extra: AddedBlock | null) {
   const shown = (name: HomeBlock) => block === name || extra === name;
   const overdue = useTrackerList(
-    { overdue: "true", pageSize: ROWS },
+    { overdue: "true", pageSize: BLOCK_ROWS },
     { query: { enabled: shown("overdue") } },
   );
   const refused = useAuditViewerList(
-    { refusalsOnly: "true", pageSize: ROWS },
+    { refusalsOnly: "true", pageSize: BLOCK_ROWS },
     { query: { enabled: shown("refused") } },
   );
   const rules = useWorkflowsOpenRules({

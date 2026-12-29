@@ -88,7 +88,6 @@
     "title": "Hash chain",
     "description": "Each event's hash covers the one before it, so a changed, removed or reordered event shows here.",
     "check": "Check the chain",
-    "checking": "Checking",
     "never": "Not checked yet. Checking reads the whole trail, so it runs when you ask.",
     "ok": "Verified up to sequence {{n}}",
     "okEmpty": "Nothing to verify yet: the trail is empty.",

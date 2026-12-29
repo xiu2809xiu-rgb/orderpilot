@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useDocumentsPages,
   useDocumentsRead,
@@ -98,10 +99,9 @@ export function SparkPagePreview({
           onSettled={setOutcome}
         />
       ) : (
-        <div
+        <Skeleton
           aria-hidden="true"
           style={{ width: WIDTH_PX, aspectRatio: "595.28 / 841.89" }}
-          className="animate-pulse rounded-md bg-muted motion-reduce:animate-none"
         />
       )}
       {openTo !== null && drawn ? (

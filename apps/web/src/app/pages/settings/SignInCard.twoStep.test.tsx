@@ -21,6 +21,10 @@ describe("two-step on the Sign-in card", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "Checking two-step verification",
     );
+    // Its line has a place already, of two lines on a phone.
+    expect(
+      card().querySelector('li:first-child [data-slot="skeleton"]'),
+    ).toHaveClass("h-5", "max-sm:h-10");
   });
 
   it("shows two-step as off, with a quiet Turn on button", async () => {

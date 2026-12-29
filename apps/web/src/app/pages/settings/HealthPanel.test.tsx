@@ -34,6 +34,17 @@ describe("summariseHealth", () => {
 });
 
 describe("the system health section", () => {
+  it("stands in its own shape while it asks: the answer, its one line and the button", async () => {
+    server.use(http.get(STATUS, () => new Promise<Response>(() => undefined)));
+    renderSettings(<HealthPanel />, { role: "SYSTEM_ADMIN" });
+    const row = await screen.findByRole("listitem");
+    expect(within(row).getByRole("status")).toBeInTheDocument();
+    // "Last checked at …" takes one line, on a phone too.
+    const line = row.querySelector('[data-slot="skeleton"]');
+    expect(line).toHaveClass("h-5");
+    expect(line).not.toHaveClass("max-sm:h-10");
+  });
+
   it("says everything is working, and when it was checked, with the services behind a fold", async () => {
     server.use(http.get(STATUS, () => HttpResponse.json({ data: UP })));
     renderSettings(<HealthPanel />, { role: "SYSTEM_ADMIN" });

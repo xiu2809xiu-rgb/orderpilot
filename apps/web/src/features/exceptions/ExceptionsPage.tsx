@@ -123,9 +123,9 @@ export default function ExceptionsPage() {
         id: "customer",
         header: t("list.columns.customer"),
         cell: (row) => (
-          <span>
-            {row.customerName}{" "}
-            <span className="font-mono text-xs text-muted-foreground">
+          <span className="inline-flex max-w-[10rem] items-baseline gap-1">
+            <span className="min-w-0 truncate">{row.customerName}</span>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
               {row.customerNo}
             </span>
           </span>
@@ -139,7 +139,11 @@ export default function ExceptionsPage() {
         headerContent: (
           <CheckColumnFilter value={ruleFilter} onSelect={onSelectRule} />
         ),
-        cell: (row) => checkLabelOf(row.ruleLabel),
+        cell: (row) => (
+          <span className="block max-w-[8rem] truncate">
+            {checkLabelOf(row.ruleLabel)}
+          </span>
+        ),
         exportValue: (row) => checkLabelOf(row.ruleLabel),
       },
       {
@@ -150,6 +154,8 @@ export default function ExceptionsPage() {
             row={row}
             expectedLabel={t("list.columns.expected")}
             actualLabel={t("list.columns.actual")}
+            blockingLabel={t("list.impact.blocks")}
+            warningLabel={t("list.impact.warns")}
           />
         ),
         exportValue: (row) => `${row.summary} (${row.difference})`,
@@ -207,6 +213,7 @@ export default function ExceptionsPage() {
         title={t("title")}
         description={t("description")}
         meta={<DemoBadge kind="mock" />}
+        waiting={list.isPending ? "samples" : undefined}
         {...(count ?? {})}
       />
       <DataTable

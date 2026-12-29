@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { SelectMenu } from "@/components/common/SelectMenu";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +40,8 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
   const [confirming, setConfirming] = useState(false);
   const [fromRole, setFromRole] = useState<Role | "">("");
   const [toRole, setToRole] = useState<Role | "">("");
+  // Not `busy`, which a switch of the matrix can cause as well.
+  const [copying, setCopying] = useState(false);
   const same = fromRole !== "" && fromRole === toRole;
   const held = (role: Role | "") =>
     roles.find((access) => access.role === role)?.permissions ?? [];
@@ -74,11 +77,13 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
 
   async function submit() {
     if (!fromRole || !toRole) return;
+    setCopying(true);
     try {
       await onCopy({ fromRole, toRole });
     } catch {
       // The page shows the refusal or error with its trace id.
     }
+    setCopying(false);
     changeOpen(false);
   }
 
@@ -112,9 +117,14 @@ export function CopyRoleDialog({ roles, busy, onCopy }: CopyRoleDialogProps) {
               >
                 {t("matrix.copy.back")}
               </Button>
-              <Button disabled={busy} onClick={() => void submit()}>
+              <ProgressButton
+                progress={copying ? "working" : "idle"}
+                // An undone switch can be on its way while this question stands.
+                disabled={busy && !copying}
+                onClick={() => void submit()}
+              >
                 {t("matrix.copy.confirm")}
-              </Button>
+              </ProgressButton>
             </DialogFooter>
           </>
         ) : (

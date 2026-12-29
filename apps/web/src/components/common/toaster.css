@@ -1,0 +1,16 @@
+/* The tick of a message about something that is done draws itself, from its
+   short end. 12 is the length of its line. */
+.toast-tick path {
+  stroke-dasharray: 12;
+  animation: toast-draw var(--motion-slow) var(--ease-out);
+}
+@keyframes toast-draw {
+  from {
+    stroke-dashoffset: -12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-tick path {
+    animation: none;
+  }
+}

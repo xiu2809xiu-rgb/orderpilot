@@ -87,6 +87,7 @@ export default function VendorDetailPage() {
   return (
     <RecordState
       query={query}
+      shape={{ sentence: 2, note: 1, rows: 6, folds: 3 }}
       back={<BackToList to="/master-data/vendors" label={t("vendor.back")} />}
       notFoundTitle={t("vendor.notFoundTitle")}
       notFoundDescription={t("vendor.notFoundDescription", { no })}

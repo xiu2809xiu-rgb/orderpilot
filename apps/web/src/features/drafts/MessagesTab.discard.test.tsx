@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { axeViolations } from "@/test/axe";
 import {
   draft,
+  gate,
   loadPageWords,
   renderMessages,
   serveDrafts,
@@ -65,6 +66,19 @@ describe("discarding a message", () => {
       within(card).getByRole("button", { name: "Show the message" }),
     );
     expect(within(card).getByText(/being packed/)).toBeVisible();
+  });
+
+  it("shows the ring on Discard until the message is folded", async () => {
+    const { hold, open } = gate();
+    const { dialog, user, card } = await discarding({ hold });
+    const press = within(dialog).getByRole("button", { name: "Discard" });
+    await user.click(press);
+    expect(press).toHaveAttribute("data-progress", "working");
+    expect(press).toHaveFocus();
+    open();
+    expect(
+      await within(card).findByText(/Discarded by Sara Tan/),
+    ).toBeVisible();
   });
 
   it("says a changed message was not discarded", async () => {

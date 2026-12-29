@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useSessionStore } from "@/stores/session";
 import { HomeBody } from "./HomeBody";
 
@@ -8,6 +9,14 @@ import { HomeBody } from "./HomeBody";
  * and with its first view, not a page that changed under them.
  */
 export default function HomeScreen() {
+  // Every word file its parts use (app/pageWords.test.ts). One that is asked for
+  // only when the tasks are there would take the page away while it loads.
+  useTranslation([
+    "directions-home",
+    "directions-parts",
+    "directions-orders",
+    "home",
+  ]);
   const person = useSessionStore((state) => state.session?.user.id);
   return <HomeBody key={person} />;
 }

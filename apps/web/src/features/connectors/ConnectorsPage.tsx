@@ -78,9 +78,6 @@ export default function ConnectorsPage() {
         />
       ) : (
         <div aria-busy={checking} className="space-y-s4">
-          <p role="status" className="sr-only">
-            {checking ? t("check.running") : ""}
-          </p>
           {connectors.map((connector) => (
             <ConnectorCard
               key={connector.key}

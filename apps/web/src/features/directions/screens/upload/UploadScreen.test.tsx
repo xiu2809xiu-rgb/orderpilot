@@ -56,6 +56,9 @@ describe("the upload screen", () => {
         "PDF up to 10 MB, PNG or JPEG up to 8 MB, XLSX up to 5 MB, CSV up to 2 MB. Up to 5 files.",
       ),
     ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Upload and review" }),
+    ).toBeVisible();
     // The line says it is a demo on synthetic documents (ADR 0054 decision 6).
     expect(
       screen.getByText(
@@ -66,12 +69,21 @@ describe("the upload screen", () => {
     expect(
       screen.getByRole("button", { name: "Read with Spark" }),
     ).toBeDisabled();
+    expect(
+      screen.getByText("Add a file or use the demo purchase order first."),
+    ).toBeVisible();
+    // With no file there is no list of files, and nothing to say about one.
+    expect(screen.queryByRole("list", { name: "Files to read" })).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
-  it("gives a role that may not upload the reason, not the form", async () => {
+  it.each([
+    ["a role that may not upload", sessionFor("WAREHOUSE")],
+    ["somebody whose session has just ended", null],
+  ])("gives %s the reason, not the form", async (_, session) => {
     useSessionStore.setState({
-      status: "active",
-      session: sessionFor("WAREHOUSE"),
+      status: session ? "active" : "anonymous",
+      session,
     });
     upload();
     expect(
@@ -125,6 +137,8 @@ describe("the upload screen", () => {
       }),
     );
     expect(within(notes).queryByText(/invoice.pdf says/)).toBeNull();
+    // The button that was pressed has gone with its message.
+    expect(screen.getByRole("button", { name: "Choose files" })).toHaveFocus();
   });
 
   it("refuses a file over the size limit without reading it", async () => {
@@ -221,6 +235,8 @@ describe("the upload screen", () => {
     await answer(user, "synthetic");
     await user.click(screen.getByRole("button", { name: "Read with Spark" }));
     await openDemoReview(user);
+    // The server has just read this very file, so no scripted reading follows.
+    expect(screen.queryByText("Demo: this reading is scripted")).toBeNull();
     await screen.findByRole("heading", { name: "Review what Spark read" });
     expect(fetchMock).toHaveBeenCalledWith("/directions/po-4471-26.json");
     // Only the quantity is below the threshold, and its page image is this PO's own.
@@ -356,7 +372,7 @@ describe("the upload screen", () => {
     expect(screen.queryByRole("button", { name: "Finish review" })).toBeNull();
   });
 
-  it("says so, with a way to try again, when the demo document cannot be loaded", async () => {
+  it("says so when the demo document cannot be loaded, and opens its review once Try again gets it", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response("{}", { status: 500 }))),
@@ -371,7 +387,11 @@ describe("the upload screen", () => {
     expect(
       await screen.findByText("The demo document could not be loaded."),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    stubDemo();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Review what Spark read" }),
+    ).toBeVisible();
   });
 
   it("has no accessibility violations on the drop zone, with files, and on the review", async () => {

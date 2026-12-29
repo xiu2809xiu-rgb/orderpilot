@@ -21,7 +21,11 @@ import { TypeSection } from "./TypeSection";
  * It is the proof that the kits are used.
  */
 export default function KitScreen() {
-  const { t } = useTranslation("directions-kit");
+  const { t } = useTranslation([
+    "directions-kit",
+    "directions-kit-items",
+    "directions-parts",
+  ]);
   return (
     <div className="dx-sheet">
       <PageHeader title={t("title")} intro={t("intro")} />

@@ -141,6 +141,9 @@ export function UsersTab() {
                         canManage={canManage}
                         self={user.id === session?.user.id}
                         busy={change.isPending}
+                        changing={
+                          change.isPending && change.variables.id === user.id
+                        }
                         onToggle={toggle}
                         resetAvailable={resetAvailable}
                         resetting={reset.isPending}

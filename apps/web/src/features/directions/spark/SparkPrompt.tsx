@@ -10,7 +10,7 @@ interface SparkPromptProps {
   busy: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
-  /** The dictation button, which sits before Send. */
+  /** The language of dictation and the microphone, before Send. */
   beforeSend?: ReactNode;
 }
 
@@ -61,6 +61,7 @@ export function SparkPrompt({
         label={t("input.label")}
         placeholder={t("input.placeholder")}
         help={t("input.help")}
+        wordsHidden
         sendLabel={t("input.send")}
         stopLabel={t("input.stop")}
         busy={busy}

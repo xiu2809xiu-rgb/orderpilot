@@ -1,103 +1,114 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/components/parts/Section";
-import { Button } from "@/components/ui/button";
+import { sizeText } from "@/lib/sizeText";
+import { useKeepFocus } from "@/lib/useKeepFocus";
+import { useLongerThan } from "@/lib/useLongerThan";
 import { sampleFor, type PreviewName } from "./demoDocument";
-import { DeleteUpload } from "./DeleteUpload";
+import { DocumentBar } from "./DocumentBar";
+import { ReadingActions } from "./ReadingActions";
 import { ReadingError } from "./ReadingError";
 import { ReadingOutcome } from "./ReadingOutcome";
-import { ReadingSteps } from "./ReadingSteps";
-import { sizeText } from "@/lib/sizeText";
-import { VisionProgress } from "./VisionProgress";
+import { ReadingSkeleton } from "./ReadingSkeleton";
+import { waitOfReading, waitOfSending } from "./readingWait";
 import { isStillWorking, useDocumentReading } from "./useDocumentReading";
+import type { Sending } from "./useDocumentUpload";
+
+/** A reading that takes this long may go on without the person. */
+const LEAVE_AFTER_MS = 8_000;
 
 /**
- * Follows a stored document while the server reads it, about once a second,
- * and ends on what it found or the plain reason it found nothing. The document
- * id is in the address, so a reload goes on from where it was. The two sample
- * files go on to their scripted review, labelled as a demo, once they are read.
+ * One card for a document, from the moment its file is sent until it is read:
+ * its name, how far it is, and in the same place what came of it, or the plain
+ * reason why nothing did. The server is asked about once a second. The document
+ * is in the address, so a reload goes on from where it was.
  */
 export function ReadingStage({
+  sending,
   documentId,
+  onCancel,
   onDemo,
   onAgain,
-  focusOnOpen = false,
-  onFocused,
+  focusOnOpen,
   startPage,
 }: {
-  documentId: string;
+  /** The file while it is on its way; null once it is stored. */
+  sending: Sending | null;
+  /** The stored document; null while its file is on its way. */
+  documentId: string | null;
+  /** Stops the file that is on its way. */
+  onCancel: () => void;
   onDemo: (sample: PreviewName) => void;
   onAgain: () => void;
   /** True when the card takes the place of the Read button that was just pressed, which leaves the page. */
-  focusOnOpen?: boolean;
-  /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
-  onFocused?: () => void;
+  focusOnOpen: boolean;
   /** The page the address asks for, from a link in Spark. */
   startPage?: number;
 }) {
   const { t } = useTranslation("directions-intake");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!focusOnOpen) return;
-    heading.current?.focus();
-    onFocused?.();
-  }, [focusOnOpen, onFocused]);
-  const { query, retry, retrying } = useDocumentReading(documentId);
-  const document = query.data?.data;
+    if (focusOnOpen) heading.current?.focus();
+  }, [focusOnOpen]);
+  // Each step takes its own button with it: Cancel, Try again, Check again.
+  const keepFocus = useKeepFocus(heading);
+  const { document, failure, check, checking, retry, retrying } =
+    useDocumentReading(documentId);
+  const reading = document !== undefined && isStillWorking(document.status);
+  const long = useLongerThan(reading, LEAVE_AFTER_MS);
+  const waiting = sending !== null || reading;
+  const [waited, setWaited] = useState(waiting);
+  if (waiting && !waited) setWaited(true);
 
-  const failure = query.isError ? (
-    <ReadingError
-      error={query.error}
-      onCheck={() => void query.refetch()}
-      onAgain={onAgain}
-    />
-  ) : null;
-  // Nothing was ever answered: the address holds no document this visitor can reach.
-  if (failure && !document) {
-    return (
-      <Section title={t("readText.title")} work headingRef={heading}>
-        {failure}
-      </Section>
-    );
-  }
-  if (!document) {
-    return (
-      <Section title={t("readText.title")} work headingRef={heading}>
-        <p role="status" className="fs-14 text-muted-foreground">
-          {t("readText.checking", { name: documentId })}
-        </p>
-      </Section>
-    );
-  }
+  if (!sending && !document && failure === null) return <ReadingSkeleton />;
 
-  const sample = sampleFor(document.name);
-  // A deleted upload keeps no name, so none is ever drawn for one (ADR 0090).
-  const shownName =
-    document.status === "DELETED" ? t("delete.name") : document.name;
+  const name =
+    sending?.name ??
+    // A deleted upload keeps no name, so none is ever drawn for one (ADR 0090).
+    (document?.status === "DELETED" ? t("delete.name") : document?.name) ??
+    // The address holds no document this visitor can reach.
+    t("wait.unknown");
+  const wait = sending
+    ? waitOfSending(sending)
+    : reading
+      ? waitOfReading(document)
+      : null;
+  const sample = sampleFor(name);
   return (
-    <Section title={t("readText.title")} work headingRef={heading}>
-      <div className="flex flex-col gap-4">
-        {failure}
-        <p className="fs-14 numeral text-muted-foreground">
-          {t("send.facts", {
-            name: shownName,
-            size: sizeText(t, document.byteSize),
-            fingerprint: document.fingerprint,
-          })}
+    <Section
+      title={name}
+      intro={
+        document
+          ? t("send.facts", {
+              size: sizeText(t, document.byteSize),
+              fingerprint: document.fingerprint,
+            })
+          : sending
+            ? sizeText(t, sending.size)
+            : undefined
+      }
+      work
+      headingRef={heading}
+      className="wrap-anywhere"
+    >
+      <div className="flex flex-col gap-4" {...keepFocus}>
+        {/* The bar says each step, and goes with the last one: a screen reader hears the end from here. */}
+        <p role="status" className="sr-only">
+          {waited && document && !reading ? t("wait.over") : null}
         </p>
-        <div role="status" aria-live="polite">
-          <ReadingSteps
-            steps={document.steps}
-            name={shownName}
-            failed={
-              document.status === "REFUSED" || document.status === "FAILED"
-            }
+        {failure === null ? null : (
+          <ReadingError
+            error={failure}
+            checking={checking}
+            onCheck={check}
+            onAgain={onAgain}
           />
-          {document.vision && isStillWorking(document.status) ? (
-            <VisionProgress vision={document.vision} />
-          ) : null}
-        </div>
-        {isStillWorking(document.status) ? null : (
+        )}
+        {/* One bar from the first byte to the last field. */}
+        {wait ? (
+          <DocumentBar name={name} wait={wait} stalled={failure !== null} />
+        ) : null}
+        {document && !reading ? (
           <ReadingOutcome
             document={document}
             demo={
@@ -112,24 +123,17 @@ export function ReadingStage({
               if (sample) onDemo(sample);
             }}
           />
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          {isStillWorking(document.status) ? null : (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onAgain}
-              className="pointer-coarse:h-11"
-            >
-              {t("readText.again")}
-            </Button>
-          )}
-          <DeleteUpload
-            documentId={document.id}
-            status={document.status}
-            onDeleted={onAgain}
+        ) : null}
+        {sending || document ? (
+          <ReadingActions
+            sending={sending}
+            document={document}
+            onCancel={onCancel}
+            onAgain={onAgain}
+            // Nobody can say that it goes on while the server does not answer.
+            mayLeave={long && failure === null}
           />
-        </div>
+        ) : null}
       </div>
     </Section>
   );

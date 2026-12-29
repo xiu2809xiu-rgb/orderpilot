@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_QUERY, type TableSort } from "./types";
 import {
+  allPages,
   apiParams,
   isDay,
   queryFromUrl,
@@ -189,6 +190,33 @@ describe("what the API is asked for", () => {
     expect(asked(byCountry, LATE_FIRST)).toEqual(["late", "desc"]);
     expect(asked(null)).toEqual([undefined, undefined]);
     expect(asked(byCountry)).toEqual([undefined, undefined]);
+  });
+});
+
+describe("every row of a list", () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, at) => at);
+
+  it("tells after each page how many are in", async () => {
+    const told: string[] = [];
+    const all = await allPages(
+      (page) =>
+        Promise.resolve({
+          data: rows(page < 3 ? 200 : 50),
+          meta: { total: 450 },
+        }),
+      (done, total) => told.push(`${String(done)} of ${String(total)}`),
+    );
+    expect(all).toHaveLength(450);
+    expect(told).toEqual(["200 of 450", "400 of 450", "450 of 450"]);
+  });
+
+  it("never tells of more than there are, when the list grows while it is read", async () => {
+    const told: string[] = [];
+    await allPages(
+      () => Promise.resolve({ data: rows(3), meta: { total: 2 } }),
+      (done, total) => told.push(`${String(done)} of ${String(total)}`),
+    );
+    expect(told).toEqual(["3 of 3"]);
   });
 });
 

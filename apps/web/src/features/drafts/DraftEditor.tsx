@@ -9,6 +9,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import {
   applyServerError,
   FormShell,
@@ -160,17 +161,16 @@ export function DraftEditor({
         rows={12}
       />
       <div className="flex flex-wrap gap-2 max-sm:flex-col">
-        <Button
+        <ProgressButton
           type="button"
           variant="outline"
           className="max-sm:min-h-11"
-          aria-disabled={busy}
-          aria-busy={busy}
+          progress={busy ? "working" : "idle"}
           onClick={run}
         >
           <Check aria-hidden="true" />
-          {t(busy ? "actions.saving" : "actions.save")}
-        </Button>
+          {t("actions.save")}
+        </ProgressButton>
         <Button
           type="button"
           variant="ghost"

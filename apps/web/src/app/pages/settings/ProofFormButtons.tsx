@@ -1,3 +1,4 @@
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 
 interface ProofFormButtonsProps {
@@ -41,9 +42,9 @@ export function ProofFormButtons({
         >
           {cancelLabel}
         </Button>
-        <Button type="submit" disabled={busy}>
+        <ProgressButton type="submit" progress={busy ? "working" : "idle"}>
           {submitLabel}
-        </Button>
+        </ProgressButton>
       </div>
     </>
   );

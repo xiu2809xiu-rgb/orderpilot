@@ -31,7 +31,6 @@
   },
   "check": {
     "action": "Check connections",
-    "running": "Checking connections",
     "failed": "The check did not run: {{reason}}",
     "trace": "Trace ID {{id}}."
   },

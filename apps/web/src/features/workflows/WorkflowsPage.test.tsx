@@ -13,6 +13,8 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
+import { holdBack } from "@/test/holdBack";
 import { server } from "@/test/server";
 import workflows from "./index";
 import { renderWorkflowPage } from "./render";
@@ -166,6 +168,21 @@ describe("the task inbox", () => {
       "/workflows/sprs/SPR-20261102-0002",
     );
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("keeps the place of its numbers and its label until the tasks are there", async () => {
+    server.use(getWorkflowsMyTasksMockHandler(page([TASK], 3)));
+    const letGo = holdBack("*/api/v1/workflows/*");
+    open("LOGISTICS");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "My tasks" }),
+    ).toBeVisible();
+    // The count, the samples, and the label of a stored order's tasks.
+    expect(headBlocks()).toHaveLength(3);
+    expect(headBlocks().at(-1)?.textContent).toBe("Synthetic demo data");
+    letGo();
+    expect(await screen.findByText("1 record")).toBeInTheDocument();
+    expect(headBlocks()).toEqual([]);
   });
 
   it("puts the samples under their own heading, and counts only the stored orders' tasks (#703)", async () => {

@@ -59,7 +59,7 @@ export function PictureEditor({ imageFailed }: { imageFailed: boolean }) {
     return query.isPending ? (
       <div role="status" aria-busy="true">
         <span className="sr-only">{t("account.picture.loading")}</span>
-        <Skeleton className="h-10 w-40" aria-hidden="true" />
+        <Skeleton className="h-9 w-40 pointer-coarse:h-11" aria-hidden="true" />
       </div>
     ) : (
       <div className="w-full">

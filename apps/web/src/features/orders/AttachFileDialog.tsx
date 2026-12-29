@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -109,17 +110,15 @@ export function AttachFileDialog({ orderNo, onClose }: AttachFileDialogProps) {
           >
             {t("attachments.dialog.cancel")}
           </Button>
-          <Button
+          <ProgressButton
             type="button"
             className="pointer-coarse:h-11 aria-disabled:cursor-not-allowed"
+            progress={busy ? "working" : "idle"}
             aria-disabled={!ready || undefined}
-            aria-busy={busy || undefined}
             onClick={press}
           >
-            {t(
-              busy ? "attachments.dialog.working" : "attachments.dialog.attach",
-            )}
-          </Button>
+            {t("attachments.dialog.attach")}
+          </ProgressButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Session } from "@orderpilot/shared";
+import { useGlide } from "@/components/ui/useGlide";
 import { PicturesNavCount } from "./PicturesNavCount";
 import { SECTION_GROUPS, visibleSections, type SectionId } from "./sections";
 import "./settings.css";
@@ -20,6 +21,7 @@ export function SettingsNav({
 }) {
   const { t } = useTranslation("settings");
   const nav = useRef<HTMLElement>(null);
+  const strip = useGlide("aria-current", "page", nav);
   const sections = visibleSections(session);
 
   // On a phone the row scrolls inside its box: keep the current pill in view.
@@ -34,7 +36,7 @@ export function SettingsNav({
   }, [current]);
 
   return (
-    <nav ref={nav} aria-label={t("nav.label")} className="sx-nav">
+    <nav ref={strip} aria-label={t("nav.label")} className="sx-nav">
       {SECTION_GROUPS.map((group) => {
         const items = sections.filter((section) => section.group === group);
         if (items.length === 0) return null;

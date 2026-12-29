@@ -2,6 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
+import { held } from "@/test/held";
+import { watchProgress } from "@/test/watchProgress";
 import {
   CODES,
   codesAnswer,
@@ -62,6 +64,29 @@ describe("the setup dialog", () => {
       name: "QR code for your authenticator app",
     });
     expect(bodies).toEqual([{ password: "right-pass" }]);
+  });
+
+  it("shows the ring on Continue until the code to scan is there, and Cancel waits", async () => {
+    const user = userEvent.setup();
+    await open(user, false);
+    const answer = held();
+    record("/setup", async () => {
+      await answer.promise;
+      return setupAnswer();
+    });
+    await user.type(password(), "right-pass");
+    const go = within(dialog()).getByRole("button", { name: "Continue" });
+    const seen = watchProgress(go);
+    await user.click(go);
+    expect(go).toHaveAttribute("data-progress", "working");
+    expect(
+      within(dialog()).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+    answer.release();
+    await screen.findByRole("img", {
+      name: "QR code for your authenticator app",
+    });
+    expect(seen).toEqual(["at rest", "working", "gone"]);
   });
 
   it("asks for the password again, and says so, when it is left empty", async () => {

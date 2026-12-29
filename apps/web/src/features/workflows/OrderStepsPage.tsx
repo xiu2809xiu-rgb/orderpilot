@@ -68,7 +68,10 @@ export default function OrderStepsPage() {
               })
             : undefined
         }
-        meta={<MockBadges mock={query.data?.meta.mock} />}
+        waiting={query.isPending ? "record" : undefined}
+        meta={
+          <MockBadges mock={query.isPending ? false : query.data?.meta.mock} />
+        }
       />
       <QueryBoundary query={query}>
         {flow ? (

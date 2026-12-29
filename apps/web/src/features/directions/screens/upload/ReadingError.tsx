@@ -6,9 +6,10 @@ import {
   AlertTitle,
 } from "@/components/kit/Alert";
 import { CopyButton } from "@/components/common/CopyButton";
+import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
-import { ApiError } from "@/lib/api/errors";
 import { describeError } from "@/lib/errors";
+import { isGone } from "./useDocumentReading";
 
 /**
  * Says that asking how reading is going failed, with the trace id to quote.
@@ -19,17 +20,20 @@ import { describeError } from "@/lib/errors";
  */
 export function ReadingError({
   error,
+  checking,
   onCheck,
   onAgain,
 }: {
   error: unknown;
+  /** Check again was pressed, and the answer is on its way. */
+  checking: boolean;
   onCheck: () => void;
   onAgain: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const { t: tc } = useTranslation("common");
   const { message, traceId } = describeError(error, tc);
-  const gone = error instanceof ApiError && error.status === 404;
+  const gone = isGone(error);
   return (
     <Alert variant={gone ? "default" : "destructive"}>
       <AlertTitle>
@@ -47,15 +51,16 @@ export function ReadingError({
       ) : null}
       <AlertAction className="flex-wrap">
         {gone ? null : (
-          <Button
+          <ProgressButton
             type="button"
             variant="outline"
             size="sm"
+            progress={checking ? "working" : "idle"}
             onClick={onCheck}
             className="pointer-coarse:h-11"
           >
             {t("readText.checkingRetry")}
-          </Button>
+          </ProgressButton>
         )}
         <Button
           type="button"

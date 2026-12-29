@@ -1,0 +1,65 @@
+/* What a button shows of the work it started (ProgressButton): a ring while it
+   runs and a tick once it is done, 16 px as every icon in a button. The button
+   keeps its colour, its words and its width. No layer, so these rules win over
+   the utilities of the page the button stands on. */
+.pg-mark {
+  display: inline-flex;
+  animation: pg-in var(--motion-fast) var(--ease-out);
+}
+[data-progress="working"] {
+  cursor: progress;
+}
+
+/* The buttons that wait for it turn grey only after a moment, so a save that is
+   quicker than that does not make them blink. While nothing works, a button that
+   is off says so at once, and the keyboard's ring never waits. */
+body:has([data-progress="working"])
+  button:is(:disabled, [aria-disabled="true"]):not(
+    [data-progress],
+    :focus-visible
+  ) {
+  transition-delay: 300ms;
+}
+
+/* In the place of the icon before the words. */
+.pg-for-icon > .pg-mark + svg {
+  display: none;
+}
+
+/* Without an icon it stands over the words. They stay on the page, unseen, for
+   the button's width and for its name. */
+.pg-over-words {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+.pg-over-words > :not(.pg-mark) {
+  opacity: 0;
+}
+.pg-over-words > .pg-mark {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The tick draws itself, from its short end. 23 is the length of its line. */
+.pg-tick path {
+  stroke-dasharray: 23;
+  animation: pg-draw var(--motion-base) var(--ease-out);
+}
+@keyframes pg-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pg-draw {
+  from {
+    stroke-dashoffset: -23;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-mark,
+  .pg-tick path {
+    animation: none;
+  }
+}

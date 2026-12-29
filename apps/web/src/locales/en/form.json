@@ -2,7 +2,6 @@
   "requiredNote": "Fields marked * are required.",
   "save": {
     "label": "Save",
-    "saving": "Saving...",
     "noChanges": "No changes to save."
   },
   "draft": {

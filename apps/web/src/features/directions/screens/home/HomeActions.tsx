@@ -18,7 +18,7 @@ export function HomeActions({
   const { t } = useTranslation("directions-home");
   if (!create && !upload) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="dx-late flex flex-wrap items-center gap-3">
       {upload ? (
         <Button asChild size="lg" className="h-12 px-6 text-base">
           <Link to={UPLOAD_PATH}>

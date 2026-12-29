@@ -6,13 +6,19 @@ import { useSessionStore } from "@/stores/session";
  * The one thing this person can do about an order: the open task of theirs
  * that belongs to it, from the same tasks the home screen lists. A role with
  * no task on this order has no action here, and the page says so rather than
- * showing a button that does nothing. A role with no inbox at all is not told.
+ * showing a button that does nothing.
  */
 export function useOrderAction(orderNo: string): {
   task: WorkflowTask | null;
-  isPending: boolean;
-  /** Whether the role holds tasks at all: a role without an inbox is told nothing about one. */
-  hasInbox: boolean;
+  /**
+   * Whether this person's tasks are here. Not while they are on their way or
+   * could not be read, and never for a role that holds none.
+   */
+  isKnown: boolean;
+  /** On their way, and not asked again after a failure: worth a moment's wait. */
+  coming: boolean;
+  /** Asks for them again, if they could not be read. */
+  askAgain: () => void;
 } {
   const mayHaveTasks = useSessionStore(
     (state) => state.session?.permissions.includes("tasks.complete") ?? false,
@@ -21,10 +27,13 @@ export function useOrderAction(orderNo: string): {
     { pageSize: 50 },
     { query: { enabled: mayHaveTasks } },
   );
-  const task = tasks.data?.data.find((item) => item.orderNo === orderNo);
+  const mine = tasks.data?.data;
   return {
-    task: task ?? null,
-    isPending: mayHaveTasks && tasks.isPending,
-    hasInbox: mayHaveTasks,
+    task: mine?.find((item) => item.orderNo === orderNo) ?? null,
+    isKnown: mine !== undefined,
+    coming: tasks.isLoading && tasks.failureCount === 0,
+    askAgain: () => {
+      if (tasks.isError) void tasks.refetch();
+    },
   };
 }

@@ -95,6 +95,7 @@
 }
 .home-line-detail {
   flex: 1 1 100%;
+  min-width: 0;
   max-width: var(--dx-measure);
 }
 .home-line-link::after {
@@ -188,7 +189,7 @@
   display: none;
 }
 /* `:where` keeps this rule weaker than the two after it, which fill a dot. */
-.home-timeline :where(.home-entry:not(.home-more, [data-mark="none"]))::after {
+.home-timeline :where(.home-entry:not(.home-more))::after {
   content: "";
   position: absolute;
   inset-block-start: calc(var(--home-dot) - 5px);

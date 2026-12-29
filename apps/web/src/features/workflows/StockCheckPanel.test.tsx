@@ -11,7 +11,10 @@ import {
 } from "@/lib/api/generated/endpoints/workflows/workflows.msw";
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
+import { held } from "@/test/held";
+import { lateNews } from "@/test/lateNews";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import OrderStepsPage from "./OrderStepsPage";
 import { renderWorkflowPage } from "./render";
 
@@ -138,12 +141,12 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
       await screen.findByRole("button", { name: "No, the stock is short" }),
     );
 
-    const held = await screen.findByText(
+    const line = await screen.findByText(
       /the stock is short\. The order is held/,
     );
     expect(sent).toEqual({ stockCoversOrder: false });
     await waitFor(() => {
-      expect(held).toHaveFocus();
+      expect(line).toHaveFocus();
     });
     const toast = useToastStore.getState().items.at(-1);
     expect(toast?.message).toBe(
@@ -156,6 +159,46 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     expect(
       await screen.findByRole("button", { name: "Yes, it covers the order" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the ring on the answer that was given until the page has it, and the other one waits", async () => {
+    const reply = held();
+    let given: boolean | null = null;
+    server.use(
+      http.get(`*/api/v1/workflows/orders/${ORDER}/flow`, () =>
+        HttpResponse.json(flow(given)),
+      ),
+      getWorkflowsCheckStockMockHandler(async () => {
+        await reply.promise;
+        given = false;
+        return { data: RESULT };
+      }),
+    );
+    openOrder("PRODUCT_MANAGER");
+    const no = await screen.findByRole("button", {
+      name: "No, the stock is short",
+    });
+    const yes = screen.getByRole("button", {
+      name: "Yes, it covers the order",
+    });
+    const states = watchProgress(no);
+    const beside = watchProgress(yes);
+    lateNews();
+
+    fireEvent.click(no);
+    await waitFor(() => {
+      expect(yes).toBeDisabled();
+    });
+    expect(no).toHaveAttribute("data-progress", "working");
+    // Not switched off, so the keyboard stays on it.
+    expect(no).toBeEnabled();
+
+    reply.release();
+    await waitFor(() => {
+      expect(no).not.toBeInTheDocument();
+    });
+    expect(states).toEqual(["at rest", "working", "gone"]);
+    expect(beside).toEqual(["at rest", "gone"]);
   });
 
   it("lets every other role read that the check waits on the product manager, with no answer to give", async () => {
@@ -202,6 +245,10 @@ describe("the stock check on an order's steps page (#251, point 4)", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent("trace-stock-1");
+    // The work is over, though the answer was refused.
+    expect(
+      screen.getByRole("button", { name: "Yes, it covers the order" }),
+    ).not.toHaveAttribute("data-progress");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText(/the stock covers the order\. Support checks/),

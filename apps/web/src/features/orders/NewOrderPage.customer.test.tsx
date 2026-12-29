@@ -10,6 +10,7 @@ import {
   draftDetail,
   errorBody,
   fakeServer,
+  holdBack,
   http,
   HttpResponse,
   NEW_ORDER_NO,
@@ -54,19 +55,6 @@ function answerCustomer(
     }),
   );
   return reads;
-}
-
-/** Holds a read back until the function it gives is called. The answer is the next handler's. */
-function holdBack(path: string) {
-  const held = Promise.withResolvers<undefined>();
-  server.use(
-    http.get(path, async () => {
-      await held.promise;
-    }),
-  );
-  return () => {
-    held.resolve(undefined);
-  };
 }
 
 /** Notes every address that is asked for while `during` runs. */

@@ -17,8 +17,10 @@ import { useToastStore } from "@/components/common/toast";
 import { createQueryClient } from "@/lib/query";
 import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
+import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
 import GovernancePage from "./GovernancePage";
 
@@ -861,6 +863,7 @@ describe("GovernancePage", () => {
 
   it("refuses real data to every provider by default", async () => {
     signIn("SYSTEM_ADMIN");
+    const answer = held();
     server.use(
       http.get("*/api/v1/governance/ai-destinations", () =>
         HttpResponse.json({
@@ -873,22 +876,31 @@ describe("GovernancePage", () => {
           ],
         }),
       ),
-      http.post("*/api/v1/governance/ai-destinations/check", () =>
-        HttpResponse.json({
+      http.post("*/api/v1/governance/ai-destinations/check", async () => {
+        await answer.promise;
+        return HttpResponse.json({
           data: {
             allowed: false,
             rule: "synthetic-only",
             reason: "Only synthetic data may leave.",
           },
-        }),
-      ),
+        });
+      }),
     );
     renderPage();
     await userEvent.click(
       await screen.findByRole("tab", { name: "Data sent to AI" }),
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Check" }));
+    const check = await screen.findByRole("button", { name: "Check" });
+    const states = watchProgress(check);
+    await userEvent.click(check);
+    await waitFor(() => {
+      expect(check).toHaveAttribute("data-progress", "working");
+    });
+    answer.release();
     expect(await screen.findByText("Refused")).toBeInTheDocument();
+    // An answer is no work done, so it gets no tick.
+    expect(states).toEqual(["at rest", "working", "at rest"]);
     expect(
       screen.getByText("Only synthetic data may leave."),
     ).toBeInTheDocument();

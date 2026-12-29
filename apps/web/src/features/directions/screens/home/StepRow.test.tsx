@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { useSessionStore } from "@/stores/session";
+import { holdBack } from "@/test/holdBack";
 import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { FLOW, loadHomeNamespaces, renderHome, serveHome } from "./homeTestKit";
@@ -79,6 +80,21 @@ describe("the orders in each step", () => {
     expect(
       await within(await row()).findByText("106 sample orders"),
     ).toBeVisible();
+  });
+
+  it("keep a place for how many they count while they load, and none when they cannot", async () => {
+    serveHome({ flowStatus: 500 });
+    const come = holdBack("*/api/v1/tracker/flow");
+    renderHome("SUPPORT");
+    const heading = await screen.findByRole("heading", {
+      name: "Orders in each step",
+    });
+    const block = () =>
+      heading.parentElement?.querySelector('[data-slot="skeleton"]');
+    expect(block()).toBeInTheDocument();
+    come();
+    await within(await row()).findByRole("alert");
+    expect(block()).toBeNull();
   });
 
   it("lead nowhere for a role that may not read Orders", async () => {

@@ -5,6 +5,7 @@ import { formatDay } from "@/lib/format";
 import { orderHref } from "../home/homeLinks";
 import { FoldedFacts } from "./FoldedFacts";
 import { HeldAtCell } from "./HeldAtCell";
+import { orderBlocks } from "./orderBlocks";
 import { foldedAt, type Fit } from "./orderFit";
 import { OrderCell } from "./OrderCell";
 import { AgeCell, DocsCell, StockCell, ValueCell } from "./OrderFigures";
@@ -67,6 +68,7 @@ export function orderColumns({
   const day = (value: string | null) =>
     value ? formatDay(value) : t("cells.notSet");
   const folded = foldedAt(fit);
+  const blocks = orderBlocks(fit);
   // The tracker has answered for this row only when it is not down and the
   // row is not one it never heard of (any order entered here): DocsCell's
   // `answered` prop, read the same way here and in FoldedFacts.tsx.
@@ -102,6 +104,7 @@ export function orderColumns({
           />
         );
       },
+      placeholder: blocks.orderNo,
       exportValue: (row) => row.orderNo,
       sortable: true,
       hideable: false,
@@ -148,6 +151,7 @@ export function orderColumns({
           hideLate={ageColumnShown}
         />
       ),
+      placeholder: blocks.step,
       exportValue: (row) => row.status?.label ?? row.workflowStatus ?? "",
       sortable: true,
     },

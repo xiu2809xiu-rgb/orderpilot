@@ -8,6 +8,7 @@ import {
 } from "./serverErrors";
 import { pendingLookupsOf } from "./pendingLookups";
 import type { DraftControl } from "./useDraft";
+import { noteSave, noteSaveWentThrough } from "./useSaveProgress";
 import { isSameViewer, useMountViewer } from "./useViewerChanged";
 
 interface FormSaveOptions<O, R> {
@@ -21,6 +22,8 @@ interface FormSaveOptions<O, R> {
    * { customerNo: "customer", "lines.*.itemNo": "lines.*.item" }.
    */
   serverPaths?: PathMap;
+  /** Names this save where a form has more than one, so its own button shows it. */
+  name?: string;
 }
 
 /**
@@ -34,7 +37,7 @@ interface FormSaveOptions<O, R> {
  */
 export function useFormSave<T extends FieldValues, O = T, R = unknown>(
   form: UseFormReturn<T, unknown, O>,
-  { onSave, onSaved, draft, serverPaths }: FormSaveOptions<O, R>,
+  { onSave, onSaved, draft, serverPaths, name }: FormSaveOptions<O, R>,
 ): () => Promise<void> {
   const mountViewer = useMountViewer();
   // What the person had when they pressed Save. Fields stay editable during a
@@ -98,6 +101,7 @@ export function useFormSave<T extends FieldValues, O = T, R = unknown>(
         applyServerError(error, form, serverPaths);
         return;
       }
+      noteSaveWentThrough(form.control);
       // The sent values become the clean state; later typing stays unsaved.
       const saved = sent.current ?? form.getValues();
       const typedSince =
@@ -117,6 +121,7 @@ export function useFormSave<T extends FieldValues, O = T, R = unknown>(
   return () => {
     if (busy.current) return Promise.resolve();
     busy.current = true;
+    noteSave(form.control, name);
     if (pending.count === 0) {
       // The common path stays synchronous: nothing may slip in before submit.
       sent.current = structuredClone(form.getValues());

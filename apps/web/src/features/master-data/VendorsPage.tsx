@@ -3,7 +3,6 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { VendorRow } from "@orderpilot/shared";
 import {
-  allPages,
   apiParams,
   RecordLink,
   useUrlQuery,
@@ -68,6 +67,8 @@ function vendorColumns(
       id: "overduePurchaseOrders",
       header: t("vendors.columns.late"),
       cell: (row) => <LateCount count={row.overduePurchaseOrders} />,
+      // Most vendors have none.
+      placeholder: null,
       exportValue: (row) => row.overduePurchaseOrders,
       sortable: true,
     },
@@ -120,7 +121,7 @@ const ACTIONS = readOnlyActions<VendorRow>();
  * them. Read-only. Bank details are on a vendor's own page, masked by role.
  */
 export default function VendorsPage() {
-  const { t } = useTranslation("master-data");
+  const { t } = useTranslation(["master-data", "list-page", "form"]);
   const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
   const params: MasterDataVendorsParams = apiParams(
     query,
@@ -153,13 +154,8 @@ export default function VendorsPage() {
       onQueryChange={setQuery}
       list={list}
       actions={ACTIONS}
-      exportOptions={{
-        fileName: "vendors",
-        loadRows: () =>
-          allPages(async (page) =>
-            masterDataVendors({ ...params, page, pageSize: 200 }),
-          ),
-      }}
+      loadPage={(page) => masterDataVendors({ ...params, page, pageSize: 200 })}
+      exportOptions={{ fileName: "vendors" }}
       empty={{
         title: t("vendors.emptyTitle"),
         description: t("emptyDescription"),
