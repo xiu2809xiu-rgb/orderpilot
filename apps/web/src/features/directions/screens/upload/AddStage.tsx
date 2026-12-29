@@ -31,7 +31,7 @@ export function AddStage({
   uploads,
   sender,
   onSample,
-  focusOnOpen = false,
+  focusOnOpen,
   onFocused,
 }: {
   /** Out of sight while the card stands in its place, with its answers kept for a file that is not taken. */
@@ -41,9 +41,9 @@ export function AddStage({
   /** The sample Spark will read, from the demo button. */
   onSample: (sample: PreviewName) => void;
   /** True when the form takes the place of the Add another file button that was just pressed, which leaves the page. */
-  focusOnOpen?: boolean;
+  focusOnOpen: boolean;
   /** Called once the heading has taken focus, so the screen can forget the press: a later Back or Forward is not one. */
-  onFocused?: () => void;
+  onFocused: () => void;
 }) {
   const { t } = useTranslation("directions-intake");
   const { rows, refused, add, remove, dismiss } = uploads;
@@ -61,7 +61,7 @@ export function AddStage({
   useEffect(() => {
     if (!focusOnOpen) return;
     heading.current?.focus();
-    onFocused?.();
+    onFocused();
   }, [focusOnOpen, onFocused]);
   const list = useRef<HTMLUListElement>(null);
   const zone = useRef<HTMLDivElement>(null);

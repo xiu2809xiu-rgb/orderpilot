@@ -516,6 +516,25 @@ describe("sending a file to be stored", () => {
     },
   );
 
+  it("does not show a reason again that was read before another document was opened", async () => {
+    serveSlowly("other.pdf", 400).release();
+    const { user, router } = await addPdfs(pdf("po.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(await screen.findByText(/This PDF is protected/)).toBeVisible();
+    await act(async () => {
+      await router.navigate(
+        "/upload?document=0192b2b0-0000-7000-8000-000000000a09",
+      );
+    });
+    await screen.findByText("Read 1 page and 12 pieces of text");
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    await waitFor(() => {
+      expect(read()).toBeVisible();
+    });
+    expect(screen.queryByText(/This PDF is protected/)).toBeNull();
+  });
+
   it("does not disturb the demo that was started while the file was on its way", async () => {
     stubDemo();
     const store = serveSlowly("slow.pdf");
