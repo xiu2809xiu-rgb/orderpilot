@@ -278,6 +278,55 @@ describe("what comes in the place of a placeholder", () => {
     expect(must(runs.at(-1)).entry.tagName).toBe("P");
   });
 
+  it("does not fade where it says again what was said, nor does the card that holds those words", async () => {
+    const card = (body: ReactNode) => (
+      <section style={{ border: "1px solid" }}>
+        <h2>Lines</h2>
+        {body}
+      </section>
+    );
+    await fills(
+      <article key="waiting">
+        <h1>New order</h1>
+        {card(<Skeleton />)}
+      </article>,
+      <article key="there">
+        <h1>New order</h1>
+        <p>Not saved yet</p>
+        {card(<p>3 lines</p>)}
+      </article>,
+    );
+    expect(fadingIn()).toEqual(["Not saved yet", "3 lines"]);
+    // Only the block: a picture of the card would lie over its title.
+    expect(pictures().map(({ style }) => style.borderWidth)).toEqual(["0px"]);
+  });
+
+  it.each([
+    [
+      "lay under a block",
+      <Skeleton key="unseen">
+        <b>Mock</b>
+      </Skeleton>,
+    ],
+    [
+      "were only for a screen reader",
+      <b key="unseen" className="sr-only">
+        Mock
+      </b>,
+    ],
+  ])("fades in where the same words %s", async (_, unseen) => {
+    await fills(
+      <article key="waiting">
+        {unseen}
+        <Skeleton />
+      </article>,
+      <article key="there">
+        <b>Mock</b>
+      </article>,
+    );
+    expect(fadingIn()).toEqual(["Mock"]);
+  });
+
   it("fades in though another block still waits beside it", async () => {
     await fills(
       <>

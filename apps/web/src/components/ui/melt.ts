@@ -13,6 +13,9 @@ const MOTION = {
 /** The page, or the dialog, that a block stands in. The frame around the page never changes. */
 const ROOM = '[role="dialog"], main > *';
 
+/** What lies under a block, or is only for a screen reader: nobody saw it. */
+const UNSEEN = '[data-slot="skeleton"], .dx-bone, .sr-only';
+
 /** What the box of a block, or of a frame around it, is drawn with. */
 const DRAWN = [
   "backgroundColor",
@@ -108,9 +111,35 @@ function pictureOf({ box, strength, drawn }: Seen, from: DOMRect) {
   return picture;
 }
 
-/** Lays pictures of what has gone over the room, and lets them melt away. */
-function meltIn(room: Element, gone: ReadonlySet<Seen>): void {
-  const boxes = [...gone].filter(wasDrawn);
+/** An element by what it is and all that it says. */
+const saying = ({ tagName, textContent }: Element) =>
+  `${tagName} ${textContent}`;
+
+/** What a person could read in an element: as a whole, and in each of its parts. */
+const wordsIn = (element: Element) =>
+  [element, ...element.querySelectorAll("*")]
+    .filter(
+      (part) =>
+        part.textContent &&
+        !part.closest(UNSEEN) &&
+        !part.querySelector(UNSEEN),
+    )
+    .map(saying);
+
+/**
+ * Lays pictures of what has gone over the room, and lets them melt away. A
+ * frame whose words are there again stands there again itself, and a picture
+ * of it would only cover them.
+ */
+function meltIn(
+  room: Element,
+  gone: ReadonlySet<Seen>,
+  again: ReadonlySet<string>,
+): void {
+  const boxes = [...gone].filter(
+    (box) =>
+      wasDrawn(box) && !wordsIn(box.element).some((words) => again.has(words)),
+  );
   if (boxes.length === 0) return;
   const layer = document.createElement("div");
   layer.className = "dx-melting";
@@ -133,6 +162,28 @@ function newIn({ element, children }: Seen): Element[] {
   // Only words came, which cannot fade by themselves: their place does.
   if (now.length === 0 && element.textContent) return [element];
   return now.filter((child) => !children.has(child));
+}
+
+/**
+ * The parts of something that came which are new. A title that is drawn again
+ * in the same words has not gone, so it does not fade: it is noted in `again`.
+ */
+function newPartsOf(
+  fresh: Element,
+  said: ReadonlySet<string>,
+  again: Set<string>,
+): Element[] {
+  const words = saying(fresh);
+  if (said.has(words)) {
+    again.add(words);
+    return [];
+  }
+  const repeats = [...fresh.querySelectorAll("*")].some((part) =>
+    said.has(saying(part)),
+  );
+  return repeats
+    ? [...fresh.children].flatMap((part) => newPartsOf(part, said, again))
+    : [fresh];
 }
 
 /** Whether what goes in this step of React has been noted already. */
@@ -178,11 +229,15 @@ export function meltWhatGoes(standing: ReadonlyMap<HTMLElement, number>): void {
       if (at) places.add(at);
       gone.set(room, new Set([...(gone.get(room) ?? []), ...line]));
     }
-    for (const [room, boxes] of gone) meltIn(room, boxes);
-    for (const place of places) {
-      for (const fresh of newIn(place)) {
-        fresh.animate([{ opacity: 0.1, offset: 0 }], MOTION);
-      }
+    const again = new Set<string>();
+    const fading = [...places].flatMap((place) => {
+      const left = [...place.children].filter((child) => !child.isConnected);
+      const said = new Set(left.flatMap(wordsIn));
+      return newIn(place).flatMap((fresh) => newPartsOf(fresh, said, again));
+    });
+    for (const [room, boxes] of gone) meltIn(room, boxes, again);
+    for (const part of fading) {
+      part.animate([{ opacity: 0.1, offset: 0 }], MOTION);
     }
   });
 }
