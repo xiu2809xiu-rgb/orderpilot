@@ -36,8 +36,8 @@ const PI_TYPE = "PI";
 /**
  * A PI's own record (`WorkflowRecord`, type PI): when it went out, and every
  * reverse and reissue since, each with its reason. An unsent PI has no data.
- * Found through its order, as an SPR is. A sample order comes with its record;
- * an order entered here gets one when its first PI goes out.
+ * Found through its order, as an SPR is. The sample orders that are that far come
+ * with a record; every other order gets one when its first PI goes out.
  */
 @Injectable()
 export class PiRecordRepository {
