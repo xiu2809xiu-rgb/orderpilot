@@ -68,7 +68,8 @@ export interface DataTableColumn<Row> {
   align?: "start" | "end";
   /**
    * What stands for the cell while the rows are on their way, for one that
-   * holds more than a line. Without it a grey block does.
+   * holds more than a line. Without it a grey block does. With `null` nothing
+   * does, for a column that most rows leave empty.
    */
   placeholder?: ReactNode;
 }

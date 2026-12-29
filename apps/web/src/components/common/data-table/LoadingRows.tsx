@@ -19,10 +19,15 @@ interface LoadingRowsProps<Row> {
   withActions: boolean;
 }
 
+/** On a phone the next columns stand under the first cell, a line each: mostly a name and a badge. */
+const UNDER = [
+  "-mt-0.5 h-4 w-40 md:hidden",
+  "h-6 w-18 rounded-(--radius-pill) md:hidden",
+];
+
 /**
  * One cell of a row that is on its way: a block, or what its column says. The
- * first cell holds a record's link, which is 44 px high for a finger, and on a
- * phone the next columns stand under it, a line each: mostly a name and a badge.
+ * first cell holds a record's link, which is 44 px high for a finger.
  */
 function LoadingCell<Row>({
   columns,
@@ -33,7 +38,7 @@ function LoadingCell<Row>({
 }) {
   const column = columns[position];
   if (!column) return null;
-  if (column.placeholder) return column.placeholder;
+  if (column.placeholder !== undefined) return column.placeholder;
   if (position > 0) {
     return (
       <Skeleton
@@ -43,16 +48,14 @@ function LoadingCell<Row>({
       />
     );
   }
-  const under = [
-    "-mt-0.5 h-4 w-40 md:hidden",
-    "h-6 w-18 rounded-(--radius-pill) md:hidden",
-  ];
+  const under = columns
+    .slice(1, 1 + SUMMARY_COLUMNS)
+    .flatMap(({ placeholder }, index) =>
+      placeholder === null ? [] : (UNDER[index] ?? []),
+    );
   return (
     <BlockLines
-      lines={[
-        "h-5 w-3/4 max-md:w-16 pointer-coarse:my-3",
-        ...under.slice(0, Math.min(SUMMARY_COLUMNS, columns.length - 1)),
-      ]}
+      lines={["h-5 w-3/4 max-md:w-16 pointer-coarse:my-3", ...under]}
     />
   );
 }

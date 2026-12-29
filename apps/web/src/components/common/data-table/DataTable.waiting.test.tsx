@@ -174,6 +174,17 @@ describe("a table whose first rows are on their way", () => {
     expect(linesUnderTheFirst()).toEqual([false, true]);
   });
 
+  it("stands for nothing in a column that most rows leave empty, on a phone neither", () => {
+    const [no, name, country] = columns.map(must);
+    const late = { ...must(country), placeholder: null };
+    render(table("loading", { columns: [must(no), must(name), late] }));
+    expect(linesUnderTheFirst()).toEqual([false, true]);
+    const [, , cell] = within(bodyRow() as HTMLElement).getAllByRole("cell");
+    expect(cell).toBeEmptyDOMElement();
+    // Its name is there all the same, for whoever reads the table by its columns.
+    blockOf(screen.getByRole("columnheader", { name: "Country" }));
+  });
+
   it.each(["ready", "error", "forbidden"] as const)(
     "waits no longer once it is %s, and never again",
     (then) => {

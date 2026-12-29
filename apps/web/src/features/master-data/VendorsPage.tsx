@@ -67,6 +67,8 @@ function vendorColumns(
       id: "overduePurchaseOrders",
       header: t("vendors.columns.late"),
       cell: (row) => <LateCount count={row.overduePurchaseOrders} />,
+      // Most vendors have none.
+      placeholder: null,
       exportValue: (row) => row.overduePurchaseOrders,
       sortable: true,
     },
