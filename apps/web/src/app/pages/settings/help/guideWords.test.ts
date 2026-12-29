@@ -30,14 +30,14 @@ function textsOf(node: unknown): string[] {
 }
 
 const texts = new Set(files.flatMap(({ words }) => textsOf(words)));
-/** What stands before the first value in a text, and after its last: "Open tasks:" of "Open tasks: {{count}}". */
+/** What stands before the first value in a text, and after its last: "Open tasks:" of "Open tasks: {{count}}", "See all" of "See all ({{count}})". */
 const ends = new Set(
   Array.from(texts, (text) => {
     const parts = text.split(/\{\{[^}]*\}\}/);
     return parts.length > 1 ? [parts[0], parts.at(-1)] : [];
   })
     .flat()
-    .map((part) => part?.trim())
+    .map((part) => part?.replace(/\($/, "").trim())
     .filter((part) => part !== undefined && part !== ""),
 );
 const isOnScreen = (name: string): boolean =>

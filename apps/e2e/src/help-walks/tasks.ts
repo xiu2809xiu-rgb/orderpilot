@@ -36,9 +36,11 @@ export const TASK_WALKS = {
     as: "FINANCE",
     async go(w) {
       await w.page.getByRole("button", { name: /^Notifications/ }).click();
-      await w.page.keyboard.press("Escape");
-      await w.menu("My tasks");
-      await w.press("Reminders");
+      await w.press("Open Reminders");
+      await w.see("Sent to you");
+    },
+    elsewhere: {
+      "apps/web/src/app/shell/Notifications.test.tsx": ["See all"],
     },
   },
   "team-tasks": {
