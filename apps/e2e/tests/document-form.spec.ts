@@ -1,5 +1,12 @@
 import type { Locator } from "@playwright/test";
-import { checkPage, expect, signInAs, test } from "../src/index.js";
+import {
+  checkPage,
+  expect,
+  holdButton,
+  holdDown,
+  signInAs,
+  test,
+} from "../src/index.js";
 
 // The status chip sits in the document's head, above the form element, so it
 // is looked for in the whole sheet (the head and the form), not in the form.
@@ -68,12 +75,13 @@ test.describe("The document form on the gallery", () => {
     await form.getByRole("button", { name: "Void", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Void this order?" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Void", exact: true }).click();
+    const confirm = await holdButton(dialog, "Hold to void order");
+    await confirm.click();
     await expect(dialog.getByText("Enter a reason")).toBeVisible();
     await dialog
       .getByRole("textbox", { name: /Reason/ })
       .fill("Customer withdrew");
-    await dialog.getByRole("button", { name: "Void", exact: true }).click();
+    await holdDown(confirm);
     await expect(dialog).toBeHidden();
     // The status chip is the only element of the blocked family in the form.
     await expect(demoOf(form).locator('[data-family="blocked"]')).toHaveText(
