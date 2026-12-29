@@ -106,7 +106,11 @@ export function helpSearch<Topic extends HelpTopicText>(
   const weight = (word: string): number =>
     Math.log(1 + topics.length / (pagesWith.get(word) ?? 1));
 
-  /** For each word of the guide, the word of the question that comes nearest to it. */
+  /**
+   * For each word of the guide, the word of the question that comes nearest to
+   * it. A word that the guide has is meant as it stands: "PI" is not on its way
+   * to "picture".
+   */
   const nearestOf = (
     asked: readonly string[],
     unfinished: string | undefined,
@@ -114,6 +118,7 @@ export function helpSearch<Topic extends HelpTopicText>(
     const nearest = new Map<string, Nearest>();
     for (const word of pagesWith.keys()) {
       for (const one of asked) {
+        if (one !== word && pagesWith.has(one)) continue;
         const same = sameness(one, word, one === unfinished);
         if (same > (nearest.get(word)?.same ?? 0)) {
           nearest.set(word, { same, by: one });

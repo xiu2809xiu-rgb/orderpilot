@@ -1,6 +1,8 @@
 import {
+  HELP_ANSWERS,
   HELP_TOPICS,
   helpTopic,
+  searchHelp,
   type HelpTopic,
   type Role,
 } from "@orderpilot/shared";
@@ -23,13 +25,20 @@ const topicOf = (id: string): HelpTopic => {
 };
 
 describe("findHelp", () => {
-  it("puts the page that answers first, and beside it only pages that are as sure", () => {
-    const found = findHelp("How do I confirm a payment?");
-    expect(found.covered).toBe(true);
-    expect(idsOf("How do I confirm a payment?")).toEqual(["confirm-payment"]);
-    expect(idsOf("How do I upload a customer's PO?")[0]).toBe(
-      "upload-document",
-    );
+  it("puts the page that answers first, and beside it only pages that come near it", () => {
+    expect(findHelp("How do I approve an SPR?").covered).toBe(true);
+    // The guide has two more pages that are sure of those words, and further away.
+    expect(
+      searchHelp("How do I approve an SPR?").filter(
+        ({ score }) => score >= HELP_ANSWERS,
+      ).length,
+    ).toBeGreaterThan(1);
+    expect(idsOf("How do I approve an SPR?")).toEqual(["decide-spr"]);
+    // Two pages that are as near as each other are both named.
+    expect(idsOf("Where do I see my tasks and reminders?")).toEqual([
+      "reminders",
+      "my-tasks",
+    ]);
   });
 
   it("names the pages that come close when none answers, and says that none does", () => {

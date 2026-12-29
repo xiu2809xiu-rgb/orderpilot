@@ -100,6 +100,27 @@ describe("helpSearch", () => {
     expect(search("p", true)).toEqual([]);
   });
 
+  it("reads a word that the guide has as it stands, not as the start or a slip of another", () => {
+    const ids = (
+      titles: readonly string[],
+      question: string,
+      typing: boolean,
+    ) =>
+      helpSearch(titles.map((title) => page(title, title)))(
+        question,
+        typing,
+      ).map(({ topic }) => topic.id);
+    const invoices = ["Send the PI", "Use a picture"];
+    expect(ids(invoices, "pi", true)).toEqual(["Send the PI"]);
+    expect(ids(invoices, "pic", true)).toEqual(["Use a picture"]);
+    const cartons = ["Count the carton", "Print a carbon copy"];
+    expect(ids(cartons, "carton", false)).toEqual(["Count the carton"]);
+    // Only when the guide does not have the word may it be a slip of one.
+    expect(ids(cartons.slice(1), "carton", false)).toEqual([
+      "Print a carbon copy",
+    ]);
+  });
+
   it("asks more of a page that answers than of one that comes close", () => {
     expect(HELP_ANSWERS).toBeGreaterThan(HELP_IS_CLOSE);
     const close = best("print the document")?.score ?? 0;

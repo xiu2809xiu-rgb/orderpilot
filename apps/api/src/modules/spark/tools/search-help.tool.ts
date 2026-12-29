@@ -1,4 +1,5 @@
 import {
+  isHelpForRole,
   sparkPlaceNeeds,
   type Role,
   type SparkPlace,
@@ -13,7 +14,6 @@ import type { SparkRun } from "../spark-run.js";
 import {
   findHelp,
   helpResultOf,
-  isJobOf,
   type HelpFound,
 } from "./spark-help-results.js";
 
@@ -74,7 +74,7 @@ function placeOf(
 ): SparkPlace | null {
   const best = topics.at(0);
   if (!covered || best === undefined) return THE_GUIDE;
-  if (best.page === null || !isJobOf(best, role)) return null;
+  if (best.page === null || !isHelpForRole(best, role)) return null;
   return best.section === undefined
     ? { place: best.page }
     : { place: best.page, section: best.section };

@@ -2,6 +2,7 @@ import {
   HELP_ANSWERS,
   HELP_IS_CLOSE,
   helpTermsIn,
+  isHelpForRole,
   ROLE_LABELS,
   searchHelp,
   type HelpTerm,
@@ -16,6 +17,11 @@ import { z } from "zod";
 
 /** The most pages one result holds, and so the most chips one search adds. */
 export const MAX_HELP_PAGES = 3;
+/**
+ * A page beside the best one has to come this near to it. Its chip says where
+ * the answer comes from, and not what else the guide has on the same words.
+ */
+const NEAR_THE_BEST = 0.75;
 
 const helpPageSchema = z.object({
   id: z.string(),
@@ -51,15 +57,18 @@ const GLOSSARY_PAGE = "words";
 
 /**
  * The pages for a question, the best one first. When one is sure, only those
- * that are sure as well stand beside it. When none is, the nearest ones are
- * named, and `covered` says that they are no more than that.
+ * that are sure as well and come near it stand beside it. When none is, the
+ * nearest ones are named, and `covered` says that they are no more than that.
  */
 export function findHelp(question: string): HelpFound {
   const terms = helpTermsIn(question);
   const matches = searchHelp(question);
   const covered =
     terms.length > 0 || matches.some(({ score }) => score >= HELP_ANSWERS);
-  const from = covered ? HELP_ANSWERS : HELP_IS_CLOSE;
+  const best = matches[0]?.score ?? 0;
+  const from = covered
+    ? Math.max(HELP_ANSWERS, best * NEAR_THE_BEST)
+    : HELP_IS_CLOSE;
   const near = matches.filter(
     ({ score, topic }) => score >= from || isGlossary(topic, terms),
   );
@@ -73,10 +82,6 @@ export function findHelp(question: string): HelpFound {
 
 const isGlossary = (topic: HelpTopic, terms: readonly HelpTerm[]): boolean =>
   terms.length > 0 && topic.id === GLOSSARY_PAGE;
-
-/** Whether the guide names this role among those whose job it is. */
-export const isJobOf = (topic: HelpTopic, role: Role): boolean =>
-  topic.roles === "everyone" || topic.roles.includes(role);
 
 export function helpResultOf(found: HelpFound, role: Role): HelpResult {
   return {
@@ -92,7 +97,7 @@ export function helpResultOf(found: HelpFound, role: Role): HelpResult {
         topic.roles === "everyone"
           ? null
           : topic.roles.map((one) => ROLE_LABELS[one]),
-      doneByAsker: isJobOf(topic, role),
+      doneByAsker: isHelpForRole(topic, role),
       intro: topic.intro ?? null,
       steps: [...topic.steps],
       note: topic.note ?? null,

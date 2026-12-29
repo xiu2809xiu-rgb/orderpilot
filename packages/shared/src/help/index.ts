@@ -13,6 +13,7 @@ export {
   HELP_GROUPS,
   helpNames,
   helpParts,
+  isHelpForRole,
   type HelpGroup,
   type HelpPlace,
 } from "./help-topic.js";

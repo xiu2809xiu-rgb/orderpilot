@@ -67,6 +67,12 @@ export function rolesWith(...needs: readonly Permission[]): readonly Role[] {
   );
 }
 
+/** Whether a page of the guide is about something that this role does. */
+export const isHelpForRole = (
+  { roles }: Pick<HelpTopicText, "roles">,
+  role: Role,
+): boolean => roles === "everyone" || roles.includes(role);
+
 const NAME_MARK = "**";
 
 /** A sentence cut into what is a name on the screen and what is not, in its order. */
