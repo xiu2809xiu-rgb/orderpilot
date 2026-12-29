@@ -1,0 +1,205 @@
+// Only for the lab (#729, the fades): how far things on a page are pushed about while its answers come in.
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import type { Page } from "@playwright/test";
+import type { Role } from "@orderpilot/shared";
+import { signInAs, storeNewDraft, test, untilQuiet } from "../src/index.js";
+
+const OUT = path.resolve(import.meta.dirname, "../pictures-out");
+mkdirSync(OUT, { recursive: true });
+
+const PAGES: readonly [Role, string][] = [
+  ["SUPPORT", "/"],
+  ["PRODUCT_MANAGER", "/"],
+  ["FINANCE", "/"],
+  ["MANAGEMENT", "/"],
+  ["SYSTEM_ADMIN", "/"],
+  ["SUPPORT", "/orders"],
+  ["SUPPORT", "/orders/SO-0082"],
+  ["SUPPORT", "/orders/SO-0082?tab=documents"],
+  ["SUPPORT", "/orders/SO-0001?tab=checks"],
+  ["SUPPORT", "/orders/new"],
+  ["SUPPORT", "DRAFT"],
+  ["SUPPORT", "/upload"],
+  ["SUPPORT", "/documents"],
+  ["SUPPORT", "/master-data/customers"],
+  ["SUPPORT", "/master-data/customers/C-0004"],
+  ["SUPPORT", "/master-data/vendors"],
+  ["SUPPORT", "/master-data/vendors/V-0002"],
+  ["SUPPORT", "/master-data/items"],
+  ["SUPPORT", "ITEM"],
+  ["SUPPORT", "/workflows"],
+  ["PRODUCT_MANAGER", "/workflows"],
+  ["APPROVER", "/workflows"],
+  ["SUPPORT", "/exceptions"],
+  ["PRODUCT_MANAGER", "/insights"],
+  ["AUDITOR", "/audit"],
+  ["SYSTEM_ADMIN", "/governance"],
+  ["SYSTEM_ADMIN", "/governance?tab=matrix"],
+  ["SYSTEM_ADMIN", "/governance?tab=users"],
+  ["SYSTEM_ADMIN", "/governance?tab=ai"],
+  ["SYSTEM_ADMIN", "/governance?tab=refusals"],
+  ["SYSTEM_ADMIN", "/monitoring"],
+  ["SYSTEM_ADMIN", "/monitoring?tab=clickstream"],
+  ["SYSTEM_ADMIN", "/monitoring?tab=ai"],
+  ["SYSTEM_ADMIN", "/connectors"],
+  ["SUPPORT", "/settings"],
+  ["SUPPORT", "/settings?section=privacy"],
+  ["SUPPORT", "/settings?section=ai"],
+  ["SYSTEM_ADMIN", "/settings?section=health"],
+  ["SYSTEM_ADMIN", "/settings?section=controls"],
+  ["SYSTEM_ADMIN", "/settings?section=pictures"],
+];
+
+const SIZES = [
+  { name: "laptop", use: { viewport: { width: 1440, height: 900 } } },
+  { name: "phone", use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
+];
+
+/** What every page asks for before it is one: who is signed in, and the live updates. */
+const FIRST = /\/api\/v1\/(?:auth|live|health)/;
+
+interface Shift { at: number; value: number; parts: { what: string; by: string }[] }
+
+interface Lab { holdMelt: boolean; runs: Animation[]; faded: Element[]; said: Set<string>; frames: string[] }
+
+/** What a person can read, piece by piece, and where the frames of the page stand. */
+async function readPage(page: Page) {
+  return page.evaluate(() => {
+    const seen = (el: Element) => !el.closest('[data-slot="skeleton"], .dx-bone, .sr-only') && el.getBoundingClientRect().width > 1;
+    const room = document.querySelector("main") ?? document.body;
+    const words = [...room.querySelectorAll("*")]
+      .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim()) && seen(el))
+      .map((el) => `${el.tagName} ${el.textContent}`);
+    const top = room.scrollTop;
+    const frames = [...room.querySelectorAll('.dx-page-head, .dx-card, .df-bar, .dt-table thead, .dt-table tbody tr, .od-row, .dx-section-head, [data-testid="demo-mark"]')]
+      .slice(0, 40)
+      .map((el) => { const b = el.getBoundingClientRect(); return `${el.tagName.toLowerCase()}.${String(el.getAttribute("class") ?? "").split(" ").slice(0, 2).join(".")}|${Math.round(b.x)}|${Math.round(b.y + top)}|${Math.round(b.width)}|${Math.round(b.height)}`; });
+    return { words, frames, blocks: room.querySelectorAll('[data-slot="skeleton"], .dx-bone').length };
+  });
+}
+
+async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    const lab = window as unknown as Lab;
+    lab.holdMelt = false;
+    lab.runs = [];
+    lab.faded = [];
+    const animate = Reflect.get(Element.prototype, "animate") as typeof Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const run = animate.call(this, frames, options);
+      const layer = this.classList.contains("dx-melting");
+      const first = Array.isArray(frames) ? frames[0] : undefined;
+      if (layer || (Array.isArray(frames) && frames.length === 1 && first?.opacity === 0.1)) {
+        if (!layer) lab.faded.push(this);
+        if (lab.holdMelt) { run.pause(); run.currentTime = 60; lab.runs.push(run); }
+      }
+      return run;
+    };
+    const seen: unknown[] = [];
+    (window as unknown as { shifts: unknown[] }).shifts = seen;
+    const nameOf = (node: Node | null) => {
+      const el = node instanceof Element ? node : node?.parentElement;
+      if (!el) return "?";
+      const words = (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+      const slot = el.getAttribute("data-slot") ?? el.getAttribute("role") ?? "";
+      return `${el.tagName.toLowerCase()}${slot ? `[${slot}]` : ""}.${String(el.getAttribute("class") ?? "").split(" ").slice(0, 3).join(".")} "${words}"`;
+    };
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as unknown as { startTime: number; value: number; sources: { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] }[]) {
+        seen.push({
+          at: Math.round(entry.startTime),
+          value: entry.value,
+          parts: entry.sources.map(({ node, previousRect: a, currentRect: b }) => ({
+            what: nameOf(node),
+            by: `x ${Math.round(b.x - a.x)} y ${Math.round(b.y - a.y)} h ${Math.round(a.height)}>${Math.round(b.height)}`,
+          })),
+        });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+}
+
+for (const size of SIZES) {
+  for (const mode of ["together", "in turn"] as const) {
+    test.describe(`${size.name}, ${mode}`, () => {
+      test.use({ ...size.use, reducedMotion: "no-preference" });
+      for (const [role, address] of PAGES) {
+        test(`${role} ${address}`, async ({ page }) => {
+          test.setTimeout(90_000);
+          let to = address;
+          if (address === "DRAFT") to = `/orders/${(await storeNewDraft()).orderNo}`;
+          await signInAs(page, role);
+          if (address === "ITEM") {
+            const answer = await page.request.get("/api/v1/master-data/items?pageSize=1");
+            const { data } = (await answer.json()) as { data: { no: string }[] };
+            to = `/master-data/items/${data[0]?.no ?? ""}`;
+          }
+          await watchShifts(page);
+          const order = new Map<string, number>();
+          await page.route("**/api/v1/**", async (route) => {
+            const { pathname } = new URL(route.request().url());
+            if (!FIRST.test(pathname) && route.request().method() === "GET") {
+              if (!order.has(pathname)) order.set(pathname, order.size);
+              const turn = order.get(pathname) ?? 0;
+              await new Promise((r) => setTimeout(r, mode === "together" ? 1500 : 900 + turn * 350));
+            }
+            await route.fallback();
+          });
+          const name = `${size.name}-${role}-${address}`.replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase();
+          let before = { words: [] as string[], frames: [] as string[], blocks: 0 };
+          await page.goto(to);
+          if (mode === "together") {
+            await page.waitForTimeout(1100);
+            await page.screenshot({ path: path.join(OUT, `${name}-1-waiting.png`), animations: "allow" });
+            before = await readPage(page);
+            await page.evaluate(() => { (window as unknown as Lab).holdMelt = true; });
+          }
+          await untilQuiet(page);
+          await page.waitForTimeout(400);
+          if (mode === "together") {
+            await page.screenshot({ path: path.join(OUT, `${name}-1b-melting.png`), animations: "allow" });
+            const melted = await page.evaluate((said) => {
+              const lab = window as unknown as Lab;
+              const was = new Set(said);
+              const blinked = lab.faded.flatMap((el) => [el, ...el.querySelectorAll("*")])
+                .filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim()) && was.has(`${el.tagName} ${el.textContent}`))
+                .map((el) => `${el.tagName} ${(el.textContent ?? "").slice(0, 50)}`);
+              const pictures = document.querySelectorAll(".dx-melting > i").length;
+              const layers = document.querySelectorAll(".dx-melting").length;
+              const fades = lab.faded.map((el) => `${el.tagName.toLowerCase()}.${String(el.getAttribute("class") ?? "").split(" ").slice(0, 2).join(".")}`);
+              lab.holdMelt = false;
+              for (const run of lab.runs) run.play();
+              return { blinked: [...new Set(blinked)], pictures, layers, fades };
+            }, before.words);
+            console.log(`M|${size.name}|${role}|${address}|${String(before.blocks)} blocks|${String(melted.layers)} layers|${String(melted.pictures)} pictures|${String(melted.fades.length)} fades: ${melted.fades.slice(0, 8).join(" ")}`);
+            for (const words of melted.blinked) console.log(`B|${size.name}|${role}|${address}|${words}`);
+            await page.waitForTimeout(500);
+            const after = await readPage(page);
+            const left = await page.locator(".dx-melting").count();
+            const note = await page.evaluate(() => { const n = document.querySelector('[data-testid="demo-mark"]'); return n ? getComputedStyle(n).opacity : "none"; });
+            console.log(`L|${size.name}|${role}|${address}|left ${String(left)}|note ${note}|blocks ${String(after.blocks)}`);
+            const of = (frames: string[], what: string) => frames.filter((f) => f.startsWith(what));
+            for (const kind of new Set(before.frames.map((f) => f.split("|")[0] ?? ""))) {
+              const was = of(before.frames, `${kind}|`), is = of(after.frames, `${kind}|`);
+              was.forEach((frame, index) => {
+                const now = is[index];
+                if (!now) { console.log(`F|${size.name}|${role}|${address}|${kind} #${String(index)} gone, was ${frame.split("|").slice(1).join(" ")}`); return; }
+                const [, x, y, w, h] = frame.split("|").map(Number), [, x2, y2, w2, h2] = now.split("|").map(Number);
+                const off = [x2! - x!, y2! - y!, w2! - w!, h2! - h!];
+                if (off.some((d) => Math.abs(d) > 3)) console.log(`F|${size.name}|${role}|${address}|${kind} #${String(index)} x ${String(off[0])} y ${String(off[1])} w ${String(off[2])} h ${String(off[3])} (was ${String(y)} ${String(h)})`);
+              });
+            }
+          }
+          const shifts = await page.evaluate(() => (window as unknown as { shifts: unknown }).shifts as Shift[]);
+          if (mode === "together") await page.screenshot({ path: path.join(OUT, `${name}-2-there.png`) });
+          const total = shifts.reduce((sum, { value }) => sum + value, 0);
+          console.log(`J|${size.name}|${mode}|${role}|${address}|${total.toFixed(4)}`);
+          for (const { at, value, parts } of shifts.filter((s) => s.value >= 0.0005)) {
+            console.log(`S|${size.name}|${mode}|${role}|${address}|${String(at)} ms|${value.toFixed(4)}|${parts.slice(0, 5).map((p) => `${p.what} ${p.by}`).join(" ;; ")}`);
+          }
+        });
+      }
+    });
+  }
+}
