@@ -261,9 +261,7 @@ describe("the states of the timeline", () => {
     expect(within(group("Now")).getByRole("status")).toHaveTextContent(
       "Loading",
     );
-    expect(
-      group("Next").querySelectorAll('[data-slot="skeleton"]'),
-    ).toHaveLength(4);
+    expect(group("Next").querySelectorAll(".home-line")).toHaveLength(4);
     expect(within(timeline()).queryAllByRole("button")).toHaveLength(0);
   });
 
