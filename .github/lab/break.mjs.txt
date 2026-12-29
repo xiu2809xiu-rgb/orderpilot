@@ -1,0 +1,28 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const A = "apps/api/src/";
+const GUARD = `${A}auth/guards/permissions.guard.ts`;
+const AUTH = `${A}auth/auth.service.ts`;
+export const BREAKS = {
+  // As it was: the policy of the routes does not ask how a person signed in.
+  rule: [[`${A}modules/governance/domain/policies.ts`, "  new DemoSessionRule(),\n", ""]],
+  // The guard does not say it, so nobody may change the roles any more.
+  guard: [[GUARD, "        demo: auth.demo,\n", ""]],
+  // The guard calls every sign-in one with a password.
+  everybody: [[GUARD, "        demo: auth.demo,\n", "        demo: false,\n"]],
+  // The session that is asked for later lists the right all the same.
+  me: [[AUTH, "await this.permissionsFor(auth.user.role, auth.demo)", "await this.matrix.permissionsOf(auth.user.role)"]],
+  // So does the session that a sign-in and a refresh hand out.
+  issue: [[AUTH, "await this.permissionsFor(user.role, demo)", "await this.matrix.permissionsOf(user.role)"]],
+};
+const which = process.argv[2];
+for (const [name, edits] of Object.entries(BREAKS)) {
+  if (which !== "try" && which !== name) continue;
+  for (const [file, from, to] of edits) {
+    const text = readFileSync(file, "utf8").split("\r\n").join("\n");
+    const n = text.split(from).length - 1;
+    if (which === "try") { console.log(n === 1 ? "ok  " : `${n} MATCHES`, name); continue; }
+    if (n !== 1) throw new Error(`${name}: ${n} matches`);
+    writeFileSync(file, text.split(from).join(to));
+  }
+  if (which === name) console.log("changed on purpose:", name);
+}
