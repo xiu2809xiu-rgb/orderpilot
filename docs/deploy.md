@@ -175,7 +175,7 @@ The server reboots by itself at 03:00 Singapore time when an update needs it, an
 
 ### The demo starts fresh every night
 
-At 03:30 Singapore time the server makes its nightly copy. Then the demo goes back to the clean sample data ([ADR 0126](adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The site is away for some seconds (8 in the rehearsal, on a faster machine), and everybody has to sign in again.
+At 03:30 Singapore time the server makes its nightly copy. Then the demo goes back to the clean sample data ([ADR 0126](adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)). The site is away for some seconds (7 and 8 in two rehearsals, on a faster machine), and everybody has to sign in again.
 
 - **Gone:** the orders that people entered, their uploads and pictures, every change to an account, a role or a task time, and the audit trail.
 - **Kept:** the copy from just before, with all of that in it except the files. Those stay as old versions in the documents bucket. The numbers of the calls to a real AI provider stay in the database, because the daily limit counts them.
@@ -216,9 +216,12 @@ sudo journalctl -u orderpilot-backup.service --since yesterday --no-pager
 | `The reset ended with code 4`                            | It broke off, and nothing was changed                                                                         | Run it by hand. If it breaks off again, read the line above                                                                   |
 | `The reset ended with code 5`                            | The demo is fresh, and some old files or old jobs are left                                                    | Nothing points at the files: delete them in the documents bucket, or leave them. Old jobs find no document and end themselves |
 | `The API or the worker does not answer. Read the logs.`  | The site is down                                                                                              | Read the logs, then roll back                                                                                                 |
+| `The reset ended with code 124`                          | It took a quarter of an hour and was ended                                                                    | Run the workflow **Demo reset** by hand: it says when the last reset was. If there was none, run the reset by hand            |
+| `pg_dump: error` or `upload failed`                      | The copy or its upload failed, so there was no reset                                                          | Look at the disk (`df -h /`) and at the bucket's key, then run it by hand                                                     |
+| `No copy was made.`                                      | A release or another copy had run for half an hour                                                            | See what hangs (`docker ps`), then run it by hand                                                                             |
 | Nothing at all, or only the lines of a night before      | The timer did not run                                                                                         | `systemctl list-timers orderpilot-backup.timer`, and `sudo systemctl enable --now orderpilot-backup.timer` if it is missing   |
 
-**To get back what a night took away,** find its copy: the Audit log of the live site names it in the event "The demo went back to its sample data", and so does the server's log. Then follow [Restore a backup](#restore-a-backup), but only as far as the new branch, and look there.
+**To get back what a night took away,** find its copy. Each has its day in its name. The Audit log of the live site names the one from before the last reset, in the event "The demo went back to its sample data", and the server's log names the others. Then follow [Restore a backup](#restore-a-backup), but only as far as the new branch, and look there.
 
 ### Read logs
 
