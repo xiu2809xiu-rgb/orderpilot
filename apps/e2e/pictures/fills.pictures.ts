@@ -1,8 +1,10 @@
+import type { Page } from "@playwright/test";
 import {
   holdAnswers,
   holdFades,
   signInAs,
   storeNewDraft,
+  storeOrder,
   watchFill,
 } from "../src/index.js";
 import { test } from "../src/picture.js";
@@ -14,17 +16,17 @@ import { test } from "../src/picture.js";
 /** Of the 250 ms that a fade takes: the blocks and the words can both be seen. */
 const INTO_THE_FADE_MS = 34;
 
-const PAGES = [
-  { name: "home", role: "SUPPORT", address: "/" },
-  { name: "orders", role: "SUPPORT", address: "/orders" },
-  { name: "order", role: "SUPPORT", address: "/orders/SO-0082" },
-  { name: "draft", role: "SUPPORT", address: null },
-  {
-    name: "customer",
-    role: "SUPPORT",
-    address: "/master-data/customers/C-0004",
-  },
-] as const;
+/** What Support opens. Some addresses only a running stack can name. */
+const PAGES: Readonly<
+  Record<string, string | ((page: Page) => Promise<string>)>
+> = {
+  home: "/",
+  orders: "/orders",
+  order: "/orders/SO-0006",
+  draft: async () => `/orders/${(await storeNewDraft()).orderNo}`,
+  document: storeOrder,
+  customer: "/master-data/customers/C-0006",
+};
 
 for (const { width, height, phone } of [
   { width: 1440, height: 900, phone: false },
@@ -39,10 +41,11 @@ for (const { width, height, phone } of [
       reducedMotion: "no-preference",
     });
 
-    for (const { name, role, address } of PAGES) {
+    for (const [name, address] of Object.entries(PAGES)) {
       test(name, async ({ page, picture }) => {
-        const to = address ?? `/orders/${(await storeNewDraft()).orderNo}`;
-        await signInAs(page, role);
+        // One sign-in may send ten files an hour.
+        await signInAs(page, "SUPPORT", { fresh: address === storeOrder });
+        const to = typeof address === "string" ? address : await address(page);
         await watchFill(page);
         const answers = await holdAnswers(page);
         await page.goto(to);
