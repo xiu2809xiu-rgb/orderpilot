@@ -21,7 +21,7 @@ Figures also sit in text. A check's summary prints the order's total, and the pr
 5. **No figure in text, for any role.** A summary says what differs and never by how much; the figure travels only in its masked field. One sentence for everyone cannot leak, where a sentence per role would have to be kept in step.
 6. **Each value is marked as money or plain where it is built,** never guessed later from its words. A value whose kind is not known counts as money, so a new rule starts masked.
 7. **The web draws the server's mask** and makes no guess of its own, as Home's task amounts do since #275.
-8. **Every route whose answer depends on who asks sends `Cache-Control: no-store`,** so a copy kept for one person is never shown to another.
+8. **These routes send `Cache-Control: no-store`,** so a copy kept for one person is never shown to another. Each part brings it with its route. The orders and tasks routes answer by who asks as well, and do not send it yet (#752).
 
 | Part | Route                                                                                                                                 | Status            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
