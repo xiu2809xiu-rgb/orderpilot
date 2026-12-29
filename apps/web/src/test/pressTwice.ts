@@ -4,7 +4,7 @@ import { ONE_PRESS_MS } from "@/components/common/useHold";
 let last = 0;
 
 /**
- * One press of a `HoldButton`, as a screen reader makes it: a click, with nothing
+ * One press of a `HoldButton`, as a screen reader may make it: a click, with nothing
  * before it. It says of itself that it came half a second after all there was, so
  * that it counts as a press of its own and no test has to wait.
  */

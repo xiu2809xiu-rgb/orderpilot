@@ -11,7 +11,7 @@ import {
 import { axeViolations } from "@/test/axe";
 import { errorBody } from "@/test/fixtures";
 import { held } from "@/test/held";
-import { pressTwice } from "@/test/pressTwice";
+import { pressOnce, pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import OrderStepsPage from "./OrderStepsPage";
@@ -126,7 +126,7 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
       expect(keep).toHaveFocus();
     });
     expect(await axeViolations(dialog)).toEqual([]);
-    pressTwice(
+    pressOnce(
       within(dialog).getByRole("button", { name: "Hold to cancel the order" }),
     );
     expect(within(dialog).getByRole("alert")).toHaveTextContent(
@@ -158,9 +158,13 @@ describe("Support's cancel of a short-stock hold (#251, point 5)", () => {
       within(dialog).getByRole("textbox", { name: "Why is it cancelled?" }),
       { target: { value: `  ${WHY}  ` } },
     );
-    pressTwice(
-      within(dialog).getByRole("button", { name: "Hold to cancel the order" }),
-    );
+    const confirm = within(dialog).getByRole("button", {
+      name: "Hold to cancel the order",
+    });
+    pressOnce(confirm);
+    expect(confirm).toHaveAccessibleName("Press again to confirm");
+    expect(sent).toBeNull();
+    pressOnce(confirm);
 
     const notice = await screen.findByRole("region", {
       name: /^Cancelled on /,

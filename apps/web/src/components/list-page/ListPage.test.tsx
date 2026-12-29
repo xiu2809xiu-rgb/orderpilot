@@ -17,7 +17,7 @@ import { axeViolations } from "@/test/axe";
 import { choose } from "@/test/choose";
 import { sessionFor } from "@/test/fixtures";
 import { headBlocks } from "@/test/headBlocks";
-import { pressTwice } from "@/test/pressTwice";
+import { pressOnce } from "@/test/pressTwice";
 import { ListPage } from "./ListPage";
 import { printer } from "./printDocument";
 import type { ListAction, ListFilter, ListResult } from "./types";
@@ -373,7 +373,10 @@ describe("the action bar", () => {
       within(dialog).getByLabelText(/Reason/),
       "Duplicate of I-0002",
     );
-    pressTwice(confirm);
+    pressOnce(confirm);
+    expect(confirm).toHaveAccessibleName("Press again to confirm");
+    expect(run).not.toHaveBeenCalled();
+    pressOnce(confirm);
     await waitFor(() => {
       expect(run).toHaveBeenCalledWith([FIRST], "Duplicate of I-0002");
     });

@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import i18n from "i18next";
 import { useState } from "react";
 import { MemoryRouter } from "react-router";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { useToastStore } from "@/components/common/toast";
 import { ONE_PRESS_MS } from "@/components/common/useHold";
 import { ApiError } from "@/lib/api/errors";
@@ -127,7 +127,7 @@ describe("the same dialog before a step that is hard to undo", () => {
     Object.defineProperty(event, "timeStamp", {
       value: event.timeStamp + later,
     });
-    fireEvent(on, event);
+    return fireEvent(on, event);
   };
 
   it("is confirmed by the second press, and shows the ring until the reason is recorded", async () => {
@@ -168,11 +168,14 @@ describe("the same dialog before a step that is hard to undo", () => {
     const field = screen.getByRole("textbox");
     expect(field).not.toHaveAccessibleDescription(/Ctrl/);
     await user.type(field, "Entered twice");
-    ctrlEnter("keyDown", 0);
+    // False: the browser does nothing of its own with the keys.
+    expect(ctrlEnter("keyDown", 0)).toBe(false);
     expect(confirm).toHaveFocus();
     expect(confirm).toHaveAccessibleName("Press again to confirm");
     // Keys that stay down are still the first press, however long.
+    const click = vi.spyOn(confirm, "click");
     ctrlEnter("keyDown", 2 * ONE_PRESS_MS, true);
+    expect(click).not.toHaveBeenCalled();
     ctrlEnter("keyUp", 3 * ONE_PRESS_MS);
     expect(confirm).toHaveAccessibleName("Press again to confirm");
     expect(reasons).toEqual([]);

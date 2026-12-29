@@ -136,6 +136,15 @@ describe("A button that is held to confirm", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it("stays at rest when it was left before the second had passed", () => {
+    draw();
+    fireEvent.pointerDown(button(), MOUSE);
+    wait(400);
+    fireEvent.pointerLeave(button(), MOUSE);
+    wait(2_000);
+    expect(button()).toHaveAttribute("data-hold", "rest");
+  });
+
   it("takes it back when the browser takes the finger away", () => {
     const { onConfirm } = draw();
     fireEvent.pointerDown(button(), MOUSE);
@@ -175,16 +184,20 @@ describe("A button that is held to confirm", () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it("lets a finger slide off, which the browser would keep to the button", () => {
+  it("lets a finger slide off, which the browser would keep to the words it touched", () => {
     draw();
+    const words = screen.getByText(REST);
     const release = vi
       .spyOn(HTMLElement.prototype, "releasePointerCapture")
       .mockImplementation(() => undefined);
     const has = vi
       .spyOn(HTMLElement.prototype, "hasPointerCapture")
-      .mockReturnValue(true);
-    fireEvent.pointerDown(button(), MOUSE);
+      .mockImplementation(function (this: Element) {
+        return this === words;
+      });
+    fireEvent.pointerDown(words, MOUSE);
     expect(release).toHaveBeenCalledWith(1);
+    expect(release.mock.contexts).toEqual([words]);
     release.mockRestore();
     has.mockRestore();
   });
@@ -220,6 +233,20 @@ describe("The same from a keyboard", () => {
     expect(button()).toHaveAccessibleName(AGAIN);
     wait(500);
     pressKey(80, "Enter");
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts a key pressed with Cmd at once, because a Mac does not say when it is let go of", () => {
+    const { onConfirm } = draw();
+    const cmdEnter = () =>
+      fireEvent.keyDown(button(), { key: "Enter", metaKey: true });
+    expect(cmdEnter()).toBe(false);
+    expect(button()).toHaveAccessibleName(AGAIN);
+    fireEvent.keyDown(button(), { key: "Enter", metaKey: true, repeat: true });
+    wait(2_000);
+    expect(button()).toHaveAccessibleName(AGAIN);
+    expect(onConfirm).not.toHaveBeenCalled();
+    cmdEnter();
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
@@ -275,9 +302,20 @@ describe("The same for whoever cannot hold", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it("takes the focus with the first press where the browser does not give it, so that leaving takes it back", () => {
+    draw();
+    fireEvent.click(button());
+    expect(button()).toHaveFocus();
+    act(() => {
+      button().blur();
+    });
+    expect(button()).toHaveAccessibleName(REST);
+  });
+
   it("tells a screen reader how, and what the first press did", () => {
     draw();
     expect(button()).toHaveAccessibleDescription("Or press it twice.");
+    expect(screen.getByText("Or press it twice.")).not.toBeVisible();
     const status = screen.getByRole("status");
     // There from the start, or its first words would not be heard.
     expect(status).toBeEmptyDOMElement();
@@ -290,6 +328,18 @@ describe("The same for whoever cannot hold", () => {
     fireEvent.pointerDown(button(), MOUSE);
     expect(status).toHaveTextContent(/^Let go to confirm$/);
     fireEvent.pointerLeave(button(), MOUSE);
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it("does not say that letting go confirms once it has", () => {
+    draw();
+    const status = screen.getByRole("status");
+    press(1_000);
+    expect(button()).toHaveAttribute("data-hold", "full");
+    expect(status).toBeEmptyDOMElement();
+    wait(1_000);
+    pressTwice(button());
+    expect(button()).toHaveAttribute("data-hold", "full");
     expect(status).toBeEmptyDOMElement();
   });
 });

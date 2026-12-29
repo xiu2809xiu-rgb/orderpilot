@@ -39,10 +39,11 @@ export function HoldButton({
     off: working || disabled,
     onConfirm,
   });
+  const isFull = stage === "full" || stage === "done";
   const says = [
     { words: children, shown: stage === "rest" || stage === "holding" },
     { words: t("hold.again"), shown: stage === "once" },
-    { words: t("hold.letGo"), shown: stage === "full" },
+    { words: t("hold.letGo"), shown: isFull },
   ];
 
   return (
@@ -55,7 +56,7 @@ export function HoldButton({
         progress={progress}
         disabled={disabled}
         aria-describedby={how}
-        data-hold={working ? "full" : stage}
+        data-hold={working || isFull ? "full" : stage}
         className={cn(
           "hold-button",
           // The fill answers the finger, so the red under it stays as it is.

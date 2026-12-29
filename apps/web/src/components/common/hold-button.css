@@ -23,7 +23,6 @@
 .hold-fill {
   position: absolute;
   inset: 0;
-  z-index: -1;
   background: rgb(0 0 0 / 0.3);
   transform: scaleX(0);
   transform-origin: left;
@@ -39,13 +38,18 @@
 [data-hold="full"] > .hold-fill {
   transform: none;
 }
-/* The ring of its work hides the words, not this. */
+/* The ring of its work hides the words, not this, and is drawn over it. */
 .hold-button.pg-over-words > .hold-fill {
   opacity: 1;
 }
+.hold-button > .pg-mark {
+  z-index: 1;
+}
 
-/* All it can say lies in one place, so it keeps its width. */
+/* All it can say lies in one place, so it keeps its width. It stands over the
+   fill: an accessibility check does not judge words that something may cover. */
 .hold-words {
+  position: relative;
   display: grid;
   justify-items: center;
 }
@@ -63,7 +67,22 @@
 /* A fill that grows would be full at once. It is a tint for as long as the
    button is held, and full when it is. */
 @media (prefers-reduced-motion: reduce) {
+  .hold-fill,
+  [data-hold="holding"] > .hold-fill {
+    transition: none;
+  }
   [data-hold="holding"] > .hold-fill {
     opacity: 0.5;
+  }
+}
+
+/* A contrast theme paints every ground in its own colour, and a tint of black is
+   lost in it. There the fill is a bar at the foot of the button. */
+@media (forced-colors: active) {
+  .hold-fill {
+    top: auto;
+    height: 4px;
+    background: Highlight;
+    forced-color-adjust: none;
   }
 }

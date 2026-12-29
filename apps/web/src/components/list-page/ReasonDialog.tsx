@@ -75,11 +75,8 @@ export function ReasonDialog({
   const { isSubmitting } = useFormState({ control: form.control });
   const reason = useWatch({ control: form.control, name: "reason" });
   const heldButton = useRef<HTMLButtonElement>(null);
-  const shared = {
-    // No tick: the dialog goes with its work, and the message has one.
-    progress: isSubmitting ? ("working" as const) : ("idle" as const),
-    className: "pointer-coarse:h-11",
-  };
+  // No tick: the dialog goes with its work, and the message has one.
+  const progress = isSubmitting ? "working" : "idle";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -105,12 +102,10 @@ export function ReasonDialog({
             // The held button took them itself, or left them because the key stays down.
             if (event.defaultPrevented) return;
             event.preventDefault();
-            if (!hold) {
-              void confirm();
-              return;
-            }
-            heldButton.current?.focus();
-            heldButton.current?.click();
+            if (hold) {
+              heldButton.current?.focus();
+              heldButton.current?.click();
+            } else void confirm();
           }}
         >
           <TextAreaField
@@ -126,7 +121,6 @@ export function ReasonDialog({
             <Button
               type="button"
               variant="outline"
-              className="pointer-coarse:h-11"
               onClick={() => {
                 onOpenChange(false);
               }}
@@ -135,8 +129,8 @@ export function ReasonDialog({
             </Button>
             {hold ? (
               <HoldButton
-                {...shared}
                 ref={heldButton}
+                progress={progress}
                 ready={actionReasonSchema.safeParse({ reason }).success}
                 onConfirm={() => void confirm()}
               >
@@ -144,8 +138,8 @@ export function ReasonDialog({
               </HoldButton>
             ) : (
               <ProgressButton
-                {...shared}
                 type="button"
+                progress={progress}
                 onClick={() => void confirm()}
               >
                 {confirmLabel}

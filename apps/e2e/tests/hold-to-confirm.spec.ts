@@ -140,6 +140,7 @@ test.describe("The button that is held, with a mouse and a keyboard", () => {
     let times = 0;
     for (const key of ["Space", "Enter"]) {
       await button.focus();
+      await page.waitForTimeout(APART_MS);
       await page.keyboard.down(key);
       // A key that stays down repeats itself.
       await page.keyboard.down(key);
@@ -186,8 +187,7 @@ test.describe("The button that is held, with a mouse and a keyboard", () => {
     const seen = await frames();
     const held = seen.filter(({ stage }) => stage === "holding");
     expect(held.length).toBeGreaterThan(5);
-    // Its first frame may still have what it had before.
-    for (const { covers, opacity } of held.slice(1)) {
+    for (const { covers, opacity } of held) {
       expect(covers).toBe(1);
       expect(opacity).toBe(0.5);
     }

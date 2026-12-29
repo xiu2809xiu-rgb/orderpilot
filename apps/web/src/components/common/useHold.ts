@@ -19,9 +19,10 @@ const SETTLE_MS = 100;
 /**
  * Where a confirmation stands. `rest`: nothing was pressed. `holding`: it is
  * held down, not for long enough yet. `once`: it was pressed and let go, so one
- * more press confirms. `full`: letting go confirms.
+ * more press confirms. `full`: letting go confirms. `done`: it has just
+ * confirmed, and the page has yet to say that it works.
  */
-export type HoldStage = "rest" | "holding" | "once" | "full";
+export type HoldStage = "rest" | "holding" | "once" | "full" | "done";
 
 interface Hold {
   /**
@@ -38,7 +39,7 @@ interface Hold {
  * Confirms a step that is hard to undo, by one rule for a mouse, a finger and
  * a key: hold it for a second and let go, or press it twice. The second way is
  * for whoever cannot hold, and it is how a screen reader, a switch and a voice
- * press: with a click and nothing before it. There is no time limit for it.
+ * press: often with a click and nothing before it. It has no time limit.
  *
  * It counts when it is let go of, never while it is down, so sliding off or
  * leaving with the focus takes it back (WCAG 2.5.2).
@@ -72,8 +73,8 @@ export function useHold({ ready, off, onConfirm }: Hold) {
   // tapped must not take the tap for a hold.
   const down = (by: number | string, now: number) => {
     if (heldBy.current !== null || now - upAt.current < ONE_PRESS_MS) return;
-    // Full, and nothing holds it: it has just confirmed, and the page has yet to say so.
-    if (at.current === "full") return;
+    // Presses that waited behind a busy page must not confirm it again.
+    if (at.current === "done") return;
     heldBy.current = by;
     const isSecond = at.current === "once";
     // The second press confirms however short it is.
@@ -91,7 +92,7 @@ export function useHold({ ready, off, onConfirm }: Hold) {
       go("once");
       return;
     }
-    go("full");
+    go("done");
     goLater("rest", SETTLE_MS);
     onConfirm();
   };
@@ -112,11 +113,11 @@ export function useHold({ ready, off, onConfirm }: Hold) {
   const handlers = {
     onPointerDown(event: PointerEvent<HTMLButtonElement>) {
       if (!listens || !event.isPrimary || event.button !== 0) return;
-      const { currentTarget: button, pointerId } = event;
-      // A finger belongs to what it touched, wherever it goes. Set free, it
-      // leaves the button as a mouse does.
-      if (button.hasPointerCapture(pointerId))
-        button.releasePointerCapture(pointerId);
+      const { target, pointerId } = event;
+      // A finger belongs to what it touched, here the words inside of the
+      // button, wherever it goes. Set free, it leaves as a mouse does.
+      if (target instanceof Element && target.hasPointerCapture(pointerId))
+        target.releasePointerCapture(pointerId);
       down(pointerId, event.timeStamp);
     },
     onPointerUp(event: PointerEvent) {
@@ -132,7 +133,10 @@ export function useHold({ ready, off, onConfirm }: Hold) {
       if (!listens || !isPress(event)) return;
       // The browser would press the button itself, with Enter again and again.
       event.preventDefault();
-      if (!event.repeat) down(event.key, event.timeStamp);
+      if (event.repeat) return;
+      down(event.key, event.timeStamp);
+      // A Mac does not say when a key is let go of that was pressed with Cmd.
+      if (event.metaKey) up(event.key, event.timeStamp);
     },
     onKeyUp(event: KeyboardEvent) {
       if (!listens || !isPress(event)) return;
@@ -144,13 +148,16 @@ export function useHold({ ready, off, onConfirm }: Hold) {
       // A finger that rests somewhere asks for a menu.
       if (heldBy.current !== null) event.preventDefault();
     },
-    onClick(event: MouseEvent) {
+    onClick(event: MouseEvent<HTMLButtonElement>) {
       if (!ready) {
         onConfirm();
         return;
       }
       down("click", event.timeStamp);
       up("click", event.timeStamp);
+      // Safari gives a pressed button no focus, and a first press is taken back
+      // when the focus leaves.
+      if (at.current === "once") event.currentTarget.focus();
     },
   };
   return { stage, handlers };
