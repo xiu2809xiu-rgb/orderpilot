@@ -1,6 +1,6 @@
 import { DEFAULT_ROLE_PERMISSIONS, type Permission } from "../permissions.js";
 import { ROLES, type Role } from "../roles.js";
-import type { SparkPageName } from "../spark.js";
+import type { SparkPageName, SparkSettingsSection } from "../spark.js";
 
 /**
  * The help guide (#732, ADR 0127): short pages that say how to do one thing in
@@ -22,26 +22,13 @@ export const HELP_GROUPS = [
 ] as const;
 export type HelpGroup = (typeof HELP_GROUPS)[number];
 
-/** The sections of Settings that a page of the guide may open. A test in the web holds them to its own. */
-export const HELP_SECTIONS = [
-  "account",
-  "privacy",
-  "appearance",
-  "ai",
-  "shortcuts",
-  "help",
-  "health",
-  "pictures",
-] as const;
-export type HelpSection = (typeof HELP_SECTIONS)[number];
-
 /** Where it is done: a page of the app, a section of Settings, or null when it is done from any page. */
 export type HelpPlace =
   | {
       readonly page: Exclude<SparkPageName, "settings"> | null;
       readonly section?: undefined;
     }
-  | { readonly page: "settings"; readonly section: HelpSection };
+  | { readonly page: "settings"; readonly section: SparkSettingsSection };
 
 /** One page of the guide, as it is written. */
 export type HelpTopicText = HelpPlace & {

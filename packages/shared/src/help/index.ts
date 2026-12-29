@@ -11,12 +11,10 @@ import { TASK_TOPICS } from "./topics/tasks.js";
 
 export {
   HELP_GROUPS,
-  HELP_SECTIONS,
   helpNames,
   helpParts,
   type HelpGroup,
   type HelpPlace,
-  type HelpSection,
 } from "./help-topic.js";
 export { HELP_ANSWERS, HELP_IS_CLOSE, type HelpMatch } from "./help-search.js";
 

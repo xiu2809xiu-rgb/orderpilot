@@ -13,6 +13,7 @@ import {
   SPARK_PLACE_NAMES,
   SPARK_RECORD_NAMES,
   SPARK_RECORDS,
+  SPARK_SETTINGS_SECTIONS,
   sparkPlaceNeeds,
   sparkPlaceSchema,
 } from "./spark.js";
@@ -152,6 +153,31 @@ describe("a place Spark may offer to open", () => {
     expect(sparkPlaceNeeds({ place: "item", tab: "messages" })).toEqual([
       "orders.read",
     ]);
+  });
+
+  it("needs a permission only for the sections of Settings that are not everybody's", () => {
+    expect(sparkPlaceNeeds({ place: "settings" })).toEqual([]);
+    const needs = SPARK_SETTINGS_SECTIONS.flatMap((section) =>
+      sparkPlaceNeeds({ place: "settings", section }).map((one) => [
+        section,
+        one,
+      ]),
+    );
+    expect(needs).toEqual([
+      ["health", "settings.manage"],
+      ["pictures", "users.manage"],
+    ]);
+    // Only Settings has sections.
+    expect(sparkPlaceNeeds({ place: "home", section: "health" })).toEqual([]);
+  });
+
+  it("takes a section of Settings, and of no other page", () => {
+    expect(accepts({ place: "settings", section: "help" })).toBe(true);
+    expect(accepts({ place: "settings", section: "secrets" })).toBe(false);
+    expect(accepts({ place: "home", section: "help" })).toBe(false);
+    expect(accepts({ place: "order", id: "SO-0001", section: "help" })).toBe(
+      false,
+    );
   });
 
   it("refuses a name that is not on the list, so an address is never a place", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ROLE_PERMISSIONS } from "../permissions.js";
 import { ROLES } from "../roles.js";
-import { SPARK_PAGES } from "../spark.js";
+import { sparkPlaceNeeds } from "../spark.js";
 import { helpWords } from "./help-words.js";
 import {
   HELP_ANSWERS,
@@ -75,11 +75,13 @@ describe("the help guide", () => {
   });
 
   it("names for each page only roles that may open the place it is done at", () => {
-    const wrong = HELP_TOPICS.flatMap(({ id, page, roles }) => {
-      const needs = page === null ? null : SPARK_PAGES[page];
-      if (needs === null) return [];
+    const wrong = HELP_TOPICS.flatMap(({ id, page, section, roles }) => {
+      const needs =
+        page === null ? [] : sparkPlaceNeeds({ place: page, section });
       return (roles === "everyone" ? ROLES : roles)
-        .filter((role) => !DEFAULT_ROLE_PERMISSIONS[role].includes(needs))
+        .filter((role) =>
+          needs.some((need) => !DEFAULT_ROLE_PERMISSIONS[role].includes(need)),
+        )
         .map((role) => `${id}: ${role} may not open ${page ?? ""}`);
     });
     expect(wrong).toEqual([]);

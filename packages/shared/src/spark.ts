@@ -64,6 +64,8 @@ export const SPARK_SOURCE_KINDS = [
   "kpi",
   "query",
   "document",
+  // A page of the help guide, by the id of its topic.
+  "help",
 ] as const;
 export const sparkSourceSchema = z.object({
   kind: z.enum(SPARK_SOURCE_KINDS),
@@ -171,6 +173,27 @@ const TAB_NEEDS: Readonly<Partial<Record<SparkOrderTab, Permission>>> = {
   messages: "drafts.read",
 };
 
+/** The sections of Settings that an offer, or a page of the help guide, may name. */
+export const SPARK_SETTINGS_SECTIONS = [
+  "account",
+  "privacy",
+  "appearance",
+  "ai",
+  "shortcuts",
+  "help",
+  "health",
+  "pictures",
+] as const;
+export type SparkSettingsSection = (typeof SPARK_SETTINGS_SECTIONS)[number];
+
+/** Settings is everybody's page, but these sections of it are not. */
+const SECTION_NEEDS: Readonly<
+  Partial<Record<SparkSettingsSection, Permission>>
+> = {
+  health: "settings.manage",
+  pictures: "users.manage",
+};
+
 /** The most places one answer offers. */
 export const SPARK_MAX_OPENS = 3;
 
@@ -180,8 +203,8 @@ const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /**
  * One place an answer offers to open. The server builds it from a record it
  * read as the person asking, never from the model's words. A record has an id
- * and a page has none; a tab belongs to an order; a name and a page number
- * belong to a document, whose id a person cannot read.
+ * and a page has none; a tab belongs to an order and a section to Settings; a
+ * name and a page number belong to a document, whose id a person cannot read.
  */
 export const sparkPlaceSchema = z
   .object({
@@ -189,6 +212,7 @@ export const sparkPlaceSchema = z
     id: z.string().max(64).regex(RECORD_ID).optional(),
     name: z.string().min(1).max(200).optional(),
     tab: z.enum(SPARK_ORDER_TABS).optional(),
+    section: z.enum(SPARK_SETTINGS_SECTIONS).optional(),
     page: z.int().min(1).max(9999).optional(),
   })
   .superRefine((value, context) => {
@@ -202,6 +226,9 @@ export const sparkPlaceSchema = z
     if (value.tab !== undefined && value.place !== "order") {
       refuse("tab", "Only an order has tabs.");
     }
+    if (value.section !== undefined && value.place !== "settings") {
+      refuse("section", "Only Settings has sections.");
+    }
     if (document !== (value.name !== undefined)) {
       refuse("name", "A document has a name, and nothing else does.");
     }
@@ -211,14 +238,21 @@ export const sparkPlaceSchema = z
   });
 export type SparkPlace = z.infer<typeof sparkPlaceSchema>;
 
-/** Every permission a person needs to open a place, the tab of an order included. */
+/** Every permission a person needs to open a place, its tab or section included. */
 export function sparkPlaceNeeds({
   place,
   tab,
-}: Pick<SparkPlace, "place" | "tab">): readonly Permission[] {
+  section,
+}: Pick<SparkPlace, "place" | "tab" | "section">): readonly Permission[] {
   const page = isSparkPage(place) ? SPARK_PAGES[place] : SPARK_RECORDS[place];
-  const more = place === "order" && tab !== undefined ? TAB_NEEDS[tab] : null;
-  return [page, more].filter((one) => one !== null && one !== undefined);
+  const ofTab = place === "order" && tab !== undefined ? TAB_NEEDS[tab] : null;
+  const ofSection =
+    place === "settings" && section !== undefined
+      ? SECTION_NEEDS[section]
+      : null;
+  return [page, ofTab, ofSection].filter(
+    (one) => one !== null && one !== undefined,
+  );
 }
 
 /** A tool the model asked for: whether it ran, was refused or failed. */
