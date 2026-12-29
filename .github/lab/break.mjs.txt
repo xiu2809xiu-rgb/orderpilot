@@ -1,0 +1,26 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const FILE = "apps/api/src/modules/workflows/pi-issue.service.ts";
+const INSIDE = "        await this.giveNumber(task.orderRef, now);\n";
+const BREAKS = {
+  // As it was: nobody gives an entered order's PI a number.
+  before: [[INSIDE, ""]],
+  // The number is taken before the send's transaction, so a failed send keeps it.
+  outside: [
+    [INSIDE, ""],
+    [
+      "    await this.workflow.apply(\n      task.orderRef,\n      { type: \"PI_SENT\" },\n",
+      "    await this.giveNumber(task.orderRef, now);\n    await this.workflow.apply(\n      task.orderRef,\n      { type: \"PI_SENT\" },\n",
+    ],
+  ],
+  // Every send takes a new number, whether the PI has one or not.
+  always: [["    if ((await this.pis.numberOf(orderRef)) !== null) return;\n", ""]],
+};
+const edits = BREAKS[process.argv[2]];
+if (!edits) throw new Error(`break ${process.argv[2]}`);
+let text = readFileSync(FILE, "utf8");
+for (const [from, to] of edits) {
+  const parts = text.split(from);
+  if (parts.length !== 2) throw new Error(`${process.argv[2]}: found ${parts.length - 1} times`);
+  text = parts.join(to);
+}
+writeFileSync(FILE, text);
