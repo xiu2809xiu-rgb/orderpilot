@@ -15,7 +15,7 @@ import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { choose } from "@/test/choose";
-import { errorBody, sessionFor } from "@/test/fixtures";
+import { errorBody, passwordSessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
 import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
@@ -72,7 +72,7 @@ describe("copying a role (#276)", () => {
     await i18n.loadNamespaces("governance");
   });
   beforeEach(() => {
-    useSessionStore.getState().setSession(sessionFor("SYSTEM_ADMIN"));
+    useSessionStore.getState().setSession(passwordSessionFor("SYSTEM_ADMIN"));
     server.use(
       http.get("*/api/v1/governance/matrix", () =>
         HttpResponse.json({ data: matrix }),

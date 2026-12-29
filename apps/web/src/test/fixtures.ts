@@ -7,10 +7,12 @@ import {
   type Role,
   type Session,
   ERROR_HTTP_STATUS,
+  isNeverInADemoSession,
 } from "@orderpilot/shared";
 import { vi } from "vitest";
 import { lineAnswer } from "./liveLine";
 
+/** The session of a demo sign-in, which lists what the server lists for it. */
 export function sessionFor(role: Role, expiresInMs = 15 * 60_000): Session {
   const index = ROLES.indexOf(role) + 1;
   return {
@@ -20,9 +22,20 @@ export function sessionFor(role: Role, expiresInMs = 15 * 60_000): Session {
       email: `${role.toLowerCase().replaceAll("_", ".")}@example.test`,
       role,
     },
-    permissions: [...DEFAULT_ROLE_PERMISSIONS[role]],
+    permissions: DEFAULT_ROLE_PERMISSIONS[role].filter(
+      (permission) => !isNeverInADemoSession(permission),
+    ),
     expiresAt: new Date(Date.now() + expiresInMs).toISOString(),
     demo: true,
+  };
+}
+
+/** The session of a person who signed in with a password: all that the role holds. */
+export function passwordSessionFor(role: Role): Session {
+  return {
+    ...sessionFor(role),
+    permissions: [...DEFAULT_ROLE_PERMISSIONS[role]],
+    demo: false,
   };
 }
 
