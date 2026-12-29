@@ -1,21 +1,16 @@
 import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { suggestionsFor, type SuggestionId } from "./suggestions";
-
-interface SparkEmptyProps {
-  /** Whether the role may read orders: every question Spark can be asked needs it. */
-  canReadOrders: boolean;
-  onAsk: (question: string) => void;
-}
+import { useSessionStore } from "@/stores/session";
+import { suggestionsFor } from "./suggestions";
 
 /**
  * What the panel shows before the first question: what Spark is for, in one
  * line, and the questions it can answer here. Each is a real button that asks
  * the question, so the first answer is one press away.
  */
-export function SparkEmpty({ canReadOrders, onAsk }: SparkEmptyProps) {
+export function SparkEmpty({ onAsk }: { onAsk: (question: string) => void }) {
   const { t } = useTranslation("directions-spark");
-  const suggestions: readonly SuggestionId[] = suggestionsFor(canReadOrders);
+  const suggestions = suggestionsFor(useSessionStore((state) => state.session));
   return (
     <div className="flex flex-col gap-3">
       <h3 className="fs-20 font-semibold text-foreground">

@@ -4,6 +4,7 @@ import {
   type SparkPlace,
   type SparkPlaceName,
 } from "@orderpilot/shared";
+import { settingsAddress } from "@/app/pages/settings/settingsAddress";
 import { UPLOAD_PATH } from "@/app/shell/demoParts";
 import type { Translate } from "@/lib/translate";
 
@@ -47,8 +48,10 @@ export function placeAddress({
   place,
   id = "",
   tab,
+  section,
   page,
 }: SparkPlace): string {
+  if (section !== undefined) return settingsAddress(section);
   if (isSparkPage(place)) return PAGE_ADDRESSES[place];
   switch (place) {
     case "order":
@@ -69,7 +72,10 @@ export const onUploadPage = (name: SparkPlaceName): boolean =>
 
 /** What a place is called, as the menu and the page itself call it. */
 export function placeWords(t: Translate, place: SparkPlace): string {
-  const { place: name, id, tab, page } = place;
+  const { place: name, id, tab, section, page } = place;
+  if (section !== undefined) {
+    return t("opens.what.section", { name: t(`opens.section.${section}`) });
+  }
   if (isSparkPage(name)) {
     return t("opens.what.page", { name: t(`opens.page.${name}`) });
   }

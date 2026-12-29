@@ -1,6 +1,6 @@
 {
   "title": "Spark",
-  "description": "Ask Spark about orders and stock. It looks things up as you and answers in words.",
+  "description": "Ask Spark about orders, stock or the app. It looks things up as you and answers in words.",
   "close": "Close Spark",
   "new": "New conversation",
   "maximise": "Maximise Spark",
@@ -14,10 +14,21 @@
     "thinking": "Spark is working"
   },
   "empty": {
-    "title": "Ask about orders or stock",
+    "title": "Ask about orders, stock or the app",
     "suggestions": "Suggested questions",
     "stock": "How many HP monitors do we have?",
     "waiting": "Which orders are waiting for stock?",
+    "howTo": {
+      "disable-user": "How do I stop somebody from signing in?",
+      "raise-spr": "How do I raise an SPR?",
+      "decide-spr": "How do I approve an SPR?",
+      "upload-document": "How do I upload a customer's PO?",
+      "pack-order": "How do I mark an order as packed?",
+      "confirm-payment": "How do I confirm a payment?",
+      "shipping-documents": "How do I add the shipping documents?",
+      "kpis": "How do I see the KPIs?",
+      "audit-log": "How do I find out who changed something?"
+    },
     "open": "Open the orders page"
   },
   "note": "Spark is an AI and can be wrong. It changes nothing.",
@@ -125,6 +136,11 @@
         "refused": "Was not allowed to offer that",
         "failed": "Could not check that place"
       },
+      "searchHelp": {
+        "ran": "Looked in the help guide",
+        "refused": "Was not allowed to look in the help guide",
+        "failed": "Could not look in the help guide"
+      },
       "other": {
         "ran": "Used a tool",
         "refused": "A tool request was refused",
@@ -200,10 +216,12 @@
     "by": "Answered by",
     "mock": "Mock AI",
     "sources": "Sources Spark looked at",
+    "guide": "From the help guide",
     "lookedAtNothing": "Spark looked at no record for this answer.",
     "searchedNothing": "Spark searched, and opened no record for this answer.",
     "openOrder": "Open order {{no}}",
     "openItem": "Open item {{no}}",
+    "openHelp": "Open this page of the help guide",
     "openDocument": "Open the review page of {{name}}, page {{page}}",
     "openDocumentNoPage": "Open the review page of {{name}}"
   },
@@ -215,6 +233,7 @@
     "announce_other": "Buttons under the answer: {{list}}.",
     "what": {
       "page": "the {{name}} page",
+      "section": "{{name}} in Settings",
       "order": "order {{id}}",
       "orderTab": "order {{id}}, {{tab}}",
       "item": "item {{id}}",
@@ -240,6 +259,16 @@
       "monitoring": "Monitoring",
       "connectors": "Connectors",
       "settings": "Settings"
+    },
+    "section": {
+      "account": "Account",
+      "privacy": "Privacy",
+      "appearance": "Appearance",
+      "ai": "AI assistant",
+      "shortcuts": "Keyboard shortcuts",
+      "help": "Help and words",
+      "health": "System health",
+      "pictures": "Profile pictures"
     },
     "tab": {
       "lines": "Lines",

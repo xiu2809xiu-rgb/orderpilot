@@ -93,6 +93,12 @@ describe("a button under an answer", () => {
       "Open the Exceptions page",
       "/exceptions?state=OPEN",
     ],
+    [{ place: "settings" }, "Open the Settings page", "/settings"],
+    [
+      { place: "settings", section: "appearance" },
+      "Open Appearance in Settings",
+      "/settings?section=appearance",
+    ],
     [
       { place: "order", id: "SO-0001" },
       "Open order SO-0001",
@@ -216,6 +222,28 @@ describe("a button under an answer", () => {
       ),
     ).toBeVisible();
     expect(within(dialog).queryByRole("link", { name: /Roles/ })).toBeNull();
+  });
+
+  it("is a plain line for a section of Settings the role may not see", async () => {
+    const { dialog } = await answered({
+      opens: [
+        { place: "settings", section: "health" },
+        { place: "settings", section: "help" },
+      ],
+    });
+    expect(
+      thread(dialog).getByText(
+        "Spark offered System health in Settings, but it is not available in this sign-in, so there is no button.",
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).queryByRole("link", { name: /System health/ }),
+    ).toBeNull();
+    expect(
+      within(dialog).getByRole("link", {
+        name: "Open Help and words in Settings",
+      }),
+    ).toHaveAttribute("href", "/settings?section=help");
   });
 
   it("is a plain line for the messages of an order the role may read without them", async () => {

@@ -182,6 +182,56 @@ describe("an answer", () => {
     expect(within(dialog).getAllByRole("link")).toHaveLength(2);
   });
 
+  it("shows the page of the help guide an answer came from, apart from the records", async () => {
+    serveSpark({
+      ask: (question) =>
+        HttpResponse.json(
+          {
+            data: result(question, {
+              text: "Press Raise SPR on your task.",
+              steps: [{ tool: "search_help", status: "ran", durationMs: 3 }],
+              sources: [
+                {
+                  kind: "item",
+                  id: "I-0025",
+                  label: "Item I-0025, HP Monitor",
+                },
+                { kind: "help", id: "raise-spr", label: "Raise an SPR" },
+              ],
+            }),
+          },
+          { status: 201 },
+        ),
+    });
+    const user = userEvent.setup();
+    panel();
+    const dialog = await openPanel();
+    await ask(user, dialog, "How do I raise an SPR?");
+    await thread(dialog).findByText("Press Raise SPR on your task.");
+    const chip = within(dialog).getByRole("link", { name: /^Raise an SPR/ });
+    expect(chip).toHaveAttribute(
+      "href",
+      "/settings?section=help&topic=raise-spr",
+    );
+    expect(chip).toHaveAccessibleDescription(
+      "Open this page of the help guide",
+    );
+    const under = (heading: string) =>
+      within(must(within(dialog).getByText(heading).parentElement))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+    expect(under("From the help guide")).toEqual([
+      "/settings?section=help&topic=raise-spr",
+    ]);
+    expect(under("Sources Spark looked at")).toEqual([
+      "/master-data/items/I-0025",
+    ]);
+    await user.click(
+      within(dialog).getByRole("button", { name: /Made 1 lookup/ }),
+    );
+    expect(thread(dialog).getByText("Looked in the help guide")).toBeVisible();
+  });
+
   it("keeps raw HTML, a markdown link and an image as text: no element, no link from the model's words", async () => {
     const text =
       "Line one <b>bold</b> [a link](https://example.test)\nLine two <img src=x>";

@@ -5,6 +5,7 @@ import type { Session } from "@orderpilot/shared";
 import { useGlide } from "@/components/ui/useGlide";
 import { PicturesNavCount } from "./PicturesNavCount";
 import { SECTION_GROUPS, visibleSections, type SectionId } from "./sections";
+import { settingsAddress } from "./settingsAddress";
 import "./settings.css";
 
 /**
@@ -53,7 +54,7 @@ export function SettingsNav({
             {items.map(({ id, icon: Icon }) => (
               <Link
                 key={id}
-                to={`/settings?section=${id}`}
+                to={settingsAddress(id)}
                 aria-current={id === current ? "page" : undefined}
                 className="sx-link"
               >
