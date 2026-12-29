@@ -1,8 +1,9 @@
 import { render } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeAll, describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import { must } from "@/test/must";
-import { LeadBones, LineBones } from "./HomeBones";
+import { LeadBones, LineBones, PartBones } from "./HomeBones";
 
 // The parts of a line of Home stand on the baseline of their words. A block of
 // its own has none, so a line would be taller while it waits and its name would
@@ -47,9 +48,31 @@ describe("the shape of Home's lines while they load", () => {
   });
 
   it("is quiet for a screen reader, and stands still as a list does", () => {
-    const { container } = render(<LineBones rows={1} />);
+    const { container } = render(
+      <PartBones name="w-8">
+        <LineBones rows={1} />
+        <LineBones rows={1} detail more />
+      </PartBones>,
+    );
     expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(all(container, '[data-slot="skeleton"]')).toHaveLength(
+      // The part's name; a line of three; a line of two with a sentence of two; the link.
+      1 + 3 + 4 + 1,
+    );
     expect(container.querySelector(".dx-shimmer")).toBeNull();
+  });
+
+  it("gives a dot only to the entries of the timeline", () => {
+    const dots = (entries?: boolean) => {
+      const { container, unmount } = render(
+        <LineBones rows={2} more {...(entries ? { entries } : {})} />,
+      );
+      const { length } = all(container, ".home-entry");
+      unmount();
+      return length;
+    };
+    expect(dots()).toBe(0);
+    expect(dots(true)).toBe(3);
   });
 });
 
@@ -57,6 +80,7 @@ describe("the shape of the large thing of a part", () => {
   it("has the sentence's own line, and says once that it is loading", () => {
     const { container, getByRole } = render(<LeadBones long />);
     expect(getByRole("status")).toHaveTextContent("Loading");
+    expect(getByRole("status")).toHaveAttribute("aria-busy", "true");
     const leads = all(container, ".home-lead");
     expect(leads.map((lead) => lead.textContent)).toEqual([SPACE, SPACE]);
     // The second line is for a narrow page alone.
@@ -64,5 +88,27 @@ describe("the shape of the large thing of a part", () => {
       "home-lead",
       "home-lead @2xl:hidden",
     ]);
+  });
+
+  it("has only the lines it is told of, and a finger's height for a link among its facts", () => {
+    const shape = (element: ReactElement) => {
+      const { container, unmount } = render(element);
+      const facts = all(container, ".home-facts > *");
+      const seen = {
+        leads: all(container, ".home-lead").length,
+        facts: facts.map((one) => one.classList.contains("@2xl:hidden")),
+        tall: must(facts[0]).classList.contains("pointer-coarse:my-3.5"),
+      };
+      unmount();
+      return seen;
+    };
+    const plain = { leads: 1, facts: [false], tall: false };
+    expect(shape(<LeadBones />)).toEqual(plain);
+    expect(shape(<LeadBones long />)).toEqual({ ...plain, leads: 2 });
+    expect(shape(<LeadBones linked />)).toEqual({ ...plain, tall: true });
+    expect(shape(<LeadBones manyFacts />)).toEqual({
+      ...plain,
+      facts: [false, true],
+    });
   });
 });

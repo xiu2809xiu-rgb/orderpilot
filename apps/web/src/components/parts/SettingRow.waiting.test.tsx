@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
-import { SettingList, SettingRow } from "./SettingRow";
+import { SettingFootnote, SettingList, SettingRow } from "./SettingRow";
 
 const row = (waiting?: boolean | "short") => (
   <SettingList>
@@ -40,5 +40,26 @@ describe("a settings row whose line is on its way", () => {
     rerender(row("short"));
     expect(must(block())).toHaveClass("h-5");
     expect(must(block())).not.toHaveClass("max-sm:h-10");
+  });
+});
+
+describe("what stands under a row whose height is not known yet", () => {
+  // That it is unseen until then is the style sheet's: motion.css.test.ts.
+  it("comes late only when it says so, a row as well as a note", () => {
+    const { rerender } = render(<SettingFootnote>Kept here.</SettingFootnote>);
+    expect(screen.getByText("Kept here.")).not.toHaveClass("dx-late");
+    rerender(<SettingFootnote late>Kept here.</SettingFootnote>);
+    expect(screen.getByText("Kept here.")).toHaveClass("dx-late");
+    rerender(
+      <SettingList>
+        <SettingRow label="First" />
+        <SettingRow label="Second" late />
+      </SettingList>,
+    );
+    expect(
+      screen
+        .getAllByRole("listitem")
+        .map((one) => one.classList.contains("dx-late")),
+    ).toEqual([false, true]);
   });
 });

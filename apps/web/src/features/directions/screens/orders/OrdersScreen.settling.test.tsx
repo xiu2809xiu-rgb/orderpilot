@@ -11,6 +11,7 @@ import {
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
 import { sessionFor } from "@/test/fixtures";
+import { headBlocks } from "@/test/headBlocks";
 import { held } from "@/test/held";
 import { must } from "@/test/must";
 import OrdersScreen from "./OrdersScreen";
@@ -41,6 +42,14 @@ const numbers = () => links().map((link) => link.textContent);
 /** The note and the page numbers under the list, and whether they are kept back. */
 const footWaits = () =>
   must(document.querySelector(".od-foot")).getAttribute("data-held");
+/** What the foot says about the count. */
+const footSays = () =>
+  must(document.querySelector('.od-foot [role="status"]')).textContent;
+/** The headings of the list, each with the button that sorts by it. */
+const headings = () =>
+  screen
+    .getAllByRole("columnheader")
+    .map((heading) => heading.querySelector("button")?.textContent);
 /** The late one first, and the closed one last. */
 const IN_ORDER = ["SO-0001", "SO-0002", "SO-0003", "SO-0004"];
 
@@ -77,18 +86,50 @@ describe("the Orders list while its answers come one by one", () => {
       ).not.toHaveLength(0);
     });
     expect(links()).toEqual([]);
-    // Nor a number that would be counted anew: a grey block keeps its place.
+    // Nor a number that would be counted anew: a grey block keeps its place,
+    // as wide as the three digits of All or the two of the others, and still.
     const all = screen.getByRole("tab", { name: "All" });
-    expect(all.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+    const counts = screen
+      .getAllByRole("tab")
+      .map((tab) => tab.querySelector('[data-slot="skeleton"]')?.className);
+    const digits = (three: boolean): unknown =>
+      expect.stringMatching(three ? /\bw-5\.25\b/ : /\bw-3\.5\b/);
+    expect(counts).toEqual([
+      digits(true),
+      digits(false),
+      digits(false),
+      undefined,
+    ]);
+    expect(counts.join(" ")).not.toContain("dx-shimmer");
+    // In the head as well: the count, the samples and the past-due pill.
+    expect(headBlocks()).toHaveLength(3);
     // Nor what stands under the list: nobody knows yet how long that is.
     expect(footWaits()).toBe("yes");
+    expect(footSays()).toBe("");
+    // The columns keep their widths, so their names are there at once.
+    const named = headings();
+    expect(named.filter(Boolean)).not.toEqual([]);
 
     gate.release();
     await waitFor(() => {
       expect(numbers()).toEqual(IN_ORDER);
     });
     expect(within(all).getByText("4")).toBeVisible();
+    expect(headBlocks()).toEqual([]);
     expect(footWaits()).toBe("no");
+    expect(footSays()).toBe("Showing 1 to 4 of 4");
+    expect(headings()).toEqual(named);
+  });
+
+  it("says at once that the orders cannot be read, whatever is still on its way", async () => {
+    stubApi({ ordersFail: true });
+    const gate = held();
+    before(/\/tracker\/flow/, () => gate.promise.then(() => undefined));
+    renderAt(<OrdersScreen />, "/orders", createQueryClient());
+    expect(await screen.findByRole("alert")).toHaveTextContent("trace-123");
+    expect(headBlocks()).toEqual([]);
+    expect(footWaits()).toBe("no");
+    gate.release();
   });
 
   it("takes no row away when one that could not be read is asked for again", async () => {

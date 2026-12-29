@@ -16,7 +16,7 @@ interface SortHeaderProps<Row> {
    * A grey block stands for the heading: the rows, which decide how wide the
    * column is, are on their way, and the words would move when they come.
    */
-  waiting?: boolean;
+  waiting: boolean;
   className?: string | undefined;
 }
 
@@ -30,7 +30,7 @@ export function SortHeader<Row>({
   sort,
   onSort,
   first = false,
-  waiting = false,
+  waiting,
   className,
 }: SortHeaderProps<Row>) {
   const { t } = useTranslation("components");

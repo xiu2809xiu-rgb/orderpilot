@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { must } from "@/test/must";
 import { WordBlock } from "./WordBlock";
@@ -26,7 +26,9 @@ describe("a grey block in the line of its words", () => {
     expect(draw().block).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("stands still in a table or a list", () => {
+  it("shimmers, but not in a table or a list", () => {
+    expect(draw().block).toHaveClass("dx-shimmer");
+    cleanup();
     expect(draw(true).block).not.toHaveClass("dx-shimmer");
   });
 });

@@ -51,6 +51,7 @@ interface Row {
 }
 const columns: DataTableColumn<Row>[] = [
   { id: "id", header: "Number", cell: (r) => r.id, hideable: false },
+  { id: "again", header: "Again", cell: (r) => r.id },
 ];
 
 describe("table and list skeletons stay still", () => {
@@ -85,7 +86,8 @@ describe("table and list skeletons stay still", () => {
         rowKey={(r) => r.id}
       />,
     );
-    expectStill(container);
+    // Two headings, then in each of eight rows a cell of two lines and one of one.
+    expectStill(container, 2 + 8 * 3);
   });
 
   it("the rows of a list on Home", () => {

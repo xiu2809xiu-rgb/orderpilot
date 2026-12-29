@@ -36,6 +36,8 @@ describe("a page's head whose numbers are on their way", () => {
       expect(blocks()).toHaveLength(count);
       for (const block of blocks()) {
         expect(block).toHaveAttribute("aria-hidden", "true");
+        // Beside a title that is there already nothing runs through a block.
+        expect(block).not.toHaveClass("dx-shimmer");
       }
     },
   );
@@ -62,6 +64,7 @@ describe("a page's head whose numbers are on their way", () => {
   it("stands a block for the line of a record, but not for a line it has", () => {
     const { rerender } = render(head("record"));
     expect(document.querySelector(".dx-page-intro")).toBe(blocks().at(-1));
+    expect(blocks().at(-1)).not.toHaveClass("dx-shimmer");
     rerender(head("record", "Part DEMO-1"));
     expect(says("Part DEMO-1")).toBe(true);
     expect(blocks()).toHaveLength(1);

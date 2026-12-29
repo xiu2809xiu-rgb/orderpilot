@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
@@ -6,6 +7,7 @@ import { axeViolations } from "@/test/axe";
 import { must } from "@/test/must";
 import { DataTable } from "./DataTable";
 import type { TableStatus } from "./DataTableBody";
+import { Pagination } from "./Pagination";
 import { DEFAULT_QUERY, type DataTableColumn } from "./types";
 
 interface Row {
@@ -34,7 +36,9 @@ const ROWS: Row[] = [
   { no: "C-0001", name: "Vellamar Network Stores", country: "India" },
 ];
 
-const table = (status: TableStatus) => (
+type Props = ComponentProps<typeof DataTable<Row>>;
+
+const table = (status: TableStatus, over: Partial<Props> = {}) => (
   <DataTable
     tableId="waiting"
     caption="Customers"
@@ -50,10 +54,22 @@ const table = (status: TableStatus) => (
     query={{ ...DEFAULT_QUERY, pageSize: 10 }}
     onQueryChange={() => undefined}
     rowKey={(row) => row.no}
+    {...over}
   />
 );
 
+const blockOf = (cell: Element) =>
+  must(cell.querySelector('[data-slot="skeleton"]'));
+const bodyRow = () => must(document.querySelector("tbody tr"));
+
 const foot = () => must(document.querySelector(".dt-foot"));
+/** Every line of the first cell: whether it is for a phone alone. */
+const linesUnderTheFirst = () => {
+  const lines = must(bodyRow().firstElementChild).querySelectorAll(
+    '[data-slot="skeleton"]',
+  );
+  return [...lines].map((line) => line.classList.contains("md:hidden"));
+};
 const sortButtons = () =>
   screen
     .getAllByRole("columnheader")
@@ -68,7 +84,8 @@ describe("a table whose first rows are on their way", () => {
     const { container } = render(table("loading"));
     for (const { header } of columns) {
       const heading = screen.getByRole("columnheader", { name: header });
-      const block = must(heading.querySelector('[data-slot="skeleton"]'));
+      expect(heading).toHaveAttribute("scope", "col");
+      const block = blockOf(heading);
       // As wide as the name, which lies in it unseen.
       expect(block).toHaveTextContent(header);
       expect(block).toHaveAttribute("aria-hidden", "true");
@@ -87,6 +104,60 @@ describe("a table whose first rows are on their way", () => {
     expect(foot()).toHaveAttribute("data-held", "no");
   });
 
+  it("holds back no foot of a list that says nothing of a wait", () => {
+    render(
+      <Pagination
+        page={1}
+        pageSize={10}
+        total={3}
+        pageSizes={[10, 25]}
+        onPage={() => undefined}
+        onPageSize={() => undefined}
+      />,
+    );
+    expect(foot()).toHaveAttribute("data-held", "no");
+  });
+
+  it("has in a waiting row the cells of a real one, at the same sides and edges", () => {
+    // With a box to tick and a menu, which are pinned to the two ends.
+    const ends: Partial<Props> = {
+      selection: {
+        isSelected: () => false,
+        onToggle: () => undefined,
+        onTogglePage: () => undefined,
+        pageState: "none",
+        rowLabel: (row) => row.no,
+      },
+      rowActions: { header: "Actions", cell: (row) => row.name },
+    };
+    for (const with_ of [{}, ends]) {
+      const looks = (status: TableStatus) => {
+        const { unmount } = render(table(status, with_));
+        const cells = [...bodyRow().children].map((cell) => cell.className);
+        unmount();
+        return cells;
+      };
+      expect(looks("loading")).toEqual(looks("ready"));
+    }
+  });
+
+  it("stands for figures at the right, where the figures will be", () => {
+    const stock: DataTableColumn<Row> = {
+      id: "stock",
+      header: "In stock",
+      kind: "number",
+      cell: () => "12",
+    };
+    render(table("loading", { columns: [...columns, stock] }));
+    const side = (cell: Element) => blockOf(cell).classList.contains("ml-auto");
+    const heading = (name: string) =>
+      screen.getByRole("columnheader", { name });
+    expect(side(heading("In stock"))).toBe(true);
+    expect(side(heading("Country"))).toBe(false);
+    const cells = within(bodyRow() as HTMLElement).getAllByRole("cell");
+    expect(cells.slice(2).map(side)).toEqual([false, true]);
+  });
+
   it("stands for a cell of two lines as its column says", () => {
     render(table("loading"));
     expect(screen.getAllByTestId("first line")).toHaveLength(8);
@@ -95,11 +166,12 @@ describe("a table whose first rows are on their way", () => {
 
   it("stands for the lines a phone has under the first cell", () => {
     render(table("loading"));
-    const [first] = screen.getAllByRole("cell", { hidden: true });
-    const lines = must(first).querySelectorAll('[data-slot="skeleton"]');
-    expect(
-      [...lines].map((line) => line.classList.contains("md:hidden")),
-    ).toEqual([false, true, true]);
+    expect(linesUnderTheFirst()).toEqual([false, true, true]);
+  });
+
+  it("stands for no more lines there than the table has columns", () => {
+    render(table("loading", { columns: columns.slice(0, 2) }));
+    expect(linesUnderTheFirst()).toEqual([false, true]);
   });
 
   it.each(["ready", "error", "forbidden"] as const)(
