@@ -512,18 +512,18 @@ docker() {
     });
 
     it("needs the copy of backup.sh", () => {
-      for (const [args, env] of [
-        [[COPY], {}],
-        [[], { HAS_TURN: "yes" }],
-      ]) {
-        const done = run("reset-demo.sh", /** @type {string[]} */ (args), {
+      /** @type {(args: string[], env: Record<string, string>) => void} */
+      const refuses = (args, env) => {
+        const done = run("reset-demo.sh", args, {
           BASH_ENV: `${folder}/night.sh`,
           ...env,
         });
         assert.equal(done.status, 2);
         assert.match(done.err, /bash backup\.sh reset/);
         assert.equal(existsSync(`${folder}/calls`), false);
-      }
+      };
+      refuses([COPY], {});
+      refuses([], { HAS_TURN: "yes" });
     });
   });
 });
