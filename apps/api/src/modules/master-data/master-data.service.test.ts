@@ -485,11 +485,10 @@ describe("customers over the mock", () => {
   });
 
   it("says what is late in the words of the tracker", async () => {
-    const list = await tracker.list({
-      page: 1,
-      pageSize: 200,
-      overdue: "true",
-    });
+    const list = await tracker.list(
+      { page: 1, pageSize: 200, overdue: "true" },
+      "SUPPORT",
+    );
     expect(list.total).toBeGreaterThan(0);
     for (const entry of list.items) {
       const { orders } = await service.customer(entry.customerNo, "SUPPORT");
