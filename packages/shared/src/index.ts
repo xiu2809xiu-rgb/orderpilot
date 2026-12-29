@@ -18,6 +18,7 @@ export * from "./errors.js";
 export * from "./event-data.js";
 export * from "./events.js";
 export * from "./governance/index.js";
+export * from "./help/index.js";
 export * from "./identity.js";
 export * from "./live.js";
 export * from "./connectors.js";

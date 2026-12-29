@@ -1,0 +1,97 @@
+import { rolesWith, type HelpTopicText } from "../help-topic.js";
+
+const ASK_SPARK = rolesWith("spark.use");
+
+export const SPARK_TOPICS = [
+  {
+    id: "ask-spark",
+    group: "spark",
+    title: "Ask Spark a question",
+    asks: [
+      "use Spark",
+      "ask Spark",
+      "chat with the AI",
+      "what can Spark do",
+      "use the AI assistant",
+      "can Spark approve something for me",
+      "can Spark send something for me",
+      "what can you do for me",
+      "can Spark approve an order for me",
+    ],
+    roles: ASK_SPARK,
+    page: null,
+    steps: [
+      "Press **Spark** in the top bar.",
+      "Type your question, or press one of the suggestions.",
+      "Press Enter.",
+    ],
+    note: "Spark can be wrong. It looks things up and explains, and it never approves, pays or sends anything.",
+  },
+  {
+    id: "dictate",
+    group: "spark",
+    title: "Speak a question to Spark",
+    asks: [
+      "speak to Spark",
+      "talk to Spark",
+      "use the microphone",
+      "dictate a question",
+      "choose the language I speak to Spark",
+      "where does the sound of my voice go",
+      "talk instead of typing",
+      "speak instead of typing",
+      "use my mic",
+    ],
+    roles: ASK_SPARK,
+    page: null,
+    steps: [
+      "Press **Spark**, and choose your language beside the microphone.",
+      "Press the microphone. The first time, it says where the sound of your voice goes.",
+      "Speak, then press the microphone again to stop.",
+      "Check the words, then press Enter.",
+    ],
+    note: "It works only in a browser that can turn speech into text.",
+  },
+  {
+    id: "spark-conversations",
+    group: "spark",
+    title: "Start a new conversation with Spark, or go back to one",
+    asks: [
+      "start a new conversation",
+      "go back to an old conversation",
+      "clear the chat",
+      "see the chat history",
+      "delete a conversation",
+      "who can read my chats",
+      "can my boss read what I ask Spark",
+    ],
+    roles: ASK_SPARK,
+    page: null,
+    steps: [
+      "Press **Spark**, then **New conversation**.",
+      "To go back to one, press it under **Recent**.",
+    ],
+    note: "Only you see your conversations. They cannot be deleted from the screen yet.",
+  },
+  {
+    id: "spark-sources",
+    group: "spark",
+    title: "See what an answer of Spark is based on",
+    asks: [
+      "where does an answer come from",
+      "see the sources of an answer",
+      "is an answer of Spark true",
+      "check an answer of Spark",
+      "are you a real AI",
+      "who wrote this answer",
+      "where does your answer come from",
+    ],
+    roles: ASK_SPARK,
+    page: null,
+    steps: [
+      "Look under the answer, at **Sources Spark looked at**.",
+      "Press a source to open the page it came from.",
+    ],
+    note: "**Mock AI** at an answer means that fixed rules wrote it, and that no AI service was asked.",
+  },
+] as const satisfies readonly HelpTopicText[];
