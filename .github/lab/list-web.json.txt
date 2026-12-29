@@ -1,0 +1,394 @@
+[
+ {
+  "id": 5,
+  "file": "apps/web/src/app/shell/Notifications.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/shell/Notifications.test.tsx"
+  ],
+  "from": 1430,
+  "to": 1442,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": ", signal"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/app/shell/Notifications.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/shell/Notifications.test.tsx"
+  ],
+  "from": 2139,
+  "to": 2152,
+  "put": "",
+  "line": 50,
+  "what": "item gone",
+  "was": ", \"workflows\""
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/app/shell/Notifications.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/shell/Notifications.test.tsx"
+  ],
+  "from": 2589,
+  "to": 2608,
+  "put": "",
+  "line": 59,
+  "what": "property gone",
+  "was": ", ...KEEP_FRESH"
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 756,
+  "to": 759,
+  "put": "201",
+  "line": 14,
+  "what": "number plus one",
+  "was": "200"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 778,
+  "to": 796,
+  "put": "",
+  "line": 16,
+  "what": "property gone",
+  "was": "REMINDER: \"info\", "
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 794,
+  "to": 816,
+  "put": "",
+  "line": 16,
+  "what": "property gone",
+  "was": ", ESCALATION: \"danger\""
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 1092,
+  "to": 1113,
+  "put": "",
+  "line": 24,
+  "what": "property gone",
+  "was": ", pageSize: MAX_SHOWN"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 1123,
+  "to": 1140,
+  "put": "",
+  "line": 25,
+  "what": "property gone",
+  "was": "query: KEEP_FRESH"
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 2051,
+  "to": 2081,
+  "put": "",
+  "line": 49,
+  "what": "property gone",
+  "was": "date: formatDate(notice.dueAt)"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 2155,
+  "to": 2190,
+  "put": "",
+  "line": 52,
+  "what": "property gone",
+  "was": "date: formatDateTime(notice.sentAt)"
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 2294,
+  "to": 2319,
+  "put": "",
+  "line": 57,
+  "what": "attribute gone",
+  "was": "tone={TONES[notice.kind]}"
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 3403,
+  "to": 3440,
+  "put": "",
+  "line": 96,
+  "what": "attribute gone",
+  "was": "description={t(\"forYou.description\")}"
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 3558,
+  "to": 3573,
+  "put": "",
+  "line": 101,
+  "what": "attribute gone",
+  "was": "icon={BellRing}"
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/features/workflows/RemindersForYou.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 3628,
+  "to": 3673,
+  "put": "",
+  "line": 103,
+  "what": "attribute gone",
+  "was": "description={t(\"reminders.emptyDescription\")}"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 3967,
+  "to": 3984,
+  "put": "",
+  "line": 107,
+  "what": "property gone",
+  "was": ", pageSize: SHOWN"
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4050,
+  "to": 4114,
+  "put": "",
+  "line": 109,
+  "what": "property gone",
+  "was": "query: { ...KEEP_FRESH, enabled: !other && role !== undefined },"
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4059,
+  "to": 4074,
+  "put": "",
+  "line": 109,
+  "what": "property gone",
+  "was": "...KEEP_FRESH, "
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4072,
+  "to": 4111,
+  "put": "",
+  "line": 109,
+  "what": "property gone",
+  "was": ", enabled: !other && role !== undefined"
+ },
+ {
+  "id": 51,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4083,
+  "to": 4111,
+  "put": "(!other)",
+  "line": 109,
+  "what": "right half gone",
+  "was": "!other && role !== undefined"
+ },
+ {
+  "id": 52,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4083,
+  "to": 4111,
+  "put": "(role !== undefined)",
+  "line": 109,
+  "what": "left half gone",
+  "was": "!other && role !== undefined"
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4090,
+  "to": 4092,
+  "put": "||",
+  "line": 109,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 55,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4207,
+  "to": 4222,
+  "put": "",
+  "line": 112,
+  "what": "property gone",
+  "was": "...KEEP_FRESH, "
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4928,
+  "to": 4963,
+  "put": "(sent.isLoading)",
+  "line": 130,
+  "what": "right half gone",
+  "was": "sent.isLoading || samples.isLoading"
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4928,
+  "to": 4963,
+  "put": "(samples.isLoading)",
+  "line": 130,
+  "what": "left half gone",
+  "was": "sent.isLoading || samples.isLoading"
+ },
+ {
+  "id": 58,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 4943,
+  "to": 4945,
+  "put": "&&",
+  "line": 130,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 5473,
+  "to": 5504,
+  "put": "",
+  "line": 146,
+  "what": "attribute gone",
+  "was": "value={inbox.role ?? \"SUPPORT\"}"
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 5491,
+  "to": 5493,
+  "put": "&&",
+  "line": 146,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 86,
+  "file": "apps/web/src/features/workflows/RemindersPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/OrderAndReminders.test.tsx"
+  ],
+  "from": 5898,
+  "to": 5913,
+  "put": "",
+  "line": 156,
+  "what": "attribute gone",
+  "was": "icon={BellRing}"
+ }
+]

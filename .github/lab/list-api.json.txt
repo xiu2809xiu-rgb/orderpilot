@@ -1,0 +1,86 @@
+[
+ {
+  "id": 11,
+  "file": "apps/api/src/modules/workflows/workflow-notice.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflow-reminders.test.ts"
+  ],
+  "from": 1057,
+  "to": 1087,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": "dedupeKey: { not: null }, "
+ },
+ {
+  "id": 15,
+  "file": "apps/api/src/modules/workflows/workflow-notice.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflow-reminders.test.ts"
+  ],
+  "from": 1070,
+  "to": 1079,
+  "put": "",
+  "line": 40,
+  "what": "property gone",
+  "was": "not: null"
+ },
+ {
+  "id": 12,
+  "file": "apps/api/src/modules/workflows/workflow-notice.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflow-reminders.test.ts"
+  ],
+  "from": 1087,
+  "to": 1114,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": "sentAt: { not: null }, "
+ },
+ {
+  "id": 16,
+  "file": "apps/api/src/modules/workflows/workflow-notice.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflow-reminders.test.ts"
+  ],
+  "from": 1097,
+  "to": 1106,
+  "put": "",
+  "line": 41,
+  "what": "property gone",
+  "was": "not: null"
+ },
+ {
+  "id": 18,
+  "file": "apps/api/src/modules/workflows/workflow-notice.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflow-reminders.test.ts"
+  ],
+  "from": 1180,
+  "to": 1218,
+  "put": "",
+  "line": 44,
+  "what": "item gone",
+  "was": "{ recipientUserId: person.id }, "
+ },
+ {
+  "id": 20,
+  "file": "apps/api/src/modules/workflows/workflow-notice.repository.ts",
+  "cwd": "apps/api",
+  "tests": [
+   "test/http/workflow-reminders.test.ts"
+  ],
+  "from": 1182,
+  "to": 1208,
+  "put": "",
+  "line": 44,
+  "what": "property gone",
+  "was": "recipientUserId: person.id"
+ }
+]
