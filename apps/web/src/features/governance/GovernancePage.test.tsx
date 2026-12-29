@@ -208,6 +208,29 @@ describe("GovernancePage", () => {
       expect(
         screen.getAllByRole("img", { name: /^Cannot be (granted|revoked): / }),
       ).toHaveLength(LOCKED_CELLS.length);
+      const reason = "Without it nobody could edit the matrix again.";
+      expect(
+        screen.getByRole("img", { name: `Cannot be revoked: ${reason}` }),
+      ).toHaveAttribute("title", reason);
+    });
+
+    it("does not call it the demo's doing when a person signed in with a password", async () => {
+      // Somebody gave the auditor the right a moment ago: the table has it, and
+      // this session's own list does not have it yet.
+      const roles = matrix.roles.map((one) =>
+        one.role === "AUDITOR"
+          ? { ...one, permissions: [...one.permissions, "roles.manage"] }
+          : one,
+      );
+      server.use(
+        http.get("*/api/v1/governance/matrix", () =>
+          HttpResponse.json({ data: { ...matrix, roles } }),
+        ),
+      );
+      useSessionStore.getState().setSession(passwordSessionFor("AUDITOR"));
+      renderPage();
+      expect(await screen.findByText(ROLE)).toBeVisible();
+      expect(screen.queryByText(DEMO)).toBeNull();
     });
   });
 

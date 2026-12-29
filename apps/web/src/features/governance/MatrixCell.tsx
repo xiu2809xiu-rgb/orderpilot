@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Switch } from "@/components/ui/switch";
 import { TableCell } from "@/components/ui/table";
 import type { MatrixRead200Data } from "@/lib/api/generated/model";
+import { cn } from "@/lib/utils";
 
 interface MatrixCellProps {
   /** What the switch grants, such as "Read orders for Warehouse". */
@@ -31,7 +32,7 @@ export function MatrixCell({
   const { t } = useTranslation("governance");
   return (
     <TableCell className="text-center pointer-coarse:h-11">
-      <span className="inline-flex items-center gap-1">
+      <span className="relative inline-flex items-center">
         {canManage ? (
           <Switch
             checked={granted}
@@ -56,6 +57,9 @@ export function MatrixCell({
               reason: lock.reason,
             })}
             title={lock.reason}
+            // Beside the tick or the switch without moving it, so that a
+            // column keeps one line; alone it stands in their place.
+            className={cn((canManage || granted) && "absolute left-full ml-1")}
           >
             <Lock
               className="size-3.5 text-muted-foreground"

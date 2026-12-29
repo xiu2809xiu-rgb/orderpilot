@@ -9,13 +9,19 @@ const everything = {
   has: () => Promise.resolve(true),
 } as unknown as RolePermissionRepository;
 
+/** A table that holds no pair at all. */
+const nothing = {
+  has: () => Promise.resolve(false),
+} as unknown as RolePermissionRepository;
+
 /** By a person who signed in with their password, unless it says otherwise. */
 const ask = (
   role: Role,
   permission: Permission,
   how: { demo?: boolean } = { demo: false },
+  table = everything,
 ) =>
-  new MatrixPermissionPolicy(everything).decide({
+  new MatrixPermissionPolicy(table).decide({
     user: { role } as AuthUser,
     permission,
     method: "POST",
@@ -46,6 +52,15 @@ describe("matrix permission policy", () => {
     }
     const other = await ask("SYSTEM_ADMIN", "users.manage", { demo: true });
     expect(other.allowed).toBe(true);
+  });
+
+  it("says that the role does not hold it before it looks at the way of signing in", async () => {
+    for (const how of [{ demo: true }, { demo: false }]) {
+      expect(await ask("AUDITOR", "roles.manage", how, nothing)).toEqual({
+        allowed: false,
+        reason: "the role does not hold the permission",
+      });
+    }
   });
 
   it("follows the table for every other pair", async () => {

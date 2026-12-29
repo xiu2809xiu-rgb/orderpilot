@@ -70,6 +70,13 @@ test.describe("Governance: the role and permission matrix", () => {
     const cells = page.locator("main tbody").getByRole("cell");
     expect(await cells.filter({ hasText: "Yes" }).count()).toBeGreaterThan(0);
     await expect(page.locator("main").getByRole("switch")).toHaveCount(0);
+    // A padlock beside a tick leaves it in the line of its column.
+    const ticks = page.locator("main tbody td:nth-child(2) .lucide-check");
+    const places = await ticks.evaluateAll((all) =>
+      all.map((one) => Math.round(one.getBoundingClientRect().x)),
+    );
+    expect(places.length).toBeGreaterThan(1);
+    expect(new Set(places).size).toBe(1);
     await checkPage(page);
     await expectRefused(
       "SYSTEM_ADMIN",
