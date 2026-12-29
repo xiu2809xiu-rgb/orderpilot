@@ -56,9 +56,9 @@ describe("the names of things in the help guide", () => {
   });
 
   it("would be missed if one were renamed", () => {
-    expect(isOnScreen("Raise SPR")).toBe(true);
-    expect(isOnScreen("Raise an SPR now")).toBe(false);
-    expect(isOnScreen("raise SPR")).toBe(false);
+    expect(isOnScreen("Raise the SPR")).toBe(true);
+    expect(isOnScreen("Raise the SPR now")).toBe(false);
+    expect(isOnScreen("raise the SPR")).toBe(false);
   });
 });
 

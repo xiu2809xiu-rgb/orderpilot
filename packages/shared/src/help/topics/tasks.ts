@@ -86,7 +86,7 @@ export const TASK_TOPICS = [
     roles: ["PRODUCT_MANAGER"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and press **Open order** on the task **Check stock**.",
+      "Open **My tasks** and press **Open order** on the task **Check the stock**.",
       "Compare **Ordered** with **Available** on each line.",
       "Press **Yes, it covers the order** or **No, the stock is short**.",
     ],
@@ -107,7 +107,7 @@ export const TASK_TOPICS = [
     roles: ["SUPPORT"],
     page: "orders",
     steps: [
-      "Open the order from your task, and press the **Messages** tab.",
+      "Open the order from **Orders** and press the **Messages** tab.",
       "Press **New message** and choose **Request for a revised PO**.",
       "Once the customer has been asked, press **Mark as asked** at the top of the order.",
     ],
@@ -180,7 +180,7 @@ export const TASK_TOPICS = [
     roles: ["PRODUCT_MANAGER"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and press **Review** on the task **Raise SPR**.",
+      "Open **My tasks** and press **Review** on the task **Raise an SPR**.",
       "Read **The request** and **Why this SPR**.",
       "Press **Raise the SPR**. It goes to the management approvers.",
     ],
@@ -208,7 +208,7 @@ export const TASK_TOPICS = [
     roles: ["APPROVER"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and press **Review** on the task **Approve SPR**.",
+      "Open **My tasks** and press **Review** on the task **Approve the SPR**.",
       "Read **The request** and **Why this SPR**.",
       "Say why under **Comment**.",
       "Press **Approve** or **Reject**.",
@@ -315,7 +315,7 @@ export const TASK_TOPICS = [
     roles: ["WAREHOUSE"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and find **Recount cartons** under **Samples**.",
+      "Open **My tasks** and find **Recount the cartons** under **Samples**.",
       "Press **Open order**, then **Mark as counted**.",
     ],
     note: "Only sample orders have this task so far.",
@@ -352,7 +352,7 @@ export const TASK_TOPICS = [
     roles: ["LOGISTICS"],
     page: "tasks",
     steps: [
-      "Open **My tasks** and find **Add shipping documents** under **Samples**.",
+      "Open **My tasks** and find **Add the shipping documents** under **Samples**.",
       "Press **Open order**, then **Mark documents as added**.",
     ],
     note: "It attaches no file. Only sample orders have this task so far.",

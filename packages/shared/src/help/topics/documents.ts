@@ -173,11 +173,11 @@ export const DOCUMENT_TOPICS = [
     page: "documents",
     steps: [
       "Open the proforma invoice from **Documents** and confirm its type.",
-      "Under **Who gets paid**, press **Spectra's own** or **A vendor's**.",
+      "Read **Who gets paid**. When it asks whose invoice it is, press **Spectra's own** or **A vendor's**.",
       "For a vendor's, choose the vendor and check each bank detail against the page.",
       "Press **Save who gets paid**.",
     ],
-    note: "When the bank details differ from the ones on record, the payments to that vendor are put on hold. No screen lifts such a hold yet.",
+    note: "When the bank details differ from the ones on record, confirming the document puts the payments to that vendor on hold. No screen lifts such a hold yet.",
   },
   {
     id: "reopen-document",

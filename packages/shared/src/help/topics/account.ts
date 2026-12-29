@@ -3,6 +3,27 @@ import type { HelpTopicText } from "../help-topic.js";
 
 export const ACCOUNT_TOPICS = [
   {
+    id: "settings",
+    group: "account",
+    title: "Open Settings",
+    asks: [
+      "where are the settings",
+      "I cannot find the settings",
+      "where is the gear",
+      "where is my profile",
+      "open my account",
+      "change a preference",
+    ],
+    roles: "everyone",
+    page: "settings",
+    section: "account",
+    steps: [
+      "Press the gear beside your name, at the bottom of the side menu.",
+      "Choose a section, such as **Account** or **Appearance**.",
+    ],
+    note: "On a phone, press the menu button at the top left first.",
+  },
+  {
     id: "picture",
     group: "account",
     title: "Use a picture instead of your initials",
