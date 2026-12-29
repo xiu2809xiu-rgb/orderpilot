@@ -1,0 +1,1115 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1025,
+  "to": 1027,
+  "put": "&&",
+  "line": 24,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1028,
+  "to": 1033,
+  "put": "true",
+  "line": 24,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1083,
+  "to": 1095,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": "pageSize: 50"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1093,
+  "to": 1095,
+  "put": "51",
+  "line": 27,
+  "what": "number plus one",
+  "was": "50"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1105,
+  "to": 1137,
+  "put": "",
+  "line": 28,
+  "what": "property gone",
+  "was": "query: { enabled: mayHaveTasks }"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1114,
+  "to": 1135,
+  "put": "",
+  "line": 28,
+  "what": "property gone",
+  "was": "enabled: mayHaveTasks"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1234,
+  "to": 1237,
+  "put": "!==",
+  "line": 32,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1274,
+  "to": 1277,
+  "put": "===",
+  "line": 33,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1317,
+  "to": 1319,
+  "put": "||",
+  "line": 34,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1301,
+  "to": 1344,
+  "put": "(tasks.isLoading)",
+  "line": 34,
+  "what": "right half gone",
+  "was": "tasks.isLoading && tasks.failureCount === 0"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1301,
+  "to": 1344,
+  "put": "(tasks.failureCount === 0)",
+  "line": 34,
+  "what": "left half gone",
+  "was": "tasks.isLoading && tasks.failureCount === 0"
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1339,
+  "to": 1342,
+  "put": "!==",
+  "line": 34,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/drafts/MessagesTab.test.tsx"
+  ],
+  "from": 1378,
+  "to": 1391,
+  "put": "!(tasks.isError)",
+  "line": 36,
+  "what": "condition turned round",
+  "was": "tasks.isError"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/features/directions/screens/order/OrderAction.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 2110,
+  "to": 2118,
+  "put": "!(!isKnown)",
+  "line": 48,
+  "what": "condition turned round",
+  "was": "!isKnown"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1301,
+  "to": 1303,
+  "put": "&&",
+  "line": 27,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1289,
+  "to": 1348,
+  "put": "(asksTracker)",
+  "line": 27,
+  "what": "right half gone",
+  "was": "asksTracker || (found !== undefined && isInFlowHere(found))"
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1289,
+  "to": 1348,
+  "put": "((found !== undefined && isInFlowHere(found)))",
+  "line": 27,
+  "what": "left half gone",
+  "was": "asksTracker || (found !== undefined && isInFlowHere(found))"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1305,
+  "to": 1347,
+  "put": "(found !== undefined)",
+  "line": 27,
+  "what": "right half gone",
+  "was": "found !== undefined && isInFlowHere(found)"
+ },
+ {
+  "id": 28,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1503,
+  "to": 1534,
+  "put": "",
+  "line": 32,
+  "what": "property gone",
+  "was": "documentToConfirm: \"true\", "
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1534,
+  "to": 1555,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": "search: orderNo, "
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1549,
+  "to": 1566,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": ", pageSize: 5"
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 1565,
+  "to": 1566,
+  "put": "6",
+  "line": 34,
+  "what": "number plus one",
+  "was": "5"
+ },
+ {
+  "id": 32,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3223,
+  "to": 3349,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "refused: isForbidden(detail.error), /** Why there is nothing to show, once `waiting` is over and `events` is n"
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3517,
+  "to": 3699,
+  "put": "",
+  "line": 73,
+  "what": "property gone",
+  "was": "askAgain: () => { for (const part of [detail, timeline, steps, flow, unconfirmed]) { if (part.isError) void pa"
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3712,
+  "to": 3732,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": "trackerRefused, "
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3780,
+  "to": 3806,
+  "put": "",
+  "line": 83,
+  "what": "property gone",
+  "was": "inWorkflow: asksFlow, "
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3800,
+  "to": 3893,
+  "put": "",
+  "line": 83,
+  "what": "property gone",
+  "was": ", toConfirm: unconfirmed.data?.data.some((row) => row.orderNo === orderNo) ?? false"
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3561,
+  "to": 3569,
+  "put": "",
+  "line": 74,
+  "what": "item gone",
+  "was": "detail, "
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3569,
+  "to": 3579,
+  "put": "",
+  "line": 74,
+  "what": "item gone",
+  "was": "timeline, "
+ },
+ {
+  "id": 39,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3579,
+  "to": 3586,
+  "put": "",
+  "line": 74,
+  "what": "item gone",
+  "was": "steps, "
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3586,
+  "to": 3592,
+  "put": "",
+  "line": 74,
+  "what": "item gone",
+  "was": "flow, "
+ },
+ {
+  "id": 41,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3590,
+  "to": 3603,
+  "put": "",
+  "line": 74,
+  "what": "item gone",
+  "was": ", unconfirmed"
+ },
+ {
+  "id": 42,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3620,
+  "to": 3632,
+  "put": "!(part.isError)",
+  "line": 75,
+  "what": "condition turned round",
+  "was": "part.isError"
+ },
+ {
+  "id": 44,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3669,
+  "to": 3687,
+  "put": ";",
+  "line": 77,
+  "what": "statement gone",
+  "was": "action.askAgain();"
+ },
+ {
+  "id": 45,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3885,
+  "to": 3887,
+  "put": "&&",
+  "line": 85,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3872,
+  "to": 3875,
+  "put": "!==",
+  "line": 85,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.cover.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checks.test.tsx",
+   "src/features/directions/screens/order/OrderPage.checkTone.test.tsx",
+   "src/features/directions/screens/order/OrderPage.files.test.tsx",
+   "src/features/directions/screens/order/OrderPage.inFlow.test.tsx",
+   "src/features/directions/screens/order/OrderPage.source.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx",
+   "src/features/directions/screens/order/OrderPage.submitted.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.versions.test.tsx"
+  ],
+  "from": 3888,
+  "to": 3893,
+  "put": "true",
+  "line": 85,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 490,
+  "to": 509,
+  "put": "!(waiting && !loading)",
+  "line": 12,
+  "what": "condition turned round",
+  "was": "waiting && !loading"
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 498,
+  "to": 500,
+  "put": "||",
+  "line": 12,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 490,
+  "to": 509,
+  "put": "(waiting)",
+  "line": 12,
+  "what": "right half gone",
+  "was": "waiting && !loading"
+ },
+ {
+  "id": 51,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 490,
+  "to": 509,
+  "put": "(!loading)",
+  "line": 12,
+  "what": "left half gone",
+  "was": "waiting && !loading"
+ },
+ {
+  "id": 53,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 522,
+  "to": 527,
+  "put": "true",
+  "line": 12,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 54,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx"
+  ],
+  "from": 1376,
+  "to": 1377,
+  "put": "2",
+  "line": 46,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 55,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx"
+  ],
+  "from": 1426,
+  "to": 1446,
+  "put": "!(placeholder === null)",
+  "line": 48,
+  "what": "choice turned round",
+  "was": "placeholder === null"
+ },
+ {
+  "id": 56,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx"
+  ],
+  "from": 1438,
+  "to": 1441,
+  "put": "!==",
+  "line": 48,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/features/directions/screens/orders/OrdersTable.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx"
+  ],
+  "from": 2990,
+  "to": 2995,
+  "put": "true",
+  "line": 86,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx"
+  ],
+  "from": 3467,
+  "to": 3531,
+  "put": "!(result.fields.some((field) => field.review.status !== \"PENDING\"))",
+  "line": 98,
+  "what": "choice turned round",
+  "was": "result.fields.some((field) => field.review.status !== \"PENDING\")"
+ },
+ {
+  "id": 61,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx"
+  ],
+  "from": 3517,
+  "to": 3520,
+  "put": "===",
+  "line": 98,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 62,
+  "file": "apps/web/src/features/directions/screens/upload/WaitingLine.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx"
+  ],
+  "from": 362,
+  "to": 367,
+  "put": "",
+  "line": 9,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 63,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmedHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx"
+  ],
+  "from": 1188,
+  "to": 1193,
+  "put": "true",
+  "line": 35,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 64,
+  "file": "apps/web/src/features/directions/screens/upload/OpenDemoReview.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/UploadReview.test.tsx"
+  ],
+  "from": 497,
+  "to": 501,
+  "put": "!(note)",
+  "line": 18,
+  "what": "choice turned round",
+  "was": "note"
+ },
+ {
+  "id": 65,
+  "file": "apps/web/src/features/directions/screens/upload/OpenDemoReview.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/UploadReview.test.tsx"
+  ],
+  "from": 594,
+  "to": 610,
+  "put": "",
+  "line": 19,
+  "what": "attribute gone",
+  "was": "onClick={onDemo}"
+ },
+ {
+  "id": 66,
+  "file": "apps/web/src/features/audit/AuditPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx",
+   "src/app/pageWords.test.ts"
+  ],
+  "from": 528,
+  "to": 537,
+  "put": "",
+  "line": 11,
+  "what": "item gone",
+  "was": "\"audit\", "
+ },
+ {
+  "id": 67,
+  "file": "apps/web/src/features/audit/AuditPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx",
+   "src/app/pageWords.test.ts"
+  ],
+  "from": 535,
+  "to": 548,
+  "put": "",
+  "line": 11,
+  "what": "item gone",
+  "was": ", \"list-page\""
+ },
+ {
+  "id": 71,
+  "file": "apps/web/src/features/orders/LineLastPrice.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/LineLastPrice.test.tsx"
+  ],
+  "from": 3329,
+  "to": 3346,
+  "put": "(!answer)",
+  "line": 93,
+  "what": "left half gone",
+  "was": "failed || !answer"
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/features/directions/screens/home/StepRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/StepRow.test.tsx"
+  ],
+  "from": 2438,
+  "to": 2452,
+  "put": "!(flow.isPending)",
+  "line": 60,
+  "what": "choice turned round",
+  "was": "flow.isPending"
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/components/common/WordBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/WordBlock.test.tsx"
+  ],
+  "from": 593,
+  "to": 610,
+  "put": "",
+  "line": 20,
+  "what": "a block has no line of its own",
+  "was": "{\"\\u200b\"}"
+ },
+ {
+  "id": 74,
+  "file": "apps/web/src/features/directions/screens/home/HomeActions.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeWaits.test.tsx"
+  ],
+  "from": 743,
+  "to": 766,
+  "put": "className=\"flex",
+  "line": 21,
+  "what": "Home's buttons do not wait",
+  "was": "className=\"dx-late flex"
+ }
+]
