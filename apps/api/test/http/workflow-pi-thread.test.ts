@@ -1,6 +1,13 @@
-import { ROLES, type Role, type WorkflowTask } from "@orderpilot/shared";
+import {
+  parseRecordNumber,
+  recordDay,
+  ROLES,
+  salesOrderResponseSchema,
+  type Role,
+  type WorkflowTask,
+} from "@orderpilot/shared";
 import { syntheticDataset } from "@orderpilot/synthetic-data";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Database } from "../../src/database/database.js";
 import { Prisma } from "../../src/generated/prisma/client.js";
 import { OrderWorkflowService } from "../../src/modules/workflows/order-workflow.service.js";
@@ -232,5 +239,159 @@ describe("the PI thread (#251, point 6): sent, taken back, reversed and reissued
       issue: 1,
       reissuable: false,
     });
+  });
+
+  // Only the seed gave a PI its number, so an order that a person entered
+  // stopped at Support's "Mark PI as sent" for good (#749).
+  describe("on an order entered here", () => {
+    const send = (role: Role, path: string, body: object = {}) =>
+      call(t, as(role), "post", path, { csrf: true, body });
+    let po = 0;
+
+    /** Entered and submitted by Support, its stock found: the PI waits to be sent. */
+    async function entered(prepaymentPercent: string) {
+      const [customer] = DATA.customers;
+      const [item] = DATA.items;
+      if (!customer || !item) throw new Error("The dataset is empty");
+      const made = await send("SUPPORT", `${API}/orders`, {
+        customerNo: customer.no,
+        externalDocumentNo: `PO-PI-${String((po += 1))}`,
+        orderDate: "2026-11-10",
+        shipmentDate: null,
+        prepaymentPercent,
+        lines: [{ itemNo: item.no, quantity: "5", unitPrice: "12.50" }],
+      });
+      expect(made.status, made.text).toBe(201);
+      const { orderNo } = salesOrderResponseSchema.parse(made.body).data;
+      const submitted = await send(
+        "SUPPORT",
+        `${API}/orders/${orderNo}/submit`,
+        { version: 1 },
+      );
+      expect(submitted.status, submitted.text).toBe(200);
+      const checked = await send(
+        "PRODUCT_MANAGER",
+        `${W}/orders/${orderNo}/stock-check`,
+        { stockCoversOrder: true },
+      );
+      expect(checked.status, checked.text).toBe(200);
+      const task = await taskFor("SUPPORT", orderNo, "SEND_PI");
+      if (!task) throw new Error(`Support has no PI to send for ${orderNo}`);
+      return { orderNo, taskId: task.id };
+    }
+    /** The PI records of one order, whatever their state. */
+    const recordsOf = (orderNo: string) =>
+      t.app.get(Database).client.workflowRecord.findMany({
+        where: { recordType: "PI", instance: { orderRef: orderNo } },
+        select: { recordNo: true, data: true },
+      });
+    /** How many PI numbers have been taken, over all days. */
+    const numbersTaken = async () =>
+      (
+        await t.app.get(Database).client.recordCounter.aggregate({
+          where: { recordType: "PI" },
+          _sum: { lastValue: true },
+        })
+      )._sum.lastValue ?? 0;
+
+    it("goes from Support's PI to Finance's payment and the warehouse's packing", async () => {
+      const { orderNo, taskId } = await entered("30");
+      expect((await flowOf(orderNo)).pi).toBeNull();
+
+      const sent = await act("SUPPORT", taskId, "complete");
+
+      expect(sent.status, sent.text).toBe(200);
+      expect(await statusOf(orderNo)).toBe("AwaitingPayment");
+      expect(
+        await taskFor("FINANCE", orderNo, "CONFIRM_PAYMENT"),
+      ).toBeDefined();
+      const paid = await send("FINANCE", `${W}/orders/${orderNo}/payments`, {
+        paymentType: "prepayment",
+        amount: "18.75",
+        currencyCode: "USD",
+        reference: `PI-TEST-${orderNo}`,
+        paidOn: DATA.asOf,
+      });
+      expect(paid.status, paid.text).toBe(200);
+      expect(await statusOf(orderNo)).toBe("Paid");
+      const pack = await taskFor("WAREHOUSE", orderNo, "PACK_ORDER");
+      if (!pack) throw new Error(`The warehouse has no task for ${orderNo}`);
+      const packed = await act("WAREHOUSE", pack.id, "complete");
+      expect(packed.status, packed.text).toBe(200);
+      expect(await statusOf(orderNo)).toBe("Packing");
+    });
+
+    it("gives the PI the next number of the day when it first goes out", async () => {
+      const first = await entered("0");
+      const second = await entered("0");
+      const taken = await numbersTaken();
+      expect(await recordsOf(first.orderNo)).toEqual([]);
+
+      await act("SUPPORT", first.taskId, "complete");
+      await act("SUPPORT", second.taskId, "complete");
+
+      const one = (await flowOf(first.orderNo)).pi;
+      const two = (await flowOf(second.orderNo)).pi;
+      const number = parseRecordNumber(one?.recordNo ?? "");
+      expect(number).toMatchObject({
+        type: "PI",
+        date: recordDay(new Date(one?.sentAt ?? 0)),
+      });
+      expect(parseRecordNumber(two?.recordNo ?? "")).toEqual({
+        ...number,
+        sequence: (number?.sequence ?? 0) + 1,
+      });
+      expect(await numbersTaken()).toBe(taken + 2);
+    });
+
+    it("keeps that number when the send is taken back and made again, and through a reissue", async () => {
+      const { orderNo, taskId } = await entered("0");
+      await act("SUPPORT", taskId, "complete");
+      const recordNo = (await flowOf(orderNo)).pi?.recordNo;
+      const taken = await numbersTaken();
+      expect(recordNo).toBeDefined();
+
+      expect((await act("SUPPORT", taskId, "undo")).status).toBe(200);
+      expect((await flowOf(orderNo)).pi).toBeNull();
+      expect(await recordsOf(orderNo)).toEqual([{ recordNo, data: null }]);
+
+      expect((await act("SUPPORT", taskId, "complete")).status).toBe(200);
+      const again = await reissue(orderNo, "Wrong shipping terms");
+      expect(again.status, again.text).toBe(200);
+      expect((await flowOf(orderNo)).pi).toMatchObject({ recordNo, issue: 2 });
+      expect(await recordsOf(orderNo)).toHaveLength(1);
+      expect(await numbersTaken()).toBe(taken);
+    });
+
+    it("uses up no number when the send fails", async () => {
+      const { orderNo, taskId } = await entered("0");
+      const taken = await numbersTaken();
+      const tasks = t.app.get(WorkflowTaskRepository);
+      const failing = vi
+        .spyOn(tasks, "openTask")
+        .mockRejectedValueOnce(new Error("the next task could not be opened"));
+
+      const failed = await act("SUPPORT", taskId, "complete");
+      failing.mockRestore();
+
+      expect(failed.status).toBe(500);
+      expect(await statusOf(orderNo)).toBe("StockChecked");
+      expect(await recordsOf(orderNo)).toEqual([]);
+      expect(await numbersTaken()).toBe(taken);
+      expect((await act("SUPPORT", taskId, "complete")).status).toBe(200);
+      expect(await numbersTaken()).toBe(taken + 1);
+    });
+  });
+
+  it("leaves a sample order the number it came with", async () => {
+    const { orderNo, taskId } = await toSend();
+    const seeded = DATA.orders
+      .find((order) => order.header.no === orderNo)
+      ?.documents.find((one) => one.type === "PROFORMA_INVOICE")?.number;
+    expect(seeded).toBeDefined();
+
+    await act("SUPPORT", taskId, "complete");
+
+    expect((await flowOf(orderNo)).pi?.recordNo).toBe(seeded);
   });
 });

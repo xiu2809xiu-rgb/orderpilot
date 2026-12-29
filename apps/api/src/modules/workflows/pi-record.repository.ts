@@ -36,7 +36,8 @@ const PI_TYPE = "PI";
 /**
  * A PI's own record (`WorkflowRecord`, type PI): when it went out, and every
  * reverse and reissue since, each with its reason. An unsent PI has no data.
- * Found through its order, as an SPR is.
+ * Found through its order, as an SPR is. A sample order comes with its record;
+ * an order entered here gets one when its first PI goes out.
  */
 @Injectable()
 export class PiRecordRepository {
@@ -62,9 +63,22 @@ export class PiRecordRepository {
     };
   }
 
-  /** The PI's number, sent or not, for a task that points at it. */
+  /** The PI's number, sent or not; null when the order has none yet. */
   async numberOf(orderRef: string): Promise<string | null> {
     return (await this.rowOf(orderRef))?.recordNo ?? null;
+  }
+
+  /** Keeps the number of an order's PI, not sent yet. */
+  async add(orderRef: string, recordNo: string): Promise<void> {
+    const client = this.database.client;
+    const instance = await client.workflowInstance.findFirst({
+      where: { orderRef },
+      select: { id: true },
+    });
+    if (!instance) throw new Error(`No workflow for ${orderRef}`);
+    await client.workflowRecord.create({
+      data: { recordNo, recordType: PI_TYPE, instanceId: instance.id },
+    });
   }
 
   /** Records the first issue going out. */
