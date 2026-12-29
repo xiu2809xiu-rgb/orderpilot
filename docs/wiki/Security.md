@@ -20,6 +20,7 @@ The repository is public, so never report a problem in an issue or a comment. Us
 - Trivy over every image we build, and Trivy config over every Dockerfile, each a required check.
 - Trivy over the images the stacks pull (PostgreSQL, Redis, Mailpit and the live site's), weekly and by hand. It reports and does not fail.
 - An OWASP ZAP baseline scan of the live site, every Monday and by hand.
+- A look at whether the live site was saved and reset, every night and by hand.
 
 GitHub's secret scanning, push protection and private vulnerability reporting are on as well, since the repository is public again ([ADR 0083](https://github.com/xiu2809xiu-rgb/orderpilot/blob/main/docs/adr/0083-the-repository-is-public-again.md)).
 

@@ -72,6 +72,8 @@ The named patterns used in the code, where each one lives, and why it earns its 
 | Mutual exclusion            | `apps/web/src/lib/api/one-tab.ts` (`oneTabAtATime`)                                | A refresh token works once, so on https one tab of a browser renews at a time, and the next one sees that it was done     | #706  |
 | Registry (kept lists)       | `apps/web/src/lib/keptLists.ts` (`onForgetKeptLists`)                              | A change of role empties lists it does not know, so the first bundle need not load them                                   | #706  |
 | Release pointer, rollback   | `infra/deploy/deploy.sh`                                                           | The previous tag is started again on a failure; not blue-green                                                            | P-24  |
+| Turns (a lock on a folder)  | `infra/deploy/deploy.sh`, `backup.sh` (`flock`)                                    | A release, a copy and a reset each stop, start or save what another one changes, so one waits for the other               | #731  |
+| Guard with two witnesses    | `apps/api/src/database/demo-reset/demo-only.ts`                                    | Settings can be copied to the wrong server, so the database itself must also say that it is the demo's                    | #731  |
 
 ## Layers
 
@@ -159,7 +161,7 @@ A throw rolls both back, so the trail never records work that did not happen. `A
 
 ## Seeding
 
-`pnpm db:seed` runs every `Seeder` in `database/seed/seeders.ts`, in order, through the same modules the API uses. Each one looks before it writes, so running it again changes nothing, and says in one line what it did. The test set-up runs the same seed. P-10 added the role-permission matrix and the nine users (with `DEMO_PASSWORD` as their password and one `user.created` audit event each); later stories load the synthetic dataset (`packages/synthetic-data`) into their tables. The dataset is generated orders first, with documents, payments, SPRs, tasks, reminders and exceptions derived from each order's fixture state, from a seed and a reference date (today in Asia/Singapore at run time).
+`pnpm db:seed` runs every `Seeder` in `database/seed/seeders.ts`, in order, through the same modules the API uses. Each one looks before it writes, so running it again changes nothing, and says in one line what it did. The test set-up runs the same seed. P-10 added the role-permission matrix and the nine users (with `DEMO_PASSWORD` as their password and one `user.created` audit event each); later stories load the synthetic dataset (`packages/synthetic-data`) into their tables. The dataset is generated orders first, with documents, payments, SPRs, tasks, reminders and exceptions derived from each order's fixture state, from a seed and a reference date (today in Asia/Singapore at run time). The live demo is seeded again every night on emptied tables ([ADR 0126](../adr/0126-the-demo-goes-back-to-its-sample-data-every-night.md)), so a new step reaches it with the next night, and nobody runs it there by hand.
 
 ## Guards: who may call a route
 

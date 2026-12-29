@@ -78,7 +78,7 @@ Explain what the command will do and what it could lose, then wait. An earlier y
 4. **Check it.** Run the real commands. No `pnpm` command exists until P-5. After that, run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`, plus `docker compose up --build` once it exists.
 5. **Open one pull request.** It closes its issue with `Closes #N` and follows the [template](.github/PULL_REQUEST_TEMPLATE.md): what and why, the acceptance criteria with evidence, the real results, and screenshots for UI changes. GitHub can take those: see "Take the pictures of a screen" in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 6. **Get it reviewed.** The reviewer of the day responds within one working day. Resolve every thread.
-7. **Merge it.** Once every required check is green, it is merged with a merge commit. Every merge to `main` then deploys the live site, [orderpilotapp.com](https://orderpilotapp.com): if your change needs a new setting on the server, read "Every day" in [`docs/deploy.md`](docs/deploy.md) first.
+7. **Merge it.** Once every required check is green, it is merged with a merge commit. Every merge to `main` then deploys the live site, [orderpilotapp.com](https://orderpilotapp.com): if your change needs a new setting on the server, read "Every day" in [`docs/deploy.md`](docs/deploy.md) first. What you enter on the live site is gone the next morning, because it goes back to its sample data every night.
 8. **Finish it.** The branch is deleted, the issue closes, and the story moves to Done. The [Definition of Done](CLAUDE.md#10-definition-of-done) is the full list.
 
 ## Starter prompt

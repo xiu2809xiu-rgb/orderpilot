@@ -61,7 +61,7 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 AUTO
 # Kernel fixes need a reboot. 19:00 UTC is 03:00 in Singapore; the containers
-# restart by themselves (restart: unless-stopped), so the demo is back in a minute.
+# restart by themselves (their restart policy), so the demo is back in a minute.
 cat >/etc/apt/apt.conf.d/52orderpilot-reboot <<'REBOOT'
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "19:00";
