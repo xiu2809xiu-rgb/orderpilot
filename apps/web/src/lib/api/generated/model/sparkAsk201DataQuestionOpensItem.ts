@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { SparkAsk201DataQuestionOpensItemPlace } from './sparkAsk201DataQuestionOpensItemPlace.ts';
+import type { SparkAsk201DataQuestionOpensItemSection } from './sparkAsk201DataQuestionOpensItemSection.ts';
 import type { SparkAsk201DataQuestionOpensItemTab } from './sparkAsk201DataQuestionOpensItemTab.ts';
 
 export type SparkAsk201DataQuestionOpensItem = {
@@ -21,6 +22,7 @@ export type SparkAsk201DataQuestionOpensItem = {
      */
   name?: string;
   tab?: SparkAsk201DataQuestionOpensItemTab;
+  section?: SparkAsk201DataQuestionOpensItemSection;
   /**
      * @minimum 1
      * @maximum 9999

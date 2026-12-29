@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.0.0
  */
 import type { SparkRead200DataMessagesItemOpensItemPlace } from './sparkRead200DataMessagesItemOpensItemPlace.ts';
+import type { SparkRead200DataMessagesItemOpensItemSection } from './sparkRead200DataMessagesItemOpensItemSection.ts';
 import type { SparkRead200DataMessagesItemOpensItemTab } from './sparkRead200DataMessagesItemOpensItemTab.ts';
 
 export type SparkRead200DataMessagesItemOpensItem = {
@@ -21,6 +22,7 @@ export type SparkRead200DataMessagesItemOpensItem = {
      */
   name?: string;
   tab?: SparkRead200DataMessagesItemOpensItemTab;
+  section?: SparkRead200DataMessagesItemOpensItemSection;
   /**
      * @minimum 1
      * @maximum 9999
