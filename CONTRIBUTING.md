@@ -362,6 +362,7 @@ If something destructive or irreversible seems necessary, ask Richie first.
    | The change history under a detail page           | `OperationLog` (rows as props), or `EntityOperationLog` to fill it from the audit trail (F-2)           |
    | An amount, a list's main button, a message       | `Money`, `PageHeader`'s `primaryAction`, `toast.done` / `toast.failed`                                  |
    | A button that stores, sends or checks something  | `ProgressButton` with `progress`: a ring while it works (`useProgress` adds a tick at the end)          |
+   | A step that nothing in the app can take back     | `HoldButton` ("Hold to void order"): held for a second, or pressed twice. Never for an everyday step    |
    | A wait that is long enough to ask how far it is  | `WorkBar` on the page; `startWork(label)` for work that goes on without its page. Never on a timer      |
    | A button that leaves the page with its step      | `useKeepFocus(heading)` on its card: the title takes the keyboard's place when the button goes          |
    | A loading shape, or something to run from Ctrl+K | `ListPageSkeleton`, `TableSkeleton`, `PageHeaderSkeleton`, `SectionCardSkeleton`; `registerAction`      |
