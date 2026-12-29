@@ -1,0 +1,891 @@
+[
+ {
+  "id": 111,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 952,
+  "to": 956,
+  "put": "false",
+  "line": 27,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 112,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 996,
+  "to": 1001,
+  "put": "true",
+  "line": 30,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 113,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1145,
+  "to": 1148,
+  "put": "!==",
+  "line": 36,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 117,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1228,
+  "to": 1230,
+  "put": "&&",
+  "line": 39,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 118,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1220,
+  "to": 1239,
+  "put": "(working)",
+  "line": 39,
+  "what": "right half gone",
+  "was": "working || disabled"
+ },
+ {
+  "id": 119,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1220,
+  "to": 1239,
+  "put": "(disabled)",
+  "line": 39,
+  "what": "left half gone",
+  "was": "working || disabled"
+ },
+ {
+  "id": 120,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1283,
+  "to": 1356,
+  "put": "",
+  "line": 43,
+  "what": "item gone",
+  "was": "{ words: children, shown: stage === \"rest\" || stage === \"holding\" }, "
+ },
+ {
+  "id": 121,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1356,
+  "to": 1413,
+  "put": "",
+  "line": 44,
+  "what": "item gone",
+  "was": "{ words: t(\"hold.again\"), shown: stage === \"once\" }, "
+ },
+ {
+  "id": 122,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1407,
+  "to": 1464,
+  "put": "",
+  "line": 44,
+  "what": "item gone",
+  "was": ", { words: t(\"hold.letGo\"), shown: stage === \"full\" }"
+ },
+ {
+  "id": 123,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1285,
+  "to": 1302,
+  "put": "",
+  "line": 43,
+  "what": "property gone",
+  "was": "words: children, "
+ },
+ {
+  "id": 124,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1300,
+  "to": 1348,
+  "put": "",
+  "line": 43,
+  "what": "property gone",
+  "was": ", shown: stage === \"rest\" || stage === \"holding\""
+ },
+ {
+  "id": 126,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1309,
+  "to": 1348,
+  "put": "(stage === \"rest\")",
+  "line": 43,
+  "what": "right half gone",
+  "was": "stage === \"rest\" || stage === \"holding\""
+ },
+ {
+  "id": 127,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1309,
+  "to": 1348,
+  "put": "(stage === \"holding\")",
+  "line": 43,
+  "what": "left half gone",
+  "was": "stage === \"rest\" || stage === \"holding\""
+ },
+ {
+  "id": 129,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1335,
+  "to": 1338,
+  "put": "!==",
+  "line": 43,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 130,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1358,
+  "to": 1382,
+  "put": "",
+  "line": 44,
+  "what": "property gone",
+  "was": "words: t(\"hold.again\"), "
+ },
+ {
+  "id": 131,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1380,
+  "to": 1405,
+  "put": "",
+  "line": 44,
+  "what": "property gone",
+  "was": ", shown: stage === \"once\""
+ },
+ {
+  "id": 132,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1395,
+  "to": 1398,
+  "put": "!==",
+  "line": 44,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 133,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1415,
+  "to": 1439,
+  "put": "",
+  "line": 45,
+  "what": "property gone",
+  "was": "words: t(\"hold.letGo\"), "
+ },
+ {
+  "id": 134,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1437,
+  "to": 1462,
+  "put": "",
+  "line": 45,
+  "what": "property gone",
+  "was": ", shown: stage === \"full\""
+ },
+ {
+  "id": 135,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1452,
+  "to": 1455,
+  "put": "!==",
+  "line": 45,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 137,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1641,
+  "to": 1660,
+  "put": "",
+  "line": 56,
+  "what": "attribute gone",
+  "was": "disabled={disabled}"
+ },
+ {
+  "id": 138,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1669,
+  "to": 1691,
+  "put": "",
+  "line": 57,
+  "what": "attribute gone",
+  "was": "aria-describedby={how}"
+ },
+ {
+  "id": 139,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1711,
+  "to": 1718,
+  "put": "!(working)",
+  "line": 58,
+  "what": "choice turned round",
+  "was": "working"
+ },
+ {
+  "id": 140,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 1998,
+  "to": 2064,
+  "put": "",
+  "line": 65,
+  "what": "attribute gone",
+  "was": "style={{ \"--hold-time\": `${String(HOLD_MS)}ms` } as CSSProperties}"
+ },
+ {
+  "id": 141,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2007,
+  "to": 2044,
+  "put": "",
+  "line": 65,
+  "what": "property gone",
+  "was": "\"--hold-time\": `${String(HOLD_MS)}ms`"
+ },
+ {
+  "id": 142,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2263,
+  "to": 2268,
+  "put": "!(shown)",
+  "line": 70,
+  "what": "choice turned round",
+  "was": "shown"
+ },
+ {
+  "id": 143,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2283,
+  "to": 2287,
+  "put": "false",
+  "line": 70,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 144,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2398,
+  "to": 2406,
+  "put": "",
+  "line": 76,
+  "what": "attribute gone",
+  "was": "id={how}"
+ },
+ {
+  "id": 145,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2407,
+  "to": 2413,
+  "put": "",
+  "line": 76,
+  "what": "attribute gone",
+  "was": "hidden"
+ },
+ {
+  "id": 146,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2543,
+  "to": 2556,
+  "put": "",
+  "line": 80,
+  "what": "attribute gone",
+  "was": "role=\"status\""
+ },
+ {
+  "id": 147,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2587,
+  "to": 2603,
+  "put": "!(stage === \"once\")",
+  "line": 81,
+  "what": "choice turned round",
+  "was": "stage === \"once\""
+ },
+ {
+  "id": 148,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2593,
+  "to": 2596,
+  "put": "!==",
+  "line": 81,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 149,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2640,
+  "to": 2656,
+  "put": "!(stage === \"full\")",
+  "line": 82,
+  "what": "choice turned round",
+  "was": "stage === \"full\""
+ },
+ {
+  "id": 150,
+  "file": "apps/web/src/components/common/HoldButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx"
+  ],
+  "from": 2646,
+  "to": 2649,
+  "put": "!==",
+  "line": 82,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 153,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 1651,
+  "to": 1656,
+  "put": "true",
+  "line": 54,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 154,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 2240,
+  "to": 2263,
+  "put": "",
+  "line": 76,
+  "what": "property gone",
+  "was": "control: form.control, "
+ },
+ {
+  "id": 155,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 2261,
+  "to": 2277,
+  "put": "",
+  "line": 76,
+  "what": "property gone",
+  "was": ", name: \"reason\""
+ },
+ {
+  "id": 157,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 2496,
+  "to": 2534,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": ", className: \"pointer-coarse:h-11\""
+ },
+ {
+  "id": 158,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 2441,
+  "to": 2453,
+  "put": "!(isSubmitting)",
+  "line": 80,
+  "what": "choice turned round",
+  "was": "isSubmitting"
+ },
+ {
+  "id": 159,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3239,
+  "to": 3283,
+  "put": "!(!matchesShortcut(shortcut(\"confirm\"), event))",
+  "line": 104,
+  "what": "condition turned round",
+  "was": "!matchesShortcut(shortcut(\"confirm\"), event)"
+ },
+ {
+  "id": 161,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3399,
+  "to": 3421,
+  "put": "!(event.defaultPrevented)",
+  "line": 106,
+  "what": "condition turned round",
+  "was": "event.defaultPrevented"
+ },
+ {
+  "id": 163,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3443,
+  "to": 3466,
+  "put": ";",
+  "line": 107,
+  "what": "statement gone",
+  "was": "event.preventDefault();"
+ },
+ {
+  "id": 164,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3483,
+  "to": 3488,
+  "put": "!(!hold)",
+  "line": 108,
+  "what": "condition turned round",
+  "was": "!hold"
+ },
+ {
+  "id": 165,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3536,
+  "to": 3543,
+  "put": ";",
+  "line": 110,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 166,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3570,
+  "to": 3598,
+  "put": ";",
+  "line": 112,
+  "what": "statement gone",
+  "was": "heldButton.current?.focus();"
+ },
+ {
+  "id": 167,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3611,
+  "to": 3639,
+  "put": ";",
+  "line": 113,
+  "what": "statement gone",
+  "was": "heldButton.current?.click();"
+ },
+ {
+  "id": 168,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3799,
+  "to": 3849,
+  "put": "",
+  "line": 120,
+  "what": "attribute gone",
+  "was": "hint={t(hold ? \"reason.holdHint\" : \"reason.hint\")}"
+ },
+ {
+  "id": 169,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 3807,
+  "to": 3811,
+  "put": "!(hold)",
+  "line": 120,
+  "what": "choice turned round",
+  "was": "hold"
+ },
+ {
+  "id": 170,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 4301,
+  "to": 4305,
+  "put": "!(hold)",
+  "line": 136,
+  "what": "choice turned round",
+  "was": "hold"
+ },
+ {
+  "id": 171,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 4380,
+  "to": 4396,
+  "put": "",
+  "line": 139,
+  "what": "attribute gone",
+  "was": "ref={heldButton}"
+ },
+ {
+  "id": 172,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 4413,
+  "to": 4469,
+  "put": "",
+  "line": 140,
+  "what": "attribute gone",
+  "was": "ready={actionReasonSchema.safeParse({ reason }).success}"
+ },
+ {
+  "id": 173,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 4451,
+  "to": 4457,
+  "put": "",
+  "line": 140,
+  "what": "property gone",
+  "was": "reason"
+ },
+ {
+  "id": 175,
+  "file": "apps/web/src/components/list-page/ReasonDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ReasonDialog.test.tsx",
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 4716,
+  "to": 4746,
+  "put": "",
+  "line": 149,
+  "what": "attribute gone",
+  "was": "onClick={() => void confirm()}"
+ },
+ {
+  "id": 151,
+  "file": "apps/web/src/components/document-form/useActionRunner.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentActions.test.tsx",
+   "src/components/document-form/DocumentForm.test.tsx"
+  ],
+  "from": 3202,
+  "to": 3231,
+  "put": "",
+  "line": 106,
+  "what": "attribute gone",
+  "was": "hold={asking.kind === \"void\"}"
+ },
+ {
+  "id": 152,
+  "file": "apps/web/src/components/document-form/useActionRunner.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentActions.test.tsx",
+   "src/components/document-form/DocumentForm.test.tsx"
+  ],
+  "from": 3220,
+  "to": 3223,
+  "put": "!==",
+  "line": 106,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 176,
+  "file": "apps/web/src/components/list-page/useListRun.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 1477,
+  "to": 1513,
+  "put": "",
+  "line": 50,
+  "what": "attribute gone",
+  "was": "hold={asking.action.kind === \"void\"}"
+ },
+ {
+  "id": 177,
+  "file": "apps/web/src/components/list-page/useListRun.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ListPage.test.tsx"
+  ],
+  "from": 1502,
+  "to": 1505,
+  "put": "!==",
+  "line": 50,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 184,
+  "file": "apps/web/src/features/workflows/CancelOrderDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/CancelOrderDialog.test.tsx"
+  ],
+  "from": 3949,
+  "to": 4009,
+  "put": "",
+  "line": 119,
+  "what": "attribute gone",
+  "was": "ready={orderCancelInputSchema.safeParse({ reason }).success}"
+ },
+ {
+  "id": 185,
+  "file": "apps/web/src/features/workflows/CancelOrderDialog.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/CancelOrderDialog.test.tsx"
+  ],
+  "from": 3991,
+  "to": 3997,
+  "put": "",
+  "line": 119,
+  "what": "property gone",
+  "was": "reason"
+ },
+ {
+  "id": 187,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4295,
+  "to": 4323,
+  "put": "",
+  "line": 122,
+  "what": "attribute gone",
+  "was": "ready={reason.trim() !== \"\"}"
+ },
+ {
+  "id": 188,
+  "file": "apps/web/src/features/workflows/PiPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/workflows/PiPanel.test.tsx"
+  ],
+  "from": 4316,
+  "to": 4319,
+  "put": "===",
+  "line": 122,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 180,
+  "file": "apps/web/src/features/directions/screens/kit/ControlsSection.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/kit/items/items.test.tsx"
+  ],
+  "from": 1605,
+  "to": 1636,
+  "put": ";",
+  "line": 40,
+  "what": "statement gone",
+  "was": "toast.done(t(\"controls.held\"));"
+ }
+]
