@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { check, judge, lastNight } from "./check-demo-reset.mjs";
 
 /** @param {string} time */
@@ -63,19 +67,23 @@ describe("check", () => {
   const world = (answers) => {
     /** @type {string[]} */
     const asked = [];
-    /** @type {number[]} */
-    const waited = [];
+    /** What was done, in its order: a question, or a wait that is over. @type {string[]} */
+    const done = [];
     return {
       asked,
-      waited,
+      done,
       get: (/** @type {string} */ url) => {
         asked.push(url);
+        done.push("asked");
         const answer = answers[Math.min(asked.length, answers.length) - 1];
         return answer instanceof Error || answer === undefined
           ? Promise.reject(answer ?? new Error("no answer"))
           : Promise.resolve(answer);
       },
-      wait: (/** @type {number} */ ms) => Promise.resolve(waited.push(ms)),
+      wait: async (/** @type {number} */ ms) => {
+        await new Promise((resolve) => setImmediate(resolve));
+        done.push(`waited ${String(ms)}`);
+      },
       now: () => at("2026-12-30T20:20:00Z"),
     };
   };
@@ -86,7 +94,7 @@ describe("check", () => {
     const one = world([options({ demoResetAt: "2026-12-30T19:31:00.000Z" })]);
     assert.equal((await check("https://example.test/", one)).fine, true);
     assert.deepEqual(one.asked, ["https://example.test/api/v1/auth/options"]);
-    assert.deepEqual(one.waited, []);
+    assert.deepEqual(one.done, ["asked"]);
   });
 
   it("asks again while the server restarts", async () => {
@@ -96,7 +104,13 @@ describe("check", () => {
       options({ demoResetAt: "2026-12-30T19:31:00.000Z" }),
     ]);
     assert.equal((await check("https://example.test", one)).fine, true);
-    assert.deepEqual(one.waited, [20_000, 20_000]);
+    assert.deepEqual(one.done, [
+      "asked",
+      "waited 20000",
+      "asked",
+      "waited 20000",
+      "asked",
+    ]);
   });
 
   it("is not content with a site that says nothing about it", async () => {
@@ -107,13 +121,68 @@ describe("check", () => {
     });
   });
 
-  it("gives up on a site that stays away, and says what it answered", async () => {
-    const one = world([new Response("", { status: 502 })]);
-    assert.deepEqual(await check("https://example.test", one), {
-      fine: false,
-      words:
-        "https://example.test/api/v1/auth/options cannot be read: it answered 502.",
+  for (const [answer, words] of [
+    [new Response("", { status: 502 }), "it answered 502"],
+    [new Error("fetch failed"), "fetch failed"],
+  ]) {
+    it(`gives up on a site that stays away, and says why: ${String(words)}`, async () => {
+      const one = world([/** @type {Response | Error} */ (answer)]);
+      assert.deepEqual(await check("https://example.test", one), {
+        fine: false,
+        words: `https://example.test/api/v1/auth/options cannot be read: ${String(words)}.`,
+      });
+      assert.equal(one.asked.length, 6);
     });
-    assert.equal(one.asked.length, 6);
+  }
+});
+
+describe("as the workflow runs it", () => {
+  /** @param {string[]} args */
+  const run = async (...args) => {
+    const script = fileURLToPath(
+      new URL("check-demo-reset.mjs", import.meta.url),
+    );
+    const child = spawn(process.execPath, [script, ...args]);
+    let said = "";
+    child.stdout.on("data", (words) => (said += `out: ${String(words)}`));
+    child.stderr.on("data", (words) => (said += `err: ${String(words)}`));
+    const [code] = await once(child, "close");
+    return { code, said };
+  };
+
+  for (const [what, demoResetAt, code, words] of [
+    [
+      "ends well after a night with a reset",
+      new Date().toISOString(),
+      0,
+      /^out: The demo was last reset on /,
+    ],
+    [
+      "ends red without one, and says where to read on",
+      undefined,
+      1,
+      /^err: The demo has never been reset\. Where to look: docs\/deploy\.md/,
+    ],
+  ]) {
+    it(String(what), async () => {
+      const site = createServer((_asked, answer) => {
+        answer.end(JSON.stringify({ data: { demoResetAt } }));
+      });
+      await new Promise((resolve) => {
+        site.listen(0, "127.0.0.1", () => resolve(undefined));
+      });
+      const address = site.address();
+      assert.ok(address !== null && typeof address === "object");
+      const done = await run(`http://127.0.0.1:${String(address.port)}`);
+      site.close();
+      assert.equal(done.code, code, done.said);
+      assert.match(done.said, /** @type {RegExp} */ (words));
+    });
+  }
+
+  it("wants an address", async () => {
+    const done = await run();
+    assert.equal(done.code, 2);
+    assert.match(done.said, /^err: Usage:/);
   });
 });

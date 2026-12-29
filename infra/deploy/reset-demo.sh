@@ -53,7 +53,6 @@ docker rm -f "$NAME" >/dev/null 2>&1 || true
 bring_back() {
   code=$?
   set +e
-  trap - EXIT
   trap '' TERM INT HUP
   # First of all: a reset that still ran would empty the tables under the site.
   docker rm -f "$NAME" >/dev/null 2>&1

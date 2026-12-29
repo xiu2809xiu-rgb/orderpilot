@@ -31,7 +31,6 @@ take_turn() {
     echo "A release, a backup or a reset has run for half an hour. Nothing was started." >&2
     exit 1
   }
-  export HAS_TURN=yes
 }
 
 current_tag() { sed -n 1p "$RELEASE_FILE" 2>/dev/null || true; }
