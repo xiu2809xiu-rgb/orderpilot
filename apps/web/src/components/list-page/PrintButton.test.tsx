@@ -8,8 +8,8 @@ import { watchProgress } from "@/test/watchProgress";
 import { PrintButton } from "./PrintButton";
 
 const print = vi.hoisted(() => ({
-  calls: 0,
-  pages: undefined,
+  /** What each print was given. */
+  given: [] as unknown[],
   close: (): void => {
     throw new Error("no print dialog is open");
   },
@@ -17,8 +17,7 @@ const print = vi.hoisted(() => ({
 vi.mock("./printDocument", () => ({
   onePage: (rows: unknown) => ({ onScreen: rows }),
   printRows: ({ pages }: { pages: unknown }) => {
-    print.calls += 1;
-    print.pages = pages;
+    print.given.push(pages);
     return new Promise<void>((resolve) => {
       print.close = resolve;
     });
@@ -30,7 +29,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  print.calls = 0;
+  print.given.length = 0;
 });
 
 interface Row {
@@ -58,7 +57,7 @@ describe("the Print button of the bulk bar", () => {
     await user.click(button);
     expect(button).toHaveAttribute("data-progress", "working");
     await user.click(button);
-    expect(print.calls).toBe(1);
+    expect(print.given).toHaveLength(1);
     act(() => {
       print.close();
     });
@@ -84,8 +83,7 @@ describe("the Print button of the bulk bar", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Print" }));
-    expect(print.calls).toBe(1);
-    expect(print.pages).toEqual(printed);
+    expect(print.given).toEqual([printed]);
     act(() => {
       print.close();
     });
