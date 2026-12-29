@@ -41,8 +41,9 @@ interface Hold {
  * for whoever cannot hold, and it is how a screen reader, a switch and a voice
  * press: often with a click and nothing before it. It has no time limit.
  *
- * It counts when it is let go of, never while it is down, so sliding off or
- * leaving with the focus takes it back (WCAG 2.5.2).
+ * It counts when it is let go of, so sliding off or leaving with the focus
+ * takes it back (WCAG 2.5.2). Only a key that is pressed with Cmd counts while
+ * it is down.
  */
 export function useHold({ ready, off, onConfirm }: Hold) {
   const [stage, setStage] = useState<HoldStage>("rest");

@@ -20,7 +20,8 @@ import {
 // confirmed by a button that is held for a second, or pressed twice. The button
 // itself is tried on the kit sheet, where confirming changes nothing, and then
 // the steps on records of their own. An upload is deleted in
-// document-delete.spec.ts, and somebody's two-step is reset in governance.spec.ts.
+// document-delete.spec.ts. In governance.spec.ts the reset of somebody's two-step
+// is pressed once and left, because it would end every session of theirs.
 
 const LAPTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = {
@@ -137,25 +138,31 @@ test.describe("The button that is held, with a mouse and a keyboard", () => {
   test("does the same for Space and Enter, held or pressed twice", async ({
     page,
   }) => {
-    const button = await openKitSheet(page);
-    let times = 0;
     for (const key of ["Space", "Enter"]) {
+      const button = await openKitSheet(page);
       await button.focus();
-      await page.waitForTimeout(APART_MS);
       await page.keyboard.down(key);
       // A key that stays down repeats itself.
       await page.keyboard.down(key);
       await expect(button).toHaveAccessibleName(LET_GO);
-      await expect(confirmed(page)).toHaveCount(times);
+      await expect(confirmed(page)).toHaveCount(0);
       await page.keyboard.up(key);
-      await expect(confirmed(page)).toHaveCount(++times);
+      await expect(confirmed(page)).toHaveCount(1);
 
       await expect(button).toHaveAccessibleName(REST);
       await page.waitForTimeout(APART_MS);
       await page.keyboard.press(key);
       await expect(button).toHaveAccessibleName(AGAIN);
-      await expect(confirmed(page)).toHaveCount(times);
+      await expect(confirmed(page)).toHaveCount(1);
+      await page.waitForTimeout(APART_MS);
+      await page.keyboard.press(key);
+      await expect(confirmed(page)).toHaveCount(2);
+
       // The first press goes when the focus does.
+      await expect(button).toHaveAccessibleName(REST);
+      await page.waitForTimeout(APART_MS);
+      await page.keyboard.press(key);
+      await expect(button).toHaveAccessibleName(AGAIN);
       await page.keyboard.press("Tab");
       await expect(button).toHaveAccessibleName(REST);
     }
