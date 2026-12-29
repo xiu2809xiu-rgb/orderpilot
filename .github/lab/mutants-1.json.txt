@@ -1,0 +1,1442 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 356,
+  "to": 359,
+  "put": "501",
+  "line": 14,
+  "what": "number plus one",
+  "was": "500"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 469,
+  "to": 472,
+  "put": "101",
+  "line": 17,
+  "what": "number plus one",
+  "was": "100"
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2082,
+  "to": 2100,
+  "put": ";",
+  "line": 58,
+  "what": "statement gone",
+  "was": "at.current = next;"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2105,
+  "to": 2120,
+  "put": ";",
+  "line": 59,
+  "what": "statement gone",
+  "was": "setStage(next);"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2183,
+  "to": 2252,
+  "put": ";",
+  "line": 62,
+  "what": "statement gone",
+  "was": "timer.current = window.setTimeout(() => { go(next); }, ms);"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2231,
+  "to": 2240,
+  "put": ";",
+  "line": 63,
+  "what": "statement gone",
+  "was": "go(next);"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2287,
+  "to": 2322,
+  "put": ";",
+  "line": 67,
+  "what": "statement gone",
+  "was": "window.clearTimeout(timer.current);"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2327,
+  "to": 2349,
+  "put": ";",
+  "line": 68,
+  "what": "statement gone",
+  "was": "heldBy.current = null;"
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2354,
+  "to": 2365,
+  "put": ";",
+  "line": 69,
+  "what": "statement gone",
+  "was": "go(\"rest\");"
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2555,
+  "to": 2615,
+  "put": "!(heldBy.current !== null || now - upAt.current < ONE_PRESS_MS)",
+  "line": 75,
+  "what": "condition turned round",
+  "was": "heldBy.current !== null || now - upAt.current < ONE_PRESS_MS"
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2579,
+  "to": 2581,
+  "put": "&&",
+  "line": 75,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2555,
+  "to": 2615,
+  "put": "(heldBy.current !== null)",
+  "line": 75,
+  "what": "right half gone",
+  "was": "heldBy.current !== null || now - upAt.current < ONE_PRESS_MS"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2555,
+  "to": 2615,
+  "put": "(now - upAt.current < ONE_PRESS_MS)",
+  "line": 75,
+  "what": "left half gone",
+  "was": "heldBy.current !== null || now - upAt.current < ONE_PRESS_MS"
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2570,
+  "to": 2573,
+  "put": "===",
+  "line": 75,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2601,
+  "to": 2602,
+  "put": "<=",
+  "line": 75,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2586,
+  "to": 2587,
+  "put": "+",
+  "line": 75,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2741,
+  "to": 2761,
+  "put": ";",
+  "line": 78,
+  "what": "statement gone",
+  "was": "heldBy.current = by;"
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2794,
+  "to": 2797,
+  "put": "!==",
+  "line": 79,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2864,
+  "to": 2908,
+  "put": ";",
+  "line": 81,
+  "what": "statement gone",
+  "was": "downAt.current = isSecond ? -Infinity : now;"
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2881,
+  "to": 2889,
+  "put": "!(isSecond)",
+  "line": 81,
+  "what": "choice turned round",
+  "was": "isSecond"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2913,
+  "to": 2947,
+  "put": ";",
+  "line": 82,
+  "what": "statement gone",
+  "was": "go(isSecond ? \"full\" : \"holding\");"
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2916,
+  "to": 2924,
+  "put": "!(isSecond)",
+  "line": 82,
+  "what": "choice turned round",
+  "was": "isSecond"
+ },
+ {
+  "id": 27,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 2956,
+  "to": 2965,
+  "put": "!(!isSecond)",
+  "line": 83,
+  "what": "condition turned round",
+  "was": "!isSecond"
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3139,
+  "to": 3158,
+  "put": ";",
+  "line": 87,
+  "what": "statement gone",
+  "was": "upAt.current = now;"
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3167,
+  "to": 3188,
+  "put": "!(heldBy.current !== by)",
+  "line": 88,
+  "what": "condition turned round",
+  "was": "heldBy.current !== by"
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3182,
+  "to": 3185,
+  "put": "===",
+  "line": 88,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3202,
+  "to": 3237,
+  "put": ";",
+  "line": 89,
+  "what": "statement gone",
+  "was": "window.clearTimeout(timer.current);"
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3242,
+  "to": 3264,
+  "put": ";",
+  "line": 90,
+  "what": "statement gone",
+  "was": "heldBy.current = null;"
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3273,
+  "to": 3303,
+  "put": "!(now - downAt.current < HOLD_MS)",
+  "line": 91,
+  "what": "condition turned round",
+  "was": "now - downAt.current < HOLD_MS"
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3294,
+  "to": 3295,
+  "put": "<=",
+  "line": 91,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3277,
+  "to": 3278,
+  "put": "+",
+  "line": 91,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3313,
+  "to": 3324,
+  "put": ";",
+  "line": 92,
+  "what": "statement gone",
+  "was": "go(\"once\");"
+ },
+ {
+  "id": 39,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3331,
+  "to": 3338,
+  "put": ";",
+  "line": 93,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3349,
+  "to": 3360,
+  "put": ";",
+  "line": 95,
+  "what": "statement gone",
+  "was": "go(\"done\");"
+ },
+ {
+  "id": 41,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3365,
+  "to": 3392,
+  "put": ";",
+  "line": 96,
+  "what": "statement gone",
+  "was": "goLater(\"rest\", SETTLE_MS);"
+ },
+ {
+  "id": 42,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3397,
+  "to": 3409,
+  "put": ";",
+  "line": 97,
+  "what": "statement gone",
+  "was": "onConfirm();"
+ },
+ {
+  "id": 43,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3418,
+  "to": 3471,
+  "put": ";",
+  "line": 100,
+  "what": "statement gone",
+  "was": "useEffect(() => { if (off) giveUp(); }, [off]);"
+ },
+ {
+  "id": 44,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3444,
+  "to": 3447,
+  "put": "!(off)",
+  "line": 101,
+  "what": "condition turned round",
+  "was": "off"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3465,
+  "to": 3468,
+  "put": "",
+  "line": 102,
+  "what": "item gone",
+  "was": "off"
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3474,
+  "to": 3564,
+  "put": ";",
+  "line": 103,
+  "what": "statement gone",
+  "was": "useEffect( () => () => { window.clearTimeout(timer.current); }, [], );"
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3509,
+  "to": 3544,
+  "put": ";",
+  "line": 105,
+  "what": "statement gone",
+  "was": "window.clearTimeout(timer.current);"
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3645,
+  "to": 3647,
+  "put": "||",
+  "line": 111,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3639,
+  "to": 3652,
+  "put": "(ready)",
+  "line": 111,
+  "what": "right half gone",
+  "was": "ready && !off"
+ },
+ {
+  "id": 51,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3639,
+  "to": 3652,
+  "put": "(!off)",
+  "line": 111,
+  "what": "left half gone",
+  "was": "ready && !off"
+ },
+ {
+  "id": 53,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3700,
+  "to": 3730,
+  "put": "(key === \"Enter\")",
+  "line": 112,
+  "what": "right half gone",
+  "was": "key === \"Enter\" || key === \" \""
+ },
+ {
+  "id": 54,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3700,
+  "to": 3730,
+  "put": "(key === \" \")",
+  "line": 112,
+  "what": "left half gone",
+  "was": "key === \"Enter\" || key === \" \""
+ },
+ {
+  "id": 56,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3723,
+  "to": 3726,
+  "put": "!==",
+  "line": 112,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 57,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3757,
+  "to": 4249,
+  "put": "",
+  "line": 114,
+  "what": "property gone",
+  "was": "onPointerDown(event: PointerEvent<HTMLButtonElement>) { if (!listens || !event.isPrimary || event.button !== 0"
+ },
+ {
+  "id": 58,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4249,
+  "to": 4352,
+  "put": "",
+  "line": 123,
+  "what": "property gone",
+  "was": "onPointerUp(event: PointerEvent) { if (listens) up(event.pointerId, event.timeStamp); }, "
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4352,
+  "to": 4457,
+  "put": "",
+  "line": 126,
+  "what": "property gone",
+  "was": "onPointerLeave(event: PointerEvent) { if (heldBy.current === event.pointerId) giveUp(); }, "
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4457,
+  "to": 4563,
+  "put": "",
+  "line": 129,
+  "what": "property gone",
+  "was": "onPointerCancel(event: PointerEvent) { if (heldBy.current === event.pointerId) giveUp(); }, "
+ },
+ {
+  "id": 61,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4563,
+  "to": 4973,
+  "put": "",
+  "line": 132,
+  "what": "property gone",
+  "was": "onKeyDown(event: KeyboardEvent) { if (!listens || !isPress(event)) return; // The browser would press the butt"
+ },
+ {
+  "id": 62,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4973,
+  "to": 5131,
+  "put": "",
+  "line": 141,
+  "what": "property gone",
+  "was": "onKeyUp(event: KeyboardEvent) { if (!listens || !isPress(event)) return; event.preventDefault(); up(event.key,"
+ },
+ {
+  "id": 63,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5131,
+  "to": 5151,
+  "put": "",
+  "line": 146,
+  "what": "property gone",
+  "was": "onBlur: giveUp, "
+ },
+ {
+  "id": 64,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5151,
+  "to": 5312,
+  "put": "",
+  "line": 147,
+  "what": "property gone",
+  "was": "onContextMenu(event: MouseEvent) { // A finger that rests somewhere asks for a menu. if (heldBy.current !== nu"
+ },
+ {
+  "id": 65,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5306,
+  "to": 5679,
+  "put": "",
+  "line": 150,
+  "what": "property gone",
+  "was": ", onClick(event: MouseEvent<HTMLButtonElement>) { if (!ready) { onConfirm(); return; } down(\"click\", event.tim"
+ },
+ {
+  "id": 66,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3823,
+  "to": 3873,
+  "put": "!(!listens || !event.isPrimary || event.button !== 0)",
+  "line": 115,
+  "what": "condition turned round",
+  "was": "!listens || !event.isPrimary || event.button !== 0"
+ },
+ {
+  "id": 67,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3852,
+  "to": 3854,
+  "put": "&&",
+  "line": 115,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 68,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3823,
+  "to": 3873,
+  "put": "(!listens || !event.isPrimary)",
+  "line": 115,
+  "what": "right half gone",
+  "was": "!listens || !event.isPrimary || event.button !== 0"
+ },
+ {
+  "id": 69,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3823,
+  "to": 3873,
+  "put": "(event.button !== 0)",
+  "line": 115,
+  "what": "left half gone",
+  "was": "!listens || !event.isPrimary || event.button !== 0"
+ },
+ {
+  "id": 70,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3832,
+  "to": 3834,
+  "put": "&&",
+  "line": 115,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 71,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3823,
+  "to": 3851,
+  "put": "(!listens)",
+  "line": 115,
+  "what": "right half gone",
+  "was": "!listens || !event.isPrimary"
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3823,
+  "to": 3851,
+  "put": "(!event.isPrimary)",
+  "line": 115,
+  "what": "left half gone",
+  "was": "!listens || !event.isPrimary"
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 3868,
+  "to": 3871,
+  "put": "===",
+  "line": 115,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 77,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4083,
+  "to": 4147,
+  "put": "(target instanceof Element)",
+  "line": 119,
+  "what": "right half gone",
+  "was": "target instanceof Element && target.hasPointerCapture(pointerId)"
+ },
+ {
+  "id": 80,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4204,
+  "to": 4237,
+  "put": ";",
+  "line": 121,
+  "what": "statement gone",
+  "was": "down(pointerId, event.timeStamp);"
+ },
+ {
+  "id": 81,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4294,
+  "to": 4301,
+  "put": "!(listens)",
+  "line": 124,
+  "what": "condition turned round",
+  "was": "listens"
+ },
+ {
+  "id": 83,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4400,
+  "to": 4434,
+  "put": "!(heldBy.current === event.pointerId)",
+  "line": 127,
+  "what": "condition turned round",
+  "was": "heldBy.current === event.pointerId"
+ },
+ {
+  "id": 84,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4415,
+  "to": 4418,
+  "put": "!==",
+  "line": 127,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 86,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4506,
+  "to": 4540,
+  "put": "!(heldBy.current === event.pointerId)",
+  "line": 130,
+  "what": "condition turned round",
+  "was": "heldBy.current === event.pointerId"
+ },
+ {
+  "id": 87,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4521,
+  "to": 4524,
+  "put": "!==",
+  "line": 130,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 89,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4607,
+  "to": 4634,
+  "put": "!(!listens || !isPress(event))",
+  "line": 133,
+  "what": "condition turned round",
+  "was": "!listens || !isPress(event)"
+ },
+ {
+  "id": 90,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4616,
+  "to": 4618,
+  "put": "&&",
+  "line": 133,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 91,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4607,
+  "to": 4634,
+  "put": "(!listens)",
+  "line": 133,
+  "what": "right half gone",
+  "was": "!listens || !isPress(event)"
+ },
+ {
+  "id": 92,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4607,
+  "to": 4634,
+  "put": "(!isPress(event))",
+  "line": 133,
+  "what": "left half gone",
+  "was": "!listens || !isPress(event)"
+ },
+ {
+  "id": 94,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4730,
+  "to": 4753,
+  "put": ";",
+  "line": 135,
+  "what": "statement gone",
+  "was": "event.preventDefault();"
+ },
+ {
+  "id": 95,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4764,
+  "to": 4776,
+  "put": "!(event.repeat)",
+  "line": 136,
+  "what": "condition turned round",
+  "was": "event.repeat"
+ },
+ {
+  "id": 97,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4792,
+  "to": 4825,
+  "put": ";",
+  "line": 137,
+  "what": "statement gone",
+  "was": "down(event.key, event.timeStamp);"
+ },
+ {
+  "id": 98,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 4915,
+  "to": 4928,
+  "put": "!(event.metaKey)",
+  "line": 139,
+  "what": "condition turned round",
+  "was": "event.metaKey"
+ },
+ {
+  "id": 100,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5015,
+  "to": 5042,
+  "put": "!(!listens || !isPress(event))",
+  "line": 142,
+  "what": "condition turned round",
+  "was": "!listens || !isPress(event)"
+ },
+ {
+  "id": 101,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5024,
+  "to": 5026,
+  "put": "&&",
+  "line": 142,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 102,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5015,
+  "to": 5042,
+  "put": "(!listens)",
+  "line": 142,
+  "what": "right half gone",
+  "was": "!listens || !isPress(event)"
+ },
+ {
+  "id": 103,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5015,
+  "to": 5042,
+  "put": "(!isPress(event))",
+  "line": 142,
+  "what": "left half gone",
+  "was": "!listens || !isPress(event)"
+ },
+ {
+  "id": 105,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5058,
+  "to": 5081,
+  "put": ";",
+  "line": 143,
+  "what": "statement gone",
+  "was": "event.preventDefault();"
+ },
+ {
+  "id": 106,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5088,
+  "to": 5119,
+  "put": ";",
+  "line": 144,
+  "what": "statement gone",
+  "was": "up(event.key, event.timeStamp);"
+ },
+ {
+  "id": 107,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5252,
+  "to": 5275,
+  "put": "!(heldBy.current !== null)",
+  "line": 149,
+  "what": "condition turned round",
+  "was": "heldBy.current !== null"
+ },
+ {
+  "id": 108,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5267,
+  "to": 5270,
+  "put": "===",
+  "line": 149,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 110,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5370,
+  "to": 5376,
+  "put": "!(!ready)",
+  "line": 152,
+  "what": "condition turned round",
+  "was": "!ready"
+ },
+ {
+  "id": 111,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5388,
+  "to": 5400,
+  "put": ";",
+  "line": 153,
+  "what": "statement gone",
+  "was": "onConfirm();"
+ },
+ {
+  "id": 112,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5409,
+  "to": 5416,
+  "put": ";",
+  "line": 154,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 113,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5431,
+  "to": 5462,
+  "put": ";",
+  "line": 156,
+  "what": "statement gone",
+  "was": "down(\"click\", event.timeStamp);"
+ },
+ {
+  "id": 114,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5469,
+  "to": 5498,
+  "put": ";",
+  "line": 157,
+  "what": "statement gone",
+  "was": "up(\"click\", event.timeStamp);"
+ },
+ {
+  "id": 115,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5622,
+  "to": 5643,
+  "put": "!(at.current === \"once\")",
+  "line": 160,
+  "what": "condition turned round",
+  "was": "at.current === \"once\""
+ },
+ {
+  "id": 116,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5633,
+  "to": 5636,
+  "put": "!==",
+  "line": 160,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 118,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5697,
+  "to": 5704,
+  "put": "",
+  "line": 163,
+  "what": "property gone",
+  "was": "stage, "
+ },
+ {
+  "id": 119,
+  "file": "apps/web/src/components/common/useHold.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/HoldButton.test.tsx",
+   "src/components/list-page/ReasonDialog.test.tsx"
+  ],
+  "from": 5702,
+  "to": 5712,
+  "put": "",
+  "line": 163,
+  "what": "property gone",
+  "was": ", handlers"
+ }
+]
