@@ -135,16 +135,13 @@ export function OrdersWorkspace({
           />
           {only ? <OrderOperationLog orderNo={only.orderNo} /> : null}
           {/* Every figure here is made up, and the label stays where the count is. */}
-          <div className="od-foot">
-            <span className="dx-late" data-held={waiting ? "" : undefined}>
-              <DemoBadge kind="synthetic" />
-            </span>
+          <div className="od-foot dx-late" data-held={waiting ? "yes" : "no"}>
+            <DemoBadge kind="synthetic" />
             <Pagination
               page={w.page}
               pageSize={query.pageSize}
               total={status === "ready" ? w.filtered.length : 0}
               quiet={status !== "ready"}
-              held={waiting}
               pageSizes={PAGE_SIZES}
               onPage={(page) => {
                 change({ page });

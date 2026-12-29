@@ -51,6 +51,7 @@ export function AiProbeRow() {
   );
   return (
     <SettingRow
+      late
       label={t("ai.probe.label")}
       description={t("ai.probe.description")}
       control={({ descriptionId }) => (

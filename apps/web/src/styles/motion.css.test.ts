@@ -23,7 +23,7 @@ function block(header: string, from = 0): string {
 }
 
 describe("a part held back in motion.css", () => {
-  const held = block(".dx-late[data-held],");
+  const held = block('.dx-late[data-held="yes"],');
 
   it("is hidden from everybody, not only from sight", () => {
     // At an opacity of 0 alone a screen reader would still read it, and the
@@ -37,9 +37,10 @@ describe("a part held back in motion.css", () => {
     expect(block(".dx-late {")).toMatch(/transition:\s*opacity\s+var\(/);
   });
 
-  it("is also what lies under a page that still shows a block", () => {
-    expect(held).toContain('[data-slot="skeleton"], .dx-bone');
+  it("waits for each block in what stands before it, unless it knows better", () => {
+    expect(held).toContain(':has(:is([data-slot="skeleton"], .dx-bone)');
     expect(held).toContain(":not([data-sample] *)");
+    expect(held).toContain("~ .dx-late:not([data-held])");
   });
 });
 

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import {
   afterEach,
   beforeAll,
@@ -38,6 +38,9 @@ function before(
 
 const links = () => screen.queryAllByRole("link", { name: /^SO-\d+$/ });
 const numbers = () => links().map((link) => link.textContent);
+/** The note and the page numbers under the list, and whether they are kept back. */
+const footWaits = () =>
+  must(document.querySelector(".od-foot")).getAttribute("data-held");
 /** The late one first, and the closed one last. */
 const IN_ORDER = ["SO-0001", "SO-0002", "SO-0003", "SO-0004"];
 
@@ -77,12 +80,45 @@ describe("the Orders list while its answers come one by one", () => {
     // Nor a number that would be counted anew: a grey block keeps its place.
     const all = screen.getByRole("tab", { name: "All" });
     expect(all.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+    // Nor what stands under the list: nobody knows yet how long that is.
+    expect(footWaits()).toBe("yes");
 
     gate.release();
     await waitFor(() => {
       expect(numbers()).toEqual(IN_ORDER);
     });
     expect(within(all).getByText("4")).toBeVisible();
+    expect(footWaits()).toBe("no");
+  });
+
+  it("takes no row away when one that could not be read is asked for again", async () => {
+    stubApi({ specs: LISTED });
+    let asked = 0;
+    before(/\/tracker\/flow/, () => {
+      asked += 1;
+      return asked === 1
+        ? Promise.resolve(Response.json(null, { status: 400 }))
+        : new Promise(() => undefined);
+    });
+    const client = createQueryClient();
+    renderAt(<OrdersScreen />, "/orders", client);
+    await waitFor(() => {
+      expect(links()).toHaveLength(SPECS.length);
+    });
+    const [first] = links();
+    act(() => {
+      void client.refetchQueries({
+        predicate: ({ queryKey }) =>
+          String(queryKey[0]).endsWith("/tracker/flow"),
+      });
+    });
+    await waitFor(() => {
+      expect(asked).toBe(2);
+      expect(client.isFetching()).toBe(1);
+    });
+    expect(links()).toHaveLength(SPECS.length);
+    expect(first).toBeInTheDocument();
+    expect(footWaits()).toBe("no");
   });
 
   it("does not wait for one that has failed: the list is of use without it", async () => {

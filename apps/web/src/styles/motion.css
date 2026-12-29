@@ -67,16 +67,19 @@
 }
 
 /* A part whose words are known but not its place, because what stands above it
-   is still on its way: the foot of a list, the note under a page. It keeps its
-   room, and until then it is hidden from everybody: nobody sees it pushed
-   along, no screen reader reads it and the Tab key does not reach it. Then it
-   fades in where it stays. `data-sample` is a block that is shown as a block. */
+   is still on its way: what a list pushes down, the foot of a table, the note
+   under a page. It keeps its room, and until then it is hidden from everybody:
+   nobody sees it pushed along, no screen reader reads it and the Tab key does
+   not reach it. Then it fades in where it stays.
+   It waits while anything before it in the same box holds a grey block. One
+   that knows better says so with `data-held`, yes or no.
+   `data-sample` is a block that is shown as a block. */
 .dx-late {
   transition: opacity var(--motion-slow) var(--ease-out);
 }
-.dx-late[data-held],
-.dx-main:has(:is([data-slot="skeleton"], .dx-bone):not([data-sample] *))
-  > .dx-late {
+.dx-late[data-held="yes"],
+:has(:is([data-slot="skeleton"], .dx-bone):not([data-sample] *))
+  ~ .dx-late:not([data-held]) {
   visibility: hidden;
   opacity: 0;
   transition: none;

@@ -7,6 +7,9 @@ import { AuditFilters } from "./AuditFilters";
 import { useAuditColumns } from "./auditColumns";
 import { toListRequest, useAuditQuery } from "./auditQuery";
 
+/** How many events match, or that nobody knows yet, or that nobody can say. */
+export type LogTotal = number | "waiting" | undefined;
+
 /**
  * The audit log: P-12's data table over `GET /audit/events`. Paging and
  * filters are the server's. There is no export here (it is area 4's later
@@ -16,7 +19,7 @@ export function AuditLogTable({
   onTotal,
 }: {
   /** Told how many events match, from this table's own request, for the page's head. */
-  onTotal?: (total: number | undefined) => void;
+  onTotal?: (total: LogTotal) => void;
 }) {
   const { t } = useTranslation("audit");
   const { query, setQuery, openEvent } = useAuditQuery();
@@ -26,8 +29,8 @@ export function AuditLogTable({
 
   // The count in the page's title row must not blink out while a new filter
   // or page loads: keep the last answer, and drop it only on a bad filter or
-  // a failed request.
-  const lastTotal = useRef<number | undefined>(undefined);
+  // a failed request. Until the first answer there is none to keep.
+  const lastTotal = useRef<LogTotal>("waiting");
   if (problem || list.isError) lastTotal.current = undefined;
   else if (list.data) lastTotal.current = list.data.meta.total;
   const total = problem ? undefined : list.data?.meta.total;

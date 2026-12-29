@@ -378,6 +378,21 @@ describe("today's use of the real AI", () => {
     ).toHaveAttribute("aria-valuenow", "8");
   });
 
+  it("keeps what stands under it back until its height is known", async () => {
+    status(MOCK);
+    renderSettings(<AiPanel />, { role: "SYSTEM_ADMIN" });
+    await screen.findByText("Mock AI");
+    expect(sendTest().closest("li")).toHaveClass("dx-late");
+    expect(
+      screen.getByText(
+        "The provider and model are set on the server, not here.",
+      ),
+    ).toHaveClass("dx-late");
+    expect(screen.getByText("Model in use").closest("li")).not.toHaveClass(
+      "dx-late",
+    );
+  });
+
   it("says it is loading while today's use is asked", async () => {
     status(GEMINI);
     server.use(

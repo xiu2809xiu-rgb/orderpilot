@@ -92,7 +92,7 @@ export function AiPanel() {
         {canProbe ? <AiProbeRow /> : null}
       </SettingList>
       {canProbe ? (
-        <SettingFootnote>{t("ai.probe.footnote")}</SettingFootnote>
+        <SettingFootnote late>{t("ai.probe.footnote")}</SettingFootnote>
       ) : null}
     </Section>
   );

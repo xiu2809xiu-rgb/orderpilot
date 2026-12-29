@@ -82,9 +82,9 @@ describe("a table whose first rows are on their way", () => {
   it("holds its foot back until the rows are there", () => {
     const { rerender } = render(table("loading"));
     expect(foot()).toHaveClass("dx-late");
-    expect(foot()).toHaveAttribute("data-held");
+    expect(foot()).toHaveAttribute("data-held", "yes");
     rerender(table("ready"));
-    expect(foot()).not.toHaveAttribute("data-held");
+    expect(foot()).toHaveAttribute("data-held", "no");
   });
 
   it("stands for a cell of two lines as its column says", () => {
@@ -107,7 +107,7 @@ describe("a table whose first rows are on their way", () => {
     (then) => {
       const { rerender } = render(table("loading"));
       rerender(table(then));
-      const held = () => foot().hasAttribute("data-held");
+      const held = () => foot().getAttribute("data-held") === "yes";
       expect(held()).toBe(false);
       expect(sortButtons()).toHaveLength(2);
       rerender(table("loading"));

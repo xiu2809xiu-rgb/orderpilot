@@ -43,7 +43,7 @@ export function Pagination({
   const to = Math.min(total, shown * pageSize);
 
   return (
-    <div className="dt-foot dx-late" data-held={held ? "" : undefined}>
+    <div className="dt-foot dx-late" data-held={held ? "yes" : "no"}>
       <p role="status" className="text-muted-foreground" data-numeric>
         {quiet
           ? ""

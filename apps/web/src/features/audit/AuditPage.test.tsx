@@ -17,6 +17,7 @@ import { axeViolations } from "@/test/axe";
 import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { must } from "@/test/must";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
@@ -144,6 +145,43 @@ describe("AuditPage", () => {
     if (!title) throw new Error("the heading has no title row");
     expect(within(title).getByText("42 records")).toBeInTheDocument();
     expect(seen).toHaveLength(1);
+  });
+
+  it("keeps the places of the count and of the label in the head until the first answer", async () => {
+    const answer = held();
+    server.use(
+      getAuditViewerListMockHandler(async () => {
+        await answer.promise;
+        return page([event()], 42);
+      }),
+    );
+    const { container } = renderAt();
+    const head = must(container.querySelector("header.dx-page-head"));
+    const blocks = () => head.querySelectorAll('[data-slot="skeleton"]');
+    expect(blocks()).toHaveLength(2);
+    // The label keeps its own size: its words lie in the block, unseen.
+    expect(must(blocks()[1])).toHaveTextContent("Synthetic demo data");
+    answer.release();
+    expect(
+      await within(head as HTMLElement).findByText("42 records"),
+    ).toBeVisible();
+    expect(blocks()).toHaveLength(0);
+  });
+
+  it("keeps no place for a count that nobody can say", async () => {
+    server.use(
+      http.get("*/api/v1/audit/events", () =>
+        HttpResponse.json(errorBody("FORBIDDEN"), { status: 403 }),
+      ),
+    );
+    const { container } = renderAt();
+    const head = must(container.querySelector("header.dx-page-head"));
+    await waitFor(() => {
+      expect(head.querySelector('[data-slot="skeleton"]')).toBeNull();
+    });
+    expect(
+      within(head as HTMLElement).getByText("Synthetic demo data"),
+    ).toBeVisible();
   });
 
   it("keeps the count in the title row while a changed filter loads", async () => {

@@ -58,7 +58,7 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const file = () => new File([BYTES], "me.png", { type: "image/png" });
 /** The grey square that stands where the preview will come. */
 const placeholder = (container: HTMLElement) =>
-  container.querySelector(".animate-pulse.size-32");
+  container.querySelector('[data-slot="skeleton"].size-32');
 
 /** A promise the test ends itself. */
 function held<T>() {

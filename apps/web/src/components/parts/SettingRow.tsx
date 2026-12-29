@@ -56,6 +56,7 @@ export function SettingRow({
   control,
   value,
   align = "center",
+  late = false,
   children,
 }: {
   label: ReactNode;
@@ -70,6 +71,8 @@ export function SettingRow({
   /** A read-only answer, drawn where a control would be. */
   value?: string;
   align?: "center" | "start";
+  /** How high a row above it will be is not known: it is seen once that one is there. */
+  late?: boolean;
   /** A note under the row, such as an alert or the result of the control. */
   children?: ReactNode;
 }) {
@@ -84,6 +87,7 @@ export function SettingRow({
       className={cn(
         "grid gap-x-s4 gap-y-s2 py-s3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto]",
         align === "center" ? "sm:items-center" : "sm:items-start",
+        late && "dx-late",
       )}
     >
       <div className="min-w-0">
@@ -131,8 +135,22 @@ export function SettingRow({
 }
 
 /** The quiet line under a card: where a choice is kept, or who can change it. */
-export function SettingFootnote({ children }: { children: ReactNode }) {
+export function SettingFootnote({
+  late = false,
+  children,
+}: {
+  /** As in `SettingRow`. */
+  late?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <p className="fs-12 mt-s3 max-w-prose text-muted-foreground">{children}</p>
+    <p
+      className={cn(
+        "fs-12 mt-s3 max-w-prose text-muted-foreground",
+        late && "dx-late",
+      )}
+    >
+      {children}
+    </p>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ProgressButton } from "@/components/common/ProgressButton";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PictureRefusalAlert } from "./PictureRefusalAlert";
 import type { PictureUpload } from "./usePictureUpload";
 
@@ -29,10 +30,7 @@ export function PicturePreview({
 
   if (!prepared) {
     return phase === "preparing" ? (
-      <div
-        aria-hidden="true"
-        className="size-32 animate-pulse rounded-md bg-accent motion-reduce:animate-none"
-      />
+      <Skeleton aria-hidden="true" className="size-32" />
     ) : null;
   }
   const sending = phase === "sending";
