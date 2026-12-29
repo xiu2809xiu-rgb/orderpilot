@@ -15,6 +15,8 @@ interface DataTableHeadProps<Row> {
   onSort: (columnId: string) => void;
   selection?: TableSelection<Row> | undefined;
   rowActions?: RowActionsColumn<Row> | undefined;
+  /** The first rows are on their way, and with them how wide each column is. */
+  waiting?: boolean;
 }
 
 /** Where the first data column sticks: beside the checkboxes when there are some. */
@@ -29,6 +31,7 @@ export function DataTableHead<Row>({
   onSort,
   selection,
   rowActions,
+  waiting = false,
 }: DataTableHeadProps<Row>) {
   const first = firstSticky(selection !== undefined);
   return (
@@ -42,6 +45,7 @@ export function DataTableHead<Row>({
             sort={sort}
             onSort={onSort}
             first={position === 0 ? first : "none"}
+            waiting={waiting}
             className={absorbedOnPhone(position) ? "max-md:hidden" : undefined}
           />
         ))}

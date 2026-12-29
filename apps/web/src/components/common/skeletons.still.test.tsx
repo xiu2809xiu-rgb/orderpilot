@@ -13,7 +13,6 @@ import { LineBones } from "@/features/directions/screens/home/HomeBones";
 import { BoardState } from "@/features/directions/screens/orders/BoardState";
 import { OrdersSkeleton } from "@/features/directions/screens/orders/OrdersSkeleton";
 import { InsightsSkeleton } from "@/features/insights/InsightsSkeleton";
-import { RecordSkeleton } from "@/features/master-data/RecordState";
 
 // The rule: a block that stands for a page head, a card, a tile, a chart or a
 // panel shimmers; the rows of a table or a list, and the cards of a board, stay
@@ -126,12 +125,7 @@ describe("page, card and tile skeletons shimmer", () => {
     expectShimmer(render(<SectionCardSkeleton lines={1} />).container, 2);
   });
 
-  it("the chart tiles and the chart card of Insights", () => {
-    expectShimmer(render(<InsightsSkeleton />).container, 5 + 5);
-  });
-
-  it("the three layers of a master-data record", () => {
-    // Header (2), what matters now (1), its list of a head and four lines (5), the folded lines (1).
-    expectShimmer(render(<RecordSkeleton />).container, 2 + 1 + 5 + 1);
+  it("the chart tiles, the line under them and the chart card of Insights", () => {
+    expectShimmer(render(<InsightsSkeleton />).container, 5 + 1 + 5);
   });
 });

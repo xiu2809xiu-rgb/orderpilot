@@ -66,6 +66,11 @@ export interface DataTableColumn<Row> {
    */
   wrap?: boolean;
   align?: "start" | "end";
+  /**
+   * What stands for the cell while the rows are on their way, for one that
+   * holds more than a line. Without it a grey block does.
+   */
+  placeholder?: ReactNode;
 }
 
 /** True when the column sits on the right: numbers and money, or an explicit `align`. */
