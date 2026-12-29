@@ -1,8 +1,4 @@
-import {
-  INBOX_ROLES,
-  apiPath,
-  workflowReminderSchema,
-} from "@orderpilot/shared";
+import { apiPath, workflowNoticeSchema } from "@orderpilot/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useState } from "react";
@@ -22,46 +18,49 @@ import { Popover, PopoverContent, PopoverTrigger } from "./overlays/popover";
 
 const NEXT = 5;
 
-const remindersSchema = z.object({
-  data: z.array(workflowReminderSchema),
-  meta: z.object({ total: z.number(), samples: z.number() }),
+const sentSchema = z.object({
+  data: z.array(workflowNoticeSchema),
+  meta: z.object({ total: z.number() }),
 });
 
 // The bell sits in the entry bundle. The generated workflows client would pull
 // every workflow command in with it, so it asks through the plain API client.
-async function nextReminders(signal: AbortSignal) {
+async function sentToMe(signal: AbortSignal) {
   const body = await apiClient.request<unknown>({
     method: "GET",
-    url: apiPath(`/workflows/reminders?source=stored&pageSize=${String(NEXT)}`),
+    url: apiPath(
+      `/workflows/reminders/for-me?source=stored&pageSize=${String(NEXT)}`,
+    ),
     signal,
   });
-  return remindersSchema.parse(body);
+  return sentSchema.parse(body);
 }
 
 /**
- * The role's reminders: a count on the bell and the next five in its popover.
- * They are of stored orders. The samples are never on the bell: the popover
- * says how many there are and links to them. For a person who decides
- * approvals, also what the administrator's role gained (#383), counted while
- * unread.
+ * The reminders and escalations that have gone out to this person or their
+ * role about stored orders, on tasks still open: a count on the bell and the
+ * newest five in its popover. It is the list the Reminders page opens with, so
+ * the two numbers are one. It asks for every role that reads the workflows,
+ * also one with no inbox, because an escalation can go to any of them. What
+ * went out about a sample is not counted: that page names it apart. For a
+ * person who decides approvals, also what the administrator's role gained
+ * (#383), counted while unread.
  */
 export function Notifications() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(["common", "workflows"]);
   const [open, setOpen] = useState(false);
   const session = useSessionStore((state) => state.session);
-  const role = session?.user.role;
-  const hasInbox = INBOX_ROLES.some((inbox) => inbox === role);
+  const mayGetOne = hasPermission(session, "workflows.read");
   const decides = hasPermission(session, "approvals.decide");
   const reminders = useQuery({
     queryKey: ["bell-reminders"],
-    queryFn: ({ signal }) => nextReminders(signal),
+    queryFn: ({ signal }) => sentToMe(signal),
     meta: { address: "/workflows/reminders", whenChanged: "at once" },
-    enabled: hasInbox,
+    enabled: mayGetOne,
     ...KEEP_FRESH,
   });
   const notices = useAdminNotices(decides);
   const total = reminders.data?.meta.total ?? 0;
-  const samples = reminders.data?.meta.samples ?? 0;
   const unread = notices.data?.meta.unread ?? 0;
   const badge = total + unread;
   const shown = badge > 99 ? "99+" : String(badge);
@@ -110,7 +109,7 @@ export function Notifications() {
           {t("notifications.title")}
         </h2>
         {decides ? <AdminNotices /> : null}
-        {!hasInbox ? (
+        {!mayGetOne ? (
           <p className="text-sm text-muted-foreground">
             {t("notifications.noInbox")}
           </p>
@@ -133,7 +132,12 @@ export function Notifications() {
                   onClick={close}
                   className="block rounded-sm py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                 >
-                  <span className="block text-sm">{reminder.message}</span>
+                  <span className="block text-sm">
+                    {t(`workflows:forYou.messages.${reminder.kind}`, {
+                      task: t(`workflows:task.kinds.${reminder.taskKind}`),
+                      order: reminder.orderNo,
+                    })}
+                  </span>
                   <span className="block text-xs text-muted-foreground tabular-nums">
                     {t("notifications.due", {
                       date: formatDay(reminder.dueAt),
@@ -144,7 +148,7 @@ export function Notifications() {
             ))}
           </ul>
         )}
-        {total + samples > 0 ? (
+        {mayGetOne ? (
           <Link
             to="/workflows/reminders"
             onClick={close}
@@ -152,7 +156,7 @@ export function Notifications() {
           >
             {total > 0
               ? t("notifications.seeAll", { count: total })
-              : t("notifications.seeSamples", { count: samples })}
+              : t("notifications.open")}
           </Link>
         ) : null}
       </PopoverContent>

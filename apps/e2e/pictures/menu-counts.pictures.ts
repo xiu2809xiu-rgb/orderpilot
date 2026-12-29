@@ -76,7 +76,9 @@ test.describe("the bell", () => {
   test("with only samples to be reminded of", async ({ page, picture }) => {
     await openAs(page, "SUPPORT", "/orders");
     await page.getByRole("button", { name: /^Notifications/ }).click();
-    await expect(page.getByRole("link", { name: /samples?$/ })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Open Reminders" }),
+    ).toBeVisible();
     await picture("counts-bell-support-1536");
   });
 });

@@ -142,8 +142,7 @@
     "failed": "Could not load your reminders.",
     "due": "Due {{date}}",
     "seeAll": "See all ({{count}})",
-    "seeSamples_one": "See the {{count}} sample",
-    "seeSamples_other": "See the {{count}} samples"
+    "open": "Open Reminders"
   },
   "userMenu": {
     "label": "Account menu:",

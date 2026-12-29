@@ -1,4 +1,4 @@
-import type { OrderSource, WorkflowReminder } from "@orderpilot/shared";
+import type { WorkflowReminder } from "@orderpilot/shared";
 import { BellRing } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
@@ -17,7 +17,7 @@ import { useOrderLinks } from "@/features/directions/screens/home/homeLinks";
 import { formatDate } from "./format";
 import { InboxSection } from "./InboxSection";
 import { MockBadges } from "./MockBadges";
-import { RemindersForYou } from "./RemindersForYou";
+import { RemindersForYou, useSentToMe } from "./RemindersForYou";
 import { RolePicker } from "./RolePicker";
 import { SprLine } from "./SprLine";
 import { useInboxRole, type InboxChoice } from "./useInboxRole";
@@ -102,90 +102,61 @@ function ReminderRow({ reminder }: { reminder: WorkflowReminder }) {
 /** The most reminders one list of the page draws. A longer one says so under its last row. */
 const SHOWN = 100;
 
-/** The reminders of one source, for the person's own role or the one they opened. */
-function useRemindersOf(
-  { role, other }: Pick<InboxChoice, "role" | "other">,
-  source: OrderSource,
-  enabled: boolean,
-) {
-  const params = { source, pageSize: SHOWN };
+/** The samples' reminders, of the person's own role or of the one they opened. */
+function useSampleReminders({ role, other }: InboxChoice) {
+  const params = { source: "sample", pageSize: SHOWN } as const;
   const mine = useWorkflowsMyReminders(params, {
-    query: { ...KEEP_FRESH, enabled: enabled && !other && role !== undefined },
+    query: { ...KEEP_FRESH, enabled: !other && role !== undefined },
   });
   const theirs = useWorkflowsInboxReminders(role ?? "SUPPORT", params, {
-    query: { ...KEEP_FRESH, enabled: enabled && other },
+    query: { ...KEEP_FRESH, enabled: other },
   });
   return other ? theirs : mine;
 }
 
 /**
- * Reminders for a role: what is due, who has been told, and where it goes
- * next. Those of stored orders come first and are the page's number, which is
- * the number on the bell; the samples' stand apart below. What has already
- * gone out to the person repeats much of the role's list, so it folds away
- * below it; a role with no list of its own sees it open.
+ * What has gone out to this person or their role about stored orders. It comes
+ * first and is the page's number, which is the number on the bell. Below it
+ * stand the samples' reminders: what is due, who has been told and where it
+ * goes next, of the person's own role or of the one they opened. The API lists
+ * no such plan for a stored order yet.
  */
 export default function RemindersPage() {
   const { t } = useTranslation(["workflows", "common"]);
   const inbox = useInboxRole();
-  const { role, mayPick, setRole } = inbox;
-  const stored = useRemindersOf(inbox, "stored", true);
-  const sampleCount = stored.data?.meta.samples ?? 0;
-  const samples = useRemindersOf(inbox, "sample", sampleCount > 0);
-  const hasList = role !== undefined;
-  const row = (reminder: WorkflowReminder) => (
-    <ReminderRow reminder={reminder} />
-  );
+  const sent = useSentToMe("stored");
+  const samples = useSampleReminders(inbox);
+  const sampleCount = samples.data?.meta.total ?? 0;
+  const waiting = sent.isLoading || samples.isLoading;
 
   return (
     <div className="dx-sheet-wide dx-page">
       <PageHeader
         title={t("reminders.heading")}
         description={t("reminders.description")}
-        waiting={stored.isLoading ? "samples" : undefined}
-        meta={
-          <MockBadges
-            mock={stored.isLoading ? false : stored.data?.meta.mock}
-          />
-        }
-        {...(stored.data
-          ? { total: stored.data.meta.total, samples: sampleCount }
+        waiting={waiting ? "samples" : undefined}
+        meta={<MockBadges mock={waiting ? false : sent.data?.meta.mock} />}
+        {...(sent.data
+          ? { total: sent.data.meta.total, samples: sampleCount }
           : {})}
       />
       <WorkflowNav />
-      {hasList ? null : <RemindersForYou />}
-      {mayPick ? (
-        <RolePicker value={role ?? "SUPPORT"} onChange={setRole} />
+      <RemindersForYou sent={sent} />
+      {inbox.mayPick ? (
+        <RolePicker value={inbox.role ?? "SUPPORT"} onChange={inbox.setRole} />
       ) : null}
-      <InboxSection
-        title={
-          role
-            ? t("reminders.forRole", {
-                role: t(`roles.${role}`, { ns: "common" }),
-              })
-            : t("reminders.heading")
-        }
-        query={stored}
-        row={row}
-        empty={
-          <EmptyState
-            icon={BellRing}
-            title={t("reminders.emptyTitle")}
-            description={t("reminders.emptyDescription")}
-          />
-        }
-      />
-      {sampleCount > 0 ? (
+      {inbox.mayPick || sampleCount > 0 || samples.isError ? (
         <InboxSection
           title={t("samples.title")}
           description={t("samples.reminders")}
           actions={<DemoBadge kind="mock" />}
           query={samples}
-          row={row}
-          empty={null}
+          row={(reminder) => <ReminderRow reminder={reminder} />}
+          empty={
+            <EmptyState icon={BellRing} title={t("reminders.emptyTitle")} />
+          }
         />
       ) : null}
-      {hasList ? <RemindersForYou folded /> : null}
     </div>
   );
 }

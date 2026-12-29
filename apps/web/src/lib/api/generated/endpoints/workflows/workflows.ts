@@ -647,7 +647,7 @@ export function useWorkflowsMyReminders<TData = Awaited<ReturnType<typeof workfl
 
 
 /**
- * @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open
+ * @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source)
  */
 export const workflowsNoticesForMe = (
     params?: WorkflowsNoticesForMeParams,
@@ -694,7 +694,7 @@ export type WorkflowsNoticesForMeQueryResult = NonNullable<Awaited<ReturnType<ty
 export type WorkflowsNoticesForMeQueryError = ErrorType<unknown>
 
 
-/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source) */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params: undefined |  WorkflowsNoticesForMeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -705,7 +705,7 @@ export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source) */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsNoticesForMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -716,12 +716,12 @@ export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workf
       >, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source) */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsNoticesForMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>>, }
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open */
+/** @summary The reminders and escalations that have gone out to the caller or their role, on tasks still open: those about stored orders and about the samples, or one of the two (source) */
 export function useWorkflowsNoticesForMe<TData = Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError = ErrorType<unknown>>(
  params?: WorkflowsNoticesForMeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof workflowsNoticesForMe>>, TError, TData>>, }
  , queryClient?: QueryClient
