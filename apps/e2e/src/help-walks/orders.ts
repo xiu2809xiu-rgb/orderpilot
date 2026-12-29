@@ -14,8 +14,9 @@ export const ORDER_WALKS = {
       await w.menu("Orders");
       await w.press("New order");
       await w.see(
-        "Customer",
+        // The form alone has this one: the list has customers too.
         "Customer PO number",
+        "Customer",
         "Order date",
         "Shipment date",
         "Prepayment",
@@ -54,7 +55,7 @@ export const ORDER_WALKS = {
     as: "SUPPORT",
     async go(w) {
       await w.order(await heldOrder(w));
-      await w.press("All steps");
+      await w.press("See its steps");
       await w.press("Cancel order");
       await w.see("Why is it cancelled?", "Hold to cancel the order");
     },
@@ -95,8 +96,7 @@ export const ORDER_WALKS = {
       await w.order(await reviseNewOrder());
       await w.tab("Versions");
       await w.press("View lines");
-      await expect(w.page.getByRole("dialog")).toBeVisible();
-      await w.page.keyboard.press("Escape");
+      await expect(w.named("Hide lines")).toBeVisible();
       await w.see("Earlier PO version", "Later PO version");
     },
   },

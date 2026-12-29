@@ -116,7 +116,7 @@ export const DOCUMENT_WALKS = {
     async go(w) {
       await w.menu("Documents");
       await w.press("State");
-      await w.see("Needs review");
+      await w.seeIn({ inside: w.page.getByRole("option") }, "Needs review");
     },
   },
   "read-again": {

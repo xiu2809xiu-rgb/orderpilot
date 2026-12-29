@@ -13,7 +13,7 @@ async function again(w: HelpWalker, question: string): Promise<void> {
 }
 
 /** Opens Spark and asks it something. */
-async function ask(w: HelpWalker, question: string): Promise<void> {
+export async function ask(w: HelpWalker, question: string): Promise<void> {
   await w.press("Spark");
   await again(w, question);
 }
@@ -23,8 +23,8 @@ export const LOOKUP_WALKS = {
     as: "MANAGEMENT",
     async go(w) {
       await w.press("Search or jump to");
-      await w.page.keyboard.type("SO-0006");
-      await w.page
+      await w.dialog.getByRole("combobox").fill("SO-0006");
+      await w.dialog
         .getByRole("option", { name: /SO-0006/ })
         .first()
         .click();
@@ -35,7 +35,8 @@ export const LOOKUP_WALKS = {
     as: "MANAGEMENT",
     async go(w) {
       await w.menu("Orders");
-      await w.see("Stage", "Held at");
+      await w.see("Stage");
+      await w.seeIn({ begins: true }, "Held at");
     },
   },
   "late-orders": {

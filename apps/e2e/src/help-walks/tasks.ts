@@ -1,3 +1,4 @@
+import { expect } from "../fixtures.js";
 import type { HelpWalk, HelpWalker } from "../help-walker.js";
 import { coverNewOrder, submitNewOrder } from "../orders.js";
 import { heldOrder } from "./made.js";
@@ -47,7 +48,7 @@ export const TASK_WALKS = {
     as: "APPROVER",
     async go(w) {
       await w.menu("Orders");
-      await w.see("Held at");
+      await w.seeIn({ begins: true }, "Held at");
       await w.menu("My tasks");
       await w.see("Show the inbox of");
     },
@@ -88,14 +89,21 @@ export const TASK_WALKS = {
       await w.menu("My tasks");
       const orderNo = await coveredOrder(w);
       await w.page.goto(`/orders/${orderNo}`);
-      await w.press("Mark PI as sent");
+      // The invoice gets its number with this step, and only then can it be issued again.
+      const [answer] = await Promise.all([
+        w.page.waitForResponse((one) => one.url().endsWith("/complete")),
+        w.press("Mark PI as sent"),
+      ]);
+      expect(answer.ok()).toBe(true);
     },
   },
   "reissue-pi": {
     as: "SUPPORT",
     async go(w) {
+      await w.order("SO-0051");
+      await w.see("All steps");
       await w.order(await coveredOrder(w));
-      await w.press("All steps");
+      await w.press("See its steps");
       await w.press("Reverse and reissue");
       await w.see("Why it is reversed");
       await w.seeIn({ begins: true }, "Hold to send issue");

@@ -1,4 +1,6 @@
+import { expect } from "../fixtures.js";
 import type { HelpWalk } from "../help-walker.js";
+import { ask } from "./lookup.js";
 
 const ROLES = "apps/web/src/features/governance";
 const PICTURES = "apps/web/src/app/pages/settings/PictureReviewPanel.test.tsx";
@@ -46,7 +48,7 @@ export const ADMIN_WALKS = {
     as: "AUDITOR",
     async go(w) {
       await w.menu("Audit log");
-      await w.see("Search the summary");
+      await w.see("Search");
       await w.press("More filters");
       await w.see("Person", "Action");
       await w.press("More filters");
@@ -71,6 +73,10 @@ export const ADMIN_WALKS = {
   "ai-cost": {
     as: "AUDITOR",
     async go(w) {
+      // The tab is empty until somebody has used the AI.
+      await ask(w, "Where is order SO-0006?");
+      await expect(w.named("Mock AI")).toBeVisible();
+      await w.page.goto("/");
       await w.menu("Monitoring");
       await w.press("AI usage and cost");
       await w.see("Cost per feature", "Latest calls");
@@ -89,7 +95,7 @@ export const ADMIN_WALKS = {
       await w.menu("Roles");
       await w.press("Data sent to AI");
       await w.menu("Monitoring");
-      await w.see("Latest calls");
+      await w.see("AI usage and cost");
     },
   },
   connections: {

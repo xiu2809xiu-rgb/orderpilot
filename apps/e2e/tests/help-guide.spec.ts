@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import {
   HELP_TOPICS,
   helpNames,
@@ -30,6 +31,15 @@ function standsIn(text: string, name: string): boolean {
     .slice(1)
     .some((after, at) => !/\w$/.test(parts[at] ?? "") && !/^\w/.test(after));
 }
+
+/** What went wrong, on one line: the first lines of the report without its colours. */
+const inOneLine = (error: unknown): string =>
+  stripVTControlCharacters(String(error))
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+    .slice(0, 6)
+    .join(" | ");
 
 test("a page is followed by a role it is for, and what is not looked at here stands in the test that shows it", async () => {
   const problems: string[] = [];
@@ -66,6 +76,9 @@ for (const role of ROLES.filter((one) => walksOf(one).length > 0)) {
     // sign-in may not change a role, so the System admin comes with a password.
     const by = role === "SYSTEM_ADMIN" ? "password" : "demo";
     await signInAs(page, role, { fresh: true, by });
+    // What is not there is said soon, and the walk goes on with the next page.
+    page.setDefaultTimeout(8_000);
+    page.setDefaultNavigationTimeout(30_000);
     const walker = new HelpWalker(page);
     const problems: string[] = [];
     for (const topic of walksOf(role)) {
@@ -77,7 +90,7 @@ for (const role of ROLES.filter((one) => walksOf(one).length > 0)) {
         await go?.(walker);
       } catch (error) {
         stuck = true;
-        problems.push(`${topic.id}: ${String(error).split("\n", 1).join("")}`);
+        problems.push(`${topic.id}: ${inOneLine(error)}`);
         await page.screenshot({ path: info.outputPath(`${topic.id}.png`) });
       }
       const met = walker.takeMet();

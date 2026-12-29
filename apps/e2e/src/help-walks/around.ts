@@ -17,10 +17,10 @@ export const AROUND_WALKS = {
       await orderFilters(w);
       await w.press("Past due", { inside: w.dialog });
       await w.see("Clear filters");
+      await w.page.keyboard.press("Escape");
       await w.menu("Customers");
       await w.page.locator("[data-quick-search]").fill("a");
       await w.see("Clear all");
-      await w.menu("Documents");
     },
   },
   "choose-columns": {
@@ -157,8 +157,8 @@ export const AROUND_WALKS = {
       [`${E2E}/two-step.spec.ts`]: [
         "Sign in with email",
         "Use a recovery code instead",
-        "Verify",
       ],
+      "apps/web/src/app/signin/SignInForm.twoStep.test.tsx": ["Verify"],
     },
   },
   "usage-data": {

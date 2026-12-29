@@ -30,12 +30,19 @@ export class HelpWalker {
     return met;
   }
 
-  /** What shows this name: as words, as the label of a field, or as the words in an empty one. */
+  /**
+   * What shows this name: as words, as the label of a field, or as the words in
+   * an empty one. A quoted text selector compares each run of words by itself, so
+   * a button is found by its name although a key stands beside it, and a label
+   * although a star does.
+   */
   named(name: string, { inside, begins = false }: Look = {}): Locator {
     const part = inside ?? this.page;
     const exact = !begins;
-    return part
-      .getByText(name, { exact })
+    const words = begins
+      ? part.getByText(name)
+      : part.locator(`text=${JSON.stringify(name)}`);
+    return words
       .or(part.getByLabel(name, { exact }))
       .or(part.getByPlaceholder(name, { exact }))
       .filter({ visible: true })
@@ -60,12 +67,17 @@ export class HelpWalker {
     await this.named(name, look).click(WITHIN);
   }
 
-  /** Opens a page from the side menu. */
-  menu(name: string): Promise<void> {
+  /** Opens a page from the side menu, and goes on when it is the one that is open. */
+  async menu(name: string): Promise<void> {
     const inside = this.page.getByRole("navigation", {
       name: "Main navigation",
     });
-    return this.press(name, { inside });
+    await this.press(name, { inside });
+    const open = inside.locator('[aria-current="page"]');
+    await expect(
+      this.named(name, { inside: open }),
+      `"${name}" opens`,
+    ).toBeVisible(WITHIN);
   }
 
   /** Opens Settings with the gear beside the person's name, then one of its sections. */

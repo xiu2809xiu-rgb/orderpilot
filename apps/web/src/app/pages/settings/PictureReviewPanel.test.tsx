@@ -193,6 +193,9 @@ describe("deciding", () => {
     const dialog = await screen.findByRole("dialog", {
       name: "Reject this picture?",
     });
+    expect(
+      within(dialog).getByRole("radiogroup", { name: "Reason" }),
+    ).toBeVisible();
     await user.click(
       within(dialog).getByRole("button", { name: "Reject picture" }),
     );
