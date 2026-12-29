@@ -68,6 +68,9 @@ const sending = (sent: number) => ({
 });
 const bar = () =>
   screen.getByRole("progressbar", { name: "Reading customer order.pdf" });
+/** Which parts of the bar the light runs over: one that somebody works on. */
+const lit = () =>
+  [...bar().children].map((part) => part.hasAttribute("data-running"));
 
 describe("the card while the file is on its way", () => {
   it("says how much has left, fills the first of four parts by it, and offers to stop", async () => {
@@ -90,6 +93,12 @@ describe("the card while the file is on its way", () => {
     expect(screen.getByText("Step 1 of 4")).toBeVisible();
     expect(bar()).toHaveAttribute("aria-valuenow", "24");
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("asks the server nothing: there is no document yet to ask about", () => {
+    const { client } = card({ sending: sending(1_000) });
+    expect(bar()).toBeVisible();
+    expect(client.isFetching()).toBe(0);
   });
 
   it("goes on as the same card with the same bar once it is stored", () => {
@@ -135,6 +144,16 @@ describe("the card while the file is on its way", () => {
     expect(
       screen.getByRole("heading", { name: "customer order.pdf" }),
     ).toHaveFocus();
+  });
+});
+
+describe("the light over the bar", () => {
+  it.each([
+    ["runs over the step that is worked on", "READING", 1],
+    ["rests while the document waits its turn", "UPLOADED", null],
+  ])("%s", (_, status, part) => {
+    card({ documentId: STORED_ID }, { name: "customer order.pdf", status });
+    expect(lit()).toEqual([0, 1, 2, 3].map((index) => index === part));
   });
 });
 

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useKeepFocus } from "./useKeepFocus";
 
 function Card({ step, dialog = false }: { step: number; dialog?: boolean }) {
@@ -29,9 +29,14 @@ const title = () => screen.getByRole("heading", { name: "The card" });
 describe("useKeepFocus", () => {
   it("gives the focus to the title when the button that has it goes", () => {
     const { rerender } = render(<Card step={1} />);
+    const focus = vi.spyOn(title(), "focus");
     button("Cancel").focus();
+    // Drawn again with the button still in it, as at every step of its bar.
+    rerender(<Card step={1} />);
     rerender(<Card step={2} />);
     expect(title()).toHaveFocus();
+    // The page stays where the person has scrolled it to.
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
   });
 
   it("leaves it on a button that stays", () => {

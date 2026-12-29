@@ -372,7 +372,7 @@ describe("the upload screen", () => {
     expect(screen.queryByRole("button", { name: "Finish review" })).toBeNull();
   });
 
-  it("says so, with a way to try again, when the demo document cannot be loaded", async () => {
+  it("says so when the demo document cannot be loaded, and opens its review once Try again gets it", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve(new Response("{}", { status: 500 }))),
@@ -387,7 +387,11 @@ describe("the upload screen", () => {
     expect(
       await screen.findByText("The demo document could not be loaded."),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    stubDemo();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Review what Spark read" }),
+    ).toBeVisible();
   });
 
   it("has no accessibility violations on the drop zone, with files, and on the review", async () => {

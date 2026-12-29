@@ -2,7 +2,11 @@ import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import {
+  createMemoryRouter,
+  RouterProvider,
+  type LoaderFunction,
+} from "react-router";
 import { vi } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
@@ -333,10 +337,17 @@ export async function answer(user: User, origin: "synthetic" | "real") {
 export function upload(
   client: QueryClient = createQueryClient(),
   entry = "/upload",
+  /** Asked at each change of the address, which waits for its answer. */
+  loader?: LoaderFunction,
 ) {
   const router = createMemoryRouter(
     [
-      { path: "/upload", element: <UploadScreen /> },
+      {
+        path: "/upload",
+        element: <UploadScreen />,
+        loader,
+        hydrateFallbackElement: <main />,
+      },
       { path: "/elsewhere", element: <main /> },
     ],
     { initialEntries: [entry] },

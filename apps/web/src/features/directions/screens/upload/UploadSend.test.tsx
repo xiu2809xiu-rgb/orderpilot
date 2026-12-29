@@ -43,9 +43,9 @@ afterEach(() => {
 });
 
 /** A file added and checked, with the screen open. */
-async function addPdfs(...files: File[]) {
+const addPdfs = (...files: File[]) => addTo(upload(), ...files);
+async function addTo(view: ReturnType<typeof upload>, ...files: File[]) {
   const user = userEvent.setup({ applyAccept: false });
-  const view = upload();
   await user.upload(await screen.findByLabelText("Documents to upload"), files);
   await waitFor(() => {
     expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
@@ -557,6 +557,33 @@ describe("sending a file to be stored", () => {
     ).toBeVisible();
     expect(screen.getByText("second.pdf")).toBeVisible();
     expect(screen.queryByText("first.pdf")).toBeNull();
+  });
+
+  it("brings the form back on Add another file also while the address does not name the stored file yet", async () => {
+    serveStore();
+    const slow = held();
+    let changes = 0;
+    // The first load, the change to the stored document, the one after it.
+    const view = upload(undefined, undefined, () =>
+      ++changes === 2 ? slow.promise : null,
+    );
+    const { user, router } = await addTo(view, pdf("po.pdf"), pdf("next.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(await card("po.pdf")).toBeVisible();
+    const again = await screen.findByRole("button", {
+      name: "Add another file",
+    });
+    expect(router.state.location.search).toBe("");
+    await user.click(again);
+    expect(await screen.findByText("next.pdf")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "po.pdf" })).toBeNull();
+    slow.release();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(read()).toBeVisible();
+    expect(router.state.location.search).toBe("");
   });
 
   it("follows the document the server returns when the same file was already there", async () => {

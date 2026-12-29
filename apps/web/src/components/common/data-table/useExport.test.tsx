@@ -246,6 +246,33 @@ describe("an export", () => {
     ).not.toHaveAttribute("aria-disabled");
   });
 
+  it("gives no file when the person signs out while Excel's is made of the rows", async () => {
+    const file = held();
+    excel.until = file.promise;
+    show((tell) => {
+      tell?.(2, 2);
+      return Promise.resolve(ROWS);
+    });
+    await choose("Export as Excel");
+    // The rows are in, so no page is left that could stop it.
+    expect(await screen.findByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "50",
+    );
+    act(() => {
+      useSessionStore.setState({ status: "anonymous", session: null });
+    });
+    file.release();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole("menuitem", { name: "Export as Excel" }),
+      ).not.toHaveAttribute("aria-disabled");
+    });
+    expect(files).toEqual([]);
+    expect(messages()).toEqual([]);
+  });
+
   it.each([
     ["signed out", null],
     ["been followed by somebody else", sessionFor("AUDITOR")],

@@ -43,8 +43,10 @@ const bytes = (...values: number[]) => new Uint8Array(values);
 const XLSX_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+type Kind = "PNG" | "JPEG" | "XLSX" | "CSV" | "PDF";
+
 /** One small file of each kind: the first bytes the page checks, and the type to send. */
-const KINDS: [string, () => File, string][] = [
+const KINDS: [Kind, () => File, string][] = [
   [
     "PNG",
     () => new File([bytes(0x89, 0x50, 0x4e, 0x47, 0, 0)], "scan.png"),
@@ -75,7 +77,25 @@ async function addAndRead(file: File) {
   return { user, ...view };
 }
 
+const PICTURE = /^To be stored\. A photo or scan is read by a vision model/;
+const CELLS = /^To be stored\. Its sheets and cells are read as text\.$/;
+const READ_OF = {
+  PNG: PICTURE,
+  JPEG: PICTURE,
+  XLSX: CELLS,
+  CSV: CELLS,
+  PDF: /^To be stored\.$/,
+};
+
 describe("sending each of the five kinds", () => {
+  it.each(KINDS.map(([kind, make]) => [kind, make] as const))(
+    "says before it is sent what will be read of a %s",
+    async (kind, make) => {
+      await addAndRead(make());
+      expect(screen.getByText(READ_OF[kind])).toBeVisible();
+    },
+  );
+
   it.each(KINDS)(
     "sends a %s as its own media type, with its name",
     async (_kind, make, type) => {
