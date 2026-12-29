@@ -9,6 +9,16 @@ export { changeDraft, storeNewDraft, submitNewOrder } from "./orders.js";
 export { expect, test, type E2eOptions } from "./fixtures.js";
 export { glideAt, holdGlides, letGlide, seenOf, type Place } from "./glides.js";
 export { testWithNetwork } from "./network.js";
+export {
+  fillOf,
+  holdAnswers,
+  holdFades,
+  movedBetween,
+  watchFill,
+  wordsOn,
+  type Fill,
+  type Standing,
+} from "./page-fills.js";
 export { expectNoAxeFaults } from "./no-axe-faults.js";
 export { untilQuiet } from "./quiet.js";
 export {

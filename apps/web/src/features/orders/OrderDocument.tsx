@@ -1,4 +1,5 @@
 import type { SalesOrderDetail } from "@orderpilot/shared";
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +16,7 @@ import {
 import { todayInSingapore } from "@/lib/format";
 import { OrderFormNotices } from "./OrderFormNotices";
 import { LineContext } from "./LineContext";
+import { withKnownFacts } from "./lineFacts";
 import { OrderHeaderFields } from "./OrderHeaderFields";
 import type { ReadOnlyReason } from "./OrderNotices";
 import { statusOf } from "./orderDocumentParts";
@@ -76,13 +78,21 @@ export function OrderDocument({
   // changed under the form would put it back to its first values.
   const [forCustomer] = useState(customer);
   const blank = () => blankOrder(todayInSingapore(), forCustomer);
+  const client = useQueryClient();
+  const [opening] = useState(() =>
+    withKnownFacts(
+      client,
+      seeded?.defaults ?? (record ? fromDetail(record) : blank()),
+      priceMasked,
+    ),
+  );
   const schema = useMemo(
     () => makeOrderFormSchema(t, priceMasked),
     [t, priceMasked],
   );
   const form = useZodForm<OrderFormInput, OrderFormOutput>({
     schema,
-    defaultValues: seeded?.defaults ?? (record ? fromDetail(record) : blank()),
+    defaultValues: opening,
     prepare: withoutBlankTail,
   });
   const save = useOrderSave({ form, orderNo, priceMasked, seeded });

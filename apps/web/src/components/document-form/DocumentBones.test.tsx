@@ -1,0 +1,57 @@
+import { screen } from "@testing-library/react";
+import { beforeAll, describe, expect, it } from "vitest";
+import { signInAs } from "@/components/form/kitHarness";
+import i18n from "@/i18n";
+import { axeViolations } from "@/test/axe";
+import { renderDocument } from "./documentHarness";
+
+// A document's form while it loads: what is known is said at once, and a block
+// stands only for what is not.
+
+beforeAll(() =>
+  i18n.loadNamespaces([
+    "document-form",
+    "form",
+    "list-page",
+    "components",
+    "common",
+  ]),
+);
+
+const STATUS = "Waiting for approval";
+const LINE = "Between the price agreed with the customer and the proforma.";
+
+const loading = (fresh?: boolean) => {
+  signInAs("SUPPORT");
+  return renderDocument({
+    description: LINE,
+    state: { kind: "loading", ...(fresh ? { fresh } : {}) },
+  });
+};
+
+describe("a document that is on its way", () => {
+  it("names its cards at once, and has no field yet", async () => {
+    const { container } = loading();
+    expect(
+      [...container.querySelectorAll("h2")].map((title) => title.textContent),
+    ).toEqual(["Header", "Lines"]);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    // Said once: the cards only stand for the form, so they are not read out.
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("does not guess at the status of one that is stored", () => {
+    loading();
+    expect(screen.queryByText(STATUS)).toBeNull();
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+
+  it("says at once what the head of a new one says", () => {
+    loading(true);
+    expect(screen.getByText(STATUS)).toBeVisible();
+    expect(screen.getByText(LINE)).toBeVisible();
+  });
+});

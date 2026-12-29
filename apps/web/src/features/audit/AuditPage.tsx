@@ -8,7 +8,7 @@ import { useAuditQuery } from "./auditQuery";
 
 /** Area 4's audit viewer: the chain check, the filtered log and one event in full. Read-only. */
 export default function AuditPage() {
-  const { t } = useTranslation("audit");
+  const { t } = useTranslation(["audit", "list-page"]);
   const { eventId, openEvent } = useAuditQuery();
   const [total, setTotal] = useState<number>();
   return (

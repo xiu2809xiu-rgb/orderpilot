@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/generated/endpoints/master-data/master-data";
 import { hasPermission, useSessionStore } from "@/stores/session";
 import { OrderDocument } from "./OrderDocument";
+import { ORDER_FORM_WORDS } from "./orderFormWords";
 import { SeededOrderPage } from "./SeededOrderPage";
 
 /**
@@ -19,7 +20,7 @@ import { SeededOrderPage } from "./SeededOrderPage";
  * with `?customer=<number>` from that customer.
  */
 export default function NewOrderPage() {
-  const { t } = useTranslation("orders");
+  const { t } = useTranslation(ORDER_FORM_WORDS);
   // A value that is not a uuid is ignored, and the plain new-order form opens.
   const [params] = useSearchParams();
   const documentId = z.uuid().safeParse(params.get("document")).data ?? null;

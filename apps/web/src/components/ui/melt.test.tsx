@@ -221,6 +221,16 @@ describe("a placeholder that goes", () => {
     expect(runs).toEqual([]);
   });
 
+  it("does not let anything fade in where nobody could see it yet", async () => {
+    await fills(
+      <div key="waiting" style={{ opacity: "0" }}>
+        <Skeleton />
+      </div>,
+      <p key="there">10 days late</p>,
+    );
+    expect(runs).toEqual([]);
+  });
+
   it("is gone at once in the frame around the page, and with its page", async () => {
     const { rerender } = render(
       <>

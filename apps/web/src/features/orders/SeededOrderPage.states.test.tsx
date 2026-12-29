@@ -15,6 +15,8 @@ import {
 } from "vitest";
 import i18n from "@/i18n";
 import { axeViolations } from "@/test/axe";
+import { held } from "@/test/held";
+import { watchWords } from "@/test/watchWords";
 import {
   fakeServer,
   http,
@@ -72,6 +74,37 @@ describe("the New order page started from a confirmed PO", () => {
     renderOrders(PATH);
     expect(await screen.findByText("Loading")).toBeInTheDocument();
     expect(await screen.findByText("From the PO")).toBeInTheDocument();
+  });
+
+  it("goes on loading until what the server knows of its lines is there too", async () => {
+    const stock = held();
+    let asked = 0;
+    server.use(
+      http.get("*/api/v1/master-data/available-stock", async () => {
+        asked += 1;
+        await stock.promise;
+        return HttpResponse.json({
+          data: [{ itemNo: "I-0001", availableStock: "40.000", unit: "PCS" }],
+          meta: { mock: true },
+        });
+      }),
+    );
+    serveSeed(seedOf({ lines: [matchedLine()] }));
+    const page = watchWords();
+    const { client } = renderOrders(PATH);
+    await waitFor(() => {
+      expect(asked).toBe(1);
+      expect(client.isFetching()).toBe(1);
+    });
+    expect(screen.getByText("Loading")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "From the PO" })).toBeNull();
+
+    stock.release();
+    expect(
+      await screen.findByRole("region", { name: "From the PO" }),
+    ).toBeVisible();
+    expect(screen.getByText("40 PCS available")).toBeVisible();
+    expect(page.went("Not known")).toBe(false);
   });
 
   it("starts the form from the seed, with the panel above it", async () => {

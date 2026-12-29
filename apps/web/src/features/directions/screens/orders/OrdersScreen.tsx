@@ -23,10 +23,15 @@ import { useOrdersWorkspace } from "./useOrdersWorkspace";
  * refusal, and nothing to filter.
  */
 export default function OrdersScreen() {
-  // The rows' timers, tags and masked amounts read "directions-parts". Loaded
-  // here, it arrives while the page first loads; left to the rows, it would
-  // suspend a page already on screen and flash its skeleton after the rows.
-  const { t } = useTranslation(["directions-orders", "directions-parts"]);
+  // The rows' timers, tags and masked amounts read "directions-parts", and the
+  // printout reads "list-page". Loaded here, they arrive while the page first
+  // loads; left to the rows, they would take a page already on screen away and
+  // flash its skeleton after the rows (app/pageWords.test.ts).
+  const { t } = useTranslation([
+    "directions-orders",
+    "directions-parts",
+    "list-page",
+  ]);
   const { t: tc } = useTranslation("common");
   const w = useOrdersWorkspace();
   const navigate = useNavigate();

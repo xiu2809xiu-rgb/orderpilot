@@ -3,6 +3,8 @@ import { useTranslation } from "react-i18next";
 import type { DocumentRecordState } from "@/components/document-form";
 import { ApiError } from "@/lib/api/errors";
 import { useOrdersSeed } from "@/lib/api/generated/endpoints/orders/orders";
+import { useFirstWait } from "@/lib/useFirstWait";
+import { askedItems, useLineFactsComing } from "./lineFacts";
 import { OrderDocument } from "./OrderDocument";
 import { SeededOrderRefusal } from "./SeededOrderRefusal";
 import { seedRefusalOf } from "./seedRefusal";
@@ -33,7 +35,8 @@ function SeededForm({
 /**
  * A new order started from a confirmed PO. It asks for the seed once and
  * draws one of its states: loading, a refusal with its way on, a seed that is
- * blocked, a document that is not there or not the person's, and the form.
+ * blocked, a document that is not there or not the person's, and the form,
+ * which opens with what the server knows of its lines.
  * Once the form is drawn it stays, whatever a later refetch says: the save
  * refetches everything, and the form must outlive an answer that now says the
  * order is made. Reload asks again, and then shows what the server says.
@@ -56,7 +59,16 @@ export function SeededOrderPage({
     });
   };
   const seed = query.data?.data;
-  if (seed && !reloadFailed) {
+  const opening = seed && !seed.blocked ? seed : null;
+  const coming = useLineFactsComing({
+    itemNos: askedItems(
+      opening?.lines.flatMap((line) => line.item.matchedNo ?? []) ?? [],
+    ),
+    customerNo: opening?.customer.matchedNo ?? "",
+    priceMasked,
+  });
+  const settling = useFirstWait(query.isPending || coming);
+  if (seed && !reloadFailed && !settling) {
     if (seed.blocked) {
       return (
         <SeededOrderRefusal

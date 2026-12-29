@@ -1,3 +1,4 @@
+import type { SalesOrderDetail } from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, PermissionDenied } from "@/components/common";
 import { ApiError } from "@/lib/api/errors";
@@ -42,14 +43,22 @@ import "./order.css";
  * lines and the masked prices; the workflow's record gives the latest act
  * and the documents.
  */
-export function OrderPage({ orderNo }: { orderNo: string }) {
+export function OrderPage({
+  orderNo,
+  isElsewhere,
+}: {
+  orderNo: string;
+  /**
+   * Whether an order has another page, which is about to take this one's place.
+   * This one then says nothing about it and goes on waiting. It asks that of
+   * the order it holds itself: the page around it can be told of the order a
+   * moment later (`onThePage`), and until then this one would show it.
+   */
+  isElsewhere?: (order: SalesOrderDetail) => boolean;
+}) {
   const { t } = useTranslation("directions-orders");
   const { t: tc } = useTranslation("common");
-  // The route has already asked for this order. An order that is not there
-  // answered 404, and asking again on mount would put the query back to
-  // pending: the route would draw its skeleton, unmount this page, and mount
-  // it again for ever.
-  const detail = useOrdersOne(orderNo, { query: { retryOnMount: false } });
+  const detail = useOrdersOne(orderNo);
   // The tracker knows only the demo orders, so an order entered here is not
   // asked of it, and the order's own facts and lines are the page. Area 2's
   // flow also knows one that a team holds. Until the order has answered,
@@ -87,7 +96,9 @@ export function OrderPage({ orderNo }: { orderNo: string }) {
     trackerRefused ||
     (timeline.error instanceof ApiError && timeline.error.code === "NOT_FOUND");
 
-  if (lacksOrder || settling) return <OrderSkeleton />;
+  if (lacksOrder || settling || (known && isElsewhere?.(known))) {
+    return <OrderSkeleton />;
+  }
   if (isForbidden(detail.error)) {
     return (
       <div className="dx-sheet">

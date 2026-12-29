@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from "@/components/kit/env";
 import "./melt.css";
 
-/** A block that stood this long has been drawn, so a person has seen it. */
+/** A block that stood for less than this was hardly drawn: a fade would only flicker. */
 const SEEN_MS = 50;
 
 /** `--motion-slow` and `--ease-out` (styles/tokens.css), which a script cannot name. */
@@ -208,7 +208,11 @@ export function meltWhatGoes(standing: ReadonlyMap<HTMLElement, number>): void {
   const rooms = new Map<Seen, Element>();
   for (const [block, since] of standing) {
     const room = block.closest(ROOM);
-    if (room && now - since >= SEEN_MS) rooms.set(note(block, noted), room);
+    if (!room || now - since < SEEN_MS) continue;
+    // A page's own placeholder is not shown for its first moments (shell.css),
+    // and some blocks lie below the window: what comes there just stands there.
+    const seen = note(block, noted);
+    if (wasDrawn(seen)) rooms.set(seen, room);
   }
   if (rooms.size === 0) return;
   noting = true;

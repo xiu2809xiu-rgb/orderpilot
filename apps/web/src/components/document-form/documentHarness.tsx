@@ -36,6 +36,7 @@ export const EMPTY_TABS: DocumentTabsSpec = {
 type Over = Partial<
   Pick<
     DocumentFormProps<Input, Input, unknown>,
+    | "description"
     | "actions"
     | "onSave"
     | "onSaved"

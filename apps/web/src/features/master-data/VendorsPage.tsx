@@ -119,7 +119,7 @@ const ACTIONS = readOnlyActions<VendorRow>();
  * them. Read-only. Bank details are on a vendor's own page, masked by role.
  */
 export default function VendorsPage() {
-  const { t } = useTranslation("master-data");
+  const { t } = useTranslation(["master-data", "list-page", "form"]);
   const [query, setQuery] = useUrlQuery(URL_FILTERS, { pageSize: 25 });
   const params: MasterDataVendorsParams = apiParams(
     query,

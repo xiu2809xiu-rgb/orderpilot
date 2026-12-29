@@ -21,7 +21,13 @@ import { GalleryTable } from "./GalleryTable";
  * one looks and behaves before they use it. Demo mode and development only.
  */
 export function GalleryPage() {
-  const { t } = useTranslation("gallery");
+  const { t } = useTranslation([
+    "gallery",
+    "document-form",
+    "form",
+    "linesGrid",
+    "list-page",
+  ]);
   const rows = [
     {
       id: "1",
