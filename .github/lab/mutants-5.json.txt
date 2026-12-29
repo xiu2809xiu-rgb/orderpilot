@@ -1,0 +1,1137 @@
+[
+ {
+  "id": 118,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 706,
+  "to": 736,
+  "put": "",
+  "line": 20,
+  "what": "item gone",
+  "was": "\"h-4.5 w-24 max-md:hidden\", "
+ },
+ {
+  "id": 119,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 736,
+  "to": 773,
+  "put": "",
+  "line": 21,
+  "what": "item gone",
+  "was": "`${FACT} max-md:mt-1 max-md:w-44`, "
+ },
+ {
+  "id": 120,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 773,
+  "to": 798,
+  "put": "",
+  "line": 22,
+  "what": "item gone",
+  "was": "`${NEXT} max-md:w-48`, "
+ },
+ {
+  "id": 121,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 798,
+  "to": 825,
+  "put": "",
+  "line": 23,
+  "what": "item gone",
+  "was": "`${NEXT} max-md:hidden`, "
+ },
+ {
+  "id": 122,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 825,
+  "to": 852,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": "`${NEXT} max-md:hidden`, "
+ },
+ {
+  "id": 123,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 852,
+  "to": 883,
+  "put": "",
+  "line": 25,
+  "what": "item gone",
+  "was": "\"mt-1 h-3.5 w-42 md:hidden\", "
+ },
+ {
+  "id": 124,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 883,
+  "to": 916,
+  "put": "",
+  "line": 26,
+  "what": "item gone",
+  "was": "\"mt-0.5 h-4.5 w-36 md:hidden\", "
+ },
+ {
+  "id": 125,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 912,
+  "to": 942,
+  "put": "",
+  "line": 26,
+  "what": "item gone",
+  "was": ", `${PILL} mt-0.5 md:hidden`"
+ },
+ {
+  "id": 131,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1092,
+  "to": 1098,
+  "put": "",
+  "line": 32,
+  "what": "item gone",
+  "was": "FACT, "
+ },
+ {
+  "id": 132,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1096,
+  "to": 1102,
+  "put": "",
+  "line": 32,
+  "what": "item gone",
+  "was": ", NEXT"
+ },
+ {
+  "id": 133,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1114,
+  "to": 1120,
+  "put": "",
+  "line": 33,
+  "what": "item gone",
+  "was": "FACT, "
+ },
+ {
+  "id": 134,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1118,
+  "to": 1124,
+  "put": "",
+  "line": 33,
+  "what": "item gone",
+  "was": ", NEXT"
+ },
+ {
+  "id": 135,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1135,
+  "to": 1141,
+  "put": "",
+  "line": 34,
+  "what": "item gone",
+  "was": "FACT, "
+ },
+ {
+  "id": 136,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1141,
+  "to": 1147,
+  "put": "",
+  "line": 34,
+  "what": "item gone",
+  "was": "NEXT, "
+ },
+ {
+  "id": 137,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1147,
+  "to": 1153,
+  "put": "",
+  "line": 34,
+  "what": "item gone",
+  "was": "NEXT, "
+ },
+ {
+  "id": 138,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1151,
+  "to": 1157,
+  "put": "",
+  "line": 34,
+  "what": "item gone",
+  "was": ", NEXT"
+ },
+ {
+  "id": 142,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1561,
+  "to": 1569,
+  "put": "",
+  "line": 46,
+  "what": "item gone",
+  "was": "NUMBER, "
+ },
+ {
+  "id": 143,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1567,
+  "to": 1582,
+  "put": "",
+  "line": 46,
+  "what": "item gone",
+  "was": ", ...UNDER[fit]"
+ },
+ {
+  "id": 144,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1646,
+  "to": 1714,
+  "put": "",
+  "line": 50,
+  "what": "item gone",
+  "was": "...(fit === \"dots\" ? [\"mt-1.25 mb-1.5 h-2.5 w-24\"] : []), "
+ },
+ {
+  "id": 145,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1714,
+  "to": 1743,
+  "put": "",
+  "line": 51,
+  "what": "item gone",
+  "was": "\"my-0.5 h-4 w-40\", "
+ },
+ {
+  "id": 146,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1731,
+  "to": 1747,
+  "put": "",
+  "line": 51,
+  "what": "item gone",
+  "was": ", PILL"
+ },
+ {
+  "id": 147,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1650,
+  "to": 1664,
+  "put": "!(fit === \"dots\")",
+  "line": 50,
+  "what": "choice turned round",
+  "was": "fit === \"dots\""
+ },
+ {
+  "id": 148,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1654,
+  "to": 1657,
+  "put": "!==",
+  "line": 50,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 149,
+  "file": "apps/web/src/features/directions/screens/orders/orderBlocks.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersSkeleton.test.tsx"
+  ],
+  "from": 1668,
+  "to": 1695,
+  "put": "",
+  "line": 50,
+  "what": "item gone",
+  "was": "\"mt-1.25 mb-1.5 h-2.5 w-24\""
+ },
+ {
+  "id": 293,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 546,
+  "to": 551,
+  "put": "true",
+  "line": 14,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 294,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 567,
+  "to": 572,
+  "put": "true",
+  "line": 15,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 295,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 585,
+  "to": 590,
+  "put": "true",
+  "line": 16,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 296,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 899,
+  "to": 915,
+  "put": "",
+  "line": 27,
+  "what": "attribute gone",
+  "was": "aria-busy=\"true\""
+ },
+ {
+  "id": 297,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 1405,
+  "to": 1438,
+  "put": "(linked)",
+  "line": 42,
+  "what": "right half gone",
+  "was": "linked && \"pointer-coarse:my-3.5\""
+ },
+ {
+  "id": 298,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 1405,
+  "to": 1438,
+  "put": "(\"pointer-coarse:my-3.5\")",
+  "line": 42,
+  "what": "left half gone",
+  "was": "linked && \"pointer-coarse:my-3.5\""
+ },
+ {
+  "id": 299,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 1412,
+  "to": 1414,
+  "put": "||",
+  "line": 42,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 300,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 1479,
+  "to": 1488,
+  "put": "!(manyFacts)",
+  "line": 45,
+  "what": "choice turned round",
+  "was": "manyFacts"
+ },
+ {
+  "id": 301,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2177,
+  "to": 2182,
+  "put": "",
+  "line": 71,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 302,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2578,
+  "to": 2583,
+  "put": "true",
+  "line": 85,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 303,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2904,
+  "to": 2927,
+  "put": "(entries)",
+  "line": 99,
+  "what": "right half gone",
+  "was": "entries && \"home-entry\""
+ },
+ {
+  "id": 304,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2904,
+  "to": 2927,
+  "put": "(\"home-entry\")",
+  "line": 99,
+  "what": "left half gone",
+  "was": "entries && \"home-entry\""
+ },
+ {
+  "id": 305,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 2912,
+  "to": 2914,
+  "put": "||",
+  "line": 99,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 306,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 3418,
+  "to": 3423,
+  "put": "",
+  "line": 112,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 307,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 3488,
+  "to": 3493,
+  "put": "",
+  "line": 113,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 308,
+  "file": "apps/web/src/features/directions/screens/home/HomeBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBones.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx"
+  ],
+  "from": 3828,
+  "to": 3833,
+  "put": "",
+  "line": 125,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 315,
+  "file": "apps/web/src/features/directions/screens/home/OverdueBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2699,
+  "to": 2708,
+  "put": "",
+  "line": 84,
+  "what": "attribute gone",
+  "was": "manyFacts"
+ },
+ {
+  "id": 316,
+  "file": "apps/web/src/features/directions/screens/home/OverdueBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2752,
+  "to": 2753,
+  "put": "+",
+  "line": 85,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 317,
+  "file": "apps/web/src/features/directions/screens/home/OverdueBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2754,
+  "to": 2755,
+  "put": "2",
+  "line": 85,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 318,
+  "file": "apps/web/src/features/directions/screens/home/OverdueBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2774,
+  "to": 2778,
+  "put": "",
+  "line": 85,
+  "what": "attribute gone",
+  "was": "more"
+ },
+ {
+  "id": 319,
+  "file": "apps/web/src/features/directions/screens/home/OverdueBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2849,
+  "to": 2853,
+  "put": "",
+  "line": 88,
+  "what": "attribute gone",
+  "was": "more"
+ },
+ {
+  "id": 320,
+  "file": "apps/web/src/features/directions/screens/home/RefusedBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2233,
+  "to": 2237,
+  "put": "!(lead)",
+  "line": 71,
+  "what": "choice turned round",
+  "was": "lead"
+ },
+ {
+  "id": 321,
+  "file": "apps/web/src/features/directions/screens/home/RefusedBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2278,
+  "to": 2282,
+  "put": "",
+  "line": 73,
+  "what": "attribute gone",
+  "was": "long"
+ },
+ {
+  "id": 322,
+  "file": "apps/web/src/features/directions/screens/home/RefusedBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2326,
+  "to": 2327,
+  "put": "+",
+  "line": 74,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 323,
+  "file": "apps/web/src/features/directions/screens/home/RefusedBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2328,
+  "to": 2329,
+  "put": "2",
+  "line": 74,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 324,
+  "file": "apps/web/src/features/directions/screens/home/RefusedBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2348,
+  "to": 2352,
+  "put": "",
+  "line": 74,
+  "what": "attribute gone",
+  "was": "more"
+ },
+ {
+  "id": 325,
+  "file": "apps/web/src/features/directions/screens/home/RefusedBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 2423,
+  "to": 2427,
+  "put": "",
+  "line": 77,
+  "what": "attribute gone",
+  "was": "more"
+ },
+ {
+  "id": 326,
+  "file": "apps/web/src/features/directions/screens/home/RulesBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 309,
+  "to": 310,
+  "put": "7",
+  "line": 8,
+  "what": "number plus one",
+  "was": "6"
+ },
+ {
+  "id": 327,
+  "file": "apps/web/src/features/directions/screens/home/RulesBlock.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeBlocks.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 926,
+  "to": 932,
+  "put": "",
+  "line": 28,
+  "what": "attribute gone",
+  "was": "detail"
+ },
+ {
+  "id": 310,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 3057,
+  "to": 3061,
+  "put": "",
+  "line": 80,
+  "what": "attribute gone",
+  "was": "long"
+ },
+ {
+  "id": 311,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 3062,
+  "to": 3068,
+  "put": "",
+  "line": 80,
+  "what": "attribute gone",
+  "was": "linked"
+ },
+ {
+  "id": 312,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 3758,
+  "to": 3765,
+  "put": "",
+  "line": 104,
+  "what": "attribute gone",
+  "was": "entries"
+ },
+ {
+  "id": 313,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 3766,
+  "to": 3770,
+  "put": "",
+  "line": 104,
+  "what": "attribute gone",
+  "was": "more"
+ },
+ {
+  "id": 314,
+  "file": "apps/web/src/features/directions/screens/home/HomeTimeline.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/HomeWaits.test.tsx",
+   "src/features/directions/screens/home/HomeTimeline.test.tsx",
+   "src/features/directions/screens/home/HomeBones.test.tsx"
+  ],
+  "from": 3907,
+  "to": 3912,
+  "put": "",
+  "line": 108,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 198,
+  "file": "apps/web/src/features/directions/screens/upload/OpenDemoReview.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadSummary.test.tsx",
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.test.tsx"
+  ],
+  "from": 497,
+  "to": 501,
+  "put": "!(note)",
+  "line": 18,
+  "what": "choice turned round",
+  "was": "note"
+ },
+ {
+  "id": 199,
+  "file": "apps/web/src/features/directions/screens/upload/OpenDemoReview.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadSummary.test.tsx",
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.test.tsx"
+  ],
+  "from": 594,
+  "to": 610,
+  "put": "",
+  "line": 19,
+  "what": "attribute gone",
+  "was": "onClick={onDemo}"
+ },
+ {
+  "id": 150,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmedHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.order.test.tsx"
+  ],
+  "from": 1188,
+  "to": 1193,
+  "put": "true",
+  "line": 35,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 151,
+  "file": "apps/web/src/features/directions/screens/upload/ConfirmedHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.order.test.tsx"
+  ],
+  "from": 2309,
+  "to": 2316,
+  "put": "!(waiting)",
+  "line": 75,
+  "what": "choice turned round",
+  "was": "waiting"
+ },
+ {
+  "id": 274,
+  "file": "apps/web/src/app/shell/RoleSwitcher.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/shell/RoleSwitcher.place.test.tsx",
+   "src/app/shell/RoleSwitcher.test.tsx",
+   "src/app/shell/RoleSwitcher.unsaved.test.tsx",
+   "src/app/shell/RoleSwitcher.availability.test.tsx"
+  ],
+  "from": 4016,
+  "to": 4029,
+  "put": "",
+  "line": 106,
+  "what": "attribute gone",
+  "was": "ref={trigger}"
+ },
+ {
+  "id": 328,
+  "file": "apps/web/src/features/directions/screens/home/StepRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/StepRow.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx"
+  ],
+  "from": 455,
+  "to": 456,
+  "put": "10",
+  "line": 11,
+  "what": "number plus one",
+  "was": "9"
+ },
+ {
+  "id": 329,
+  "file": "apps/web/src/features/directions/screens/home/StepRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/home/StepRow.test.tsx",
+   "src/features/directions/screens/home/HomeWaits.test.tsx"
+  ],
+  "from": 2438,
+  "to": 2452,
+  "put": "!(flow.isPending)",
+  "line": 60,
+  "what": "choice turned round",
+  "was": "flow.isPending"
+ },
+ {
+  "id": 203,
+  "file": "apps/web/src/features/directions/screens/upload/ReadSummary.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadSummary.test.tsx",
+   "src/features/directions/screens/upload/ReadingStage.test.tsx",
+   "src/features/directions/screens/upload/UploadKinds.test.tsx"
+  ],
+  "from": 1672,
+  "to": 1676,
+  "put": "!(demo)",
+  "line": 51,
+  "what": "choice turned round",
+  "was": "demo"
+ },
+ {
+  "id": 282,
+  "file": "apps/web/src/components/common/StandIn.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/PageHeader.waiting.test.tsx",
+   "src/app/pages/settings/AvailabilityRow.test.tsx",
+   "src/components/common/skeletons.still.test.tsx"
+  ],
+  "from": 535,
+  "to": 540,
+  "put": "",
+  "line": 19,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/features/audit/AuditLogTable.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx"
+  ],
+  "from": 1209,
+  "to": 1279,
+  "put": "",
+  "line": 29,
+  "what": "property gone",
+  "was": "query: { enabled: !problem, placeholderData: (previous) => previous },"
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/features/audit/AuditLogTable.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx"
+  ],
+  "from": 1218,
+  "to": 1237,
+  "put": "",
+  "line": 29,
+  "what": "property gone",
+  "was": "enabled: !problem, "
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/features/audit/AuditLogTable.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/audit/AuditPage.test.tsx"
+  ],
+  "from": 1235,
+  "to": 1276,
+  "put": "",
+  "line": 29,
+  "what": "property gone",
+  "was": ", placeholderData: (previous) => previous"
+ },
+ {
+  "id": 278,
+  "file": "apps/web/src/components/common/data-table/Pagination.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx"
+  ],
+  "from": 957,
+  "to": 962,
+  "put": "true",
+  "line": 33,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2230,
+  "to": 2258,
+  "put": "!(style.overflow === \"visible\")",
+  "line": 78,
+  "what": "choice turned round",
+  "was": "style.overflow === \"visible\""
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2245,
+  "to": 2248,
+  "put": "!==",
+  "line": 78,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 272,
+  "file": "apps/web/src/app/pages/settings/HealthPanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/app/pages/settings/HealthPanel.test.tsx"
+  ],
+  "from": 1339,
+  "to": 1354,
+  "put": "",
+  "line": 36,
+  "what": "attribute gone",
+  "was": "waiting=\"short\""
+ }
+]

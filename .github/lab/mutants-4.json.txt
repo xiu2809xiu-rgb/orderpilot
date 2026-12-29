@@ -1,0 +1,901 @@
+[
+ {
+  "id": 166,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 1536,
+  "to": 1541,
+  "put": "true",
+  "line": 39,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 168,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 1933,
+  "to": 1935,
+  "put": "&&",
+  "line": 52,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 169,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 1926,
+  "to": 1943,
+  "put": "(result)",
+  "line": 52,
+  "what": "right half gone",
+  "was": "result || waiting"
+ },
+ {
+  "id": 170,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 1926,
+  "to": 1943,
+  "put": "(waiting)",
+  "line": 52,
+  "what": "left half gone",
+  "was": "result || waiting"
+ },
+ {
+  "id": 172,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2073,
+  "to": 2091,
+  "put": "",
+  "line": 57,
+  "what": "property gone",
+  "was": "count: tally.found"
+ },
+ {
+  "id": 173,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2118,
+  "to": 2135,
+  "put": "!(tally.toCheck > 0)",
+  "line": 58,
+  "what": "choice turned round",
+  "was": "tally.toCheck > 0"
+ },
+ {
+  "id": 174,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2132,
+  "to": 2133,
+  "put": ">=",
+  "line": 58,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 175,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2180,
+  "to": 2200,
+  "put": "",
+  "line": 59,
+  "what": "property gone",
+  "was": "count: tally.toCheck"
+ },
+ {
+  "id": 178,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2479,
+  "to": 2623,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "reader: result.reader.mock ? t(\"found.readerMock\") : t(\"found.readerModel\", { model: result.reader.model }),"
+ },
+ {
+  "id": 179,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2487,
+  "to": 2505,
+  "put": "!(result.reader.mock)",
+  "line": 69,
+  "what": "choice turned round",
+  "was": "result.reader.mock"
+ },
+ {
+  "id": 180,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2593,
+  "to": 2619,
+  "put": "",
+  "line": 71,
+  "what": "property gone",
+  "was": "model: result.reader.model"
+ },
+ {
+  "id": 184,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2755,
+  "to": 2791,
+  "put": "(result)",
+  "line": 77,
+  "what": "right half gone",
+  "was": "result && result.warnings.length > 0"
+ },
+ {
+  "id": 186,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2788,
+  "to": 2789,
+  "put": ">=",
+  "line": 77,
+  "what": "operator changed",
+  "was": ">"
+ },
+ {
+  "id": 188,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 3476,
+  "to": 3540,
+  "put": "!(result.fields.some((field) => field.review.status !== \"PENDING\"))",
+  "line": 98,
+  "what": "choice turned round",
+  "was": "result.fields.some((field) => field.review.status !== \"PENDING\")"
+ },
+ {
+  "id": 189,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 3526,
+  "to": 3529,
+  "put": "===",
+  "line": 98,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 190,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.confirm.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 3644,
+  "to": 3651,
+  "put": "!(waiting)",
+  "line": 102,
+  "what": "choice turned round",
+  "was": "waiting"
+ },
+ {
+  "id": 1,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 685,
+  "to": 717,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": "\"-mt-0.5 h-4 w-40 md:hidden\", "
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 713,
+  "to": 761,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": ", \"h-6 w-18 rounded-(--radius-pill) md:hidden\""
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1120,
+  "to": 1152,
+  "put": "!(column.placeholder !== undefined)",
+  "line": 41,
+  "what": "condition turned round",
+  "was": "column.placeholder !== undefined"
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1139,
+  "to": 1142,
+  "put": "===",
+  "line": 41,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1404,
+  "to": 1405,
+  "put": "2",
+  "line": 52,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1409,
+  "to": 1410,
+  "put": "-",
+  "line": 52,
+  "what": "operator changed",
+  "was": "+"
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1407,
+  "to": 1408,
+  "put": "2",
+  "line": 52,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1475,
+  "to": 1495,
+  "put": "!(placeholder === null)",
+  "line": 54,
+  "what": "choice turned round",
+  "was": "placeholder === null"
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1487,
+  "to": 1490,
+  "put": "!==",
+  "line": 54,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1573,
+  "to": 1618,
+  "put": "",
+  "line": 58,
+  "what": "item gone",
+  "was": "\"h-5 w-3/4 max-md:w-16 pointer-coarse:my-3\", "
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/components/common/data-table/LoadingRows.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTablePhone.test.tsx",
+   "src/components/common/skeletons.still.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 1616,
+  "to": 1626,
+  "put": "",
+  "line": 58,
+  "what": "item gone",
+  "was": ", ...under"
+ },
+ {
+  "id": 153,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2881,
+  "to": 2883,
+  "put": "&&",
+  "line": 60,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 154,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2865,
+  "to": 2899,
+  "put": "(query.isPending)",
+  "line": 60,
+  "what": "right half gone",
+  "was": "query.isPending || payee.isLoading"
+ },
+ {
+  "id": 155,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 2865,
+  "to": 2899,
+  "put": "(payee.isLoading)",
+  "line": 60,
+  "what": "left half gone",
+  "was": "query.isPending || payee.isLoading"
+ },
+ {
+  "id": 156,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 4518,
+  "to": 4534,
+  "put": "",
+  "line": 107,
+  "what": "attribute gone",
+  "was": "waiting={coming}"
+ },
+ {
+  "id": 157,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 4858,
+  "to": 4874,
+  "put": "",
+  "line": 119,
+  "what": "attribute gone",
+  "was": "waiting={coming}"
+ },
+ {
+  "id": 161,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 5626,
+  "to": 5650,
+  "put": "(modelRead)",
+  "line": 144,
+  "what": "right half gone",
+  "was": "modelRead && !listComing"
+ },
+ {
+  "id": 164,
+  "file": "apps/web/src/features/directions/screens/upload/FieldsFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.payee.test.tsx",
+   "src/features/directions/screens/upload/FieldsFound.decide.test.tsx"
+  ],
+  "from": 7087,
+  "to": 7113,
+  "put": "",
+  "line": 192,
+  "what": "attribute gone",
+  "was": "note={t(\"found.demoNote\")}"
+ },
+ {
+  "id": 264,
+  "file": "apps/web/src/features/orders/useDraftPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/useDraftPage.failed.test.tsx"
+  ],
+  "from": 1315,
+  "to": 1383,
+  "put": ";",
+  "line": 34,
+  "what": "statement gone",
+  "was": "setFailed(error instanceof Error ? error : new Error(\"not loaded\"));"
+ },
+ {
+  "id": 266,
+  "file": "apps/web/src/features/orders/useDraftPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/useDraftPage.failed.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1875,
+  "put": "!(!coming && orderNo !== open)",
+  "line": 47,
+  "what": "condition turned round",
+  "was": "!coming && orderNo !== open"
+ },
+ {
+  "id": 267,
+  "file": "apps/web/src/features/orders/useDraftPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/useDraftPage.failed.test.tsx"
+  ],
+  "from": 1856,
+  "to": 1858,
+  "put": "||",
+  "line": 47,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 268,
+  "file": "apps/web/src/features/orders/useDraftPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/useDraftPage.failed.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1875,
+  "put": "(!coming)",
+  "line": 47,
+  "what": "right half gone",
+  "was": "!coming && orderNo !== open"
+ },
+ {
+  "id": 269,
+  "file": "apps/web/src/features/orders/useDraftPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/useDraftPage.failed.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1875,
+  "put": "(orderNo !== open)",
+  "line": 47,
+  "what": "left half gone",
+  "was": "!coming && orderNo !== open"
+ },
+ {
+  "id": 270,
+  "file": "apps/web/src/features/orders/useDraftPage.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/useDraftPage.failed.test.tsx"
+  ],
+  "from": 1867,
+  "to": 1870,
+  "put": "===",
+  "line": 47,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 288,
+  "file": "apps/web/src/components/parts/SettingRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/parts/SettingRow.waiting.test.tsx",
+   "src/components/parts/SettingRow.test.tsx",
+   "src/app/pages/settings/AiPanel.test.tsx",
+   "src/components/common/skeletons.still.test.tsx"
+  ],
+  "from": 4132,
+  "to": 4137,
+  "put": "true",
+  "line": 139,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 289,
+  "file": "apps/web/src/components/parts/SettingRow.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/parts/SettingRow.waiting.test.tsx",
+   "src/components/parts/SettingRow.test.tsx",
+   "src/app/pages/settings/AiPanel.test.tsx",
+   "src/components/common/skeletons.still.test.tsx"
+  ],
+  "from": 4335,
+  "to": 4352,
+  "put": "(\"dx-late\")",
+  "line": 150,
+  "what": "left half gone",
+  "was": "late && \"dx-late\""
+ },
+ {
+  "id": 285,
+  "file": "apps/web/src/components/list-page/ListPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ListPage.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 3398,
+  "to": 3450,
+  "put": "",
+  "line": 87,
+  "what": "attribute gone",
+  "was": "waiting={status === \"loading\" ? \"total\" : undefined}"
+ },
+ {
+  "id": 286,
+  "file": "apps/web/src/components/list-page/ListPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ListPage.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 3407,
+  "to": 3427,
+  "put": "!(status === \"loading\")",
+  "line": 87,
+  "what": "choice turned round",
+  "was": "status === \"loading\""
+ },
+ {
+  "id": 287,
+  "file": "apps/web/src/components/list-page/ListPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/ListPage.test.tsx",
+   "src/features/master-data/master-data.lists.test.tsx"
+  ],
+  "from": 3414,
+  "to": 3417,
+  "put": "!==",
+  "line": 87,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 332,
+  "file": "apps/web/src/features/directions/screens/order/OrderPage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 2224,
+  "to": 2271,
+  "put": "!(read.waiting || (found && isElsewhere?.(found)))",
+  "line": 52,
+  "what": "condition turned round",
+  "was": "read.waiting || (found && isElsewhere?.(found))"
+ },
+ {
+  "id": 342,
+  "file": "apps/web/src/features/directions/screens/orders/OrdersWorkspace.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.test.tsx"
+  ],
+  "from": 5487,
+  "to": 5513,
+  "put": "",
+  "line": 144,
+  "what": "attribute gone",
+  "was": "quiet={status !== \"ready\"}"
+ },
+ {
+  "id": 343,
+  "file": "apps/web/src/features/directions/screens/orders/OrdersWorkspace.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx",
+   "src/features/directions/screens/orders/OrdersScreen.test.tsx"
+  ],
+  "from": 5501,
+  "to": 5504,
+  "put": "===",
+  "line": 144,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 277,
+  "file": "apps/web/src/components/common/data-table/DataTableHead.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/DataTable.waiting.test.tsx",
+   "src/components/common/data-table/DataTable.test.tsx",
+   "src/components/common/skeletons.still.test.tsx"
+  ],
+  "from": 1075,
+  "to": 1080,
+  "put": "true",
+  "line": 34,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 345,
+  "file": "apps/web/src/features/master-data/routes.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.test.tsx",
+   "src/features/master-data/master-data.records.test.tsx",
+   "src/features/master-data/routes.test.tsx"
+  ],
+  "from": 716,
+  "to": 737,
+  "put": "",
+  "line": 16,
+  "what": "attribute gone",
+  "was": "fallback={<Splash />}"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/components/document-form/DocumentRecordStatePanel.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/components/document-form/DocumentStates.test.tsx"
+  ],
+  "from": 670,
+  "to": 675,
+  "put": "true",
+  "line": 18,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 216,
+  "file": "apps/web/src/features/directions/screens/upload/TypeFound.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/TypeFound.test.tsx",
+   "src/features/directions/screens/upload/UploadReading.type.test.tsx"
+  ],
+  "from": 4758,
+  "to": 4759,
+  "put": "2",
+  "line": 112,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 333,
+  "file": "apps/web/src/features/directions/screens/order/useOrderAction.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx"
+  ],
+  "from": 1163,
+  "to": 1194,
+  "put": "(tasks.isPending)",
+  "line": 27,
+  "what": "left half gone",
+  "was": "mayHaveTasks && tasks.isPending"
+ },
+ {
+  "id": 217,
+  "file": "apps/web/src/features/directions/screens/upload/WaitingLine.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/FieldsFound.waits.test.tsx"
+  ],
+  "from": 362,
+  "to": 367,
+  "put": "",
+  "line": 9,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 344,
+  "file": "apps/web/src/features/directions/screens/orders/useOrdersWorkspace.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/orders/OrdersScreen.settling.test.tsx"
+  ],
+  "from": 5756,
+  "to": 5786,
+  "put": "(settling)",
+  "line": 150,
+  "what": "left half gone",
+  "was": "listed === \"ready\" && settling"
+ }
+]
