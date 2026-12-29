@@ -175,7 +175,7 @@ for (const { width, height, phone } of [
     });
 
     test("Replacing a role's rights by a copy", async ({ page, picture }) => {
-      await signInAs(page, "SYSTEM_ADMIN");
+      await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
       await page.goto("/governance");
       await untilQuiet(page);
       await page.getByRole("button", { name: "Copy a role" }).click();

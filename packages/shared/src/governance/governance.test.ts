@@ -6,10 +6,13 @@ import {
   DEFAULT_ROLE_PERMISSIONS,
   LOCKED_CELLS,
   NEVER_FOR_SYSTEM_ADMIN,
+  NEVER_IN_A_DEMO_SESSION,
   PAYMENT_TYPES,
+  PERMISSIONS,
   ROLES,
   aiDestinationRequestSchema,
   approvalUserSetupSchema,
+  isNeverInADemoSession,
   maskedFieldSchema,
   paymentConfirmationSchema,
   policyDecisionSchema,
@@ -47,6 +50,11 @@ describe("the default matrix", () => {
     for (const permission of ALWAYS_FOR_SYSTEM_ADMIN) {
       expect(DEFAULT_ROLE_PERMISSIONS.SYSTEM_ADMIN).toContain(permission);
     }
+  });
+
+  it("keeps changing the matrix from a demo sign-in, and nothing else (#730)", () => {
+    expect(NEVER_IN_A_DEMO_SESSION).toEqual(["roles.manage"]);
+    expect(PERMISSIONS.filter(isNeverInADemoSession)).toEqual(["roles.manage"]);
   });
 
   it("lists every locked cell once, each with a reason", () => {

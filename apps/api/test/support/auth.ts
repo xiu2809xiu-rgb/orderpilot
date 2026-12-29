@@ -116,6 +116,11 @@ export async function emailForRole(role: Role): Promise<string> {
   return demoEmail(role);
 }
 
+/** The System admin with a password. A demo sign-in never changes the roles (#730). */
+export async function adminByPassword(t: TestApp): Promise<Browser> {
+  return passwordSignIn(t, await emailForRole("SYSTEM_ADMIN"));
+}
+
 /** A call as the browser would make it: cookies, plus the CSRF header on request. */
 export function call(
   t: TestApp,

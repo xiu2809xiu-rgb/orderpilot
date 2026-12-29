@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-31
+- **Amended:** 29 Dec 2026 ([#730](https://github.com/xiu2809xiu-rgb/orderpilot/issues/730)) by [ADR 0125](0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md): decision 7. The request also says whether the person came in through the demo sign-in, and such a sign-in is refused what changes the roles.
 - **Story:** P-10
 
 ## Context

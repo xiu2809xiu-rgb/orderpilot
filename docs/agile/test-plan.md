@@ -539,7 +539,9 @@ Each row is a case some test must cover. The story is the one that brings the te
 | F14 | The operator script turns off a person's two-step while it is on             | They are told an operator did it, in the script's transaction                    | API, component    | Today (#649)          |
 | F15 | The operator script removes a pending setup, or finds none                   | No notice, as in the route                                                       | Unit, API         | Today (#649)          |
 | F16 | A notice row names a role and the operator, or neither                       | The database's CHECK refuses it                                                  | API               | Today (#649)          |
-| F17 | A role without prices reads the tracker list, or sorts it by value           | Each value masked with its reason, no figure in the answer, and the sort ignored | API, component    | Today (#291 part 1)   |
+| F17 | A demo sign-in as the System admin changes a role, also by a direct call     | 403, audited with the reason, and nothing changes; a password sign-in may        | API, end-to-end   | Today (#730)          |
+| F18 | The same sign-in opens the role matrix, or an auditor does                   | Ticks and no switch, no Copy a role, and one line that says why                  | Component, e2e    | Today (#730)          |
+| F19 | A role without prices reads the tracker list, or sorts it by value           | Each value masked with its reason, no figure in the answer, and the sort ignored | API, component    | Today (#291 part 1)   |
 
 ### Diagrams as code (platform, P-16)
 
