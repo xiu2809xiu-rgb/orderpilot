@@ -34,7 +34,9 @@ function partOfDay(at: Date): "morning" | "afternoon" | "evening" {
  * large; a role that manages settings has the health of its services there
  * instead, then the business rules. Which list is whose is decided by
  * permission (`homeAccess.ts`), and a part that has nothing for the role is not
- * drawn. HomeScreen starts this component again for the next person.
+ * drawn. What stands under a list is seen once the list is there, because only
+ * then its place is known (`.dx-late`, styles/motion.css). HomeScreen starts
+ * this component again for the next person.
  */
 export function HomeBody() {
   const { t } = useTranslation("directions-home");
@@ -63,7 +65,9 @@ export function HomeBody() {
       )}
       <HomeActions {...actions} />
       {access.extra ? (
-        <RoleBlock block={access.extra} queries={queries} lead={false} />
+        <div className="dx-late">
+          <RoleBlock block={access.extra} queries={queries} lead={false} />
+        </div>
       ) : null}
       <StepRow />
     </div>

@@ -53,7 +53,8 @@ export function BlockPart<T>({
           lead ? (
             <HomeLead sentence={empty.title} facts={empty.description} />
           ) : (
-            <p className="fs-14 text-muted-foreground">{empty.title}</p>
+            // In the box of a line, so that the part's name stays where it is.
+            <p className="home-line">{empty.title}</p>
           )
         ) : (
           <>

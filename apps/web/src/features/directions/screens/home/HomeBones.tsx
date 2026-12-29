@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { WordBlock } from "@/components/common/WordBlock";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +48,29 @@ export function LeadBones({
         </div>
         <Skeleton className="mt-4 h-10 w-full sm:w-36 pointer-coarse:h-11" />
       </div>
+    </div>
+  );
+}
+
+/**
+ * A part of the timeline while the task above it is on its way. That one needs
+ * one line or four, so nobody knows yet where this part will stand: its name is
+ * a block as well, and comes with what the part holds.
+ */
+export function PartBones({
+  name,
+  children,
+}: {
+  /** As wide as the part's name. */
+  name: string;
+  children: ReactNode;
+}) {
+  return (
+    <div aria-hidden="true" className="home-part">
+      <div className="home-label">
+        <WordBlock still className={name} />
+      </div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import {
   HIDDEN_PRICE,
+  holdBack,
   leadSays,
   loadHomeNamespaces,
   makeTask,
@@ -212,22 +213,6 @@ describe("the samples", () => {
   });
 });
 
-/** Holds one answer of the tasks list back until the test lets it go. */
-function holdBack(source: "stored" | "sample"): () => void {
-  let letGo: () => void = () => undefined;
-  const held = new Promise<void>((done) => {
-    letGo = done;
-  });
-  server.use(
-    http.get("*/api/v1/workflows/tasks", async ({ request }) => {
-      const asked = new URL(request.url).searchParams.get("source");
-      if (asked === source) await held;
-      // Nothing returned: the handler before this one answers.
-    }),
-  );
-  return letGo;
-}
-
 describe("the states of the timeline", () => {
   // Either answer alone would put a line where another one belongs, and the
   // page would move under the person's hand when the second one came.
@@ -261,8 +246,27 @@ describe("the states of the timeline", () => {
     expect(within(group("Now")).getByRole("status")).toHaveTextContent(
       "Loading",
     );
-    expect(group("Next").querySelectorAll(".home-line")).toHaveLength(4);
+    expect(timeline().querySelectorAll(".home-line")).toHaveLength(4);
     expect(within(timeline()).queryAllByRole("button")).toHaveLength(0);
+    // The task needs one line or four, so nobody knows yet where the parts
+    // under it will stand: their names come with what they hold.
+    expect(
+      within(timeline())
+        .getAllByRole("heading", { level: 3 })
+        .map((name) => name.textContent),
+    ).toEqual(["Now"]);
+    expect(within(timeline()).queryByText("Nothing yet.")).toBeNull();
+  });
+
+  it("names every part once the tasks are there", async () => {
+    serveHome({ tasks: [PACK, SECOND] });
+    renderHome("WAREHOUSE");
+    await packed("SO-20261102-0100");
+    expect(
+      within(timeline())
+        .getAllByRole("heading", { level: 3 })
+        .map((name) => name.textContent),
+    ).toEqual(["Now", "Next", "Done today"]);
   });
 
   it("says that nothing needs the person when nothing waits", async () => {

@@ -48,7 +48,7 @@ export function StepRow() {
   const busiest = steps.find((step) => step.count > 0 && step.count === most);
 
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} className="dx-late">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={id} className="home-label">
           {t("flows.title")}

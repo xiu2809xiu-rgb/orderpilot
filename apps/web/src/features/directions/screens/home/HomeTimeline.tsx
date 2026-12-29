@@ -1,8 +1,9 @@
 import { taskSourceOf } from "@orderpilot/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { WordBlock } from "@/components/common/WordBlock";
 import { DoneList } from "./DoneList";
-import { LeadBones, LineBones } from "./HomeBones";
+import { LeadBones, LineBones, PartBones } from "./HomeBones";
 import { HomeLead } from "./HomeLead";
 import { HomePart } from "./HomePart";
 import { HomeQuery } from "./HomeQuery";
@@ -60,9 +61,6 @@ export function HomeTimeline({
   const shown = home.tasks.slice(0, 1 + NEXT_SHOWN);
   const [now, ...next] = shown;
   const settled = useSettled(now?.id);
-  // When the work cannot be read, what follows it is not known either.
-  const follows =
-    !home.list.isError && (home.list.isPending || next.length > 0);
 
   return (
     <section ref={focus.boxRef} aria-labelledby={id} className="home-timeline">
@@ -100,18 +98,30 @@ export function HomeTimeline({
           </HomeQuery>
         </div>
       </HomePart>
-      {follows ? (
-        <HomePart group title={t("timeline.next")}>
-          {home.list.isPending ? (
+      {home.list.isPending ? (
+        <>
+          <PartBones name="w-8">
             <LineBones rows={NEXT_SHOWN} entries more />
-          ) : (
-            <NextTasks tasks={next} more={moreThan(shown, home)} />
-          )}
-        </HomePart>
-      ) : null}
-      <HomePart group title={t("timeline.done.title")}>
-        <DoneList done={done} />
-      </HomePart>
+          </PartBones>
+          <PartBones name="w-18">
+            <div className="home-entry home-done">
+              <WordBlock still className="w-20" />
+            </div>
+          </PartBones>
+        </>
+      ) : (
+        <>
+          {/* When the work cannot be read, what follows it is not known either. */}
+          {!home.list.isError && next.length > 0 ? (
+            <HomePart group title={t("timeline.next")}>
+              <NextTasks tasks={next} more={moreThan(shown, home)} />
+            </HomePart>
+          ) : null}
+          <HomePart group title={t("timeline.done.title")}>
+            <DoneList done={done} />
+          </HomePart>
+        </>
+      )}
     </section>
   );
 }
