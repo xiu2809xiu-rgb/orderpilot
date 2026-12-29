@@ -77,7 +77,7 @@ To run the built API instead: `pnpm --filter @orderpilot/api build`, then `pnpm 
 
 ### 6. Sign in
 
-`.env.example` sets `DEMO_MODE=true`, so the sign-in page shows one button per role, nine in all, with no password. Choose a role to sign in; sign out is in the user menu. `APP_ENV=production` refuses `DEMO_MODE=true`, so a production setting cannot keep it by mistake. To sign in with a password instead, use `system.admin@example.test` (or another role's address, such as `approver@example.test`) and `DEMO_PASSWORD` from `.env`.
+`.env.example` sets `DEMO_MODE=true`, so the sign-in page shows one button per role, nine in all, with no password. Choose a role to sign in; sign out is in the user menu. `APP_ENV=production` refuses `DEMO_MODE=true`, so a production setting cannot keep it by mistake. To sign in with a password instead, use `system.admin@example.test` (or another role's address, such as `approver@example.test`) and `DEMO_PASSWORD` from `.env`. Changing the roles and permissions needs that: a demo button only shows them ([ADR 0125](docs/adr/0125-a-demo-sign-in-sees-the-roles-and-never-changes-them.md)).
 
 ### 7. Check that everything passes
 
