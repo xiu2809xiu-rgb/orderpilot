@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ProgressButton } from "@/components/common/ProgressButton";
+import { HoldButton } from "@/components/common/HoldButton";
 import { Alert, AlertDescription } from "@/components/kit/Alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,9 +17,10 @@ import { useRestoreFocus } from "@/lib/useRestoreFocus";
 
 /**
  * The one question before an upload is deleted. Cancel takes focus, so Enter
- * never deletes, and Escape cancels. It says what goes at once and what does
- * not, in the words of ADR 0090. A failure stays in the dialog with its trace
- * id, and the button to try again is the same one.
+ * never deletes, Escape cancels, and the button that deletes is held (ADR 0124).
+ * It says what goes at once and what does not, in the words of ADR 0090. A
+ * failure stays in the dialog with its trace id, and the button to try again is
+ * the same one.
  */
 export function DeleteUploadDialog({
   open,
@@ -89,14 +90,12 @@ export function DeleteUploadDialog({
           >
             {t("delete.cancel")}
           </Button>
-          <ProgressButton
-            type="button"
-            variant="destructive"
+          <HoldButton
             progress={pending ? "working" : "idle"}
-            onClick={onDelete}
+            onConfirm={onDelete}
           >
             {again ? t("delete.retry") : t("delete.confirm")}
-          </ProgressButton>
+          </HoldButton>
         </DialogFooter>
       </DialogContent>
     </Dialog>

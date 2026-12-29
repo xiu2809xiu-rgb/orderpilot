@@ -67,3 +67,18 @@ The browser held back every answer that the page asked for, and then held the fa
 | The same on a phone            | 390 by 844  | [light](fill-document-390-light.png), [dark](fill-document-390-dark.png)   |
 
 Where words take one line more than most, what comes under them stands lower than its block did. With reduced motion the words are there at once.
+
+## A hard step is held, or pressed twice
+
+Taken on 29 Dec 2026 by the pictures workflow from a Docker build of 10d2ed50, with the seeded synthetic data ([run 52509082014](https://github.com/xiu2809xiu-rgb/orderpilot/actions/runs/52509082014)).
+
+For the picture of a hold the browser stopped the fill at 600 of its 1,000 ms. None of the steps was confirmed. It also changed the list of users on its way to the page, so that one person has two-step on. A script then put the stages of the button, and the other five steps, side by side with a caption over each, and cut a laptop's page of the proforma invoice to its card.
+
+| The step                                         | Window      | Picture                                                              |
+| ------------------------------------------------ | ----------- | -------------------------------------------------------------------- |
+| Voiding a draft, at each stage of its button     | 1440 by 900 | [light](hold-void-1440-light.png), [dark](hold-void-1440-dark.png)   |
+| The same on a phone                              | 390 by 844  | [light](hold-void-390-light.png), [dark](hold-void-390-dark.png)     |
+| The other five steps, before anything is pressed | 1440 by 900 | [light](hold-steps-1440-light.png), [dark](hold-steps-1440-dark.png) |
+| The same on a phone                              | 390 by 844  | [light](hold-steps-390-light.png), [dark](hold-steps-390-dark.png)   |
+
+With reduced motion nothing grows: the whole button takes a paler tint while it is held, and the full one when letting go confirms.

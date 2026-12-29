@@ -294,7 +294,7 @@
     "reason": "Why it is reversed",
     "reasonHint": "Kept with the PI and in the audit trail. Issue {{issue}} replaces it, and this cannot be undone.",
     "reasonRequired": "Say why before reversing it.",
-    "confirm": "Reverse and send issue {{issue}}",
+    "confirm": "Hold to send issue {{issue}}",
     "cancel": "Cancel",
     "locked": "A payment or the packing has followed this PI, so it is not reissued here.",
     "toast": {
@@ -334,7 +334,7 @@
     "reasonHint": "Every team that opens the order reads this. Leave out prices and bank details.",
     "reasonRequired": "Say why the order is cancelled.",
     "keep": "Keep the order",
-    "confirm": "Cancel the order",
+    "confirm": "Hold to cancel the order",
     "notice": {
       "title": "Cancelled on {{date}}",
       "reason": "Reason: {{reason}}"

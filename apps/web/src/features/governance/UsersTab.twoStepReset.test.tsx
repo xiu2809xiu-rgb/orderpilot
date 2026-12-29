@@ -11,6 +11,7 @@ import { createQueryClient } from "@/lib/query";
 import { axeViolations } from "@/test/axe";
 import { sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { pressOnce, pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
@@ -192,9 +193,12 @@ describe("Reset two-step on the users tab (#388)", () => {
     renderTab();
     const dialog = await openReset("Synthetic On");
     const confirm = within(dialog).getByRole("button", {
-      name: "Reset two-step",
+      name: "Hold to reset two-step",
     });
+    // A double-click is one press, and one press resets nothing.
     await userEvent.dblClick(confirm);
+    expect(calls).toEqual([]);
+    pressOnce(confirm);
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)).toMatchObject({
         kind: "done",
@@ -208,7 +212,7 @@ describe("Reset two-step on the users tab (#388)", () => {
     });
   });
 
-  it("shows the ring until it is done, and sends one reset for two quick presses", async () => {
+  it("shows the ring until it is done, and sends one reset however often it is pressed", async () => {
     serveUsers(true);
     const answer = held();
     const calls = serveReset(async () => {
@@ -218,13 +222,13 @@ describe("Reset two-step on the users tab (#388)", () => {
     renderTab();
     const dialog = await openReset("Synthetic On");
     const confirm = within(dialog).getByRole("button", {
-      name: "Reset two-step",
+      name: "Hold to reset two-step",
     });
     const seen = watchProgress(confirm);
-    // Both come before the page has drawn that the first one works.
+    // Every press comes before the page has drawn that the first two did it.
     act(() => {
-      confirm.click();
-      confirm.click();
+      pressTwice(confirm);
+      pressTwice(confirm);
     });
     await waitFor(() => {
       expect(seen).toEqual(["at rest", "working"]);
@@ -241,8 +245,8 @@ describe("Reset two-step on the users tab (#388)", () => {
     serveReset(resetDone(false, 0));
     renderTab();
     const dialog = await openReset("Synthetic On");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Reset two-step" }),
+    pressTwice(
+      within(dialog).getByRole("button", { name: "Hold to reset two-step" }),
     );
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)).toMatchObject({
@@ -262,8 +266,8 @@ describe("Reset two-step on the users tab (#388)", () => {
     );
     renderTab();
     const dialog = await openReset("Synthetic On");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Reset two-step" }),
+    pressTwice(
+      within(dialog).getByRole("button", { name: "Hold to reset two-step" }),
     );
     await waitFor(() => {
       expect(useToastStore.getState().items.at(-1)).toMatchObject({
@@ -280,8 +284,8 @@ describe("Reset two-step on the users tab (#388)", () => {
     serveReset(refused(403, "FORBIDDEN", "You do not have access to this."));
     renderTab();
     const dialog = await openReset("Synthetic On");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Reset two-step" }),
+    pressTwice(
+      within(dialog).getByRole("button", { name: "Hold to reset two-step" }),
     );
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("trace-reset-7");

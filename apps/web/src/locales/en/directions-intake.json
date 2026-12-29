@@ -642,8 +642,8 @@
     "working": "It is still being read. What the reading finds will be thrown away, and any AI use that has already begun is still counted.",
     "confirmedFirst": "Reopen this document before deleting it.",
     "cancel": "Cancel",
-    "confirm": "Delete upload",
-    "retry": "Try again",
+    "confirm": "Hold to delete",
+    "retry": "Hold to try again",
     "name": "Deleted upload"
   },
   "type": {

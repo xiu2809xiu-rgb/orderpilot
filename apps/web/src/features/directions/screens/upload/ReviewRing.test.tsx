@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { FakeResizeObserver } from "@/test/fakeResizeObserver";
+import { held } from "@/test/held";
 import { watchProgress } from "@/test/watchProgress";
 import { serveConfirmed, serveReview } from "./reviewHarness";
 import {
@@ -21,9 +22,6 @@ afterEach(() => {
   signIn(null);
 });
 
-/** Long enough on its way to look at the page meanwhile. */
-const SLOW_MS = 60;
-
 /** The buttons of the review that decide something. */
 const deciding = () =>
   screen.getAllByRole("button", {
@@ -31,8 +29,10 @@ const deciding = () =>
   });
 
 /** The pressed button shows a ring and keeps the keyboard; every other one is off. */
-function expectRingOn(pressed: HTMLElement) {
-  expect(pressed).toHaveAttribute("data-progress", "working");
+async function expectRingOn(pressed: HTMLElement) {
+  await waitFor(() => {
+    expect(pressed).toHaveAttribute("data-progress", "working");
+  });
   const others = deciding().filter((one) => one !== pressed);
   expect(others).not.toHaveLength(0);
   for (const other of others) {
@@ -44,14 +44,16 @@ function expectRingOn(pressed: HTMLElement) {
 describe("a decision that is on its way", () => {
   it("shows the ring on the pressed Confirm alone until its row shows the answer, then the next button has the keyboard", async () => {
     const user = userEvent.setup();
-    serveReview().delay = SLOW_MS;
+    const answer = held();
+    serveReview().until = answer.promise;
     mountReview();
     const confirm = await button("Confirm PO number");
     const seen = watchProgress(`#${confirm.id}`);
     await user.click(confirm);
-    expectRingOn(confirm);
+    await expectRingOn(confirm);
     expect(confirm).toHaveFocus();
 
+    answer.release();
     await screen.findByText(/^Confirmed by you,/);
     const next = await button("Confirm part number, line 1");
     await waitFor(() => {
@@ -64,46 +66,55 @@ describe("a decision that is on its way", () => {
 
   it("shows it on Save while a typed value is on its way, and the keyboard stays in the field", async () => {
     const user = userEvent.setup();
-    serveReview().delay = SLOW_MS;
+    const answer = held();
+    serveReview().until = answer.promise;
     mountReview();
     await user.click(await button("Edit PO number"));
     const input = screen.getByRole("textbox", { name: "Value of PO number" });
     await user.type(input, "2{Enter}");
-    await waitFor(() => {
-      expectRingOn(screen.getByRole("button", { name: "Save PO number" }));
-    });
+    await expectRingOn(screen.getByRole("button", { name: "Save PO number" }));
     expect(input).toHaveFocus();
+    answer.release();
     expect(await screen.findByText(/^Corrected by you,/)).toBeVisible();
   });
 
   it("shows it on the button of the line that is taken out, and on the one that puts it back", async () => {
     const user = userEvent.setup();
-    serveReview().delay = SLOW_MS;
+    const stand = serveReview();
+    const out = held();
+    stand.until = out.promise;
     mountReview();
     const drop = await button("Mark line 2 as not a line");
     const seen = watchProgress(`#${drop.id}`);
     await user.click(drop);
-    expectRingOn(drop);
+    await expectRingOn(drop);
+    out.release();
 
     const restore = await button("Restore line 2");
     await waitFor(() => {
       expect(restore).toHaveFocus();
     });
     expect(seen).toEqual(["at rest", "working", "gone"]);
+    const back = held();
+    stand.until = back.promise;
     await user.click(restore);
-    expectRingOn(restore);
+    await expectRingOn(restore);
+    back.release();
     expect(await button("Mark line 2 as not a line")).toBeVisible();
   });
 
   it("goes back to rest with the keyboard on it when the server refuses", async () => {
     const user = userEvent.setup();
     const stand = serveReview();
-    stand.delay = SLOW_MS;
+    const answer = held();
+    stand.until = answer.promise;
     stand.fail = { status: 500, code: "INTERNAL_ERROR" };
     mountReview();
     const confirm = await button("Confirm PO number");
     const seen = watchProgress(`#${confirm.id}`);
     await user.click(confirm);
+    await expectRingOn(confirm);
+    answer.release();
     expect(await screen.findByText("trace-review-1")).toBeVisible();
     await waitFor(() => {
       expect(confirm).toBeEnabled();
@@ -139,11 +150,13 @@ describe("the document itself", () => {
     await waitFor(() => {
       expect(confirm).toBeEnabled();
     });
-    stand.delay = SLOW_MS;
+    const answer = held();
+    stand.until = answer.promise;
     const seen = watchProgress(`#${CONFIRM_DOCUMENT_ID}`);
     const reopening = watchProgress(`#${REOPEN_DOCUMENT_ID}`);
     await user.click(confirm);
-    expectRingOn(confirm);
+    await expectRingOn(confirm);
+    answer.release();
     expect(await button("Reopen")).toBeVisible();
     expect(seen).toEqual(["at rest", "working", "gone"]);
     expect(reopening).toEqual(["gone", "at rest"]);
@@ -158,11 +171,13 @@ describe("the document itself", () => {
     await waitFor(() => {
       expect(confirm).toBeEnabled();
     });
-    stand.delay = SLOW_MS;
+    const answer = held();
+    stand.until = answer.promise;
     const reopen = await button("Reopen PO number");
     await user.click(reopen);
-    expectRingOn(reopen);
+    await expectRingOn(reopen);
     expect(confirm).toBeDisabled();
+    answer.release();
     expect(await button("Confirm PO number")).toBeVisible();
   });
 });

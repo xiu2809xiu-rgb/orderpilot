@@ -172,7 +172,7 @@
     "void": "Void order",
     "voidTitle": "Void this order",
     "voidDescription": "The order is kept, marked void, and the reason is shown with it.",
-    "voidConfirm": "Void order",
+    "voidConfirm": "Hold to void order",
     "voidDone": "Voided {{reference}}",
     "copy": "Copy order",
     "copyDone": "Copied {{reference}} into a new draft",
@@ -274,7 +274,7 @@
     "rejectDone": "{{number}} rejected",
     "voidTitle": "Void this order?",
     "voidDescription": "The order is kept, marked void, with your reason.",
-    "voidConfirm": "Void",
+    "voidConfirm": "Hold to void order",
     "voidDone": "{{number}} voided",
     "timeline": {
       "created": "Order created",

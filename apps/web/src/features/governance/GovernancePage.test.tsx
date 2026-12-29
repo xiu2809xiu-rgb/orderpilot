@@ -18,6 +18,7 @@ import { createQueryClient } from "@/lib/query";
 import { choose, rowsOf } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { pressTwice } from "@/test/pressTwice";
 import { axeViolations } from "@/test/axe";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
@@ -215,8 +216,8 @@ describe("GovernancePage", () => {
     await choose(userEvent, screen.getByLabelText("Copy from"), "Finance");
     await choose(userEvent, screen.getByLabelText("Copy to"), "Logistics");
     await userEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Copy and replace" }),
+    pressTwice(
+      await screen.findByRole("button", { name: "Hold to copy and replace" }),
     );
     await waitFor(() => {
       expect(body).toEqual({ fromRole: "FINANCE", toRole: "LOGISTICS" });
@@ -254,8 +255,10 @@ describe("GovernancePage", () => {
       expect(dialog).toHaveTextContent("can't be undone");
       expect(dialog).toHaveTextContent("Finance");
       expect(copies).toEqual([]);
-      await userEvent.click(
-        within(dialog).getByRole("button", { name: "Copy and replace" }),
+      pressTwice(
+        within(dialog).getByRole("button", {
+          name: "Hold to copy and replace",
+        }),
       );
       await waitFor(() => {
         expect(copies).toEqual([{ fromRole: "FINANCE", toRole: "LOGISTICS" }]);
@@ -336,8 +339,10 @@ describe("GovernancePage", () => {
       answerCopy();
       renderPage();
       await reachConfirm();
-      await userEvent.click(
-        await screen.findByRole("button", { name: "Copy and replace" }),
+      pressTwice(
+        await screen.findByRole("button", {
+          name: "Hold to copy and replace",
+        }),
       );
       expect(
         await screen.findByText("Permissions of Finance copied to Logistics"),

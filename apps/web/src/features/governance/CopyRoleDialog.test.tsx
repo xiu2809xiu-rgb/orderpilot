@@ -17,6 +17,7 @@ import { createQueryClient } from "@/lib/query";
 import { choose } from "@/test/choose";
 import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
+import { pressTwice } from "@/test/pressTwice";
 import { server } from "@/test/server";
 import { watchProgress } from "@/test/watchProgress";
 import { useSessionStore } from "@/stores/session";
@@ -63,7 +64,7 @@ async function askToCopy() {
   await choose(userEvent, dialog.getByLabelText("Copy from"), "Finance");
   await choose(userEvent, dialog.getByLabelText("Copy to"), "Logistics");
   await userEvent.click(dialog.getByRole("button", { name: "Copy" }));
-  return screen.findByRole("button", { name: "Copy and replace" });
+  return screen.findByRole("button", { name: "Hold to copy and replace" });
 }
 
 describe("copying a role (#276)", () => {
@@ -132,9 +133,11 @@ describe("copying a role (#276)", () => {
     renderPage();
     const confirm = await askToCopy();
     const states = watchProgress(confirm);
-    await userEvent.click(confirm);
-    expect(confirm).toHaveAttribute("data-progress", "working");
-    await userEvent.click(confirm);
+    pressTwice(confirm);
+    await waitFor(() => {
+      expect(confirm).toHaveAttribute("data-progress", "working");
+    });
+    pressTwice(confirm);
     answer.release();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -152,7 +155,7 @@ describe("copying a role (#276)", () => {
       ),
     );
     renderPage();
-    await userEvent.click(await askToCopy());
+    pressTwice(await askToCopy());
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });

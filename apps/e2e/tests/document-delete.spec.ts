@@ -6,6 +6,8 @@ import {
   expect,
   expectNoButton,
   expectRefused,
+  holdButton,
+  pressTwice,
   signInAs,
   test,
 } from "../src/index.js";
@@ -54,7 +56,7 @@ test("Support deletes their own upload after reading it, and the page leaves it"
   // Accessible: the question is checked while it is open, before anything is deleted.
   await checkPage(page);
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
-  await dialog.getByRole("button", { name: "Delete upload" }).click();
+  await pressTwice(await holdButton(dialog, "Hold to delete"));
 
   // The page leaves the upload: the add form is back, without the deleted file, and the
   // address holds no document.

@@ -17,6 +17,8 @@ import {
   expectNoButton,
   expectRefused,
   apiUrl,
+  holdButton,
+  holdDown,
   signInAs,
   test,
 } from "../src/index.js";
@@ -75,7 +77,9 @@ async function createOrder(page: Page, po: string): Promise<string> {
 async function voidDraft(page: Page, orderNo: string): Promise<void> {
   await page.getByRole("button", { name: "Void", exact: true }).click();
   await page.getByRole("textbox", { name: /Reason/ }).fill("E2E clean-up");
-  await page.getByRole("button", { name: "Void order" }).click();
+  await holdDown(
+    await holdButton(page.getByRole("dialog"), "Hold to void order"),
+  );
   await expect(page.getByText(`Order ${orderNo} voided`)).toBeVisible();
   // The draft is no longer a form: the route opens the order's page, which says what became of it.
   await expect(

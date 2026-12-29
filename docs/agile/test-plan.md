@@ -230,6 +230,18 @@ Each row is a case some test must cover. The story is the one that brings the te
 | A433 | A part of a page needs a word file that the page does not ask for | The test names the page and the file, because the page would go away until the file is there           | Unit       | Today (#729: `pageWords.test.ts`)                          |
 | A434 | An order is started from a purchase order                         | One placeholder stands from the first moment until the form                                            | Unit       | Today (#729: `NewOrderPage.waits.test.tsx`)                |
 | A435 | The person's tasks cannot be read when an order's page is opened  | The page comes without them, and does not say that there is none                                       | Unit       | Today (#729: `OrderPage.waits.test.tsx`)                   |
+| A436 | The button of a hard step is held, by mouse, Space or Enter       | It says when letting go confirms, and does it then, not while it is still down                         | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A437 | It is pressed once, or double-clicked                             | It asks for another press, has done nothing, and waits for as long as it takes                         | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A438 | The mouse or a finger slides off while it is held                 | It is at rest again, and nothing is confirmed, also when the pointer comes back                        | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A439 | A finger moves a little while it holds it, on a phone             | The page does not scroll with it, and lifting the finger confirms                                      | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A440 | Presses wait behind a page that is busy                           | The step is confirmed once                                                                             | Unit       | Today (#729: `HoldButton.test.tsx`)                        |
+| A441 | A screen reader or a switch presses it, with nothing but clicks   | Two of them confirm, and after the first a screen reader hears that it is not done yet                 | Unit       | Today (#729: `HoldButton.test.tsx`)                        |
+| A442 | An order is voided by the keyboard alone, in light and in dark    | Ctrl+Enter is only the first press, one request goes, and its words have contrast over the fill        | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A443 | A held order is cancelled and a PI reissued, by taps on a phone   | The first tap sends nothing and asks again; the second one sends the step once                         | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A444 | The button that copies a role's rights is pressed once            | The other role keeps the rights it had                                                                 | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
+| A445 | It is pressed while the reason is missing                         | One press says what is missing, and nothing is sent                                                    | Unit       | Today (#729: `ReasonDialog.test.tsx`)                      |
+| A446 | The server refuses the step                                       | The button is at rest again, and has to be held or pressed twice once more                             | Unit       | Today (#729: `HoldButton.test.tsx`)                        |
+| A447 | It is held with reduced motion, or in a contrast theme            | A tint for as long as it is held, and a solid bar where a theme paints over a tint                     | End-to-end | Today (#729: `hold-to-confirm.spec.ts`)                    |
 
 ### The type of a document (area 1, #64)
 
@@ -493,6 +505,7 @@ Each row is a case some test must cover. The story is the one that brings the te
 | C7  | An approval or payment is overdue                                                         | A reminder, then an escalation, and the overdue flag in the tracker             | Unit              | Partly: C-4 (area 2)  |
 | C8  | Finance has not confirmed payment (the payment gate)                                      | Packing stays blocked                                                           | Unit, integration | Today (C-2)           |
 | C9  | The sales pilot end to end (E2E #1)                                                       | Upload, two fields confirmed, stock, SPR, a reminder, the mismatch, the tracker | End-to-end        | Planned: P-14         |
+| C10 | Support marks the PI of an order entered here as sent                                     | It gets its number, the next team its task; a send that fails uses up no number | Integration       | Today (#749)          |
 
 ### Checks, tracker and insights (area 3)
 

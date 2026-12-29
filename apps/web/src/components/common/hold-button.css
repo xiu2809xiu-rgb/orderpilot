@@ -1,0 +1,88 @@
+/* A button that is held to confirm, or pressed twice (HoldButton). A fill grows
+   behind its words for as long as it is held, stands at half after a first
+   press, and is full once letting go confirms. It is black over the button's own
+   red, so the white words only gain contrast, in both themes. No layer, so these
+   rules win over the utilities. */
+.hold-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* A finger that rests on it does not scroll, select or open a menu. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* The ring of a red button is a pale red, too faint to find the place by. */
+.hold-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.3);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+[data-hold="holding"] > .hold-fill {
+  transform: none;
+  transition: transform var(--hold-time) linear;
+}
+[data-hold="once"] > .hold-fill {
+  transform: scaleX(0.5);
+}
+[data-hold="full"] > .hold-fill {
+  transform: none;
+}
+/* The ring of its work hides the words, not this, and is drawn over it. */
+.hold-button.pg-over-words > .hold-fill {
+  opacity: 1;
+}
+.hold-button > .pg-mark {
+  z-index: 1;
+}
+
+/* All it can say lies in one place, so it keeps its width. It stands over the
+   fill: an accessibility check does not judge words that something may cover. */
+.hold-words {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.hold-words > * {
+  grid-area: 1 / 1;
+  transition-property: opacity, visibility;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-out);
+}
+.hold-words > [aria-hidden] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* A fill that grows would be full at once. It is a tint for as long as the
+   button is held, and full when it is. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-fill,
+  [data-hold="holding"] > .hold-fill {
+    transition: none;
+  }
+  [data-hold="holding"] > .hold-fill {
+    opacity: 0.5;
+  }
+}
+
+/* A contrast theme paints every ground in its own colour, and a tint of black is
+   lost in it. There the fill is a bar at the foot of the button, in a colour of
+   the theme itself, which it leaves alone. */
+@media (forced-colors: active) {
+  .hold-fill {
+    top: auto;
+    height: 4px;
+    background: Highlight;
+  }
+}

@@ -98,7 +98,7 @@
     "void": {
       "title": "Void this draft?",
       "description": "A voided order cannot be changed, and its PO number is free to use again. Say why.",
-      "confirm": "Void order",
+      "confirm": "Hold to void order",
       "done": "Order {{orderNo}} voided"
     },
     "submit": {
