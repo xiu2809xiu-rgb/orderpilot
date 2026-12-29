@@ -1,0 +1,1174 @@
+[
+ {
+  "id": 410,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 625,
+  "to": 627,
+  "put": "||",
+  "line": 13,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 411,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 599,
+  "to": 654,
+  "put": "(error instanceof ApiError)",
+  "line": 13,
+  "what": "right half gone",
+  "was": "error instanceof ApiError && error.code === \"NOT_FOUND\""
+ },
+ {
+  "id": 412,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 599,
+  "to": 654,
+  "put": "(error.code === \"NOT_FOUND\")",
+  "line": 13,
+  "what": "left half gone",
+  "was": "error instanceof ApiError && error.code === \"NOT_FOUND\""
+ },
+ {
+  "id": 413,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 639,
+  "to": 642,
+  "put": "!==",
+  "line": 13,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 414,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1181,
+  "to": 1183,
+  "put": "||",
+  "line": 26,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 415,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1163,
+  "to": 1214,
+  "put": "(!detail.isPending)",
+  "line": 26,
+  "what": "right half gone",
+  "was": "!detail.isPending && !(found && isUntracked(found))"
+ },
+ {
+  "id": 416,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1163,
+  "to": 1214,
+  "put": "(!(found && isUntracked(found)))",
+  "line": 26,
+  "what": "left half gone",
+  "was": "!detail.isPending && !(found && isUntracked(found))"
+ },
+ {
+  "id": 417,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1192,
+  "to": 1194,
+  "put": "||",
+  "line": 26,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 418,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1186,
+  "to": 1213,
+  "put": "(found)",
+  "line": 26,
+  "what": "right half gone",
+  "was": "found && isUntracked(found)"
+ },
+ {
+  "id": 419,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1186,
+  "to": 1213,
+  "put": "(isUntracked(found))",
+  "line": 26,
+  "what": "left half gone",
+  "was": "found && isUntracked(found)"
+ },
+ {
+  "id": 420,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1247,
+  "to": 1249,
+  "put": "&&",
+  "line": 27,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 421,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1235,
+  "to": 1294,
+  "put": "(asksTracker)",
+  "line": 27,
+  "what": "right half gone",
+  "was": "asksTracker || (found !== undefined && isInFlowHere(found))"
+ },
+ {
+  "id": 422,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1235,
+  "to": 1294,
+  "put": "((found !== undefined && isInFlowHere(found)))",
+  "line": 27,
+  "what": "left half gone",
+  "was": "asksTracker || (found !== undefined && isInFlowHere(found))"
+ },
+ {
+  "id": 423,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1271,
+  "to": 1273,
+  "put": "||",
+  "line": 27,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 424,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1251,
+  "to": 1293,
+  "put": "(found !== undefined)",
+  "line": 27,
+  "what": "right half gone",
+  "was": "found !== undefined && isInFlowHere(found)"
+ },
+ {
+  "id": 425,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1251,
+  "to": 1293,
+  "put": "(isInFlowHere(found))",
+  "line": 27,
+  "what": "left half gone",
+  "was": "found !== undefined && isInFlowHere(found)"
+ },
+ {
+  "id": 426,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1257,
+  "to": 1260,
+  "put": "===",
+  "line": 27,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 427,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1364,
+  "to": 1375,
+  "put": "!(asksTracker)",
+  "line": 29,
+  "what": "choice turned round",
+  "was": "asksTracker"
+ },
+ {
+  "id": 428,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1442,
+  "to": 1473,
+  "put": "",
+  "line": 32,
+  "what": "property gone",
+  "was": "documentToConfirm: \"true\", "
+ },
+ {
+  "id": 429,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1473,
+  "to": 1494,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": "search: orderNo, "
+ },
+ {
+  "id": 430,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1488,
+  "to": 1505,
+  "put": "",
+  "line": 33,
+  "what": "property gone",
+  "was": ", pageSize: 5"
+ },
+ {
+  "id": 431,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1504,
+  "to": 1505,
+  "put": "6",
+  "line": 34,
+  "what": "number plus one",
+  "was": "5"
+ },
+ {
+  "id": 432,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1950,
+  "to": 1952,
+  "put": "||",
+  "line": 44,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 433,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1914,
+  "to": 1979,
+  "put": "(timeline.isError && !trackerRefused)",
+  "line": 44,
+  "what": "right half gone",
+  "was": "timeline.isError && !trackerRefused && !isMissing(timeline.error)"
+ },
+ {
+  "id": 434,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1914,
+  "to": 1979,
+  "put": "(!isMissing(timeline.error))",
+  "line": 44,
+  "what": "left half gone",
+  "was": "timeline.isError && !trackerRefused && !isMissing(timeline.error)"
+ },
+ {
+  "id": 435,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1931,
+  "to": 1933,
+  "put": "||",
+  "line": 44,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 436,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1914,
+  "to": 1949,
+  "put": "(timeline.isError)",
+  "line": 44,
+  "what": "right half gone",
+  "was": "timeline.isError && !trackerRefused"
+ },
+ {
+  "id": 437,
+  "file": "apps/web/src/features/directions/screens/order/useOrderRead.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/order/OrderPage.waits.test.tsx",
+   "src/features/directions/screens/order/OrderPage.action.test.tsx",
+   "src/features/directions/screens/order/OrderPage.test.tsx",
+   "src/features/directions/screens/order/OrderPage.status.test.tsx"
+  ],
+  "from": 1914,
+  "to": 1949,
+  "put": "(!trackerRefused)",
+  "line": 44,
+  "what": "left half gone",
+  "was": "timeline.isError && !trackerRefused"
+ },
+ {
+  "id": 273,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 496,
+  "to": 498,
+  "put": "||",
+  "line": 11,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 274,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 491,
+  "to": 514,
+  "put": "(wide)",
+  "line": 11,
+  "what": "right half gone",
+  "was": "wide && \"sm:col-span-2\""
+ },
+ {
+  "id": 275,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 491,
+  "to": 514,
+  "put": "(\"sm:col-span-2\")",
+  "line": 11,
+  "what": "left half gone",
+  "was": "wide && \"sm:col-span-2\""
+ },
+ {
+  "id": 276,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 620,
+  "to": 624,
+  "put": "!(hint)",
+  "line": 14,
+  "what": "choice turned round",
+  "was": "hint"
+ },
+ {
+  "id": 277,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 1492,
+  "to": 1497,
+  "put": "true",
+  "line": 40,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 278,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 1675,
+  "to": 1688,
+  "put": "",
+  "line": 48,
+  "what": "attribute gone",
+  "was": "role=\"status\""
+ },
+ {
+  "id": 279,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 1689,
+  "to": 1705,
+  "put": "",
+  "line": 48,
+  "what": "attribute gone",
+  "was": "aria-busy=\"true\""
+ },
+ {
+  "id": 280,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2096,
+  "to": 2103,
+  "put": "!(notices)",
+  "line": 57,
+  "what": "choice turned round",
+  "was": "notices"
+ },
+ {
+  "id": 281,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2182,
+  "to": 2228,
+  "put": "",
+  "line": 61,
+  "what": "attribute gone",
+  "was": "title={titles?.header ?? t(\"sections.header\")}"
+ },
+ {
+  "id": 282,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2204,
+  "to": 2206,
+  "put": "&&",
+  "line": 61,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 283,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2229,
+  "to": 2233,
+  "put": "",
+  "line": 61,
+  "what": "attribute gone",
+  "was": "work"
+ },
+ {
+  "id": 284,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2288,
+  "to": 2292,
+  "put": "",
+  "line": 63,
+  "what": "attribute gone",
+  "was": "wide"
+ },
+ {
+  "id": 285,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2293,
+  "to": 2334,
+  "put": "",
+  "line": 63,
+  "what": "attribute gone",
+  "was": "hint=\"h-8 w-64 max-w-full sm:h-4 sm:w-96\""
+ },
+ {
+  "id": 286,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2366,
+  "to": 2392,
+  "put": "",
+  "line": 64,
+  "what": "attribute gone",
+  "was": "hint=\"h-4 w-52 max-w-full\""
+ },
+ {
+  "id": 287,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2590,
+  "to": 2634,
+  "put": "",
+  "line": 71,
+  "what": "attribute gone",
+  "was": "title={titles?.lines ?? t(\"sections.lines\")}"
+ },
+ {
+  "id": 288,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2611,
+  "to": 2613,
+  "put": "&&",
+  "line": 71,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 289,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2635,
+  "to": 2639,
+  "put": "",
+  "line": 71,
+  "what": "attribute gone",
+  "was": "work"
+ },
+ {
+  "id": 290,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2710,
+  "to": 2715,
+  "put": "",
+  "line": 73,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 291,
+  "file": "apps/web/src/components/document-form/DocumentBones.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/document-form/DocumentBones.test.tsx",
+   "src/features/orders/NewOrderPage.waits.test.tsx"
+  ],
+  "from": 2781,
+  "to": 2786,
+  "put": "",
+  "line": 74,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 795,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 246,
+  "to": 247,
+  "put": "4",
+  "line": 7,
+  "what": "number plus one",
+  "was": "3"
+ },
+ {
+  "id": 796,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 839,
+  "to": 844,
+  "put": "",
+  "line": 24,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 797,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 887,
+  "to": 892,
+  "put": "",
+  "line": 25,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 798,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 956,
+  "to": 961,
+  "put": "",
+  "line": 27,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 799,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 1016,
+  "to": 1021,
+  "put": "",
+  "line": 28,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 800,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 1430,
+  "to": 1443,
+  "put": "",
+  "line": 41,
+  "what": "attribute gone",
+  "was": "role=\"status\""
+ },
+ {
+  "id": 801,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 1444,
+  "to": 1460,
+  "put": "",
+  "line": 41,
+  "what": "attribute gone",
+  "was": "aria-busy=\"true\""
+ },
+ {
+  "id": 802,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 2019,
+  "to": 2023,
+  "put": "!(line)",
+  "line": 55,
+  "what": "choice turned round",
+  "was": "line"
+ },
+ {
+  "id": 803,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 2160,
+  "to": 2166,
+  "put": "!(button)",
+  "line": 60,
+  "what": "choice turned round",
+  "was": "button"
+ },
+ {
+  "id": 804,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 2977,
+  "to": 2982,
+  "put": "",
+  "line": 81,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 805,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 3027,
+  "to": 3032,
+  "put": "",
+  "line": 82,
+  "what": "attribute gone",
+  "was": "still"
+ },
+ {
+  "id": 806,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 3094,
+  "to": 3106,
+  "put": "",
+  "line": 84,
+  "what": "property gone",
+  "was": "length: ROWS"
+ },
+ {
+  "id": 807,
+  "file": "apps/web/src/features/master-data/RecordSkeleton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.shape.test.tsx",
+   "src/features/master-data/RecordSkeleton.test.tsx"
+  ],
+  "from": 3256,
+  "to": 3269,
+  "put": "",
+  "line": 89,
+  "what": "property gone",
+  "was": "length: folds"
+ },
+ {
+  "id": 178,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 490,
+  "to": 509,
+  "put": "!(waiting && !loading)",
+  "line": 12,
+  "what": "condition turned round",
+  "was": "waiting && !loading"
+ },
+ {
+  "id": 179,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 498,
+  "to": 500,
+  "put": "||",
+  "line": 12,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 180,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 490,
+  "to": 509,
+  "put": "(waiting)",
+  "line": 12,
+  "what": "right half gone",
+  "was": "waiting && !loading"
+ },
+ {
+  "id": 181,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 490,
+  "to": 509,
+  "put": "(!loading)",
+  "line": 12,
+  "what": "left half gone",
+  "was": "waiting && !loading"
+ },
+ {
+  "id": 182,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 511,
+  "to": 529,
+  "put": ";",
+  "line": 12,
+  "what": "statement gone",
+  "was": "setWaiting(false);"
+ },
+ {
+  "id": 183,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 522,
+  "to": 527,
+  "put": "true",
+  "line": 12,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 184,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 547,
+  "to": 549,
+  "put": "||",
+  "line": 13,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 185,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 539,
+  "to": 557,
+  "put": "(waiting)",
+  "line": 13,
+  "what": "right half gone",
+  "was": "waiting && loading"
+ },
+ {
+  "id": 186,
+  "file": "apps/web/src/lib/useFirstWait.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useFirstWait.test.ts"
+  ],
+  "from": 539,
+  "to": 557,
+  "put": "(loading)",
+  "line": 13,
+  "what": "left half gone",
+  "was": "waiting && loading"
+ },
+ {
+  "id": 787,
+  "file": "apps/web/src/features/orders/OrderDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/OrderForm.stored.test.tsx"
+  ],
+  "from": 3378,
+  "to": 3380,
+  "put": "&&",
+  "line": 85,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 788,
+  "file": "apps/web/src/features/orders/OrderDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/OrderForm.stored.test.tsx"
+  ],
+  "from": 3382,
+  "to": 3388,
+  "put": "!(record)",
+  "line": 85,
+  "what": "choice turned round",
+  "was": "record"
+ },
+ {
+  "id": 789,
+  "file": "apps/web/src/features/orders/OrderDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/OrderForm.stored.test.tsx"
+  ],
+  "from": 3630,
+  "to": 3658,
+  "put": "",
+  "line": 95,
+  "what": "property gone",
+  "was": "defaultValues: opening, "
+ },
+ {
+  "id": 790,
+  "file": "apps/web/src/features/orders/OrderDocument.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/orders/OrderRoute.opening.test.tsx",
+   "src/features/orders/OrderForm.stored.test.tsx"
+  ],
+  "from": 3652,
+  "to": 3683,
+  "put": "",
+  "line": 95,
+  "what": "property gone",
+  "was": ", prepare: withoutBlankTail"
+ },
+ {
+  "id": 808,
+  "file": "apps/web/src/features/master-data/RecordState.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.test.tsx",
+   "src/features/master-data/master-data.records.test.tsx"
+  ],
+  "from": 1810,
+  "to": 1825,
+  "put": "!(query.isPending)",
+  "line": 62,
+  "what": "condition turned round",
+  "was": "query.isPending"
+ },
+ {
+  "id": 813,
+  "file": "apps/web/src/features/master-data/routes.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/master-data/RecordSkeleton.test.tsx",
+   "src/features/master-data/master-data.records.test.tsx"
+  ],
+  "from": 716,
+  "to": 737,
+  "put": "",
+  "line": 16,
+  "what": "attribute gone",
+  "was": "fallback={<Splash />}"
+ }
+]

@@ -1,0 +1,2410 @@
+[
+ {
+  "id": 1,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 189,
+  "to": 191,
+  "put": "51",
+  "line": 5,
+  "what": "number plus one",
+  "was": "50"
+ },
+ {
+  "id": 2,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 302,
+  "to": 319,
+  "put": "",
+  "line": 9,
+  "what": "property gone",
+  "was": "duration: 250, "
+ },
+ {
+  "id": 3,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 315,
+  "to": 359,
+  "put": "",
+  "line": 9,
+  "what": "property gone",
+  "was": ", easing: \"cubic-bezier(0.2, 0.8, 0.2, 1)\""
+ },
+ {
+  "id": 4,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 312,
+  "to": 315,
+  "put": "251",
+  "line": 9,
+  "what": "number plus one",
+  "was": "250"
+ },
+ {
+  "id": 5,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 745,
+  "to": 766,
+  "put": "",
+  "line": 21,
+  "what": "item gone",
+  "was": "\"backgroundColor\", "
+ },
+ {
+  "id": 6,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 766,
+  "to": 787,
+  "put": "",
+  "line": 22,
+  "what": "item gone",
+  "was": "\"backgroundImage\", "
+ },
+ {
+  "id": 7,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 787,
+  "to": 804,
+  "put": "",
+  "line": 23,
+  "what": "item gone",
+  "was": "\"borderColor\", "
+ },
+ {
+  "id": 8,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 804,
+  "to": 822,
+  "put": "",
+  "line": 24,
+  "what": "item gone",
+  "was": "\"borderRadius\", "
+ },
+ {
+  "id": 9,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 822,
+  "to": 839,
+  "put": "",
+  "line": 25,
+  "what": "item gone",
+  "was": "\"borderStyle\", "
+ },
+ {
+  "id": 10,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 839,
+  "to": 856,
+  "put": "",
+  "line": 26,
+  "what": "item gone",
+  "was": "\"borderWidth\", "
+ },
+ {
+  "id": 11,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 852,
+  "to": 867,
+  "put": "",
+  "line": 26,
+  "what": "item gone",
+  "was": ", \"boxShadow\""
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1468,
+  "to": 1502,
+  "put": "",
+  "line": 53,
+  "what": "property gone",
+  "was": "left: Math.max(a.left, b.left), "
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1502,
+  "to": 1533,
+  "put": "",
+  "line": 54,
+  "what": "property gone",
+  "was": "top: Math.max(a.top, b.top), "
+ },
+ {
+  "id": 14,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1533,
+  "to": 1570,
+  "put": "",
+  "line": 55,
+  "what": "property gone",
+  "was": "right: Math.min(a.right, b.right), "
+ },
+ {
+  "id": 15,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1566,
+  "to": 1606,
+  "put": "",
+  "line": 55,
+  "what": "property gone",
+  "was": ", bottom: Math.min(a.bottom, b.bottom)"
+ },
+ {
+  "id": 16,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1773,
+  "to": 1778,
+  "put": "!(known)",
+  "line": 62,
+  "what": "condition turned round",
+  "was": "known"
+ },
+ {
+  "id": 17,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1862,
+  "to": 1864,
+  "put": "||",
+  "line": 64,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 18,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1891,
+  "put": "(parentElement)",
+  "line": 64,
+  "what": "right half gone",
+  "was": "parentElement && note(parentElement, noted)"
+ },
+ {
+  "id": 19,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1848,
+  "to": 1891,
+  "put": "(note(parentElement, noted))",
+  "line": 64,
+  "what": "left half gone",
+  "was": "parentElement && note(parentElement, noted)"
+ },
+ {
+  "id": 20,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1968,
+  "to": 1970,
+  "put": "&&",
+  "line": 66,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 21,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1977,
+  "to": 1990,
+  "put": "",
+  "line": 67,
+  "what": "property gone",
+  "was": "left: 0, "
+ },
+ {
+  "id": 22,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 1990,
+  "to": 2002,
+  "put": "",
+  "line": 68,
+  "what": "property gone",
+  "was": "top: 0, "
+ },
+ {
+  "id": 23,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2002,
+  "to": 2032,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": "right: window.innerWidth, "
+ },
+ {
+  "id": 24,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2026,
+  "to": 2058,
+  "put": "",
+  "line": 69,
+  "what": "property gone",
+  "was": ", bottom: window.innerHeight"
+ },
+ {
+  "id": 25,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2170,
+  "to": 2172,
+  "put": "&&",
+  "line": 73,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 26,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2140,
+  "to": 2202,
+  "put": "(style.overflowX !== \"visible\")",
+  "line": 73,
+  "what": "right half gone",
+  "was": "style.overflowX !== \"visible\" || style.overflowY !== \"visible\""
+ },
+ {
+  "id": 27,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2140,
+  "to": 2202,
+  "put": "(style.overflowY !== \"visible\")",
+  "line": 73,
+  "what": "left half gone",
+  "was": "style.overflowX !== \"visible\" || style.overflowY !== \"visible\""
+ },
+ {
+  "id": 28,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2156,
+  "to": 2159,
+  "put": "===",
+  "line": 73,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 29,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2189,
+  "to": 2192,
+  "put": "===",
+  "line": 73,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 30,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2225,
+  "to": 2238,
+  "put": "",
+  "line": 75,
+  "what": "property gone",
+  "was": "element, "
+ },
+ {
+  "id": 31,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2238,
+  "to": 2250,
+  "put": "",
+  "line": 76,
+  "what": "property gone",
+  "was": "holder, "
+ },
+ {
+  "id": 32,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2250,
+  "to": 2291,
+  "put": "",
+  "line": 77,
+  "what": "property gone",
+  "was": "children: new Set(element.children), "
+ },
+ {
+  "id": 33,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2291,
+  "to": 2300,
+  "put": "",
+  "line": 78,
+  "what": "property gone",
+  "was": "box, "
+ },
+ {
+  "id": 34,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2300,
+  "to": 2333,
+  "put": "",
+  "line": 79,
+  "what": "property gone",
+  "was": "opening: cuts ? box : outer, "
+ },
+ {
+  "id": 35,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2333,
+  "to": 2396,
+  "put": "",
+  "line": 80,
+  "what": "property gone",
+  "was": "strength: (holder?.strength ?? 1) * Number(style.opacity), "
+ },
+ {
+  "id": 36,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2396,
+  "to": 2499,
+  "put": "",
+  "line": 81,
+  "what": "property gone",
+  "was": "drawn: Object.fromEntries( DRAWN.map((name) => [name, style[name]]), ) as Seen[\"drawn\"], "
+ },
+ {
+  "id": 37,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2493,
+  "to": 2521,
+  "put": "",
+  "line": 83,
+  "what": "property gone",
+  "was": ", display: style.display"
+ },
+ {
+  "id": 38,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2309,
+  "to": 2313,
+  "put": "!(cuts)",
+  "line": 79,
+  "what": "choice turned round",
+  "was": "cuts"
+ },
+ {
+  "id": 39,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2367,
+  "to": 2368,
+  "put": "/",
+  "line": 80,
+  "what": "operator changed",
+  "was": "*"
+ },
+ {
+  "id": 40,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2361,
+  "to": 2363,
+  "put": "&&",
+  "line": 80,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 41,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2364,
+  "to": 2365,
+  "put": "2",
+  "line": 80,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 42,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2450,
+  "to": 2456,
+  "put": "",
+  "line": 82,
+  "what": "item gone",
+  "was": "name, "
+ },
+ {
+  "id": 43,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2454,
+  "to": 2467,
+  "put": "",
+  "line": 82,
+  "what": "item gone",
+  "was": ", style[name]"
+ },
+ {
+  "id": 44,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2530,
+  "to": 2555,
+  "put": ";",
+  "line": 86,
+  "what": "statement gone",
+  "was": "noted.set(element, seen);"
+ },
+ {
+  "id": 45,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2744,
+  "to": 2796,
+  "put": "!(box.right - box.left < 1 || box.bottom - box.top < 1)",
+  "line": 92,
+  "what": "condition turned round",
+  "was": "box.right - box.left < 1 || box.bottom - box.top < 1"
+ },
+ {
+  "id": 46,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2769,
+  "to": 2771,
+  "put": "&&",
+  "line": 92,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 47,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2744,
+  "to": 2796,
+  "put": "(box.right - box.left < 1)",
+  "line": 92,
+  "what": "right half gone",
+  "was": "box.right - box.left < 1 || box.bottom - box.top < 1"
+ },
+ {
+  "id": 48,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2744,
+  "to": 2796,
+  "put": "(box.bottom - box.top < 1)",
+  "line": 92,
+  "what": "left half gone",
+  "was": "box.right - box.left < 1 || box.bottom - box.top < 1"
+ },
+ {
+  "id": 49,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2765,
+  "to": 2766,
+  "put": "<=",
+  "line": 92,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 50,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2754,
+  "to": 2755,
+  "put": "+",
+  "line": 92,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 51,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2767,
+  "to": 2768,
+  "put": "2",
+  "line": 92,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 52,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2793,
+  "to": 2794,
+  "put": "<=",
+  "line": 92,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 53,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2783,
+  "to": 2784,
+  "put": "+",
+  "line": 92,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 54,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2795,
+  "to": 2796,
+  "put": "2",
+  "line": 92,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 55,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2805,
+  "to": 2810,
+  "put": "true",
+  "line": 92,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 56,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2818,
+  "to": 2863,
+  "put": "!(strength === 0 || display.startsWith(\"table\"))",
+  "line": 93,
+  "what": "condition turned round",
+  "was": "strength === 0 || display.startsWith(\"table\")"
+ },
+ {
+  "id": 57,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2833,
+  "to": 2835,
+  "put": "&&",
+  "line": 93,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 58,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2818,
+  "to": 2863,
+  "put": "(strength === 0)",
+  "line": 93,
+  "what": "right half gone",
+  "was": "strength === 0 || display.startsWith(\"table\")"
+ },
+ {
+  "id": 59,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2818,
+  "to": 2863,
+  "put": "(display.startsWith(\"table\"))",
+  "line": 93,
+  "what": "left half gone",
+  "was": "strength === 0 || display.startsWith(\"table\")"
+ },
+ {
+  "id": 60,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2827,
+  "to": 2830,
+  "put": "!==",
+  "line": 93,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 61,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2872,
+  "to": 2877,
+  "put": "true",
+  "line": 93,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 62,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2979,
+  "to": 2981,
+  "put": "&&",
+  "line": 96,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 63,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2894,
+  "to": 3013,
+  "put": "(drawn.backgroundColor !== \"rgba(0, 0, 0, 0)\" ||\n    drawn.backgroundImage !== \"none\")",
+  "line": 95,
+  "what": "right half gone",
+  "was": "drawn.backgroundColor !== \"rgba(0, 0, 0, 0)\" || drawn.backgroundImage !== \"none\" || drawn.borderWidth !== \"0px"
+ },
+ {
+  "id": 64,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2894,
+  "to": 3013,
+  "put": "(drawn.borderWidth !== \"0px\")",
+  "line": 95,
+  "what": "left half gone",
+  "was": "drawn.backgroundColor !== \"rgba(0, 0, 0, 0)\" || drawn.backgroundImage !== \"none\" || drawn.borderWidth !== \"0px"
+ },
+ {
+  "id": 65,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2939,
+  "to": 2941,
+  "put": "&&",
+  "line": 95,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 66,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2894,
+  "to": 2978,
+  "put": "(drawn.backgroundColor !== \"rgba(0, 0, 0, 0)\")",
+  "line": 95,
+  "what": "right half gone",
+  "was": "drawn.backgroundColor !== \"rgba(0, 0, 0, 0)\" || drawn.backgroundImage !== \"none\""
+ },
+ {
+  "id": 67,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2894,
+  "to": 2978,
+  "put": "(drawn.backgroundImage !== \"none\")",
+  "line": 95,
+  "what": "left half gone",
+  "was": "drawn.backgroundColor !== \"rgba(0, 0, 0, 0)\" || drawn.backgroundImage !== \"none\""
+ },
+ {
+  "id": 68,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2916,
+  "to": 2919,
+  "put": "===",
+  "line": 95,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 69,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 2968,
+  "to": 2971,
+  "put": "===",
+  "line": 96,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 70,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3004,
+  "to": 3007,
+  "put": "===",
+  "line": 97,
+  "what": "operator changed",
+  "was": "!=="
+ },
+ {
+  "id": 71,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3204,
+  "to": 3466,
+  "put": ";",
+  "line": 104,
+  "what": "statement gone",
+  "was": "Object.assign(picture.style, drawn, { left: `${String(box.left - from.left)}px`, top: `${String(box.top - from"
+ },
+ {
+  "id": 72,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3246,
+  "to": 3293,
+  "put": "",
+  "line": 105,
+  "what": "property gone",
+  "was": "left: `${String(box.left - from.left)}px`, "
+ },
+ {
+  "id": 73,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3293,
+  "to": 3337,
+  "put": "",
+  "line": 106,
+  "what": "property gone",
+  "was": "top: `${String(box.top - from.top)}px`, "
+ },
+ {
+  "id": 74,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3337,
+  "to": 3385,
+  "put": "",
+  "line": 107,
+  "what": "property gone",
+  "was": "width: `${String(box.right - box.left)}px`, "
+ },
+ {
+  "id": 75,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3385,
+  "to": 3434,
+  "put": "",
+  "line": 108,
+  "what": "property gone",
+  "was": "height: `${String(box.bottom - box.top)}px`, "
+ },
+ {
+  "id": 76,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3428,
+  "to": 3459,
+  "put": "",
+  "line": 108,
+  "what": "property gone",
+  "was": ", opacity: String(strength)"
+ },
+ {
+  "id": 77,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3271,
+  "to": 3272,
+  "put": "+",
+  "line": 105,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 78,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3316,
+  "to": 3317,
+  "put": "+",
+  "line": 106,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 79,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3364,
+  "to": 3365,
+  "put": "+",
+  "line": 107,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 80,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3414,
+  "to": 3415,
+  "put": "+",
+  "line": 108,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 81,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3754,
+  "to": 3763,
+  "put": "",
+  "line": 120,
+  "what": "item gone",
+  "was": "element, "
+ },
+ {
+  "id": 82,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3761,
+  "to": 3795,
+  "put": "",
+  "line": 120,
+  "what": "item gone",
+  "was": ", ...element.querySelectorAll(\"*\")"
+ },
+ {
+  "id": 83,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3884,
+  "to": 3886,
+  "put": "||",
+  "line": 124,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 84,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3834,
+  "to": 3922,
+  "put": "(part.textContent &&\n        !part.closest(UNSEEN))",
+  "line": 123,
+  "what": "right half gone",
+  "was": "part.textContent && !part.closest(UNSEEN) && !part.querySelector(UNSEEN)"
+ },
+ {
+  "id": 85,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3834,
+  "to": 3922,
+  "put": "(!part.querySelector(UNSEEN))",
+  "line": 123,
+  "what": "left half gone",
+  "was": "part.textContent && !part.closest(UNSEEN) && !part.querySelector(UNSEEN)"
+ },
+ {
+  "id": 86,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3851,
+  "to": 3853,
+  "put": "||",
+  "line": 123,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 87,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3834,
+  "to": 3883,
+  "put": "(part.textContent)",
+  "line": 123,
+  "what": "right half gone",
+  "was": "part.textContent && !part.closest(UNSEEN)"
+ },
+ {
+  "id": 88,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 3834,
+  "to": 3883,
+  "put": "(!part.closest(UNSEEN))",
+  "line": 123,
+  "what": "left half gone",
+  "was": "part.textContent && !part.closest(UNSEEN)"
+ },
+ {
+  "id": 89,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4261,
+  "to": 4268,
+  "put": "",
+  "line": 139,
+  "what": "item gone",
+  "was": "...gone"
+ },
+ {
+  "id": 90,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4311,
+  "to": 4313,
+  "put": "||",
+  "line": 141,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 91,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4297,
+  "to": 4369,
+  "put": "(wasDrawn(box))",
+  "line": 141,
+  "what": "right half gone",
+  "was": "wasDrawn(box) && !wordsIn(box.element).some((words) => again.has(words))"
+ },
+ {
+  "id": 92,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4297,
+  "to": 4369,
+  "put": "(!wordsIn(box.element).some((words) => again.has(words)))",
+  "line": 141,
+  "what": "left half gone",
+  "was": "wasDrawn(box) && !wordsIn(box.element).some((words) => again.has(words))"
+ },
+ {
+  "id": 93,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4382,
+  "to": 4400,
+  "put": "!(boxes.length === 0)",
+  "line": 143,
+  "what": "condition turned round",
+  "was": "boxes.length === 0"
+ },
+ {
+  "id": 94,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4395,
+  "to": 4398,
+  "put": "!==",
+  "line": 143,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 95,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4402,
+  "to": 4409,
+  "put": ";",
+  "line": 143,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 96,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4459,
+  "to": 4490,
+  "put": ";",
+  "line": 145,
+  "what": "statement gone",
+  "was": "layer.className = \"dx-melting\";"
+ },
+ {
+  "id": 97,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4493,
+  "to": 4535,
+  "put": ";",
+  "line": 146,
+  "what": "statement gone",
+  "was": "layer.setAttribute(\"aria-hidden\", \"true\");"
+ },
+ {
+  "id": 98,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4538,
+  "to": 4557,
+  "put": ";",
+  "line": 147,
+  "what": "statement gone",
+  "was": "room.append(layer);"
+ },
+ {
+  "id": 99,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4606,
+  "to": 4664,
+  "put": ";",
+  "line": 149,
+  "what": "statement gone",
+  "was": "layer.append(...boxes.map((box) => pictureOf(box, from)));"
+ },
+ {
+  "id": 100,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4667,
+  "to": 4822,
+  "put": ";",
+  "line": 150,
+  "what": "statement gone",
+  "was": "layer .animate([{ opacity: 1 }, { opacity: 0 }], { ...MOTION, fill: \"forwards\" }) .addEventListener(\"finish\", "
+ },
+ {
+  "id": 101,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4687,
+  "to": 4703,
+  "put": "",
+  "line": 151,
+  "what": "item gone",
+  "was": "{ opacity: 1 }, "
+ },
+ {
+  "id": 102,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4701,
+  "to": 4717,
+  "put": "",
+  "line": 151,
+  "what": "item gone",
+  "was": ", { opacity: 0 }"
+ },
+ {
+  "id": 103,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4689,
+  "to": 4699,
+  "put": "",
+  "line": 151,
+  "what": "property gone",
+  "was": "opacity: 1"
+ },
+ {
+  "id": 104,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4698,
+  "to": 4699,
+  "put": "2",
+  "line": 151,
+  "what": "number plus one",
+  "was": "1"
+ },
+ {
+  "id": 105,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4705,
+  "to": 4715,
+  "put": "",
+  "line": 151,
+  "what": "property gone",
+  "was": "opacity: 0"
+ },
+ {
+  "id": 106,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4722,
+  "to": 4733,
+  "put": "",
+  "line": 151,
+  "what": "property gone",
+  "was": "...MOTION, "
+ },
+ {
+  "id": 107,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4731,
+  "to": 4749,
+  "put": "",
+  "line": 151,
+  "what": "property gone",
+  "was": ", fill: \"forwards\""
+ },
+ {
+  "id": 108,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4799,
+  "to": 4814,
+  "put": ";",
+  "line": 153,
+  "what": "statement gone",
+  "was": "layer.remove();"
+ },
+ {
+  "id": 109,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 4979,
+  "to": 4998,
+  "put": "",
+  "line": 159,
+  "what": "item gone",
+  "was": "...element.children"
+ },
+ {
+  "id": 110,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5138,
+  "to": 5177,
+  "put": "!(now.length === 0 && element.textContent)",
+  "line": 163,
+  "what": "condition turned round",
+  "was": "now.length === 0 && element.textContent"
+ },
+ {
+  "id": 111,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5155,
+  "to": 5157,
+  "put": "||",
+  "line": 163,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 112,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5138,
+  "to": 5177,
+  "put": "(now.length === 0)",
+  "line": 163,
+  "what": "right half gone",
+  "was": "now.length === 0 && element.textContent"
+ },
+ {
+  "id": 113,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5138,
+  "to": 5177,
+  "put": "(element.textContent)",
+  "line": 163,
+  "what": "left half gone",
+  "was": "now.length === 0 && element.textContent"
+ },
+ {
+  "id": 114,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5149,
+  "to": 5152,
+  "put": "!==",
+  "line": 163,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 115,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5187,
+  "to": 5194,
+  "put": "",
+  "line": 163,
+  "what": "item gone",
+  "was": "element"
+ },
+ {
+  "id": 116,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5563,
+  "to": 5578,
+  "put": "!(said.has(words))",
+  "line": 177,
+  "what": "condition turned round",
+  "was": "said.has(words)"
+ },
+ {
+  "id": 117,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5586,
+  "to": 5603,
+  "put": ";",
+  "line": 178,
+  "what": "statement gone",
+  "was": "again.add(words);"
+ },
+ {
+  "id": 118,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5642,
+  "to": 5672,
+  "put": "",
+  "line": 181,
+  "what": "item gone",
+  "was": "...fresh.querySelectorAll(\"*\")"
+ },
+ {
+  "id": 119,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5731,
+  "to": 5738,
+  "put": "!(repeats)",
+  "line": 184,
+  "what": "choice turned round",
+  "was": "repeats"
+ },
+ {
+  "id": 120,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5746,
+  "to": 5763,
+  "put": "",
+  "line": 185,
+  "what": "item gone",
+  "was": "...fresh.children"
+ },
+ {
+  "id": 121,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5821,
+  "to": 5826,
+  "put": "",
+  "line": 186,
+  "what": "item gone",
+  "was": "fresh"
+ },
+ {
+  "id": 122,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 5916,
+  "to": 5921,
+  "put": "true",
+  "line": 190,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 123,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6549,
+  "to": 6588,
+  "put": "!(noting || !(\"animate\" in document.body))",
+  "line": 204,
+  "what": "condition turned round",
+  "was": "noting || !(\"animate\" in document.body)"
+ },
+ {
+  "id": 124,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6556,
+  "to": 6558,
+  "put": "&&",
+  "line": 204,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 125,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6549,
+  "to": 6588,
+  "put": "(noting)",
+  "line": 204,
+  "what": "right half gone",
+  "was": "noting || !(\"animate\" in document.body)"
+ },
+ {
+  "id": 126,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6549,
+  "to": 6588,
+  "put": "(!(\"animate\" in document.body))",
+  "line": 204,
+  "what": "left half gone",
+  "was": "noting || !(\"animate\" in document.body)"
+ },
+ {
+  "id": 127,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6590,
+  "to": 6597,
+  "put": ";",
+  "line": 204,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 128,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6604,
+  "to": 6645,
+  "put": "!(prefersReducedMotion() || document.hidden)",
+  "line": 205,
+  "what": "condition turned round",
+  "was": "prefersReducedMotion() || document.hidden"
+ },
+ {
+  "id": 129,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6627,
+  "to": 6629,
+  "put": "&&",
+  "line": 205,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 130,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6604,
+  "to": 6645,
+  "put": "(prefersReducedMotion())",
+  "line": 205,
+  "what": "right half gone",
+  "was": "prefersReducedMotion() || document.hidden"
+ },
+ {
+  "id": 131,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6604,
+  "to": 6645,
+  "put": "(document.hidden)",
+  "line": 205,
+  "what": "left half gone",
+  "was": "prefersReducedMotion() || document.hidden"
+ },
+ {
+  "id": 132,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6647,
+  "to": 6654,
+  "put": ";",
+  "line": 205,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 133,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6861,
+  "to": 6891,
+  "put": "!(!room || now - since < SEEN_MS)",
+  "line": 211,
+  "what": "condition turned round",
+  "was": "!room || now - since < SEEN_MS"
+ },
+ {
+  "id": 134,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6867,
+  "to": 6869,
+  "put": "&&",
+  "line": 211,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 135,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6861,
+  "to": 6891,
+  "put": "(!room)",
+  "line": 211,
+  "what": "right half gone",
+  "was": "!room || now - since < SEEN_MS"
+ },
+ {
+  "id": 136,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6861,
+  "to": 6891,
+  "put": "(now - since < SEEN_MS)",
+  "line": 211,
+  "what": "left half gone",
+  "was": "!room || now - since < SEEN_MS"
+ },
+ {
+  "id": 137,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6882,
+  "to": 6883,
+  "put": "<=",
+  "line": 211,
+  "what": "operator changed",
+  "was": "<"
+ },
+ {
+  "id": 138,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 6874,
+  "to": 6875,
+  "put": "+",
+  "line": 211,
+  "what": "operator changed",
+  "was": "-"
+ },
+ {
+  "id": 139,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7109,
+  "to": 7123,
+  "put": "!(wasDrawn(seen))",
+  "line": 215,
+  "what": "condition turned round",
+  "was": "wasDrawn(seen)"
+ },
+ {
+  "id": 140,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7125,
+  "to": 7147,
+  "put": ";",
+  "line": 215,
+  "what": "statement gone",
+  "was": "rooms.set(seen, room);"
+ },
+ {
+  "id": 141,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7158,
+  "to": 7174,
+  "put": "!(rooms.size === 0)",
+  "line": 217,
+  "what": "condition turned round",
+  "was": "rooms.size === 0"
+ },
+ {
+  "id": 142,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7169,
+  "to": 7172,
+  "put": "!==",
+  "line": 217,
+  "what": "operator changed",
+  "was": "==="
+ },
+ {
+  "id": 143,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7176,
+  "to": 7183,
+  "put": ";",
+  "line": 217,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 144,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7186,
+  "to": 7200,
+  "put": ";",
+  "line": 218,
+  "what": "statement gone",
+  "was": "noting = true;"
+ },
+ {
+  "id": 145,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7195,
+  "to": 7199,
+  "put": "false",
+  "line": 218,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 146,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7203,
+  "to": 8334,
+  "put": ";",
+  "line": 219,
+  "what": "statement gone",
+  "was": "queueMicrotask(() => { noting = false; const gone = new Map<Element, Set<Seen>>(); const places = new Set<Seen"
+ },
+ {
+  "id": 147,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7230,
+  "to": 7245,
+  "put": ";",
+  "line": 220,
+  "what": "statement gone",
+  "was": "noting = false;"
+ },
+ {
+  "id": 148,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7239,
+  "to": 7244,
+  "put": "true",
+  "line": 220,
+  "what": "false to true",
+  "was": "false"
+ },
+ {
+  "id": 149,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7459,
+  "to": 7505,
+  "put": "!(block.element.isConnected || !room.isConnected)",
+  "line": 225,
+  "what": "condition turned round",
+  "was": "block.element.isConnected || !room.isConnected"
+ },
+ {
+  "id": 150,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7485,
+  "to": 7487,
+  "put": "&&",
+  "line": 225,
+  "what": "operator changed",
+  "was": "||"
+ },
+ {
+  "id": 151,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7459,
+  "to": 7505,
+  "put": "(block.element.isConnected)",
+  "line": 225,
+  "what": "right half gone",
+  "was": "block.element.isConnected || !room.isConnected"
+ },
+ {
+  "id": 152,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7459,
+  "to": 7505,
+  "put": "(!room.isConnected)",
+  "line": 225,
+  "what": "left half gone",
+  "was": "block.element.isConnected || !room.isConnected"
+ },
+ {
+  "id": 153,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7665,
+  "to": 7694,
+  "put": "!(at && !at.element.isConnected)",
+  "line": 229,
+  "what": "condition turned round",
+  "was": "at && !at.element.isConnected"
+ },
+ {
+  "id": 154,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7668,
+  "to": 7670,
+  "put": "||",
+  "line": 229,
+  "what": "operator changed",
+  "was": "&&"
+ },
+ {
+  "id": 155,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7665,
+  "to": 7694,
+  "put": "(at)",
+  "line": 229,
+  "what": "right half gone",
+  "was": "at && !at.element.isConnected"
+ },
+ {
+  "id": 156,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7665,
+  "to": 7694,
+  "put": "(!at.element.isConnected)",
+  "line": 229,
+  "what": "left half gone",
+  "was": "at && !at.element.isConnected"
+ },
+ {
+  "id": 157,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7706,
+  "to": 7723,
+  "put": ";",
+  "line": 230,
+  "what": "statement gone",
+  "was": "line.unshift(at);"
+ },
+ {
+  "id": 158,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7732,
+  "to": 7747,
+  "put": ";",
+  "line": 231,
+  "what": "statement gone",
+  "was": "at = at.holder;"
+ },
+ {
+  "id": 159,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7766,
+  "to": 7768,
+  "put": "!(at)",
+  "line": 233,
+  "what": "condition turned round",
+  "was": "at"
+ },
+ {
+  "id": 160,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7770,
+  "to": 7785,
+  "put": ";",
+  "line": 233,
+  "what": "statement gone",
+  "was": "places.add(at);"
+ },
+ {
+  "id": 161,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7792,
+  "to": 7854,
+  "put": ";",
+  "line": 234,
+  "what": "statement gone",
+  "was": "gone.set(room, new Set([...(gone.get(room) ?? []), ...line]));"
+ },
+ {
+  "id": 162,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7816,
+  "to": 7843,
+  "put": "",
+  "line": 234,
+  "what": "item gone",
+  "was": "...(gone.get(room) ?? []), "
+ },
+ {
+  "id": 163,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7841,
+  "to": 7850,
+  "put": "",
+  "line": 234,
+  "what": "item gone",
+  "was": ", ...line"
+ },
+ {
+  "id": 164,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7835,
+  "to": 7837,
+  "put": "&&",
+  "line": 234,
+  "what": "operator changed",
+  "was": "??"
+ },
+ {
+  "id": 165,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7918,
+  "to": 7927,
+  "put": "",
+  "line": 237,
+  "what": "item gone",
+  "was": "...places"
+ },
+ {
+  "id": 166,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 7970,
+  "to": 7987,
+  "put": "",
+  "line": 238,
+  "what": "item gone",
+  "was": "...place.children"
+ },
+ {
+  "id": 167,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 8203,
+  "to": 8230,
+  "put": ";",
+  "line": 242,
+  "what": "statement gone",
+  "was": "meltIn(room, boxes, again);"
+ },
+ {
+  "id": 168,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 8270,
+  "to": 8322,
+  "put": ";",
+  "line": 244,
+  "what": "statement gone",
+  "was": "part.animate([{ opacity: 0.1, offset: 0 }], MOTION);"
+ },
+ {
+  "id": 169,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 8284,
+  "to": 8311,
+  "put": "",
+  "line": 244,
+  "what": "item gone",
+  "was": "{ opacity: 0.1, offset: 0 }"
+ },
+ {
+  "id": 170,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 8286,
+  "to": 8300,
+  "put": "",
+  "line": 244,
+  "what": "property gone",
+  "was": "opacity: 0.1, "
+ },
+ {
+  "id": 171,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 8298,
+  "to": 8309,
+  "put": "",
+  "line": 244,
+  "what": "property gone",
+  "was": ", offset: 0"
+ },
+ {
+  "id": 172,
+  "file": "apps/web/src/components/ui/melt.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/ui/melt.test.tsx"
+  ],
+  "from": 8295,
+  "to": 8298,
+  "put": "1.1",
+  "line": 244,
+  "what": "number plus one",
+  "was": "0.1"
+ }
+]
