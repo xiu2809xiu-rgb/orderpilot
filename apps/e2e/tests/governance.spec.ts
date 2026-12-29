@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { request } from "@playwright/test";
+import { request, type Page } from "@playwright/test";
 import {
   DEMO_PERSONAS,
   HEADERS,
@@ -33,6 +33,28 @@ const copy = {
   fromRole: "SUPPORT",
   toRole: "LOGISTICS",
 } satisfies CopyRoleBody;
+
+/**
+ * How far apart the marks of the System admin's column stand, in pixels: the
+ * first `mark` of each of its cells that has one.
+ */
+async function spreadOf(page: Page, mark: string): Promise<number> {
+  const cells = page.locator("main tbody td:nth-child(2)");
+  // One lock of each kind: what is always held, and what never is.
+  for (const kind of [/^Cannot be revoked/, /^Cannot be granted/]) {
+    await expect(cells.getByRole("img", { name: kind }).first()).toBeVisible();
+  }
+  const middles = await cells.evaluateAll(
+    (all, wanted) =>
+      all.flatMap((cell) => {
+        const box = cell.querySelector(wanted)?.getBoundingClientRect();
+        return box ? [box.x + box.width / 2] : [];
+      }),
+    mark,
+  );
+  expect(middles.length).toBeGreaterThan(2);
+  return Math.max(...middles) - Math.min(...middles);
+}
 
 test.describe("Governance: the role and permission matrix", () => {
   test("the system admin can copy a role", async ({ page }) => {
@@ -70,13 +92,6 @@ test.describe("Governance: the role and permission matrix", () => {
     const cells = page.locator("main tbody").getByRole("cell");
     expect(await cells.filter({ hasText: "Yes" }).count()).toBeGreaterThan(0);
     await expect(page.locator("main").getByRole("switch")).toHaveCount(0);
-    // A padlock beside a tick leaves it in the line of its column.
-    const ticks = page.locator("main tbody td:nth-child(2) .lucide-check");
-    const places = await ticks.evaluateAll((all) =>
-      all.map((one) => Math.round(one.getBoundingClientRect().x)),
-    );
-    expect(places.length).toBeGreaterThan(1);
-    expect(new Set(places).size).toBe(1);
     await checkPage(page);
     await expectRefused(
       "SYSTEM_ADMIN",
@@ -102,6 +117,19 @@ test.describe("Governance: the role and permission matrix", () => {
     await expect(details).toContainText(
       "a demo sign-in never holds this permission",
     );
+  });
+
+  test("a padlock leaves the marks of its column in one line, for whoever reads and for whoever changes", async ({
+    page,
+  }) => {
+    await signInAs(page, "SYSTEM_ADMIN");
+    await page.goto("/governance");
+    // A tick with a lock beside it, a tick alone, and a lock alone.
+    expect(await spreadOf(page, "svg")).toBeLessThan(1);
+
+    await signInAs(page, "SYSTEM_ADMIN", { by: "password" });
+    await page.goto("/governance");
+    expect(await spreadOf(page, '[role="switch"]')).toBeLessThan(1);
   });
 });
 
