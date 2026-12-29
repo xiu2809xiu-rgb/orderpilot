@@ -1,4 +1,5 @@
 import { authRoutes, ROLES } from "@orderpilot/shared";
+import { QueryObserver } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -10,6 +11,7 @@ import i18n from "@/i18n";
 import { allFeatures } from "@/features/registry";
 import { ApiError } from "@/lib/api/errors";
 import { apiClient } from "@/lib/api/instance";
+import { queryClient } from "@/lib/query";
 import { mockApi, sessionFor } from "@/test/fixtures";
 import { renderApp, resetApp } from "@/test/render";
 import { App } from "./App";
@@ -336,6 +338,13 @@ describe("a session that ends", () => {
 
     const draft = await screen.findByLabelText("Draft");
     await user.type(draft, "half-written reply");
+    // Something else on the page, which asks the server.
+    const asked = vi.fn(() => Promise.resolve("answer"));
+    const leave = new QueryObserver(queryClient, {
+      queryKey: ["on the page"],
+      queryFn: asked,
+    }).subscribe(() => undefined);
+    expect(asked).toHaveBeenCalledTimes(1);
 
     // The API forgets the session; the next call fails and the refresh fails.
     api.state.session = null;
@@ -350,12 +359,25 @@ describe("a session that ends", () => {
       "half-written reply",
     );
 
+    // It knows who it was.
+    await user.click(
+      within(dialog).getByRole("button", { name: "Sign in with email" }),
+    );
+    expect(within(dialog).getByLabelText("Email")).toHaveValue(
+      sessionFor("SUPPORT").user.email,
+    );
+
     await user.click(within(dialog).getByRole("button", { name: /Support/ }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
     expect(screen.getByLabelText("Draft")).toHaveValue("half-written reply");
     expect(router.state.location.pathname).toBe("/notes");
+    // What the page shows may have failed in between, so it is asked again.
+    await waitFor(() => {
+      expect(asked).toHaveBeenCalledTimes(2);
+    });
+    leave();
   });
 });
 

@@ -58,6 +58,7 @@ describe("the direct address of the demo's database (#731)", () => {
       "https://ep-calm-sea-1234.region.example.com/orderpilot",
     ],
     ["without a database", "postgresql://owner@db.example.com/"],
+    ["without a host", "postgresql:///orderpilot"],
   ])("refuses one that is %s", (_what, url) => {
     expect(over(POOLED, url)).toEqual({
       ok: false,

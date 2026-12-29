@@ -32,6 +32,7 @@ function resetWith(
   const flushdb = vi.fn(
     options.flush ?? (() => note("redis").then(() => "OK")),
   );
+  const limits: (number | undefined)[] = [];
   const reset = new DemoReset(
     {
       appEnv: options.appEnv ?? "demo",
@@ -51,7 +52,11 @@ function resetWith(
     } as unknown as AuditEventRepository,
     { record } as unknown as AuditService,
     {
-      transaction: async (work: () => Promise<unknown>) => {
+      transaction: async (
+        work: () => Promise<unknown>,
+        { timeoutMs }: { timeoutMs?: number } = {},
+      ) => {
+        limits.push(timeoutMs);
         const answer = await work();
         steps.push("commit");
         return answer;
@@ -61,7 +66,7 @@ function resetWith(
     { delete: deleteFile },
     options.seed ?? (() => note("seed")),
   );
-  return { reset, steps, record, deleteFile, flushdb };
+  return { reset, steps, limits, record, deleteFile, flushdb };
 }
 
 afterEach(() => {
@@ -100,6 +105,12 @@ describe("putting the demo back to its sample data (#731)", () => {
     );
   });
 
+  it("gives the transaction minutes: Prisma ends one after five seconds, and a far database takes longer", async () => {
+    const { reset, limits } = resetWith();
+    await reset.run("db-2026-12-29.dump");
+    expect(limits).toEqual([300_000]);
+  });
+
   it.each([
     ["the settings of another server", { appEnv: "production" }, "APP_ENV"],
     ["a database that is not the demo's", { seeded: false }, "The seed"],
@@ -127,13 +138,14 @@ describe("putting the demo back to its sample data (#731)", () => {
   it("tries a file a second time, and says how many stayed", async () => {
     const once = new Set<string>();
     const { reset, deleteFile } = resetWith({
-      deleteFile: (key) => {
-        if (key.endsWith("a.pdf")) return Promise.reject(new Error("down"));
+      deleteFile: async (key) => {
+        // A store answers later, never at once.
+        await new Promise((resolve) => setImmediate(resolve));
+        if (key.endsWith("a.pdf")) throw new Error("down");
         if (key.endsWith("b.pdf") && !once.has(key)) {
           once.add(key);
-          return Promise.reject(new Error("a hiccup"));
+          throw new Error("a hiccup");
         }
-        return Promise.resolve();
       },
     });
     await expect(reset.run("db-2026-12-29.dump")).resolves.toMatchObject({
