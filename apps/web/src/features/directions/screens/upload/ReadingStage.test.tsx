@@ -46,6 +46,7 @@ function card(
         onCancel={nothing}
         onDemo={nothing}
         onAgain={nothing}
+        focusOnOpen={false}
         {...over}
       />
     </QueryClientProvider>
@@ -164,6 +165,35 @@ describe("the end of a reading", () => {
     // Another try is a wait again.
     now({ sending: sending(0) });
     expect(said()).toBe("");
+  });
+
+  it("is said of a file that the server had read before, since it was just sent", () => {
+    const { now } = card({ sending: sending(0) }, { status: "READ" });
+    now({ documentId: STORED_ID });
+    expect(said()).toBe("Reading is finished");
+  });
+
+  it("is said when another try has ended", async () => {
+    const { client } = card(
+      { documentId: STORED_ID },
+      { status: "FAILED", reasonCode: "timed_out", counts: null },
+    );
+    for (const [status, words] of [
+      ["READING", ""],
+      ["READ", "Reading is finished"],
+    ]) {
+      act(() => {
+        client.setQueryData(getDocumentsReadQueryKey(STORED_ID), {
+          data: documentView({ status }),
+        });
+      });
+      await waitFor(() => {
+        expect(screen.queryAllByRole("progressbar")).toHaveLength(
+          status === "READING" ? 1 : 0,
+        );
+      });
+      expect(said()).toBe(words);
+    }
   });
 
   it("is not said of a document that was read before the page opened", () => {

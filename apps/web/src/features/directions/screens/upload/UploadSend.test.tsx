@@ -26,6 +26,7 @@ import {
   signInAsSupport,
   stubDemo,
   upload,
+  type User,
 } from "./uploadHarness";
 
 beforeAll(async () => {
@@ -319,6 +320,36 @@ describe("sending a file to be stored", () => {
     expect(heading).toHaveFocus();
   });
 
+  it("follows the next file in one card as well", async () => {
+    serveStore();
+    const { user } = await addPdfs(pdf("first.pdf"), pdf("second.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    await screen.findByText("Read 1 page and 12 pieces of text");
+    const store = serveSlowly("second.pdf");
+    await user.click(screen.getByRole("button", { name: "Add another file" }));
+    await answer(user, "synthetic");
+    await user.click(read());
+    const heading = await card("second.pdf");
+    store.release();
+    expect(
+      await screen.findByText("Read 1 page and 12 pieces of text"),
+    ).toBeVisible();
+    expect(heading).toHaveFocus();
+  });
+
+  it("takes no other answer to the question while the file is on its way", async () => {
+    const store = serveSlowly("slow.pdf");
+    const { user } = await addPdfs(pdf("slow.pdf"));
+    await answer(user, "synthetic");
+    const real = screen.getByRole("radio", { name: "A real document" });
+    expect(real).toBeEnabled();
+    await user.click(read());
+    expect(real).toBeDisabled();
+    store.release();
+    await screen.findByText("Read 1 page and 12 pieces of text");
+  });
+
   it("tells a screen reader that it works for as long as the file is on its way, also behind the card", async () => {
     const store = serveSlowly("slow.pdf");
     const { user } = await addPdfs(pdf("slow.pdf"));
@@ -446,6 +477,8 @@ describe("sending a file to be stored", () => {
     });
     expect(router.state.location.search).toBe(other);
     expect(await card("other.pdf")).toBeVisible();
+    // A card of its own: nobody waited for this one to be read.
+    expect(screen.queryByText("Reading is finished")).toBeNull();
   });
 
   it.each([
@@ -556,6 +589,43 @@ describe("sending a file to be stored", () => {
       within(alert).getByRole("button", { name: "Copy Trace ID" }),
     ).toBeVisible();
     expect(screen.queryByText("Read 1 page and 12 pieces of text")).toBeNull();
+  });
+
+  it.each([
+    [
+      "another file is added",
+      (user: User) =>
+        user.upload(screen.getByLabelText("Documents to upload"), pdf("b.pdf")),
+    ],
+    [
+      "the file is taken out",
+      (user: User) =>
+        user.click(screen.getByRole("button", { name: "Remove po.pdf" })),
+    ],
+    [
+      "the demo is opened and left again",
+      async (user: User) => {
+        await user.click(
+          screen.getByRole("button", { name: "Use the demo purchase order" }),
+        );
+        for (const name of ["Start again", "Leave the review"]) {
+          await user.click(await screen.findByRole("button", { name }));
+        }
+        await screen.findByRole("heading", { name: "Add documents" });
+      },
+    ],
+  ])("takes the reason away when %s", async (_, act) => {
+    stubDemo();
+    refuse(400, {
+      code: "VALIDATION_FAILED",
+      details: [{ path: "document", message: "encrypted" }],
+    });
+    const { user } = await addPdfs(pdf("po.pdf"));
+    await answer(user, "synthetic");
+    await user.click(read());
+    expect(await screen.findByText(/This PDF is protected/)).toBeVisible();
+    await act(user);
+    expect(screen.queryByText(/This PDF is protected/)).toBeNull();
   });
 
   it("words a 413 as too large, with no code in the answer, and a 429 as a limit", async () => {

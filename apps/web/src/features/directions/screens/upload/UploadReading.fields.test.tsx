@@ -276,19 +276,25 @@ describe("a document whose fields could not be read", () => {
 });
 
 describe("a sample file that was read", () => {
-  it("keeps Open the demo review under its fields, and offers none for another file", async () => {
-    serveViews(
-      documentView({ status: "NEEDS_REVIEW", name: "po-boxed-so-0102.pdf" }),
-    );
-    serveFields();
-    upload(undefined, ADDRESS);
-    expect(
-      await screen.findByRole("button", { name: "Open the demo review" }),
-    ).toBeVisible();
-    expect(
-      await screen.findByRole("group", { name: "Fields found" }),
-    ).toBeVisible();
-  });
+  it.each([
+    ["po-boxed-so-0102.pdf", "NEEDS_REVIEW", 1],
+    // A person has answered for it: there is nothing left to try.
+    ["po-boxed-so-0102.pdf", "CONFIRMED", 0],
+    ["po.pdf", "NEEDS_REVIEW", 0],
+  ])(
+    "has Open the demo review under its fields while they wait for a person, and no other file has (%s, %s)",
+    async (name, status, offers) => {
+      serveViews(documentView({ status, name }));
+      serveFields();
+      upload(undefined, ADDRESS);
+      expect(
+        await screen.findByRole("group", { name: "Fields found" }),
+      ).toBeVisible();
+      expect(
+        screen.queryAllByRole("button", { name: "Open the demo review" }),
+      ).toHaveLength(offers);
+    },
+  );
 });
 
 describe("accessibility of each end", () => {

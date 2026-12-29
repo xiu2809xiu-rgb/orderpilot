@@ -29,7 +29,7 @@ export function ReadingStage({
   onCancel,
   onDemo,
   onAgain,
-  focusOnOpen = false,
+  focusOnOpen,
   startPage,
 }: {
   /** The file while it is on its way; null once it is stored. */
@@ -41,7 +41,7 @@ export function ReadingStage({
   onDemo: (sample: PreviewName) => void;
   onAgain: () => void;
   /** True when the card takes the place of the Read button that was just pressed, which leaves the page. */
-  focusOnOpen?: boolean;
+  focusOnOpen: boolean;
   /** The page the address asks for, from a link in Spark. */
   startPage?: number;
 }) {

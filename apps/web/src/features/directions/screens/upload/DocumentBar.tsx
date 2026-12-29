@@ -7,12 +7,12 @@ import type { DocumentWait } from "./readingWait";
 export function DocumentBar({
   name,
   wait,
-  stalled = false,
+  stalled,
 }: {
   name: string;
   wait: DocumentWait;
   /** The server could not be asked, so nobody knows whether it still goes on. */
-  stalled?: boolean;
+  stalled: boolean;
 }) {
   const { t } = useTranslation("directions-intake");
   const { doing, done, steps, share, count, running } = wait;

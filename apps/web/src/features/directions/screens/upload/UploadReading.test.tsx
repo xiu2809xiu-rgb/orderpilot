@@ -267,7 +267,9 @@ describe("following the reading of a stored document", () => {
         );
       }),
     );
-    upload(undefined, ADDRESS);
+    const client = createQueryClient();
+    client.setQueryData(["something", "else"], "on the page");
+    upload(client, ADDRESS);
     expect(await screen.findByText("Reading did not finish")).toBeVisible();
     expect(
       screen.getByText("Reading took too long and was stopped."),
@@ -283,6 +285,10 @@ describe("following the reading of a stored document", () => {
       }),
     ).toBeVisible();
     expect(retried).toBe(1);
+    // It asks about this document again, and about nothing else.
+    expect(client.getQueryState(["something", "else"])?.isInvalidated).toBe(
+      false,
+    );
     expect(seen).toEqual(["at rest", "working", "gone"]);
     // The button has gone with its message, and the keyboard is still in the card.
     expect(screen.getByRole("heading", { name: "po.pdf" })).toHaveFocus();
@@ -408,6 +414,8 @@ describe("following the reading of a stored document", () => {
     upload(undefined, ADDRESS);
     const reason = await says("Could not check how reading is going");
     const before = calls;
+    // Asked once more before it says so, and not again and again.
+    expect(before).toBe(2);
     await waitFor(
       () => {
         expect(calls).toBeGreaterThan(before + 2);

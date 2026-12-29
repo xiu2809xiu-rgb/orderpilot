@@ -50,10 +50,12 @@ export function AddStage({
   const readButton = useRef<HTMLButtonElement>(null);
   // The card that had the focus has gone, and its file was not stored: back to
   // the button that sent it, with the reason above it.
-  const wasHidden = useRef(false);
   useEffect(() => {
-    if (wasHidden.current && !hidden) readButton.current?.focus();
-    wasHidden.current = hidden;
+    if (!hidden) return;
+    const button = readButton.current;
+    return () => {
+      button?.focus();
+    };
   }, [hidden]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

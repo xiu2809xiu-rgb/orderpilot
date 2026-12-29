@@ -157,6 +157,24 @@ describe("long work", () => {
     },
   );
 
+  it("listens for who is signed in only while it works", () => {
+    const stopped = vi.fn();
+    vi.spyOn(useSessionStore, "subscribe").mockReturnValueOnce(stopped);
+    const work = startWork("Preparing the file");
+    expect(stopped).not.toHaveBeenCalled();
+    work.end();
+    expect(stopped).toHaveBeenCalledOnce();
+  });
+
+  it("is at its beginning, and not at a broken number, when there is no row", () => {
+    const work = startWork("Preparing the file");
+    work.tell(0, 0);
+    passes(400);
+    expect(screen.getByText("0 of 0 rows")).toBeVisible();
+    expect(bar()).toHaveAttribute("aria-valuenow", "0");
+    then(work.end);
+  });
+
   it("counts one row as one", () => {
     const work = startWork("Preparing the file");
     work.tell(1, 1);

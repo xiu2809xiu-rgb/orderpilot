@@ -56,6 +56,9 @@ describe("the upload screen", () => {
         "PDF up to 10 MB, PNG or JPEG up to 8 MB, XLSX up to 5 MB, CSV up to 2 MB. Up to 5 files.",
       ),
     ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Upload and review" }),
+    ).toBeVisible();
     // The line says it is a demo on synthetic documents (ADR 0054 decision 6).
     expect(
       screen.getByText(
@@ -66,12 +69,21 @@ describe("the upload screen", () => {
     expect(
       screen.getByRole("button", { name: "Read with Spark" }),
     ).toBeDisabled();
+    expect(
+      screen.getByText("Add a file or use the demo purchase order first."),
+    ).toBeVisible();
+    // With no file there is no list of files, and nothing to say about one.
+    expect(screen.queryByRole("list", { name: "Files to read" })).toBeNull();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
-  it("gives a role that may not upload the reason, not the form", async () => {
+  it.each([
+    ["a role that may not upload", sessionFor("WAREHOUSE")],
+    ["somebody whose session has just ended", null],
+  ])("gives %s the reason, not the form", async (_, session) => {
     useSessionStore.setState({
-      status: "active",
-      session: sessionFor("WAREHOUSE"),
+      status: session ? "active" : "anonymous",
+      session,
     });
     upload();
     expect(
@@ -125,6 +137,8 @@ describe("the upload screen", () => {
       }),
     );
     expect(within(notes).queryByText(/invoice.pdf says/)).toBeNull();
+    // The button that was pressed has gone with its message.
+    expect(screen.getByRole("button", { name: "Choose files" })).toHaveFocus();
   });
 
   it("refuses a file over the size limit without reading it", async () => {

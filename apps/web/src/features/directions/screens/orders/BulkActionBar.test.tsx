@@ -2,9 +2,24 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { held } from "@/test/held";
 import { BulkActionBar } from "./BulkActionBar";
 import { loadNamespaces, makeRow } from "./ordersTestKit";
 import type { OrderRow } from "./orderRow";
+
+const excel = vi.hoisted(() => ({ until: Promise.resolve() }));
+vi.mock("@/components/common/data-table/export/excel", () => ({
+  toXlsx: async (_: unknown, rows: readonly { orderNo: string }[]) => {
+    await excel.until;
+    return rows.map(({ orderNo }) => orderNo).join();
+  },
+}));
+const files = vi.hoisted(() => [] as string[][]);
+vi.mock("@/components/common/data-table/export/download", () => ({
+  CSV_MIME: "text/csv",
+  XLSX_MIME: "xlsx",
+  downloadFile: (...file: string[]) => files.push(file),
+}));
 
 // PrintButton reads the "list-page" namespace, which the shared
 // loadNamespaces() does not carry: with no Suspense boundary around this
@@ -16,7 +31,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  files.length = 0;
 });
 
 const columns = [
@@ -45,18 +60,10 @@ describe("the bulk-action bar", () => {
 
   it("says how many are ticked, and offers Export, Print and Clear", async () => {
     const onClear = vi.fn();
-    const rows = [makeRow()];
-    // jsdom has no object URLs; the click only needs to run without throwing.
-    const createObjectURL = vi.fn(() => "blob:mock");
-    vi.stubGlobal("URL", {
-      ...URL,
-      createObjectURL,
-      revokeObjectURL: vi.fn(),
-    });
     render(
       <BulkActionBar
         count={1}
-        rows={rows}
+        rows={[makeRow()]}
         columns={columns}
         title="Orders"
         filters={["Past due"]}
@@ -75,15 +82,55 @@ describe("the bulk-action bar", () => {
       screen.getByRole("group", { name: "Actions for the ticked orders" }),
     ).toContainElement(count);
     expect(screen.getByRole("button", { name: "Print" })).toBeVisible();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Export" }));
-    // It takes the ticked rows, on whichever page they stand.
-    expect(screen.queryByText(/rows on this page/)).toBeNull();
-    await user.click(screen.getByRole("menuitem", { name: "Export as CSV" }));
-    await waitFor(() => {
-      expect(createObjectURL).toHaveBeenCalledOnce();
-    });
-    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByRole("button", { name: "Export" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it("puts the ticked orders in a file, and takes no second export until it is there", async () => {
+    const book = held();
+    excel.until = book.promise;
+    const [one, two] = ["SO-2042", "SO-2043"];
+    render(
+      <BulkActionBar
+        count={2}
+        rows={[makeRow({ orderNo: one }), makeRow({ orderNo: two })]}
+        columns={columns}
+        title="Orders"
+        filters={[]}
+        onClear={vi.fn()}
+      />,
+    );
+    const user = userEvent.setup();
+    const choose = async (name: string) => {
+      await user.click(screen.getByRole("button", { name: "Export" }));
+      await user.click(screen.getByRole("menuitem", { name }));
+    };
+    await choose("Export as Excel");
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    for (const name of ["Export as CSV", "Export as Excel"]) {
+      const item = screen.getByRole("menuitem", { name });
+      expect(item).toHaveAttribute("aria-disabled", "true");
+      await user.click(item);
+    }
+    // The menu holds the two and no more: every ticked order goes in, on whichever page it stands.
+    expect(screen.getByRole("menu")).toHaveTextContent(
+      /^Export as CSVExport as Excel$/,
+    );
+    await user.keyboard("{Escape}");
+    expect(files).toEqual([]);
+    book.release();
+    await waitFor(() => {
+      expect(files).toEqual([["orders.xlsx", `${one},${two}`, "xlsx"]]);
+    });
+    await choose("Export as CSV");
+    await waitFor(() => {
+      expect(files).toHaveLength(2);
+    });
+    expect(files[1]).toEqual([
+      "orders.csv",
+      expect.stringMatching(/Order\r?\nSO-2042\r?\nSO-2043/),
+      "text/csv",
+    ]);
   });
 });

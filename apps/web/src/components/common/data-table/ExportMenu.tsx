@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MenuAction } from "./MenuAction";
@@ -23,21 +22,18 @@ export interface ExportOptions<Row> {
   ) => Promise<readonly Row[]>;
 }
 
-interface ExportMenuProps<Row> extends ExportOptions<Row> {
-  columns: readonly DataTableColumn<Row>[];
-  /** The rows on this page. */
-  rows: readonly Row[];
-}
-
-/** CSV and Excel export of the shown columns. Excel's library loads on first use. */
+/** CSV and Excel export of exactly these rows. Excel's library loads on first use. */
 export function ExportMenu<Row>({
   columns,
   rows,
   fileName,
-  loadRows,
-}: ExportMenuProps<Row>) {
+}: {
+  columns: readonly DataTableColumn<Row>[];
+  rows: readonly Row[];
+  fileName: string;
+}) {
   const { t } = useTranslation("components");
-  const { run, running } = useExport(columns, rows, { fileName, loadRows });
+  const { run, running } = useExport(columns, rows, { fileName });
 
   return (
     <DropdownMenu>
@@ -48,11 +44,6 @@ export function ExportMenu<Row>({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {loadRows ? null : (
-          <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-            {t("table.exportPageNote")}
-          </DropdownMenuLabel>
-        )}
         <MenuAction off={running} onRun={() => void run("csv")}>
           {t("table.exportCsv")}
         </MenuAction>

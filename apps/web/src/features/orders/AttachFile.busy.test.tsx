@@ -104,9 +104,12 @@ describe("the Attach dialog while the upload is on its way", () => {
       await dialog.findByRole("radio", { name: /Synthetic demo data/ }),
     );
     const attach = dialog.getByRole("button", { name: "Attach" });
+    const remove = dialog.getByRole("button", { name: "Remove scan.pdf" });
+    expect(remove).toBeEnabled();
     await user.click(attach);
 
     expect(attach).toHaveAttribute("aria-busy", "true");
+    expect(remove).toBeDisabled();
     await user.click(attach);
     await user.click(dialog.getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");
@@ -151,6 +154,10 @@ describe("the Attach dialog while the upload is on its way", () => {
       name: "Attaching scan.pdf",
     });
     expect(bar).toHaveAttribute("aria-valuenow", "0");
+    // Its light runs in the part that is under way: the file, then the order.
+    const lit = () =>
+      [...bar.children].map((part) => part.hasAttribute("data-running"));
+    expect(lit()).toEqual([true, false]);
     act(() => {
       link.sent(9);
     });
@@ -167,6 +174,7 @@ describe("the Attach dialog while the upload is on its way", () => {
       expect(bar).toHaveAttribute("aria-valuenow", "50");
     });
     expect(bar).not.toHaveAttribute("aria-valuetext");
+    expect(lit()).toEqual([false, true]);
     linking.open();
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
