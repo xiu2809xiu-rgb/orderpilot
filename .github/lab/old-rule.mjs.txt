@@ -1,0 +1,7 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const file = "packages/shared/src/audit-viewer/query.ts";
+const text = readFileSync(file, "utf8");
+const line = '  "-refused",\n';
+if (text.split(line).length !== 2) throw new Error("the line is not there once");
+writeFileSync(file, text.split(line).join(""));
+console.log("the old rule is back");
