@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftOver, reportLines } from "./demo-reset-report.js";
+import { failureWords, leftOver, reportLines } from "./demo-reset-report.js";
 import type { DemoResetResult } from "./demo-reset.service.js";
 
 const clean: DemoResetResult = {
@@ -25,6 +25,16 @@ describe("what the demo reset prints (#731)", () => {
     const result = { ...clean, filesLeft: 1 };
     expect(lines(result)).toContain("LEFT OVER: 1 file in the document store");
     expect(leftOver(result)).toBe(true);
+  });
+
+  it("names an error and its code, and never shows its message", () => {
+    const error = (code?: unknown) =>
+      Object.assign(new TypeError("password=hunter2"), { code });
+    expect(failureWords(error("P2010"))).toBe("TypeError P2010");
+    expect(failureWords(error("ECONNREFUSED"))).toBe("TypeError ECONNREFUSED");
+    expect(failureWords(error())).toBe("TypeError");
+    expect(failureWords(error("a row: 1, 2"))).toBe("TypeError");
+    expect(failureWords("password=hunter2")).toBe("NonError");
   });
 
   it("names a Redis that did not answer", () => {

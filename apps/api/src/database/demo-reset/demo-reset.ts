@@ -6,7 +6,6 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "../../app.module.js";
 import { nestOptions } from "../../bootstrap/nest-options.js";
 import { applyDemoScenario } from "../../common/demo-scenario.js";
-import { errorNameOf } from "../../common/error-name.js";
 import { AppConfig } from "../../config/app-config.js";
 import { ConfigError } from "../../config/config-error.js";
 import {
@@ -17,7 +16,7 @@ import {
 import { seedWith } from "../seed/run-seed.js";
 import { refusalOfSettings } from "./demo-only.js";
 import { EXIT, USAGE, parseDemoResetArgs } from "./demo-reset-args.js";
-import { leftOver, reportLines } from "./demo-reset-report.js";
+import { failureWords, leftOver, reportLines } from "./demo-reset-report.js";
 import { DemoResetRefused } from "./demo-reset.service.js";
 import { demoResetOf } from "./demo-reset.wiring.js";
 import { overDirectUrl } from "./direct-url.js";
@@ -65,7 +64,8 @@ async function main(mode: "check" | "run", backup: string): Promise<number> {
     for (const line of reportLines(result, backup)) print(line);
     return leftOver(result) ? EXIT.leftOver : EXIT.done;
   } finally {
-    await app.close();
+    // What is done is done: trouble with closing must not be told as a failure.
+    await app.close().catch(() => undefined);
   }
 }
 
@@ -74,13 +74,11 @@ try {
   loadEnvFiles();
   code = await main(args.mode, args.backup);
 } catch (error) {
-  // Only our own words or the name of an error: a message from elsewhere could
-  // carry a connection string or a row.
   const refused = error instanceof DemoResetRefused;
   const why =
     refused || error instanceof ConfigError
       ? error.message
-      : errorNameOf(error);
+      : failureWords(error);
   process.stderr.write(
     refused ? `Not reset. ${why}\n` : `The reset could not run. ${why}\n`,
   );

@@ -1,3 +1,4 @@
+import { errorNameOf } from "../../common/error-name.js";
 import type { DemoResetResult } from "./demo-reset.service.js";
 
 const count = (n: number, one: string, many: string): string =>
@@ -19,6 +20,18 @@ export function reportLines(result: DemoResetResult, backup: string): string[] {
       ? []
       : ["LEFT OVER: Redis did not answer, so old jobs are still in it."]),
   ];
+}
+
+/**
+ * An error by its name and its short code, such as P2010 or ECONNREFUSED. Never
+ * its message, which could carry a connection string or a row.
+ */
+export function failureWords(error: unknown): string {
+  const code: unknown =
+    error instanceof Error && "code" in error ? error.code : undefined;
+  return typeof code === "string" && /^[A-Z][A-Z0-9_]{2,30}$/.test(code)
+    ? `${errorNameOf(error)} ${code}`
+    : errorNameOf(error);
 }
 
 /** True when a person has something to look at. */

@@ -286,8 +286,7 @@ describe("the nightly reset of the demo (#731, ADR 0126)", () => {
     const reset = events.filter((event) => event.action === "demo.reset");
     expect(reset).toHaveLength(1);
     expect(reset[0]).toMatchObject({
-      actorKind: "system",
-      actorLabel: "demo reset",
+      actor: { kind: "system", name: "demo reset" },
       entityType: "System",
       entityId: "database",
       changes: { backup: BACKUP, orders: 1, documents: 1 },
