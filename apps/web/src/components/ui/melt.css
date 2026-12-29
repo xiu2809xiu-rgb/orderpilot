@@ -1,0 +1,13 @@
+/* What the blocks of a placeholder leave behind when the words they stand for
+   are there: still pictures of them that melt away over the words (melt.ts).
+   They take no room and no press, so nothing on the page moves. */
+.dx-melting {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.dx-melting > i {
+  box-sizing: border-box;
+  position: absolute;
+}

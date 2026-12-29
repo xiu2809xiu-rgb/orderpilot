@@ -11,8 +11,9 @@ import { useLocation } from "react-router";
 // Direct paths, never the "@/components/common" barrel: the barrel would put
 // every common component in the entry chunk (docs/architecture/patterns.md).
 import { Toaster } from "@/components/common/Toaster";
+import { melt } from "@/components/ui/placeholderRef";
 import { featureNamespaces } from "@/features/nav";
-import { whenIdle } from "@/lib/deferred";
+import { prefetch, whenIdle } from "@/lib/deferred";
 import { loadRecordTabs } from "@/lib/loadRecordTabs";
 import { DemoMark } from "./DemoMark";
 import type { LiveUpdatesProps } from "./LiveUpdates";
@@ -115,6 +116,7 @@ export function AppShell() {
   useEffect(
     () =>
       whenIdle(() => {
+        prefetch(melt);
         void loadPalette().catch(() => undefined);
         void loadSessionEnded().catch(() => undefined);
         setLive(true);
