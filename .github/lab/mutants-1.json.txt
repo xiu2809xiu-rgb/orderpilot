@@ -1,0 +1,212 @@
+[
+ {
+  "id": 4,
+  "file": "apps/web/src/lib/useKeepFocus.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useKeepFocus.test.tsx"
+  ],
+  "from": 563,
+  "to": 608,
+  "put": "(on.current === null)",
+  "line": 17,
+  "what": "right half gone",
+  "was": "on.current === null || on.current.isConnected"
+ },
+ {
+  "id": 12,
+  "file": "apps/web/src/lib/useKeepFocus.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useKeepFocus.test.tsx"
+  ],
+  "from": 774,
+  "to": 793,
+  "put": "",
+  "line": 21,
+  "what": "property gone",
+  "was": "preventScroll: true"
+ },
+ {
+  "id": 13,
+  "file": "apps/web/src/lib/useKeepFocus.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/lib/useKeepFocus.test.tsx"
+  ],
+  "from": 789,
+  "to": 793,
+  "put": "false",
+  "line": 21,
+  "what": "true to false",
+  "was": "true"
+ },
+ {
+  "id": 179,
+  "file": "apps/web/src/components/common/Toaster.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/toast.test.tsx"
+  ],
+  "from": 6646,
+  "to": 6684,
+  "put": "(cards.size === 0)",
+  "line": 209,
+  "what": "left half gone",
+  "was": "items.length === 0 && cards.size === 0"
+ },
+ {
+  "id": 210,
+  "file": "apps/web/src/components/common/data-table/useExport.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/common/data-table/useExport.test.tsx"
+  ],
+  "from": 2359,
+  "to": 2366,
+  "put": ";",
+  "line": 59,
+  "what": "return gone",
+  "was": "return;"
+ },
+ {
+  "id": 315,
+  "file": "apps/web/src/components/list-page/PrintButton.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/components/list-page/PrintButton.test.tsx"
+  ],
+  "from": 914,
+  "to": 921,
+  "put": "",
+  "line": 27,
+  "what": "property gone",
+  "was": ", pages"
+ },
+ {
+  "id": 455,
+  "file": "apps/web/src/features/directions/screens/upload/DocumentBar.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx"
+  ],
+  "from": 1086,
+  "to": 1105,
+  "put": "(!stalled)",
+  "line": 36,
+  "what": "left half gone",
+  "was": "running && !stalled"
+ },
+ {
+  "id": 537,
+  "file": "apps/web/src/features/directions/screens/upload/useDocumentReading.ts",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/ReadingStage.test.tsx"
+  ],
+  "from": 1846,
+  "to": 1891,
+  "put": "(!isGone(q.state.error))",
+  "line": 41,
+  "what": "left half gone",
+  "was": "documentId !== null && !isGone(q.state.error)"
+ },
+ {
+  "id": 661,
+  "file": "apps/web/src/features/directions/screens/upload/ReadingStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadFiles.test.tsx"
+  ],
+  "from": 4280,
+  "to": 4344,
+  "put": "(document.status === \"NEEDS_REVIEW\")",
+  "line": 116,
+  "what": "left half gone",
+  "was": "document.status === \"READ\" || document.status === \"NEEDS_REVIEW\""
+ },
+ {
+  "id": 670,
+  "file": "apps/web/src/features/directions/screens/upload/ReadingStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadFiles.test.tsx"
+  ],
+  "from": 4561,
+  "to": 4576,
+  "put": ";",
+  "line": 123,
+  "what": "statement gone",
+  "was": "onDemo(sample);"
+ },
+ {
+  "id": 744,
+  "file": "apps/web/src/features/directions/screens/upload/UploadScreen.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 3593,
+  "to": 3601,
+  "put": ";",
+  "line": 76,
+  "what": "statement gone",
+  "was": "reset();"
+ },
+ {
+  "id": 819,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadKinds.test.tsx"
+  ],
+  "from": 3639,
+  "to": 3680,
+  "put": "(row.kind === \"png\")",
+  "line": 87,
+  "what": "right half gone",
+  "was": "row.kind === \"png\" || row.kind === \"jpeg\""
+ },
+ {
+  "id": 827,
+  "file": "apps/web/src/features/directions/screens/upload/AddStage.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadKinds.test.tsx"
+  ],
+  "from": 3716,
+  "to": 3757,
+  "put": "(row.kind === \"csv\")",
+  "line": 88,
+  "what": "left half gone",
+  "was": "row.kind === \"xlsx\" || row.kind === \"csv\""
+ },
+ {
+  "id": 913,
+  "file": "apps/web/src/features/directions/screens/upload/DemoReview.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 1819,
+  "to": 1893,
+  "put": "",
+  "line": 55,
+  "what": "attribute gone",
+  "was": "onClick={() => { void document.refetch(); }}"
+ },
+ {
+  "id": 914,
+  "file": "apps/web/src/features/directions/screens/upload/DemoReview.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadScreen.test.tsx"
+  ],
+  "from": 1852,
+  "to": 1876,
+  "put": ";",
+  "line": 56,
+  "what": "statement gone",
+  "was": "void document.refetch();"
+ }
+]
