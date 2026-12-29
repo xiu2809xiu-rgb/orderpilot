@@ -1,4 +1,4 @@
-import { editDistance } from "../close-names.js";
+import { isOneSlipApart } from "../close-names.js";
 import type { HelpTopicText } from "./help-topic.js";
 import { helpWords } from "./help-words.js";
 
@@ -6,12 +6,12 @@ import { helpWords } from "./help-words.js";
  * From this score on, a page answers the question. Below it Spark says that the
  * guide does not cover it: no answer is better than the wrong page.
  */
-export const HELP_ANSWERS = 0.5;
+export const HELP_ANSWERS = 0.45;
 /** From this score on, a page is worth naming to a person who may pick another one. */
-export const HELP_IS_CLOSE = 0.3;
+export const HELP_IS_CLOSE = 0.25;
 
 /** A word that is one slip away counts, but less than the word itself. */
-const SLIP_COUNTS = 0.8;
+const NEAR_COUNTS = 0.8;
 /** Shorter words must match: "form" and "from" are one slip apart. */
 const SLIP_FROM_LETTERS = 5;
 /** Below this length a changed letter makes another word: "stock" and "stuck". */
@@ -23,12 +23,10 @@ const OTHER_LETTER_FROM = 6;
  * a whole story uses many words that are not the point.
  */
 const EXTRA_WORDS_COUNT = 2.5;
-/** An extra word that the page uses elsewhere speaks less against it. */
-const KNOWN_ELSEWHERE = 0.6;
 
 export interface HelpMatch<Topic extends HelpTopicText> {
   readonly topic: Topic;
-  /** From 0 to 1: how much of what was asked and of the wording is the same. */
+  /** From 0 to 1: how much of what was asked is what the page is asked for. */
   readonly score: number;
 }
 
@@ -47,8 +45,7 @@ function isOneSlipAway(asked: string, known: string): boolean {
   if (longest < SLIP_FROM_LETTERS || !known.startsWith(asked.charAt(0))) {
     return false;
   }
-  if (Math.abs(asked.length - known.length) > 1) return false;
-  if (editDistance(asked, known) !== 1) return false;
+  if (!isOneSlipApart(asked, known)) return false;
   return (
     asked.length !== known.length ||
     longest >= OTHER_LETTER_FROM ||
@@ -56,117 +53,124 @@ function isOneSlipAway(asked: string, known: string): boolean {
   );
 }
 
-/** How far two words are the same: 1, less for a slip or a word still being typed, or 0. */
-function sameness(asked: string, known: string, unfinished: boolean): number {
-  if (asked === known) return 1;
-  if (unfinished && asked.length > 1 && known.startsWith(asked)) {
-    return SLIP_COUNTS;
-  }
-  return isOneSlipAway(asked, known) ? SLIP_COUNTS : 0;
-}
+const isOnItsWayTo = (asked: string, known: string): boolean =>
+  asked.length > 1 && known.startsWith(asked);
 
-/** The word of a question that comes nearest to a word of the guide, and how near. */
-interface Nearest {
-  readonly same: number;
-  readonly by: string;
+/** A word of a question, and the words of the guide that it stands for. */
+interface Asked {
+  readonly weight: number;
+  /** One word when the guide has it, else every word that it may have been meant for. */
+  readonly near: ReadonlyMap<string, number>;
 }
 
 interface PreparedPage<Topic> {
   readonly topic: Topic;
-  /** The title and each of the other wordings, as words. */
+  /** The title and every other wording, each as its words. */
   readonly wordings: readonly (readonly string[])[];
-  /** Every word of those, and of the text of the page. */
-  readonly known: ReadonlySet<string>;
+  /** In how many of those each word stands. */
+  readonly often: ReadonlyMap<string, number>;
 }
 
 /**
- * The search over the guide, prepared once. A question is held against each
- * wording of each page: what both have speaks for the page, what only one has
- * speaks against it. A word weighs more the fewer pages use it, and a word that
- * no page uses weighs most: "delete a flight" is not "delete an upload".
+ * The search over the guide, prepared once. A page is known by its title, its
+ * other wordings and the questions that people asked for it, and a question is
+ * held against those in two ways: against the one that comes nearest, and
+ * against all of them together. A word weighs more the fewer pages it is used
+ * for, and a word that no page is asked with weighs most: "delete a flight" is
+ * not "delete an upload".
  */
 export function helpSearch<Topic extends HelpTopicText>(
   topics: readonly Topic[],
+  questions: Readonly<Record<string, readonly string[]>> = {},
 ): HelpSearch<Topic> {
   const pages: readonly PreparedPage<Topic>[] = topics.map((topic) => {
-    const wordings = [topic.title, ...topic.asks].map(helpWords);
-    const text = [topic.intro ?? "", ...topic.steps, topic.note ?? ""];
-    return {
-      topic,
-      wordings,
-      known: new Set([...wordings.flat(), ...helpWords(text.join(" "))]),
-    };
+    const wordings = [
+      topic.title,
+      ...topic.asks,
+      ...(questions[topic.id] ?? []),
+    ].map(helpWords);
+    return { topic, wordings, often: countOf(wordings.flat()) };
   });
-  const pagesWith = new Map<string, number>();
-  for (const { wordings } of pages) {
-    for (const word of new Set(wordings.flat())) {
-      pagesWith.set(word, (pagesWith.get(word) ?? 0) + 1);
-    }
-  }
+  const pagesWith = countOf(pages.flatMap(({ often }) => [...often.keys()]));
   const weight = (word: string): number =>
     Math.log(1 + topics.length / (pagesWith.get(word) ?? 1));
 
-  /**
-   * For each word of the guide, the word of the question that comes nearest to
-   * it. A word that the guide has is meant as it stands: "PI" is not on its way
-   * to "picture".
-   */
-  const nearestOf = (
-    asked: readonly string[],
-    unfinished: string | undefined,
-  ): ReadonlyMap<string, Nearest> => {
-    const nearest = new Map<string, Nearest>();
-    for (const word of pagesWith.keys()) {
-      for (const one of asked) {
-        if (one !== word && pagesWith.has(one)) continue;
-        const same = sameness(one, word, one === unfinished);
-        if (same > (nearest.get(word)?.same ?? 0)) {
-          nearest.set(word, { same, by: one });
-        }
-      }
-    }
-    return nearest;
+  const nearTo = (
+    word: string,
+    unfinished: boolean,
+  ): ReadonlyMap<string, number> => {
+    // A word that the guide has is meant as it stands: "PI" is not on its way to "picture".
+    if (pagesWith.has(word)) return new Map([[word, 1]]);
+    const near = [...pagesWith.keys()].filter(
+      (known) =>
+        isOneSlipAway(word, known) || (unfinished && isOnItsWayTo(word, known)),
+    );
+    return new Map(near.map((known) => [known, NEAR_COUNTS]));
   };
 
-  const scoreOf = (
-    asked: readonly string[],
+  /** How much a question and one wording say the same: what only one of them has speaks against it. */
+  const likeOne = (
+    asked: readonly Asked[],
     wording: readonly string[],
-    known: ReadonlySet<string>,
-    nearest: ReadonlyMap<string, Nearest>,
   ): number => {
     let shared = 0;
     let missing = 0;
-    const used = new Set<string>();
+    const used = new Set<Asked>();
     for (const word of wording) {
-      const near = nearest.get(word);
-      if (near !== undefined) used.add(near.by);
-      shared += (near?.same ?? 0) * weight(word);
-      missing += (1 - (near?.same ?? 0)) * weight(word);
+      const by = asked.find(({ near }) => near.has(word));
+      const same = by?.near.get(word) ?? 0;
+      if (by !== undefined) used.add(by);
+      shared += same * weight(word);
+      missing += (1 - same) * weight(word);
     }
     if (shared === 0) return 0;
-    const extra = asked
-      .filter((word) => !used.has(word))
-      .reduce(
-        (sum, word) =>
-          sum + weight(word) * (known.has(word) ? KNOWN_ELSEWHERE : 1),
-        0,
-      );
+    const extra = sumOf(asked.filter((one) => !used.has(one)));
     const share = Math.min(1, EXTRA_WORDS_COUNT / asked.length);
     return shared / (shared + missing + share * extra);
   };
 
+  /**
+   * How usual the words of a question are for a page. Once is a half and three
+   * times three quarters, so a page that is often asked with a word comes before
+   * one that has it by chance.
+   */
+  const likeAll = (
+    asked: readonly Asked[],
+    often: ReadonlyMap<string, number>,
+  ): number => {
+    const usual = asked.map(({ weight: weighs, near }) => {
+      const each = Array.from(near, ([word, counts]) => {
+        const times = often.get(word) ?? 0;
+        return counts * (times / (times + 1));
+      });
+      return weighs * Math.max(0, ...each);
+    });
+    return usual.reduce((sum, one) => sum + one, 0) / sumOf(asked);
+  };
+
   return (question, typing = false) => {
-    const asked = helpWords(question);
-    const last = /[\p{L}\p{N}]$/u.test(question) ? asked.at(-1) : undefined;
-    const nearest = nearestOf(asked, typing ? last : undefined);
+    const words = helpWords(question);
+    if (words.length === 0) return [];
+    const ends = typing && /[\p{L}\p{N}]$/u.test(question);
+    const asked = words.map((word, index) => ({
+      weight: weight(word),
+      near: nearTo(word, ends && index === words.length - 1),
+    }));
     return pages
-      .map(({ topic, wordings, known }) => ({
-        topic,
-        score: Math.max(
-          ...wordings.map((wording) => scoreOf(asked, wording, known, nearest)),
-        ),
-      }))
+      .map(({ topic, wordings, often }) => {
+        const one = Math.max(...wordings.map((each) => likeOne(asked, each)));
+        return { topic, score: (one + likeAll(asked, often)) / 2 };
+      })
       .filter(({ score }) => score > 0)
       .sort((a, b) => b.score - a.score);
   };
+}
+
+const sumOf = (asked: readonly Asked[]): number =>
+  asked.reduce((sum, { weight }) => sum + weight, 0);
+
+function countOf(words: readonly string[]): ReadonlyMap<string, number> {
+  const count = new Map<string, number>();
+  for (const word of words) count.set(word, (count.get(word) ?? 0) + 1);
+  return count;
 }

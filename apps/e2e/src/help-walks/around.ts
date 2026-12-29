@@ -10,6 +10,13 @@ async function orderFilters(w: HelpWalker): Promise<void> {
 }
 
 export const AROUND_WALKS = {
+  "what-for": {
+    as: "LOGISTICS",
+    async go(w) {
+      await w.menu("Home");
+      await w.see("Demo role");
+    },
+  },
   "switch-role": { as: "LOGISTICS", go: (w) => w.press("Demo role") },
   "filter-list": {
     as: "LOGISTICS",
@@ -76,6 +83,15 @@ export const AROUND_WALKS = {
   shortcuts: { as: "LOGISTICS", go: (w) => w.settings("Keyboard shortcuts") },
   "phone-tablet": { as: "LOGISTICS" },
   language: { as: "LOGISTICS" },
+  "cannot-save": {
+    as: "PRODUCT_MANAGER",
+    async go(w) {
+      await w.menu("Orders");
+      await w.press("New order");
+      await w.see("Customer PO number", "Save");
+    },
+  },
+  "text-size": { as: "WAREHOUSE" },
   "error-help": {
     as: "LOGISTICS",
     elsewhere: {
@@ -83,6 +99,7 @@ export const AROUND_WALKS = {
       "apps/web/src/app/pages/UnreachablePage.test.tsx": ["Trace ID"],
     },
   },
+  "not-done": { as: "LOGISTICS" },
   "demo-reset": { as: "LOGISTICS" },
   settings: {
     as: "LOGISTICS",

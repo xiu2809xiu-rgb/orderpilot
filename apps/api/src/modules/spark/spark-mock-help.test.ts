@@ -94,7 +94,7 @@ describe("the mock's words for a page of the guide", () => {
   });
 
   it("says that no page answers, and names those that come close", () => {
-    const text = said("Which suppliers are late?");
+    const text = said("How do I reserve stock for a customer?");
     expect(text.startsWith(`${SPARK_ONLY_CLOSE}\n- `)).toBe(true);
     // Titles only: the steps of a page that does not answer would pass for an answer.
     expect(text).not.toMatch(/^\d\. /mu);

@@ -4,6 +4,25 @@ const SEE_ORDERS = rolesWith("orders.read");
 
 export const AROUND_TOPICS = [
   {
+    id: "what-for",
+    group: "around",
+    title: "Learn what OrderPilot is for",
+    asks: [
+      "what is this app for",
+      "what does OrderPilot do",
+      "how does OrderPilot work",
+      "tell me about this demo",
+    ],
+    roles: "everyone",
+    page: "home",
+    intro:
+      "OrderPilot follows a customer's order from the PO to the shipping papers, beside Business Central. AI reads the documents, rules check them, and people decide.",
+    steps: [
+      "Open **Home** to see what waits for your role.",
+      "In the demo, press **Demo role** in the top bar to see it as another team.",
+    ],
+  },
+  {
     id: "switch-role",
     group: "around",
     title: "Work as another role in the demo",
@@ -175,6 +194,43 @@ export const AROUND_TOPICS = [
     note: "A phone has neither: there the menu opens from the button at the top left, and closes again.",
   },
   {
+    id: "cannot-save",
+    group: "around",
+    title: "Find out why a form cannot be saved",
+    asks: [
+      "the Save button is grey",
+      "I cannot save the order",
+      "why is a button grey",
+      "nothing happens when I press Save",
+      "it says that the form cannot be saved yet",
+    ],
+    roles: "everyone",
+    page: null,
+    steps: [
+      "Press **Save**. What is missing or wrong is said under each field.",
+      "If **Save** is grey, read the words beside it: they say what it waits for.",
+    ],
+  },
+  {
+    id: "text-size",
+    group: "around",
+    title: "Make the words on the screen bigger",
+    asks: [
+      "the words are too small",
+      "make the text bigger",
+      "zoom in",
+      "I cannot read the small letters",
+      "change the size of the letters",
+    ],
+    roles: "everyone",
+    page: null,
+    steps: [
+      "Hold Ctrl and press the plus key. On a Mac, hold Cmd.",
+      "To go back, hold Ctrl and press 0.",
+    ],
+    note: "On a tablet or a phone, spread two fingers on the screen. OrderPilot has no setting for it.",
+  },
+  {
     id: "shortcuts",
     group: "around",
     title: "Use the keyboard",
@@ -253,6 +309,28 @@ export const AROUND_TOPICS = [
       "If it still fails, note the **Trace ID** under the message.",
       "Give it to a System admin, who finds a refusal by it in the audit log, and a fault in the server's own log.",
     ],
+  },
+  {
+    id: "not-done",
+    group: "around",
+    title: "See what OrderPilot does not do",
+    asks: [
+      "scan a barcode",
+      "follow the truck on a map",
+      "live tracking of a ship",
+      "book a courier",
+      "book a forwarder",
+      "convert a price to another currency",
+      "today's exchange rate",
+      "send a WhatsApp message",
+      "what can it not do",
+    ],
+    roles: "everyone",
+    page: null,
+    intro:
+      "OrderPilot does not book couriers or forwarders, or show a truck or a ship on a map. It does not scan barcodes, send WhatsApp messages or convert a price to another currency.",
+    steps: [],
+    note: "Do these as you do today.",
   },
   {
     id: "demo-reset",

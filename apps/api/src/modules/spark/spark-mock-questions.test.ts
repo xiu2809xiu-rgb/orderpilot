@@ -75,6 +75,11 @@ describe("the tool the mock asks for", () => {
     expect(toolOf("Which orders are short on stock?")).toBe("find_orders");
   });
 
+  it("looks for a customer's orders only when the question is about orders", () => {
+    expect(toolOf("the orders of C-0003")).toBe("find_orders");
+    expect(toolOf("the address of C-0003")).toBe("search_help");
+  });
+
   it("reads the person's own uploads, unless something is the matter with one", () => {
     for (const question of [
       "What is in my latest upload?",

@@ -100,6 +100,13 @@ describe("search_help", () => {
     });
     expect(t.run.sources).toEqual([]);
     expect(t.run.opens).toEqual([{ place: "settings", section: "help" }]);
+    // Pages that only come close are named, and the button goes to none of them.
+    const close = setup("SUPPORT");
+    const result = await close.search("How do I reserve stock for a customer?");
+    expect(result.covered).toBe(false);
+    expect(close.run.sources).toHaveLength(result.pages.length);
+    expect(result.pages.length).toBeGreaterThan(0);
+    expect(close.run.opens).toEqual([{ place: "settings", section: "help" }]);
   });
 
   it("asks the loop for spark.use, and takes a question of up to 300 characters and nothing empty", () => {

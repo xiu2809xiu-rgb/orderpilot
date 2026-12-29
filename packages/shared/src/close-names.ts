@@ -52,6 +52,24 @@ export function editDistance(a: string, b: string): number {
   return at(rows - 1, cols - 1);
 }
 
+/**
+ * Whether one slip separates two words: the answer of `editDistance(a, b) === 1`
+ * without its table, for a word that is held against a whole vocabulary.
+ */
+export function isOneSlipApart(a: string, b: string): boolean {
+  if (a.length < b.length) return isOneSlipApart(b, a);
+  let same = 0;
+  while (same < b.length && a[same] === b[same]) same += 1;
+  const longer = a.slice(same);
+  const shorter = b.slice(same);
+  if (longer.length !== shorter.length) return longer.slice(1) === shorter;
+  const swapped = `${longer.charAt(1)}${longer.charAt(0)}${longer.slice(2)}`;
+  return (
+    longer !== "" &&
+    (longer.slice(1) === shorter.slice(1) || swapped === shorter)
+  );
+}
+
 /** Slips between one typed word and a name's word, or null when too far apart. */
 function wordSlips(typed: string, word: string): number | null {
   // A word still being typed is compared with the same number of letters.

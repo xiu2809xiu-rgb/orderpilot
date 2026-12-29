@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_ROLE_PERMISSIONS } from "../permissions.js";
 import { ROLES } from "../roles.js";
 import { sparkPlaceNeeds } from "../spark.js";
+import { HELP_ASKED } from "./help-asked.js";
 import { helpWords } from "./help-words.js";
 import {
   HELP_ANSWERS,
@@ -10,6 +11,7 @@ import {
   helpNames,
   helpParts,
   helpTopic,
+  isHelpForRole,
   searchHelp,
 } from "./index.js";
 
@@ -40,15 +42,15 @@ describe("the help guide", () => {
     expect(helpTopic("constructor")).toBeUndefined();
   });
 
-  it("has a page in every group", () => {
-    for (const group of HELP_GROUPS) {
-      expect(HELP_TOPICS.some((topic) => topic.group === group)).toBe(true);
-    }
+  it("has a page in every group, and a group for every page", () => {
+    expect(new Set(HELP_TOPICS.map(({ group }) => group))).toEqual(
+      new Set(HELP_GROUPS),
+    );
   });
 
-  it("finds every page by its title and by each of its other wordings", () => {
+  it("finds every page by its title, its other wordings and the questions asked for it", () => {
     const wrong = HELP_TOPICS.flatMap(({ id, title, asks }) =>
-      [title, ...asks].flatMap((wording) => {
+      [title, ...asks, ...HELP_ASKED[id]].flatMap((wording) => {
         const best = searchHelp(wording)[0];
         const found =
           best !== undefined &&
@@ -60,11 +62,16 @@ describe("the help guide", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("reads the last word as unfinished only for a search field", () => {
+    expect(searchHelp("uplo", true)[0]?.topic.id).toBe("upload-document");
+    expect(searchHelp("uplo")).toEqual([]);
+  });
+
   it("gives no two pages the same wording", () => {
     const owners = new Map<string, string>();
     const twice: string[] = [];
     for (const { id, title, asks } of HELP_TOPICS) {
-      for (const wording of [title, ...asks]) {
+      for (const wording of [title, ...asks, ...HELP_ASKED[id]]) {
         const key = [...helpWords(wording)].sort().join(" ");
         const owner = owners.get(key) ?? id;
         if (owner !== id) twice.push(`${wording}: ${owner} and ${id}`);
@@ -107,6 +114,15 @@ describe("the help guide", () => {
         expect(longest, plain).toBeLessThanOrEqual(SENTENCE_MAX);
       }
     }
+  });
+});
+
+describe("isHelpForRole", () => {
+  it("is everybody's page, or one of the roles that it names", () => {
+    expect(isHelpForRole({ roles: "everyone" }, "AUDITOR")).toBe(true);
+    const finance = { roles: ["FINANCE", "SUPPORT"] } as const;
+    expect(isHelpForRole(finance, "SUPPORT")).toBe(true);
+    expect(isHelpForRole(finance, "AUDITOR")).toBe(false);
   });
 });
 

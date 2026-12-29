@@ -37,7 +37,7 @@ export type HelpTopicText = HelpPlace & {
   readonly group: HelpGroup;
   /** The task, as a person would say it: "Upload a customer's PO". */
   readonly title: string;
-  /** Other ways people ask for it. The search reads these and the title, and nothing else. */
+  /** Other ways people ask for it, in few words. Whole questions stand in help-asked.ts. */
   readonly asks: readonly string[];
   /**
    * Whose job it is, or "everyone". It is said to whoever has another role, so

@@ -337,7 +337,7 @@ export const TASK_TOPICS = [
     roles: "everyone",
     page: null,
     intro:
-      "OrderPilot does not make them yet. Make them as you do today. Support can upload one, and Spark reads its fields.",
+      "OrderPilot does not make them yet, nor labels for the cartons. Make them as you do today. Support can upload one, and Spark reads its fields.",
     steps: [],
   },
   {

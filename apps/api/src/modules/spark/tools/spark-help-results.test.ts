@@ -1,5 +1,6 @@
 import {
   HELP_ANSWERS,
+  HELP_IS_CLOSE,
   HELP_TOPICS,
   helpTopic,
   searchHelp,
@@ -24,28 +25,27 @@ const topicOf = (id: string): HelpTopic => {
   return topic;
 };
 
+const pagesFrom = (score: number, question: string): number =>
+  searchHelp(question).filter((match) => match.score >= score).length;
+
 describe("findHelp", () => {
   it("puts the page that answers first, and beside it only pages that come near it", () => {
-    expect(findHelp("How do I approve an SPR?").covered).toBe(true);
-    // The guide has two more pages that are sure of those words, and further away.
-    expect(
-      searchHelp("How do I approve an SPR?").filter(
-        ({ score }) => score >= HELP_ANSWERS,
-      ).length,
-    ).toBeGreaterThan(1);
-    expect(idsOf("How do I approve an SPR?")).toEqual(["decide-spr"]);
-    // Two pages that are as near as each other are both named.
-    expect(idsOf("Where do I see my tasks and reminders?")).toEqual([
-      "reminders",
-      "my-tasks",
-    ]);
+    const question = "How do I approve an SPR?";
+    expect(findHelp(question).covered).toBe(true);
+    // More pages are sure of these words. One of them comes near the first.
+    expect(pagesFrom(HELP_ANSWERS, question)).toBeGreaterThan(MAX_HELP_PAGES);
+    expect(idsOf(question)).toEqual(["decide-spr", "raise-spr"]);
   });
 
-  it("names the pages that come close when none answers, and says that none does", () => {
-    const found = findHelp("Which suppliers are late?");
-    expect(found.covered).toBe(false);
-    expect(found.topics.length).toBeGreaterThan(0);
-    expect(found.topics.length).toBeLessThanOrEqual(MAX_HELP_PAGES);
+  it("names the three pages that come closest when none answers, and says that none does", () => {
+    const question = "How do I reserve stock for a customer?";
+    expect(findHelp(question).covered).toBe(false);
+    expect(pagesFrom(HELP_IS_CLOSE, question)).toBeGreaterThan(MAX_HELP_PAGES);
+    expect(idsOf(question)).toEqual(
+      searchHelp(question)
+        .slice(0, 3)
+        .map(({ topic }) => topic.id),
+    );
   });
 
   it("names nothing for what the guide does not know", () => {
@@ -64,6 +64,15 @@ describe("findHelp", () => {
     expect(found.terms.map(({ id }) => id)).toEqual(["shortOnStock"]);
     // Another page is nearer to those words, and it does not say what they mean.
     expect(found.topics.map(({ id }) => id)).toContain("ask-revised-po");
+    expect(found.topics[0]?.id).toBe("words");
+  });
+
+  it("answers what a word means when no page is sure of the question", () => {
+    const question = "What does BL mean? A driver asked me yesterday";
+    expect(pagesFrom(HELP_ANSWERS, question)).toBe(0);
+    const found = findHelp(question);
+    expect(found.covered).toBe(true);
+    expect(found.terms.map(({ term }) => term)).toEqual(["BL"]);
     expect(found.topics[0]?.id).toBe("words");
   });
 });

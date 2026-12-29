@@ -1,4 +1,4 @@
-import { editDistance } from "../close-names.js";
+import { isOneSlipApart } from "../close-names.js";
 
 /**
  * How a question and the wordings of the guide become words that can be
@@ -84,6 +84,10 @@ const PHRASES: readonly (readonly [phrase: string, word: string])[] = [
   ["by accident", "accident"],
   ["accidentally", "accident"],
 ];
+/** With a space on both sides, as they stand in a line. */
+const PHRASES_IN_A_LINE = PHRASES.map(
+  ([phrase, word]) => [` ${phrase} `, ` ${word} `] as const,
+);
 
 /**
  * What a sentence means as a whole and its words alone do not: "add a file to
@@ -99,6 +103,19 @@ const SAID_ANOTHER_WAY: readonly (readonly [form: RegExp, instead: string])[] =
     [/ how many /, " count "],
     [/ (?:the )?difference(?: between)? /, " meaning "],
     [/^ (?:who|what) are you /, " spark "],
+    [
+      / (?:can|does|will) (?:it |this |the )?(?:app |order ?pilot |system )?not do /,
+      " notdo ",
+    ],
+    // Each of these words says nothing elsewhere. Here they are the whole question.
+    [
+      / (?:whats|what is|what does|what can|how does) (?:this |the )?(?:app|demo|order ?pilot|platform|program|site|software|system|tool|website)(?: (?:about|actually|all|do|exactly|for|me|really|us|used|work))* (?=$|i |im |we )/,
+      " whatfor ",
+    ],
+    [
+      / (?:about|explain) (?:this |the )?(?:app|demo|order ?pilot|platform|program|site|software|system|tool|website) $/,
+      " whatfor ",
+    ],
   ];
 
 /**
@@ -212,7 +229,7 @@ function ours(stem: string): string {
     return exact ?? stem;
   }
   for (const [word, stands] of STANDS_FOR) {
-    if (word.length >= SLIP_FROM_LETTERS && editDistance(stem, word) === 1) {
+    if (word.length >= SLIP_FROM_LETTERS && isOneSlipApart(stem, word)) {
       return stands;
     }
   }
@@ -232,14 +249,15 @@ export function helpWords(text: string): readonly string[] {
     .replace(/['\u2019](?:[dmst]|ll|re|ve)\b/g, " ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word !== "" && !LONG_NUMBER.test(word));
+  // Nothing but greetings gives -1, and the last word alone says as little as they all do.
   const start = words.findIndex((word) => !GREETINGS.has(word));
-  let line = ` ${words.slice(start === -1 ? 0 : start).join(" ")} `;
+  let line = ` ${words.slice(start).join(" ")} `;
   if (CARRIES_ON.test(line)) return [];
   for (const [form, instead] of SAID_ANOTHER_WAY) {
     line = line.replace(form, instead);
   }
-  for (const [phrase, word] of PHRASES) {
-    line = line.split(` ${phrase} `).join(` ${word} `);
+  for (const [phrase, word] of PHRASES_IN_A_LINE) {
+    line = line.replaceAll(phrase, word);
   }
   const added = [
     ...(ASKS_SPARK_TO_ACT.test(line) ? ["spark"] : []),

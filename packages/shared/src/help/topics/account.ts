@@ -66,6 +66,8 @@ export const ACCOUNT_TOPICS = [
       "tell people that I am away",
       "I am on leave next week",
       "tell people that I am on leave",
+      "apply for annual leave",
+      "ask for a day off",
     ],
     roles: "everyone",
     page: "settings",
@@ -74,7 +76,7 @@ export const ACCOUNT_TOPICS = [
       "Press the dot on your picture, at the bottom of the side menu.",
       "Choose **Available**, **Focusing** or **Do not disturb**.",
     ],
-    note: `Tasks and reminders still reach you. After ${String(PERSON_AVAILABILITY_HOLD_HOURS)} hours it goes back to **Available**: there is no setting for leave.`,
+    note: `Tasks and reminders still reach you. After ${String(PERSON_AVAILABILITY_HOLD_HOURS)} hours it goes back to **Available**. Leave is not asked for in OrderPilot.`,
   },
   {
     id: "theme",

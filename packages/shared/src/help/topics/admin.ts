@@ -116,7 +116,7 @@ export const ADMIN_TOPICS = [
       "who approved an SPR",
       "history of changes",
       "read the audit log",
-      "find a trace ID",
+      "search the audit log for a trace ID",
       "who changed the quantity on an order",
       "who changed the price",
       "history of an order",

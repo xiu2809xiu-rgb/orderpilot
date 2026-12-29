@@ -94,7 +94,10 @@ describe("Spark and the help guide", () => {
   });
 
   it("says that no page answers, names those that come close and offers the guide", async () => {
-    const { answer } = await asked(support, "Which suppliers are late?");
+    const { answer } = await asked(
+      support,
+      "How do I reserve stock for a customer?",
+    );
     expect(answer.text.startsWith(SPARK_ONLY_CLOSE)).toBe(true);
     expect(answer.sources.length).toBeGreaterThan(0);
     expect(answer.opens).toEqual([{ place: "settings", section: "help" }]);

@@ -55,6 +55,8 @@ describe("helpWords", () => {
     expect(words("send it automatically")).toEqual(words("send"));
     expect(words("reply to a customer")).toContain("reply");
     expect(words("the daily limit")).toContain("daily");
+    expect(words("is it fully packed")).toEqual(words("packed"));
+    expect(words("orders of July")).toContain("july");
   });
 
   it("knows a question about the meaning of a word", () => {
@@ -84,14 +86,44 @@ describe("helpWords", () => {
   it("reads a long word with one slip as the word it was meant to be", () => {
     expect(words("clear the exeption")).toEqual(words("clear the exception"));
     expect(words("a new custmer")).toEqual(words("a new customer"));
+    expect(words("confrim it")).toEqual(words("confirm it"));
     // A short word is another word: a slip from "phone" is "phony", not a phone.
     expect(words("phony")).not.toEqual(words("phone"));
+    expect(words("employ")).not.toEqual(words("employee"));
+    expect(words("cartoon")).not.toEqual(words("carton"));
+  });
+
+  it("knows a question about the app itself, whose words say nothing elsewhere", () => {
+    for (const question of [
+      "What is OrderPilot?",
+      "whats this app for",
+      "What does the system do?",
+      "how does this demo work",
+      "what is this app actually for? I just landed on it",
+      "tell me about Order Pilot",
+    ]) {
+      expect(helpWords(question)[0], question).toBe("whatfor");
+    }
+    for (const question of [
+      "What is the system health?",
+      "how does the app work with Business Central",
+      "what does this app do with my voice",
+      "does the app work on a tablet",
+    ]) {
+      expect(helpWords(question), question).not.toContain("whatfor");
+    }
   });
 
   it("takes a question about Spark itself for one", () => {
     expect(helpWords("Who are you?")).toEqual(["spark"]);
     expect(helpWords("hi, what are you")).toEqual(["spark"]);
     expect(helpWords("What can you do?")).toEqual(["spark"]);
+  });
+
+  it("knows a question about what the app does not do", () => {
+    expect(helpWords("What can OrderPilot not do?")).toEqual(["notdo"]);
+    expect(helpWords("what can it not do")).toEqual(["notdo"]);
+    expect(helpWords("What can it do?")).toEqual([]);
   });
 
   it("does not take the number of a record for something that is asked", () => {
@@ -126,9 +158,22 @@ describe("helpWords", () => {
 
 describe("helpStem", () => {
   it("leaves short words and words that only look like a plural", () => {
-    expect(helpStem("bus")).toBe("bus");
-    expect(helpStem("this")).toBe("this");
-    expect(helpStem("need")).toBe("need");
-    expect(helpStem("bring")).toBe("bring");
+    for (const word of ["add", "bring", "bus", "gas", "need", "see", "this"]) {
+      expect(helpStem(word)).toBe(word);
+    }
+  });
+
+  it("gives the forms of one word one stem", () => {
+    for (const forms of [
+      ["tie", "ties"],
+      ["fly", "flies"],
+      ["pay", "pays", "paying"],
+      ["add", "adds", "added"],
+      ["make", "makes", "making"],
+      ["log", "logs", "logged"],
+      ["box", "boxes"],
+    ]) {
+      expect(new Set(forms.map(helpStem)).size, forms.join(", ")).toBe(1);
+    }
   });
 });

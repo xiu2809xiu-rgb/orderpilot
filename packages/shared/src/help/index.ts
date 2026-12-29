@@ -1,3 +1,4 @@
+import { HELP_ASKED } from "./help-asked.js";
 import { helpSearch, type HelpMatch, type HelpSearch } from "./help-search.js";
 import type { HelpTopicText } from "./help-topic.js";
 import { ACCOUNT_TOPICS } from "./topics/account.js";
@@ -51,6 +52,6 @@ export function searchHelp(
   question: string,
   typing = false,
 ): readonly HelpMatch<HelpTopic>[] {
-  prepared ??= helpSearch(HELP_TOPICS);
+  prepared ??= helpSearch(HELP_TOPICS, HELP_ASKED);
   return prepared(question, typing);
 }

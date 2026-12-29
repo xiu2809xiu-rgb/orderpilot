@@ -100,6 +100,12 @@ describe("what the help guide says that OrderPilot cannot do", () => {
       page: "make-papers",
       can: ROUTES.filter((route) => /invoice|packing|credit/.test(route)),
     },
+    {
+      page: "not-done",
+      can: ROUTES.filter((route) =>
+        /barcode|courier|currenc|exchange|forwarder|whatsapp/.test(route),
+      ),
+    },
   ])("is still true: $page", ({ page, can, but = [] }) => {
     expect(can).toEqual(but);
     expect(pageOf(page)).toMatchObject({ page: null, steps: [] });
