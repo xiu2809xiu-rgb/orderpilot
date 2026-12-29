@@ -1,0 +1,93 @@
+// Visitors whose pages stay open while the demo is reset (#731), in a real browser:
+//   node lab-open-page.mjs <base> <folder>
+// Writes <folder>/ready once all pages stand, waits for the dialog on each of them, and
+// presses its button once <folder>/go-on is there.
+import { chromium } from "@playwright/test";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+
+const [base, out] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+let wrong = 0;
+const expect = (what, fine, got = "") => {
+  if (!fine) wrong += 1;
+  console.log(`${fine ? "OK    " : "WRONG "} page: ${what}${fine ? "" : `: ${got}`}`);
+};
+const laptop = { viewport: { width: 1440, height: 900 } };
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const browser = await chromium.launch();
+const greeting = /^Good (morning|afternoon|evening), /;
+
+async function signIn(page, role) {
+  await page.getByRole("button", { name: new RegExp(`^${role}`) }).first().click();
+  await page.getByRole("heading", { name: greeting }).waitFor({ timeout: 30_000 });
+}
+async function open(name, size, role, path) {
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce", ...size });
+  await context.addInitScript(() => {
+    if (localStorage.getItem("op.analytics.consent") === null) localStorage.setItem("op.analytics.consent", "denied");
+  });
+  const page = await context.newPage();
+  await page.goto(`${base}/login`);
+  await signIn(page, role);
+  if (path !== "/") await page.goto(base + path);
+  await page.waitForTimeout(2_500);
+  return { name, role, page };
+}
+const po = (page) => page.getByRole("textbox", { name: /Customer PO number/ });
+const drafts = (page) => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("op.draft.")).length);
+
+const pages = [
+  await open("form-1440", laptop, "Support", "/orders/new"),
+  await open("orders-1440", laptop, "Product manager", "/orders"),
+  await open("home-390", phone, "Warehouse", "/"),
+];
+const form = pages[0].page;
+await po(form).fill("TYPED-BEFORE-THE-RESET");
+await form.waitForTimeout(1_000);
+expect("what is typed is kept as a draft", (await drafts(form)) === 1, await drafts(form));
+writeFileSync(`${out}/ready`, "");
+
+const dialogOf = (page) => page.getByRole("dialog", { name: "The demo started fresh" });
+await Promise.all(pages.map(async (one) => {
+  // What the page shows while the site is away: a picture whenever its words change.
+  let words = ""; let shots = 0; const until = Date.now() + 300_000;
+  while (Date.now() < until && !(await dialogOf(one.page).isVisible())) {
+    const now = await one.page.locator("body").innerText();
+    if (now !== words && shots < 14) {
+      words = now; shots += 1;
+      await one.page.screenshot({ path: `${out}/${one.name}-${String(shots).padStart(2, "0")}.png` });
+      console.log(`       ${one.name} ${new Date().toISOString().slice(11, 23)} picture ${shots}`);
+    }
+    await one.page.waitForTimeout(400);
+  }
+  const there = await dialogOf(one.page).isVisible();
+  expect(`${one.name}: the dialog comes by itself`, there, "it did not come in five minutes");
+  console.log(`DIALOG ${one.name} ${(Date.now() / 1000).toFixed(2)}`);
+  if (!there) return;
+  await one.page.waitForTimeout(500);
+  await one.page.screenshot({ path: `${out}/${one.name}-dialog.png` });
+  const said = (await dialogOf(one.page).innerText()).replace(/\s+/g, " ");
+  expect(`${one.name}: what it says`, said === "The demo started fresh It goes back to its sample data every night, so what was entered before is gone. Sign in again", said);
+}));
+
+while (!existsSync(`${out}/go-on`)) await form.waitForTimeout(200);
+for (const one of pages) {
+  if (!(await dialogOf(one.page).isVisible())) continue;
+  await dialogOf(one.page).getByRole("button", { name: "Sign in again" }).click();
+  await one.page.waitForURL((url) => url.pathname === "/login", { timeout: 15_000 }).catch(() => undefined);
+  await one.page.waitForTimeout(1_500);
+  const url = new URL(one.page.url());
+  expect(`${one.name}: the plain sign-in page`, `${url.pathname}${url.search}` === "/login", one.page.url());
+  expect(`${one.name}: it says that it starts fresh every night`, await one.page.getByText("The demo starts fresh every night.").isVisible(), "not there");
+  expect(`${one.name}: no draft is left`, (await drafts(one.page)) === 0, await drafts(one.page));
+  await one.page.screenshot({ path: `${out}/${one.name}-login.png` });
+  await signIn(one.page, one.role).then(
+    () => expect(`${one.name}: signs in again and lands Home`, new URL(one.page.url()).pathname === "/", one.page.url()),
+    (error) => expect(`${one.name}: signs in again`, false, error.message.slice(0, 200)),
+  );
+}
+await form.goto(`${base}/orders/new`);
+await po(form).waitFor();
+expect("the form is empty", (await po(form).inputValue()) === "", await po(form).inputValue());
+await browser.close();
+process.exit(wrong === 0 ? 0 : 1);
