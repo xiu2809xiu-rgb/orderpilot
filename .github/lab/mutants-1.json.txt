@@ -1,0 +1,16 @@
+[
+ {
+  "id": 725,
+  "file": "apps/web/src/features/directions/screens/upload/UploadScreen.tsx",
+  "cwd": "apps/web",
+  "tests": [
+   "src/features/directions/screens/upload/UploadSend.test.tsx"
+  ],
+  "from": 3184,
+  "to": 3194,
+  "put": "",
+  "line": 66,
+  "what": "item gone",
+  "was": "followed, "
+ }
+]
