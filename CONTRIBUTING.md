@@ -672,7 +672,7 @@ Spark searches it and Settings shows it, under Help and words. Its pages are dat
 - **You rename, move or take away something that a page names:** change the page in the same pull request. `guideWords.test.ts` says which page names something that is in no word file any more, and `help-guide.spec.ts` which one names something that is not where the page says.
 - **You build something that people will ask about:** add a page to the file of its subject, how people may ask for it to `help-asked.ts`, and its walk to `apps/e2e/src/help-walks/`. The code does not compile until all three are there.
 - **Somebody asked, and the guide has the page and did not find it:** add their words to `help-asked.ts` under that page, spelled right.
-- **Write what is there today,** in short sentences and at most five steps. Leave out a number that a setting can change.
+- **Write what is there today,** in short sentences and at most five steps. A number that a setting can change stands there only with a test that holds it (`apps/api/src/config/help-guide.test.ts`).
 
 To see what a page looks like, open Settings, then Help and words. To follow the pages of one role, bring the stack up and run `pnpm e2e -- -g "word for word: Warehouse"`.
 

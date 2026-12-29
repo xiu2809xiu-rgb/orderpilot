@@ -10,8 +10,8 @@ import {
 
 // The help guide in the app (#732, ADR 0127): Spark answers "How do I ...?" from
 // it and shows the page the answer came from, and Settings has the same pages
-// for a person who does not ask Spark. Whether what they say is true is held by
-// help-guide.spec.ts.
+// for a person who does not ask Spark. Whether the names in them stand on the
+// screen is held by help-guide.spec.ts.
 
 const SIZES = [
   { where: "a laptop", use: { viewport: { width: 1440, height: 900 } } },
