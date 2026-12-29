@@ -42,25 +42,29 @@ export default function NewOrderPage() {
   const start = useMasterDataCustomer(customerNo ?? "", {
     query: { enabled: startsWith, retry: false },
   });
+  const priceMasked = items.data?.data[0]?.unitPrice.masked ?? false;
+  // Only a first read that fails is an error here. A later one takes nothing
+  // away: the form that is open holds what the person typed.
+  const failed = items.isLoadingError;
+  if (documentId && allowed && !failed) {
+    return (
+      <SeededOrderPage
+        key={documentId}
+        documentId={documentId}
+        priceMasked={items.isPending ? undefined : priceMasked}
+      />
+    );
+  }
   let state: DocumentRecordState | undefined;
   if (!allowed) state = { kind: "denied", description: t("form.denied") };
   else if (items.isPending || (startsWith && !start.isFetched)) {
     state = { kind: "loading", fresh: true };
-  } else if (items.isError) {
+  } else if (failed) {
     state = {
       kind: "error",
       error: items.error,
       onRetry: () => void items.refetch(),
     };
-  }
-  if (documentId && !state) {
-    return (
-      <SeededOrderPage
-        key={documentId}
-        documentId={documentId}
-        priceMasked={items.data?.data[0]?.unitPrice.masked ?? false}
-      />
-    );
   }
   const customer = start.data?.data;
   return (
@@ -69,7 +73,7 @@ export default function NewOrderPage() {
       record={null}
       customer={customer ? { number: customer.no, name: customer.name } : null}
       {...(state ? { state } : {})}
-      priceMasked={items.data?.data[0]?.unitPrice.masked ?? false}
+      priceMasked={priceMasked}
       readOnly={null}
       onReload={() => undefined}
     />

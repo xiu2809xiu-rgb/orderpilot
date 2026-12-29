@@ -36,7 +36,9 @@ function SeededForm({
  * A new order started from a confirmed PO. It asks for the seed once and
  * draws one of its states: loading, a refusal with its way on, a seed that is
  * blocked, a document that is not there or not the person's, and the form,
- * which opens with what the server knows of its lines.
+ * which opens with what the server knows of its lines. It also waits for the
+ * page around it to know whether prices are masked: with one placeholder for
+ * all of that, no block goes only to come again.
  * Once the form is drawn it stays, whatever a later refetch says: the save
  * refetches everything, and the form must outlive an answer that now says the
  * order is made. Reload asks again, and then shows what the server says.
@@ -46,7 +48,8 @@ export function SeededOrderPage({
   priceMasked,
 }: {
   documentId: string;
-  priceMasked: boolean;
+  /** Undefined until the server has said it. */
+  priceMasked: boolean | undefined;
 }) {
   const { t } = useTranslation("orders");
   const query = useOrdersSeed(documentId, {
@@ -65,10 +68,11 @@ export function SeededOrderPage({
       opening?.lines.flatMap((line) => line.item.matchedNo ?? []) ?? [],
     ),
     customerNo: opening?.customer.matchedNo ?? "",
-    priceMasked,
+    priceMasked: priceMasked ?? true,
   });
-  const settling = useFirstWait(query.isPending || coming);
-  if (seed && !reloadFailed && !settling) {
+  // A try that failed does not end the wait: the next one brings the first seed.
+  const settling = useFirstWait(!seed || coming || priceMasked === undefined);
+  if (seed && priceMasked !== undefined && !reloadFailed && !settling) {
     if (seed.blocked) {
       return (
         <SeededOrderRefusal
@@ -98,7 +102,11 @@ export function SeededOrderPage({
       />
     );
   }
-  let state: DocumentRecordState = { kind: "loading", fresh: true };
+  let state: DocumentRecordState = {
+    kind: "loading",
+    fresh: true,
+    notices: true,
+  };
   if (query.isError) {
     if (error instanceof ApiError && error.status === 404) {
       state = { kind: "notFound", description: t("fromPo.states.notFound") };
@@ -119,7 +127,7 @@ export function SeededOrderPage({
     <OrderDocument
       record={null}
       state={state}
-      priceMasked={priceMasked}
+      priceMasked={priceMasked ?? true}
       readOnly={null}
       onReload={reload}
     />

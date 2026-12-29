@@ -139,8 +139,10 @@ export type DocumentRecordState =
   /**
    * `fresh` is a document that starts here: what its head says is known, so it
    * is said at once. What a stored one says waits for the record.
+   * `notices` is one that opens with its notices. How high those are nobody
+   * knows yet, so the cards under them are not named before they have a place.
    */
-  | { kind: "loading"; fresh?: boolean }
+  | { kind: "loading"; fresh?: boolean; notices?: boolean }
   | {
       kind: "error";
       /** Any thrown value: the words and the trace id come from it. */

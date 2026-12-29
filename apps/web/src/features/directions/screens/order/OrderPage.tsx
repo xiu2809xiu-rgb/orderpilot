@@ -2,10 +2,6 @@ import type { SalesOrderDetail } from "@orderpilot/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel, PermissionDenied } from "@/components/common";
 import { ApiError } from "@/lib/api/errors";
-import { useOrdersOne } from "@/lib/api/generated/endpoints/orders/orders";
-import { useTrackerList } from "@/lib/api/generated/endpoints/tracker/tracker";
-import { isForbidden } from "@/lib/query-status";
-import { useFirstWait } from "@/lib/useFirstWait";
 import { OrderAction } from "./OrderAction";
 import { OrderBack } from "./OrderBack";
 import { OrderFacts } from "./OrderFacts";
@@ -19,16 +15,8 @@ import { OrderStatus } from "./OrderStatus";
 import { OrderTabs } from "./OrderTabs";
 import { stageFactsOf } from "./stageFacts";
 import { SubmittedNotice } from "./SubmittedNotice";
-import {
-  ALL_DONE,
-  isInFlowHere,
-  isTypedHere,
-  isUntracked,
-} from "../orders/orderRow";
-import { untracked } from "./untracked";
-import { useOrderAction } from "./useOrderAction";
-import { useOrderFlow } from "./useOrderFlow";
-import { useOrderJourney } from "./useOrderJourney";
+import { ALL_DONE, isInFlowHere, isTypedHere } from "../orders/orderRow";
+import { useOrderRead } from "./useOrderRead";
 import "../orders/orders.css";
 import "./order.css";
 
@@ -58,48 +46,12 @@ export function OrderPage({
 }) {
   const { t } = useTranslation("directions-orders");
   const { t: tc } = useTranslation("common");
-  const detail = useOrdersOne(orderNo);
-  // The tracker knows only the demo orders, so an order entered here is not
-  // asked of it, and the order's own facts and lines are the page. Area 2's
-  // flow also knows one that a team holds. Until the order has answered,
-  // nothing is asked either.
-  const known = detail.data?.data;
-  const asksTracker = !detail.isPending && !(known && isUntracked(known));
-  const asksFlow = asksTracker || (known !== undefined && isInFlowHere(known));
-  const { timeline, order, journey, coming } = useOrderJourney(
-    asksTracker ? orderNo : null,
-  );
-  const waiting = useTrackerList({
-    documentToConfirm: "true",
-    search: orderNo,
-    pageSize: 5,
-  });
-  const flow = useOrderFlow(orderNo, asksFlow);
-  const action = useOrderAction(orderNo);
-  const toConfirm =
-    waiting.data?.data.some((row) => row.orderNo === orderNo) ?? false;
+  const read = useOrderRead(orderNo);
+  const { found, events, action, journey } = read;
 
-  // The steps, the latest act and the person's own task stand above the rest,
-  // which they would push down if they came after it. So the page waits for
-  // them too, once, but never for one that has failed or may not be read.
-  const lacksOrder = (asksTracker && timeline.isPending) || detail.isPending;
-  const settling = useFirstWait(
-    lacksOrder || coming || flow.isLoading || action.coming,
-  );
-
+  if (read.waiting || (found && isElsewhere?.(found))) return <OrderSkeleton />;
   const back = <OrderBack />;
-  // The tracker is where the journey, checks and events come from. An order it
-  // does not know (a draft entered here) or a role it refuses still has its
-  // facts and lines from the Orders API, so neither empties the page.
-  const trackerRefused = isForbidden(timeline.error);
-  const notInTracker =
-    trackerRefused ||
-    (timeline.error instanceof ApiError && timeline.error.code === "NOT_FOUND");
-
-  if (lacksOrder || settling || (known && isElsewhere?.(known))) {
-    return <OrderSkeleton />;
-  }
-  if (isForbidden(detail.error)) {
+  if (read.refused) {
     return (
       <div className="dx-sheet">
         {back}
@@ -107,44 +59,28 @@ export function OrderPage({
       </div>
     );
   }
-  const found = detail.data?.data;
-  // An order the Orders API cannot read has no facts, lines or value: a page of
-  // dashes would pass for an order with nothing on it, so it says it failed.
-  const detailFailed =
-    detail.isError &&
-    !(detail.error instanceof ApiError && detail.error.code === "NOT_FOUND");
-  if (
-    (timeline.isError && !notInTracker) ||
-    detailFailed ||
-    (!found && !order)
-  ) {
-    const failure = detailFailed
-      ? detail.error
-      : (timeline.error ?? detail.error);
-    if (failure instanceof ApiError && failure.code === "NOT_FOUND") {
+  if (!events) {
+    if (read.error instanceof ApiError && read.error.code === "NOT_FOUND") {
       return <OrderNotFound orderNo={orderNo} />;
     }
     return (
       <div className="dx-sheet">
         {back}
-        <ErrorPanel
-          error={failure}
-          onRetry={() => {
-            void timeline.refetch();
-            void detail.refetch();
-          }}
-        />
+        <ErrorPanel error={read.error} onRetry={read.askAgain} />
       </div>
     );
   }
-  const events = order ?? (found ? untracked(found) : null);
-  if (!events) return <OrderSkeleton />;
   const customer = found?.customerName ?? events.customerName;
   const typedHere = found !== undefined && isTypedHere(found);
   // Entered here and submitted, held by a team or not: it has no PO file and
   // no checks, whoever holds it.
   const enteredHere = typedHere || (found !== undefined && isInFlowHere(found));
-  const { stageLabel, heldAt } = stageFactsOf({ t, tc, order, found });
+  const { stageLabel, heldAt } = stageFactsOf({
+    t,
+    tc,
+    order: read.order,
+    found,
+  });
   const late = events.overdue.overdue;
   const step = journey?.current ?? null;
   // A finished order has nothing left to hold it: a check that once failed,
@@ -182,7 +118,7 @@ export function OrderPage({
           orderNo={orderNo}
           sentence={sentence}
           overdue={events.overdue}
-          timeline={flow.data?.data.timeline}
+          timeline={read.acts}
           stageLabel={stageLabel}
           heldAt={heldAt}
           step={step}
@@ -192,7 +128,7 @@ export function OrderPage({
       <div className="dx-grid dx-page">
         <OrderJourneySection
           journey={journey}
-          refused={trackerRefused}
+          refused={read.trackerRefused}
           entry={found ?? null}
           tone={tone}
         />
@@ -204,8 +140,8 @@ export function OrderPage({
             orderNo={orderNo}
             detail={found}
             timeline={events}
-            toConfirm={toConfirm}
-            inWorkflow={asksFlow}
+            toConfirm={read.toConfirm}
+            inWorkflow={read.inWorkflow}
             typedHere={enteredHere}
           />
         </section>

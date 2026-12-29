@@ -16,13 +16,32 @@ function FieldBones({ hint, wide }: { hint?: string; wide?: boolean }) {
   );
 }
 
+/** What the form says first, in a frame of its own: a name and a few lines. */
+function NoticeBones() {
+  return (
+    <div className="grid gap-s2 rounded-md border px-s2 py-s2">
+      <Skeleton className="h-5 w-28" />
+      <Skeleton className="h-5 w-xl max-w-full" />
+      <Skeleton className="h-5 w-md max-w-full" />
+      <Skeleton className="h-5 w-lg max-w-full" />
+    </div>
+  );
+}
+
 /**
  * A document's form while what it needs is on its way: the bar and the two
  * cards it starts with, in their own frames and under their own titles, with a
- * block where each field will stand. It is announced once as loading, and the
- * rest is hidden from a screen reader.
+ * block where each field will stand. One that opens with its notices has their
+ * shape there instead. It is announced once as loading, and the rest is hidden
+ * from a screen reader.
  */
-export function DocumentBones({ titles }: { titles?: SectionTitles }) {
+export function DocumentBones({
+  titles,
+  notices = false,
+}: {
+  titles?: SectionTitles;
+  notices?: boolean;
+}) {
   const { t } = useTranslation("document-form");
   const { t: tc } = useTranslation("components");
   return (
@@ -35,23 +54,29 @@ export function DocumentBones({ titles }: { titles?: SectionTitles }) {
             <Skeleton className="h-8 w-34 pointer-coarse:h-11" />
           </div>
         </div>
-        <Section title={titles?.header ?? t("sections.header")} work>
-          <FormGrid>
-            <FieldBones wide hint="h-8 w-64 max-w-full sm:h-4 sm:w-96" />
-            <FieldBones hint="h-4 w-52 max-w-full" />
-            <FieldBones />
-            <FieldBones />
-            <FieldBones />
-            <FieldBones />
-          </FormGrid>
-        </Section>
-        <Section title={titles?.lines ?? t("sections.lines")} work>
-          <div className="space-y-s2">
-            <Skeleton still className="h-9 pointer-coarse:h-11" />
-            <Skeleton still className="h-9 pointer-coarse:h-11" />
-            <Skeleton className="h-8 w-24 pointer-coarse:h-11" />
-          </div>
-        </Section>
+        {notices ? (
+          <NoticeBones />
+        ) : (
+          <>
+            <Section title={titles?.header ?? t("sections.header")} work>
+              <FormGrid>
+                <FieldBones wide hint="h-8 w-64 max-w-full sm:h-4 sm:w-96" />
+                <FieldBones hint="h-4 w-52 max-w-full" />
+                <FieldBones />
+                <FieldBones />
+                <FieldBones />
+                <FieldBones />
+              </FormGrid>
+            </Section>
+            <Section title={titles?.lines ?? t("sections.lines")} work>
+              <div className="space-y-s2">
+                <Skeleton still className="h-9 pointer-coarse:h-11" />
+                <Skeleton still className="h-9 pointer-coarse:h-11" />
+                <Skeleton className="h-8 w-24 pointer-coarse:h-11" />
+              </div>
+            </Section>
+          </>
+        )}
       </div>
     </div>
   );

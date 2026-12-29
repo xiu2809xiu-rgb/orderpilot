@@ -7,6 +7,7 @@ import type { Permission, Role, SalesOrderDetail } from "@orderpilot/shared";
 import { Toaster } from "@/components/common";
 import { useSessionStore } from "@/stores/session";
 import { errorBody, sessionFor } from "@/test/fixtures";
+import { held } from "@/test/held";
 import { server } from "@/test/server";
 import DraftOrderPage from "./DraftOrderPage";
 import NewOrderPage from "./NewOrderPage";
@@ -217,6 +218,17 @@ export { errorBody, http, HttpResponse };
 
 /** The server of this test run, for a handler that only one test needs. */
 export { server };
+
+/** Holds a read back until the function it gives is called. The answer is the next handler's. */
+export function holdBack(path: string): () => void {
+  const { promise, release } = held();
+  server.use(
+    http.get(path, async () => {
+      await promise;
+    }),
+  );
+  return release;
+}
 
 type Reply = () => Response;
 

@@ -21,11 +21,11 @@ beforeAll(() =>
 const STATUS = "Waiting for approval";
 const LINE = "Between the price agreed with the customer and the proforma.";
 
-const loading = (fresh?: boolean) => {
+const loading = (more: { fresh?: boolean; notices?: boolean } = {}) => {
   signInAs("SUPPORT");
   return renderDocument({
     description: LINE,
-    state: { kind: "loading", ...(fresh ? { fresh } : {}) },
+    state: { kind: "loading", ...more },
   });
 };
 
@@ -50,8 +50,19 @@ describe("a document that is on its way", () => {
   });
 
   it("says at once what the head of a new one says", () => {
-    loading(true);
+    loading({ fresh: true });
     expect(screen.getByText(STATUS)).toBeVisible();
     expect(screen.getByText(LINE)).toBeVisible();
+  });
+
+  it("names no card of one that opens with its notices: nobody knows yet where the cards will stand", async () => {
+    const { container } = loading({ fresh: true, notices: true });
+    expect(container.querySelector("h2")).toBeNull();
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(
+      container.querySelectorAll('.df-form > * .border [data-slot="skeleton"]')
+        .length,
+    ).toBeGreaterThan(2);
+    expect(await axeViolations(container)).toEqual([]);
   });
 });

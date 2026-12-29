@@ -1,4 +1,5 @@
 import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   afterEach,
   beforeAll,
@@ -10,7 +11,7 @@ import {
 } from "vitest";
 import { createQueryClient } from "@/lib/query";
 import { useSessionStore } from "@/stores/session";
-import { sessionFor } from "@/test/fixtures";
+import { errorBody, sessionFor } from "@/test/fixtures";
 import { held } from "@/test/held";
 import { loadNamespaces, renderAt, stubApi } from "../orders/ordersTestKit";
 import { OrderPage } from "./OrderPage";
@@ -23,7 +24,8 @@ import { flowOf, stubFlow } from "./orderPageTestKit";
 const ORDER = "SO-0001";
 
 const PARTS = [
-  ["the order", /\/orders\/SO-0001$/],
+  ["the order", /\/v1\/orders\/SO-0001$/],
+  ["what the tracker says of it", /\/tracker\/orders\/SO-0001$/],
   ["its steps", /\/tracker\/flow$/],
   ["its latest act", /\/workflows\/orders\/SO-0001\/flow$/],
   ["the person's own task", /\/workflows\/tasks$/],
@@ -47,6 +49,23 @@ function hold(address: RegExp): () => void {
     }),
   );
   return release;
+}
+
+/** Refuses the order itself with `status`, until the test lets it be read. */
+function refuseOrder(status: number, body: unknown = null): () => void {
+  const answer = globalThis.fetch;
+  let refused = true;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      refused && pathOf(input).endsWith("/v1/orders/SO-0001")
+        ? Promise.resolve(Response.json(body, { status }))
+        : answer(input, init),
+    ),
+  );
+  return () => {
+    refused = false;
+  };
 }
 
 const open = (page = <OrderPage orderNo={ORDER} />) => {
@@ -106,6 +125,46 @@ describe("the order page's one wait", () => {
     });
     // Both are between two tries.
     expect(client.isFetching()).toBe(2);
+  });
+
+  it("lasts as long for an order that only the tracker knows", async () => {
+    refuseOrder(404, errorBody("NOT_FOUND"));
+    const letGo = hold(/\/workflows\/orders\/SO-0001\/flow$/);
+    const client = open();
+    const first = placeholder();
+    await waitFor(() => {
+      expect(client.isFetching()).toBe(1);
+    });
+    expect(placeholder()).toBe(first);
+    letGo();
+    await waitFor(() => {
+      expect(title()).toBeVisible();
+    });
+  });
+
+  it("gives way at once to an order that cannot be read, and is there for the next try", async () => {
+    const user = userEvent.setup();
+    const allow = refuseOrder(400);
+    const letGo = hold(/\/workflows\/orders\/SO-0001\/flow$/);
+    const client = open();
+    const again = await screen.findByRole("button", { name: "Try again" });
+    expect(client.isFetching()).toBeGreaterThan(0);
+    allow();
+    await user.click(again);
+    await waitFor(() => {
+      const [order] = client.getQueryCache().findAll({
+        predicate: ({ queryKey }) =>
+          String(queryKey[0]).endsWith(`/v1/orders/${ORDER}`),
+      });
+      expect(order?.state.status).toBe("success");
+      expect(client.isFetching()).toBe(1);
+    });
+    expect(placeholder()).not.toBeNull();
+    expect(title()).toBeNull();
+    letGo();
+    await waitFor(() => {
+      expect(title()).toBeVisible();
+    });
   });
 
   it("is over for good: a part that is asked for again takes nothing away", async () => {
