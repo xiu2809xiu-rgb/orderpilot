@@ -1,5 +1,6 @@
 import { Columns3, Inbox, ListTree, OctagonAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VIEWS, type View, type ViewCounts } from "./ordersQuery";
 
@@ -14,18 +15,22 @@ const ICON = {
  * The four views across the top of the workspace. Each shows how many orders
  * it holds under the filters in force, so a number is what the tab opens. By
  * stage is the same orders laid out as a board, so it carries no count of its
- * own, and none shows until the list has answered. Needs me is left out for a role that holds no tasks: it would always
- * be empty.
+ * own. Until the list has answered a grey block keeps the place of each count,
+ * so that no name moves when they come. Needs me is left out for a role that
+ * holds no tasks: it would always be empty.
  */
 export function OrdersViews({
   view,
   counts,
+  waiting,
   showMine,
   onChange,
 }: {
   view: View;
   /** Null while the list has not answered: a count of nothing would say there are no orders. */
   counts: ViewCounts | null;
+  /** The list is on its way. */
+  waiting: boolean;
   showMine: boolean;
   onChange: (view: View) => void;
 }) {
@@ -53,9 +58,16 @@ export function OrdersViews({
                 <Icon aria-hidden="true" className="size-4" />
                 {t(`views.${id}`)}
               </span>
-              {id === "stage" || counts === null ? null : (
+              {id === "stage" ? null : counts ? (
                 <span className="od-view-count numeral">{counts[id]}</span>
-              )}
+              ) : waiting ? (
+                // All holds the most orders, so its count is the widest.
+                <Skeleton
+                  still
+                  aria-hidden="true"
+                  className={id === "all" ? "h-3 w-6" : "h-3 w-4"}
+                />
+              ) : null}
             </TabsTrigger>
           );
         })}

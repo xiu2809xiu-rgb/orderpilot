@@ -1,10 +1,8 @@
 import type { PersonAvailability, Role } from "@orderpilot/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserCog } from "lucide-react";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +15,7 @@ import { anyFormDirty } from "@/lib/dirty-forms";
 import { useAvailabilityOf } from "@/lib/useAvailabilityOf";
 import { useSessionStore } from "@/stores/session";
 import { splitDemoRoles, type DemoRole } from "../demoRoles";
+import { RoleButton } from "./RoleButton";
 import { RoleItem } from "./RoleItem";
 import { announceStay, landingAfterSwitch, startAsNewRole } from "./roleSwitch";
 
@@ -56,6 +55,10 @@ export function RoleSwitcher() {
   // Loaded on the first ask, then kept so that closing can return focus.
   const [askedOnce, setAskedOnce] = useState(false);
 
+  // Its place is kept, unseen and out of reach, until the server has answered.
+  if (options.isPending) {
+    return <RoleButton disabled style={{ visibility: "hidden" }} />;
+  }
   if (!options.data?.demoMode) return null;
 
   async function switchTo(role: Role) {
@@ -100,16 +103,7 @@ export function RoleSwitcher() {
         }}
       >
         <DropdownMenuTrigger asChild>
-          <Button
-            ref={trigger}
-            variant="outline"
-            size="sm"
-            className="dx-bar-role"
-          >
-            <UserCog aria-hidden="true" />
-            {/* Icon only on a phone, so the trail keeps room for the record number. */}
-            <span className="max-sm:sr-only">{t("demo.switcher")}</span>
-          </Button>
+          <RoleButton ref={trigger} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={14} className="w-[25rem]">
           <DropdownMenuLabel className="font-normal text-muted-foreground">

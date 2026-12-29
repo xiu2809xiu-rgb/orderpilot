@@ -142,7 +142,12 @@ export default function RemindersPage() {
       <PageHeader
         title={t("reminders.heading")}
         description={t("reminders.description")}
-        meta={<MockBadges mock={stored.data?.meta.mock} />}
+        waiting={stored.isLoading ? "samples" : undefined}
+        meta={
+          <MockBadges
+            mock={stored.isLoading ? false : stored.data?.meta.mock}
+          />
+        }
         {...(stored.data
           ? { total: stored.data.meta.total, samples: sampleCount }
           : {})}

@@ -3,6 +3,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { DemoBadge } from "@/components/common/DemoBadge";
 import { Pagination } from "@/components/common/data-table/Pagination";
+import { useFirstWait } from "@/lib/useFirstWait";
 import { SALES_STEP_IDS } from "../../data/estimates";
 import { Alert, AlertDescription, AlertTitle } from "@/components/kit/Alert";
 import { AppliedFilters } from "./AppliedFilters";
@@ -32,6 +33,7 @@ export function OrdersWorkspace({
   const { t } = useTranslation("directions-orders");
   const { query, change, data, status } = w;
   const { view } = query;
+  const waiting = useFirstWait(status === "loading");
   // The log of one order is shown when exactly one row is ticked.
   const only =
     w.selection.selected.length === 1 ? w.selection.selected[0] : undefined;
@@ -53,6 +55,7 @@ export function OrdersWorkspace({
         <OrdersViews
           view={view}
           counts={status === "ready" ? w.counts : null}
+          waiting={status === "loading"}
           showMine={w.showMine}
           onChange={(next) => {
             change({ view: next });
@@ -133,11 +136,15 @@ export function OrdersWorkspace({
           {only ? <OrderOperationLog orderNo={only.orderNo} /> : null}
           {/* Every figure here is made up, and the label stays where the count is. */}
           <div className="od-foot">
-            <DemoBadge kind="synthetic" />
+            <span className="dx-late" data-held={waiting ? "" : undefined}>
+              <DemoBadge kind="synthetic" />
+            </span>
             <Pagination
               page={w.page}
               pageSize={query.pageSize}
               total={status === "ready" ? w.filtered.length : 0}
+              quiet={status !== "ready"}
+              held={waiting}
               pageSizes={PAGE_SIZES}
               onPage={(page) => {
                 change({ page });

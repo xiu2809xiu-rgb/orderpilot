@@ -77,7 +77,12 @@ export default function WorkflowsPage() {
         description={
           other ? t("inbox.otherDescription") : t("inbox.ownDescription")
         }
-        meta={<MockBadges mock={stored.data?.meta.mock} />}
+        waiting={stored.isLoading ? "samples" : undefined}
+        meta={
+          <MockBadges
+            mock={stored.isLoading ? false : stored.data?.meta.mock}
+          />
+        }
         {...(stored.isPending || stored.isError
           ? {}
           : {

@@ -54,6 +54,14 @@ export function useOrderRows() {
     /** The orders list is what the page is made of: until it has answered, there is nothing to show. */
     isPending: orders.isPending,
     error: orders.error,
+    /**
+     * A question whose answer decides where a row stands, and how high it is,
+     * is still on its way: which orders are late, and at which step. One whose
+     * first try failed is not waited for, because the list is of use without it.
+     */
+    settling: [tracker, toConfirm, flow].some(
+      (query) => query.isPending && query.failureCount === 0,
+    ),
     /** The tracker did not answer: the rows have no stage, team or overdue flag. */
     trackerMissing: tracker.isError || flow.isError,
     /** The list is longer than the page the API gives. */

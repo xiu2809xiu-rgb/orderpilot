@@ -54,8 +54,12 @@ export default function OrdersScreen() {
         {...(status === "ready"
           ? { total: w.shown.stored, samples: w.shown.samples }
           : {})}
+        waiting={status === "loading" ? "samples" : undefined}
         meta={
-          status === "ready" ? (
+          status === "loading" ? (
+            // As large as the past-due pill below.
+            <span className="block h-6 w-36 pointer-coarse:h-11" />
+          ) : status === "ready" ? (
             <PastDueBadge
               count={w.late.stored}
               samples={w.late.samples}
