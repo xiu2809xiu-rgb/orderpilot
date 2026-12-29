@@ -9,38 +9,69 @@ import {
 import { test } from "../src/picture.js";
 
 // A reminder that was really sent, on the bell of a page that was open before,
-// and the page the bell leads to (#755). Nothing is made up here: the time of
-// one kind of task is changed so that its reminder is due a minute after the
-// task starts, and the worker's own look, once a minute, sends it.
+// and the page the bell leads to (#755). Nothing is made up here: two kinds of
+// task get shorter times, and the worker's own look, once a minute, sends what
+// is due by them.
 
-const SLA = "/workflows/sla-settings/REQUEST_PO_REVISION";
-/** The kind's own times, as the seed has them: due after a day, reminded four hours before. */
 const DAY = 24 * 60;
-const TIMES = {
-  dueAfterMinutes: DAY,
-  remindBeforeMinutes: 4 * 60,
-  escalateAfterMinutes: DAY,
-  escalateToRole: "APPROVER",
+/** The times as the seed has them, and what this set changes. */
+const KINDS = {
+  // Support is reminded a minute after the task starts.
+  REQUEST_PO_REVISION: {
+    seeded: {
+      dueAfterMinutes: DAY,
+      remindBeforeMinutes: 4 * 60,
+      escalateAfterMinutes: DAY,
+      escalateToRole: "APPROVER",
+    },
+    changed: { remindBeforeMinutes: DAY - 1 },
+  },
+  // The samples' approvals are late two minutes after the seed made them.
+  APPROVE_SPR: {
+    seeded: {
+      dueAfterMinutes: DAY,
+      remindBeforeMinutes: 4 * 60,
+      escalateAfterMinutes: 0,
+      escalateToRole: "MANAGEMENT",
+    },
+    changed: { dueAfterMinutes: 2, remindBeforeMinutes: 1 },
+  },
 };
+
+async function setTimes(which: "seeded" | "changed") {
+  for (const [kind, times] of Object.entries(KINDS)) {
+    const set = await callAs(
+      "SYSTEM_ADMIN",
+      "PUT",
+      `/workflows/sla-settings/${kind}`,
+      { ...times.seeded, ...(which === "changed" ? times.changed : {}) },
+    );
+    expect(set.status, kind).toBe(200);
+  }
+}
+test.beforeAll(() => setTimes("changed"));
+test.afterAll(() => setTimes("seeded"));
 
 /** A minute until the reminder is due, a minute until the worker looks, and some room. */
 const SENT = { timeout: 150_000 };
 
-const bellOf = (page: Page) =>
-  page.getByRole("button", { name: /^Notifications: \d+ reminders?$/ });
+/** How many reminders about stored orders have gone out to Support so far. */
+async function sentToSupport() {
+  const { body } = await callAs(
+    "SUPPORT",
+    "GET",
+    "/workflows/reminders/for-me?source=stored",
+  );
+  return (body as { meta: { total: number } }).meta.total;
+}
+
+const bellWith = (page: Page, count: number) =>
+  page.getByRole("button", {
+    name: `Notifications: ${String(count)} reminder${count === 1 ? "" : "s"}`,
+    exact: true,
+  });
 const sentTo = (page: Page) =>
   page.getByRole("region", { name: "Sent to you" });
-
-test.beforeAll(async () => {
-  const changed = await callAs("SYSTEM_ADMIN", "PUT", SLA, {
-    ...TIMES,
-    remindBeforeMinutes: DAY - 1,
-  });
-  expect(changed.status).toBe(200);
-});
-test.afterAll(async () => {
-  await callAs("SYSTEM_ADMIN", "PUT", SLA, TIMES);
-});
 
 for (const { name, screen } of [
   { name: "1440", screen: { viewport: { width: 1440, height: 900 } } },
@@ -61,13 +92,15 @@ for (const { name, screen } of [
       picture,
     }) => {
       test.slow();
+      const count = (await sentToSupport()) + 1;
       await signInAs(page, "SUPPORT");
       await page.goto("/orders");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       const orderNo = await holdNewOrderForStock();
 
-      await expect(bellOf(page)).toBeVisible(SENT);
-      await bellOf(page).click();
+      const bell = bellWith(page, count);
+      await expect(bell).toBeVisible(SENT);
+      await bell.click();
       const reminder = page
         .getByRole("dialog")
         .getByRole("link")
@@ -80,16 +113,18 @@ for (const { name, screen } of [
       await expect(page).toHaveURL(`/orders/${orderNo}`);
 
       // "See all" opens the page whose number is the bell's.
-      const shown = (await bellOf(page).getAttribute("aria-label")) ?? "";
-      const count = /\d+/.exec(shown)?.[0] ?? "";
-      await bellOf(page).click();
-      await page.getByRole("link", { name: `See all (${count})` }).click();
+      await bell.click();
+      await page
+        .getByRole("link", { name: `See all (${String(count)})` })
+        .click();
       await expect(page).toHaveURL("/workflows/reminders");
       await expect(
         sentTo(page).getByRole("link", { name: orderNo }),
       ).toBeVisible();
       await expect(
-        page.getByText(new RegExp(`^${count} records?$`)),
+        page.getByText(`${String(count)} record${count === 1 ? "" : "s"}`, {
+          exact: true,
+        }),
       ).toBeAttached();
       await untilQuiet(page);
       await picture(`reminders-support-${name}`);
