@@ -154,12 +154,12 @@ export const TASK_TOPICS = [
     roles: CHANGES_A_PI,
     page: "orders",
     steps: [
-      "Open the order from **Orders** and press **All steps**.",
+      "Open the order from **Orders** and press **See its steps**. On a sample order it is **All steps**.",
       "Press **Reverse and reissue**.",
       "Type the reason under **Why it is reversed**.",
       "Hold **Hold to send issue** with the new number, then let go.",
     ],
-    note: "It works only while no payment of the order has been confirmed. It cannot be undone.",
+    note: "It works only for a PI that was marked as sent here, while no payment of the order has been confirmed. It cannot be undone.",
   },
   {
     id: "raise-spr",

@@ -42,7 +42,7 @@ export const AROUND_TOPICS = [
       "In **Orders**, press **Filters** for more. In most other lists they stand beside the search.",
       "Press **Clear filters** or **Clear all** to take them off again. In **Orders**, empty the search field too.",
     ],
-    note: "Where the heading of a column can be pressed, it sorts the list. **Documents** has no search field.",
+    note: "Where the heading of a column can be pressed, it sorts the list. A few lists have no search field.",
   },
   {
     id: "choose-columns",

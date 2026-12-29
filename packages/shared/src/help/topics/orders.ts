@@ -108,7 +108,7 @@ export const ORDER_TOPICS = [
     intro:
       "Only a submitted order that is held because its stock is short can be cancelled.",
     steps: [
-      "Open the order from **Orders** and press **All steps**.",
+      "Open the order from **Orders** and press **See its steps**.",
       "Press **Cancel order**.",
       "Under **Why is it cancelled?**, type the reason.",
       "Hold **Hold to cancel the order**, then let go.",

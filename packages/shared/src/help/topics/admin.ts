@@ -130,7 +130,7 @@ export const ADMIN_TOPICS = [
     page: "audit",
     steps: [
       "Open **Audit log**.",
-      "Type what happened, or a trace ID, in **Search the summary**.",
+      "Type what happened, or a trace ID, in **Search**.",
       "Press **More filters** to choose a **Person**, an **Action** or the days.",
       "Press **Details** to see what changed.",
     ],
@@ -227,7 +227,7 @@ export const ADMIN_TOPICS = [
       "Open **Roles** and press **Data sent to AI**.",
       "Read what each provider may receive.",
     ],
-    note: "The rule today is synthetic demo data only. **Monitoring** lists every call that was made, under **Latest calls**.",
+    note: "The rule today is synthetic demo data only. Every call that was made stands in **Monitoring**, under **AI usage and cost**.",
   },
   {
     id: "connections",
